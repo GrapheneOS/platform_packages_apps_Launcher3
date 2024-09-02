@@ -2841,7 +2841,9 @@ public class Launcher extends StatefulActivity<LauncherState>
                 return Stream.of(APP_INFO, WIDGETS, INSTALL);
             }
         }
-        return Stream.of(APP_INFO, WIDGETS, INSTALL);
+        return Stream.of(APP_INFO, WIDGETS, INSTALL
+                , com.android.launcher3.popup.SystemShortcut.STORAGE_SCOPES
+        );
     }
 
     /**
