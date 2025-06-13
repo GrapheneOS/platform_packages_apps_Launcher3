@@ -76,7 +76,12 @@ class InputMonitorManager(private var overlayHost: OverlayHost, inputListener: I
         if (!isTest) {
             val c = Choreographer.getInstance()
             Executors.UI_HELPER_EXECUTOR.execute {
-                val inputMonitor = InputMonitorCompat("minus-one", Display.DEFAULT_DISPLAY)
+                val inputMonitor =
+                    InputMonitorCompat(
+                        "minus-one",
+                        Display.DEFAULT_DISPLAY,
+                        overlayHost.asContext(),
+                    )
 
                 // Remove the surface from hierarchy. Note that hiding the surface doesn't work
                 // because InputFlinger keeps dispatching input to a hidden surface (probably
@@ -86,12 +91,14 @@ class InputMonitorManager(private var overlayHost: OverlayHost, inputListener: I
                 t.apply(true)
 
                 monitor = inputMonitor
-                inputReceiver = inputMonitor.getInputReceiver(Looper.getMainLooper(), c, inputListener)
+                inputReceiver =
+                    inputMonitor.getInputReceiver(Looper.getMainLooper(), c, inputListener)
                 Executors.MAIN_EXECUTOR.execute { updateMonitorPlacement() }
             }
         }
 
-        SystemUiProxy.INSTANCE.get(overlayHost.asContext()).addOnStateChangeListener(stateChangeListener)
+        SystemUiProxy.INSTANCE.get(overlayHost.asContext())
+            .addOnStateChangeListener(stateChangeListener)
         if (!isTest) {
             initOverlaySurface()
         }
@@ -140,7 +147,8 @@ class InputMonitorManager(private var overlayHost: OverlayHost, inputListener: I
 
         if (!isTest) {
             Executors.UI_HELPER_EXECUTOR.execute {
-                // Disposing the input receiver will try to consume any pending batched events, so it
+                // Disposing the input receiver will try to consume any pending batched events, so
+                // it
                 // must be called on the same looper thread as passed into the InputEventReceiver.
                 // Since the receiver is initialized on the UIHelper thread above, also execute this
                 // on the UIHelper thread before posting to main thread to ensure the right ordering
@@ -153,7 +161,8 @@ class InputMonitorManager(private var overlayHost: OverlayHost, inputListener: I
                 }
             }
         }
-        SystemUiProxy.INSTANCE.get(overlayHost.asContext()).removeOnStateChangeListener(stateChangeListener)
+        SystemUiProxy.INSTANCE.get(overlayHost.asContext())
+            .removeOnStateChangeListener(stateChangeListener)
     }
 
     fun dump(prefix: String, w: PrintWriter) {

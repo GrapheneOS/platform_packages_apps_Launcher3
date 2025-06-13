@@ -123,7 +123,7 @@ public class InputConsumerUtilsTest {
 
     private final int mDisplayId = Display.DEFAULT_DISPLAY;
     @NonNull private final InputMonitorCompat mInputMonitorCompat =
-            new InputMonitorCompat("InputConsumerUtilsTest", mDisplayId);
+            new InputMonitorCompat("InputConsumerUtilsTest", mDisplayId, mContext);
 
     private InputChannelCompat.InputEventReceiver mInputEventReceiver;
     private boolean mUserUnlocked = true;
