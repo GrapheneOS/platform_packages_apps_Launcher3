@@ -128,6 +128,7 @@ import com.android.quickstep.fallback.RecentsState.Companion.MODAL_TASK
 import com.android.quickstep.fallback.RecentsState.Companion.OVERVIEW_SPLIT_SELECT
 import com.android.quickstep.fallback.toLauncherStateOrdinal
 import com.android.quickstep.split.SplitScreenAppResolver
+import com.android.quickstep.split.SplitFromRunningTaskController
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.QuickstepProtoLogGroup
 import com.android.quickstep.util.RecentsAtomicAnimationFactory
@@ -227,6 +228,10 @@ constructor(
     private val depthController =
         if (enableRecentsWindowBlur()) DepthController(this, blurState) else null
 
+    private val splitFromRunningTaskController =
+        if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers())
+            SplitFromRunningTaskController(this) else null
+
     private val splitSelectStateController: SplitSelectStateController =
         SplitSelectStateController(
             /* container= */ this,
@@ -238,6 +243,7 @@ constructor(
             /* activityBackCallback= */ null,
             SplitScreenUiState(),
             SplitScreenAppResolver(this),
+            splitFromRunningTaskController,
         )
 
     // Callback array that corresponds to events defined in @ActivityEvent
@@ -393,7 +399,12 @@ constructor(
                 displayId != DEFAULT_DISPLAY &&
                 desktopState.canEnterDesktopModeOrShowAppHandle
         ) {
-            splitSelectStateController.initSplitFromDesktopController(this)
+            if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
+                splitSelectStateController.initSplitFromRunningTaskController(this)
+                splitFromRunningTaskController?.init(splitSelectStateController)
+            } else {
+                splitSelectStateController.initSplitFromDesktopController(this)
+            }
         }
 
         displayController.getListenable(displayId)?.let {

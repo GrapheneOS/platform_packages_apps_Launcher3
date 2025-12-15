@@ -93,6 +93,7 @@ import com.android.quickstep.fallback.FallbackRecentsStateController;
 import com.android.quickstep.fallback.RecentsDragLayer;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.split.SplitScreenAppResolver;
+import com.android.quickstep.split.SplitFromRunningTaskController;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.util.RecentsAtomicAnimationFactory;
@@ -102,6 +103,7 @@ import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 
 import java.io.FileDescriptor;
@@ -152,12 +154,24 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         getTheme().applyStyle(R.style.OverviewBlurFallbackStyle, true);
         SystemUiProxy systemUiProxy = SystemUiProxy.INSTANCE.get(this);
         // SplitSelectStateController needs to be created before setContentView()
-        mSplitSelectStateController =
-                new SplitSelectStateController(this, getStateManager(),
-                        null /* depthController */, getStatsLogManager(),
-                        systemUiProxy, RecentsModel.INSTANCE.get(this),
-                        null /*activityBackCallback*/, new SplitScreenUiState(),
-                        new SplitScreenAppResolver(this));
+        if (Flags.consolidateSplitKeyboardShortcutControllers()) {
+            SplitFromRunningTaskController splitFromRunningTaskController =
+                    new SplitFromRunningTaskController(this);
+            mSplitSelectStateController =
+                    new SplitSelectStateController(this, getStateManager(),
+                            null /* depthController */, getStatsLogManager(),
+                            systemUiProxy, RecentsModel.INSTANCE.get(this),
+                            null /*activityBackCallback*/, new SplitScreenUiState(),
+                            new SplitScreenAppResolver(this), splitFromRunningTaskController);
+            splitFromRunningTaskController.init(mSplitSelectStateController);
+        } else {
+            mSplitSelectStateController =
+                    new SplitSelectStateController(this, getStateManager(),
+                            null /* depthController */, getStatsLogManager(),
+                            systemUiProxy, RecentsModel.INSTANCE.get(this),
+                            null /*activityBackCallback*/, new SplitScreenUiState(),
+                            new SplitScreenAppResolver(this), null);
+        }
         // Setup root and child views
         inflateRootView(R.layout.fallback_recents_activity);
         LauncherRootView rootView = getRootView();

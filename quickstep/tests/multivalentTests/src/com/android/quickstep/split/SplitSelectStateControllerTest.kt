@@ -172,6 +172,7 @@ class SplitSelectStateControllerTest {
                 null, /*activityBackCallback*/
                 splitScreenUiState,
                 mSplitScreenAppResolver,
+                null
             )
     }
 

@@ -167,7 +167,6 @@ public interface RecentsViewContainer extends ActivityContext, RecentsViewContai
      */
     boolean canStartHomeSafely();
 
-
     /**
      * Enter staged split directly from the current running app.
      * @param leftOrTop if the staged split will be positioned left or top.

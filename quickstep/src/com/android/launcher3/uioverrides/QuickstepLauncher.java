@@ -80,6 +80,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_5
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
+import android.annotation.BinderThread;
 import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.Intent;
@@ -113,7 +114,6 @@ import android.window.RemoteTransition;
 import android.window.SplashScreen;
 
 import androidx.annotation.AnyThread;
-import androidx.annotation.BinderThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -203,6 +203,7 @@ import com.android.quickstep.TaskUtils;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.split.SplitScreenAppResolver;
+import com.android.quickstep.split.SplitFromRunningTaskController;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.split.SplitToWorkspaceController;
 import com.android.quickstep.split.SplitWithKeyboardShortcutController;
@@ -280,6 +281,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     private SplitSelectStateController mSplitSelectStateController;
     private SplitWithKeyboardShortcutController mSplitWithKeyboardShortcutController;
+    private SplitFromRunningTaskController mSplitFromRunningTaskController;
     private SplitToWorkspaceController mSplitToWorkspaceController;
     private BubbleBarLocation mBubbleBarLocation;
 
@@ -339,12 +341,23 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mActionsView = findViewById(R.id.overview_actions_view);
         RecentsView<?, LauncherState> overviewPanel = getOverviewPanel();
         SystemUiProxy systemUiProxy = SystemUiProxy.INSTANCE.get(this);
-        mSplitSelectStateController =
-                new SplitSelectStateController(this, getStateManager(),
-                        getDepthController(), getStatsLogManager(),
-                        systemUiProxy, RecentsModel.INSTANCE.get(this),
-                        () -> onStateBack(), mLauncherUiState.getSplitScreenUiState(),
-                        new SplitScreenAppResolver(this));
+        if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
+            mSplitFromRunningTaskController = new SplitFromRunningTaskController(this);
+            mSplitSelectStateController =
+                    new SplitSelectStateController(this, getStateManager(),
+                            getDepthController(), getStatsLogManager(),
+                            systemUiProxy, RecentsModel.INSTANCE.get(this),
+                            () -> onStateBack(), mLauncherUiState.getSplitScreenUiState(),
+                            new SplitScreenAppResolver(this), mSplitFromRunningTaskController);
+            mSplitFromRunningTaskController.init(mSplitSelectStateController);
+        } else {
+            mSplitSelectStateController =
+                    new SplitSelectStateController(this, getStateManager(),
+                            getDepthController(), getStatsLogManager(),
+                            systemUiProxy, RecentsModel.INSTANCE.get(this),
+                            () -> onStateBack(), mLauncherUiState.getSplitScreenUiState(),
+                            new SplitScreenAppResolver(this), null);
+        }
         if (DesktopModeStatus.canEnterDesktopMode(this)) {
             mDesktopRecentsTransitionController = new DesktopRecentsTransitionController(
                     getStateManager(), systemUiProxy, getIApplicationThread(),
@@ -354,8 +367,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         overviewPanel.init(mActionsView, mSplitSelectStateController,
                 mDesktopRecentsTransitionController, surfaceTransactionApplier,
                 emptyRecentsMessageView);
-        mSplitWithKeyboardShortcutController = new SplitWithKeyboardShortcutController(
-                this, mSplitSelectStateController);
+        if (!com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
+            mSplitWithKeyboardShortcutController = new SplitWithKeyboardShortcutController(
+                    this, mSplitSelectStateController);
+        }
         mSplitToWorkspaceController = new SplitToWorkspaceController(this,
                 mSplitSelectStateController);
         mActionsView.updateDimension(getDeviceProfile(), overviewPanel.getLastComputedTaskSize());
@@ -371,7 +386,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mSysUIConnectionTracker.onConnected(this, c -> c.getTaskbarManager().setActivity(this));
 
         if (DesktopModeStatus.canEnterDesktopModeOrShowAppHandle(this)) {
-            mSplitSelectStateController.initSplitFromDesktopController(this);
+            if (!com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
+                mSplitSelectStateController.initSplitFromDesktopController(this);
+            }
         }
         mHotseatPredictionController = new HotseatPredictionController(this);
 
