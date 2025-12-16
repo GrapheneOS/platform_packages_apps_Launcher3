@@ -211,7 +211,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
     private HashMap<Integer, ThumbnailData> mRecentsAnimationCanceledSnapshots;
 
     /** The time when the swipe up gesture is triggered. */
-    private final long mSwipeUpStartTimeMs = SystemClock.uptimeMillis();
+    private final long mSwipeUpStartTimeNs = SystemClock.uptimeNanos();
 
     private GestureEndTarget mAtomicEndTarget;
     private boolean mIsInExtendedSlopRegion;
@@ -652,8 +652,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         return mLastStartedTasks.containsTask(targetCompat.taskId);
     }
 
-    long getSwipeUpStartTimeMs() {
-        return mSwipeUpStartTimeMs;
+    long getSwipeUpStartTimeNs() {
+        return mSwipeUpStartTimeNs;
     }
 
     public void dump(String prefix, PrintWriter pw) {

@@ -258,6 +258,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -296,7 +297,8 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     // How long to wait before the new-shortcut animation automatically pans the workspace
     @VisibleForTesting public static final int NEW_APPS_PAGE_MOVE_DELAY = 500;
-    private static final int NEW_APPS_ANIMATION_INACTIVE_TIMEOUT_SECONDS = 5;
+    private static final long NEW_APPS_ANIMATION_INACTIVE_TIMEOUT_NANOS =
+            TimeUnit.NANOSECONDS.convert(5, TimeUnit.SECONDS);
     @Thunk @VisibleForTesting public static final int NEW_APPS_ANIMATION_DELAY = 500;
 
     private static final FloatProperty<Workspace<?>> WORKSPACE_WIDGET_SCALE =
@@ -377,7 +379,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected LauncherOverlayManager mOverlayManager;
     protected LauncherDragController mDragController;
 
-    protected long mLastTouchUpTime = -1;
+    protected long mLastTouchUpTimeNs = -1;
     private boolean mTouchInProgress;
 
     // New InstanceId is assigned to mAllAppsSessionLogId for each AllApps sessions.
@@ -1126,7 +1128,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         super.onPause();
         mLauncherUiState.setIsResumedActivity(false);
         mDragController.cancelDrag();
-        mLastTouchUpTime = -1;
+        mLastTouchUpTimeNs = -1;
         mDropTargetBar.animateToVisibility(false);
 
         mAppWidgetHolder.setActivityResumed(false);
@@ -1857,7 +1859,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 mTouchInProgress = true;
                 break;
             case MotionEvent.ACTION_UP:
-                mLastTouchUpTime = SystemClock.uptimeMillis();
+                mLastTouchUpTimeNs = uptimeNanos();
                 // Follow through
             case MotionEvent.ACTION_CANCEL:
                 mTouchInProgress = false;
@@ -2145,8 +2147,16 @@ public class Launcher extends StatefulActivity<LauncherState>
         if (mDragController.isDragging()) {
             return false;
         } else {
-            return (SystemClock.uptimeMillis() - mLastTouchUpTime)
-                    > (NEW_APPS_ANIMATION_INACTIVE_TIMEOUT_SECONDS * 1000);
+            return (uptimeNanos() - mLastTouchUpTimeNs)
+                    > NEW_APPS_ANIMATION_INACTIVE_TIMEOUT_NANOS;
+        }
+    }
+
+    private long uptimeNanos() {
+        if (Utilities.ATLEAST_V) {
+            return SystemClock.uptimeNanos();
+        } else {
+            return SystemClock.elapsedRealtimeNanos();
         }
     }
 
@@ -2845,7 +2855,7 @@ public class Launcher extends StatefulActivity<LauncherState>
      * @see #canAnimatePageChange()
      */
     public void resetLastTouchUpTime() {
-        mLastTouchUpTime = -1;
+        mLastTouchUpTimeNs = -1;
     }
 
     /**
