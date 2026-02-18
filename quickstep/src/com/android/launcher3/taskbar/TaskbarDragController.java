@@ -22,6 +22,7 @@ import static com.android.launcher3.Flags.enableSystemDrag;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SEARCH_ACTION;
 import static com.android.launcher3.logger.LauncherAtom.ContainerInfo.ContainerCase.EXTENDED_CONTAINERS;
@@ -211,6 +212,12 @@ public class TaskbarDragController extends DragController implements
         if (mTaskbarUiState != null) {
             mTaskbarUiState.setIsTaskbarDragging(mIsTaskbarDragging);
         }
+
+        if (enableTaskbarDragAndDrop()
+                && (!mIsSystemDragInProgress || mTaskbarIsViableTargetForSystemDrag)) {
+            mControllers.taskbarViewController.setImportantForAccessibilityForDrag(
+                        mIsTaskbarDragging);
+        }
     }
 
     private boolean startDragOnLongClick(
@@ -368,6 +375,16 @@ public class TaskbarDragController extends DragController implements
     @Override
     protected void onDragViewInitialized() {
         mDragObject.deferDragViewCleanupPostAnimation = false;
+
+        // Announce the item's current position in the taskbar when drag starts.
+        if (enableTaskbarDragAndDrop()
+                && (!mIsSystemDragInProgress || mTaskbarIsViableTargetForSystemDrag)
+                && mDragObject.dragInfo.container == CONTAINER_HOTSEAT
+                && mDragObject.stateAnnouncer != null && mDragObject.dragInfo != null) {
+            mDragObject.stateAnnouncer.announce(mActivity.getString(
+                    R.string.move_to_hotseat_position, mDragObject.dragInfo.screenId + 1));
+        }
+
         updateIsDragging();
     }
 
