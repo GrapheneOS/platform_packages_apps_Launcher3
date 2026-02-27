@@ -222,4 +222,51 @@ class TaskbarManagerTest {
         assertThat(newActivityContext).isNotSameInstanceAs(initialActivityContext)
         assertThat(newDeviceProfile).isNotSameInstanceAs(initialDeviceProfile)
     }
+
+    @Test
+    fun setSetupUIVisible_updatesSharedState() {
+        val displayId = context.displayId
+        runOnTaskbarUiThreadSync {
+            taskbarManager.setSetupUIVisible(true)
+        }
+
+        val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
+        assertThat(resource?.sharedState?.setupUIVisible).isTrue()
+    }
+
+    @Test
+    fun setWallpaperVisible_updatesSharedState() {
+        val displayId = context.displayId
+        runOnTaskbarUiThreadSync {
+            taskbarManager.setWallpaperVisible(displayId, true)
+        }
+
+        val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
+        assertThat(resource?.sharedState?.wallpaperVisible).isTrue()
+    }
+
+    @Test
+    fun onSystemBarAttributesChanged_updatesSharedState() {
+        val displayId = context.displayId
+        val behavior = 123
+        runOnTaskbarUiThreadSync {
+            taskbarManager.onSystemBarAttributesChanged(displayId, behavior)
+        }
+
+        val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
+        assertThat(resource?.sharedState?.systemBarAttrsDisplayId).isEqualTo(displayId)
+        assertThat(resource?.sharedState?.systemBarAttrsBehavior).isEqualTo(behavior)
+    }
+
+    @Test
+    fun onNavButtonsDarkIntensityChanged_updatesSharedState() {
+        val displayId = context.displayId
+        val darkIntensity = 0.5f
+        runOnTaskbarUiThreadSync {
+            taskbarManager.onNavButtonsDarkIntensityChanged(darkIntensity)
+        }
+
+        val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
+        assertThat(resource?.sharedState?.navButtonsDarkIntensity).isEqualTo(darkIntensity)
+    }
 }
