@@ -396,7 +396,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      *                                  if the provided results are different to the currently
      *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results,
+    public void setSearchResults(List<AdapterItem> results,
             boolean shouldScrollToTopOnChange) {
         getMainAdapterProvider().clearHighlightedItem();
 
@@ -420,7 +420,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      *                                  if the provided results are different to the currently
      *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results,
+    public void setSearchResults(List<AdapterItem> results,
             int searchResultCode, boolean shouldScrollToTopOnChange) {
         setSearchResults(results, shouldScrollToTopOnChange);
         mSearchUiDelegate.onSearchResultsChanged(results, searchResultCode);
@@ -429,7 +429,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * Sets results list for search
      */
-    public void setSearchResults(ArrayList<AdapterItem> results) {
+    public void setSearchResults(List<AdapterItem> results) {
         setSearchResults(results, /* shouldScrollToTopOnChange */  true);
     }
 

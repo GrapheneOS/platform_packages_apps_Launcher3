@@ -56,7 +56,7 @@ class FloatingSearchInputViewTest {
 
     private class FakeAppsView(context: TestActivityContext) :
         ActivityAllAppsContainerView<TestActivityContext>(context) {
-        var lastReceivedItems: ArrayList<AdapterItem>? = null
+        var lastReceivedItems: List<AdapterItem>? = null
         var lastSearchResultCode: Int? = null
         var searchResultCleared = false
 
@@ -85,12 +85,12 @@ class FloatingSearchInputViewTest {
             searchResultCleared = true
         }
 
-        override fun setSearchResults(items: ArrayList<AdapterItem>?, notify: Boolean) {
+        override fun setSearchResults(items: List<AdapterItem>?, notify: Boolean) {
             lastReceivedItems = items
         }
 
         override fun setSearchResults(
-            items: ArrayList<AdapterItem>?,
+            items: List<AdapterItem>?,
             searchResultCode: Int,
             notify: Boolean,
         ) {
