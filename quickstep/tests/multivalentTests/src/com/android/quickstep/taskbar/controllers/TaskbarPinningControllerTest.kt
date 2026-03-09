@@ -21,8 +21,8 @@ import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_DESKTOP_MODE
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_DIVIDER_MENU_CLOSE
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_DIVIDER_MENU_OPEN
@@ -57,7 +57,7 @@ class TaskbarPinningControllerTest : TaskbarBaseTestCase() {
     private var isInDesktopMode = false
     private val launcherPrefs =
         mock<LauncherPrefs>().apply {
-            doReturn(false).whenever(this).get(TASKBAR_PINNING)
+            doReturn(false).whenever(this).get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)
             doReturn(false).whenever(this).get(TASKBAR_PINNING_IN_DESKTOP_MODE)
         }
     private val statsLogger = mock<StatsLogManager.StatsLogger>()
@@ -121,7 +121,7 @@ class TaskbarPinningControllerTest : TaskbarBaseTestCase() {
 
     @Test
     fun testOnCloseCallback_whenLauncherPreferenceChanged_shouldAnimateToPinnedTaskbar() {
-        whenever(launcherPrefs.get(TASKBAR_PINNING)).thenReturn(false)
+        whenever(launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)).thenReturn(false)
         doNothing().whenever(pinningController).animateTaskbarPinning(any())
 
         pinningController.onCloseCallback(true)
@@ -133,6 +133,8 @@ class TaskbarPinningControllerTest : TaskbarBaseTestCase() {
     @Test
     fun testOnCloseCallback_whenLauncherPreferenceChanged_shouldNotAnimateToTaskbarInDesktopMode() {
         isInDesktopMode = true
+        whenever(taskbarActivityContext.pinningPrefsForDesktopTaskbar)
+            .thenReturn(TASKBAR_PINNING_IN_DESKTOP_MODE)
         whenever(launcherPrefs.get(TASKBAR_PINNING_IN_DESKTOP_MODE)).thenReturn(false)
         pinningController.onCloseCallback(true)
         verify(pinningController, never()).animateTaskbarPinning(any())
@@ -140,7 +142,7 @@ class TaskbarPinningControllerTest : TaskbarBaseTestCase() {
 
     @Test
     fun testOnCloseCallback_whenLauncherPreferenceChanged_shouldAnimateToTransientTaskbar() {
-        whenever(launcherPrefs.get(TASKBAR_PINNING)).thenReturn(true)
+        whenever(launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)).thenReturn(true)
         doNothing().whenever(pinningController).animateTaskbarPinning(any())
 
         pinningController.onCloseCallback(true)
@@ -228,6 +230,6 @@ class TaskbarPinningControllerTest : TaskbarBaseTestCase() {
     @Test
     fun testRecreateTaskbarAndUpdatePinningValue_whenAnimationEnds_shouldUpdateTaskbarPinningLauncherPref() {
         pinningController.recreateTaskbarAndUpdatePinningValue()
-        verify(launcherPrefs, times(1)).put(TASKBAR_PINNING, true)
+        verify(launcherPrefs, times(1)).put(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, true)
     }
 }

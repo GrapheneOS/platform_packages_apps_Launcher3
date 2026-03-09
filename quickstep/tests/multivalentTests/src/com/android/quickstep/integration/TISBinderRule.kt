@@ -18,9 +18,8 @@ package com.android.quickstep.integration
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
-import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.testutil.Wait
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.dagger.SysUIConnectionComponent
@@ -57,7 +56,10 @@ class TISBinderRule : TestRule {
                 } finally {
                     try {
                         // Revert original value
-                        context.appComponent.launcherPrefs.put(TASKBAR_PINNING, !wasTransient)
+                        context.appComponent.launcherPrefs.put(
+                            TASKBAR_PINNING_IN_TOUCH_FIRST_MODE,
+                            !wasTransient,
+                        )
                     } catch (t: Throwable) {
                         errors.add(t)
                     }
@@ -71,7 +73,7 @@ class TISBinderRule : TestRule {
     }
 
     private fun Context.setTransientTaskbar(isTransient: Boolean) {
-        appComponent.launcherPrefs.put(TASKBAR_PINNING, !isTransient)
+        appComponent.launcherPrefs.put(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, !isTransient)
         val info = appComponent.displayController.info
         Wait.atMost(
             "Taskbar mode did not change",

@@ -250,8 +250,10 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         @JvmStatic fun get(context: Context): LauncherPrefs = INSTANCE.get(context)
 
-        const val TASKBAR_PINNING_KEY = "TASKBAR_PINNING_KEY"
+        const val TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY = "TASKBAR_PINNING_KEY"
         const val TASKBAR_PINNING_DESKTOP_MODE_KEY = "TASKBAR_PINNING_DESKTOP_MODE_KEY"
+        const val TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE_KEY =
+            "TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE_KEY"
 
         const val ENABLE_TWO_LINE_TOGGLE_KEY: String = "pref_enable_two_line_toggle"
 
@@ -271,11 +273,22 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         val HOTSEAT_COUNT =
             backedUpItem(DeviceGridState.KEY_HOTSEAT_COUNT, -1, EncryptionType.ENCRYPTED)
         @JvmField
-        val TASKBAR_PINNING =
-            backedUpItem(TASKBAR_PINNING_KEY, false, EncryptionType.DEVICE_PROTECTED)
+        val TASKBAR_PINNING_IN_TOUCH_FIRST_MODE =
+            backedUpItem(
+                TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY,
+                false,
+                EncryptionType.DEVICE_PROTECTED,
+            )
         @JvmField
         val TASKBAR_PINNING_IN_DESKTOP_MODE =
             backedUpItem(TASKBAR_PINNING_DESKTOP_MODE_KEY, true, EncryptionType.DEVICE_PROTECTED)
+        @JvmField
+        val TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE =
+            backedUpItem(
+                TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE_KEY,
+                false,
+                EncryptionType.DEVICE_PROTECTED,
+            )
 
         @JvmField
         val DEVICE_TYPE =

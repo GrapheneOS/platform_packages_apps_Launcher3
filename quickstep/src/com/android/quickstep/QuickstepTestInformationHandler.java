@@ -363,7 +363,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
     }
 
     private void enableTransientTaskbar(boolean enable) {
-        LauncherPrefs.get(mContext).put(LauncherPrefs.TASKBAR_PINNING, !enable);
+        LauncherPrefs.get(mContext).put(LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, !enable);
     }
 
     /**
