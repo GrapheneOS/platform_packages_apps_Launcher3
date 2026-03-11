@@ -214,10 +214,9 @@ public class TaskbarLauncherStateController {
                         mLauncher.setHotseatQsbAlpha(1f, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
                     }
                     mIsQsbInline = dp.getHotseatProfile().isQsbInline();
-                    if (shouldShowTransientTaskbarAnimation()) {
-                        TaskbarLauncherStateController.this.updateIconAlphaForHome(
-                                mTaskbarAlphaForHome.getValue(), ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
-                    }
+                    TaskbarLauncherStateController.this.updateIconAlphaForHome(
+                            mTaskbarAlphaForHome.getValue(), ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
+
                     TaskbarLauncherStateController.this.onBubbleBarLocationChanged(
                             mBubbleBarLocation, /* animate = */ false);
                 }
@@ -1154,10 +1153,8 @@ public class TaskbarLauncherStateController {
         // Switch taskbar and hotseat in last frame and if taskbar is not hidden for bubbles
         boolean isHiddenForBubbles = mControllers.taskbarStashController.isHiddenForBubbles();
 
-        if (shouldShowTransientTaskbarAnimation()) {
-            updateIconAlphaForHome(taskbarWillBeVisible ? 1 : 0, ALPHA_CHANNEL_TASKBAR_ALIGNMENT,
-                    /* updateTaskbarAlpha = */ !isHiddenForBubbles);
-        }
+        updateIconAlphaForHome(taskbarWillBeVisible ? 1 : 0, ALPHA_CHANNEL_TASKBAR_ALIGNMENT,
+                /* updateTaskbarAlpha = */ !isHiddenForBubbles);
 
         // Sync the first frame where we swap taskbar and hotseat.
         //
@@ -1183,7 +1180,10 @@ public class TaskbarLauncherStateController {
             @HotseatQsbAlphaId int alphaChannel,
             boolean updateTaskbarAlpha) {
 
-        // TODO : return early when icon alignment animation is removed.
+        if (!shouldShowTransientTaskbarAnimation()) {
+            return;
+        }
+
         if (mIsDestroyed) {
             return;
         }
@@ -1213,6 +1213,9 @@ public class TaskbarLauncherStateController {
     }
 
     private void updateHotseatIconAlpha(float targetAlpha, @HotseatQsbAlphaId int alphaChannel) {
+        if (!shouldShowTransientTaskbarAnimation()) {
+            return;
+        }
         mLauncher.setHotseatIconsAlpha(targetAlpha, alphaChannel);
         if (mIsQsbInline) {
             mLauncher.setHotseatQsbAlpha(targetAlpha, alphaChannel);
