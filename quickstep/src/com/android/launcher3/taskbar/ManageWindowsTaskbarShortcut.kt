@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.MotionEvent
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
@@ -231,7 +232,8 @@ class ManageWindowsTaskbarShortcut<T>(
          * Calculates the Y position to place the carousel above the taskbar, and the X position to
          * align with the calling app while ensuring it doesn't go beyond the screen edge.
          */
-        private fun positionCarouselMenu() {
+        @VisibleForTesting
+        public fun positionCarouselMenu() {
             val deviceProfile = taskbarActivityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
@@ -239,23 +241,31 @@ class ManageWindowsTaskbarShortcut<T>(
                 )
 
             // Calculate the Y position to place the carousel above the taskbar
-            menuView.scrollableMenuView.y =
+            menuView.scrollableMenuView.translationY =
                 deviceProfile.deviceProperties.availableHeightPx -
                     menuView.scrollableMenuHeight -
                     controllers.taskbarStashController.touchableHeight -
                     margin
 
+            // Calculate the max X position to avoid clashing with the screen edge.
+            val maxMenuX =
+                deviceProfile.deviceProperties.availableWidthPx - menuView.menuWidth - margin
+
             // Calculate the X position to align with the calling app,
             // but avoid clashing with the screen edge
+            val originalViewLocationOnScreen = IntArray(2)
+            originalView.getLocationOnScreen(originalViewLocationOnScreen)
+            val originalViewCenterX = originalViewLocationOnScreen[0] + originalView.width / 2
             menuView.scrollableMenuView.translationX =
                 if (Utilities.isRtl(context.resources)) {
-                    -(deviceProfile.deviceProperties.availableWidthPx - menuView.menuWidth) / 2f
+                    (originalViewCenterX + menuView.menuWidth / 2 -
+                            deviceProfile.deviceProperties.availableWidthPx)
+                        .toFloat()
+                        .coerceIn(-maxMenuX, -margin)
                 } else {
-                    val maxX =
-                        deviceProfile.deviceProperties.availableWidthPx -
-                            menuView.menuWidth -
-                            margin
-                    minOf(originalView.x, maxX)
+                    (originalViewCenterX - menuView.menuWidth / 2)
+                        .toFloat()
+                        .coerceIn(margin, maxMenuX)
                 }
         }
 
