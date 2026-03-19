@@ -20,22 +20,32 @@ import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepositoryImp
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 
 /** Module providing UI-specific dependencies for the Organizer subgraph. */
 @Module
-class OrganizerModule {
+abstract class OrganizerModule {
 
-    /** Provides an [IModelWriter] instance for the organizer flows. */
-    @Provides
-    @OrganizerScope
-    fun provideModelWriter(factory: ModelWriterFactory): IModelWriter {
-        return factory.create(
-            verifyChanges = true,
-            cellPosMapper = CellPosMapper.DEFAULT,
-            modificationSource = BgDataModel.ModificationSource.ModelTask,
-            owner = null,
-        )
+    @Binds
+    abstract fun bindWidgetsPreviewRepository(
+        impl: WidgetPreviewRepositoryImp
+    ): WidgetPreviewRepository
+
+    companion object {
+        /** Provides an [IModelWriter] instance for the organizer flows. */
+        @Provides
+        @OrganizerScope
+        fun provideModelWriter(factory: ModelWriterFactory): IModelWriter {
+            return factory.create(
+                verifyChanges = true,
+                cellPosMapper = CellPosMapper.DEFAULT,
+                modificationSource = BgDataModel.ModificationSource.ModelTask,
+                owner = null,
+            )
+        }
     }
 }

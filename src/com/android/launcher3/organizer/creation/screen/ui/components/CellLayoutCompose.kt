@@ -183,7 +183,17 @@ fun CellLayoutCompose(
     Layout(modifier = modifier, contents = items.map { it.content }) {
         measurables: List<List<Measurable>>,
         constraints: Constraints ->
-        val placeables = measurables.flatten().map { it.measure(constraints) }
+        val placeables =
+            measurables.flatten().mapIndexed { index, measurable ->
+                val size = items[index].cellAndSpan.calculateSize(spacing, cellSize)
+                measurable.measure(
+                    constraints =
+                        Constraints.fixed(
+                            width = size.width.roundToPx(),
+                            height = size.height.roundToPx(),
+                        )
+                )
+            }
 
         layout(width.roundToPx(), height.roundToPx()) {
             placeables.forEachIndexed { index, placeable ->

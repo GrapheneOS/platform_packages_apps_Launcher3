@@ -32,8 +32,11 @@ import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayoutGridSize
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayoutState
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.organizer.dagger.OrganizerScope
 import com.android.launcher3.organizer.generator.CreationSession
+import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
+import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +50,7 @@ class SpaceCreatorViewModel
 constructor(
     idp: InvariantDeviceProfile,
     creationSessionFactory: CreationSession.Factory,
+    val widgetsRepository: WidgetPreviewRepository,
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
     private val modelWriter: IModelWriter,
@@ -132,6 +136,14 @@ constructor(
                 Log.e(TAG, "Failed to persist screen")
             }
         }
+    }
+
+    /**
+     * Obtain the [WidgetPreviewInfo] for a given WidgetId. This data is used to render
+     * WidgetPreviews
+     */
+    suspend fun getWidgetPreviewInfo(id: WidgetId): DatabaseWidgetPreviewLoader.WidgetPreviewInfo? {
+        return widgetsRepository.getWidgetPreviewInfo(id)
     }
 
     companion object {

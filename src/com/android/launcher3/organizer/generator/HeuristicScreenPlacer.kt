@@ -20,6 +20,7 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 
 /**
@@ -106,7 +107,7 @@ class HeuristicScreenPlacer : Placer {
                             )
                         availableWidgets[key]?.removeFirstOrNull()?.let { widget ->
                             val placedItem =
-                                ItemInfo().apply {
+                                LauncherAppWidgetInfo().apply {
                                     copyFrom(widget.itemInfo)
                                     this.cellX = templateItem.cellAndSpan.cellX
                                     this.cellY = templateItem.cellAndSpan.cellY

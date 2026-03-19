@@ -20,7 +20,9 @@ import android.Manifest
 import android.graphics.Point
 import androidx.annotation.RequiresPermission
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.repository.AppsListRepository
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import javax.inject.Inject
 
 /**
@@ -38,6 +40,7 @@ class ScreenCreationSession
 @Inject
 constructor(
     private val appsListRepository: AppsListRepository,
+    private val widgetPreviewRepository: WidgetPreviewRepository,
     private val idp: InvariantDeviceProfile,
     private val classifier: ItemInfoClassifier,
     private val topicProvider: TopicProvider,
@@ -53,7 +56,14 @@ constructor(
     override suspend fun startClassification(): List<TopicClassifiedItem> {
         val apps = appsListRepository.appsListStateRef.value.apps.toList()
         val topics = topicProvider.getTopics()
-        topicClassifiedItems = classifier.classify(apps, topics)
+        val widgets =
+            widgetPreviewRepository.getAvailableWidgets().map { widgetInfo ->
+                LauncherAppWidgetInfo(/* appWidgetId= */ -1, /* providerInfo= */ widgetInfo).apply {
+                    spanX = widgetInfo.spanX
+                    spanY = widgetInfo.spanY
+                }
+            }
+        topicClassifiedItems = classifier.classify(items = apps + widgets, topics = topics)
         return topicClassifiedItems
     }
 
