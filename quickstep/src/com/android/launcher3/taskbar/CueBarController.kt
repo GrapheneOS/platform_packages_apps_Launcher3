@@ -41,8 +41,8 @@ import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
 import com.android.quickstep.cuebar.logger.AmbientCueLoggerImpl
 import com.android.quickstep.cuebar.ui.AmbientCueContainer
-import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
-import com.android.quickstep.cuebar.ui.utils.AmbientCueJankMonitor
+import com.android.cuebar.ui.utils.AmbientCueAnimationState
+import com.android.cuebar.ui.utils.AmbientCueJankMonitor
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
