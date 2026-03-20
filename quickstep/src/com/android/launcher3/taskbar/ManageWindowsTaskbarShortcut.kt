@@ -62,6 +62,10 @@ class ManageWindowsTaskbarShortcut<T>(
     private val recentsModel = RecentsModel.INSTANCE[controllers.taskbarActivityContext]
 
     override fun onClick(v: View?) {
+        activate()
+    }
+
+    fun activate() {
         val targetPackage = itemInfo?.getTargetPackage()
         val targetUserId = itemInfo?.user?.identifier
         val isTargetPackageTask: (Task) -> Boolean = { task ->

@@ -879,14 +879,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             SplitTask(
                 createTask(id = 3, "split1"),
                 createTask(id = 4, "split2"),
-                SplitBounds(Rect(), Rect(), 3, 4, SplitScreenConstants.SNAP_TO_2_50_50)
+                SplitBounds(Rect(), Rect(), 3, 4, SplitScreenConstants.SNAP_TO_2_50_50),
             )
 
         val allTasks =
             arrayListOf(
                 DesktopTask(0, DEFAULT_DISPLAY, arrayListOf(desktopTask)),
                 singleTask,
-                splitTask
+                splitTask,
             )
 
         doAnswer {
@@ -1717,6 +1717,69 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         val result = recentAppsController.getRunningTaskWithId(99)
 
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun getRunningTaskCount_noMatchingTask_returnsZero() {
+        setInDesktopMode(true)
+        val task1 = createTask(id = 1, RUNNING_APP_PACKAGE_1)
+        prepareHotseatAndRunningAndRecentApps(
+            hotseatPackages = emptyList(),
+            runningTasks = listOf(task1),
+            recentTaskPackages = emptyList(),
+        )
+
+        val count =
+            recentAppsController.getRunningTaskCount(RUNNING_APP_PACKAGE_2, myUserHandle.identifier)
+
+        assertThat(count).isEqualTo(0)
+    }
+
+    @Test
+    fun getRunningTaskCount_multipleMatchingTasks_returnsCorrectCount() {
+        setInDesktopMode(true)
+        val task1 = createTask(id = 1, RUNNING_APP_PACKAGE_1)
+        val task2 = createTask(id = 2, RUNNING_APP_PACKAGE_1)
+        val task3 = createTask(id = 3, RUNNING_APP_PACKAGE_2)
+        prepareHotseatAndRunningAndRecentApps(
+            hotseatPackages = emptyList(),
+            runningTasks = listOf(task1, task2, task3),
+            recentTaskPackages = emptyList(),
+        )
+
+        val count =
+            recentAppsController.getRunningTaskCount(RUNNING_APP_PACKAGE_1, myUserHandle.identifier)
+
+        assertThat(count).isEqualTo(2)
+    }
+
+    @Test
+    fun getRunningTaskCount_matchingTasksWithDifferentUsers_returnsCorrectCountForUser() {
+        setInDesktopMode(true)
+        val task1 = createTask(id = 1, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
+        val task2 = createTask(id = 2, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
+        val task3 = createTask(id = 3, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_2)
+
+        prepareHotseatAndRunningAndRecentAppsInternal(
+            hotseatPackageUsers = emptyList(),
+            runningTasks =
+                listOf(PerDisplayRunningApps(listOf(task1, task2, task3), DEFAULT_DISPLAY)),
+            recentTaskPackages = emptyList(),
+        )
+
+        val countUser1 =
+            recentAppsController.getRunningTaskCount(
+                RUNNING_APP_PACKAGE_1,
+                USER_HANDLE_1.identifier,
+            )
+        val countUser2 =
+            recentAppsController.getRunningTaskCount(
+                RUNNING_APP_PACKAGE_1,
+                USER_HANDLE_2.identifier,
+            )
+
+        assertThat(countUser1).isEqualTo(2)
+        assertThat(countUser2).isEqualTo(1)
     }
 
     @Test

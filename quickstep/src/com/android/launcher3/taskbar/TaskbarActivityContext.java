@@ -1788,6 +1788,23 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         recents.returnToDesktop(runnableToRun, executor);
     }
 
+    private int getTaskbarIconDesktopInstanceCount(Object tag) {
+        if (!isTaskbarShowingDesktopTasks()) {
+            return -1;
+        }
+        if (tag instanceof SingleTask singleTask) {
+            return mControllers.taskbarRecentAppsController.getRunningTaskCount(
+                    singleTask.getTask().key.getPackageName(),
+                    singleTask.getTask().key.userId);
+        }
+        if (tag instanceof TaskItemInfo itemInfo) {
+            return mControllers.taskbarRecentAppsController.getRunningTaskCount(
+                    itemInfo.getTargetPackage(),
+                    itemInfo.user.getIdentifier());
+        }
+        return 0;
+    }
+
     protected void onTaskbarIconClicked(View view) {
         TaskbarUIController taskbarUIController = mControllers.uiController;
         RecentsViewInteractor recents = taskbarUIController.getRecentsViewInteractor();
@@ -1796,6 +1813,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         mControllers.keyboardQuickSwitchController.closeQuickSwitchView(false);
         collapseSysUiPanels();
+
+        int desktopInstanceCount = getTaskbarIconDesktopInstanceCount(tag);
+        if (Flags.enableTaskbarIconDesktopClicks() && desktopInstanceCount > 1) {
+            AbstractFloatingView.closeAllOpenViews(this);
+            taskbarUIController.closeOpenLauncherViews();
+            mControllers.taskbarPopupController.toggleMultiInstanceMenu(view);
+            return;
+        }
 
         if (tag instanceof SingleTask singleTask) {
             RemoteTransition remoteTransition =

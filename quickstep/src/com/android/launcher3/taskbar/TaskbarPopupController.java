@@ -504,6 +504,38 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         };
     }
 
+    /**
+     * Toggle the multi-instance menu on and off for the given icon view.
+     */
+    public void toggleMultiInstanceMenu(View originalView) {
+        if (isManageWindowsViewOpen()) {
+            maybeCloseMultiInstanceMenu();
+            return;
+        }
+
+        Object tag = originalView.getTag();
+        ItemInfo itemInfo = null;
+
+        if (tag instanceof ItemInfo) {
+            itemInfo = (ItemInfo) tag;
+        } else if (tag instanceof SingleTask singleTask) {
+            itemInfo = singleTask.makeWorkspaceItem(mContext);
+        }
+
+        if (itemInfo == null) {
+            return;
+        }
+
+        // TODO(b/497874000): remove ManageWindowsTaskbarShortcut from TaskbarPopupController once
+        // enable_taskbar_icon_desktop_clicks is fully rolled out.
+        if (mManageWindowsTaskbarShortcut != null) {
+            mManageWindowsTaskbarShortcut.closeMultiInstanceMenu();
+        }
+        mManageWindowsTaskbarShortcut = new ManageWindowsTaskbarShortcut<>(
+                mContext, itemInfo, originalView, mControllers);
+        mManageWindowsTaskbarShortcut.activate();
+    }
+
     public boolean isManageWindowsViewOpen() {
         return mManageWindowsTaskbarShortcut != null
                 && mManageWindowsTaskbarShortcut.isMultiInstanceMenuOpen();
