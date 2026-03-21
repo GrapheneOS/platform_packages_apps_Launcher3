@@ -330,10 +330,13 @@ constructor(
                             when (action.actionType) {
                                 "ma" -> ActionType.MA
                                 "mr" -> ActionType.MR
+                                "richcard" -> ActionType.RICH_CARD
                                 else -> ActionType.Unknown
                             },
                         oneTapEnabled = action.oneTapEnabled,
                         oneTapDelayMs = action.oneTapDelayMs,
+                        clientSessionId = action.clientSessionId,
+                        cardIds = action.cardIds,
                     )
                 }
                 .toList()

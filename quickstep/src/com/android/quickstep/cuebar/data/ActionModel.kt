@@ -33,9 +33,11 @@ data class ActionModel(
     val oneTapEnabled: Boolean = false,
     val oneTapDelayMs: Long = 0L,
     val isEnabledWithImeVisible: Boolean = false,
+    val clientSessionId: String? = null,
+    val cardIds: List<String>? = null,
 ) {
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
 

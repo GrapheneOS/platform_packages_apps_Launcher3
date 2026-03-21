@@ -54,6 +54,10 @@ import com.android.launcher3.taskbar.CueBarInsightRendererService
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
+import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
+import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
+import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
+import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.cuebar.data.ActionModel
@@ -61,8 +65,6 @@ import com.android.quickstep.cuebar.data.IconModel
 import com.android.quickstep.cuebar.data.InsightListener
 import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
 import com.android.quickstep.cuebar.logger.AmbientCueLogger
-import com.android.systemui.shared.system.TaskStackChangeListener
-import com.android.systemui.shared.system.TaskStackChangeListeners
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
 import java.lang.ref.WeakReference
@@ -286,13 +288,13 @@ constructor(
 
             if (actions.isNotEmpty()) {
                 // Update the current conversation hint ID if the action is non-empty.
-                insight.getInsight().originHints
+                insight
+                    .getInsight()
+                    .originHints
                     .map { it.contextHint }
                     .filterIsInstance<ContentCaptureConversationHint>()
                     .firstOrNull()
-                    ?.let {
-                        currentConversationHintId = it.hintId
-                    }
+                    ?.let { currentConversationHintId = it.hintId }
                 isDeactivated.dispatchValue(false)
             } else {
                 Log.i(TAG, "No actions, clear cuebar")
@@ -321,7 +323,7 @@ constructor(
             Log.d(
                 TAG,
                 "cuebar HintInvalidationInsight: $insight, " +
-                    "currentConversationHintId: $currentConversationHintId"
+                    "currentConversationHintId: $currentConversationHintId",
             )
             return insight.invalidatedHintId == currentConversationHintId
         }
@@ -344,15 +346,18 @@ constructor(
         contextHint: ContextHint,
     ): List<ActionModel> {
         // Keep check here in case this method is called independently like in tests.
-        if (insight is InsightCollection) {
+        if (insight is InsightCollection && !insight.isPrototypeInsight<ClientActionInsight>()) {
             return insight.insights.flatMap { child ->
                 mapContextInsightToAction(child, contextHint)
             }
         }
+
         val display =
-            when (insight) {
-                is ActionableInsight -> insight.displayDetails
-                is DisplayInsight -> insight.details
+            when {
+                insight is ActionableInsight -> insight.displayDetails
+                insight is DisplayInsight -> insight.details
+                insight.isPrototypeInsight<ClientActionInsight>() ->
+                    insight.toPrototypeInsight<ClientActionInsight>()!!.insightDisplayDetails
                 else -> return emptyList()
             }
         val actionType: String
@@ -385,8 +390,10 @@ constructor(
                 ?.getBoolean(EXTRA_ONE_TAP_ENABLED, false) ?: false
         val onPerformAction: () -> Unit
         val title = display.title.toString()
-        when (insight) {
-            is ActionableInsight -> {
+        var clientSessionId: String? = null
+        var cardIds: List<String>? = null
+        when {
+            insight is ActionableInsight -> {
                 actionType = MA_ACTION_TYPE_NAME
                 val action = insight.actionDetails
                 val actionPendingIntent = action.pendingIntent
@@ -418,7 +425,7 @@ constructor(
                     ambientCueLogger.setFulfilledWithMaStatus()
                 }
             }
-            is DisplayInsight -> {
+            insight is DisplayInsight -> {
                 actionType = MR_ACTION_TYPE_NAME
                 val autofillId =
                     if (contextHint is ContentCaptureConversationHint) {
@@ -443,6 +450,21 @@ constructor(
                     Log.d(TAG, "DisplayInsight ActionModel performed. Logging MR status.")
                     ambientCueLogger.setFulfilledWithMrStatus()
                 }
+            }
+            insight.isPrototypeInsight<ClientActionInsight>() -> {
+                (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
+                        as? ShowCardsParams)
+                    ?.run {
+                        clientSessionId = this.clientSessionId
+                        cardIds = liveDataQueryBundle.keys.toList()
+                    }
+
+                if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
+                    Log.w(TAG, "ClientActionInsight is missing clientSessionId or cardIds.")
+                    return emptyList()
+                }
+                actionType = CARD_ACTION_TYPE_NAME
+                onPerformAction = { /* Do nothing - this lambda may be used in the future */ }
             }
             else -> {
                 // Safe return if a new unhandled insight appears.
@@ -482,6 +504,8 @@ constructor(
                 oneTapEnabled = oneTapEnabled,
                 oneTapDelayMs = DEFAULT_ONE_TAP_DELAY_MS,
                 isEnabledWithImeVisible = isEnabledWithImeVisible,
+                clientSessionId = clientSessionId,
+                cardIds = cardIds,
             )
         )
     }
@@ -559,6 +583,7 @@ constructor(
         private const val AMBIENT_CUE_DEFAULT_TIMEOUT_MS = 30_000
         @VisibleForTesting const val MA_ACTION_TYPE_NAME = "ma"
         @VisibleForTesting const val MR_ACTION_TYPE_NAME = "mr"
+        @VisibleForTesting const val CARD_ACTION_TYPE_NAME = "richcard"
 
         private const val ATTRIBUTION_INTENT_HINT_TYPE = "attributionIntentHint"
     }

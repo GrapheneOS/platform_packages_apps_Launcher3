@@ -21,8 +21,6 @@ import android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK
 import android.os.VibrationEffect.Composition.PRIMITIVE_THUD
 import android.os.VibrationEffect.Composition.PRIMITIVE_TICK
 import android.os.Vibrator
-import android.service.personalcontext.hint.ContextHint
-import android.util.Log
 import android.view.Surface.ROTATION_270
 import android.view.Surface.ROTATION_90
 import androidx.compose.animation.AnimatedVisibility
@@ -63,11 +61,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -85,15 +85,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
-import com.android.personalcontext.ace.client.clientsdk.state.AceEmbeddedOverlapBehavior.SetZOrderBehind
+import com.android.personalcontext.ace.client.clientsdk.state.AceEmbeddedOverlapBehavior
 import com.android.personalcontext.ace.client.clientsdk.ui.AceEmbeddedSurfaceView
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberOverlapState
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberSessionState
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
-import com.android.personalcontext.ace.client.prototype.example.ExampleEmbeddedHint
-import com.android.personalcontext.ace.client.prototype.grid.InsightGrid
+import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.quickstep.cuebar.ui.compose.OverscrollEffect
 import com.android.quickstep.cuebar.ui.compose.modifier.eduBalloon
 import com.android.systemui.shared.Flags.enableSage
@@ -473,99 +473,141 @@ fun ActionList(
             }
         }
 
-        if (enableSage() && expanded) {
-            var hints by remember {
-                mutableStateOf(
-                    setOf<ContextHint>(
-                        ExampleEmbeddedHint(
-                                totalSpanCapacity = InsightGrid.TOTAL_SPAN_CAPACITY_PHONE
-                            )
-                            .toContextHint()
-                    )
-                )
+        val childHeights =
+            remember(actions) {
+                mutableStateListOf<Int>().apply { repeat(actions.size) { add(0) } }
             }
-            HelloWorldEmbeddedCard(hints)
-        }
 
-        val childHeights = remember(actions) { MutableList(actions.size) { 0 } }
         actions.forEachIndexed { index, action ->
-            val scale by
-                animateFloatAsState(
-                    progress,
-                    animationSpec =
-                        spring(
-                            dampingRatio = scaleDampingRatio,
-                            stiffness =
-                                Spring.StiffnessLow + index * index * scaleStiffnessMultiplier,
-                        ),
-                )
-            val translation by
-                animateFloatAsState(
-                    progress,
-                    animationSpec =
-                        spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness =
-                                Spring.StiffnessLow + index * index * translateStiffnessMultiplier,
-                        ),
-                )
+            ActionListItem(
+                action = action,
+                index = index,
+                progress = progress,
+                expanded = expanded,
+                portrait = portrait,
+                taskBarMode = taskBarMode,
+                rotation = rotation,
+                pillCenter = pillCenter,
+                pillWidth = pillWidth,
+                columnSpacingPx = columnSpacingPx,
+                childHeights = childHeights,
+                onRadiusChanged = { radius = max(radius, it) },
+                scaleStiffnessMultiplier = scaleStiffnessMultiplier,
+                scaleDampingRatio = scaleDampingRatio,
+                translateStiffnessMultiplier = translateStiffnessMultiplier,
+            )
+        }
+    }
+}
 
-            var appxColumnY by remember(childHeights) { mutableFloatStateOf(0f) }
-            LaunchedEffect(childHeights) {
-                appxColumnY =
-                    childHeights.subList(index, childHeights.size).sum() +
-                        columnSpacingPx * max((childHeights.size - index - 1f), 0f)
-            }
+@Composable
+private fun ActionListItem(
+    action: ActionViewModel,
+    index: Int,
+    progress: Float,
+    expanded: Boolean,
+    portrait: Boolean,
+    taskBarMode: Boolean,
+    rotation: Int,
+    pillCenter: Offset,
+    pillWidth: Float,
+    columnSpacingPx: Float,
+    childHeights: SnapshotStateList<Int>,
+    onRadiusChanged: (Float) -> Unit,
+    scaleStiffnessMultiplier: Int,
+    scaleDampingRatio: Float,
+    translateStiffnessMultiplier: Int,
+) {
+    val scale by
+        animateFloatAsState(
+            progress,
+            animationSpec =
+                spring(
+                    dampingRatio = scaleDampingRatio,
+                    stiffness = Spring.StiffnessLow + index * index * scaleStiffnessMultiplier,
+                ),
+        )
+    val translation by
+        animateFloatAsState(
+            progress,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow + index * index * translateStiffnessMultiplier,
+                ),
+        )
 
-            var chipWidthPx by remember { mutableIntStateOf(0) }
-
-            Chip(
+    if (enableSage() && action.actionType == ActionType.RICH_CARD) {
+        if (expanded) {
+            RichCard(
                 action = action,
                 modifier =
-                    Modifier.onSizeChanged {
+                    Modifier.fillMaxWidth()
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = progress
+                            transformOrigin = TransformOrigin(0.5f, 1f)
+                        }
+                        .onSizeChanged {
                             if (index < childHeights.size) {
                                 childHeights[index] = it.height
                             }
-                            chipWidthPx = it.width
-                        }
-                        .onGloballyPositioned { radius = max(radius, it.size.width / 2f) }
-                        .graphicsLayer {
-                            val chipsTotalHeightPx =
-                                childHeights.sum().toFloat() +
-                                    columnSpacingPx * (childHeights.size - 1)
-                            if (portrait || taskBarMode) {
-                                translationY = (1f - translation) * appxColumnY
-                                translationX = 0f
-                            } else {
-                                if (rotation == ROTATION_90) {
-                                    translationY =
-                                        (1f - translation) *
-                                            (pillCenter.y - pillWidth - chipsTotalHeightPx +
-                                                appxColumnY)
-                                    translationX = (1f - translation) * chipWidthPx.toFloat()
-                                } else if (rotation == ROTATION_270) {
-                                    translationY =
-                                        (1f - translation) *
-                                            (pillCenter.y - pillWidth - chipsTotalHeightPx +
-                                                appxColumnY)
-                                    translationX = (translation - 1f) * chipWidthPx.toFloat()
-                                }
-                            }
-                            scaleX = scale
-                            scaleY = scale
-                            transformOrigin =
-                                if (portrait || taskBarMode) {
-                                    TransformOrigin(0.5f, 1f)
-                                } else {
-                                    if (rotation == ROTATION_90) {
-                                        TransformOrigin(1f, 0f)
-                                    } else {
-                                        TransformOrigin(0f, 0f)
-                                    }
-                                }
                         },
             )
         }
+    } else {
+        var appxColumnY by remember(childHeights) { mutableFloatStateOf(0f) }
+        LaunchedEffect(childHeights) {
+            appxColumnY =
+                childHeights.subList(index, childHeights.size).sum() +
+                    columnSpacingPx * max((childHeights.size - index - 1f), 0f)
+        }
+
+        var chipWidthPx by remember { mutableIntStateOf(0) }
+
+        Chip(
+            action = action,
+            modifier =
+                Modifier.onSizeChanged {
+                        if (index < childHeights.size) {
+                            childHeights[index] = it.height
+                        }
+                        chipWidthPx = it.width
+                    }
+                    .onGloballyPositioned { onRadiusChanged(it.size.width / 2f) }
+                    .graphicsLayer {
+                        val chipsTotalHeightPx =
+                            childHeights.sum().toFloat() + columnSpacingPx * (childHeights.size - 1)
+                        if (portrait || taskBarMode) {
+                            translationY = (1f - translation) * appxColumnY
+                            translationX = 0f
+                        } else {
+                            if (rotation == ROTATION_90) {
+                                translationY =
+                                    (1f - translation) *
+                                        (pillCenter.y - pillWidth - chipsTotalHeightPx +
+                                            appxColumnY)
+                                translationX = (1f - translation) * chipWidthPx.toFloat()
+                            } else if (rotation == ROTATION_270) {
+                                translationY =
+                                    (1f - translation) *
+                                        (pillCenter.y - pillWidth - chipsTotalHeightPx +
+                                            appxColumnY)
+                                translationX = (translation - 1f) * chipWidthPx.toFloat()
+                            }
+                        }
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin =
+                            if (portrait || taskBarMode) {
+                                TransformOrigin(0.5f, 1f)
+                            } else {
+                                if (rotation == ROTATION_90) TransformOrigin(1f, 0f)
+                                else TransformOrigin(0f, 0f)
+                            }
+                    },
+        )
     }
 }
 
@@ -593,18 +635,26 @@ private fun EducationTooltip(horizontalAlignment: Alignment.Horizontal) {
 }
 
 @Composable
-private fun HelloWorldEmbeddedCard(hints: Set<ContextHint>) {
-    Log.i("ActionList", "HelloWorldEmbeddedCard rendered")
+private fun RichCard(action: ActionViewModel, modifier: Modifier = Modifier) {
+    val cardIds = action.cardIds
+    val sessionId = action.clientSessionId
+
+    if (cardIds == null || sessionId == null) return
+
+    val richCardHints =
+        remember(cardIds, sessionId) {
+            setOf(RichCardHint(clientSessionId = sessionId, cardIds = cardIds).toContextHint())
+        }
 
     val sessionState = rememberSessionState()
-    val overlapState = rememberOverlapState(SetZOrderBehind.NoFade)
+    val overlapState = rememberOverlapState(AceEmbeddedOverlapBehavior.KeepZOrderOnTop)
 
     AceEmbeddedSurfaceView(
         sessionState = sessionState,
         overlapState = overlapState,
-        hints = hints,
+        hints = richCardHints,
         backgroundColor = MaterialTheme.colorScheme.surface,
-        constraintsModifier = Modifier.fillMaxWidth().height(250.dp),
+        constraintsModifier = modifier.height(250.dp),
         errorContent = { Text("Error loading card") },
     )
 }
