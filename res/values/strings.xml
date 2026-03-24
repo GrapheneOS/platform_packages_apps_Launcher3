@@ -427,6 +427,12 @@
     <!-- Summary for Notification dots setting. Tapping this will link enable/disable notification dots feature on the home screen. [CHAR LIMIT=50] -->
     <string name="notification_dots_service_title">Show notification dots</string>
 
+    <!-- Title for the settings page showing homescreen search bar options -->
+    <string name="search_bar_settings" translatable="false">Search bar settings</string>
+    <string name="search_bar_customize" translatable="false">Customize search bar</string>
+    <!-- Title for the section to select the default web search provider. [CHAR_LIMIT=100] -->
+    <string name="search_provider_title">Search engine</string>
+
     <!-- Title for Developer Options setting. [CHAR LIMIT=50] -->
     <string name="developer_options_title">Developer Options</string>
 

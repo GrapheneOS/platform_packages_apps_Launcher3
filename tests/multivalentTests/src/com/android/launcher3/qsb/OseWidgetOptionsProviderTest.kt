@@ -22,9 +22,9 @@ import android.content.ComponentName
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
-import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.WidgetUtils
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -41,7 +41,6 @@ class OseWidgetOptionsProviderTest {
 
     @get:Rule val sandboxContext = SandboxApplication()
     @get:Rule val mockitoRule = MockitoJUnit.rule()
-    @get:Rule val context = TestActivityContext(sandboxContext)
     @Mock private lateinit var oseWidgetManager: OseWidgetManager
 
     private lateinit var underTest: OseWidgetOptionsProvider
@@ -52,7 +51,7 @@ class OseWidgetOptionsProviderTest {
     @Before
     fun setup() {
         doReturn(testProviderInfo).whenever(oseWidgetManager).providerInfo
-        underTest = spy(OseWidgetOptionsProvider(oseWidgetManager, context))
+        underTest = spy(OseWidgetOptionsProvider(oseWidgetManager))
     }
 
     @Test
@@ -60,14 +59,14 @@ class OseWidgetOptionsProviderTest {
         val nullValueProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(null)
         doReturn(nullValueProviderInfo).whenever(oseWidgetManager).providerInfo
 
-        assertFalse(underTest.appWidgetSupportsReconfigure())
+        assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
     fun `appWidgetSupportsReconfigure returns false when configure is null`() {
         doReturn(testProviderInfo).whenever(oseWidgetManager).providerInfo
 
-        assertFalse(underTest.appWidgetSupportsReconfigure())
+        assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
@@ -79,7 +78,7 @@ class OseWidgetOptionsProviderTest {
             }
         testProviderInfo.dispatchValue(infoNotReconfigurableConfig)
 
-        assertFalse(underTest.appWidgetSupportsReconfigure())
+        assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
@@ -91,7 +90,7 @@ class OseWidgetOptionsProviderTest {
             }
         testProviderInfo.dispatchValue(infoWithReconfigurableConfig)
 
-        assertTrue(underTest.appWidgetSupportsReconfigure())
+        assertNotNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
@@ -104,12 +103,12 @@ class OseWidgetOptionsProviderTest {
             }
         testProviderInfo.dispatchValue(infoWithoutReconfigurableConfig)
 
-        assertFalse(underTest.appWidgetSupportsReconfigure())
+        assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
     fun `getOptionItems returns empty list when reconfigure is NOT supported`() {
-        doReturn(false).`when`(underTest).appWidgetSupportsReconfigure()
+        doReturn(null).`when`(underTest).getWidgetReconfigureAction()
 
         assertTrue(underTest.getOptionItems().isEmpty())
     }

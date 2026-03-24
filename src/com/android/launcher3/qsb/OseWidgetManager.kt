@@ -16,6 +16,8 @@
 
 package com.android.launcher3.qsb
 
+import android.app.Activity
+import android.app.ActivityOptions
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
@@ -33,6 +35,7 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
 import com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_RECONFIGURE_APPWIDGET
 import com.android.launcher3.R
+import com.android.launcher3.Utilities.allowBGLaunch
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.theme.ThemePreference
@@ -140,27 +143,33 @@ constructor(
         if (mutableState.views.value != null) mutableState.views.dispatchValue(null)
     }
 
-    fun startConfigActivity(activity: BaseActivity): Boolean {
+    fun startConfigActivity(activity: Activity): Boolean {
         val widgetId = widgetHost.getActiveWidgetId()
         if (widgetId == 0) {
             Log.e(TAG, "Couldn't find a valid widgetId")
             return false
         }
         try {
+            val options =
+                if (activity is BaseActivity) {
+                    activity
+                        .makeDefaultActivityOptions(-1 /* SPLASH_SCREEN_STYLE_UNDEFINED */)
+                        .toBundle()
+                } else {
+                    allowBGLaunch(ActivityOptions.makeBasic()).toBundle()
+                }
             widgetHost.startAppWidgetConfigureActivityForResult(
                 activity,
                 widgetId,
                 0,
                 REQUEST_RECONFIGURE_APPWIDGET,
-                activity
-                    .makeDefaultActivityOptions(-1 /* SPLASH_SCREEN_STYLE_UNDEFINED */)
-                    .toBundle(),
+                options,
             )
             return true
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(activity, R.string.activity_not_found, Toast.LENGTH_SHORT).show()
         } catch (e: SecurityException) {
-            Log.e(TAG, "Security Exception " + e)
+            Log.e(TAG, "Security Exception", e)
         }
         return false
     }

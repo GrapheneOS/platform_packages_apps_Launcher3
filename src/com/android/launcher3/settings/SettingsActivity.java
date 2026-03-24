@@ -23,6 +23,7 @@ import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 import static com.android.launcher3.BuildConfig.IS_STUDIO_BUILD;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
+import static com.android.launcher3.settings.SettingsUtils.EXTRA_FRAGMENT_ROOT_KEY;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import android.app.Activity;
@@ -55,6 +56,7 @@ import com.android.launcher3.BuildConfig;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.util.SafeCloseable;
@@ -77,11 +79,13 @@ public class SettingsActivity extends FragmentActivity
 
     // Intent extra to indicate the pref-key to highlighted when opening the settings activity
     public static final String EXTRA_FRAGMENT_HIGHLIGHT_KEY = ":settings:fragment_args_key";
-    // Intent extra to indicate the pref-key of the root screen when opening the settings activity
-    public static final String EXTRA_FRAGMENT_ROOT_KEY = ARG_PREFERENCE_ROOT;
 
     private static final int DELAY_HIGHLIGHT_DURATION_MILLIS = 600;
     public static final String SAVE_HIGHLIGHTED_KEY = "android:preference_highlighted";
+
+    public static final String HOME_SEARCH_BAR_SETTINGS = "home_search_bar_settings";
+    public static final String KEY_SEARCH_PROVIDER = "pref_search_provider";
+    public static final String KEY_CUSTOMIZE_SEARCH = "pref_customize_search_bar";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -328,6 +332,26 @@ public class SettingsActivity extends FragmentActivity
                             }
                     );
                     return !info.isLargeScreen(info.realBounds);
+
+                case KEY_SEARCH_PROVIDER: {
+                    var intent = LauncherComponentProvider.get(getContext())
+                            .getOseWidgetOptionsProvider().getSearchEngineConfigurationIntent();
+                    if (intent != null) {
+                        preference.setIntent(intent);
+                        return true;
+                    } else {
+                        return false;
+                    }
+                }
+                case KEY_CUSTOMIZE_SEARCH: {
+                    var activity = getActivity();
+                    if (activity == null) return false;
+                    var callback = LauncherComponentProvider.get(activity)
+                            .getOseWidgetOptionsProvider().getWidgetReconfigureAction();
+                    if (callback == null) return false;
+                    preference.setOnPreferenceClickListener(p -> callback.invoke(activity));
+                    return true;
+                }
             }
             return true;
         }

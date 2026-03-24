@@ -16,26 +16,43 @@
 
 package com.android.launcher3.qsb
 
+import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
+import android.content.Intent
 import android.util.Log
 import com.android.launcher3.BaseActivity
+import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.popup.PopupCategory
 import com.android.launcher3.popup.PopupData
-import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.settings.SettingsActivity.HOME_SEARCH_BAR_SETTINGS
+import com.android.launcher3.settings.SettingsUtils.createSettingsIntent
 import javax.inject.Inject
 
 /** Provides option items when QSB is long pressed. */
 open class OseWidgetOptionsProvider
 @Inject
-constructor(
-    private val oseWidgetManager: OseWidgetManager,
-    private val activityContext: ActivityContext,
-) {
+constructor(private val oseWidgetManager: OseWidgetManager) {
 
     open fun getOptionItems(): List<PopupData> {
-        if (appWidgetSupportsReconfigure() && activityContext is BaseActivity) {
+        if (Flags.enableFixedQsbAtBottom()) {
+            return listOf(
+                PopupData(
+                    iconResId = R.drawable.ic_setting,
+                    labelResId = R.string.search_bar_settings,
+                    category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+                    eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP,
+                ) { activityContext, _, _ ->
+                    activityContext.asContext().let {
+                        it.startActivity(createSettingsIntent(it, HOME_SEARCH_BAR_SETTINGS))
+                    }
+                }
+            )
+        }
+
+        val configureOption = getWidgetReconfigureAction()
+        if (configureOption != null) {
             val widgetSettingsItem =
                 PopupData(
                     iconResId = R.drawable.ic_setting,
@@ -43,7 +60,7 @@ constructor(
                     category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
                     eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP,
                 ) { activityContext, _, _ ->
-                    oseWidgetManager.startConfigActivity(activityContext as BaseActivity)
+                    configureOption.invoke(activityContext as BaseActivity)
                 }
             return listOf(widgetSettingsItem)
         }
@@ -51,27 +68,23 @@ constructor(
     }
 
     /**
-     * Checks whether the widget supports configuration.
+     * Checks whether the widget supports configuration. A widget supports configuration if it has a
+     * configuration activity
      *
-     * A widget supports configuration if it has a configuration activity
-     *
-     * @return true if the widget supports configuration, false otherwise.
+     * @return a callback that can be used to launch this configuration, null otherwise
      */
-    fun appWidgetSupportsReconfigure(): Boolean {
+    fun getWidgetReconfigureAction(): ((Activity) -> Boolean)? {
         val providerInfo = oseWidgetManager.providerInfo.value
-        val featureFlags = providerInfo?.widgetFeatures ?: 0
-        val canReconfigure = (featureFlags and WIDGET_FEATURE_RECONFIGURABLE) != 0
-        if (DEBUG) {
-            Log.i(
-                TAG,
-                "configurationActivity = " +
-                    providerInfo?.configure +
-                    " reconfigurable= " +
-                    (featureFlags and WIDGET_FEATURE_RECONFIGURABLE),
-            )
-        }
-        return providerInfo?.configure != null && canReconfigure
+        if (DEBUG) Log.i(TAG, "Current provider info $providerInfo")
+
+        if (providerInfo?.configure == null) return null
+        if ((providerInfo.widgetFeatures and WIDGET_FEATURE_RECONFIGURABLE) == 0) return null
+
+        return { oseWidgetManager.startConfigActivity(it) }
     }
+
+    /** Returns an [Intent] which can be used to reconfigure the search engine */
+    open fun getSearchEngineConfigurationIntent(): Intent? = null
 
     companion object {
         private const val TAG = "SearchWidgetOptionsProvider"
