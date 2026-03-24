@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar.customization.util
 
 import androidx.annotation.VisibleForTesting
+import com.android.app.tracing.traceSection
 import com.android.launcher3.taskbar.customization.enums.OverflowIconPosition
 import kotlin.math.max
 
@@ -66,6 +67,13 @@ object TaskbarIconContainerUtil {
                     itemList.subList(0, startIdx),
                 )
             }
+        }
+    }
+
+    /** Applies and traces [body] for each list instance. */
+    inline fun <T> forEachIcon(traceTag: String, icons: List<T>, body: (Int, T) -> Unit) {
+        for ((index, icon) in icons.withIndex()) {
+            traceSection("$traceTag.icon") { body(index, icon) }
         }
     }
 }

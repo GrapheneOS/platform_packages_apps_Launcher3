@@ -23,6 +23,7 @@ import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
 import static com.android.launcher3.Flags.enableCursorDrivenWorkflows;
 import static com.android.launcher3.Flags.enableLauncherIconShapes;
+import static com.android.launcher3.Flags.enableTaskbarIconContainer;
 import static com.android.launcher3.LauncherAnimUtils.getScaleProperty;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
@@ -80,8 +81,10 @@ import com.android.launcher3.model.data.TaskItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.taskbar.TaskbarOverflowView.OverflowType;
 import com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer;
+import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarDividerContainer;
 import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator;
+import com.android.launcher3.taskbar.customization.containers.TaskbarHandoffSuggestionContainer;
 import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer;
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarPinnedAppsIconsViewFactory;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
@@ -148,6 +151,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     // Only non-null when taskbar customization is enabled.
     @Nullable private TaskbarPinnedAppIconContainer mHotseatIconsContainer;
+
+    // Only non-null when there is handoff suggestions.
+    @Nullable private TaskbarHandoffSuggestionContainer mTaskbarHandoffSuggestionContainer;
 
     // Only non-null when device supports having a Taskbar Overflow button for pinned items.
     @Nullable private TaskbarOverflowView mTaskbarPinnedOverflowView;
@@ -250,6 +256,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         if (Flags.enableTaskbarIconContainer()) {
             mHotseatIconsContainer =
                     TaskbarPinnedAppIconContainer.create(context, mItemMarginLeftRight);
+            mTaskbarHandoffSuggestionContainer =
+                    TaskbarHandoffSuggestionContainer.create(context, mItemMarginLeftRight);
         }
 
         mItemPadding = dpToPx(specsEvaluator.getTaskbarIconPadding(), mActivityContext);
@@ -429,6 +437,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         if (mHotseatIconsContainer != null) {
             mHotseatIconsContainer.setUpCallbacks(callbacks);
+        }
+
+        if (mTaskbarHandoffSuggestionContainer != null) {
+            mTaskbarHandoffSuggestionContainer.setUpCallbacks(callbacks);
         }
 
         if (mTaskbarPinnedOverflowView != null) {
@@ -1168,6 +1180,21 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     private void updateHandoffSuggestions(List<HandoffSuggestion> handoffSuggestions) {
+        if (enableTaskbarIconContainer() && mTaskbarHandoffSuggestionContainer != null) {
+            if (!handoffSuggestions.isEmpty()) {
+                // Only add container if we haven't before.
+                if (mTaskbarHandoffSuggestionContainer.getParent() == null) {
+                    addView(mTaskbarHandoffSuggestionContainer);
+                }
+                mTaskbarHandoffSuggestionContainer.updateIcons(handoffSuggestions);
+            } else {
+                // Suggestions are empty remove the container.
+                removeView(mTaskbarHandoffSuggestionContainer);
+            }
+            return;
+        }
+
+        // Non-container based adding of handoff suggestions.
         Set<HandoffSuggestion> tasksToAdd = new HashSet<>(handoffSuggestions);
         while (isNextViewInSection(HandoffSuggestion.class)) {
             View view = getChildAt(mNextViewIndex);
@@ -1338,8 +1365,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         final int itemCount = parent.getChildCount();
         for (int itemIdx = 0; itemIdx < itemCount; itemIdx++) {
             View item = parent.getChildAt(itemIdx);
-            if (item instanceof TaskbarPinnedAppIconContainer tic) {
-                mapOverItems(tic, op);
+            if (item instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                mapOverItems((ViewGroup) container, op);
             }
             if (item.getTag() instanceof ItemInfo itemInfo && op.evaluate(itemInfo, item)) {
                 return item;
@@ -1537,7 +1564,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 int iconStart = iconEnd - mTaskbarDividerContainer.getSpaceNeeded();
                 child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
                 iconEnd = iconStart + mItemMarginLeftRight;
-            } else if (child instanceof TaskbarPinnedAppIconContainer tic) {
+            } else if (child instanceof TaskbarContainer tic && tic.isGroupIconContainer()) {
                 iconEnd -= mItemMarginLeftRight;
                 int iconStart = iconEnd - tic.getSpaceNeeded();
                 child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
@@ -1630,7 +1657,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int numContainers = 0;
         int numIconsInContainers = 0;
         for (int i = getChildCount() - 1; i >= 0; --i) {
-            if (getChildAt(i) instanceof TaskbarPinnedAppIconContainer tic) {
+            if (getChildAt(i) instanceof TaskbarContainer container
+                    && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) getChildAt(i);
                 numContainers++;
                 numIconsInContainers += tic.getChildCount();
             }
@@ -1701,7 +1730,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int insertionPoint = 0;
         for (int i = 0; i < count; i++) {
             if (getChildAt(i) == mQsb) continue;
-            if (getChildAt(i) instanceof TaskbarPinnedAppIconContainer tic) {
+            if (getChildAt(i) instanceof TaskbarContainer container
+                    && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) getChildAt(i);
                 int ticCount = tic.getChildCount();
                 if (mIsRtl) {
                     for (int j = ticCount - 1; j >= 0; j--) {

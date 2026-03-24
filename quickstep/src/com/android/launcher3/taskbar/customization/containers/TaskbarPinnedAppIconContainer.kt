@@ -100,6 +100,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     override val overflowIconLongClickListener: OnLongClickListener
         get() = taskbarViewCallbacks.pinnedOverflowOnLongClickListener
 
+    override val isGroupIconContainer: Boolean = true
+
     private val itemViewFactory = TaskbarPinnedAppsIconsViewFactory(activityContext, this)
 
     private val taskbarIconsContainerOverflowHelper =
