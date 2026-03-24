@@ -137,6 +137,12 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
             taskThumbnailView?.cornerRadius = value
         }
 
+    var cornerRadii: FloatArray = floatArrayOf(0f, 0f, 0f, 0f)
+        set(value) {
+            field = value
+            taskThumbnailView?.cornerRadii = value
+        }
+
     var taskCornerRadius: Float = 0f
 
     var outlineBounds: Rect? = null

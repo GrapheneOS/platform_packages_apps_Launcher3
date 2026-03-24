@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewStub
 import com.android.internal.jank.Cuj
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
+import com.android.launcher3.Flags.splitTighterInnerCornerRadius
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ActivityContextComponent
@@ -35,6 +36,8 @@ import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.recents.ui.viewmodel.GroupedTaskViewModel
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.RecentsOrientedState
+import com.android.quickstep.util.SplitCornerRadiusUtil
+import com.android.quickstep.util.SplitCornerRadiusUtil.getGroupedTaskCornerRadii
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
 import com.android.wm.shell.shared.split.SplitBounds
@@ -333,6 +336,27 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         val localPos = floatArrayOf(position.x, position.y)
         Utilities.mapCoordInSelfToDescendant(this, this@GroupedTaskView, localPos)
         return Utilities.pointInView(this, localPos[0], localPos[1], 0f /* slop */)
+    }
+
+    override fun updateFullscreenParams() {
+        super.updateFullscreenParams()
+        if (!splitTighterInnerCornerRadius()) {
+            return
+        }
+        val splitBounds = splitBoundsConfig ?: return
+        val recentsViewScale = recentsView?.scaleX ?: 1f
+        val taskRadius = thumbnailFullscreenParams.taskCornerRadius / recentsViewScale / scaleX
+        val dividerRadius = thumbnailFullscreenParams.currentDividerInnerCornerRadius
+
+        val (topLeftRadii, bottomRightRadii) =
+            getGroupedTaskCornerRadii(
+                !splitBounds.appsStackedVertically,
+                taskRadius,
+                dividerRadius,
+            )
+
+        leftTopTaskContainer.taskContentView.cornerRadii = topLeftRadii
+        rightBottomTaskContainer.taskContentView.cornerRadii = bottomRightRadii
     }
 
     companion object {

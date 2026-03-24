@@ -115,6 +115,7 @@ import com.android.quickstep.util.ExternalDisplaysKt;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.LogUtils;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
+import com.android.quickstep.util.SplitCornerRadiusUtil;
 import com.android.quickstep.util.SplitTask;
 import com.android.quickstep.util.SurfaceTransaction;
 import com.android.quickstep.util.SurfaceTransactionApplier;
@@ -918,7 +919,9 @@ public class SplitSelectStateController {
                             finishAdapter.run();
                             cleanup(true /*success*/);
                         },
-                        QuickStepContract.getWindowCornerRadius(mContainer.asContext()));
+                        QuickStepContract.getWindowCornerRadius(mContainer.asContext()),
+                        SplitCornerRadiusUtil.INSTANCE.getDividerInnerCornerRadius(
+                                mContainer.asContext()));
             });
         }
 

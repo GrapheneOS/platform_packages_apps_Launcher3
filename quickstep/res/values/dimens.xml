@@ -659,4 +659,7 @@
     <dimen name="taskbar_all_apps_button_icon_view_height_persistent">44dp</dimen>
     <dimen name="taskbar_all_apps_button_icon_view_width_transient">52dp</dimen>
     <dimen name="taskbar_all_apps_button_icon_view_height_transient">52dp</dimen>
+
+    <!-- The inner corner radius for split screen tasks adjacent to the divider -->
+    <dimen name="split_divider_inner_corner_radius">12dp</dimen>
 </resources>

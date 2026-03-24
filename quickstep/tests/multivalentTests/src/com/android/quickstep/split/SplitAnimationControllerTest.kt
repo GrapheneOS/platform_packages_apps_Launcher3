@@ -25,6 +25,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.view.ContextThemeWrapper
+import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.View
 import android.view.WindowManager.TRANSIT_OPEN
@@ -40,6 +41,7 @@ import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.quickstep.split.SplitAnimationController.SplitLaunchKind
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
+import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.views.GroupedTaskView
 import com.android.quickstep.views.IconAppChipView
 import com.android.quickstep.views.TaskContainer
@@ -313,7 +315,8 @@ class SplitAnimationControllerTest {
             null /* info */,
             null /* t */,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
@@ -350,7 +353,8 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
@@ -363,7 +367,7 @@ class SplitAnimationControllerTest {
         whenever(mockAppPairIcon.context).thenReturn(mockContextThemeWrapper)
         doNothing()
             .whenever(spySplitAnimationController)
-            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any())
+            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
         doReturn(SplitAnimationController.SplitLaunchKind.SPLIT)
             .whenever(spySplitAnimationController)
             .getSplitLaunchKind(any(), any())
@@ -381,11 +385,12 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
-            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any())
+            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -394,7 +399,7 @@ class SplitAnimationControllerTest {
         whenever(mockAppPairIcon.context).thenReturn(mockContextThemeWrapper)
         doNothing()
             .whenever(spySplitAnimationController)
-            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any())
+            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
         doReturn(SplitAnimationController.SplitLaunchKind.PARTIAL_SPLIT)
             .whenever(spySplitAnimationController)
             .getSplitLaunchKind(any(), any())
@@ -412,11 +417,12 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
-            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any())
+            .composeIconSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -443,7 +449,8 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
@@ -479,7 +486,8 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController).composeScaleUpLaunchAnimation(any(), any(), any())
@@ -508,7 +516,8 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController).composeScaleUpLaunchAnimation(any(), any(), any())
@@ -519,7 +528,7 @@ class SplitAnimationControllerTest {
         val spySplitAnimationController = spy(splitAnimationController)
         doNothing()
             .whenever(spySplitAnimationController)
-            .composeFadeInSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
+            .composeFadeInSplitLaunchAnimator(any(), any(), any(), any(), any(), any(), any())
 
         spySplitAnimationController.playSplitLaunchAnimation(
             null /* launchingTaskView */,
@@ -534,11 +543,12 @@ class SplitAnimationControllerTest {
             transitionInfo,
             transaction,
             {} /* finishCallback */,
-            1f, /* cornerRadius */
+            1f, /* windowRadius */
+            1f, /* dividerRadius */
         )
 
         verify(spySplitAnimationController)
-            .composeFadeInSplitLaunchAnimator(any(), any(), any(), any(), any(), any())
+            .composeFadeInSplitLaunchAnimator(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -652,5 +662,59 @@ class SplitAnimationControllerTest {
         change.mode = TRANSIT_OPEN
         change.taskInfo = taskInfo
         return change
+    }
+
+    @Test
+    fun setSplitCornerRadii_leftRight_topLeft() {
+        verifySplitCornerRadii(isLeftRightSplit = true, isTopLeft = true)
+    }
+
+    @Test
+    fun setSplitCornerRadii_leftRight_bottomRight() {
+        verifySplitCornerRadii(isLeftRightSplit = true, isTopLeft = false)
+    }
+
+    @Test
+    fun setSplitCornerRadii_topBottom_topLeft() {
+        verifySplitCornerRadii(isLeftRightSplit = false, isTopLeft = true)
+    }
+
+    @Test
+    fun setSplitCornerRadii_topBottom_bottomRight() {
+        verifySplitCornerRadii(isLeftRightSplit = false, isTopLeft = false)
+    }
+
+    private fun verifySplitCornerRadii(isLeftRightSplit: Boolean, isTopLeft: Boolean) {
+        val leash = SurfaceControl()
+        val change = TransitionInfo.Change(null, leash)
+
+        val bounds = if (isLeftRightSplit) {
+            if (isTopLeft) android.graphics.Rect(0, 0, 100, 200)
+            else android.graphics.Rect(110, 0, 200, 200)
+        } else {
+            if (isTopLeft) android.graphics.Rect(0, 0, 200, 100)
+            else android.graphics.Rect(0, 110, 200, 200)
+        }
+        change.setEndAbsBounds(bounds)
+
+        val windowRadius = 24f
+        val dividerRadius = 12f
+
+        val result = SplitCornerRadiusUtil.getSplitCornerRadiiForTesting(
+            change = change,
+            windowRadius = windowRadius,
+            dividerRadius = dividerRadius,
+            isLeftRightSplit = isLeftRightSplit,
+        )
+
+        val expectedTl = if (isTopLeft) windowRadius else dividerRadius
+        val expectedBr = if (isTopLeft) dividerRadius else windowRadius
+        val expectedTr = if (isLeftRightSplit == isTopLeft) dividerRadius else windowRadius
+        val expectedBl = if (isLeftRightSplit != isTopLeft) dividerRadius else windowRadius
+
+        assertEquals(expectedTl, result[0])
+        assertEquals(expectedTr, result[1])
+        assertEquals(expectedBl, result[2])
+        assertEquals(expectedBr, result[3])
     }
 }

@@ -689,6 +689,16 @@ flag {
   metadata {
     purpose: PURPOSE_BUGFIX
   }
+ }
+
+flag {
+  name: "split_tighter_inner_corner_radius"
+  namespace: "launcher"
+  description: "In split-screen the corners closer to divider should have tighter radius"
+  bug: "387285784"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

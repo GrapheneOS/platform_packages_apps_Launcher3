@@ -21,6 +21,7 @@ import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.views.ActivityContext
+import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.util.TaskCornerRadius
 import com.android.systemui.shared.system.QuickStepContract
 
@@ -38,8 +39,11 @@ constructor(
     var taskCornerRadius = 0f
         private set
 
-    private var windowCornerRadius = 0f
+    var windowCornerRadius = 0f
     var currentCornerRadius = 0f
+
+    private var windowDividerInnerCornerRadius = 0f
+    var currentDividerInnerCornerRadius = 0f
 
     init {
         updateCornerRadius(context)
@@ -49,6 +53,8 @@ constructor(
     fun updateCornerRadius(context: Context) {
         taskCornerRadius = taskCornerRadiusProvider(context)
         windowCornerRadius = windowCornerRadiusProvider(context)
+        windowDividerInnerCornerRadius =
+            SplitCornerRadiusUtil.getDividerInnerCornerRadius(context)
     }
 
     /** Sets the progress in range [0, 1] */
@@ -57,6 +63,8 @@ constructor(
             Utilities.mapRange(fullscreenProgress, taskCornerRadius, windowCornerRadius) /
                 parentScale /
                 taskViewScale
+        currentDividerInnerCornerRadius =
+            windowDividerInnerCornerRadius / parentScale / taskViewScale
     }
 
     override fun close() {}

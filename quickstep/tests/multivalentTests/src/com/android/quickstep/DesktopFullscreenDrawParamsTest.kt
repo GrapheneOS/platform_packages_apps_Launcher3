@@ -18,6 +18,7 @@ package com.android.quickstep
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +29,10 @@ import org.mockito.kotlin.mock
 @RunWith(AndroidJUnit4::class)
 class DesktopFullscreenDrawParamsTest() {
     private val params =
-        DesktopFullscreenDrawParams(mock<Context>(), cornerRadiusProvider = { CORNER_RADIUS })
+        DesktopFullscreenDrawParams(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            cornerRadiusProvider = { CORNER_RADIUS }
+        )
 
     @Test
     fun setMiddleProgress_invariantCornerRadiusForDesktop() {

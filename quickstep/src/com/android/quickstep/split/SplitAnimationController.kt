@@ -67,6 +67,7 @@ import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.split.SplitScreenUtils.Companion.extractTopParentAndChildren
 import com.android.quickstep.util.AnimUtils
 import com.android.quickstep.util.MultiValueUpdateListener
+import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.views.FloatingAppPairView
 import com.android.quickstep.views.FloatingTaskView
 import com.android.quickstep.views.GroupedTaskView
@@ -489,7 +490,8 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         info: TransitionInfo?,
         t: Transaction?,
         finishCallback: Runnable,
-        cornerRadius: Float,
+        windowRadius: Float,
+        dividerRadius: Float,
     ) {
         if (info == null && t == null) {
             // (Legacy animation) Tapping a split tile in Overview
@@ -542,7 +544,8 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
                         info,
                         t,
                         finishCallback,
-                        cornerRadius,
+                        windowRadius,
+                        dividerRadius,
                     )
                 }
                 SplitLaunchKind.FULLSCREEN_FIRST,
@@ -570,7 +573,8 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
                 info,
                 t,
                 finishCallback,
-                cornerRadius,
+                windowRadius,
+                dividerRadius,
             )
         }
     }
@@ -759,6 +763,7 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         t: Transaction,
         finishCallback: Runnable,
         windowRadius: Float,
+        dividerRadius: Float,
     ) {
         // If launching an app pair from Taskbar inside of an app context (no access to Launcher),
         // use the scale-up animation
@@ -824,10 +829,14 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         iconLaunchValueAnimator.addListener(
             object : AnimatorListenerAdapter() {
                 override fun onAnimationStart(animation: Animator, isReverse: Boolean) {
-                    for (c in leafRoots) {
-                        t.setCornerRadius(c.leash, windowRadius)
-                        t.apply()
-                    }
+                    SplitCornerRadiusUtil.setSplitCornerRadii(
+                        t,
+                        leafRoots,
+                        windowRadius,
+                        dividerRadius,
+                        isLeftRightSplit,
+                    )
+                    t.apply()
                 }
             }
         )
@@ -1166,7 +1175,8 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         transitionInfo: TransitionInfo,
         t: Transaction,
         finishCallback: Runnable,
-        cornerRadius: Float,
+        windowRadius: Float,
+        dividerRadius: Float,
     ) {
         var splitRoot1: Change? = null
         var splitRoot2: Change? = null
@@ -1244,7 +1254,22 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
                 override fun onAnimationStart(animation: Animator) {
                     for (leash in openingTargets) {
                         animTransaction.show(leash).setAlpha(leash, 0.0f)
-                        animTransaction.setCornerRadius(leash, cornerRadius)
+                    }
+                    if (splitRoot1 != null && splitRoot2 != null) {
+                        val leafRoots = listOf(splitRoot1, splitRoot2)
+                        val isLeftRightSplit =
+                            splitRoot1.endAbsBounds.top == splitRoot2.endAbsBounds.top
+                        SplitCornerRadiusUtil.setSplitCornerRadii(
+                            animTransaction,
+                            leafRoots,
+                            windowRadius,
+                            dividerRadius,
+                            isLeftRightSplit,
+                        )
+                    } else {
+                        for (leash in openingTargets) {
+                            animTransaction.setCornerRadius(leash, windowRadius)
+                        }
                     }
                     animTransaction.apply()
                 }
