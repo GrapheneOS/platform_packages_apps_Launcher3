@@ -16,7 +16,9 @@
 
 package com.android.launcher3.dragndrop
 
+import android.content.ClipData
 import android.content.ClipDescription
+import android.content.ContentResolver.SCHEME_CONTENT
 import android.os.PersistableBundle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -28,6 +30,7 @@ import android.view.View.DRAG_FLAG_GLOBAL_URI_WRITE
 import android.view.View.DRAG_FLAG_OPAQUE
 import android.view.View.DragShadowBuilder
 import android.widget.ImageView
+import androidx.core.net.toUri
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG
 import com.android.launcher3.dragndrop.SystemDragController.Companion.DOCS_UI_EXTRA_PREFIX
@@ -110,9 +113,11 @@ class SystemDragControllerImplTest {
 
     @Test
     fun testDragStart() {
-        val clipDescription = ClipDescription("", arrayOf("mimeType"))
-        clipDescription.extras =
-            PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+        val clipDescription =
+            ClipDescription("", arrayOf("mimeType")).apply {
+                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+                ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
+            }
 
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
@@ -159,8 +164,31 @@ class SystemDragControllerImplTest {
     }
 
     @Test
-    fun testDragStartWhenClipperExtraIsMissing() {
+    fun testDragStartWhenClipDataDoesNotContainContentUri() {
+        val clipDescription =
+            ClipDescription("", arrayOf("mimeType")).apply {
+                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+                ClipData(this, ClipData.Item("foo://...".toUri())) // Associate URI.
+            }
+
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
+        whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
+        whenever(mockContext.dragController.isDragging).thenReturn(false)
+
+        // NOTE: Fulfillment is *not* delegated to the system drag listener.
+        assertFalse(controller.onDrag(mockDragEvent))
+        verifyNoInteractions(mockSystemDragListener)
+    }
+
+    @Test
+    fun testDragStartWhenClipperExtraIsMissing() {
+        val clipDescription =
+            ClipDescription("", arrayOf("mimeType")).apply {
+                ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
+            }
+
+        whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
+        whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
         whenever(mockContext.dragController.isDragging).thenReturn(false)
 
         // NOTE: Fulfillment is *not* delegated to the system drag listener.
@@ -189,9 +217,11 @@ class SystemDragControllerImplTest {
     }
 
     private fun testDragStartWhenMimeTypeIsUnsupported(mimeType: String) {
-        val clipDescription = ClipDescription("", arrayOf(mimeType))
-        clipDescription.extras =
-            PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+        val clipDescription =
+            ClipDescription("", arrayOf(mimeType)).apply {
+                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+                ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
+            }
 
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
@@ -211,9 +241,11 @@ class SystemDragControllerImplTest {
                 /* isHomeScreenFilesFeatureEnabled= */ false,
             )
 
-        val clipDescription = ClipDescription("", arrayOf("mimeType"))
-        clipDescription.extras =
-            PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+        val clipDescription =
+            ClipDescription("", arrayOf("mimeType")).apply {
+                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
+                ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
+            }
 
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
