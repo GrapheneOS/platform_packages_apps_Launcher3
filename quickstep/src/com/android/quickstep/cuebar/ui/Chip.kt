@@ -17,7 +17,6 @@
 package com.android.quickstep.cuebar.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,10 +48,10 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
+import com.android.quickstep.cuebar.ui.compose.modifier.energyEffects
 
 @Composable
 fun Chip(action: ActionViewModel, modifier: Modifier = Modifier) {
-    val backgroundColor = if (isSystemInDarkTheme()) Color.Black else Color.White
     val density = LocalDensity.current
     val config = LocalConfiguration.current
     val isBoldTextEnabled = config.fontWeightAdjustment > 0
@@ -74,8 +72,7 @@ fun Chip(action: ActionViewModel, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
-                .clip(RoundedCornerShape(24.dp))
-                .background(backgroundColor)
+                .energyEffects(width = 288.dp, visible = true)
                 .defaultMinSize(minHeight = 48.dp)
                 .widthIn(max = 288.dp)
                 .combinedClickable(

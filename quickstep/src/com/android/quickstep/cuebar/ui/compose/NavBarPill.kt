@@ -33,7 +33,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,7 +87,10 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
+import com.android.quickstep.cuebar.ui.compose.modifier.DefaultEnergyEffectsProvider
+import com.android.quickstep.cuebar.ui.compose.modifier.EnergyEffects
 import com.android.quickstep.cuebar.ui.compose.modifier.animatedActionBorder
+import com.android.quickstep.cuebar.ui.compose.modifier.energyEffects
 import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.quickstep.cuebar.ui.utils.FilterUtils
 import com.android.quickstep.cuebar.ui.utils.boundsInWindow
@@ -109,7 +111,6 @@ fun NavBarPill(
     onAnimationStateChange: (Int, AmbientCueAnimationState) -> Unit = { _, _ -> },
 ) {
     val maxPillWidth = 248.dp
-    val backgroundColor = if (isSystemInDarkTheme()) Color.Black else Color.White
     val smartScrimColor = MaterialTheme.colorScheme.primaryFixedDim
 
     val density = LocalDensity.current
@@ -199,12 +200,13 @@ fun NavBarPill(
         val currentPill = pillBounds ?: return@LaunchedEffect
         val currentEdu = eduBounds
         if (showEducation && currentEdu != null) {
-            val union = Rect(
-                left = minOf(currentPill.left, currentEdu.left),
-                top = minOf(currentPill.top, currentEdu.top),
-                right = maxOf(currentPill.right, currentEdu.right),
-                bottom = maxOf(currentPill.bottom, currentEdu.bottom),
-            )
+            val union =
+                Rect(
+                    left = minOf(currentPill.left, currentEdu.left),
+                    top = minOf(currentPill.top, currentEdu.top),
+                    right = maxOf(currentPill.right, currentEdu.right),
+                    bottom = maxOf(currentPill.bottom, currentEdu.bottom),
+                )
             onInteractiveBoundsMeasured(union)
         } else {
             onInteractiveBoundsMeasured(currentPill)
@@ -261,9 +263,10 @@ fun NavBarPill(
                 FirstTimeEducation(
                     Alignment.CenterHorizontally,
                     onCloseClick = onCloseEducation,
-                    modifier = Modifier.onGloballyPositioned { coordinates ->
-                        eduBounds = coordinates.boundsInWindow()
-                    }
+                    modifier =
+                        Modifier.onGloballyPositioned { coordinates ->
+                            eduBounds = coordinates.boundsInWindow()
+                        },
                 )
             }
         }
@@ -300,7 +303,7 @@ fun NavBarPill(
                     modifier =
                         Modifier.clip(RoundedCornerShape(16.dp))
                             .widthIn(min = navBarWidth, max = maxPillWidth)
-                            .background(backgroundColor)
+                            .energyEffects(width = maxPillWidth, visible = visible)
                             .then(
                                 if (expanded) Modifier
                                 else
@@ -429,22 +432,27 @@ fun NavBarPill(
                         }
                     }
                 }
+
                 // Inner glow
-                Box(
-                    Modifier.matchParentSize()
-                        // Prevent the border from being invisible due to blur.
-                        .animatedActionBorder(
-                            strokeWidth = 1.dp,
-                            cornerRadius = 16.dp,
-                            visible = visible,
-                        )
-                        .blur(blurRadius.value.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                        .animatedActionBorder(
-                            strokeWidth = 1.dp,
-                            cornerRadius = 16.dp,
-                            visible = visible,
-                        )
-                )
+                if (EnergyEffects.provider is DefaultEnergyEffectsProvider) {
+                    Box(
+                        Modifier.matchParentSize()
+                            .animatedActionBorder(
+                                strokeWidth = 1.dp,
+                                cornerRadius = 16.dp,
+                                visible = visible,
+                            )
+                            .blur(
+                                blurRadius.value.dp,
+                                edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                            )
+                            .animatedActionBorder(
+                                strokeWidth = 1.dp,
+                                cornerRadius = 16.dp,
+                                visible = visible,
+                            )
+                    )
+                }
             }
 
             // Expand the clickable area.

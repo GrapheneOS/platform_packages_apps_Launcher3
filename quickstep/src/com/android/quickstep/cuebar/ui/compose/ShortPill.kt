@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -82,7 +81,10 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
+import com.android.quickstep.cuebar.ui.compose.modifier.DefaultEnergyEffectsProvider
+import com.android.quickstep.cuebar.ui.compose.modifier.EnergyEffects
 import com.android.quickstep.cuebar.ui.compose.modifier.animatedActionBorder
+import com.android.quickstep.cuebar.ui.compose.modifier.energyEffects
 import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.quickstep.cuebar.ui.utils.FilterUtils
 import kotlinx.coroutines.delay
@@ -234,8 +236,7 @@ fun ShortPill(
             }
         val fadeOutModifier = Modifier.graphicsLayer { alpha = expansionAlpha }
         val pillModifier =
-            Modifier.clip(RoundedCornerShape(16.dp))
-                .background(backgroundColor)
+            Modifier.energyEffects(width = shortPillBoxLength, visible = visible)
                 .widthIn(0.dp, minSize * 2)
                 .padding(4.dp)
 
@@ -321,26 +322,27 @@ fun ShortPill(
                                 }
                             }
                         }
-
                         // Inner glow
-                        Box(
-                            Modifier.matchParentSize()
-                                // Prevent the border from being invisible due to blur.
-                                .animatedActionBorder(
-                                    strokeWidth = 1.dp,
-                                    cornerRadius = 16.dp,
-                                    visible = visible,
-                                )
-                                .blur(
-                                    blurRadius.value.dp,
-                                    edgeTreatment = BlurredEdgeTreatment.Unbounded,
-                                )
-                                .animatedActionBorder(
-                                    strokeWidth = 1.dp,
-                                    cornerRadius = 16.dp,
-                                    visible = visible,
-                                )
-                        )
+                        if (EnergyEffects.provider is DefaultEnergyEffectsProvider) {
+                            Box(
+                                Modifier.matchParentSize()
+                                    // Prevent the border from being invisible due to blur.
+                                    .animatedActionBorder(
+                                        strokeWidth = 1.dp,
+                                        cornerRadius = 16.dp,
+                                        visible = visible,
+                                    )
+                                    .blur(
+                                        blurRadius.value.dp,
+                                        edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                                    )
+                                    .animatedActionBorder(
+                                        strokeWidth = 1.dp,
+                                        cornerRadius = 16.dp,
+                                        visible = visible,
+                                    )
+                            )
+                        }
                     }
                 }
 
@@ -377,24 +379,26 @@ fun ShortPill(
                         }
 
                         // Inner glow
-                        Box(
-                            Modifier.matchParentSize()
-                                // Prevent the border from being invisible due to blur.
-                                .animatedActionBorder(
-                                    strokeWidth = 1.dp,
-                                    cornerRadius = 16.dp,
-                                    visible = visible,
-                                )
-                                .blur(
-                                    blurRadius.value.dp,
-                                    edgeTreatment = BlurredEdgeTreatment.Unbounded,
-                                )
-                                .animatedActionBorder(
-                                    strokeWidth = 1.dp,
-                                    cornerRadius = 16.dp,
-                                    visible = visible,
-                                )
-                        )
+                        if (EnergyEffects.provider is DefaultEnergyEffectsProvider) {
+                            Box(
+                                Modifier.matchParentSize()
+                                    // Prevent the border from being invisible due to blur.
+                                    .animatedActionBorder(
+                                        strokeWidth = 1.dp,
+                                        cornerRadius = 16.dp,
+                                        visible = visible,
+                                    )
+                                    .blur(
+                                        blurRadius.value.dp,
+                                        edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                                    )
+                                    .animatedActionBorder(
+                                        strokeWidth = 1.dp,
+                                        cornerRadius = 16.dp,
+                                        visible = visible,
+                                    )
+                            )
+                        }
                     }
                 }
 
