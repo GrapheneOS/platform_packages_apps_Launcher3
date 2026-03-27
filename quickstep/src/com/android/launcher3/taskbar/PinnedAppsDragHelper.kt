@@ -23,6 +23,7 @@ import android.view.View.VISIBLE
 import android.view.ViewGroup
 import android.widget.LinearLayout.INVISIBLE
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Utilities
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.taskbar.TaskbarViewDragDropController.PinnedAppsContainerDelegate
 
@@ -72,7 +73,15 @@ abstract class PinnedAppsDragHelper(
 
     open fun hasHiddenChild(): Boolean = indexOfChildHiddenForDrag >= 0
 
-    override fun getPinIndex(startingIndex: Int): Int = startingIndex + dropSpotIndex
+    open fun getNumberOfVisibleHotseatItems(): Int =
+        container.childCount - (if (hasHiddenChild()) 1 else 0)
+
+    override fun getPinIndex(startingIndex: Int): Int {
+        if (Utilities.isRtl(context.resources)) {
+            return startingIndex + getNumberOfVisibleHotseatItems() - dropSpotIndex - 1
+        }
+        return startingIndex + dropSpotIndex
+    }
 
     override fun updateForDroppedItem(item: ItemInfo): Boolean {
         if (dropSpotIndex == -1) {

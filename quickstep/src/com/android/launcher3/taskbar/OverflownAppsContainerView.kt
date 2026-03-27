@@ -245,7 +245,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             override fun calculateGhostViewIndex(onScreenLocationX: Int): Int {
                 val tempRect = Rect()
                 mActivityContext.dragLayer.getDescendantRectRelativeToSelf(content, tempRect)
-                val relativeX = onScreenLocationX - tempRect.left
+                val isRtl = Utilities.isRtl(mActivityContext.resources)
+                val relativeX =
+                    if (isRtl) {
+                        tempRect.right - onScreenLocationX
+                    } else {
+                        onScreenLocationX - tempRect.left
+                    }
                 val itemWidth = iconSize + spacing
 
                 val clampedX = relativeX.coerceIn(0, tempRect.width())
