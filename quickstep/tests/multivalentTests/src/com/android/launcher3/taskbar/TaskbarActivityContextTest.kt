@@ -235,6 +235,32 @@ class TaskbarActivityContextTest {
         verify(activityManagerWrapper, never()).startActivityFromRecents(any<TaskKey>(), any())
     }
 
+    @Test
+    fun newTaskbarIconClicked_onExternalNormalDisplay_startsActivity() {
+        val externalDisplayId = context.virtualDisplayRule.add()
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply {
+                intent = Intent().apply { component = ComponentName("package", "class") }
+            }
+        val icon = View(context).apply { tag = workspaceItemInfo }
+        val taskbarManager = taskbarUnitTestRule.taskbarManager
+
+        runOnTaskbarUiThreadSync {
+            taskbarManager.getTaskbarForDisplay(externalDisplayId)?.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val externalDisplayContext =
+            checkNotNull(taskbarManager.getPerDisplayResourceForTest(externalDisplayId))
+                .windowContext
+        val intentCaptor = argumentCaptor<Intent>()
+        verify(externalDisplayContext).startActivity(intentCaptor.capture(), any<Bundle>())
+        assertSame(workspaceItemInfo.intent.component, intentCaptor.lastValue.component)
+
+        verify(systemUiProxy, never()).startLaunchIntentTransition(any(), any(), any())
+        verify(activityManagerWrapper, never()).startActivityFromRecents(any<TaskKey>(), any())
+    }
+
     private fun createTask(packageName: String = "fakePackage") =
         Task(
             TaskKey(
