@@ -9,11 +9,13 @@ import com.android.launcher3.LauncherConstants.ActivityCodes
 import com.android.launcher3.SecondaryDropTarget.DeferredOnComplete
 import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.isFileSystemItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.PendingRequestArgs
 import com.android.launcher3.views.Snackbar
@@ -130,6 +132,14 @@ class DropTargetHandler(
         }
         val moveToTrashResultHandler: (String?) -> Unit = { trashPath ->
             if (trashPath != null) {
+                // Add the cell coordinates of the workspace item so that the item can be restored
+                // to the original location if possible.
+                val extras =
+                    HomeScreenFilesUpdate.Extras.builder()
+                        .findSpaceStartingFrom(
+                            WorkspaceItemCoordinates(item.screenId, item.cellX, item.cellY)
+                        )
+                        .build()
                 Snackbar.show(
                     launcher,
                     launcher.resources.getString(R.string.home_screen_files_moved_to_trash_message),
@@ -137,7 +147,7 @@ class DropTargetHandler(
                     /*onDismissed=*/ {},
                     /*onActionClicked=*/ {
                         homeScreenFilesProvider
-                            .restoreFromTrash(trashPath)
+                            .restoreFromTrash(trashPath, extras)
                             .thenAcceptAsync(restoreFromTrashResultHandler, mainExecutor)
                     },
                 )

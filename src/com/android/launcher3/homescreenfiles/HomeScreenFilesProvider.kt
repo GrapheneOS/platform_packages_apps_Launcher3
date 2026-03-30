@@ -112,7 +112,10 @@ interface HomeScreenFilesProvider {
      * @param trashPath The path of the item in trash.
      * @return The success/failure of the restore attempt.
      */
-    fun restoreFromTrash(trashPath: String): CompletableFuture<Boolean>
+    fun restoreFromTrash(
+        trashPath: String,
+        extras: HomeScreenFilesUpdate.Extras,
+    ): CompletableFuture<Boolean>
 
     /** Returns all eligible file items to be shown on the home screen. */
     fun query(): CompletableFuture<Map<Uri, HomeScreenFile>>

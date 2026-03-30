@@ -426,6 +426,7 @@ constructor(
                             .resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
                             .resolve(name)
                             .absolutePath
+
                     MediaStore.trashFile(context.contentResolver, path)
                 },
                 executorService,
@@ -436,15 +437,22 @@ constructor(
             }
     }
 
-    // TODO(b/474526316): Use in-progress change extras and the ordered executor service when
-    //  restoring from trash to influence the placement of the created workspace item.
-    override fun restoreFromTrash(trashPath: String): CompletableFuture<Boolean> {
+    override fun restoreFromTrash(
+        trashPath: String,
+        extras: HomeScreenFilesUpdate.Extras,
+    ): CompletableFuture<Boolean> {
         return supplyAsync(
                 {
+                    // Call on MediaStore to restore the trashed file, attempting to cache extras
+                    // to be applied during the next scheduled update task for the restored URI.
+                    // These will be used when restoring the trashed file to the launcher model.
                     MediaStore.restoreFileFromTrash(context.contentResolver, trashPath, null)
-                    true
+                        .also { restoredPath ->
+                            query(restoredPath)?.let { uri -> inProgressChangeExtras[uri] = extras }
+                        }
+                        .let(String::isNotEmpty)
                 },
-                executorService,
+                orderedExecutorService,
             )
             .exceptionally {
                 Log.e(TAG, "Unable to restore a single file or folder from trash", it)
@@ -544,6 +552,34 @@ constructor(
                 Log.e(TAG, "Unable to query a single file or folder by its URI", it)
                 null
             }
+    }
+
+    /** Given the path of a file, the method will return the Media URI of the file if successful. */
+    private fun query(filePath: String): Uri? {
+        try {
+            context.contentResolver
+                .query(
+                    MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                    arrayOf(_ID),
+                    "$DATA = ?",
+                    arrayOf(filePath),
+                    /* sortOrder= */ null,
+                )
+                ?.use {
+                    if (it.moveToFirst()) {
+                        val idColumn = it.getColumnIndexOrThrow(_ID)
+                        val id = it.getLong(idColumn)
+                        return MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
+                    } else {
+                        Log.w(TAG, "File path not found in MediaStore.")
+                        return null
+                    }
+                }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to query MediaStore for file path.", e)
+            return null
+        }
+        return null
     }
 
     override fun rename(uri: Uri, name: String): CompletableFuture<Boolean> =
