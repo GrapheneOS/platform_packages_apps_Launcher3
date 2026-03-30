@@ -192,8 +192,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private final boolean mIsRtl;
     private final int mIconSize;
 
+    // TODO(b/497923081): Restore back to private
     @ViewDebug.ExportedProperty(category = "launcher")
-    private boolean mHideBadge = false;
+    protected boolean mHideBadge = false;
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mSkipUserBadge = false;
     @ViewDebug.ExportedProperty(category = "launcher")
@@ -675,7 +676,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // Set nonPendingIcon acts as a restart which should refresh the flag state when applicable.
         int flags = shouldUseTheme() ? FLAG_THEMED : 0;
         // Remove badge on icons smaller than 48dp.
-        if (mHideBadge || mDisplay == DISPLAY_SEARCH_RESULT_SMALL) {
+        // TODO(b/497923081): allow small icon badging
+        if ((mHideBadge || mDisplay == DISPLAY_SEARCH_RESULT_SMALL)) {
             flags |= FLAG_NO_BADGE;
         }
         if (mSkipUserBadge) {
