@@ -323,12 +323,12 @@ constructor(
                             ),
                         label = action.label,
                         attribution = action.attribution,
-                        onClick = {
+                        onPerformAction = {
                             action.onPerformAction()
                             collapse()
                         },
-                        onLongClick = {
-                            action.onPerformLongClick()
+                        onPerformSecondaryAction = {
+                            action.onPerformSecondaryAction()
                             launcherPrefs.put(AMBIENT_CUE_LONG_PRESS_SEEN, false)
                         },
                         actionType =

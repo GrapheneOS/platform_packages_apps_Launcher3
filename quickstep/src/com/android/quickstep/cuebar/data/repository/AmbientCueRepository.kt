@@ -25,7 +25,6 @@ import android.app.assist.ActivityId
 import android.graphics.Rect
 import android.os.Bundle
 import android.provider.Settings
-import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.RenderToken
 import android.service.personalcontext.hint.AutofillInlineRequestHint
 import android.service.personalcontext.hint.BundleHint
@@ -298,15 +297,15 @@ constructor(
 
             eligibleHint?.let {
                 currentHintGenerationTimestamp =
-                when (it) {
-                    is ContentCaptureConversationHint ->
-                        it.conversationEvent.clientEventTimestamp
-                    is BundleHint ->
-                        it.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
-                            Instant.ofEpochMilli(it)
-                        }
-                    else -> null
-                }
+                    when (it) {
+                        is ContentCaptureConversationHint ->
+                            it.conversationEvent.clientEventTimestamp
+                        is BundleHint ->
+                            it.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
+                                Instant.ofEpochMilli(it)
+                            }
+                        else -> null
+                    }
             }
 
             if (actions.isNotEmpty()) {
@@ -333,10 +332,13 @@ constructor(
         val isValidEvent = event is ConversationUpdateEvent || event is ConversationExitEvent
 
         val generationTimestamp = currentHintGenerationTimestamp
-        val isValidTimestamp = generationTimestamp == null ||
-                event.clientEventTimestamp >= generationTimestamp
+        val isValidTimestamp =
+            generationTimestamp == null || event.clientEventTimestamp >= generationTimestamp
         if (!isValidTimestamp) {
-            Log.i(TAG, "invalid timestamp for conversation hint: ${event.clientEventTimestamp} < $generationTimestamp")
+            Log.i(
+                TAG,
+                "invalid timestamp for conversation hint: ${event.clientEventTimestamp} < $generationTimestamp",
+            )
         }
 
         return isValidEvent && isValidTimestamp
@@ -350,9 +352,9 @@ constructor(
         val generationTimestamp = currentHintGenerationTimestamp
         val currentHintTimestamp = contextHint.dataBundle.getLong(TIMESTAMP_MILLIS_KEY)
         val isValidTimestamp =
-            generationTimestamp == null || currentHintTimestamp == 0L ||
-                currentHintTimestamp >=
-                    generationTimestamp.toEpochMilli()
+            generationTimestamp == null ||
+                currentHintTimestamp == 0L ||
+                currentHintTimestamp >= generationTimestamp.toEpochMilli()
         if (!isValidTimestamp) {
             Log.i(
                 TAG,
@@ -371,8 +373,7 @@ constructor(
         if (insight is HintInvalidationInsight) {
             Log.d(
                 TAG,
-                "cuebar HintInvalidationInsight: $insight, " +
-                    "currentHintId: $currentHintId",
+                "cuebar HintInvalidationInsight: $insight, " + "currentHintId: $currentHintId",
             )
             return insight.invalidatedHintId == currentHintId
         }
@@ -539,12 +540,12 @@ constructor(
                 label = title,
                 attribution = attribution,
                 onPerformAction = onPerformAction,
-                onPerformLongClick = {
-                    Log.i(TAG, "AmbientCueRepositoryImpl: onPerformLongClick")
+                onPerformSecondaryAction = {
+                    Log.i(TAG, "AmbientCueRepositoryImpl: onPerformSecondaryAction")
                     reportInsightEvent(insight, InsightEvent.EVENT_USER_LONG_PRESS)
                     val pendingIntent = attributionDialogPendingIntent
                     if (pendingIntent != null) {
-                        Log.i(TAG, "Performing long click: $pendingIntent")
+                        Log.i(TAG, "Performing secondary action: $pendingIntent")
                         launchPendingIntent(pendingIntent)
                     }
                 },

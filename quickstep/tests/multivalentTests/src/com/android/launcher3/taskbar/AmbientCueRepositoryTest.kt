@@ -202,15 +202,16 @@ class AmbientCueRepositoryTest {
         return actionModel
     }
 
-    private fun createBundleHint(renderInCueBar: Boolean, timestampMillis: Long? = null): BundleHint {
+    private fun createBundleHint(
+        renderInCueBar: Boolean,
+        timestampMillis: Long? = null,
+    ): BundleHint {
         val bundle =
             Bundle().apply {
                 putBoolean(RENDER_IN_CUE_BAR, renderInCueBar)
                 timestampMillis?.let { putLong(AmbientCueRepositoryImpl.TIMESTAMP_MILLIS_KEY, it) }
             }
-        return mock(BundleHint::class.java).apply {
-            `when`(dataBundle).thenReturn(bundle)
-        }
+        return mock(BundleHint::class.java).apply { `when`(dataBundle).thenReturn(bundle) }
     }
 
     private fun createImeVisibilityHint(enabledWithImeVisible: Boolean): BundleHint {
@@ -300,7 +301,7 @@ class AmbientCueRepositoryTest {
     }
 
     @Test
-    fun onPerformLongClick_reportsEvent() {
+    fun onPerformSecondaryAction_reportsEvent() {
         val insight = mockActionableInsight()
         val publishedInsight = mock(PublishedContextInsight::class.java)
         `when`(publishedInsight.insight).thenReturn(insight)
@@ -311,7 +312,7 @@ class AmbientCueRepositoryTest {
         val result = repository.mapContextInsightToAction(insight, conversationHint)
         val actionModel = result.first()
 
-        actionModel.onPerformLongClick.invoke()
+        actionModel.onPerformSecondaryAction.invoke()
 
         verify(mockPersonalContextManager)
             .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_LONG_PRESS, renderToken)
@@ -520,9 +521,10 @@ class AmbientCueRepositoryTest {
         val newerHint = createConversationHint(newerTimestamp)
         val newerInsight = mockActionableInsight()
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
-        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(newerHint)
-        }
+        val newerHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(newerHint)
+            }
         `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
         `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
 
@@ -536,9 +538,10 @@ class AmbientCueRepositoryTest {
         val olderHint = createConversationHint(olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
-        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(olderHint)
-        }
+        val olderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(olderHint)
+            }
         `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
         `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
 
@@ -557,9 +560,10 @@ class AmbientCueRepositoryTest {
         val olderHint = createConversationHint(olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
-        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(olderHint)
-        }
+        val olderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(olderHint)
+            }
         `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
         `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
 
@@ -573,9 +577,10 @@ class AmbientCueRepositoryTest {
         val newerHint = createConversationHint(newerTimestamp)
         val newerInsight = mockDisplayInsight() // Use a different insight type to differentiate
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
-        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(newerHint)
-        }
+        val newerHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(newerHint)
+            }
         `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
         `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
 
@@ -595,9 +600,10 @@ class AmbientCueRepositoryTest {
         val newerHint = createBundleHint(true, newerTimestamp)
         val newerInsight = mockActionableInsight()
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
-        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(newerHint)
-        }
+        val newerHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(newerHint)
+            }
         `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
         `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
 
@@ -610,9 +616,10 @@ class AmbientCueRepositoryTest {
         val olderHint = createBundleHint(true, olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
-        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(olderHint)
-        }
+        val olderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(olderHint)
+            }
         `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
         `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
 
@@ -631,9 +638,10 @@ class AmbientCueRepositoryTest {
         val olderHint = createBundleHint(true, olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
-        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(olderHint)
-        }
+        val olderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(olderHint)
+            }
         `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
         `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
 
@@ -646,9 +654,10 @@ class AmbientCueRepositoryTest {
         val newerHint = createBundleHint(true, newerTimestamp)
         val newerInsight = mockDisplayInsight()
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
-        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(newerHint)
-        }
+        val newerHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(newerHint)
+            }
         `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
         `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
 
@@ -668,9 +677,10 @@ class AmbientCueRepositoryTest {
         val olderHint = createBundleHint(true, olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
-        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(olderHint)
-        }
+        val olderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(olderHint)
+            }
         `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
         `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
 
@@ -683,9 +693,10 @@ class AmbientCueRepositoryTest {
         val newerHint = createBundleHint(true, null)
         val newerInsight = mockDisplayInsight()
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
-        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(newerHint)
-        }
+        val newerHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(newerHint)
+            }
         `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
         `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
 
@@ -710,7 +721,9 @@ class AmbientCueRepositoryTest {
         assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
     }
 
-    private fun createConversationHint(timestamp: Instant = Instant.now()): ContentCaptureConversationHint {
+    private fun createConversationHint(
+        timestamp: Instant = Instant.now()
+    ): ContentCaptureConversationHint {
         val conversationData =
             ConversationData.Builder()
                 .setKeyboardShown(false)

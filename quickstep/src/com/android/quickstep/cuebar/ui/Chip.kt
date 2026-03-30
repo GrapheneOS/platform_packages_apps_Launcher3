@@ -19,7 +19,6 @@ package com.android.quickstep.cuebar.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,12 +34,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,15 +79,34 @@ fun Chip(action: ActionViewModel, modifier: Modifier = Modifier) {
                 .energyEffects(width = 288.dp, visible = true)
                 .defaultMinSize(minHeight = 48.dp)
                 .widthIn(max = 288.dp)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (
+                                event.changes.any { it.type == PointerType.Mouse } &&
+                                    event.type == PointerEventType.Press &&
+                                    event.buttons.isSecondaryPressed
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                action.onPerformSecondaryAction()
+
+                                // Consume the event otherwise it will trigger
+                                // combinedClickable()'s onClick.
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
                 .combinedClickable(
                     onClickLabel = autofillActionLabel,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        action.onClick()
+                        action.onPerformAction()
                     },
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        action.onLongClick()
+                        action.onPerformSecondaryAction()
                     },
                 )
                 .padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
