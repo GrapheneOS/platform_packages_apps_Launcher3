@@ -17,14 +17,204 @@
 package com.android.launcher3.appfunctions.workspace.validators
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.appfunctions.workspace.ErrorCode
+import com.android.launcher3.appfunctions.workspace.HotseatItemSpec
+import com.android.launcher3.appfunctions.workspace.HotseatSpec
+import com.android.launcher3.appfunctions.workspace.LocationSelectorSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceItemSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceScreenSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
+import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LocationSelectorValidatorTest {
 
+    private val fakeRepository =
+        FakeWorkspaceRepository().apply {
+            workspace =
+                WorkspaceSpec(
+                    screens =
+                        listOf(
+                            WorkspaceScreenSpec(items = listOf(WorkspaceItemSpec(x = 0, y = 0))),
+                            WorkspaceScreenSpec(items = emptyList()),
+                        ),
+                    hotseat = HotseatSpec(items = listOf(HotseatItemSpec())),
+                    rows = null,
+                    columns = null,
+                )
+        }
+
     @Test
-    fun validate_validSelector_returnsValid() {
-        // TODO b/457458301: implement
+    fun validate_validCoordinates_returnsValid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 0, x = 1, y = 1)
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
     }
+
+    @Test
+    fun validate_validFirstAvailable_returnsValid(): Unit = runBlocking {
+        val selector = createSelector(firstAvailableScreenIndex = 0, searchFrom = "FROM_TOP_LEFT")
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+    }
+
+    @Test
+    fun validate_validHotseat_returnsValid(): Unit = runBlocking {
+        val selector = createSelector(rank = 1) // 1 item is occupied, so rank 1 is free
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+    }
+
+    @Test
+    fun validate_validHotseatFirstAvailable_returnsValid(): Unit = runBlocking {
+        val selector = createSelector() // All null -> hotseat first available
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+    }
+
+    @Test
+    fun validate_incompleteCoordinates_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 0, x = 1) // Missing y
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    @Test
+    fun validate_mixingParameters_evaluatesInOrder(): Unit = runBlocking {
+        // Valid first available, but invalid coordinates
+        val selector =
+            createSelector(
+                screenIndex = 5, // Screen 5 doesn't exist
+                x = 1,
+                y = 1,
+                firstAvailableScreenIndex = 0, // Valid
+                searchFrom = "FROM_TOP_LEFT",
+            )
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        // It should fail on coordinates validation since coordinates are evaluated first,
+        // and not fall back to evaluating first available.
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
+    }
+
+    @Test
+    fun validate_mixingParameters_usesFirstValidMatchInOrder(): Unit = runBlocking {
+        // Valid coordinates, invalid first available
+        val selector =
+            createSelector(
+                screenIndex = 0, // Valid
+                x = 1,
+                y = 1,
+                firstAvailableScreenIndex = 5, // Invalid
+                searchFrom = "FROM_TOP_LEFT",
+            )
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        // It should succeed on coordinates validation since coordinates are evaluated first.
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+    }
+
+    @Test
+    fun validate_coordinatesTargetScreenNotFound_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 5, x = 1, y = 1) // Screen 5 doesn't exist
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
+    }
+
+    @Test
+    fun validate_firstAvailableTargetScreenNotFound_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(firstAvailableScreenIndex = 5, searchFrom = "FROM_TOP_LEFT")
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
+    }
+
+    @Test
+    fun validate_coordinatesLocationOccupied_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 0, x = 0, y = 0) // Item already at 0,0
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_hotseatLocationOccupied_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(rank = 0) // Item already at rank 0
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_hotseatLocationOutOfBounds_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(rank = 10) // Only 5 slots by default, so 10 is out of bounds
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    private fun createSelector(
+        screenIndex: Int? = null,
+        x: Int? = null,
+        y: Int? = null,
+        rank: Int? = null,
+        firstAvailableScreenIndex: Int? = null,
+        searchFrom: String? = null,
+    ) =
+        LocationSelectorSpec(
+            screenIndex = screenIndex,
+            x = x,
+            y = y,
+            rank = rank,
+            firstAvailableScreenIndex = firstAvailableScreenIndex,
+            searchFrom = searchFrom,
+        )
 }

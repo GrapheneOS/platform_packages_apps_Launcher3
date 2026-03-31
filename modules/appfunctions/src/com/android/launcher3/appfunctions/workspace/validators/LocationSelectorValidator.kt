@@ -15,8 +15,10 @@
  */
 package com.android.launcher3.appfunctions.workspace.validators
 
+import com.android.launcher3.appfunctions.workspace.ErrorCode
 import com.android.launcher3.appfunctions.workspace.LocationSelectorSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
+import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 
 /** Validates a [LocationSelectorSpec]. */
 class LocationSelectorValidator(
@@ -24,7 +26,81 @@ class LocationSelectorValidator(
     private val repository: WorkspaceRepository,
 ) : SelectorValidator {
     override suspend fun validate(): ValidationResult {
-        // TODO b/457458301: implement
-        return ValidationResult.Valid
+        val workspace = repository.getWorkspace()
+
+        return when {
+            locationSelector.isCoordinates -> locationSelector.validateCoordinates(workspace)
+            locationSelector.isFirstAvailable -> locationSelector.validateFirstAvailable(workspace)
+            locationSelector.isHotseat -> locationSelector.validateHotseat(workspace)
+            else ->
+                ValidationResult.Invalid(
+                    "Invalid location selector",
+                    ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                )
+        }
     }
+}
+
+private val LocationSelectorSpec.isCoordinates: Boolean
+    get() = screenIndex != null && x != null && y != null
+
+private val LocationSelectorSpec.isFirstAvailable: Boolean
+    get() = firstAvailableScreenIndex != null && searchFrom != null
+
+private val LocationSelectorSpec.isHotseat: Boolean
+    get() =
+        rank != null ||
+            (screenIndex == null &&
+                x == null &&
+                y == null &&
+                firstAvailableScreenIndex == null &&
+                searchFrom == null)
+
+private fun LocationSelectorSpec.validateCoordinates(workspace: WorkspaceSpec): ValidationResult {
+    if (screenIndex!! !in workspace.screens.indices) {
+        return ValidationResult.Invalid(
+            "Target screen not found",
+            ErrorCode(ErrorCode.SCREEN_NOT_FOUND),
+        )
+    }
+    val screen = workspace.screens[screenIndex]
+    val isOccupied = screen.items.any { it.x == x && it.y == y }
+    if (isOccupied) {
+        return ValidationResult.Invalid(
+            "Target location is occupied",
+            ErrorCode(ErrorCode.LOCATION_OCCUPIED),
+        )
+    }
+    return ValidationResult.Valid
+}
+
+private fun LocationSelectorSpec.validateFirstAvailable(
+    workspace: WorkspaceSpec
+): ValidationResult {
+    if (firstAvailableScreenIndex!! !in workspace.screens.indices) {
+        return ValidationResult.Invalid(
+            "Target screen not found",
+            ErrorCode(ErrorCode.SCREEN_NOT_FOUND),
+        )
+    }
+    return ValidationResult.Valid
+}
+
+private fun LocationSelectorSpec.validateHotseat(workspace: WorkspaceSpec): ValidationResult {
+    if (rank != null) {
+        val maxHotseatSize = workspace.columns ?: 5
+        if (rank >= maxHotseatSize) {
+            return ValidationResult.Invalid(
+                "Target hotseat location is out of bounds",
+                ErrorCode(ErrorCode.INVALID_PARAMETERS),
+            )
+        }
+        if (rank < workspace.hotseat.items.size) {
+            return ValidationResult.Invalid(
+                "Target hotseat location is occupied",
+                ErrorCode(ErrorCode.LOCATION_OCCUPIED),
+            )
+        }
+    }
+    return ValidationResult.Valid
 }

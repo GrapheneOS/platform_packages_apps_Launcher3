@@ -88,7 +88,110 @@ class WorkspaceMutationManagerTest {
 
     @Test
     fun moveItem_validRequest_callsTransactionAndReturnsSuccess(): Unit = runBlocking {
-        // TODO b/457458301: implement
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(WorkspaceScreenSpec(items = listOf(WorkspaceItemSpec(x = 1, y = 1)))),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
+        val params =
+            MoveItemParamsSpec(
+                source = createSelector(screenIndex = 0, x = 1, y = 1),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val result = mutationManager.moveItem(params)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.message).isEqualTo("Item moved")
+        assertThat(result.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
+
+        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun moveItem_invalidSource_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source = createSelector(),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val result = mutationManager.moveItem(params)
+
+        assertThat(result.success).isFalse()
+        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
+    }
+
+    @Test
+    fun moveItem_invalidDestination_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source = createSelector(label = "App"),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = null,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val result = mutationManager.moveItem(params)
+
+        assertThat(result.success).isFalse()
+        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
+    }
+
+    @Test
+    fun moveItem_itemNotFound_returnsFailureWithItemNotFound(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens = listOf(WorkspaceScreenSpec(items = emptyList())),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
+        val params =
+            MoveItemParamsSpec(
+                source = createSelector(label = "NonExistent"),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val result = mutationManager.moveItem(params)
+
+        assertThat(result.success).isFalse()
+        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.ITEM_NOT_FOUND)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
     private fun createSelector(
