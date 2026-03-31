@@ -116,10 +116,11 @@ class DesktopRecentsTransitionController(
                 // This transition can be consumed in the empty desk case when there are no windows
                 // to animate, which means the launcher won't animate to a NORMAL state. However in
                 // this case we still want to animate launcher back from OVERVIEW to NORMAL state.
-                MAIN_EXECUTOR.execute {
-                    stateManager.moveToRestState()
-                    successCallback?.accept(true)
-                }
+                runDeskLaunchAnimationOnMain(
+                    transitionInfo = null,
+                    transaction = null,
+                    finishCallback = null,
+                )
             } else {
                 successCallback?.accept(true)
             }
@@ -127,30 +128,38 @@ class DesktopRecentsTransitionController(
 
         override fun startAnimation(
             token: IBinder,
-            info: TransitionInfo,
-            t: SurfaceControl.Transaction,
+            transitionInfo: TransitionInfo,
+            transaction: SurfaceControl.Transaction,
             finishCallback: IRemoteTransitionFinishedCallback,
         ) {
             Log.d(TAG, "startAnimation - $this")
+            if (Flags.enableDesktopWindowingPersistence()) {
+                handleAnimationAfterReboot(transitionInfo)
+            }
+            runDeskLaunchAnimationOnMain(transitionInfo, transaction, finishCallback)
+        }
+
+        private fun runDeskLaunchAnimationOnMain(
+            transitionInfo: TransitionInfo?,
+            transaction: SurfaceControl.Transaction?,
+            finishCallback: IRemoteTransitionFinishedCallback?,
+        ) {
             val errorHandlingFinishCallback = Runnable {
                 try {
-                    finishCallback.onTransitionFinished(null /* wct */, null /* sct */)
+                    finishCallback?.onTransitionFinished(null /* wct */, null /* sct */)
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Failed to call finish callback for desktop recents animation", e)
                 }
             }
 
-            if (Flags.enableDesktopWindowingPersistence()) {
-                handleAnimationAfterReboot(info)
-            }
             MAIN_EXECUTOR.execute {
                 val animator =
                     TaskViewUtils.composeRecentsDesktopLaunchAnimator(
                         taskView,
                         stateManager,
                         depthController,
-                        info,
-                        t,
+                        transitionInfo,
+                        transaction,
                     ) {
                         Log.d(TAG, "finishedAnimation - $this")
                         errorHandlingFinishCallback.run()
