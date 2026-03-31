@@ -20,6 +20,7 @@ import com.android.launcher3.DeviceProfile
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Utilities.getIconVisibleSizePx
 import com.android.launcher3.deviceprofile.HotseatProfileInitialValues.Factory.calculateHotseatBarSizePx
+import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.ICON_OVERLAP_FACTOR
 import kotlin.math.ceil
 import kotlin.math.min
@@ -371,7 +372,7 @@ data class HotseatProfile(
             workspaceProfile: WorkspaceProfile,
             isVerticalBarLayout: Boolean,
             inv: InvariantDeviceProfile,
-            displayOptionSpec: InvariantDeviceProfile.DisplayOptionSpec,
+            displayOptionSpec: DisplayOptionSpec,
             deviceProperties: DeviceProperties,
             panelCount: Int,
             mIsScalableGrid: Boolean,

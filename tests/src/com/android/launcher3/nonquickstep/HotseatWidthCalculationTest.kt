@@ -175,7 +175,9 @@ class HotseatWidthCalculationTest : FakeInvariantDeviceProfileTest() {
 
         val numShownHotseatIcons = listOf(-1, 0, 1)
         for (numHotseatIcons in numShownHotseatIcons) {
-            inv?.numShownHotseatIcons = numHotseatIcons
+            inv.numShownHotseatIcons = numHotseatIcons
+            inv.displayOptionSpec =
+                inv.displayOptionSpec.copy(numShownHotseatIcons = numHotseatIcons)
 
             val dp = newDP()
             dp.updateIsTaskbarPresentInApps(true)

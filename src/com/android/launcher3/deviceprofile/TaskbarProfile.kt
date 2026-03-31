@@ -17,8 +17,8 @@
 package com.android.launcher3.deviceprofile
 
 import android.content.res.Resources
-import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
+import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec
 import com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR
 
 data class TaskbarProfile(
@@ -48,7 +48,7 @@ data class TaskbarProfile(
             res: Resources,
             isTransientTaskbar: Boolean,
             isTaskbarPresent: Boolean,
-            displayOptionSpec: InvariantDeviceProfile.DisplayOptionSpec,
+            displayOptionSpec: DisplayOptionSpec,
         ): TaskbarProfile {
             val transientTaskbarIconSize =
                 res.getDimension(R.dimen.transient_taskbar_icon_size).toInt()

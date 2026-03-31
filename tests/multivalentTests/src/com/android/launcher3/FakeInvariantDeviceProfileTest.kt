@@ -26,8 +26,9 @@ import com.android.launcher3.DeviceProfile.DEFAULT_DIMENSION_PROVIDER
 import com.android.launcher3.DeviceProfile.DEFAULT_PROVIDER
 import com.android.launcher3.deviceprofile.DeviceConfiguration
 import com.android.launcher3.deviceprofile.DeviceProperties.Factory.createDeviceProperties
+import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec
+import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec.Companion
 import com.android.launcher3.display.LauncherDisplayInfo
-import com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.WindowBounds
 import java.io.PrintWriter
@@ -182,19 +183,16 @@ abstract class FakeInvariantDeviceProfileTest {
                 isScalable = true
 
                 transientTaskbarIconSize = FloatArray(4) { 44f }
-                startAlignTaskbar = BooleanArray(4) { false }
-
                 inlineQsb = BooleanArray(4) { false }
 
                 devicePaddingId = R.xml.paddings_handhelds
 
                 isFixedLandscape = false
-                workspaceSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsSpecsId = INVALID_RESOURCE_HANDLE
-                folderSpecsId = INVALID_RESOURCE_HANDLE
-                hotseatSpecsId = INVALID_RESOURCE_HANDLE
-                workspaceCellSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsCellSpecsId = INVALID_RESOURCE_HANDLE
+                displayOptionSpec =
+                    DisplayOptionSpec.DEFAULT_SPEC.copy(
+                        numAllAppsColumns = 4,
+                        numShownHotseatIcons = 4,
+                    )
             }
     }
 
@@ -275,19 +273,19 @@ abstract class FakeInvariantDeviceProfileTest {
                 devicePaddingId = R.xml.paddings_6x5
 
                 transientTaskbarIconSize = FloatArray(4) { 44f }
-                startAlignTaskbar = booleanArrayOf(true, false, true, true)
 
                 inlineQsb = booleanArrayOf(false, true, false, false)
 
                 devicePaddingId = R.xml.paddings_handhelds
 
                 isFixedLandscape = false
-                workspaceSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsSpecsId = INVALID_RESOURCE_HANDLE
-                folderSpecsId = INVALID_RESOURCE_HANDLE
-                hotseatSpecsId = INVALID_RESOURCE_HANDLE
-                workspaceCellSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsCellSpecsId = INVALID_RESOURCE_HANDLE
+                displayOptionSpec =
+                    Companion.DEFAULT_SPEC.copy(
+                        numShownHotseatIcons = 6,
+                        numAllAppsColumns = 6,
+                        taskbarAlignmentMap = booleanArrayOf(true, false, true, true),
+                    )
+                twoPanelDisplayOptionSpec = displayOptionSpec
             }
     }
 
@@ -365,19 +363,18 @@ abstract class FakeInvariantDeviceProfileTest {
                 isScalable = true
 
                 transientTaskbarIconSize = FloatArray(4) { 44f }
-                startAlignTaskbar = BooleanArray(4) { true }
-
                 inlineQsb = booleanArrayOf(false, false, false, false)
 
                 devicePaddingId = R.xml.paddings_handhelds
 
                 isFixedLandscape = false
-                workspaceSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsSpecsId = INVALID_RESOURCE_HANDLE
-                folderSpecsId = INVALID_RESOURCE_HANDLE
-                hotseatSpecsId = INVALID_RESOURCE_HANDLE
-                workspaceCellSpecsId = INVALID_RESOURCE_HANDLE
-                allAppsCellSpecsId = INVALID_RESOURCE_HANDLE
+                displayOptionSpec =
+                    Companion.DEFAULT_SPEC.copy(
+                        numShownHotseatIcons = 6,
+                        numAllAppsColumns = 6,
+                        taskbarAlignmentMap = booleanArrayOf(true, false, true, true),
+                    )
+                twoPanelDisplayOptionSpec = displayOptionSpec
             }
     }
 
