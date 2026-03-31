@@ -22,6 +22,7 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVi
 import com.android.launcher3.taskbar.TaskbarBackgroundRenderer.Companion.MAX_ROUNDNESS
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.SafeCloseable
+import com.android.quickstep.TopTaskTracker
 
 /** Handles Taskbar in Desktop Windowing mode. */
 class TaskbarDesktopModeController(
@@ -87,6 +88,15 @@ class TaskbarDesktopModeController(
         } else {
             0f
         }
+    }
+
+    fun isTopTask(taskId: Int): Boolean {
+        return TopTaskTracker.INSTANCE.get(taskbarActivityContext)
+            .getCachedTopTask(
+                /*filterOnlyVisibleRecents=*/ true,
+                taskbarActivityContext.displayId,
+            )
+            .topGroupedTaskContainsTask(taskId)
     }
 
     fun onDestroy() {
