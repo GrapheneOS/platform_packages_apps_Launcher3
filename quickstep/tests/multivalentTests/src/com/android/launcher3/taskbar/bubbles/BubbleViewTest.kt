@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar.bubbles
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
@@ -69,6 +70,14 @@ class BubbleViewTest {
     @Test
     fun hasUnseenContent_overflow() {
         assertThat(overflowView.hasUnseenContent()).isFalse()
+    }
+
+    @Test
+    fun dispatchDraw_withoutDotRenderer_doesNotThrow() {
+        // bubbleView has unseen content, so shouldDrawDot() is true.
+        // Since onLayout hasn't been called during setup, mDotRenderer is null.
+        // Calling dispatchDraw should safely skip drawing the dot and not throw an exception.
+        bubbleView.dispatchDraw(Canvas())
     }
 
     @Test
