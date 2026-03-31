@@ -46,7 +46,7 @@ class PopupControllerForExtraHomeScreenItems<T>(
                     originalView = view,
                     itemInfo = itemInfo,
                 )
-            dragController.addDragListener(container)
+            dragController.addDragSessionListener(container)
             popupDataRepository.getAllSupportedPopupActions(itemInfo)?.let {
                 container.showForSystemShortcuts(it, activityContext, view)
             }

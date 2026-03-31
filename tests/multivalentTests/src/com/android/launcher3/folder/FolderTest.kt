@@ -265,7 +265,7 @@ class FolderTest {
 
         assertEquals(folder.mEmptyCellRank, 5)
         assertEquals(folder.currentDragView, viewMock)
-        verify(folder, times(1)).addDragListener(dragOptions)
+        verify(folder, times(1)).addDragSessionListener(dragOptions)
         verify(folder, times(1)).callBeginDragShared(viewMock, dragOptions)
     }
 
@@ -276,12 +276,12 @@ class FolderTest {
 
         folder.startDrag(viewMock, dragOptions)
 
-        verify(folder, times(0)).addDragListener(dragOptions)
+        verify(folder, times(0)).addDragSessionListener(dragOptions)
         verify(folder, times(0)).callBeginDragShared(viewMock, dragOptions)
     }
 
     @Test
-    fun `Verify that onDragStart has an effect if dragSource is this folder`() {
+    fun `Verify that onDragSessionStart has an effect if dragSource is this folder`() {
         folder.itemsInvalidated = false
         folder.isDragInProgress = false
         folder.itemAddedBackToSelfViaIcon = true
@@ -294,7 +294,7 @@ class FolderTest {
         folder.mFolderIcon = Mockito.mock(FolderIcon::class.java)
         dragObject.dragSource = folder
 
-        folder.onDragStart(dragObject, DragOptions())
+        folder.onDragSessionStart(dragObject, DragOptions())
 
         verify(folder.mContent, times(1)).removeItem(folder.currentDragView)
         verify(folder, times(1)).removeFolderContent(true, dragObject.dragInfo)
@@ -304,7 +304,7 @@ class FolderTest {
     }
 
     @Test
-    fun `Verify that onDragStart has no effects if dragSource is not this folder`() {
+    fun `Verify that onDragSessionStart has no effects if dragSource is not this folder`() {
         folder.itemsInvalidated = false
         folder.isDragInProgress = false
         folder.itemAddedBackToSelfViaIcon = true
@@ -312,7 +312,7 @@ class FolderTest {
         val dragObject = DragObject(context)
         dragObject.dragSource = Mockito.mock(DragSource::class.java)
 
-        folder.onDragStart(dragObject, DragOptions())
+        folder.onDragSessionStart(dragObject, DragOptions())
 
         verify(folder.mContent, times(0)).removeItem(folder.currentDragView)
         assertFalse(folder.itemsInvalidated)
@@ -321,12 +321,12 @@ class FolderTest {
     }
 
     @Test
-    fun `Verify onDragEnd that we call completeDragExit and set drag in progress false`() {
+    fun `Verify onDragSessionEnd that we call completeDragExit and set drag in progress false`() {
         doNothing().`when`(folder).completeDragExit()
         folder.isExternalDrag = true
         folder.isDragInProgress = true
 
-        folder.onDragEnd()
+        folder.onDragSessionEnd()
 
         verify(folder, times(1)).completeDragExit()
         assertEquals(0, context.dragController.listeners.size)
@@ -334,11 +334,11 @@ class FolderTest {
     }
 
     @Test
-    fun `Verify onDragEnd that we do not call completeDragExit and set drag in progress false`() {
+    fun `Verify onDragSessionEnd that we do not call completeDragExit and set drag in progress false`() {
         folder.isExternalDrag = false
         folder.isDragInProgress = true
 
-        folder.onDragEnd()
+        folder.onDragSessionEnd()
 
         verify(folder, times(0)).completeDragExit()
         assertEquals(0, context.dragController.listeners.size)

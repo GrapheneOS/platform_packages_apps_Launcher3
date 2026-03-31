@@ -66,7 +66,7 @@ open class PopupContainer<T : ActivityContext>(
     val originalView: View,
     val itemInfo: ItemInfo,
     val updateIconUi: Boolean,
-) : ArrowPopup<T>(context), DragSource, DragController.DragListener, Popup {
+) : ArrowPopup<T>(context), DragSource, DragController.DragSessionListener, Popup {
     var deepShortcutDragHandler: DeepShortcutDragHandler? = null
     /** Here we hold the system shortcuts that we show for the Popup. */
     // TODO b/441320297
@@ -259,7 +259,7 @@ open class PopupContainer<T : ActivityContext>(
     override fun closeComplete() {
         super.closeComplete()
         popupContainer.removeView(animationProxyView)
-        mActivityContext?.dragController?.removeDragListener(this)
+        mActivityContext?.dragController?.removeDragSessionListener(this)
         val openPopup = getOpen(mActivityContext)
         if (openPopup == null || openPopup.originalView !== iconViewController) {
             iconViewController?.getFloatingViewTextAlpha()?.value = 1f
@@ -317,7 +317,7 @@ open class PopupContainer<T : ActivityContext>(
     }
 
     @CallSuper
-    override fun onDragStart(dragObject: DragObject, options: DragOptions) {
+    override fun onDragSessionStart(dragObject: DragObject, options: DragOptions) {
         // Either the original item or one of the shortcuts was dragged.
         // Hide the container, but don't remove it yet because that interferes with touch events.
         mDeferContainerRemoval = true
@@ -327,7 +327,7 @@ open class PopupContainer<T : ActivityContext>(
     override fun onDropCompleted(target: View, d: DragObject, success: Boolean) {}
 
     @CallSuper
-    override fun onDragEnd() {
+    override fun onDragSessionEnd() {
         if (!isOpen) {
             if (mOpenCloseAnimator != null) {
                 // Close animation is running.

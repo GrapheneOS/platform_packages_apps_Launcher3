@@ -136,7 +136,7 @@ class DragToBubbleControllerTest {
         }
 
         verify(dragController, never()).addDropTarget(any())
-        verify(dragController, never()).addDragListener(any())
+        verify(dragController, never()).addDragSessionListener(any())
     }
 
     @Test
@@ -163,7 +163,7 @@ class DragToBubbleControllerTest {
         }
 
         verify(dragController, times(2)).addDropTarget(any())
-        verify(dragController, times(1)).addDragListener(eq(dragToBubbleController))
+        verify(dragController, times(1)).addDragSessionListener(eq(dragToBubbleController))
     }
 
     @Test
@@ -186,7 +186,7 @@ class DragToBubbleControllerTest {
     @Test
     fun dragStarted_noAppInfo_noDropZonesAdded() {
         dragObject.dragInfo = null
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         assertThat(bubbleBarLeftDropTarget.isDropEnabled).isFalse()
         assertThat(bubbleBarRightDropTarget.isDropEnabled).isFalse()
@@ -195,7 +195,7 @@ class DragToBubbleControllerTest {
 
     @Test
     fun dragStarted_noBubbleBar_dropZonesAdded() {
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         assertThat(bubbleBarLeftDropTarget.isDropEnabled).isTrue()
         assertThat(bubbleBarRightDropTarget.isDropEnabled).isTrue()
@@ -210,7 +210,7 @@ class DragToBubbleControllerTest {
     @Test
     fun dragStarted_hasBubbleBar_dropZonesAdded() {
         prepareBubbleBarViewController(hasBubbles = true)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         assertThat(container.childCount).isEqualTo(DROP_VIEWS_COUNT)
         assertThat(dropTargetView.parent).isEqualTo(container)
@@ -220,10 +220,10 @@ class DragToBubbleControllerTest {
 
     @Test
     fun dragEnded_allViewsRemoved() {
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
             animatorTestRule.advanceTimeBy(ANIMATION_DELAY_MS)
         }
 
@@ -232,7 +232,7 @@ class DragToBubbleControllerTest {
 
     @Test
     fun draggedToTheRightDropZone_noBubbles_dropTargetViewsShown() {
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -248,7 +248,7 @@ class DragToBubbleControllerTest {
     @Test
     fun draggedToTheRightDropZone_hasBubblesOnTheRight_dropTargetViewShown() {
         prepareBubbleBarViewController(hasBubbles = true)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -264,7 +264,7 @@ class DragToBubbleControllerTest {
     fun draggedToTheRightDropZone_hasNoAppData_Noop() {
         dragObject.dragInfo = null
         prepareBubbleBarViewController(hasBubbles = true)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -280,7 +280,7 @@ class DragToBubbleControllerTest {
     @Test
     fun draggedToTheRightDropZone_hasBubblesOnTheRight_bubbleBarLocationChangeNotRequested() {
         prepareBubbleBarViewController(hasBubbles = true)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -296,7 +296,7 @@ class DragToBubbleControllerTest {
             hasBubbles = true,
             bubbleBarLocation = BubbleBarLocation.RIGHT,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(leftDropTargetRect)
@@ -312,14 +312,14 @@ class DragToBubbleControllerTest {
             hasBubbles = true,
             bubbleBarLocation = bubbleBarOriginalLocation,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(leftDropTargetRect)
             bubbleBarLeftDropTarget.onDragEnter(dragObject)
             dragObject.updateXY(x = 0, y = 0)
             bubbleBarLeftDropTarget.onDragExit(dragObject)
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
         }
 
         verify(bubbleBarViewController).animateBubbleBarLocation(BubbleBarLocation.LEFT)
@@ -338,7 +338,7 @@ class DragToBubbleControllerTest {
         val dragObjectWithNullInfo = DragObject(context)
         dragObjectWithNullInfo.dragInfo = null // Explicitly set to null
 
-        dragToBubbleController.onDragStart(dragObjectWithNullInfo, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObjectWithNullInfo, DragOptions())
 
         // Attempt to drop on the left target
         val acceptedLeft = bubbleBarLeftDropTarget.acceptDrop(dragObjectWithNullInfo)
@@ -354,7 +354,7 @@ class DragToBubbleControllerTest {
         // Prepare DragObject with null dragInfo
         val dragObjectWithNullInfo = DragObject(context)
         dragObjectWithNullInfo.dragInfo = null
-        dragToBubbleController.onDragStart(dragObjectWithNullInfo, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObjectWithNullInfo, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObjectWithNullInfo.updateXYToCenterOf(leftDropTargetRect)
@@ -376,7 +376,7 @@ class DragToBubbleControllerTest {
             hasBubbles = false,
             bubbleBarLocation = bubbleBarOriginalLocation,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(leftDropTargetRect)
@@ -406,7 +406,7 @@ class DragToBubbleControllerTest {
             hasBubbles = false,
             bubbleBarLocation = BubbleBarLocation.RIGHT,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -430,7 +430,7 @@ class DragToBubbleControllerTest {
         val startingLocation = BubbleBarLocation.RIGHT
         // Scenario: No bubbles. Drag was over LEFT zone. Drag ends.
         prepareBubbleBarViewController(hasBubbles = false, bubbleBarLocation = startingLocation)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(leftDropTargetRect)
@@ -441,7 +441,7 @@ class DragToBubbleControllerTest {
         clearInvocations(bubbleBarLocationListener)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
         }
         assertThat(dragToBubbleController.isItemDropHandled).isFalse()
 
@@ -453,7 +453,7 @@ class DragToBubbleControllerTest {
     fun onDragEnd_noBubbles_wasDraggingRight_listenerNotifiedWithDefaultRightLocationAnimated() {
         // Scenario: No bubbles. Drag was over RIGHT zone (default side). Drag ends.
         prepareBubbleBarViewController(hasBubbles = false)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -465,7 +465,7 @@ class DragToBubbleControllerTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXY(0, 0)
             bubbleBarLeftDropTarget.onDragExit(dragObject)
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
         }
 
         // After drag ends (and no bubbles), listener  should not be notified of the default
@@ -481,7 +481,7 @@ class DragToBubbleControllerTest {
             hasBubbles = true,
             bubbleBarLocation = BubbleBarLocation.LEFT,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(leftDropTargetRect)
@@ -501,7 +501,7 @@ class DragToBubbleControllerTest {
             hasBubbles = true,
             bubbleBarLocation = BubbleBarLocation.LEFT,
         )
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXYToCenterOf(rightDropTargetRect)
@@ -513,7 +513,7 @@ class DragToBubbleControllerTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             dragObject.updateXY(0, 0)
             bubbleBarLeftDropTarget.onDragExit(dragObject)
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
         }
 
         // Bubble bar's final animated location should be LEFT.
@@ -524,7 +524,7 @@ class DragToBubbleControllerTest {
     fun dragEnterLeftThenExitToNoZoneThenEnterRight_noBubbles_listenerSequenceCorrectAnimated() {
         // Scenario: No bubbles. Complex drag path: Left -> None -> Right
         prepareBubbleBarViewController(hasBubbles = false)
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
         clearInvocations(bubbleBarLocationListener)
 
         val inOrder = inOrder(bubbleBarLocationListener)
@@ -676,7 +676,7 @@ class DragToBubbleControllerTest {
         // Given
         dragToBubbleController.setOverlayContainerView(null)
         // When
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
         // Then
         val dropContainer = dragToBubbleController.launcherDropTargetManager.dropTargetView.parent
         assertThat(dropContainer).isEqualTo(container)
@@ -689,7 +689,7 @@ class DragToBubbleControllerTest {
         val newContainer = FrameLayout(context)
         dragToBubbleController.setOverlayContainerView(newContainer)
         // When
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
         // Then
         val dropContainer = dragToBubbleController.launcherDropTargetManager.dropTargetView.parent
         assertThat(dropContainer).isEqualTo(newContainer)
@@ -705,7 +705,7 @@ class DragToBubbleControllerTest {
     @Test
     fun isDragInProgress_afterLauncherDragStart_returnsTrue() {
         // When
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         // Then
         assertThat(dragToBubbleController.isDragInProgress).isTrue()
@@ -723,11 +723,11 @@ class DragToBubbleControllerTest {
     @Test
     fun isDragInProgress_afterLauncherDragStartAndDragEnd_returnsFalse() {
         // Given
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
 
         // When
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            dragToBubbleController.onDragEnd()
+            dragToBubbleController.onDragSessionEnd()
         }
 
         // Then
@@ -737,7 +737,7 @@ class DragToBubbleControllerTest {
     @Test
     fun isDragInProgress_afterLauncherAndShellDragStartAndDragForShellEnd_returnsTrue() {
         // Given
-        dragToBubbleController.onDragStart(dragObject, DragOptions())
+        dragToBubbleController.onDragSessionStart(dragObject, DragOptions())
         dragToBubbleController.onShellDragStateChanged(true)
 
         // When
