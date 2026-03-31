@@ -91,6 +91,40 @@ class WorkspaceMutationManagerTest {
         // TODO b/457458301: implement
     }
 
+    @Test
+    fun removeScreen_validRequest_returnsSuccess(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens = listOf(WorkspaceScreenSpec(items = emptyList())),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
+        val result = mutationManager.removeScreen(0)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.message).isEqualTo("Screen removed")
+        assertThat(result.proof).isEqualTo(Proof.REMOVE_SCREEN_PROOF)
+    }
+
+    @Test
+    fun removeScreen_invalidScreenIndex_returnsFailure(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens = listOf(WorkspaceScreenSpec(items = emptyList())),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
+        val result = mutationManager.removeScreen(2)
+
+        assertThat(result.success).isFalse()
+        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
+        assertThat(result.proof).isEqualTo(Proof.NO_PROOF)
+    }
+
     private fun createSelector(
         label: String? = null,
         screenIndex: Int? = null,

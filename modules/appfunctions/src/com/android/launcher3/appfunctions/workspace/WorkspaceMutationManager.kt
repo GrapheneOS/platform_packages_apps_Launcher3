@@ -19,6 +19,7 @@ package com.android.launcher3.appfunctions.workspace
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.appfunctions.workspace.validators.MoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveItemValidator
+import com.android.launcher3.appfunctions.workspace.validators.RemoveScreenValidator
 import com.android.launcher3.appfunctions.workspace.validators.SelectorValidator
 import com.android.launcher3.appfunctions.workspace.validators.ValidationResult
 
@@ -27,7 +28,6 @@ class WorkspaceMutationManager(
     private val repository: WorkspaceRepository,
     private val transactionFactory: WorkspaceTransactionFactory,
 ) {
-
     /**
      * Executes a remove item operation after validation.
      *
@@ -53,6 +53,24 @@ class WorkspaceMutationManager(
             successMessage = "Item moved",
             successChanges = "Moved item ${params.source} to ${params.destination}",
             proof = Proof.MOVE_ITEM_PROOF,
+        )
+    }
+
+    /**
+     * Executes a remove screen operation after validation.
+     *
+     * @param screenIndex Index of screen to remove.
+     * @return [WorkspaceUpdateResult] indicating success or failure.
+     */
+    suspend fun removeScreen(screenIndex: Int): WorkspaceUpdateResult {
+        return executeMutation(
+            validator = RemoveScreenValidator(screenIndex, repository),
+            executeTransaction = {
+                // TODO: execute RemoveScreenTransaction once implemented
+            },
+            successMessage = "Screen removed",
+            successChanges = "Removed screen $screenIndex",
+            proof = Proof.REMOVE_SCREEN_PROOF,
         )
     }
 
