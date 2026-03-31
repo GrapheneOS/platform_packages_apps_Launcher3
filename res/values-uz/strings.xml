@@ -111,8 +111,7 @@
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"Ilova vazifalar paneliga mahkamlandi"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"Ilova vazifalar panelidan olib tashlandi"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Olib tashlash"</string>
-    <!-- no translation found for home_screen_files_context_menu_copy_label (8769381168712216221) -->
-    <skip />
+    <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"Nusxa olish"</string>
     <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"Ochish"</string>
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Qayta nomlash"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Butunlay oʻchirish"</string>
@@ -229,6 +228,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Tezkor tugma menyusi"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> vidjeti oʻlchamini oʻzgartirish freymi"</string>
     <string name="action_close" msgid="1077760267194136901">"Yopish"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Yopish"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Yopish"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Shaxsiy"</string>
@@ -276,4 +277,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Ekran yaratish"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Telefondagi ilova va vidjetlarni qoʻshish uchun turkumni tanlang"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Dizaynni tanlang"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

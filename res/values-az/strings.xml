@@ -229,6 +229,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Qısayol menyusu"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> üçün vidcet ölçüsünü dəyişdirmə çərçivəsi"</string>
     <string name="action_close" msgid="1077760267194136901">"Bağlayın"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Rədd edin"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Bağlayın"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Şəxsi"</string>
@@ -276,4 +278,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Ekran yaradın"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Telefondan tətbiq və vidcet əlavə etmək üçün kateqoriya seçin"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Düzən seçin"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

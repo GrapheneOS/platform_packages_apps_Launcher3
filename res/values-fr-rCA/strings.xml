@@ -117,8 +117,7 @@
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Renommer"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Supprimer définitivement"</string>
     <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"Déplacer vers la corbeille"</string>
-    <!-- no translation found for home_screen_files_moved_to_trash_message (2848141584483641247) -->
-    <skip />
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"Élément déplacé vers la corbeille"</string>
     <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"Impossible de déplacer l\'élément dans la corbeille. Un problème est survenu."</string>
     <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"Cette action est irréversible. Accédez à l\'appli Fichiers pour restaurer l\'élément."</string>
     <string name="actions_popup_menu_button" msgid="2442187572711557413">"Actions"</string>
@@ -230,6 +229,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Menu des raccourcis"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Cadre de redimensionnement du widget pour <xliff:g id="STRING">%1$s</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Fermer"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Ignorer"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Fermer"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Personnel"</string>
@@ -277,4 +278,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Créer un écran"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Choisissez une catégorie pour ajouter des applis et des widgets à partir de votre téléphone"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Choisir la mise en page"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

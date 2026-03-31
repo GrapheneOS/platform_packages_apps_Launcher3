@@ -117,8 +117,7 @@
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"பெயர் மாற்று"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"நிரந்தரமாக நீக்கு"</string>
     <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"நீக்கு"</string>
-    <!-- no translation found for home_screen_files_moved_to_trash_message (2848141584483641247) -->
-    <skip />
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"நீக்கியவைக்கு ஃபைல் நகர்த்தப்பட்டது"</string>
     <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"நீக்க முடியாது. ஏதோ தவறாகிவிட்டது."</string>
     <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"செயல்தவிர்க்க முடியவில்லை. மீட்டெடுக்க Files ஆப்ஸிற்குச் செல்லவும்."</string>
     <string name="actions_popup_menu_button" msgid="2442187572711557413">"செயல்கள்"</string>
@@ -230,6 +229,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"ஷார்ட்கட் மெனு"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g>க்கான விட்ஜெட்டின் அளவை மாற்றும் சட்டம்"</string>
     <string name="action_close" msgid="1077760267194136901">"மூடும்"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"நிராகரி"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"மூடும் பட்டன்"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"தனிப்பட்டவை"</string>
@@ -277,4 +278,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"மொபைலில் இருந்து ஆப்ஸையும் விட்ஜெட்களையும் சேர்க்க ஒரு வகையைத் தேர்வுசெய்யுங்கள்"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"தளவமைப்பைத் தேர்வுசெய்தல்"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

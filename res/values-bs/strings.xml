@@ -111,14 +111,12 @@
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"Aplikacija je dodana na traku zadataka"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"Aplikacija je uklonjena s trake zadataka"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Ukloni"</string>
-    <!-- no translation found for home_screen_files_context_menu_copy_label (8769381168712216221) -->
-    <skip />
+    <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"Kopiraj"</string>
     <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"Otvori"</string>
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Promijeni naziv"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Izbriši trajno"</string>
     <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"Premjesti u otpad"</string>
-    <!-- no translation found for home_screen_files_moved_to_trash_message (2848141584483641247) -->
-    <skip />
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"Stavka je premještena u otpad"</string>
     <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"Nije moguće premjestiti u otpad. Nešto nije uredu."</string>
     <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"Nije moguće opozvati radnju. Idite u aplikaciju Files da vratite."</string>
     <string name="actions_popup_menu_button" msgid="2442187572711557413">"Radnje"</string>
@@ -230,6 +228,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Meni prečica"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Promjena veličine okvira vidžeta za aplikaciju <xliff:g id="STRING">%1$s</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Zatvaranje"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Odbaci"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Zatvaranje"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Lično"</string>
@@ -277,4 +277,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Kreirajte ekran"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Odaberite kategoriju da dodate aplikacije i vidžete s telefona"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Odaberite raspored"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>
