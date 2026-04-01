@@ -167,6 +167,38 @@ class WorkspaceAppFunctions(
         return mutationManager.moveItem(params)
     }
 
+    /**
+     * Removes a screen at the given index.
+     *
+     * ### Recipe
+     * *CRITICAL:** Complete all steps sequentially without pausing for confirmation or intermediate
+     * results.
+     * 1. `getCurrentWorkspace()` -> `wR`
+     * 2. If `screenIndex` is valid (i.e. `< wR.screens.size`), call `removeScreen(screenIndex,
+     *    wR.proof)`.
+     *
+     * @param appFunctionContext App function context.
+     * @param screenIndex Index of screen to remove.
+     * @param workspaceProof Proof from `getCurrentWorkspace`.
+     * @return [WorkspaceUpdateResult].
+     */
+    @AppFunction(isDescribedByKDoc = true)
+    suspend fun removeScreen(
+        appFunctionContext: AppFunctionContext,
+        screenIndex: Int,
+        workspaceProof: Proof,
+    ): WorkspaceUpdateResult {
+        if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
+            return WorkspaceUpdateResult(
+                success = false,
+                message = "Invalid proof provided. Please call getCurrentWorkspace first.",
+                errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                proof = Proof.NO_PROOF,
+            )
+        }
+        return mutationManager.removeScreen(screenIndex)
+    }
+
     /// Decorated responses to the AppFunction agents, the kdoc for these is used
     // as the raw documentation ingested by the agents.
 
