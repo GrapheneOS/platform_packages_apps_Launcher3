@@ -52,6 +52,7 @@ import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.ActivityThread;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -1083,14 +1084,14 @@ public class SplitSelectStateController {
             IconProvider provider = new IconProvider(mContext);
             int displayId = ExternalDisplaysKt.getSafeDisplayId(taskInfo);
 
+            ComponentName activityToLoad = mTaskInfo.realActivity != null
+                    ? mTaskInfo.realActivity : mTaskInfo.baseActivity;
+
             try {
-                mAppIcon = provider.getIcon(pm.getActivityInfo(mTaskInfo.baseActivity,
+                mAppIcon = provider.getIcon(pm.getActivityInfo(activityToLoad,
                      PackageManager.ComponentInfoFlags.of(0)));
             } catch (PackageManager.NameNotFoundException e) {
-                final String packageName =
-                        mTaskInfo.realActivity == null
-                                ? "(null)"
-                                : mTaskInfo.realActivity.getPackageName();
+                final String packageName = activityToLoad.getPackageName();
                 Log.w(TAG, "Package not found: " + packageName, e);
             }
 
