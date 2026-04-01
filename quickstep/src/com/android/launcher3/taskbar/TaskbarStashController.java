@@ -34,9 +34,9 @@ import static com.android.quickstep.util.SystemActionConstants.SYSTEM_ACTION_ID_
 import static com.android.quickstep.util.SystemUiFlagUtils.isTaskbarHidden;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
 import static com.android.systemui.shared.Flags.selectiveDialogTaskbarStash;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_STASH_TASKBAR;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_STASH_TASKBAR;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
@@ -71,6 +71,7 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TopTaskTracker;
@@ -680,6 +681,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     public void updateAndAnimateTransientTaskbar(boolean stash, boolean shouldBubblesFollow,
             boolean delayTaskbarBackground) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateAndAnimateTransientTaskbar: stash="
+                    + stash + " shouldBubblesFollow=" + shouldBubblesFollow
+                    + " delayTaskbarBackground=" + delayTaskbarBackground);
+        }
         if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
             return;
         }
@@ -861,6 +867,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     private void createAnimToIsStashed(boolean isStashed, long duration,
             @StashAnimation int animationType, boolean shouldDelayBackground, String jankTag) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "createAnimToIsStashed: isStashed="
+                    + isStashed + " duration=" + duration + " animationType=" + animationType
+                    + " jankTag=" + jankTag);
+        }
         if (animationType == TRANSITION_UNSTASH_SUW_MANUAL && isStashed) {
             // The STASH_ANIMATION_SUW_MANUAL must only be used during an unstash animation.
             Log.e(TAG, "Illegal arguments:Using TRANSITION_UNSTASH_SUW_MANUAL to stash taskbar");
@@ -1336,6 +1347,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     private void onIsStashedChanged(boolean isStashed) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "onIsStashedChanged: isStashed=" + isStashed);
+        }
         mControllers.runAfterInit(() -> {
             mControllers.stashedHandleViewController.onIsStashedChanged(
                     isStashed && supportsVisualStashing());
@@ -1349,19 +1363,35 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public void applyState() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: mState="
+                    + getStateString(mState));
+        }
         applyState(/* postApplyAction = */ null);
     }
 
     /** Applies state and performs action after state is applied. */
     public void applyState(@Nullable Runnable postApplyAction) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState (postApplyAction): mState="
+                    + getStateString(mState));
+        }
         applyState(hasAnyFlag(FLAG_IN_SETUP) ? 0 : getStashDuration(), postApplyAction);
     }
 
     public void applyState(long duration) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
+                    + " mState=" + getStateString(mState));
+        }
         applyState(duration, /* postApplyAction = */ null);
     }
 
     private void applyState(long duration, @Nullable Runnable postApplyAction) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
+                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState));
+        }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             if (postApplyAction != null) {
@@ -1376,6 +1406,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public void applyState(long duration, long startDelay) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
+                    + " startDelay=" + startDelay + " mState=" + getStateString(mState));
+        }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             animator.setStartDelay(startDelay);
@@ -1391,6 +1425,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public Animator createApplyStateAnimator(long duration) {
         if (mActivity.isPhoneMode()) {
             return null;
+        }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "createApplyStateAnimator: duration="
+                    + duration + " mState=" + getStateString(mState));
         }
         return mStatePropertyHolder.createSetStateAnimator(mState, duration);
     }
@@ -1510,6 +1548,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             mState |= flag;
         } else {
             mState &= ~flag;
+        }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateStateForFlag: flag="
+                    + getStateString(flag) + " enabled=" + enabled + " newState="
+                    + getStateString(mState));
         }
         mTaskbarUiState.setTaskbarStashState(mState);
         return mState != oldState;

@@ -50,6 +50,9 @@ public final class TestProtocol {
     public static final String SEQUENCE_TIS = "TIS";
     public static final String SEQUENCE_PILFER = "Pilfer";
 
+    // Tags for temporary debug tracing.
+    public static final String TASKBAR_STASH_FAILURE = "b/487324128";
+
     public static String stateOrdinalToString(int ordinal) {
         switch (ordinal) {
             case NORMAL_STATE_ORDINAL:
