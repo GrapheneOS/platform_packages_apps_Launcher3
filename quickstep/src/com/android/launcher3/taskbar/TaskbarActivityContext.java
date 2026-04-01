@@ -600,9 +600,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return mBubbleFeatureConfig.areAppBubblesSupported();
     }
 
-    /** Returns {@code true} if the bubble scrim is enabled. */
-    public boolean isBubbleScrimEnabled() {
-        return mBubbleFeatureConfig.isScrimEnabled(getDisplayId());
+    /** Returns {@code true} if bubble pinning is enabled. */
+    public boolean isBubblePinningEnabled() {
+        return mBubbleFeatureConfig.isPinningEnabled(getDisplayId());
     }
 
     /**
