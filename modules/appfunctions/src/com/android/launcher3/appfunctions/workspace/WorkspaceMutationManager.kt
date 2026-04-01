@@ -66,7 +66,7 @@ class WorkspaceMutationManager(
         return executeMutation(
             validator = RemoveScreenValidator(screenIndex, repository),
             executeTransaction = {
-                // TODO: execute RemoveScreenTransaction once implemented
+                transactionFactory.createRemoveScreenTransaction(screenIndex).execute()
             },
             successMessage = "Screen removed",
             successChanges = "Removed screen $screenIndex",

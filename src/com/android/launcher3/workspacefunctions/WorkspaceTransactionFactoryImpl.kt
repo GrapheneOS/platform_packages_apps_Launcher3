@@ -27,11 +27,16 @@ class WorkspaceTransactionFactoryImpl
 @Inject
 constructor(
     private val removeItemFactory: RemoveItemTransaction.Factory,
+    private val removeScreenFactory: RemoveScreenTransaction.Factory,
     private val moveItemFactory: MoveItemTransaction.Factory,
 ) : WorkspaceTransactionFactory {
 
     override fun createRemoveItemTransaction(params: RemoveItemParamsSpec): WorkspaceTransaction {
         return removeItemFactory.create(params)
+    }
+
+    override fun createRemoveScreenTransaction(screenIndex: Int): WorkspaceTransaction {
+        return removeScreenFactory.create(screenIndex)
     }
 
     override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
