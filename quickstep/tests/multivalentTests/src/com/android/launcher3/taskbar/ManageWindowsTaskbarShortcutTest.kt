@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -56,13 +56,15 @@ class ManageWindowsTaskbarShortcutTest {
         controllers = activityContext.controllers
     }
 
-    @Test
-    fun testPositionCarouselMenu() {
+    private fun setupAndPositionCarouselMenu(
+        originalViewX: Int,
+        originalViewY: Int
+    ): TaskbarShortcutManageWindowsView {
         // Mock the location of the original view on screen
         doAnswer { invocation ->
                 val array = invocation.arguments[0] as IntArray
-                array[0] = 400 // x
-                array[1] = 1800 // y
+                array[0] = originalViewX
+                array[1] = originalViewY
                 null
             }
             .whenever(originalView)
@@ -88,7 +90,16 @@ class ManageWindowsTaskbarShortcutTest {
             shortcutView!!.menuView.menuWidth = 300
 
             shortcutView!!.positionCarouselMenu()
+        }
 
+        return shortcutView!!
+    }
+
+    @Test
+    fun testPositionCarouselMenu() {
+        val shortcutView = setupAndPositionCarouselMenu(400, 1800)
+
+        runOnTaskbarUiThreadSync {
             val deviceProfile = activityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
@@ -105,45 +116,17 @@ class ManageWindowsTaskbarShortcutTest {
             val maxMenuX = deviceProfile.deviceProperties.availableWidthPx - 300 - margin
             val expectedX = (originalViewCenterX - 300 / 2).toFloat().coerceIn(margin, maxMenuX)
 
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationY).isEqualTo(expectedY)
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(expectedX)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationY).isEqualTo(expectedY)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(expectedX)
         }
     }
 
     @Test
     @ForceRtl
     fun testPositionCarouselMenu_Rtl() {
-        // Mock the location of the original view on screen
-        doAnswer { invocation ->
-                val array = invocation.arguments[0] as IntArray
-                array[0] = 400 // x
-                array[1] = 1800 // y
-                null
-            }
-            .whenever(originalView)
-            .getLocationOnScreen(any())
-
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
-        var shortcutView: TaskbarShortcutManageWindowsView? = null
+        val shortcutView = setupAndPositionCarouselMenu(400, 1800)
 
         runOnTaskbarUiThreadSync {
-            shortcutView =
-                TaskbarShortcutManageWindowsView(
-                    originalView,
-                    controllers.taskbarOverlayController.requestWindow(),
-                    snapshotList,
-                    {},
-                    {},
-                    controllers,
-                )
-        }
-
-        runOnTaskbarUiThreadSync {
-            shortcutView!!.menuView.scrollableMenuHeight = 200
-            shortcutView!!.menuView.menuWidth = 300
-
-            shortcutView!!.positionCarouselMenu()
-
             val deviceProfile = activityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
@@ -164,182 +147,78 @@ class ManageWindowsTaskbarShortcutTest {
                     .toFloat()
                     .coerceIn(-maxMenuX, -margin)
 
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationY).isEqualTo(expectedY)
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(expectedX)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationY).isEqualTo(expectedY)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(expectedX)
         }
     }
 
     @Test
     fun testPositionCarouselMenu_EdgeCaseLeft() {
-        // Mock the location of the original view on screen to be at the far left edge
-        doAnswer { invocation ->
-            val array = invocation.arguments[0] as IntArray
-            array[0] = 0 // x
-            array[1] = 1800 // y
-            null
-        }.whenever(originalView).getLocationOnScreen(any())
-
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
-        var shortcutView: TaskbarShortcutManageWindowsView? = null
+        val shortcutView = setupAndPositionCarouselMenu(0, 1800)
 
         runOnTaskbarUiThreadSync {
-            shortcutView =
-                TaskbarShortcutManageWindowsView(
-                    originalView,
-                    controllers.taskbarOverlayController.requestWindow(),
-                    snapshotList,
-                    {},
-                    {},
-                    controllers,
-                )
-        }
-
-        runOnTaskbarUiThreadSync {
-            shortcutView!!.menuView.scrollableMenuHeight = 200
-            shortcutView!!.menuView.menuWidth = 300
-
-            shortcutView!!.positionCarouselMenu()
-
             val margin =
                 context.resources.getDimension(
                     R.dimen.taskbar_multi_instance_menu_min_padding_from_screen_edge
                 )
 
             // Should be coerced to margin
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(margin)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(margin)
         }
     }
 
     @Test
     fun testPositionCarouselMenu_EdgeCaseRight() {
-        // Mock the location of the original view on screen to be at the far right edge
-        doAnswer { invocation ->
-            val array = invocation.arguments[0] as IntArray
-            array[0] = activityContext.deviceProfile.deviceProperties.availableWidthPx // x
-            array[1] = 1800 // y
-            null
-        }.whenever(originalView).getLocationOnScreen(any())
-
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
-        var shortcutView: TaskbarShortcutManageWindowsView? = null
+        val originalViewX = activityContext.deviceProfile.deviceProperties.availableWidthPx
+        val shortcutView = setupAndPositionCarouselMenu(originalViewX, 1800)
 
         runOnTaskbarUiThreadSync {
-            shortcutView =
-                TaskbarShortcutManageWindowsView(
-                    originalView,
-                    controllers.taskbarOverlayController.requestWindow(),
-                    snapshotList,
-                    {},
-                    {},
-                    controllers,
-                )
-        }
-
-        runOnTaskbarUiThreadSync {
-            shortcutView!!.menuView.scrollableMenuHeight = 200
-            shortcutView!!.menuView.menuWidth = 300
-
-            shortcutView!!.positionCarouselMenu()
-
             val deviceProfile = activityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
                     R.dimen.taskbar_multi_instance_menu_min_padding_from_screen_edge
                 )
 
-            val maxMenuX =
-                deviceProfile.deviceProperties.availableWidthPx - 300 - margin
+            val maxMenuX = deviceProfile.deviceProperties.availableWidthPx - 300 - margin
 
             // Should be coerced to maxMenuX
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(maxMenuX)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(maxMenuX)
         }
     }
 
     @Test
     @ForceRtl
     fun testPositionCarouselMenu_Rtl_EdgeCaseLeft() {
-        // Mock the location of the original view on screen to be at the far left edge
-        doAnswer { invocation ->
-            val array = invocation.arguments[0] as IntArray
-            array[0] = 0 // x
-            array[1] = 1800 // y
-            null
-        }.whenever(originalView).getLocationOnScreen(any())
-
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
-        var shortcutView: TaskbarShortcutManageWindowsView? = null
+        val shortcutView = setupAndPositionCarouselMenu(0, 1800)
 
         runOnTaskbarUiThreadSync {
-            shortcutView =
-                TaskbarShortcutManageWindowsView(
-                    originalView,
-                    controllers.taskbarOverlayController.requestWindow(),
-                    snapshotList,
-                    {},
-                    {},
-                    controllers,
-                )
-        }
-
-        runOnTaskbarUiThreadSync {
-            shortcutView!!.menuView.scrollableMenuHeight = 200
-            shortcutView!!.menuView.menuWidth = 300
-
-            shortcutView!!.positionCarouselMenu()
-
             val deviceProfile = activityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
                     R.dimen.taskbar_multi_instance_menu_min_padding_from_screen_edge
                 )
 
-            val maxMenuX =
-                deviceProfile.deviceProperties.availableWidthPx - 300 - margin
+            val maxMenuX = deviceProfile.deviceProperties.availableWidthPx - 300 - margin
 
             // Should be coerced to -maxMenuX
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(-maxMenuX)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(-maxMenuX)
         }
     }
 
     @Test
     @ForceRtl
     fun testPositionCarouselMenu_Rtl_EdgeCaseRight() {
-        // Mock the location of the original view on screen to be at the far right edge
-        doAnswer { invocation ->
-            val array = invocation.arguments[0] as IntArray
-            array[0] = activityContext.deviceProfile.deviceProperties.availableWidthPx // x
-            array[1] = 1800 // y
-            null
-        }.whenever(originalView).getLocationOnScreen(any())
-
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
-        var shortcutView: TaskbarShortcutManageWindowsView? = null
+        val originalViewX = activityContext.deviceProfile.deviceProperties.availableWidthPx
+        val shortcutView = setupAndPositionCarouselMenu(originalViewX, 1800)
 
         runOnTaskbarUiThreadSync {
-            shortcutView =
-                TaskbarShortcutManageWindowsView(
-                    originalView,
-                    controllers.taskbarOverlayController.requestWindow(),
-                    snapshotList,
-                    {},
-                    {},
-                    controllers,
-                )
-        }
-
-        runOnTaskbarUiThreadSync {
-            shortcutView!!.menuView.scrollableMenuHeight = 200
-            shortcutView!!.menuView.menuWidth = 300
-
-            shortcutView!!.positionCarouselMenu()
-
             val margin =
                 context.resources.getDimension(
                     R.dimen.taskbar_multi_instance_menu_min_padding_from_screen_edge
                 )
 
             // Should be coerced to -margin
-            assertThat(shortcutView!!.menuView.scrollableMenuView.translationX).isEqualTo(-margin)
+            assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(-margin)
         }
     }
 }
