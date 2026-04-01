@@ -16,6 +16,7 @@
 
 package com.android.launcher3.popup
 
+import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,7 +35,7 @@ class PopupMenuIntegrationTest : BaseLauncherActivityTest<Launcher>() {
     @Test
     fun testDevicePressMenu() {
         launcherActivity.initializeActivity()
-        device.pressMenu()
+        launcherActivity.injectKeyEvent(KeyEvent.KEYCODE_MENU, false)
         waitForLauncherCondition("Launcher didn't show PopupMenu") { it.optionsPopup != null }
         device.pressHome()
         waitForLauncherCondition("Launcher didn't hide PopupMenu") { it.optionsPopup == null }
