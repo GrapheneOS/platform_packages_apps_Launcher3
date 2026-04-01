@@ -43,6 +43,13 @@ public class DragOptions {
      */
     public Point simulatedDndStartPoint = null;
 
+    /**
+     * When this option is true, we consider the drag operation to have already entered the launcher
+     * window on drag start without waiting for an [ACTION_DRAG_ENTERED] event which might otherwise
+     * require additional user interaction.
+     */
+    public boolean simulateDndStartsWithinLauncherWindow = false;
+
     /** Determines when a pre-drag should transition to a drag. By default, this is immediate. */
     public PreDragCondition preDragCondition = null;
 

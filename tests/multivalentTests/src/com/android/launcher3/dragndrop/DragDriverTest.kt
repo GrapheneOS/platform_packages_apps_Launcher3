@@ -43,26 +43,54 @@ class DragDriverTest {
         testDragEnterExitSupport(useSystemDriver = true)
     }
 
-    private fun testDragEnterExitSupport(useSystemDriver: Boolean) {
-        val controller = mock<DragController>()
-        val options = DragOptions().apply { if (useSystemDriver) simulatedDndStartPoint = mock() }
+    @Test
+    fun testDragEnterExitSupportWithSystemDriverAndSimulateDndStartsWithinLauncherWindow() {
+        testDragEnterExitSupport(
+            useSystemDriver = true,
+            useLauncherWindow = true,
+            simulateDndStartsWithinLauncherWindow = true,
+        )
+        testDragEnterExitSupport(
+            useSystemDriver = true,
+            useLauncherWindow = false,
+            simulateDndStartsWithinLauncherWindow = true,
+        )
+    }
+
+    private fun testDragEnterExitSupport(
+        useSystemDriver: Boolean,
+        useLauncherWindow: Boolean = false,
+        simulateDndStartsWithinLauncherWindow: Boolean = false,
+    ) {
+        val controller =
+            if (useLauncherWindow) mock<LauncherDragController>() else mock<DragController>()
+
+        val options =
+            DragOptions().apply {
+                if (useSystemDriver) this.simulatedDndStartPoint = mock()
+                this.simulateDndStartsWithinLauncherWindow = simulateDndStartsWithinLauncherWindow
+            }
+
         val driver = DragDriver.create(controller, options, mock())
         val useInternalDriver = !useSystemDriver
         val event = mock<DragEvent>()
         var eventX = 1.0f
         var eventY = 2.0f
 
+        val expectDragStartsWithinWindow =
+            useInternalDriver || (simulateDndStartsWithinLauncherWindow && useLauncherWindow)
+
         // Step 0: Initial state.
         assertThat(driver is DragDriver.InternalDragDriver).isEqualTo(useInternalDriver)
         assertThat(driver is DragDriver.SystemDragDriver).isEqualTo(useSystemDriver)
-        assertThat(driver.isDragWithinWindow).isEqualTo(useInternalDriver)
+        assertThat(driver.isDragWithinWindow).isEqualTo(expectDragStartsWithinWindow)
 
         // Step 1: Drag start.
         whenever(event.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
         whenever(event.x).thenReturn(++eventX)
         whenever(event.y).thenReturn(++eventY)
         driver.onDragEvent(event)
-        assertThat(driver.isDragWithinWindow).isEqualTo(useInternalDriver)
+        assertThat(driver.isDragWithinWindow).isEqualTo(expectDragStartsWithinWindow)
         verifyNoMoreInteractions(controller)
         clearInvocations(controller)
 
@@ -72,7 +100,7 @@ class DragDriverTest {
         whenever(event.y).thenReturn(++eventY)
         driver.onDragEvent(event)
         assertThat(driver.isDragWithinWindow).isEqualTo(true)
-        if (useSystemDriver) {
+        if (!expectDragStartsWithinWindow) {
             verify(controller).onDriverDragEnterWindow()
         }
         verifyNoMoreInteractions(controller)

@@ -76,7 +76,7 @@ public abstract class DragDriver {
             if  (options.isAccessibleDrag) {
                 return null;
             }
-            return new SystemDragDriver(dragController, sec);
+            return new SystemDragDriver(dragController, sec, options);
         } else {
             return new InternalDragDriver(dragController, sec);
         }
@@ -92,9 +92,20 @@ public abstract class DragDriver {
         float mLastX = 0;
         float mLastY = 0;
 
-        SystemDragDriver(DragController dragController, Consumer<MotionEvent> sec) {
+        SystemDragDriver(
+                DragController dragController,
+                Consumer<MotionEvent> sec,
+                DragOptions options) {
             super(dragController, sec);
             mDragStartTime = SystemClock.uptimeMillis();
+
+            // When the [simulateDndStartsWithinLauncherWindow] option is true, we consider the drag
+            // operation to have already entered the launcher window on drag start without waiting
+            // for an [ACTION_DRAG_ENTERED] event which might otherwise require additional user
+            // interaction.
+            mIsDragWithinWindow =
+                    options.simulateDndStartsWithinLauncherWindow
+                    && dragController instanceof LauncherDragController;
         }
 
         @Override
@@ -143,8 +154,14 @@ public abstract class DragDriver {
                     return true;
 
                 case DragEvent.ACTION_DRAG_ENTERED:
-                    mIsDragWithinWindow = true;
-                    mEventListener.onDriverDragEnterWindow();
+                    // NOTE: When the [DragOptions.simulateDndStartsWithinLauncherWindow] option is
+                    // true we consider the drag operation to have already entered the launcher
+                    // window on drag start. In such cases, delivering an additional enter event
+                    // would be duplicative and unexpected.
+                    if (!mIsDragWithinWindow) {
+                        mIsDragWithinWindow = true;
+                        mEventListener.onDriverDragEnterWindow();
+                    }
                     return true;
 
                 case DragEvent.ACTION_DRAG_LOCATION:
