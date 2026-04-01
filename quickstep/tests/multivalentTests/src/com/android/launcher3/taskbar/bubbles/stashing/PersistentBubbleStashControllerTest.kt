@@ -17,6 +17,8 @@
 package com.android.launcher3.taskbar.bubbles.stashing
 
 import android.content.Context
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -60,6 +62,8 @@ class PersistentBubbleStashControllerTest {
     }
 
     @get:Rule val animatorTestRule = TaskbarAnimatorTestRule(this)
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @get:Rule val rule: MockitoRule = MockitoJUnit.rule()
 
@@ -246,6 +250,19 @@ class PersistentBubbleStashControllerTest {
         persistentTaskBarStashController.launcherState = BubbleLauncherState.IN_APP
 
         // Then bubbleBarTranslationY would be TASK_BAR_TRANSLATION_Y
+        assertThat(persistentTaskBarStashController.bubbleBarTranslationY)
+            .isEqualTo(TASK_BAR_TRANSLATION_Y)
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_BAR_DESKTOP_POSITION_SIZE)
+    fun bubbleBarTranslationYForTaskbar_desktopMode() {
+        // Give bubble bar is on home and in desktop mode
+        whenever(bubbleBarViewController.hasBubbles()).thenReturn(false)
+        persistentTaskBarStashController.launcherState = BubbleLauncherState.HOME
+        taskbarUiState.showDesktopTaskbarForFreeformDisplay = true
+
+        // Then bubbleBarTranslationY would be TASK_BAR_TRANSLATION_Y (even on home)
         assertThat(persistentTaskBarStashController.bubbleBarTranslationY)
             .isEqualTo(TASK_BAR_TRANSLATION_Y)
     }

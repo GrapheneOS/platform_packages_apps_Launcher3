@@ -203,12 +203,6 @@ interface BubbleStashController {
 
     /** Returns bubble bar Y target position according to [isBubblesShowingOnHome] value. */
     val targetTranslationYForState: Float
-        get() =
-            if (isBubblesShowingOnHome) {
-                bubbleBarTranslationYForHotseat
-            } else {
-                bubbleBarTranslationYForTaskbar
-            }
 
     /** Translation Y to align the bubble bar with the taskbar. */
     val bubbleBarTranslationYForTaskbar: Float

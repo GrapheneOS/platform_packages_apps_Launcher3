@@ -35,6 +35,7 @@ import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.Comp
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.ControllersAfterInitAction
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.TaskbarHotseatDimensionsProvider
 import com.android.launcher3.util.MultiPropertyFactory
+import com.android.wm.shell.Flags
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import java.io.PrintWriter
@@ -127,6 +128,18 @@ class PersistentBubbleStashController(
         get() {
             val bubbleBarHeight = bubbleBarViewController.bubbleBarCollapsedHeight
             return -bubbleBarVerticalCenterForHome + bubbleBarHeight / 2
+        }
+
+    override val targetTranslationYForState: Float
+        get() {
+            val showingInDesktopWindowing =
+                Flags.fixBubbleBarDesktopPositionSize() &&
+                    taskbarUiState.showDesktopTaskbarForFreeformDisplay
+            return when {
+                showingInDesktopWindowing -> bubbleBarTranslationYForTaskbar
+                isBubblesShowingOnHome -> bubbleBarTranslationYForHotseat
+                else -> bubbleBarTranslationYForTaskbar
+            }
         }
 
     /**
