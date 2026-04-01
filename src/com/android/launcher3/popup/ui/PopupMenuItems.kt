@@ -59,7 +59,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,7 +109,7 @@ fun PopupMenuItem(
 
     Surface(
         modifier = modifier.size(popupMenuItemWidth, popupMenuItemHeight),
-        shape = RoundedCornerShape(ComposePopupDimens.popupCornerRadius),
+        shape = RoundedCornerShape(ComposePopupStyles.popupCornerRadius),
         color =
             colorResource(
                 if (isRowHovered) R.color.materialColorSurfaceVariant
