@@ -32,12 +32,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.R
+import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,22 +76,7 @@ fun CreateScreen(
                         color = colorResource(R.color.materialColorOnSurface),
                     )
                 },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onArrowBack,
-                        modifier =
-                            Modifier.background(
-                                CreateScreenDimens.AndroidOnlySe1Se1,
-                                shape = RoundedCornerShape(size = 360.dp),
-                            ),
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colorResource(R.color.materialColorOnSurface),
-                        )
-                    }
-                },
+                navigationIcon = { OrganizerBackButton(onArrowBack) },
             )
         },
         content = { padding ->
@@ -221,6 +203,5 @@ object CreateScreenDimens {
     val topicSpacing = 4.dp
     val contentSidePadding = 24.dp
     val topicPreviewBackgroundColor = Color(0x52FFFFFF)
-    val AndroidOnlySe1Se1: Color = Color(0x8A081034)
     val textColor = Color.White
 }

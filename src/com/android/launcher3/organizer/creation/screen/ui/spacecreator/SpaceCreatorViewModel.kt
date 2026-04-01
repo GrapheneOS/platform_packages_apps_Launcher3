@@ -65,9 +65,13 @@ constructor(
     private val screenCreationSession =
         creationSessionFactory.createSession(CreationSession.SessionType.SCREEN)
 
+    var loadingClassification by mutableStateOf(true)
+        private set
+
     init {
         viewModelScope.launch(lightweightBackgroundContext) {
             updateGridSize(ChooseLayoutGridSize(idp.numColumns, idp.numRows))
+            loadingClassification = true
             val allClassifiedItems = screenCreationSession.startClassification()
             val topics = allClassifiedItems.map { it.topic }.distinct()
             val topicIcons =
@@ -77,6 +81,7 @@ constructor(
 
             val topicDataList = topics.map { TopicData(it, topicIcons[it] ?: emptyList()) }
             updateState(topicDataList)
+            loadingClassification = false
         }
     }
 

@@ -28,6 +28,7 @@ import com.android.launcher3.LauncherApplication
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScreen
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayout
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.LoadingClassification
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizer
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.dagger.OrganizerComponent
@@ -56,8 +57,26 @@ class OrganizerActivity : ComponentActivity() {
                         viewModel(activity) { organizerComponent.getWorkspaceOrganizerViewModel() }
                     WorkspaceOrganizer(
                         onArrowBack = { finish() },
-                        onNavigateToSpaceCreator = { navController.navigate(MODE_SPACE) },
+                        onNavigateToSpaceCreator = {
+                            navController.navigate(MODE_LOADING_CLASSIFICATION)
+                        },
                         viewModel = workspaceViewModel,
+                    )
+                }
+
+                composable(MODE_LOADING_CLASSIFICATION) {
+                    val spaceViewModel: SpaceCreatorViewModel =
+                        viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
+                    LoadingClassification(
+                        viewModel = spaceViewModel,
+                        onArrowBack = { navController.navigate(MODE_WORKSPACE) },
+                        onLoadingFinished = {
+                            navController.navigate(MODE_SPACE) {
+                                // This makes sure that on back button press the loading screen is
+                                // not part of the back stack.
+                                popUpTo(MODE_LOADING_CLASSIFICATION) { inclusive = true }
+                            }
+                        },
                     )
                 }
 
@@ -96,6 +115,7 @@ class OrganizerActivity : ComponentActivity() {
         const val EXTRA_MODE = "organizer_mode"
         const val MODE_WORKSPACE = "workspace"
         const val MODE_SPACE = "space"
+        const val MODE_LOADING_CLASSIFICATION = "loading_classification"
         private const val MODE_SPACE_CHOOSER = "space_chooser"
     }
 }

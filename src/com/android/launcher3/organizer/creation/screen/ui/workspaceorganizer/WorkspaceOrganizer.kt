@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
+import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerCloseButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,24 +85,7 @@ fun WorkspaceOrganizer(
                         scrolledContainerColor = Color.Transparent,
                     ),
                 title = {},
-                navigationIcon = {
-                    IconButton(
-                        onClick = onArrowBack,
-                        modifier =
-                            Modifier.width(WorkspaceOrganizerDimens.SizeMediumMedium3)
-                                .height(WorkspaceOrganizerDimens.SizeMediumMedium3)
-                                .background(
-                                    WorkspaceOrganizerDimens.AndroidOnlySe1Se1,
-                                    shape = RoundedCornerShape(size = 360.dp),
-                                ),
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "Back",
-                            tint = colorResource(R.color.materialColorOnSurface),
-                        )
-                    }
-                },
+                navigationIcon = { OrganizerCloseButton(onArrowBack) },
             )
         },
     ) { padding ->
@@ -315,7 +298,6 @@ object WorkspaceOrganizerDimens {
     val SpaceExtraSmallNone: Dp = 12.dp
     val SizeMediumMedium3: Dp = 40.dp
     val contentSidePadding = 24.dp
-    val AndroidOnlySe1Se1: Color = Color(0x8A081034)
     val workspaceOrganizerPageBorder = 3.dp
     val workspacePageHeight = 278.31549.dp
     val workspacePageWidth = 174.dp
