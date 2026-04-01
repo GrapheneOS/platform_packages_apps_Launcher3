@@ -17,26 +17,25 @@
 package com.android.launcher3.taskbar
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.service.personalcontext.PersonalContextManager
+import android.service.personalcontext.RenderToken
+import android.service.personalcontext.hint.AutofillInlineRequestHint
 import android.service.personalcontext.hint.BundleHint
 import android.service.personalcontext.hint.ContentCaptureConversationEvent.ConversationUpdateEvent
-import android.content.ComponentName
 import android.service.personalcontext.hint.ContentCaptureConversationHint
-import android.service.personalcontext.hint.ConversationData
-import java.time.Instant
-import android.service.personalcontext.hint.AutofillInlineRequestHint
 import android.service.personalcontext.hint.ContextHint
+import android.service.personalcontext.hint.ConversationData
+import android.service.personalcontext.hint.HintInvalidationHint
 import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.ActionableInsight
-import android.service.personalcontext.hint.HintInvalidationHint
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.DisplayInsight
 import android.service.personalcontext.insight.HintInvalidationInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightCollection
-import android.service.personalcontext.PersonalContextManager
-import android.service.personalcontext.RenderToken
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.PublishedContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
@@ -44,8 +43,12 @@ import android.view.autofill.AutofillManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
+import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
+import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.quickstep.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
+import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.IME_VISIBILITY_HINT_TYPE
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
@@ -53,7 +56,10 @@ import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Com
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.RENDER_IN_CUE_BAR
 import com.android.quickstep.cuebar.logger.AmbientCueLogger
 import com.google.common.truth.Truth.assertThat
+import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.Executor
+import javax.crypto.spec.SecretKeySpec
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -70,8 +76,6 @@ import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
-import java.util.UUID
-import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class AmbientCueRepositoryTest {
@@ -247,7 +251,8 @@ class AmbientCueRepositoryTest {
         // Populate last received insight/token
         repository.onInsightReceived(publishedInsight, renderToken)
 
-        // Since onInsightReceived is async on uiExecutor, verify actions updated or access directly if tested method doesn't rely on actions list but on internal mapping.
+        // Since onInsightReceived is async on uiExecutor, verify actions updated or access directly
+        // if tested method doesn't rely on actions list but on internal mapping.
         // But mapContextInsightToAction is tested here directly.
         // We need to verify side effects of onPerformAction which USES lastPublishedInsight.
 
@@ -256,7 +261,8 @@ class AmbientCueRepositoryTest {
 
         actionModel.onPerformAction.invoke()
 
-        verify(mockPersonalContextManager).reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
+        verify(mockPersonalContextManager)
+            .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
         verify(insight.actionDetails.remoteAction?.actionIntent)?.send(any<Bundle>())
         verify(mockAmbientCueLogger).setFulfilledWithMaStatus()
         verify(mockAmbientCueLogger, never()).setFulfilledWithMrStatus()
@@ -277,7 +283,8 @@ class AmbientCueRepositoryTest {
 
         actionModel.onPerformAction.invoke()
 
-        verify(mockPersonalContextManager).reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
+        verify(mockPersonalContextManager)
+            .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
         verify(mockAmbientCueLogger).setFulfilledWithMrStatus()
         verify(mockAmbientCueLogger, never()).setFulfilledWithMaStatus()
     }
@@ -296,7 +303,8 @@ class AmbientCueRepositoryTest {
 
         actionModel.onPerformLongClick.invoke()
 
-        verify(mockPersonalContextManager).reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_LONG_PRESS, renderToken)
+        verify(mockPersonalContextManager)
+            .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_LONG_PRESS, renderToken)
     }
 
     @Test
@@ -409,9 +417,10 @@ class AmbientCueRepositoryTest {
         val conversationHint = createConversationHint()
         val insight = mockActionableInsight()
         val publishedInsight = mock(PublishedContextInsight::class.java)
-        val renderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(conversationHint)
-        }
+        val renderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(conversationHint)
+            }
         `when`(insight.originHints).thenReturn(setOf(renderHintWithSignature))
         `when`(publishedInsight.insight).thenReturn(insight)
         val renderToken = mock(RenderToken::class.java)
@@ -445,9 +454,10 @@ class AmbientCueRepositoryTest {
         val conversationHint = createConversationHint()
         val insight = mockActionableInsight()
         val publishedInsight = mock(PublishedContextInsight::class.java)
-        val renderHintWithSignature = mock(PublishedContextHint::class.java).apply {
-            `when`(contextHint).thenReturn(conversationHint)
-        }
+        val renderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(conversationHint)
+            }
         `when`(insight.originHints).thenReturn(setOf(renderHintWithSignature))
         `when`(publishedInsight.insight).thenReturn(insight)
         val renderToken = mock(RenderToken::class.java)
@@ -477,22 +487,55 @@ class AmbientCueRepositoryTest {
         assertThat(repository.actions.value).isNotEmpty()
     }
 
+    @Test
+    fun mapContextInsightToAction_clientActionInsight_createsCardModel() {
+        val clientSessionId = "test_session_id"
+        val cardIds = listOf("card_1", "card_2")
+        val insight = mockClientActionInsight(clientSessionId, cardIds)
+        val conversationHint = createConversationHint()
+
+        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
+
+        assertThat(actionModel.clientSessionId).isEqualTo(clientSessionId)
+        assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
+    }
+
     private fun createConversationHint(): ContentCaptureConversationHint {
-        val conversationData = ConversationData.Builder()
-            .setKeyboardShown(false)
-            .setLastMessageFromTheUser(false)
-            .setHasNewMessage(false)
-            .setProcessingStartTimestamp(Instant.now())
-            .setProcessingEndTimestamp(Instant.now())
-            .setComponentName(ComponentName("pkg", "cls"))
-            .setInputBoxText("")
-            .setConversationTitle("")
-            .setChatMessages(emptyList())
-            .build()
-        val updateEvent = ConversationUpdateEvent(
-            "sessionId", Instant.now(), Instant.now(), conversationData
-        )
+        val conversationData =
+            ConversationData.Builder()
+                .setKeyboardShown(false)
+                .setLastMessageFromTheUser(false)
+                .setHasNewMessage(false)
+                .setProcessingStartTimestamp(Instant.now())
+                .setProcessingEndTimestamp(Instant.now())
+                .setComponentName(ComponentName("pkg", "cls"))
+                .setInputBoxText("")
+                .setConversationTitle("")
+                .setChatMessages(emptyList())
+                .build()
+        val updateEvent =
+            ConversationUpdateEvent("sessionId", Instant.now(), Instant.now(), conversationData)
         return ContentCaptureConversationHint.Builder(updateEvent).build()
+    }
+
+    private fun mockClientActionInsight(
+        clientSessionId: String,
+        cardIds: List<String>,
+    ): ContextInsight {
+        val showCardsParams =
+            ShowCardsParams(
+                clientSessionId = clientSessionId,
+                liveDataQueryBundle = cardIds.associateWith { null },
+            )
+        val displayDetails = mockInsightDisplayDetails()
+        val clientActionInsight =
+            ClientActionInsight(
+                clientActionParams = showCardsParams,
+                insightDisplayDetails = displayDetails,
+                originHints = emptySet(),
+            )
+        return clientActionInsight.toContextInsight()
     }
 
     private companion object {
