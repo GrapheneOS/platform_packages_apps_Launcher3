@@ -20,7 +20,7 @@ import android.content.Context
 import androidx.annotation.AnyThread
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.DisplayId
 import com.android.launcher3.dagger.LauncherAppComponent
@@ -56,6 +56,7 @@ constructor(
     val isRecentsEnabled: Boolean
         get() = enableRecentsInTaskbar()
 
+    /** Whether the taskbar uses the transient UI archetype (stashing into a handle). */
     @get:AnyThread
     val isTransient: Boolean
         get() =
@@ -69,6 +70,12 @@ constructor(
                 !isPinned
             }
 
+    /**
+     * Whether the taskbar is pinned to the bottom of the screen.
+     *
+     * Note that pinned taskbar can still be auto-hidden with the flags and preferences set in
+     * [TaskbarStashController]
+     */
     val isPinned: Boolean
         get() =
             if (
@@ -77,7 +84,7 @@ constructor(
             ) {
                 true
             } else {
-                launcherPrefs.get(TASKBAR_PINNING)
+                launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)
             }
 
     val supportsPinningPopup: Boolean

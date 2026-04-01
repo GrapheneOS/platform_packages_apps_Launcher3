@@ -21,7 +21,6 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.get
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.testutil.Wait.atMost
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.TaskbarModeUtil
@@ -46,7 +45,12 @@ class IntegrationTaskbarModeSwitchRule(val tisBinderRule: TISBinderRule) : TestR
 
     fun currentMode(): Mode {
         val info =
-            getInstrumentation().targetContext.applicationContext.appComponent.displayController.info
+            getInstrumentation()
+                .targetContext
+                .applicationContext
+                .appComponent
+                .displayController
+                .info
         if (TaskbarModeUtil.INSTANCE[getInstrumentation().targetContext].isTransient(info)) {
             return Mode.TRANSIENT
         }
@@ -94,7 +98,7 @@ class IntegrationTaskbarModeSwitchRule(val tisBinderRule: TISBinderRule) : TestR
         // Setting TASKBAR_PINNING to true will activate PERSISTENT Taskbar and setting it to false
         // will trigger the TRANSIENT mode.
         get(getInstrumentation().targetContext)
-            .put(LauncherPrefs.TASKBAR_PINNING, mode == Mode.PERSISTENT)
+            .put(LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, mode == Mode.PERSISTENT)
 
         tisBinderRule.withTISBinder {
             taskbarManager!!.recreateTaskbars()

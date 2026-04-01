@@ -356,7 +356,7 @@ abstract class AbstractDeviceProfileTest {
         context.initDaggerComponent(mutatedComponentBuilder())
         launcherPrefs = context.appComponent.launcherPrefs
         launcherPrefs.put(
-            LauncherPrefs.TASKBAR_PINNING.to(false),
+            LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE.to(false),
             LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE.to(true),
             LauncherPrefs.FIXED_LANDSCAPE_MODE.to(isFixedLandscape),
             LauncherPrefs.HOTSEAT_COUNT.to(-1),

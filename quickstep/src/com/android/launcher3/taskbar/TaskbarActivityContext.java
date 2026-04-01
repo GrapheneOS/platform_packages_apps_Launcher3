@@ -31,6 +31,8 @@ import static androidx.annotation.VisibleForTesting.PACKAGE_PRIVATE;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.AbstractFloatingView.TYPE_ON_BOARD_POPUP;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE;
 import static com.android.launcher3.Utilities.calculateTextHeight;
 import static com.android.launcher3.Utilities.isRunningInTestHarness;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
@@ -49,6 +51,7 @@ import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
 import static com.android.wm.shell.Flags.enableTinyTaskbar;
@@ -103,6 +106,7 @@ import com.android.internal.jank.Cuj;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.BubbleTextView.RunningAppState;
+import com.android.launcher3.ConstantItem;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherPrefs;
@@ -524,6 +528,25 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     @Override
     public boolean showDesktopTaskbarForFreeformDisplay() {
         return DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay();
+    }
+
+    /**
+     * Whether a pinned taskbar is currently being displayed while a fullscreen app is active.
+     */
+    private boolean isDesktopTaskbarForFullscreenMode() {
+        return showDesktopTaskbarForFreeformDisplay() && isInApp() && !isInDesktopMode();
+    }
+
+    /**
+     * @return the taskbar pinning preference key based on the current UI state.
+     */
+    public ConstantItem<Boolean> getPinningPrefsForDesktopTaskbar() {
+        if (!enableDesktopTaskbarInFullscreenMode()) {
+            return TASKBAR_PINNING_IN_DESKTOP_MODE;
+        }
+        return isDesktopTaskbarForFullscreenMode()
+                ? TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE
+                : TASKBAR_PINNING_IN_DESKTOP_MODE;
     }
 
     @Override

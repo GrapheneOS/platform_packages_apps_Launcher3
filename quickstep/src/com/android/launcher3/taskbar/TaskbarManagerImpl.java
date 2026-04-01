@@ -21,9 +21,10 @@ import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.Flags.enableGrowthNudge;
-import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE;
-import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_KEY;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY;
 import static com.android.launcher3.display.LauncherDisplayInfo.getChangeFlagsString;
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
 import static com.android.launcher3.taskbar.growth.GrowthConstants.BROADCAST_SHOW_NUDGE;
@@ -34,6 +35,7 @@ import static com.android.launcher3.util.FlagDebugUtils.formatFlagChange;
 import static com.android.launcher3.util.SimpleBroadcastReceiver.actionsFilter;
 import static com.android.quickstep.dagger.SysUIConnectionComponentKt.CONNECTION_CLEANER;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import static java.util.Objects.requireNonNull;
 
@@ -214,8 +216,13 @@ public class TaskbarManagerImpl {
                         controllers.taskbarStashController.updateFlagForDesktopModeOnCD(
                                 /* fromInit= */ false);
 
-                        // Only Handles Special Exit Cases for Desktop Mode Taskbar Recreation.
-                        if (!taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
+                        if (taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
+                            if (enableDesktopTaskbarInFullscreenMode()) {
+                                controllers.taskbarStashController
+                                        .updateStashStateForDesktopTaskbar();
+                            }
+                        } else {
+                            // Only Handles Special Exit Cases for Desktop Mode Taskbar Recreation.
                             int recreateDuration = taskbarActivityContext.getResources().getInteger(
                                     R.integer.to_desktop_animation_duration_ms);
                             AnimatorSet animatorSet = taskbarActivityContext.onDestroyAnimation(
@@ -318,18 +325,17 @@ public class TaskbarManagerImpl {
         cleanupTasks.addCloseable(getTaskbarUiThread(), mResources);
 
         LauncherPrefChangeListener prefChangeListener = key -> {
-            if (TASKBAR_PINNING_KEY.equals(key)) {
+            if (TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY.equals(key)) {
                 getTaskbarUiThread().execute(this::recreateTaskbars);
             }
         };
-        launcherPrefs.addListener(
-                prefChangeListener,
-                TASKBAR_PINNING,
-                TASKBAR_PINNING_IN_DESKTOP_MODE);
+        launcherPrefs.addListener(prefChangeListener, TASKBAR_PINNING_IN_TOUCH_FIRST_MODE,
+                TASKBAR_PINNING_IN_DESKTOP_MODE, TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE);
 
-        cleanupTasks.addCloseable(getTaskbarUiThread(), () -> launcherPrefs.removeListener(
-                prefChangeListener,
-                TASKBAR_PINNING, TASKBAR_PINNING_IN_DESKTOP_MODE));
+        cleanupTasks.addCloseable(getTaskbarUiThread(),
+                () -> launcherPrefs.removeListener(prefChangeListener,
+                        TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, TASKBAR_PINNING_IN_DESKTOP_MODE,
+                        TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE));
 
         desktopVisibilityController.registerDesktopVisibilityListener(mDesktopVisibilityListener);
         cleanupTasks.addTask(getTaskbarUiThread(), () -> desktopVisibilityController

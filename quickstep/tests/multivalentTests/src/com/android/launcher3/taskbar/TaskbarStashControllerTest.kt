@@ -24,8 +24,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_DESKTOP_MODE
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.QuickstepTransitionManager.PINNED_TASKBAR_TRANSITION_DURATION
 import com.android.launcher3.R
 import com.android.launcher3.desktop.DesktopStateProvider.getDesktopState
@@ -158,7 +158,7 @@ class TaskbarStashControllerTest {
     }
 
     private fun testRecreateAsTransient_timeoutStarted() {
-        var isPinned by TASKBAR_PINNING.asProperty(context)
+        var isPinned by TASKBAR_PINNING_IN_TOUCH_FIRST_MODE.asProperty(context)
         isPinned = true
         activityContext.controllers.sharedState?.taskbarWasPinned = true
 
