@@ -120,7 +120,8 @@ constructor(
     /** Returns the bundle to be used as the default options for a widget with provided size. */
     fun getWidgetSizeOptions(spanX: Int, spanY: Int): Bundle {
         return getWidgetSizeOptionsInternal { profile ->
-            val density = context.resources.displayMetrics.density
+            // Use context of the display that's used for initialising the grid.
+            val density = idp.displayInfo.context.resources.displayMetrics.density
             val widgetSizePx = WidgetSizes.getWidgetSizePx(profile, spanX, spanY)
             SizeF(widgetSizePx.width / density, widgetSizePx.height / density)
         }
@@ -129,7 +130,8 @@ constructor(
     /** Returns the bundle to be used as the default options for a QSB widget in hotseat. */
     private fun getHotseatQsbSizeOptions(): Bundle {
         return getWidgetSizeOptionsInternal { profile ->
-            val density = context.resources.displayMetrics.density
+            // Use context of the display that's used for initialising the grid.
+            val density = idp.displayInfo.context.resources.displayMetrics.density
             val widgetSizePx = WidgetSizes.getWidgetSizePx(profile, idp.numColumns, 1)
             SizeF(widgetSizePx.width / density, profile.getHotseatProfile().qsbHeight / density)
         }
