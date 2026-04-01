@@ -383,6 +383,17 @@ class TaskbarRecentAppsController(
         return taskbarRunningTasks.flatMap { it.tasks }.find { it.key.id == id }
     }
 
+    /** Returns the number of distinct running tasks for the given package and user. */
+    fun getRunningTaskCount(packageName: String?, userId: Int): Int {
+        if (packageName == null) return 0
+        return taskbarRunningTasks
+            .flatMap { it.tasks }
+            .filter { task -> task.key.packageName == packageName && task.key.userId == userId }
+            .map { task -> task.key.id }
+            .distinct()
+            .count()
+    }
+
     private fun getOrderedAndWrappedRunningTasks(): List<SingleTask> {
         // We wrap each task in the Taskbar as a `SingleTask`.
         val orderFromId = orderedRunningTaskIds.withIndex().associate { (index, id) -> id to index }

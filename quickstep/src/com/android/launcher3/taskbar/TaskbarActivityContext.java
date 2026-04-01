@@ -1811,6 +1811,46 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         recents.returnToDesktop(runnableToRun, executor);
     }
 
+    private int getTaskbarIconDesktopInstanceCount(Object tag) {
+        if (!isTaskbarShowingDesktopTasks()) {
+            return -1;
+        }
+        if (tag instanceof SingleTask singleTask) {
+            return mControllers.taskbarRecentAppsController.getRunningTaskCount(
+                    singleTask.getTask().key.getPackageName(),
+                    singleTask.getTask().key.userId);
+        }
+        if (tag instanceof TaskItemInfo itemInfo) {
+            return mControllers.taskbarRecentAppsController.getRunningTaskCount(
+                    itemInfo.getTargetPackage(),
+                    itemInfo.user.getIdentifier());
+        }
+        return 0;
+    }
+
+    /**
+     * Returns a Runnable that toggles a desktop app. Minimizes if it is the active, non-minimized
+     * freeform window. Otherwise, brings it to front.
+     */
+    private Runnable createToggleDesktopAppRunnable(int taskId,
+            @Nullable RemoteTransition remoteTransition,
+            DesktopTaskToFrontReason toFrontReason) {
+        Task task = mControllers.taskbarRecentAppsController.getRunningTaskWithId(taskId);
+        boolean shouldMinimize = Flags.enableTaskbarIconDesktopClicks()
+                && task != null
+                && mControllers.taskbarDesktopModeController.isTopTask(taskId)
+                && mControllers.taskbarRecentAppsController.getRunningAppState(taskId)
+                        == BubbleTextView.RunningAppState.RUNNING;
+        return () -> {
+            if (shouldMinimize) {
+                SystemUiProxy.INSTANCE.get(this).minimizeDesktopApp(taskId);
+            } else {
+                SystemUiProxy.INSTANCE.get(this).showDesktopApp(
+                        taskId, remoteTransition, toFrontReason);
+            }
+        };
+    }
+
     protected void onTaskbarIconClicked(View view) {
         TaskbarUIController taskbarUIController = mControllers.uiController;
         RecentsViewInteractor recents = taskbarUIController.getRecentsViewInteractor();
@@ -1819,6 +1859,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         mControllers.keyboardQuickSwitchController.closeQuickSwitchView(false);
         collapseSysUiPanels();
+
+        int desktopInstanceCount = getTaskbarIconDesktopInstanceCount(tag);
+        if (Flags.enableTaskbarIconDesktopClicks() && desktopInstanceCount > 1) {
+            AbstractFloatingView.closeAllOpenViews(this);
+            taskbarUIController.closeOpenLauncherViews();
+            mControllers.taskbarPopupController.toggleMultiInstanceMenu(view);
+            return;
+        }
 
         if (tag instanceof SingleTask singleTask) {
             RemoteTransition remoteTransition =
@@ -1876,8 +1924,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                                 AppLaunchType.UNMINIMIZE, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
                         : null;
 
-                Runnable launchTask = () ->
-                        SystemUiProxy.INSTANCE.get(this).showDesktopApp(
+                Runnable launchTask = createToggleDesktopAppRunnable(
                                 info.getTaskId(), remoteTransition,
                                 DesktopTaskToFrontReason.TASKBAR_TAP);
                 runAfterReturningToDesktopIfInOverview(recents, launchTask, UI_HELPER_EXECUTOR);
@@ -2030,7 +2077,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             if (onDesktop) {
                 boolean useRemoteTransition = canUnminimizeDesktopTask(singleTask.getTask().key.id);
                 return Pair.create(UI_HELPER_EXECUTOR,
-                        () -> SystemUiProxy.INSTANCE.get(this).showDesktopApp(
+                        createToggleDesktopAppRunnable(
                                 singleTask.getTask().key.id,
                                 useRemoteTransition ? remoteTransition : null,
                                 toFrontReason));
@@ -2291,8 +2338,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     ? createDesktopAppLaunchRemoteTransition(
                             AppLaunchType.UNMINIMIZE, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
                     : null;
-            UI_HELPER_EXECUTOR.execute(() ->
-                    SystemUiProxy.INSTANCE.get(this).showDesktopApp(taskState.getTaskId(),
+            UI_HELPER_EXECUTOR.execute(
+                    createToggleDesktopAppRunnable(taskState.getTaskId(),
                             remoteTransition, DesktopTaskToFrontReason.TASKBAR_TAP));
             return;
         }

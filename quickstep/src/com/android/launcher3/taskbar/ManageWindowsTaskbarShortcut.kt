@@ -33,11 +33,12 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.TouchController
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.RecentsModel
-import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.DesktopTask
+import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer
 
@@ -63,6 +64,10 @@ class ManageWindowsTaskbarShortcut<T>(
     private val recentsModel = RecentsModel.INSTANCE[controllers.taskbarActivityContext]
 
     override fun onClick(v: View?) {
+        activate()
+    }
+
+    fun activate() {
         val targetPackage = itemInfo?.getTargetPackage()
         val targetUserId = itemInfo?.user?.identifier
         val isTargetPackageTask: (Task) -> Boolean = { task ->
@@ -121,12 +126,17 @@ class ManageWindowsTaskbarShortcut<T>(
             ({ taskId: Int? ->
                 taskbarShortcutAllWindowsView.animateClose()
                 if (taskId != null) {
-                    SystemUiProxy.INSTANCE.get(target)
-                        .showDesktopApp(
-                            taskId,
-                            /* transition= */ null,
+                    val task = controllers.taskbarRecentAppsController.getRunningTaskWithId(taskId)
+                    if (task != null) {
+                        controllers.taskbarActivityContext.handleGroupTaskLaunch(
+                            SingleTask(task),
+                            /* remoteTransition= */ null,
+                            controllers.taskbarActivityContext.isTaskbarShowingDesktopTasks,
                             DesktopTaskToFrontReason.TASKBAR_MANAGE_WINDOW,
+                            originalView,
+                            DesktopModeTransitionSource.TASKBAR,
                         )
+                    }
                 }
             })
 
