@@ -61,6 +61,7 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.BubbleLauncherState;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.SafeCloseable;
@@ -506,6 +507,11 @@ public class TaskbarLauncherStateController {
      * @param enabled Whether to enable the flag
      */
     public void updateStateForFlag(int flag, boolean enabled) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateStateForFlag: flag="
+                    + getStateString(flag) + " enabled=" + enabled + " newState="
+                    + getStateString(enabled ? (mState | flag) : (mState & ~flag)));
+        }
         if (enabled) {
             mState |= flag;
         } else {
@@ -536,6 +542,10 @@ public class TaskbarLauncherStateController {
     public Animator applyState(long duration, boolean start) {
         if (mIsDestroyed || !shouldReactToLauncherStateChange()) {
             return null;
+        }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
+                    + " start=" + start + " mState=" + getStateString(mState));
         }
         Animator animator = null;
         if (mPrevState == null || mPrevState != mState) {
