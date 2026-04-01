@@ -93,7 +93,7 @@
     <string name="all_apps_search_results" msgid="5889367432531296759">"Результати пошуку"</string>
     <string name="all_apps_button_personal_label" msgid="1315764287305224468">"Список особистих додатків"</string>
     <string name="all_apps_button_work_label" msgid="7270707118948892488">"Список робочих додатків"</string>
-    <string name="remove_drop_target_label" msgid="7812859488053230776">"Видалити"</string>
+    <string name="remove_drop_target_label" msgid="7812859488053230776">"Вилучити"</string>
     <string name="uninstall_drop_target_label" msgid="4722034217958379417">"Видалити додаток"</string>
     <string name="app_info_drop_target_label" msgid="692894985365717661">"Про додаток"</string>
     <string name="install_private_system_shortcut_label" msgid="1616889277073184841">"Установити приватно"</string>
@@ -229,6 +229,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Меню швидкого доступу"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Рамка для зміни розміру віджета \"<xliff:g id="STRING">%1$s</xliff:g>\""</string>
     <string name="action_close" msgid="1077760267194136901">"Закрити"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Закрити"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Закрити"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Особисті додатки"</string>
@@ -276,4 +278,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Створіть екран"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Виберіть категорію, щоб додати додатки й віджети зі свого телефона"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Виберіть макет"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

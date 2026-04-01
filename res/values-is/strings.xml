@@ -117,8 +117,7 @@
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Gefa nýtt heiti"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Eyða fyrir fullt og allt"</string>
     <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"Færa í ruslið"</string>
-    <!-- no translation found for home_screen_files_moved_to_trash_message (2848141584483641247) -->
-    <skip />
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"Atriði fært í ruslið"</string>
     <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"Ekki hægt að færa í ruslið. Eitthvað fór úrskeiðis."</string>
     <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"Ekki hægt að afturkalla. Farðu í forritið Skrár til að endurheimta."</string>
     <string name="actions_popup_menu_button" msgid="2442187572711557413">"Aðgerðir"</string>
@@ -230,6 +229,8 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Flýtileiðavalmynd"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Rammi til að breyta stærð græjunnar „<xliff:g id="STRING">%1$s</xliff:g>“"</string>
     <string name="action_close" msgid="1077760267194136901">"Loka"</string>
+    <!-- no translation found for action_copy (891203006154511812) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Hunsa"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Loka"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Persónulegt"</string>
@@ -277,4 +278,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Búa til skjá"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Veldu flokk til að bæta forritum og græjum úr símanum þínum við"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Velja uppsetningu"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>

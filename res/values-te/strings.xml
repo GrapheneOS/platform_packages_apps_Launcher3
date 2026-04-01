@@ -111,8 +111,7 @@
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"టాస్క్‌బార్‌కు యాప్‌ను జోడించడం జరిగింది"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"టాస్క్‌బార్ నుండి యాప్‌ను తీసివేయడం జరిగింది"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"తీసివేయండి"</string>
-    <!-- no translation found for home_screen_files_context_menu_copy_label (8769381168712216221) -->
-    <skip />
+    <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"కాపీ చేయండి"</string>
     <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"తెరవండి"</string>
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"పేరు మార్చండి"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"శాశ్వతంగా తొలగించండి"</string>
@@ -229,6 +228,7 @@
     <string name="action_deep_shortcut" msgid="4766835855579976045">"షార్ట్‌కట్ మెనూ"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> విడ్జెట్ సైజ్‌ను మార్చే ఫ్రేమ్"</string>
     <string name="action_close" msgid="1077760267194136901">"మూసివేయండి"</string>
+    <string name="action_copy" msgid="891203006154511812">"కాపీ చేయండి"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"తీసివేయండి"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"మూసివేస్తుంది"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"వ్యక్తిగతం"</string>
@@ -276,4 +276,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"స్క్రీన్‌ను క్రియేట్ చేయండి"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"మీ ఫోన్ నుండి యాప్‌లను, విడ్జెట్‌లను జోడించడానికి ఒక కేటగిరీని ఎంచుకోండి"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"లేఅవుట్‌ను ఎంపిక చేసుకోండి"</string>
+    <!-- no translation found for folder_creator_title (5157207545010335282) -->
+    <skip />
+    <!-- no translation found for folder_creator_remove_duplicates (2683174370736570962) -->
+    <skip />
 </resources>
