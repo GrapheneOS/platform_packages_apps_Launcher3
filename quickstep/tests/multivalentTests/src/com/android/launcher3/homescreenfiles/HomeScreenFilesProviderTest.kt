@@ -55,6 +55,7 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,6 +77,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -93,6 +95,7 @@ class HomeScreenFilesProviderTest {
     @Mock private lateinit var environmentWrapper: EnvironmentWrapper
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
 
+    private val orderedExecutorService = Executors.newSingleThreadExecutor()
     private lateinit var provider: HomeScreenFilesProvider
 
     @Before
@@ -285,6 +288,7 @@ class HomeScreenFilesProviderTest {
         // Verify [extras] propagation.
         if (expectSuccess) {
             captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
+            TestUtil.runOnExecutorSync(orderedExecutorService) {}
             assertEquals(1, updates.size)
             assertEquals(extras, updates[0].extras)
         }
@@ -444,6 +448,7 @@ class HomeScreenFilesProviderTest {
             .map { MediaStore.getMediaUri(context, it) }
             .forEachIndexed { index, uri ->
                 contentObserver.dispatchChange(false, uri, NOTIFY_UPDATE)
+                TestUtil.runOnExecutorSync(orderedExecutorService) {}
                 assertEquals(extras, updates[index].extras)
             }
     }
@@ -915,7 +920,9 @@ class HomeScreenFilesProviderTest {
         val unregisterCallback = provider.updates.forEach(immediateExecutor) { callback(it) }
         val underlyingContentObserver = captureContentObserver()
 
+        // NOTE: File updates are run asynchronously via the ordered executor service.
         underlyingContentObserver.dispatchChange(false, expectedUri, NOTIFY_INSERT)
+        verify(callback, never()).invoke(anyOrNull())
 
         val expectedIsDirectory = false
         val expectedUser = Process.myUserHandle()
@@ -928,6 +935,7 @@ class HomeScreenFilesProviderTest {
                 expectedUser,
             )
 
+        TestUtil.runOnExecutorSync(orderedExecutorService) {}
         verify(callback, times(1))
             .invoke(
                 argThat {
@@ -972,6 +980,7 @@ class HomeScreenFilesProviderTest {
             environmentWrapper,
             iconProvider,
             context.appComponent.daggerSingletonTracker,
+            orderedExecutorService,
         )
 
     private fun createTestUri(id: String) = "content://test/path/$id".toUri()
