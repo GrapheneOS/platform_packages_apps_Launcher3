@@ -209,6 +209,9 @@ class WorkspaceMutationManagerTest {
         assertThat(result.success).isTrue()
         assertThat(result.message).isEqualTo("Screen removed")
         assertThat(result.proof).isEqualTo(Proof.REMOVE_SCREEN_PROOF)
+
+        assertThat(fakeTransactionFactory.lastRemoveScreenIndex).isEqualTo(0)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
     }
 
     @Test
@@ -226,6 +229,7 @@ class WorkspaceMutationManagerTest {
         assertThat(result.success).isFalse()
         assertThat(result.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
         assertThat(result.proof).isEqualTo(Proof.NO_PROOF)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
     private fun createSelector(

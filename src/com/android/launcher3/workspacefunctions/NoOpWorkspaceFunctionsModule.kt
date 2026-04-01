@@ -72,6 +72,14 @@ class NoOpWorkspaceFunctionsModule {
             }
         }
 
+        override fun createRemoveScreenTransaction(screenIndex: Int): WorkspaceTransaction {
+            return object : WorkspaceTransaction {
+                override suspend fun execute(): WorkspaceSpec {
+                    throw UnsupportedOperationException("Not implemented")
+                }
+            }
+        }
+
         override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
             return object : WorkspaceTransaction {
                 override suspend fun execute(): WorkspaceSpec {

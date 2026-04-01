@@ -24,6 +24,7 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
 class FakeWorkspaceTransactionFactory : WorkspaceTransactionFactory {
     var lastRemoveItemParams: RemoveItemParamsSpec? = null
     var lastMoveItemParams: MoveItemParamsSpec? = null
+    var lastRemoveScreenIndex: Int? = null
     var lastCreatedTransaction: FakeWorkspaceTransaction? = null
 
     override fun createRemoveItemTransaction(params: RemoveItemParamsSpec): WorkspaceTransaction {
@@ -34,6 +35,12 @@ class FakeWorkspaceTransactionFactory : WorkspaceTransactionFactory {
 
     override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
         lastMoveItemParams = params
+        lastCreatedTransaction = FakeWorkspaceTransaction()
+        return lastCreatedTransaction!!
+    }
+
+    override fun createRemoveScreenTransaction(screenIndex: Int): WorkspaceTransaction {
+        lastRemoveScreenIndex = screenIndex
         lastCreatedTransaction = FakeWorkspaceTransaction()
         return lastCreatedTransaction!!
     }

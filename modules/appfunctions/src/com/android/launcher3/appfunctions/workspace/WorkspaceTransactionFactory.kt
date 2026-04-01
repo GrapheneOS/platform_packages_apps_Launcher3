@@ -27,6 +27,14 @@ interface WorkspaceTransactionFactory {
     fun createRemoveItemTransaction(params: RemoveItemParamsSpec): WorkspaceTransaction
 
     /**
+     * Creates a new [WorkspaceTransaction] for removing a screen.
+     *
+     * @param screenIndex Index of screen to remove.
+     * @return A [WorkspaceTransaction] instance.
+     */
+    fun createRemoveScreenTransaction(screenIndex: Int): WorkspaceTransaction
+
+    /**
      * Creates a new [WorkspaceTransaction] for moving an item.
      *
      * @param params Parameters for the move operation.
