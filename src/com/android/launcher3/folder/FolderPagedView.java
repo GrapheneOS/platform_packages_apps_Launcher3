@@ -45,6 +45,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.graphics.PathWrapper;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -495,7 +496,12 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public String getAccessibilityDescription() {
-        return getContext().getString(R.string.folder_opened, mGridCountX, mGridCountY);
+        return getContext().getString(
+                HomeScreenFilesUtils.isFeatureEnabled()
+                        ? R.string.app_group_opened
+                        : R.string.folder_opened,
+                mGridCountX,
+                mGridCountY);
     }
 
     /**

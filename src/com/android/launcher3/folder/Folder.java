@@ -99,6 +99,7 @@ import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
@@ -507,7 +508,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         sendCustomAccessibilityEvent(
                 this, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-                getContext().getString(R.string.folder_renamed, newTitle));
+                getContext().getString(
+                        HomeScreenFilesUtils.isFeatureEnabled()
+                        ? R.string.app_group_renamed
+                        : R.string.folder_renamed, newTitle));
 
         // This ensures that focus is gained every time the field is clicked, which selects all
         // the text and brings up the soft keyboard if necessary.
@@ -1006,8 +1010,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     protected Pair<View, String> getAccessibilityTarget() {
-        return Pair.create(mContent, mIsOpen ? mContent.getAccessibilityDescription()
-                : getContext().getString(R.string.folder_closed));
+        return Pair.create(mContent, mIsOpen
+                ? mContent.getAccessibilityDescription()
+                : getContext().getString(HomeScreenFilesUtils.isFeatureEnabled()
+                        ? R.string.app_group_closed
+                        : R.string.folder_closed));
     }
 
     @Override
