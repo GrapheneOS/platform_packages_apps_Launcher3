@@ -39,6 +39,7 @@ import android.webkit.MimeTypeMap
 import androidx.annotation.WorkerThread
 import androidx.core.database.getStringOrNull
 import com.android.launcher3.R
+import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
@@ -64,6 +65,7 @@ constructor(
     private val environmentWrapper: EnvironmentWrapper,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
+    @Background private val orderedExecutorService: ExecutorService,
 ) : HomeScreenFilesProvider {
     override val updates = MutableListenableStream<HomeScreenFilesUpdate>()
 
@@ -102,21 +104,31 @@ constructor(
                         return
                     }
 
-                    val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
+                    // NOTE: We use the ordered executor service when dispatching file updates to
+                    // afford code in this class which triggers an update the opportunity to cache
+                    // in-progress change extras before the update is processed. This is important
+                    // for user journeys like "create new folder" or "restore from trash" which rely
+                    // on in-progress change extras to influence the placement of workspace items.
+                    runAsync(
+                        {
+                            val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
 
-                    updates.dispatchValue(
-                        HomeScreenFilesUpdate(
-                            supplyAsync({ query(uri) }, executorService).thenApply { file ->
-                                buildMap {
-                                    put(uri, file)
-                                    uriAlias?.run { put(this, file) }
-                                }
-                            },
-                            Process.myUserHandle(),
-                            inProgressChangeExtras.remove(uri)
-                                ?: uriAlias?.run(inProgressChangeExtras::remove)
-                                ?: HomeScreenFilesUpdate.Extras.builder().build(),
-                        )
+                            updates.dispatchValue(
+                                HomeScreenFilesUpdate(
+                                    supplyAsync({ query(uri) }, executorService).thenApply { file ->
+                                        buildMap {
+                                            put(uri, file)
+                                            uriAlias?.run { put(this, file) }
+                                        }
+                                    },
+                                    Process.myUserHandle(),
+                                    inProgressChangeExtras.remove(uri)
+                                        ?: uriAlias?.run(inProgressChangeExtras::remove)
+                                        ?: HomeScreenFilesUpdate.Extras.builder().build(),
+                                )
+                            )
+                        },
+                        orderedExecutorService,
                     )
                 }
             }
@@ -143,20 +155,36 @@ constructor(
                 }
 
                 try {
-                    // NOTE: The media provider will create a disambiguated folder name if needed so
-                    // as to ensure uniqueness (e.g. "New folder" -> "New folder (1)").
+                    // NOTE: We use the ordered executor service when creating a new folder to
+                    // ensure that we cache in-progress change extras before the insertion has been
+                    // processed and dispatched. This is important as in-progress change extras are
+                    // what allow us to influence the placement of created workspace items.
                     val uri =
-                        context.contentResolver.insert(
-                            MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
-                            ContentValues().apply {
-                                put(
-                                    DISPLAY_NAME,
-                                    context.getString(R.string.default_new_folder_name),
-                                )
-                                put(MIME_TYPE, MIME_TYPE_DIR)
-                                put(RELATIVE_PATH, HOME_SCREEN_FOLDER_RELATIVE_PATH)
-                            },
-                        )
+                        supplyAsync(
+                                {
+                                    // NOTE: The media provider will create a disambiguated folder
+                                    // name if needed so as to ensure uniqueness (e.g. "New folder"
+                                    // -> "New folder (1)").
+                                    context.contentResolver
+                                        .insert(
+                                            MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                                            ContentValues().apply {
+                                                val displayName = R.string.default_new_folder_name
+                                                put(DISPLAY_NAME, context.getString(displayName))
+                                                put(MIME_TYPE, MIME_TYPE_DIR)
+                                                put(RELATIVE_PATH, HOME_SCREEN_FOLDER_RELATIVE_PATH)
+                                            },
+                                        )
+                                        ?.also { uri ->
+                                            // Cache extras to be applied during the next scheduled
+                                            // update task for [uri]. These will be used when adding
+                                            // the new folder to the launcher model.
+                                            inProgressChangeExtras[uri] = extras
+                                        }
+                                },
+                                orderedExecutorService,
+                            )
+                            .get()
 
                     if (uri == null) {
                         Log.e(
@@ -165,10 +193,6 @@ constructor(
                         )
                         return@supplyAsync false
                     }
-
-                    // Cache extras to be applied during the next scheduled update task for [uri].
-                    // These will be used when adding the new folder to the launcher model.
-                    inProgressChangeExtras[uri] = extras
 
                     context.contentResolver.query(uri, arrayOf(DATA), null, null).use { c ->
                         if (c == null || !c.moveToFirst()) {
@@ -324,6 +348,8 @@ constructor(
             }
     }
 
+    // TODO(b/474526316): Use in-progress change extras and the ordered executor service when
+    //  restoring from trash to influence the placement of the created workspace item.
     override fun restoreFromTrash(trashPath: String): CompletableFuture<Boolean> {
         return supplyAsync(
                 {
