@@ -191,6 +191,7 @@ class TaskbarWindowSandboxContext private constructor(private val params: Sandbo
                 } finally {
                     base.onDestroy()
                     virtualDisplayRule.cleanup()
+                    settingsCacheSandbox.destroy()
                 }
             }
         }

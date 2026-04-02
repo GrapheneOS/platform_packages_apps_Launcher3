@@ -26,7 +26,7 @@ import org.mockito.kotlin.mock
 class SettingsCacheSandbox {
     private val values = mutableMapOf<Uri, Int>()
 
-    val listenable = MutableListenableRef(false)
+    var listenable = MutableListenableRef(false)
 
     /**
      * Fake cache that delegates:
@@ -37,7 +37,7 @@ class SettingsCacheSandbox {
         mock<SettingsCache> {
             on { getValue(any<Uri>()) } doAnswer { values.getOrDefault(it.getArgument(0), 0) == 1 }
 
-            on { getListenableRef(any<Uri>()) } doReturn listenable
+            on { getListenableRef(any<Uri>()) } doAnswer { listenable }
         }
 
     operator fun get(key: Uri): Int? = values[key]
@@ -46,5 +46,10 @@ class SettingsCacheSandbox {
         if (value == values[key]) return
         values[key] = value
         listenable.dispatchValue(value == 1)
+    }
+
+    fun destroy() {
+        values.clear()
+        listenable = MutableListenableRef(false)
     }
 }
