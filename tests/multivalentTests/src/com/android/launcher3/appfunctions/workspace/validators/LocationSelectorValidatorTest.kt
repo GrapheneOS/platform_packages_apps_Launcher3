@@ -42,7 +42,10 @@ class LocationSelectorValidatorTest {
                             WorkspaceScreenSpec(items = listOf(WorkspaceItemSpec(x = 0, y = 0))),
                             WorkspaceScreenSpec(items = emptyList()),
                         ),
-                    hotseat = HotseatSpec(items = listOf(HotseatItemSpec())),
+                    hotseat =
+                        HotseatSpec(
+                            items = listOf(HotseatItemSpec(packageName = "com.android.launcher3"))
+                        ),
                     rows = null,
                     columns = null,
                 )

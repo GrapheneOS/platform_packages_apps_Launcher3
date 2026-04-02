@@ -15,9 +15,16 @@
  */
 package com.android.launcher3.workspacefunctions
 
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransaction
+import com.android.launcher3.appfunctions.workspace.validators.matchesItemSpec
+import com.android.launcher3.celllayout.CellPosMapper
+import com.android.launcher3.model.BgDataModel.ModificationSource.ModelTask
+import com.android.launcher3.model.ModelWriterFactory
+import com.android.launcher3.model.repository.HomeScreenRepository
+import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -28,11 +35,58 @@ class MoveItemTransaction
 @AssistedInject
 constructor(
     @Assisted private val params: MoveItemParamsSpec,
+    private val modelWriterFactory: ModelWriterFactory,
+    private val homeScreenRepository: HomeScreenRepository,
     private val workspaceProvider: LauncherWorkspaceProvider,
     private val translators: TranslatorRegistry,
+    private val locationResolver: LocationSelectorResolver,
 ) : WorkspaceTransaction {
+
     override suspend fun execute(): WorkspaceSpec {
-        // TODO b/457458301: implement
+        val workspaceData = homeScreenRepository.workspaceState.value
+        val workspaceScreens = workspaceData.collectWorkspaceScreens()
+
+        val itemToMove = workspaceData.find { item ->
+            params.source.matchesItemSpec(
+                packageName = item.targetPackage,
+                className = item.targetComponent?.className,
+                labels = listOf(item.title, item.appTitle),
+                screenIndex =
+                    if (item.container == Favorites.CONTAINER_DESKTOP)
+                        workspaceScreens.indexOf(item.screenId)
+                    else null,
+                x = item.cellX,
+                y = item.cellY,
+                hotseatRank =
+                    if (item.container == Favorites.CONTAINER_HOTSEAT) item.screenId else null,
+                isInHotseat = item.container == Favorites.CONTAINER_HOTSEAT,
+                isInDesktop = item.container == Favorites.CONTAINER_DESKTOP,
+            )
+        }
+
+        if (itemToMove != null) {
+            val resolvedLocation =
+                locationResolver.resolve(params.destination, workspaceData, itemToMove)
+
+            val modelWriter =
+                modelWriterFactory.create(
+                    verifyChanges = true,
+                    cellPosMapper = CellPosMapper.DEFAULT,
+                    modificationSource = ModelTask,
+                    owner = null,
+                )
+
+            modelWriter.scheduleTransactionSuspending { context ->
+                context.moveItemInDatabase(
+                    itemToMove,
+                    resolvedLocation.container,
+                    resolvedLocation.screenId,
+                    resolvedLocation.cellX,
+                    resolvedLocation.cellY,
+                )
+            }
+        }
+
         val workspace = workspaceProvider.getWorkspace()
         return translators.translate(workspace)
     }
