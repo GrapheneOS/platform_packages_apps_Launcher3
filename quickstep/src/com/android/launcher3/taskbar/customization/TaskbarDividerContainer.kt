@@ -38,10 +38,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     IconButtonView(context, attrs), TaskbarContainer {
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
 
+    override val isGroupIconContainer: Boolean = false
     override val spaceNeeded: Int
         get() {
             return taskbarIconViewSize
         }
+
     override val taskbarIconViewSize =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
 

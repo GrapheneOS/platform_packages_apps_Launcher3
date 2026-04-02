@@ -84,8 +84,8 @@ import com.android.launcher3.model.data.TaskItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
+import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
-import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSparseArrayMap;
@@ -982,7 +982,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         for (int i = parent.getChildCount() - 1; i >= 0; i--) {
             View child = parent.getChildAt(i);
             boolean isQsb = child == mTaskbarView.getQsb();
-            if (child instanceof TaskbarPinnedAppIconContainer tic) {
+            if (child instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) child;
                 animateIconsForReveal(tic, reveal, as, isStashed, totalNumIcons, duration,
                         stashedBounds, dispatchOnAnimationStart);
                 continue;
@@ -1192,7 +1193,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             // TODO(b/343522351): show recents on the home screen.
             final boolean isRecentsInHotseat = false;
 
-            if (child instanceof TaskbarPinnedAppIconContainer tic) {
+            if (child instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) child;
                 animateChildViews(tic, setter, launcherDp, taskbarDp, hotseatNavBarTranslationX,
                         interpolator);
                 continue;
@@ -1300,8 +1302,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             }
             hotseatIconCenter += hotseatNavBarTranslationX;
             float childCenter = (child.getLeft() + child.getRight()) / 2f;
-            if (parent instanceof TaskbarPinnedAppIconContainer  tic) {
-                childCenter += tic.getLeft();
+            if (parent instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                childCenter += parent.getLeft();
             }
             childCenter += ((Reorderable) child).getTranslateDelegate().getTranslationX(
                     INDEX_TASKBAR_PINNING_ANIM).getValue();

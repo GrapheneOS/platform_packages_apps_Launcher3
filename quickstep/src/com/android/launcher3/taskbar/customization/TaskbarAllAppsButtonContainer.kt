@@ -51,6 +51,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var isTaskbarInMinimalState = false
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
 
+    override val isGroupIconContainer: Boolean = false
     override val spaceNeeded: Int
         get() {
             return taskbarIconViewSize

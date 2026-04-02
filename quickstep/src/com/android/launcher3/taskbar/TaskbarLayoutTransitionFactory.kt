@@ -37,7 +37,7 @@ import com.android.internal.jank.Cuj
 import com.android.launcher3.LauncherAnimUtils.getScaleProperty
 import com.android.launcher3.Reorderable
 import com.android.launcher3.Utilities
-import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer
+import com.android.launcher3.taskbar.customization.TaskbarContainer
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.MultiTranslateDelegate.INDEX_TASKBAR_PINNING_ANIM
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
@@ -115,17 +115,22 @@ class TaskbarLayoutTransitionFactory(private vararg val transitionListeners: Tra
                     "containerIconsTranslateXPinning",
                 ) {
                 override fun get(view: View): FloatArray {
-                    return if (view is TaskbarPinnedAppIconContainer) {
-                        view.children.map { it.pinningTranslationX.value }.toList().toFloatArray()
+                    return if (view is TaskbarContainer && view.isGroupIconContainer) {
+                        (view as ViewGroup)
+                            .children
+                            .map { it.pinningTranslationX.value }
+                            .toList()
+                            .toFloatArray()
                     } else {
                         FloatArray(0)
                     }
                 }
 
                 override fun set(view: View, values: FloatArray) {
-                    if (view is TaskbarPinnedAppIconContainer) {
+                    if (view is TaskbarContainer && view.isGroupIconContainer) {
                         for (i in values.indices) {
-                            view.getChildAt(i)?.pinningTranslationX?.value = values[i]
+                            (view as ViewGroup).getChildAt(i)?.pinningTranslationX?.value =
+                                values[i]
                         }
                     }
                 }
