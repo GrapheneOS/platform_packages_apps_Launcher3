@@ -20,6 +20,12 @@ import com.android.launcher3.appfunctions.workspace.LocationSelectorSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 
+/** Returns true if the hotseat rank is occupied by an item. */
+fun WorkspaceSpec.isHotseatRankOccupied(rank: Int): Boolean {
+    val item = hotseat.items.getOrNull(rank) ?: return false
+    return item.packageName != null || item.items != null || item.title != null
+}
+
 /** Validates a [LocationSelectorSpec]. */
 class LocationSelectorValidator(
     private val locationSelector: LocationSelectorSpec,
@@ -95,7 +101,7 @@ private fun LocationSelectorSpec.validateHotseat(workspace: WorkspaceSpec): Vali
                 ErrorCode(ErrorCode.INVALID_PARAMETERS),
             )
         }
-        if (rank < workspace.hotseat.items.size) {
+        if (workspace.isHotseatRankOccupied(rank)) {
             return ValidationResult.Invalid(
                 "Target hotseat location is occupied",
                 ErrorCode(ErrorCode.LOCATION_OCCUPIED),

@@ -54,7 +54,7 @@ class MoveItemValidator(
     private fun isItemPresent(workspace: WorkspaceSpec, selector: ItemSelectorSpec): Boolean {
         return when {
             selector.hotseatRank != null -> {
-                selector.hotseatRank in workspace.hotseat.items.indices
+                workspace.isHotseatRankOccupied(selector.hotseatRank)
             }
 
             selector.screenIndex != null && selector.x != null && selector.y != null -> {

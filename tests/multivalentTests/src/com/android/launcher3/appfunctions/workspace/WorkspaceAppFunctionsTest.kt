@@ -154,6 +154,186 @@ class WorkspaceAppFunctionsTest {
         assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
     }
 
+    @Test
+    fun moveItem_byCoordinatesToCoordinates_returnsWorkspaceUpdateResult(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = null,
+                        screenIndex = 0,
+                        x = 1,
+                        y = 2,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val response =
+            workspaceAppFunctions.moveItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
+        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun moveItem_byLabelToHotseat_returnsWorkspaceUpdateResult(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App Name",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        rank = 2,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val response =
+            workspaceAppFunctions.moveItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
+        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun moveItem_byPackageAndClassToFirstAvailable_returnsWorkspaceUpdateResult(): Unit =
+        runBlocking {
+            val params =
+                MoveItemParamsSpec(
+                    source =
+                        ItemSelectorSpec(
+                            label = null,
+                            screenIndex = null,
+                            x = null,
+                            y = null,
+                            hotseatRank = null,
+                            packageName = "com.example.app",
+                            className = "com.example.app.MainActivity",
+                        ),
+                    destination =
+                        LocationSelectorSpec(
+                            screenIndex = null,
+                            x = null,
+                            y = null,
+                            rank = null,
+                            firstAvailableScreenIndex = 0,
+                            searchFrom = "FROM_TOP_LEFT",
+                        ),
+                )
+            val response =
+                workspaceAppFunctions.moveItem(
+                    FakeAppFunctionContext(context),
+                    params,
+                    Proof.GET_CURRENT_WORKSPACE_PROOF,
+                )
+
+            assertThat(response.success).isTrue()
+            assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
+            assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
+            assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        }
+
+    @Test
+    fun moveItem_byHotseatRankToCoordinates_returnsWorkspaceUpdateResult(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = null,
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = 4,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 0, // (2, 0) is empty in our FakeWorkspaceRepository
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val response =
+            workspaceAppFunctions.moveItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
+        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun moveItem_invalidProof_returnsError(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 0,
+                        y = 0,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val response =
+            workspaceAppFunctions.moveItem(FakeAppFunctionContext(context), params, Proof.NO_PROOF)
+
+        assertThat(response.success).isFalse()
+        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
     private class FakeWorkspaceRepository : WorkspaceRepository {
         override suspend fun getWorkspace(): WorkspaceSpec {
             return WorkspaceSpec(
@@ -162,8 +342,6 @@ class WorkspaceAppFunctionsTest {
                         WorkspaceScreenSpec(
                             items =
                                 listOf(
-                                    // Match by coordinates (x=1, y=2)
-                                    WorkspaceItemSpec(x = 1, y = 2),
                                     // Match by label
                                     WorkspaceItemSpec(x = 0, y = 0, label = "App Name"),
                                     // Match by package/class
@@ -173,21 +351,23 @@ class WorkspaceAppFunctionsTest {
                                         packageName = "com.example.app",
                                         className = "com.example.app.MainActivity",
                                     ),
+                                    // Item at (1, 2)
+                                    WorkspaceItemSpec(x = 1, y = 2),
                                 )
                         )
                     ),
                 hotseat =
                     HotseatSpec(
                         listOf(
-                            HotseatItemSpec(), // Rank 0
-                            HotseatItemSpec(), // Rank 1
-                            HotseatItemSpec(), // Rank 2
-                            HotseatItemSpec(), // Rank 3
-                            HotseatItemSpec(), // Rank 4
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = "com.hotseat.app", className = "cls"),
                         )
                     ),
-                rows = null,
-                columns = null,
+                rows = 5,
+                columns = 5,
             )
         }
 
