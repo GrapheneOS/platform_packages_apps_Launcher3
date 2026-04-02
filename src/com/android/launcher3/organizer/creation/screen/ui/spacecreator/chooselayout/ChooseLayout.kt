@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -81,6 +82,9 @@ import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutC
 import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutComposeSize
 import com.android.launcher3.organizer.creation.screen.ui.components.ItemLocation
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
+import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
+import com.android.launcher3.widgetpicker.shared.model.WidgetId
+import com.android.launcher3.widgetpicker.shared.model.WidgetSizeInfo
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -203,7 +207,7 @@ fun LayoutPreview(itemsInScreen: List<ItemInfo>, viewModel: SpaceCreatorViewMode
                                 Modifier.width(size.width).height(size.height),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("" + itemInfo.targetComponent?.className)
+                                WidgetItemPreview(itemInfo, size.width, size.height, viewModel)
                             }
                         }
                     }
@@ -230,6 +234,41 @@ fun LayoutPreview(itemsInScreen: List<ItemInfo>, viewModel: SpaceCreatorViewMode
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WidgetItemPreview(
+    widgetItemInfo: LauncherAppWidgetInfo,
+    width: Dp,
+    height: Dp,
+    viewModel: SpaceCreatorViewModel,
+) {
+    val density = LocalDensity.current
+    val widthPx = with(density) { width.toPx() }.toInt()
+    val heightPx = with(density) { height.toPx() }.toInt()
+    val widgetId = WidgetId(widgetItemInfo.targetComponent!!, widgetItemInfo.user)
+
+    val widgetPreviewInfo =
+        produceState<DatabaseWidgetPreviewLoader.WidgetPreviewInfo?>(initialValue = null) {
+            value = viewModel.getWidgetPreviewInfo(widgetId)
+        }
+
+    Box(Modifier.width(width).height(height), contentAlignment = Alignment.Center) {
+        WidgetPreview(
+            sizeInfo =
+                WidgetSizeInfo(
+                    spanX = widgetItemInfo.spanX,
+                    spanY = widgetItemInfo.spanY,
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    containerSpanX = widgetItemInfo.spanX,
+                    containerSpanY = widgetItemInfo.spanY,
+                    containerWidthPx = widthPx,
+                    containerHeightPx = heightPx,
+                ),
+            widgetInfoPreview = widgetPreviewInfo.value,
+        )
     }
 }
 

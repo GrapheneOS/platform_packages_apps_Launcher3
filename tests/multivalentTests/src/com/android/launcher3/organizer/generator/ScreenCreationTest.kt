@@ -32,7 +32,9 @@ import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppsListData
 import com.android.launcher3.model.repository.AppsListRepository
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.util.ListenableRef
+import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
@@ -55,10 +58,16 @@ class ScreenCreationTest {
     private val appComponent: LauncherAppComponent = mock()
     private val appsListRepository: AppsListRepository = mock()
     private val appsListStateRef: ListenableRef<AppsListData> = mock()
+    private val widgetPreviewRepository: WidgetPreviewRepository = mock()
     private val idp: InvariantDeviceProfile = mock()
 
     private lateinit var context: Context
     private val appsList = mutableListOf<AppInfo>()
+    // TODO(b/498022436): we need to populate this on the tests but LauncherAppWidgetProviderInfo
+    // requires the Launcher context to be created. I need to either mock all of that to create the
+    // LauncherAppWidgetProviderInfo or mock all the getters of LauncherAppWidgetProviderInfo for
+    // what we need.
+    private val widgetList = mutableListOf<LauncherAppWidgetProviderInfo>()
 
     @Before
     fun setup() {
@@ -91,7 +100,11 @@ class ScreenCreationTest {
         whenever(context.getString(R.string.topic_category_accessibility))
             .thenReturn("Accessibility")
         whenever(context.getString(R.string.topic_category_most_used)).thenReturn("Most Used")
-
+        runBlocking {
+            whenever(widgetPreviewRepository.getAvailableWidgets()).doSuspendableAnswer {
+                widgetList.toList()
+            }
+        }
         whenever(appsListRepository.appsListStateRef).thenReturn(appsListStateRef)
         whenever(appsListStateRef.value).thenAnswer { AppsListData(appsList.toTypedArray(), 0) }
 
@@ -122,6 +135,7 @@ class ScreenCreationTest {
         val session =
             ScreenCreationSession(
                 appsListRepository,
+                widgetPreviewRepository,
                 idp,
                 classifier,
                 DefaultTopicProvider(context),
@@ -172,6 +186,7 @@ class ScreenCreationTest {
         val session =
             ScreenCreationSession(
                 appsListRepository,
+                widgetPreviewRepository,
                 idp,
                 classifier,
                 DefaultTopicProvider(context),

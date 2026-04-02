@@ -22,6 +22,7 @@ import android.content.pm.LauncherApps
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import javax.inject.Inject
 
 /**
@@ -46,18 +47,33 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
         items: List<ItemInfo>,
         topics: List<String>,
     ): List<TopicClassifiedItem> {
-        return items.mapNotNull { item ->
-            val appInfo =
-                item.intent?.let { launcherApps?.resolveActivity(it, item.user)?.applicationInfo }
-                    ?: return@mapNotNull null
+        val appItems = items.filter { it.intent != null }
+        val widgetItems = items.filterIsInstance<LauncherAppWidgetInfo>()
+        val classifiedAppItems =
+            appItems.mapNotNull { item ->
+                val appInfo =
+                    item.intent?.let {
+                        launcherApps?.resolveActivity(it, item.user)?.applicationInfo
+                    } ?: return@mapNotNull null
 
-            val categoryTopic = getCategoryTopic(appInfo.category, topics)
-            if (topics.contains(categoryTopic)) {
-                TopicClassifiedItem(item, categoryTopic, 1.0f)
-            } else {
-                null
+                val categoryTopic = getCategoryTopic(appInfo.category, topics)
+                if (topics.contains(categoryTopic)) {
+                    TopicClassifiedItem(item, categoryTopic, 1.0f)
+                } else {
+                    null
+                }
             }
-        }
+        val componentNameToTopicMap =
+            classifiedAppItems.associateBy { it.itemInfo.targetComponent?.packageName }
+        // The widgets get the same topic and score as the app they belong to.
+        val classifiedWidgetItems =
+            widgetItems.mapNotNull { widget ->
+                val classifiedItem =
+                    componentNameToTopicMap[widget.targetComponent?.packageName]
+                        ?: return@mapNotNull null
+                TopicClassifiedItem(widget, classifiedItem.topic, classifiedItem.score)
+            }
+        return classifiedAppItems + classifiedWidgetItems
     }
 
     private fun getCategoryTopic(category: Int, topics: List<String>): String {

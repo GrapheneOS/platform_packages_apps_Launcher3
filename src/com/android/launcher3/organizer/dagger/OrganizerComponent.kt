@@ -18,6 +18,7 @@ package com.android.launcher3.organizer.dagger
 
 import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import dagger.Subcomponent
 
@@ -39,4 +40,6 @@ interface OrganizerComponent {
     fun getFolderCreatorViewModel(): FolderCreatorViewModel
 
     fun getSpaceCreatorViewModel(): SpaceCreatorViewModel
+
+    fun getWidgetRepository(): WidgetPreviewRepository
 }

@@ -188,6 +188,16 @@ public class LauncherAppWidgetInfo extends ItemInfo {
     }
 
     @Override
+    public void copyFrom(@NonNull ItemInfo info) {
+        super.copyFrom(info);
+        if (info instanceof LauncherAppWidgetInfo) {
+            LauncherAppWidgetInfo launcherAppWidgetInfo = ((LauncherAppWidgetInfo) info);
+            appWidgetId = launcherAppWidgetInfo.appWidgetId;
+            providerName = launcherAppWidgetInfo.providerName;
+        }
+    }
+
+    @Override
     public void onAddToDatabase(@NonNull ContentWriter writer) {
         super.onAddToDatabase(writer);
         writer.put(LauncherSettings.Favorites.APPWIDGET_ID, appWidgetId)
