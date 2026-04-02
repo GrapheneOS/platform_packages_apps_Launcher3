@@ -174,7 +174,7 @@ public final class FallbackWindowInterface extends BaseWindowInterface {
     }
 
     @Override
-    public boolean switchToRecentsIfVisible(Animator.AnimatorListener animatorListener) {
+    public boolean switchToRecentsIfLauncherIsVisible(Animator.AnimatorListener animatorListener) {
         return false;
     }
 

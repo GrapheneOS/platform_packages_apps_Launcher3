@@ -126,7 +126,7 @@ class OverviewCommandHelperTest {
             .thenReturn(containerInterface)
         whenever(overviewComponentObserver.getHomeIntent(any())).thenReturn(mock<Intent>())
         whenever(recentView.getStateManager()).thenReturn(stateManager)
-        whenever(containerInterface.switchToRecentsIfVisible(any())).thenReturn(true)
+        whenever(containerInterface.switchToRecentsIfLauncherIsVisible(any())).thenReturn(true)
         whenever(launcher.getOverviewPanel<RecentsView<*, *>>()).thenReturn(recentView)
         whenever(containerInterface.createdContainer).thenReturn(launcher)
         whenever(containerInterface.taskbarInteractor).thenReturn(taskbarInteractor)
@@ -324,7 +324,7 @@ class OverviewCommandHelperTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             sut.addCommand(CommandType.TOGGLE_OVERVIEW_PREVIOUS)!!
             runCurrent()
-            verify(containerInterface).switchToRecentsIfVisible(any())
+            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
         }
 
     @Test
@@ -471,7 +471,7 @@ class OverviewCommandHelperTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             sut.addCommand(CommandType.TOGGLE_WITH_FOCUS)!!
             runCurrent()
-            verify(containerInterface).switchToRecentsIfVisible(any())
+            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
         }
 
     @Test

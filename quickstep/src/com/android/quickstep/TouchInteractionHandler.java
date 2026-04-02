@@ -693,7 +693,8 @@ public class TouchInteractionHandler extends ContextWrapper {
         if (taskAnimationManager != null && taskAnimationManager.isRecentsAnimationRunning()) {
             gestureState = new GestureState(
                     mOverviewComponentObserver.get(), displayId,
-                    ActiveGestureLog.INSTANCE.getLogId());
+                    ActiveGestureLog.INSTANCE.getLogId(), mDesktopState,
+                    DesktopVisibilityController.INSTANCE.get(this));
             TopTaskTracker.CachedTaskInfo previousTaskInfo = previousGestureState.getRunningTask();
             // previousTaskInfo can be null iff previousGestureState == GestureState.DEFAULT_STATE
             taskInfo = previousTaskInfo != null
@@ -709,7 +710,10 @@ public class TouchInteractionHandler extends ContextWrapper {
             gestureState = new GestureState(
                     mOverviewComponentObserver.get(),
                     displayId,
-                    ActiveGestureLog.INSTANCE.incrementLogId());
+                    ActiveGestureLog.INSTANCE.incrementLogId(),
+                    mDesktopState,
+                    DesktopVisibilityController.INSTANCE.get(this)
+            );
             taskInfo = TopTaskTracker.INSTANCE.get(this).getCachedTopTask(false, displayId);
             gestureState.updateRunningTask(taskInfo);
             TaskbarUiState uiState = TaskbarUiStateMonitor.INSTANCE.get(this)
@@ -883,7 +887,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                 taskAnimationManager.isRecentsAnimationRunning(),
                 mInputConsumer,
                 MSDLPlayerWrapper.INSTANCE.get(this),
-                displayId);
+                displayId,
+                DesktopVisibilityController.INSTANCE.get(this));
     }
 
     private @Nullable AbsSwipeUpHandler<?, ?, ?> createFallbackSwipeHandler(
@@ -905,7 +910,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                 taskAnimationManager.isRecentsAnimationRunning(),
                 mInputConsumer,
                 MSDLPlayerWrapper.INSTANCE.get(this),
-                displayId);
+                displayId,
+                DesktopVisibilityController.INSTANCE.get(this));
     }
 
     private @Nullable AbsSwipeUpHandler<?, ?, ?> createRecentsWindowSwipeHandler(
@@ -929,7 +935,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                 taskAnimationManager.isRecentsAnimationRunning(),
                 mInputConsumer,
                 MSDLPlayerWrapper.INSTANCE.get(this),
-                displayId);
+                displayId,
+                DesktopVisibilityController.INSTANCE.get(this));
     }
 
     public class InputResource implements DisplayModel.DisplayResource {

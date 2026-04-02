@@ -96,7 +96,8 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
     public abstract <T extends RecentsView<?,?>> T getVisibleRecentsView();
 
     @UiThread
-    public abstract boolean switchToRecentsIfVisible(Animator.AnimatorListener animatorListener);
+    public abstract boolean switchToRecentsIfLauncherIsVisible(
+            Animator.AnimatorListener animatorListener);
 
     @Nullable
     public abstract CONTAINER_TYPE getCreatedContainer();

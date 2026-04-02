@@ -33,11 +33,13 @@ import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppModule
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.util.SandboxApplication
 import com.android.systemui.contextualeducation.GestureType
 import com.android.systemui.shared.system.InputConsumerController
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import dagger.BindsInstance
 import dagger.Component
 import java.util.concurrent.ExecutionException
@@ -107,6 +109,8 @@ class LauncherSwipeHandlerV2Test {
                     OverviewComponentObserver.INSTANCE.get(sandboxContext),
                     DEFAULT_DISPLAY,
                     0,
+                    FakeDesktopState(),
+                    DesktopVisibilityController.INSTANCE[sandboxContext],
                 )
             )
         try {
@@ -122,6 +126,7 @@ class LauncherSwipeHandlerV2Test {
                             inputConsumerController,
                             msdlPlayerWrapper,
                             sandboxContext.displayId,
+                            DesktopVisibilityController.INSTANCE[sandboxContext],
                         )
                     underTest.onGestureStarted(/* isLikelyToStartNewTask= */ false)
                 }

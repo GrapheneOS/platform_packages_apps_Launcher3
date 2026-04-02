@@ -49,6 +49,7 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RemoteTargetGluer;
@@ -60,6 +61,7 @@ import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.SurfaceTransaction;
 import com.android.quickstep.util.SurfaceTransaction.MockProperties;
 import com.android.quickstep.util.TransformParams;
+import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 abstract class SwipeUpGestureTutorialController extends TutorialController {
 
@@ -87,7 +89,9 @@ abstract class SwipeUpGestureTutorialController extends TutorialController {
     SwipeUpGestureTutorialController(TutorialFragment tutorialFragment, TutorialType tutorialType) {
         super(tutorialFragment, tutorialType);
         mTaskViewSwipeUpAnimation = new ViewSwipeUpAnimation(mContext, new GestureState(
-                OverviewComponentObserver.INSTANCE.get(mContext), Display.DEFAULT_DISPLAY, -1),
+                OverviewComponentObserver.INSTANCE.get(mContext), Display.DEFAULT_DISPLAY, -1,
+                DesktopState.getInstance(mContext),
+                DesktopVisibilityController.INSTANCE.get(mContext)),
                 RotationTouchHelper.REPOSITORY_INSTANCE.get(mContext).get(Display.DEFAULT_DISPLAY));
 
         DeviceProfile dp = InvariantDeviceProfile.INSTANCE.get(mContext)

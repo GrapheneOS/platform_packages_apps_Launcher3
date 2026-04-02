@@ -42,6 +42,7 @@ import com.android.launcher3.LauncherState;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.LauncherDepthController;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.TaskbarInteractor;
@@ -79,17 +80,21 @@ public final class LauncherActivityInterface extends
     private final DesktopState mDesktopState;
     private final TopTaskTracker mTopTaskTracker;
     private final SystemUiProxy mSystemUiProxy;
+    private final DesktopVisibilityController mDesktopVisibilityController;
 
     @Inject
     public LauncherActivityInterface(
             @NonNull DesktopState desktopState,
             @NonNull TopTaskTracker topTaskTracker,
             @NonNull SystemUiProxy systemUiProxy,
-            @NonNull PerDisplayRepository<TaskAnimationManager> taskAnimationManagerRepo) {
+            @NonNull PerDisplayRepository<TaskAnimationManager> taskAnimationManagerRepo,
+            @NonNull DesktopVisibilityController desktopVisibilityController
+    ) {
         super(true, OVERVIEW, BACKGROUND_APP, taskAnimationManagerRepo.get(DEFAULT_DISPLAY));
         mDesktopState = desktopState;
         mTopTaskTracker = topTaskTracker;
         mSystemUiProxy = systemUiProxy;
+        mDesktopVisibilityController = desktopVisibilityController;
     }
 
     @Override
@@ -233,14 +238,13 @@ public final class LauncherActivityInterface extends
     }
 
     @Override
-    public boolean switchToRecentsIfVisible(Animator.AnimatorListener animatorListener) {
+    public boolean switchToRecentsIfLauncherIsVisible(Animator.AnimatorListener animatorListener) {
         QuickstepLauncher launcher = getVisibleLauncher();
         if (launcher == null) {
             return false;
         }
-        if (mDesktopState.getShouldShowHomeBehindDesktop() && !launcher.hasWindowFocus()) {
-            // Home is always shown behind desktop, but it is currently not the top task, so treat
-            // it as if it is not visible.
+        if (mDesktopState.getShouldShowHomeBehindDesktop()
+                && mDesktopVisibilityController.isInDesktopMode(launcher.getDisplayId())) {
             return false;
         }
         if (isInLiveTileMode()) {

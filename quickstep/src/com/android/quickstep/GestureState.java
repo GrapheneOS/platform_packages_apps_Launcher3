@@ -41,6 +41,7 @@ import android.window.TransitionInfo;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo;
@@ -50,6 +51,7 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
+import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -199,7 +201,11 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
     private boolean mIsTaskbarAlreadyOpen;
     private boolean mIsTaskbarAllAppsOpen;
 
-    public GestureState(OverviewComponentObserver componentObserver, int displayId, int gestureId) {
+    private final DesktopState mDesktopState;
+    private final DesktopVisibilityController mDesktopVisibilityController;
+
+    public GestureState(OverviewComponentObserver componentObserver, int displayId, int gestureId,
+            DesktopState desktopState, DesktopVisibilityController desktopVisibilityController) {
         mDisplayId = displayId;
         mHomeIntent = componentObserver.getHomeIntent(displayId);
         mOverviewIntent = componentObserver.getOverviewIntent();
@@ -207,6 +213,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         mStateCallback = new MultiStateCallback(
                 STATE_NAMES.toArray(new String[0]), GestureState::getTrackedEventForState);
         mGestureId = gestureId;
+        mDesktopState = desktopState;
+        mDesktopVisibilityController = desktopVisibilityController;
     }
 
     public GestureState(GestureState other) {
@@ -216,6 +224,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         mContainerInterface = other.mContainerInterface;
         mStateCallback = other.mStateCallback;
         mGestureId = other.mGestureId;
+        mDesktopState = other.mDesktopState;
+        mDesktopVisibilityController = other.mDesktopVisibilityController;
         mRunningTask = other.mRunningTask;
         mEndTarget = other.mEndTarget;
         mLastAppearedTaskTargets = other.mLastAppearedTaskTargets;
@@ -234,6 +244,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         mStateCallback = new MultiStateCallback(
                 STATE_NAMES.toArray(new String[0]), GestureState::getTrackedEventForState);
         mGestureId = -1;
+        mDesktopState = null;
+        mDesktopVisibilityController = null;
     }
 
     /**
@@ -365,7 +377,9 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      */
     public boolean useSyntheticRecentsTransition() {
         return mRunningTask.isHomeTask()
-                && mContainerInterface.getCreatedContainer() instanceof RecentsWindowManager;
+                && (mContainerInterface.getCreatedContainer() instanceof RecentsWindowManager
+                        || (mDesktopState.getShouldShowHomeBehindDesktop()
+                        && mDesktopVisibilityController.isInDesktopMode(mDisplayId)));
     }
 
     /**

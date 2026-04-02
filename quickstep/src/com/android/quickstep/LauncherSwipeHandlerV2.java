@@ -79,7 +79,8 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
             boolean continuingLastGesture,
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
-            int displayId) {
+            int displayId,
+            DesktopVisibilityController desktopVisibilityController) {
         super(context,
                 taskAnimationManager,
                 deviceState,
@@ -88,7 +89,8 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 continuingLastGesture,
                 inputConsumer,
                 msdlPlayerWrapper,
-                displayId);
+                displayId,
+                desktopVisibilityController);
     }
 
 
