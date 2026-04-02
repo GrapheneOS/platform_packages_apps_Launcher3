@@ -56,6 +56,7 @@ import com.android.launcher3.organizer.dagger.OrganizerComponent;
 import com.android.launcher3.pm.InstallSessionHelper;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.popup.PopupDataRepository;
+import com.android.launcher3.provider.RestoreDbTaskFactory;
 import com.android.launcher3.qsb.OSEManager;
 import com.android.launcher3.qsb.OseWidgetManager;
 import com.android.launcher3.qsb.QsbWidgetFactory;
@@ -192,6 +193,10 @@ public interface LauncherBaseAppComponent {
 
     /** Caches BitmapShaders for glow effects */
     GlowMaskCache getGlowMaskCache();
+
+    /** RestoreDbTaskFactory used in testing, otherwise, it is injected normally **/
+    @VisibleForTesting
+    RestoreDbTaskFactory getRestoreDbTaskFactory();
 
     /** Builder for LauncherBaseAppComponent. */
     interface Builder {
