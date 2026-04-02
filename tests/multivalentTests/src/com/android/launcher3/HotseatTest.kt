@@ -20,17 +20,15 @@ import android.view.View.GONE
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
 import android.view.View.Visibility
-import androidx.test.filters.LargeTest
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.dragndrop.SystemDragItemInfo
-import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
-import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
-import com.android.launcher3.util.LauncherMultivalentJUnit
-import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.widget.PendingAddWidgetInfo
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,17 +36,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
 /** Tests for {@link Hotseat}. */
-@LargeTest
-@RunWith(LauncherMultivalentJUnit::class)
+@SmallTest
+@RunWith(AndroidJUnit4::class)
 class HotseatTest {
 
     @get:Rule val mockito = MockitoJUnit.rule()
     @get:Rule val app = SandboxApplication().withModelDependency()
-    @get:Rule val appOverride = overrideApplicationInActivity(app, mockito)
-    @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
+    @get:Rule val context = TestActivityContext(app)
 
     @Test
     fun testIsValidDropTarget() {
@@ -120,17 +118,12 @@ class HotseatTest {
         shortcutAndWidgetContainer: ShortcutAndWidgetContainer?,
         expected: Boolean,
     ) {
-        executeOnHotseat { hotseat ->
-            hotseat.convertToSpy()
-            val dragObject = mock<DropTarget.DragObject>().apply { this@apply.dragInfo = dragInfo }
-            whenever(hotseat.shortcutsAndWidgets).thenReturn(shortcutAndWidgetContainer)
-            assertEquals(expected, hotseat.isValidDropTarget(dragObject))
-        }
+        val hotseat = spy(Hotseat(context))
+        val dragObject = mock<DropTarget.DragObject>().apply { this@apply.dragInfo = dragInfo }
+        whenever(hotseat.shortcutsAndWidgets).thenReturn(shortcutAndWidgetContainer)
+        assertEquals(expected, hotseat.isValidDropTarget(dragObject))
     }
 
     private fun createShortcutAndWidgetContainer(@Visibility viz: Int) =
         mock<ShortcutAndWidgetContainer>().apply { whenever(visibility).thenReturn(viz) }
-
-    private fun executeOnHotseat(callable: (hotSeat: Hotseat) -> Unit) =
-        launcherActivity.executeOnLauncher { launcher -> callable.invoke(launcher.hotseat) }
 }
