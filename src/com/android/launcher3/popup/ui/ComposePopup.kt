@@ -159,7 +159,7 @@ private fun ComposePopupContent(
     val maxHeight =
         remember(targetState, density) {
             with(density) {
-                val spacerHeight = ComposePopupDimens.popupContentSpacerHeight.toPx()
+                val spacerHeight = ComposePopupStyles.popupContentSpacerHeight.toPx()
 
                 if (targetState.mainSegmentsStyle == MainSegmentsStyle.ACCORDION) {
                     val expandPopupMenuButtonHeight = popupMenuItemHeight.toPx()
@@ -169,7 +169,7 @@ private fun ComposePopupContent(
                         } else {
                             ((targetState.standardSystemShortcuts.size + 1) *
                                 popupMenuItemHeight.toPx()) +
-                                ComposePopupDimens.systemShortcutsDividerHeight.toPx()
+                                ComposePopupStyles.systemShortcutsDividerHeight.toPx()
                         }
 
                     val deepShortcutsHeight =
@@ -189,7 +189,7 @@ private fun ComposePopupContent(
                         targetState.compactSystemShortcuts.isNotEmpty() &&
                             targetState.standardSystemShortcuts.isNotEmpty()
                     ) {
-                        systemShortcutsHeight += ComposePopupDimens.popupContentSpacerHeight.toPx()
+                        systemShortcutsHeight += ComposePopupStyles.popupContentSpacerHeight.toPx()
                     }
                     systemShortcutsHeight +=
                         targetState.standardSystemShortcuts.size * popupMenuItemHeight.toPx()
@@ -199,7 +199,7 @@ private fun ComposePopupContent(
 
                     if (deepShortcutsHeight > 0) {
                         systemShortcutsHeight +=
-                            ComposePopupDimens.systemShortcutsDividerHeight.toPx()
+                            ComposePopupStyles.systemShortcutsDividerHeight.toPx()
                     }
 
                     (systemShortcutsHeight + deepShortcutsHeight + spacerHeight).toInt()
@@ -279,7 +279,7 @@ fun ExpandableContainer(
     Box(
         modifier =
             modifier
-                .clip(RoundedCornerShape(ComposePopupDimens.popupCornerRadius))
+                .clip(RoundedCornerShape(ComposePopupStyles.popupCornerRadius))
                 .background(colorResource(R.color.materialColorSurfaceContainer))
     ) {
         AnimatedContent(
@@ -402,7 +402,7 @@ fun ExpandableHybridPopup(
             transition = systemTransition,
         )
         if (standardSystemShortcuts.isNotEmpty() && standardDeepShortcuts.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(ComposePopupDimens.popupContentSpacerHeight))
+            Spacer(modifier = Modifier.height(ComposePopupStyles.popupContentSpacerHeight))
         }
         if (standardDeepShortcuts.isNotEmpty()) {
             ExpandableContainer(
@@ -465,15 +465,15 @@ private fun SystemShortcutsSection(
                 modifier =
                     Modifier.size(
                         popupMenuItemWidth,
-                        ComposePopupDimens.systemShortcutsDividerHeight,
+                        ComposePopupStyles.systemShortcutsDividerHeight,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Spacer(
                     modifier =
                         Modifier.size(
-                                ComposePopupDimens.systemShortcutsDividerWidth,
-                                ComposePopupDimens.systemShortcutsDividerHeight,
+                                ComposePopupStyles.systemShortcutsDividerWidth,
+                                ComposePopupStyles.systemShortcutsDividerHeight,
                             )
                             .background(colorResource(R.color.materialColorOutlineVariant))
                 )
@@ -518,11 +518,13 @@ private fun DeepShortcutsContent(
     }
 }
 
-object ComposePopupDimens {
+object ComposePopupStyles {
     val popupCornerRadius = 24.dp
     val popupContentSpacerHeight = 2.dp
     val systemShortcutsDividerHeight = 1.dp
     val systemShortcutsDividerWidth = 180.dp
+
+    val containerColorRes = R.color.materialColorSurfaceContainerHigh
 }
 
 private object ComposePopupAnimations {

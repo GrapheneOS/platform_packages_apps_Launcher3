@@ -49,7 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
-import com.android.launcher3.popup.ui.ComposePopupDimens.popupCornerRadius
+import com.android.launcher3.popup.ui.ComposePopupStyles.popupCornerRadius
 import com.android.launcher3.popup.ui.ExpandPopupMenuButtonDimens.expandPopupMenuItemHorizontalPadding
 import com.android.launcher3.popup.ui.ExpandPopupMenuButtonDimens.expandPopupMenuItemImageSize
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemHeight
