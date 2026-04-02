@@ -2578,6 +2578,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      *                 be used since this animation tracks a swipe progress.
      */
     protected AnimatorPlaybackController createLauncherStartFromSuwAnim(int duration) {
+        // When icon alignment is off for Taskbar, we no longer need to unstash taskbar to hotseat.
+        if(mControllers.taskbarRecentAppsController.getCanShowRecentApps()){
+            return null;
+        }
         AnimatorSet fullAnimation = new AnimatorSet();
         fullAnimation.setDuration(duration);
 
