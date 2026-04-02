@@ -25,7 +25,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.CallSuper
-import androidx.annotation.Px
 import androidx.compose.ui.platform.ComposeView
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DragSource
@@ -238,15 +237,6 @@ open class PopupContainer<T : ActivityContext>(
             }
 
         addView(composePopup)
-    }
-
-    private fun positionAndShow(@Px maxHeightPx: Int) {
-        orientAboutObject(maxHeightPx)
-        assignMarginsAndBackgrounds(this)
-        if (shouldAddArrow()) {
-            addArrow()
-        }
-        animateOpen()
     }
 
     @CallSuper
