@@ -124,7 +124,7 @@ public final class TaskViewUtils {
      * opening remote target (which we don't get until onAnimationStart) will resolve to a TaskView.
      */
     public static TaskView findTaskViewToLaunch(
-            RecentsView<?, ?> recentsView, View v, AnimatedSurface[] surfaces) {
+            RecentsView<?, ?> recentsView, View v, @Nullable AnimatedSurface[] surfaces) {
         if (v instanceof TaskView taskView) {
             return recentsView.isTaskViewVisible(taskView) ? taskView : null;
         }
@@ -603,15 +603,17 @@ public final class TaskViewUtils {
             @NonNull TaskView launchingTaskView,
             @NonNull StateManager<?, ?> stateManager,
             @Nullable DepthController<?, ?> depthController,
-            @NonNull TransitionInfo transitionInfo,
-            SurfaceControl.Transaction t,
+            @Nullable TransitionInfo transitionInfo,
+            @Nullable SurfaceControl.Transaction t,
             @NonNull Runnable finishCallback
     ) {
         AnimatorSet animatorSet = new AnimatorSet();
         animatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
-                t.apply();
+                if (t != null) {
+                    t.apply();
+                }
             }
 
             @Override
@@ -620,12 +622,17 @@ public final class TaskViewUtils {
             }
         });
 
-        final RemoteAnimationTarget[] apps = RemoteAnimationTargetCompat.wrapApps(
-                transitionInfo, t, null /* leashMap */);
-        final RemoteAnimationTarget[] wallpaper = RemoteAnimationTargetCompat.wrapNonApps(
-                transitionInfo, true /* wallpapers */, t, null /* leashMap */);
-        final RemoteAnimationTarget[] nonApps = RemoteAnimationTargetCompat.wrapNonApps(
-                transitionInfo, false /* wallpapers */, t, null /* leashMap */);
+        final RemoteAnimationTarget[] apps = transitionInfo != null && t != null
+                ? RemoteAnimationTargetCompat.wrapApps(transitionInfo, t, null /* leashMap */)
+                : null;
+        final RemoteAnimationTarget[] wallpaper = transitionInfo != null && t != null
+                ? RemoteAnimationTargetCompat.wrapNonApps(
+                        transitionInfo, true /* wallpapers */, t, null /* leashMap */)
+                : null;
+        final RemoteAnimationTarget[] nonApps = transitionInfo != null && t != null
+                ? RemoteAnimationTargetCompat.wrapNonApps(
+                        transitionInfo, false /* wallpapers */, t, null /* leashMap */)
+                : null;
 
         composeRecentsLaunchAnimator(animatorSet, launchingTaskView, apps, wallpaper, nonApps,
                 true /* launcherClosing */, stateManager, launchingTaskView.getRecentsView(),
@@ -640,9 +647,9 @@ public final class TaskViewUtils {
     public static void composeRecentsLaunchAnimator(
             @NonNull AnimatorSet anim,
             @NonNull View v,
-            @NonNull RemoteAnimationTarget[] appTargets,
-            @NonNull RemoteAnimationTarget[] wallpaperTargets,
-            @NonNull RemoteAnimationTarget[] nonAppTargets,
+            @Nullable RemoteAnimationTarget[] appTargets,
+            @Nullable RemoteAnimationTarget[] wallpaperTargets,
+            @Nullable RemoteAnimationTarget[] nonAppTargets,
             boolean launcherClosing,
             @NonNull StateManager<?, ?> stateManager,
             @Nullable RecentsView<?, ?> recentsView,
@@ -657,16 +664,20 @@ public final class TaskViewUtils {
         boolean skipLauncherChanges = !launcherClosing;
 
         TaskView taskView = findTaskViewToLaunch(recentsView, v,
-                AnimatedSurfaceUtils.mapFromTargets(appTargets));
+                appTargets == null ? null : AnimatedSurfaceUtils.mapFromTargets(appTargets));
         if (taskView == null) {
             Log.w(TAG, "composeRecentsLaunchAnimator - no TaskView to launch");
             return;
         }
         PendingAnimation pa = new PendingAnimation(RECENTS_LAUNCH_DURATION);
-        createRecentsWindowAnimator(recentsView, taskView, skipLauncherChanges, appTargets,
-                wallpaperTargets, nonAppTargets, depthController, transitionInfo,
-                appearedTaskId, pa);
-        if (launcherClosing) {
+
+        if (appTargets != null && wallpaperTargets != null && nonAppTargets != null) {
+            createRecentsWindowAnimator(recentsView, taskView, skipLauncherChanges, appTargets,
+                    wallpaperTargets, nonAppTargets, depthController, transitionInfo,
+                    appearedTaskId, pa);
+        }
+
+        if (launcherClosing && nonAppTargets != null) {
             SplitRecentsAnimUtils splitRecentsAnimUtils = new SplitRecentsAnimUtils(nonAppTargets);
             ValueAnimator dividerAnimator = splitRecentsAnimUtils
                     .fadeInDivider(/* immediate= */ false);
@@ -726,8 +737,10 @@ public final class TaskViewUtils {
                             // the launcher visibility and taskbar visibility below.
                             if (interactor != null && !(v instanceof DesktopTaskView)) {
                                 boolean launcherVisible = true;
-                                for (RemoteAnimationTarget target : appTargets) {
-                                    launcherVisible &= target.isTranslucent;
+                                if (appTargets != null) {
+                                    for (RemoteAnimationTarget target : appTargets) {
+                                        launcherVisible &= target.isTranslucent;
+                                    }
                                 }
                                 if (launcherVisible) {
                                     interactor.onLauncherVisibilityChanged(true);
