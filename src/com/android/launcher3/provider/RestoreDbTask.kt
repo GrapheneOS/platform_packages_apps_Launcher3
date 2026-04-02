@@ -69,7 +69,7 @@ class RestoreDbTask
 @AssistedInject
 constructor(
     @ApplicationContext private val context: Context,
-    @Assisted private val restoreEventLogger: LauncherRestoreEventLogger,
+    private val restoreEventLogger: LauncherRestoreEventLogger,
     @Assisted private val backupManager: BackupManager,
     @Assisted private val restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
     @Assisted private val controller: ModelDbController,
@@ -78,7 +78,6 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(
-            restoreEventLogger: LauncherRestoreEventLogger,
             backupManager: BackupManager,
             restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
             controller: ModelDbController,

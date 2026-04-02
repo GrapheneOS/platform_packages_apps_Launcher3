@@ -1,9 +1,7 @@
 package com.android.launcher3.backuprestore
 
-import android.content.Context
 import androidx.annotation.StringDef
 import com.android.launcher3.LauncherSettings.Favorites
-import com.android.launcher3.dagger.LauncherComponentProvider
 import javax.inject.Inject
 
 /**
@@ -69,10 +67,6 @@ open class LauncherRestoreEventLogger @Inject constructor() {
 
     companion object {
         const val TAG = "LauncherRestoreEventLogger"
-
-        fun newInstance(context: Context): LauncherRestoreEventLogger {
-            return LauncherComponentProvider.get(context).launcherRestoreEventLogger
-        }
     }
 
     /**
