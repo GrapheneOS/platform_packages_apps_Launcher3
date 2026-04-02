@@ -471,11 +471,22 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             runningTasks =
                 listOf(
                     PerDisplayRunningApps(
-                        listOf(
-                            createTask(id = 1, "package", isVisible = false, USER_HANDLE_1),
-                            createTask(id = 2, "package", isVisible = true, USER_HANDLE_1),
-                        ),
-                        DEFAULT_DISPLAY,
+                        tasks =
+                            listOf(
+                                createTask(
+                                    id = 1,
+                                    "package",
+                                    isVisible = false,
+                                    localUserHandle = USER_HANDLE_1,
+                                ),
+                                createTask(
+                                    id = 2,
+                                    "package",
+                                    isVisible = true,
+                                    localUserHandle = USER_HANDLE_1,
+                                ),
+                            ),
+                        displayId = DEFAULT_DISPLAY,
                     )
                 ),
             recentTaskPackages = emptyList(),
@@ -2034,28 +2045,60 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         return packageNames.map { packageName ->
             if (packageName.startsWith("split")) {
                 val splitPackages = packageName.split("_")
-                SplitTask(
-                    createTask(100, splitPackages[0]),
-                    createTask(101, splitPackages[1]),
-                    SplitBounds(
-                        /* leftTopBounds = */ Rect(),
-                        /* rightBottomBounds = */ Rect(),
-                        /* leftTopTaskId = */ 1,
-                        /* rightBottomTaskId = */ 2,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50,
-                    ),
+                createSplitTask(
+                    id1 = 100,
+                    pkg1 = splitPackages[0],
+                    id2 = 101,
+                    pkg2 = splitPackages[1],
                 )
             } else {
                 // Use the number at the end of the test packageName as the id.
                 val id = 1000 + packageName[packageName.length - 1].code
-                SingleTask(createTask(id, packageName))
+                createSingleTask(id, packageName, WINDOWING_MODE_FREEFORM)
             }
         }
     }
 
+    /** Creates a [SingleTask] (usually fullscreen) for testing. */
+    private fun createSingleTask(
+        id: Int,
+        packageName: String,
+        windowingMode: Int = WINDOWING_MODE_FULLSCREEN,
+        isVisible: Boolean = true,
+        isMinimized: Boolean = false,
+    ) = SingleTask(createTask(id, packageName, windowingMode, isVisible, isMinimized = isMinimized))
+
+    /** Creates a [DesktopTask] (freeform group) for testing. */
+    private fun createDesktopTask(
+        deskId: Int = 0,
+        displayId: Int = DEFAULT_DISPLAY,
+        tasks: List<Task>,
+    ) = DesktopTask(deskId, displayId, ArrayList(tasks))
+
+    /** Creates a [SplitTask] (dual app pair) with appropriate [SplitBounds] for testing. */
+    private fun createSplitTask(
+        id1: Int,
+        pkg1: String,
+        id2: Int,
+        pkg2: String,
+        isVisible: Boolean = true,
+    ) =
+        SplitTask(
+            createTask(id1, pkg1, WINDOWING_MODE_FULLSCREEN, isVisible),
+            createTask(id2, pkg2, WINDOWING_MODE_FULLSCREEN, isVisible),
+            SplitBounds(
+                /* leftTopBounds = */ Rect(),
+                /* rightBottomBounds = */ Rect(),
+                /* leftTopTaskId = */ id1,
+                /* rightBottomTaskId = */ id2,
+                /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50,
+            ),
+        )
+
     private fun createTask(
         id: Int,
         packageName: String,
+        windowingMode: Int = WINDOWING_MODE_FREEFORM,
         isVisible: Boolean = true,
         localUserHandle: UserHandle? = null,
         isMinimized: Boolean = false,
@@ -2063,7 +2106,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         return Task(
                 Task.TaskKey(
                     id,
-                    WINDOWING_MODE_FREEFORM,
+                    windowingMode,
                     Intent().apply { `package` = packageName },
                     ComponentName(packageName, "TestActivity"),
                     localUserHandle?.identifier ?: myUserHandle.identifier,
