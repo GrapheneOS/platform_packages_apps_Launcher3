@@ -29,14 +29,13 @@ import androidx.annotation.WorkerThread
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.*
 import com.android.launcher3.Utilities
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.Companion.newInstance
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.LoaderTask
@@ -53,11 +52,11 @@ import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.IntArray as LIntArray
 import com.android.launcher3.util.LogConfig
 import com.android.launcher3.util.SQLiteTable
-import com.android.launcher3.widget.LauncherWidgetHolder
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import java.io.InvalidObjectException
-import java.util.function.Consumer
 import java.util.function.Supplier
-import java.util.stream.Collectors
 import kotlin.IntArray
 
 /**
@@ -66,7 +65,25 @@ import kotlin.IntArray
  * This task is executed when Launcher starts for the first time and not immediately after restore.
  * This helps keep the model consistent if the launcher updates between restore and first startup.
  */
-class RestoreDbTask {
+class RestoreDbTask
+@AssistedInject
+constructor(
+    @ApplicationContext private val context: Context,
+    @Assisted private val restoreEventLogger: LauncherRestoreEventLogger,
+    @Assisted private val backupManager: BackupManager,
+    @Assisted private val restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
+    @Assisted private val controller: ModelDbController,
+) {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            restoreEventLogger: LauncherRestoreEventLogger,
+            backupManager: BackupManager,
+            restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
+            controller: ModelDbController,
+        ): RestoreDbTask
+    }
 
     /**
      * Makes the following changes in the provider DB.
@@ -80,16 +97,8 @@ class RestoreDbTask {
      *
      * @return number of items deleted
      */
-    @VisibleForTesting
     @Throws(Exception::class)
-    fun sanitizeDB(
-        context: Context,
-        restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
-        controller: ModelDbController,
-        db: SQLiteDatabase,
-        backupManager: BackupManager,
-        restoreEventLogger: LauncherRestoreEventLogger,
-    ): Int {
+    fun sanitizeDB(db: SQLiteDatabase): Int {
         logFavoritesTable(db, "Old Launcher Database before sanitizing:")
         // Primary user ids
         val myProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
@@ -179,7 +188,7 @@ class RestoreDbTask {
             LauncherPrefs.get(context).get(LauncherPrefs.RESTORE_DEVICE) !=
                 InvariantDeviceProfile.TYPE_MULTI_DISPLAY
         ) {
-            removeScreenIdGaps(db, restoreDbTaskWriteDao)
+            removeScreenIdGaps(db)
         }
 
         // Override shortcuts
@@ -192,7 +201,7 @@ class RestoreDbTask {
      *
      * e.g. [0, 3, 4, 6, 7] -> [0, 1, 2, 3, 4]
      */
-    fun removeScreenIdGaps(db: SQLiteDatabase, writeDao: IRestoreDbTaskWriteDao) {
+    fun removeScreenIdGaps(db: SQLiteDatabase) {
         FileLog.d(TAG, "Removing gaps between screenIds")
         val distinctScreens =
             queryIntArray(
@@ -208,7 +217,7 @@ class RestoreDbTask {
 
         // If there is no 0-screen, let there be an empty screen 0
         val startScreenId = if (distinctScreens.contains(0)) 0 else 1
-        writeDao.removeScreenIdGaps(
+        restoreDbTaskWriteDao.removeScreenIdGaps(
             Favorites.CONTAINER_DESKTOP,
             distinctScreens.toArray(),
             startScreenId,
@@ -263,21 +272,14 @@ class RestoreDbTask {
     }
 
     @WorkerThread
-    @VisibleForTesting
-    fun restoreAppWidgetIdsIfExists(
-        context: Context,
-        controller: ModelDbController,
-        restoreEventLogger: LauncherRestoreEventLogger,
-        writeDao: IRestoreDbTaskWriteDao,
-        hostSupplier: Supplier<AppWidgetHost>,
-    ) {
+    fun restoreAppWidgetIdsIfExists(hostSupplier: Supplier<AppWidgetHost>) {
         val lp = LauncherPrefs.get(context)
         if (lp.has(LauncherPrefs.APP_WIDGET_IDS, LauncherPrefs.OLD_APP_WIDGET_IDS)) {
             restoreAppWidgetIds(
                 context,
                 controller,
                 restoreEventLogger,
-                writeDao,
+                restoreDbTaskWriteDao,
                 LIntArray.fromConcatString(lp.get(LauncherPrefs.OLD_APP_WIDGET_IDS)).toArray(),
                 LIntArray.fromConcatString(lp.get(LauncherPrefs.APP_WIDGET_IDS)).toArray(),
                 hostSupplier.get(),
@@ -429,90 +431,6 @@ class RestoreDbTask {
                 "appWidgetId",
                 "restored",
             )
-
-        /**
-         * Creates a task for restoring the backed up DB if needed. It performs the initial disk
-         * validation immediately and returns a callback which can be used to complete any database
-         * updates.
-         */
-        fun createRestoreTask(context: Context): Consumer<ModelDbController> {
-            if (!isPending(context)) {
-                Log.d(TAG, "No restore task pending, exiting RestoreDbTask")
-                return Consumer { c: ModelDbController? -> }
-            }
-
-            // Perform any disk updates before accessing the actual database.
-            val deviceGridState = DeviceGridState(context)
-            FileLog.d(TAG, "restoreIfNeeded: deviceGridState from context: $deviceGridState")
-            val oldPhoneFileName = deviceGridState.dbFile
-            removeOldDBs(context, oldPhoneFileName)
-
-            return Consumer { dbController: ModelDbController ->
-                if (!performRestore(context, dbController)) {
-                    dbController.createEmptyDB()
-                }
-                // Set is pending to false irrespective of the result, so that it doesn't get
-                // executed again.
-                LauncherPrefs.get(context).removeSync(LauncherPrefs.RESTORE_DEVICE)
-            }
-        }
-
-        /** Returns a list of paths of the existing launcher dbs. */
-        @VisibleForTesting
-        fun existingDbs(context: Context): List<String> {
-            // At this point idp.dbFile contains the name of the dbFile from the previous phone
-            return LauncherFiles.GRID_DB_FILES.stream()
-                .filter { dbName: String? -> context.getDatabasePath(dbName).exists() }
-                .collect(Collectors.toList())
-        }
-
-        /** Only keep the last database used on the previous device. */
-        @VisibleForTesting
-        fun removeOldDBs(context: Context, oldPhoneDbFileName: String) {
-            // At this point idp.dbFile contains the name of the dbFile from the previous phone
-            LauncherFiles.GRID_DB_FILES.stream()
-                .filter { dbName: String -> dbName != oldPhoneDbFileName }
-                .forEach { dbName: String ->
-                    if (context.deleteDatabase(dbName)) {
-                        FileLog.d(TAG, "Removed old grid db file: $dbName")
-                    }
-                }
-        }
-
-        private fun performRestore(context: Context, controller: ModelDbController): Boolean {
-            val db = controller.db
-
-            val restoreDbTaskWriteDao = LegacyRestoreDbTaskWriteDao(db)
-            FileLog.d(TAG, "performRestore: starting restore from db")
-            try {
-                SQLiteTransaction(db).use { t ->
-                    val task = RestoreDbTask()
-                    val backupManager = BackupManager(context)
-                    val restoreEventLogger = newInstance(context)
-                    task.sanitizeDB(
-                        context,
-                        restoreDbTaskWriteDao,
-                        controller,
-                        db,
-                        backupManager,
-                        restoreEventLogger,
-                    )
-                    task.restoreAppWidgetIdsIfExists(
-                        context,
-                        controller,
-                        restoreEventLogger,
-                        restoreDbTaskWriteDao,
-                    ) {
-                        AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
-                    }
-                    t.commit()
-                    return true
-                }
-            } catch (e: Exception) {
-                FileLog.e(TAG, "Failed to verify db", e)
-                return false
-            }
-        }
 
         @JvmStatic
         fun isPending(context: Context): Boolean {
