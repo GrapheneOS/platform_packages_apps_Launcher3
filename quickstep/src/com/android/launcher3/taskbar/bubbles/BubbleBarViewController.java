@@ -264,13 +264,6 @@ public class BubbleBarViewController {
             }
 
             @Override
-            public void onBubbleBarTouched() {
-                if (isAnimatingNewBubble()) {
-                    interruptAnimationForTouch();
-                }
-            }
-
-            @Override
             public void expandBubbleBar() {
                 BubbleBarViewController.this.animateExpanded(
                         /* isExpanded= */ true, /* maybeShowEdu*/ true);
@@ -468,7 +461,7 @@ public class BubbleBarViewController {
     }
 
     /** Interrupts the running animation for a touch event on the bubble bar or flyout. */
-    private void interruptAnimationForTouch() {
+    public void interruptAnimationForTouch() {
         mBubbleBarViewAnimator.interruptForTouch();
         mBubbleStashController.onNewBubbleAnimationInterrupted(false, mBarView.getTranslationY());
     }
