@@ -66,6 +66,8 @@ import com.android.launcher3.util.BaseLauncherActivityTest
 import com.android.launcher3.util.ModelTestExtensions.setEmptyModelLayout
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.rule.ScreenRecordRule
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
+import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import java.util.LinkedList
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -131,6 +133,7 @@ class SystemDragIntegrationTest : BaseLauncherActivityTest<Launcher>() {
 
     @Test
     @ScreenRecordRule.ScreenRecord // b/462494467
+    @DesktopStability(flavors = LOCAL, bug = 493667283)
     fun testDragAndDropWhenPayloadContainsMovableUris() {
         val uniqueDisplayName = "${System.currentTimeMillis()}"
 
