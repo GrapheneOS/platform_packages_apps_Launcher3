@@ -49,8 +49,8 @@ import com.android.launcher3.model.GridSizeMigrationDBController.needsToMigrate
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 import com.android.launcher3.provider.LauncherDbUtils.tableExists
-import com.android.launcher3.provider.RestoreDbTask
 import com.android.launcher3.provider.RestoreDbTask.Companion.sendMetricsForFailedMigration
+import com.android.launcher3.provider.RestoreDbTaskFactory
 import com.android.launcher3.util.SQLiteTable
 import com.android.launcher3.util.WriteProtectedSQLiteTable
 import com.android.launcher3.widget.LauncherWidgetHolder
@@ -74,10 +74,10 @@ internal constructor(
     private val userCache: UserCache,
     private val layoutParserFactory: LayoutParserFactory,
     private val migrationLogicFactory: Provider<GridSizeMigrationLogic>,
+    private val restoreDbTaskFactory: RestoreDbTaskFactory,
 ) {
 
-    @Volatile
-    private var _openHelper: DatabaseHelper? = null
+    @Volatile private var _openHelper: DatabaseHelper? = null
     private val lock = reentrantLock()
 
     private var openHelper: DatabaseHelper
@@ -88,7 +88,7 @@ internal constructor(
                     helper = _openHelper
                     if (helper == null) {
                         // Initialize the restore task before opening the DB
-                        val restoreTask = RestoreDbTask.createRestoreTask(context)
+                        val restoreTask = restoreDbTaskFactory.create()
                         val dbFile = prefs.get(LauncherPrefs.DB_FILE).ifEmpty { idp.dbFile }
                         helper = createDatabaseHelper(forMigration = false, dbFile)
                         _openHelper = helper
@@ -99,9 +99,7 @@ internal constructor(
             return helper!!
         }
         set(value) {
-            lock.withLock {
-                _openHelper = value
-            }
+            lock.withLock { _openHelper = value }
         }
 
     private fun createDatabaseHelper(forMigration: Boolean, dbFile: String): DatabaseHelper {
