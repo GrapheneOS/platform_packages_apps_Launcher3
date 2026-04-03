@@ -50,9 +50,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.scale
@@ -89,6 +90,8 @@ import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
 import com.android.personalcontext.ace.client.clientsdk.state.AceEmbeddedOverlapBehavior
+import com.android.personalcontext.ace.client.clientsdk.state.AceEmbeddedSessionState
+import com.android.personalcontext.ace.client.clientsdk.ui.AceEmbeddedOverlapState
 import com.android.personalcontext.ace.client.clientsdk.ui.AceEmbeddedSurfaceView
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberOverlapState
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberSessionState
@@ -357,6 +360,16 @@ fun ActionList(
             .collect { isDragged -> if (!isDragged) vibrator?.vibrate(dragStopEffect) }
     }
 
+    // Create the AceRichCardState if there is a RichCard action. We will only ever have one
+    // RichCard AceEmbeddedSurfaceView at a time.
+    val hasRichCard = remember(actions) { actions.any { it.actionType == ActionType.RICH_CARD } }
+    val sessionState = rememberSessionState()
+    val overlapState = rememberOverlapState(AceEmbeddedOverlapBehavior.KeepZOrderOnTop)
+    val aceRichCardState =
+        remember(hasRichCard, sessionState, overlapState) {
+            if (hasRichCard) AceRichCardState(sessionState, overlapState) else null
+        }
+
     Column(
         modifier =
             modifier
@@ -378,7 +391,8 @@ fun ActionList(
                         DraggableAnchors {
                             Start at 0f // Hidden
                             End at -containerHeightPx.toFloat() // Visible
-                        }
+                        },
+                        newTarget = if (visible && expanded) End else Start,
                     )
                 }
                 .drawBehind {
@@ -495,6 +509,7 @@ fun ActionList(
                 scaleStiffnessMultiplier = scaleStiffnessMultiplier,
                 scaleDampingRatio = scaleDampingRatio,
                 translateStiffnessMultiplier = translateStiffnessMultiplier,
+                aceRichCardState = aceRichCardState,
             )
         }
     }
@@ -517,6 +532,7 @@ private fun ActionListItem(
     scaleStiffnessMultiplier: Int,
     scaleDampingRatio: Float,
     translateStiffnessMultiplier: Int,
+    aceRichCardState: AceRichCardState?,
 ) {
     val scale by
         animateFloatAsState(
@@ -537,10 +553,19 @@ private fun ActionListItem(
                 ),
         )
 
-    if (enableSage() && action.actionType == ActionType.RICH_CARD) {
+    if (enableSage() && action.actionType == ActionType.RICH_CARD && aceRichCardState != null) {
+        val clientSessionId = action.clientSessionId ?: return
+        val cardIds = action.cardIds ?: return
+
+        val richCardHint =
+            remember(action.clientSessionId, action.cardIds) {
+                RichCardHint(clientSessionId = clientSessionId, cardIds = cardIds)
+            }
+
         if (expanded) {
             RichCard(
-                action = action,
+                richCardHint = richCardHint,
+                aceRichCardState = aceRichCardState,
                 modifier =
                     Modifier.fillMaxWidth()
                         .graphicsLayer {
@@ -635,26 +660,23 @@ private fun EducationTooltip(horizontalAlignment: Alignment.Horizontal) {
 }
 
 @Composable
-private fun RichCard(action: ActionViewModel, modifier: Modifier = Modifier) {
-    val cardIds = action.cardIds
-    val sessionId = action.clientSessionId
-
-    if (cardIds == null || sessionId == null) return
-
-    val richCardHints =
-        remember(cardIds, sessionId) {
-            setOf(RichCardHint(clientSessionId = sessionId, cardIds = cardIds).toContextHint())
-        }
-
-    val sessionState = rememberSessionState()
-    val overlapState = rememberOverlapState(AceEmbeddedOverlapBehavior.KeepZOrderOnTop)
-
+private fun RichCard(
+    richCardHint: RichCardHint,
+    aceRichCardState: AceRichCardState,
+    modifier: Modifier = Modifier,
+) {
     AceEmbeddedSurfaceView(
-        sessionState = sessionState,
-        overlapState = overlapState,
-        hints = richCardHints,
-        backgroundColor = MaterialTheme.colorScheme.surface,
-        constraintsModifier = modifier.height(250.dp),
+        sessionState = aceRichCardState.sessionState,
+        overlapState = aceRichCardState.overlapState,
+        hints = setOf(richCardHint.toContextHint()),
+        backgroundColor = Color.Transparent,
+        constraintsModifier = Modifier.fillMaxWidth().wrapContentHeight(),
+        modifier = modifier,
         errorContent = { Text("Error loading card") },
     )
 }
+
+data class AceRichCardState(
+    val sessionState: AceEmbeddedSessionState,
+    val overlapState: AceEmbeddedOverlapState,
+)
