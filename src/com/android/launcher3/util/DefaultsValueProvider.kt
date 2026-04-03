@@ -33,6 +33,12 @@ interface DefaultsValueProvider {
     /** Returns the default value for adding icons to the home screen upon installation. */
     val addIconToHome: Boolean
 
+    /**
+     * Whether the first screen should be excluded when determining the position to auto add an item
+     * to the homescreen.
+     */
+    val excludeFirstScreenFromAutoAdd: Boolean
+
     companion object {
         @JvmStatic
         fun get(context: Context): DefaultsValueProvider =
@@ -46,4 +52,6 @@ class BaseDefaultsValueProvider @Inject constructor() : DefaultsValueProvider {
     override val enableTwoLineToggle: Boolean = false
 
     override val addIconToHome: Boolean = true
+
+    override val excludeFirstScreenFromAutoAdd: Boolean = true
 }
