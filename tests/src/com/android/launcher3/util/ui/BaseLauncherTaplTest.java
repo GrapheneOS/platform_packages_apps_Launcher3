@@ -166,7 +166,7 @@ public abstract class BaseLauncherTaplTest {
                     launcher.forceGc();
                     return MAIN_EXECUTOR.submit(
                             () -> launcher.noLeakedUiSurfaces()).get();
-                });
+                }, /* checkForAnomaly= */ false);
     }
 
     private static String getUiSurfaceLeakErrorMessage(LauncherInstrumentation launcher) {
