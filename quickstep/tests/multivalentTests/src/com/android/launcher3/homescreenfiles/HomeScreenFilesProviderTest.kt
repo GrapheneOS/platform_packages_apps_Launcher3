@@ -539,8 +539,8 @@ class HomeScreenFilesProviderTest {
         verify(contentResolver, times(1))
             .delete(
                 eq(uri),
-                eq("$RELATIVE_PATH = ? AND $IS_TRASHED = ?"),
-                eq(arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, "0")),
+                eq("$RELATIVE_PATH = ? AND $IS_TRASHED = ? AND $DISPLAY_NAME NOT LIKE ?"),
+                eq(arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, "0", ".%")),
             )
     }
 
@@ -589,8 +589,8 @@ class HomeScreenFilesProviderTest {
             .query(
                 eq(expectedUri),
                 eq(expectedProjection),
-                eq("$RELATIVE_PATH = ? AND $IS_TRASHED = ?"),
-                eq(arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, "0")),
+                eq("$RELATIVE_PATH = ? AND $IS_TRASHED = ? AND $DISPLAY_NAME NOT LIKE ?"),
+                eq(arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, "0", ".%")),
                 isNull(),
                 isNull(),
             )
