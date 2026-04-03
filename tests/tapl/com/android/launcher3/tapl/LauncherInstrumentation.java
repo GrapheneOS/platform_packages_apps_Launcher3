@@ -1351,6 +1351,27 @@ public final class LauncherInstrumentation {
     }
 
     /**
+     * Execute command and wait for signal indicating overview exit. This varies based on where
+     * overview is switching to (desktop task / desk or a fullscreen app) and if home (Launcher) is
+     * shown behind desktop tasks or not.
+     *
+     * @param command the command to run
+     * @param actionName name identifier of the action, for debugging purpose
+     * @param isSwitchingToDesk if exiting overview is part of an action to go to a desk
+     */
+    void executeAndWaitForOverviewExit(
+            Runnable command, String actionName, boolean isSwitchingToDesk) {
+        if (isSwitchingToDesk && shouldShowHomeBehindDesktop()) {
+            // When switching to a desktop task (closing overview) and Home is being shown behind
+            // desktop tasks, Launcher will remain in the current resumed state.
+            // Therefore, LAUNCHER_ACTIVITY_STOPPED_MESSAGE would not be sent.
+            runToState(command, NORMAL_STATE_ORDINAL, actionName);
+        } else {
+            executeAndWaitForLauncherStop(command, actionName);
+        }
+    }
+
+    /**
      * Get the resource ID of visible floating view.
      */
     private Optional<String> getFloatingResId() {
