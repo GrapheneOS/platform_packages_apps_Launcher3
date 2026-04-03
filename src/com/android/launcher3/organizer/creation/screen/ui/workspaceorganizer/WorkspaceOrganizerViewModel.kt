@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
+import com.android.launcher3.ModelReloader
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.icons.BitmapRenderer
@@ -47,6 +48,7 @@ class WorkspaceOrganizerViewModel
 constructor(
     private val homeScreenRepository: HomeScreenRepository,
     private val modelWriter: IModelWriter,
+    private val modelReloader: ModelReloader,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
@@ -171,6 +173,7 @@ constructor(
                             context.moveScreen(currentIndex, targetIndex, orderedScreenIds)
                         }
                     }
+                    modelReloader.reloadIfActive()
                 } catch (e: Exception) {
                     _workspacePages.value = originalPages
                     workspaceOrganizerState =
@@ -210,6 +213,7 @@ constructor(
                             context.deleteScreen(page.screenId)
                         }
                     }
+                    modelReloader.reloadIfActive()
                 } catch (e: Exception) {
                     _workspacePages.value = originalPages
                     workspaceOrganizerState =
