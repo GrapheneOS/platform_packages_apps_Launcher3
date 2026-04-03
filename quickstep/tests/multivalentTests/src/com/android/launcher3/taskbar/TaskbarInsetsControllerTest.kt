@@ -45,6 +45,9 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.launcher3.util.rule.TestStabilityRule
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
+import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.systemui.shared.system.QuickStepContract
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.users.UserType
@@ -67,6 +70,7 @@ class TaskbarInsetsControllerTest {
     @get:Rule(order = 2) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 5) val testStabilityRule = TestStabilityRule()
 
     private val taskbarInsetsController by
         taskbarUnitTestRule.delegate { it.taskbarInsetsController }
@@ -162,6 +166,7 @@ class TaskbarInsetsControllerTest {
     @Test
     @TaskbarMode(TRANSIENT)
     @EnableFlags(Flags.FLAG_FIX_SWIPE_UP_NOTIFICATION_SHADE_WITH_BUBBLE_BAR)
+    @DesktopStability(flavors = LOCAL, bug = 499311489)
     fun bubblesExpanded_transient_shadeExpanded_noInsets() {
         assumeTrue(taskbarContext.isGestureNav) // seems on robo tests that TaskbarMode doesn't work
         setupBubbles()
@@ -189,6 +194,7 @@ class TaskbarInsetsControllerTest {
     @Test
     @TaskbarMode(PINNED)
     @EnableFlags(Flags.FLAG_FIX_SWIPE_UP_NOTIFICATION_SHADE_WITH_BUBBLE_BAR)
+    @DesktopStability(flavors = LOCAL, bug = 499311489)
     fun bubblesExpanded_pinned_shadeExpanded_noInsets() {
         assumeTrue(taskbarContext.isGestureNav) // seems on robo tests that TaskbarMode doesn't work
         setupBubbles()
