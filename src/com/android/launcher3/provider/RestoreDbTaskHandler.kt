@@ -20,22 +20,35 @@ import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import com.android.launcher3.Flags
 import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.model.BgDataModel.ModificationSource.ModelTask
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ModelDbController
+import com.android.launcher3.model.ModelWriterFactory
+import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 import com.android.launcher3.widget.LauncherWidgetHolder
 import java.util.function.Consumer
 import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
 
-class RestoreDbTaskFactory
+/**
+ * Handles the restore task for Launcher3. It has the below responsibilities:
+ * - Creating and executing the RestoreDbTask
+ * - Creating empty DB if restore fails
+ * - Cleaning up LauncherPrefs
+ */
+class RestoreDbTaskHandler
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
     private val launcherPrefs: LauncherPrefs,
+    private val modelWriterFactory: ModelWriterFactory,
     private val factory: RestoreDbTask.Factory,
 ) {
 
@@ -63,11 +76,39 @@ constructor(
     private fun performRestore(controller: ModelDbController): Boolean {
         val db = controller.db
 
-        val restoreDbTaskWriteDao = LegacyRestoreDbTaskWriteDao(db)
         FileLog.d(TAG, "performRestore: starting restore from db")
         try {
+            if (Flags.enableRestoredbtaskModelwriterRefactor()) {
+                FileLog.d(TAG, "performRestore: Using atomic path (IModelWriter)")
+                val modelWriter =
+                    modelWriterFactory.create(
+                        verifyChanges = false,
+                        cellPosMapper = CellPosMapper.DEFAULT,
+                        modificationSource = ModelTask,
+                        owner = null,
+                    )
+
+                runBlocking {
+                    modelWriter.scheduleTransactionSuspending { transactionContext ->
+                        val writeDao = RestoreDbTaskWriteDao(controller)
+                        val transactionWriteDao =
+                            RestoreDbTransactionContext(transactionContext, writeDao)
+                        val task =
+                            factory.create(BackupManager(context), transactionWriteDao, controller)
+
+                        task.sanitizeDB(db)
+                        task.restoreAppWidgetIdsIfExists {
+                            AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
+                        }
+                    }
+                }
+                return true
+            }
+
+            FileLog.d(TAG, "performRestore: Using legacy path (SQLiteTransaction)")
+            val writeDao = LegacyRestoreDbTaskWriteDao(db)
             SQLiteTransaction(db).use { t ->
-                val task = factory.create(BackupManager(context), restoreDbTaskWriteDao, controller)
+                val task = factory.create(BackupManager(context), writeDao, controller)
                 task.sanitizeDB(db)
                 task.restoreAppWidgetIdsIfExists {
                     AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
