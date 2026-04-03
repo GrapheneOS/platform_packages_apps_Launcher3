@@ -30,13 +30,11 @@ import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.coroutines.DispatcherProvider
 import com.android.launcher3.util.coroutines.ProductionDispatchers
 import com.google.common.util.concurrent.ListeningExecutorService
-import com.google.common.util.concurrent.ListeningScheduledExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import java.util.concurrent.Executor
-import java.util.concurrent.ScheduledExecutorService
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 
@@ -73,20 +71,6 @@ abstract class LauncherExecutorsModule {
     ): ListeningExecutorService
 
     @Binds
-    @LauncherAppSingleton
-    @ThreadPool
-    abstract fun provideThreadPoolExecutor(
-        @ThreadPool listeningScheduledExecutorService: ListeningScheduledExecutorService
-    ): ScheduledExecutorService
-
-    @Binds
-    @LauncherAppSingleton
-    @ThreadPool
-    abstract fun provideThreadPoolExecutorService(
-        @ThreadPool listeningScheduledExecutorService: ListeningScheduledExecutorService
-    ): ListeningExecutorService
-
-    @Binds
     abstract fun provideDispatcherProviders(
         dispatcherProvider: ProductionDispatchers
     ): DispatcherProvider
@@ -120,7 +104,7 @@ abstract class LauncherExecutorsModule {
         @Provides
         @LauncherAppSingleton
         @ThreadPool
-        fun provideThreadPoolExecutorService(): ListeningScheduledExecutorService =
+        fun provideThreadPoolExecutorService(): ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.THREAD_POOL_EXECUTOR)
 
         // The following methods provide the CoroutineContext for the executors.
