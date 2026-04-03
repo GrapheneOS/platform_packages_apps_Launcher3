@@ -931,8 +931,14 @@ public final class LauncherInstrumentation {
     }
 
     void fail(String message) {
+        fail(message, true);
+    }
+
+    private void fail(String message, boolean checkForAnomaly) {
         cleanUpInputStream();
-        checkForAnomaly();
+        if (checkForAnomaly) {
+            checkForAnomaly();
+        }
         if (mOnFailure != null) mOnFailure.run();
         Assert.fail(formatSystemHealthMessage(formatErrorWithEvents(
                 "http://go/tapl test failure: " + message + ";\nContext: " + getContextDescription()
@@ -3043,6 +3049,15 @@ public final class LauncherInstrumentation {
      */
     public void waitForCondition(
             Supplier<String> errorMessage, long timeout, Callable<Boolean> condition) {
+        waitForCondition(errorMessage, timeout, condition, true);
+    }
+
+    /**
+     * Waits for the provided condition to be true, otherwise fails with the provided message
+     */
+    public void waitForCondition(
+            Supplier<String> errorMessage, long timeout, Callable<Boolean> condition,
+            boolean checkForAnomaly) {
         if (!mDevice.wait(d -> {
             try {
                 return condition.call();
@@ -3050,8 +3065,10 @@ public final class LauncherInstrumentation {
                 throw new RuntimeException(t);
             }
         }, timeout)) {
-            checkForAnomaly(false, false);
-            fail(errorMessage.get());
+            if (checkForAnomaly) {
+                checkForAnomaly(false, false);
+            }
+            fail(errorMessage.get(), checkForAnomaly);
         }
     }
 }
