@@ -37,6 +37,7 @@ import com.android.launcher3.icons.cache.CachingLogic
 import com.android.launcher3.icons.cache.IconCacheUpdateHandler
 import com.android.launcher3.model.FirstScreenBroadcastHelper.Companion.DISABLE_INSTALLED_APPS_BROADCAST
 import com.android.launcher3.model.LoaderTask.LoaderTaskFactory
+import com.android.launcher3.model.LoaderTaskTest.TestComponent
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppsListData.Companion.FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED
 import com.android.launcher3.model.data.AppsListData.Companion.FLAG_QUIET_MODE_ENABLED
@@ -65,10 +66,14 @@ import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.WidgetUtils
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
 import dagger.BindsInstance
 import dagger.Component
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletableFuture.completedFuture
 import java.util.concurrent.CountDownLatch
 import junit.framework.Assert.assertEquals
 import junit.framework.Assert.assertTrue
@@ -97,6 +102,7 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = TestComponent::class)
 class LoaderTaskTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
     @get:Rule val mockitoRule = MockitoJUnit.rule()
@@ -115,6 +121,8 @@ class LoaderTaskTest {
             installedWorkspaceItems = mutableSetOf("installedWorkspaceItem"),
             installedWidgets = linkedSetOf("installedFirstScreenWidget"),
         )
+
+    @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
     @Mock private lateinit var bgAllAppsList: AllAppsList
     @Mock private lateinit var modelDelegate: ModelDelegate
@@ -179,8 +187,10 @@ class LoaderTaskTest {
         val listenableRef = MutableListenableRef(false)
         `when`(settingsCache.getListenableRef(any())).thenReturn(listenableRef)
 
+        whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
+
         context.initDaggerComponent(
-            DaggerLoaderTaskTest_TestComponent.builder()
+            mutatedComponentBuilder()
                 .bindIconCache(iconCache)
                 .bindLauncherModel(launcherModel)
                 .bindAllAppsList(bgAllAppsList)
@@ -630,15 +640,15 @@ class LoaderTaskTest {
 
     @Test
     fun `When home screen files init is delayed then task is enqueued`() {
+        // Given.
+        whenever(homeScreenFilesProvider.onReady()).thenReturn(completedFuture(null))
+        whenever(homeScreenFilesProvider.query()).thenReturn(completedFuture(emptyMap()))
+
         // When.
         testComponent
             .getLoaderTaskFactory()
             .newLoaderTask("test", launcherBinder)
             .runSyncOnBackgroundThread()
-
-        // NOTE: The update task would be enqueued only after home screen files become available.
-        val homeScreenFilesProvider = HomeScreenFilesProvider.INSTANCE.get(context)
-        homeScreenFilesProvider.onReady().thenCompose { homeScreenFilesProvider.query() }.get()
 
         // Then.
         val task = argumentCaptor<HomeScreenFilesUpdateTask>()
