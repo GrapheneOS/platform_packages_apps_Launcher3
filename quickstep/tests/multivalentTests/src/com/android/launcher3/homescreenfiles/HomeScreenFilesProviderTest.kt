@@ -53,7 +53,6 @@ import com.google.common.util.concurrent.ForwardingExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import java.io.File
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
@@ -916,9 +915,12 @@ class HomeScreenFilesProviderTest {
             }
 
         val callback = mock<(HomeScreenFilesUpdate) -> Unit>()
-        val immediateExecutor = Executor { r -> r.run() }
-        val unregisterCallback = provider.updates.forEach(immediateExecutor) { callback(it) }
+        val unregisterCallback = provider.updates.forEach(Runnable::run) { callback(it) }
         val underlyingContentObserver = captureContentObserver()
+
+        // Temporarily block the ordered executor service.
+        val orderedExecutorServiceBlockingFuture = CompletableFuture<Void>()
+        orderedExecutorService.execute(orderedExecutorServiceBlockingFuture::get)
 
         // NOTE: File updates are run asynchronously via the ordered executor service.
         underlyingContentObserver.dispatchChange(false, expectedUri, NOTIFY_INSERT)
@@ -935,7 +937,10 @@ class HomeScreenFilesProviderTest {
                 expectedUser,
             )
 
+        // Unblock and flush the ordered executor service.
+        orderedExecutorServiceBlockingFuture.complete(null)
         TestUtil.runOnExecutorSync(orderedExecutorService) {}
+
         verify(callback, times(1))
             .invoke(
                 argThat {
