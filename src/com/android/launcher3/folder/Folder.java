@@ -94,7 +94,7 @@ import com.android.launcher3.anim.KeyboardInsetAnimationCallback;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
-import com.android.launcher3.dragndrop.DragController.DragListener;
+import com.android.launcher3.dragndrop.DragController.DragSessionListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.graphics.ShapeDelegate;
@@ -136,7 +136,7 @@ import java.util.stream.Stream;
  */
 public class Folder extends AbstractFloatingView implements ClipPathView, DragSource,
         View.OnLongClickListener, DropTarget, TextView.OnEditorActionListener,
-        View.OnFocusChangeListener, DragListener, ExtendedEditText.OnBackKeyListener,
+        View.OnFocusChangeListener, DragSessionListener, ExtendedEditText.OnBackKeyListener,
         LauncherBindableItemsContainer, CustomTouchDelegate {
     private static final String TAG = "Launcher.Folder";
     private static final boolean DEBUG = false;
@@ -423,7 +423,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mEmptyCellRank = item.rank;
             mCurrentDragView = v;
 
-            addDragListener(options);
+            addDragSessionListener(options);
             callBeginDragShared(v, options);
         }
         return true;
@@ -438,8 +438,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mLauncherDelegate.beginDragShared(v, this, options);
     }
 
-    void addDragListener(DragOptions options) {
-        mActivityContext.getDragController().addDragListener(this);
+    void addDragSessionListener(DragOptions options) {
+        mActivityContext.getDragController().addDragSessionListener(this);
         if (!options.isAccessibleDrag) {
             return;
         }
@@ -458,7 +458,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     @Override
-    public void onDragStart(DropTarget.DragObject dragObject, DragOptions options) {
+    public void onDragSessionStart(DropTarget.DragObject dragObject, DragOptions options) {
         if (dragObject.dragSource != this) {
             return;
         }
@@ -473,12 +473,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     @Override
-    public void onDragEnd() {
+    public void onDragSessionEnd() {
         if (mIsExternalDrag && mIsDragInProgress) {
             completeDragExit();
         }
         mIsDragInProgress = false;
-        mActivityContext.getDragController().removeDragListener(this);
+        mActivityContext.getDragController().removeDragSessionListener(this);
     }
 
     public void startEditingFolderName() {
@@ -726,7 +726,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         // Since this folder opened by another controller, it might not get onDrop or
         // onDropComplete. Perform cleanup once drag-n-drop ends.
-        mActivityContext.getDragController().addDragListener(this);
+        mActivityContext.getDragController().addDragSessionListener(this);
 
         ArrayList<ItemInfo> items = new ArrayList<>(mInfo.getContents());
         mEmptyCellRank = items.size();

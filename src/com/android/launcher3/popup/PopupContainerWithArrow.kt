@@ -62,7 +62,7 @@ private constructor(
 ) :
     PopupContainer<T>(context, originalIcon, itemInfo, updateIconUi),
     DragSource,
-    DragController.DragListener,
+    DragController.DragSessionListener,
     Popup {
 
     private val deepShortcuts: MutableList<DeepShortcutView> = ArrayList()
@@ -107,7 +107,7 @@ private constructor(
         ) {
             itemDragHandler = LauncherPopupItemDragHandler(launcher, this)
         }
-        launcher.dragController.addDragListener(this)
+        launcher.dragController.addDragSessionListener(this)
     }
 
     @CallSuper

@@ -23,11 +23,9 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.launcher3.BubbleTextView;
-import com.android.launcher3.DropTarget;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.UtilitiesKt;
 import com.android.launcher3.dragndrop.DragController;
-import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.util.Thunk;
@@ -38,7 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class BaseAccessibilityDelegate<T extends Context & ActivityContext>
-        extends View.AccessibilityDelegate implements DragController.DragListener {
+        extends View.AccessibilityDelegate implements DragController.DragSessionListener {
 
     public enum DragType {
         ICON,
@@ -155,14 +153,9 @@ public abstract class BaseAccessibilityDelegate<T extends Context & ActivityCont
 
 
     @Override
-    public void onDragEnd() {
-        mContext.getDragController().removeDragListener(this);
+    public void onDragSessionEnd() {
+        mContext.getDragController().removeDragSessionListener(this);
         mDragInfo = null;
-    }
-
-    @Override
-    public void onDragStart(DropTarget.DragObject dragObject, DragOptions options) {
-        // No-op
     }
 
     public class LauncherAction {

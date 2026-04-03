@@ -347,7 +347,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
 
         Rect pos = new Rect();
         mContext.getDragLayer().getDescendantRectRelativeToSelf(item, pos);
-        mContext.getDragController().addDragListener(this);
+        mContext.getDragController().addDragSessionListener(this);
 
         DragOptions options = new DragOptions();
         options.isAccessibleDrag = true;

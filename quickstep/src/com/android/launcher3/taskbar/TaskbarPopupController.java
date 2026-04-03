@@ -296,7 +296,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             container.populateAndShowRows(deepShortcutCount, systemShortcuts);
         }
         container.setPopupItemDragHandler(new TaskbarPopupItemDragHandler());
-        context.getDragController().addDragListener(container);
+        context.getDragController().addDragSessionListener(container);
         container.requestFocus();
 
         // Make focusable to receive back events
