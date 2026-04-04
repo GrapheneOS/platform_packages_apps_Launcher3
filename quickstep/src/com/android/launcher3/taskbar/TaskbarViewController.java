@@ -87,7 +87,6 @@ import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
@@ -463,11 +462,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     public boolean areIconsVisible() {
-        boolean areIconsVisible = mTaskbarView.areIconsVisible();
-        if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "areIconsVisible: " + areIconsVisible);
-        }
-        return areIconsVisible;
+        return mTaskbarView.areIconsVisible();
     }
 
     public MultiPropertyFactory<View> getTaskbarIconAlpha() {

@@ -42,7 +42,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.ArraySet;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -89,7 +88,6 @@ import com.android.launcher3.taskbar.customization.containers.TaskbarHandoffSugg
 import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer;
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarPinnedAppsIconsViewFactory;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.Themes;
@@ -385,17 +383,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     @Override
     public void setAlpha(float alpha) {
-        if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarView.setAlpha: " + alpha);
-        }
         super.setAlpha(alpha);
     }
 
     @Override
     public void setVisibility(int visibility) {
-        if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarView.setVisibility: " + visibility);
-        }
         boolean changed = getVisibility() != visibility;
         super.setVisibility(visibility);
         if (changed && mControllerCallbacks != null) {

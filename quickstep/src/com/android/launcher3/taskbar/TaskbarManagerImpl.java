@@ -82,6 +82,7 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVi
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.taskbar.TaskbarNavButtonController.TaskbarNavButtonCallbacks;
 import com.android.launcher3.taskbar.unfold.NonDestroyableScopedUnfoldTransitionProgressProvider;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ListenableStream;
 import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.MutableListenableStream;
@@ -751,6 +752,12 @@ public class TaskbarManagerImpl {
             // All Apps action is unrelated to navbar unification, so we only need to check DP.
             final boolean isLargeScreenTaskbar = dp != null
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbarForDisplay: caller="
+                        + caller
+                        + " isTransientTaskbar="
+                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar()));
+            }
             mAllAppsActionManager.setTaskbarPresent(isLargeScreenTaskbar);
             resource.debugMsg("recreateTaskbarForDisplay: destroying taskbar");
             resource.destroyTaskbarForDisplay();
