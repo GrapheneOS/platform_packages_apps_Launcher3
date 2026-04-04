@@ -27,6 +27,7 @@ import com.android.launcher3.LauncherModel.Companion.useModelRepositoryBinding
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.OnAlarmListener
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.model.data.ItemInfo
@@ -481,15 +482,31 @@ class TaskbarViewDragDropController(
     ) : DropTarget {
         private var draggedInfo: ItemInfo? = null
         private val dragObjectVisualCenter = FloatArray(2)
+        private val isRtl = Utilities.isRtl(activityContext.resources)
+        private val pinnedOverflowView: TaskbarOverflowView?
+            get() = taskbarView.getTaskbarPinnedOverflowView()
 
         private val startingIndex: Int
-            get() =
-                if (isOverflowDropTarget) {
+            get() {
+                val currentOverflowView = pinnedOverflowView
+                if (isOverflowDropTarget && !isRtl) {
                     val pinnedCount = taskbarView.getNumOfVisibleIconsInPinnedSection()
                     val overflowAdjustment =
-                        if (taskbarView.getTaskbarPinnedOverflowView() != null) 1 else 0
-                    pinnedCount - overflowAdjustment
-                } else 0
+                        if (currentOverflowView != null && taskbarView.isOverflowViewShowing()) 1
+                        else 0
+                    return pinnedCount - overflowAdjustment
+                } else if (
+                    !isOverflowDropTarget &&
+                        isRtl &&
+                        currentOverflowView != null &&
+                        taskbarView.isOverflowViewShowing()
+                ) {
+                    // In RTL, the smallest index starts from the overflow container, so we need to
+                    // know the position related to the leftmost of the pinned area (which is the
+                    // last one in the onverflown view).
+                    return currentOverflowView.getOverflowInfoList().size - 1
+                } else return 0
+            }
 
         private val canPinMoreItems: Boolean
             get() {

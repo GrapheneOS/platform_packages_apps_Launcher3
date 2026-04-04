@@ -550,6 +550,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             public void getHitRectForPinRelativeToDragLayer(@Nullable Rect outRect) {
                 TaskbarView.this.getHitRectForPinRelativeToDragLayer(outRect);
             }
+
+            @Override
+            public int getNumberOfVisibleHotseatItems() {
+                return getNumOfVisibleIconsInPinnedSection();
+            }
         };
     }
 
@@ -1982,13 +1987,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     @Override
     public int getPinIndex(int startingIndex) {
-        // RTL in HotseatIconsContainer has different logic so the index starts from right to left.
-        if (mIsRtl && mHotseatIconsContainer != null
-                && mDragDelegate.getPinIndex(startingIndex) != -1) {
-            return mHotseatIconsContainer.getVisibleChildCount()
-                    - mDragDelegate.getPinIndex(startingIndex) - 1;
-        }
-
         return mDragDelegate.getPinIndex(startingIndex);
     }
 
