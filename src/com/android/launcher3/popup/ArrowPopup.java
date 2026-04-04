@@ -385,6 +385,16 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         return true;
     }
 
+    /** Position {@link ArrowPopup} with max height. */
+    public void positionAndShow(@Px int maxHeightPx) {
+        orientAboutObject(maxHeightPx);
+        assignMarginsAndBackgrounds(this);
+        if (shouldAddArrow()) {
+            addArrow();
+        }
+        animateOpen();
+    }
+
     /**
      * Provide the location of the target object relative to the dragLayer.
      */
