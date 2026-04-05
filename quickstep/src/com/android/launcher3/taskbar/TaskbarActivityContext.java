@@ -408,15 +408,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     : new PersistentBubbleStashController(dimensionsProvider, mTaskbarUiState);
             bubbleStashController.setBubbleBarVerticalCenterForHome(
                     launcherDp.getBubbleBarVerticalCenterForHome());
-            BubbleBarViewController bubbleBarViewController = new BubbleBarViewController(
-                    this, mTaskbarUiState, bubbleBarView, bubbleBarContainer);
             bubbleControllersOptional = Optional.of(new BubbleControllers(
                     new BubbleBarController(this, bubbleBarView),
-                    bubbleBarViewController,
+                    new BubbleBarViewController(
+                            this, mTaskbarUiState, bubbleBarView, bubbleBarContainer),
                     bubbleStashController,
                     bubbleHandleController,
-                    new BubbleDragController(this, mWindowContext, mDragLayer, mTaskbarUiState,
-                            bubbleBarViewController),
+                    new BubbleDragController(this, mWindowContext, mDragLayer, mTaskbarUiState),
                     new BubbleDismissController(this, mDragLayer),
                     bubbleBarSwipeController,
                     new DragToBubbleController(mWindowContext, bubbleBarContainer, this),

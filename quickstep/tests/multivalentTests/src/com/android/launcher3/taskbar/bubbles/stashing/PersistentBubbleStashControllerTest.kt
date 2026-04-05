@@ -527,6 +527,8 @@ class PersistentBubbleStashControllerTest {
                 object : BubbleBarView.Controller {
                     override fun getBubbleBarTranslationY(): Float = 0f
 
+                    override fun onBubbleBarTouched() {}
+
                     override fun expandBubbleBar() {}
 
                     override fun dismissBubbleBar() {}
