@@ -18,6 +18,8 @@ package com.android.launcher3.testing.shared;
 
 import android.util.Log;
 
+import java.util.function.Supplier;
+
 /**
  * Protocol for custom accessibility events for communication with UI Automation tests.
  */
@@ -239,5 +241,20 @@ public final class TestProtocol {
             return;
         }
         Log.d(tag, message);
+    }
+
+    /**
+     * Evaluates a string lambda safely.
+     * This will help to make sure that we don't crash the launcher with tracing code.
+     *
+     * @param supplier The lambda to evaluate.
+     * @return The result of the lambda, or the exception converted to a string if it fails.
+     */
+    public static String getSafeString(Supplier<String> supplier) {
+        try {
+            return supplier.get();
+        } catch (Throwable t) {
+            return t.toString();
+        }
     }
 }
