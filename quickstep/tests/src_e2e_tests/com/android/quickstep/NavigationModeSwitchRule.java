@@ -172,6 +172,10 @@ public class NavigationModeSwitchRule implements TestRule {
                     TestUtil.DEFAULT_UI_TIMEOUT,
                     () -> launcher.getNavigationModel() == expectedMode);
 
+            // Workaround until b/462111080 is fixed. Explicitly start home after switching nav
+            // mode, because the system won't start it.
+            UiDevice.getInstance(getInstrumentation()).pressHome();
+
             launcher.waitForCondition(
                     () -> "Switching nav mode: " + launcher.getNavigationModeMismatchError(false),
                     TestUtil.DEFAULT_UI_TIMEOUT,
