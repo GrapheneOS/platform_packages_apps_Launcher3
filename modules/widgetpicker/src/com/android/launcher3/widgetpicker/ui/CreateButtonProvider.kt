@@ -16,47 +16,14 @@
 
 package com.android.launcher3.widgetpicker.ui
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.android.launcher3.widgetpicker.R
-import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
+import com.android.launcher3.widgetpicker.ui.components.CreateWidgetButton
 import javax.inject.Inject
 
 /** Provides styled create button */
 open class CreateButtonProvider @Inject constructor() {
     @Composable
-    open fun CreateButton(modifier: Modifier, onClick: () -> Unit) {
-        FilledTonalButton(
-            modifier = Modifier.height(Dimensions.CreateButtonHeight),
-            colors =
-                ButtonDefaults.buttonColors(
-                    contentColor = WidgetPickerTheme.colors.addButtonContent,
-                    containerColor = WidgetPickerTheme.colors.addButtonBackground,
-                ),
-            onClick = onClick,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.widget_create_button),
-                contentDescription = null, // decorative
-                tint = WidgetPickerTheme.colors.addButtonContent,
-            )
-            Spacer(modifier = Modifier.width(Dimensions.CreateButtonIconTextSpacing))
-            Text(stringResource(R.string.widget_create_button))
-        }
-    }
-}
-
-private object Dimensions {
-    val CreateButtonHeight = 52.dp
-    val CreateButtonIconTextSpacing = 8.dp
+    open fun CreateButton(modifier: Modifier, onClick: () -> Unit) =
+        CreateWidgetButton(modifier, onClick)
 }
