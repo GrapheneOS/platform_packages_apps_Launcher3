@@ -26,6 +26,8 @@ android_library {
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
+        "src/com/android/launcher3/appfunctions/debug/AppFunctionLogbook.kt",
+        "src/com/android/launcher3/appfunctions/debug/AppFunctionTraceId.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceAppFunctions.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceFlatTypes.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceRepository.kt",
@@ -46,6 +48,8 @@ android_library {
         "androidx.appfunctions_appfunctions",
         "androidx.appfunctions_appfunctions-service",
         "androidx.appcompat_appcompat",
+        "kotlinx_coroutines_android",
+        "kotlinx_coroutines",
     ],
     libs: [
         // Only needed at link time to resolve optional deps from the support library.
