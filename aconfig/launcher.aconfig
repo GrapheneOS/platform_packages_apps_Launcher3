@@ -656,16 +656,6 @@ flag {
 }
 
 flag {
-  name: "reduce_workspace_blur_usage"
-  namespace: "launcher"
-  description: "Disables the full workspace blur and zoom effects behind surfaces like the \"All apps\" panel or the widget picker"
-  bug: "455987559"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "enable_home_screen_files_renaming"
   namespace: "launcher"
   description: "Enables support for renaming home screen files."
