@@ -34,6 +34,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -181,14 +182,14 @@ public class SplitFromRunningTaskController {
         IconProvider provider = new IconProvider(mContext);
         int displayId = ExternalDisplaysKt.getSafeDisplayId(taskInfo);
 
+        ComponentName activityToLoad = mTaskInfo.realActivity != null
+                ? mTaskInfo.realActivity : mTaskInfo.baseActivity;
+
         try {
-            mAppIcon = provider.getIcon(pm.getActivityInfo(mTaskInfo.baseActivity,
+            mAppIcon = provider.getIcon(pm.getActivityInfo(activityToLoad,
                     PackageManager.ComponentInfoFlags.of(0)));
         } catch (PackageManager.NameNotFoundException e) {
-            final String packageName =
-                    mTaskInfo.realActivity == null
-                            ? "(null)"
-                            : mTaskInfo.realActivity.getPackageName();
+            final String packageName = activityToLoad.getPackageName();
             Log.w(TAG, "Package not found: " + packageName, e);
         }
 
