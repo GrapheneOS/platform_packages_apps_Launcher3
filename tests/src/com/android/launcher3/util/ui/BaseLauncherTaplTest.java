@@ -119,6 +119,20 @@ public abstract class BaseLauncherTaplTest {
     private static boolean sSeenKeyguard = false;
     private static boolean sFirstTimeWaitingForWizard = true;
 
+    private static String sSavedLeakError = null;
+    private static String sSavedLeakSuite = null;
+
+    /** Saves a leak error from a unit or E2E test to be thrown in the next E2E test. */
+    public static void setSavedLeak(String error, String suite) {
+        if (sSavedLeakError == null) {
+            sSavedLeakError = error;
+            sSavedLeakSuite = suite;
+        } else {
+            sSavedLeakError += "\n\n-----------------------------\n\n" + error;
+            sSavedLeakSuite += ", " + suite;
+        }
+    }
+
     private static final String SYSTEMUI_PACKAGE = "com.android.systemui";
     private static final String BASE_CONTEXT_CLASS = BaseContext.class.getName();
     private static final String LIFECYCLE_WRAPPER_CLASS =
@@ -404,6 +418,15 @@ public abstract class BaseLauncherTaplTest {
 
     @Before
     public void setUp() throws Exception {
+        if (sSavedLeakError != null) {
+            String error = sSavedLeakError;
+            String suite = sSavedLeakSuite;
+            sSavedLeakError = null;
+            sSavedLeakSuite = null;
+            throw new AssertionError("Leak(s) detected in test suite(s) [" + suite + "]:\n"
+                    + error);
+        }
+
         mLauncher.onTestStart();
 
         final String launcherPackageName = mDevice.getLauncherPackageName();

@@ -16,6 +16,12 @@
 
 package com.android.launcher3.util;
 
+import android.util.Log;
+
+import com.android.launcher3.Utilities;
+import com.android.launcher3.tapl.LauncherInstrumentation;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest;
+
 import org.junit.runner.Description;
 import org.junit.runner.notification.RunListener;
 import org.mockito.Mockito;
@@ -23,6 +29,8 @@ import org.mockito.Mockito;
 import java.util.concurrent.ExecutorService;
 
 public class GlobalTestRunListener extends RunListener {
+    private static final String TAG = "GlobalTestRunListener";
+
     /**
      * See {@link RunListener#testFinished} which executes per atomic test.
      * {@link RunListener#testSuiteFinished} which executes per test suite. Test suite = test class
@@ -31,10 +39,25 @@ public class GlobalTestRunListener extends RunListener {
      * completed.
      */
     @Override
+    public void testSuiteStarted(Description description) throws Exception {
+        Utilities.enableRunningInTestHarnessForTests();
+        super.testSuiteStarted(description);
+    }
+
+    @Override
     public void testSuiteFinished(Description description) throws Exception {
         // This method runs after every test class and will clear mocks after every test class
         // execution is completed.
         Mockito.framework().clearInlineMocks();
+
+        try {
+            BaseLauncherTaplTest.checkDetectedLeaks(new LauncherInstrumentation());
+        } catch (Throwable e) {
+            Log.e(TAG, "Error checking detected leaks", e);
+            BaseLauncherTaplTest.setSavedLeak(e.getMessage(), description.getDisplayName());
+        }
+
+        Log.d(TAG, "testSuiteFinished: " + description.getDisplayName());
         super.testSuiteFinished(description);
     }
 
