@@ -1223,6 +1223,9 @@ public class TaskbarLauncherStateController {
     }
 
     private void updateHotseatIconAlpha(float targetAlpha, @HotseatQsbAlphaId int alphaChannel) {
+        if (!shouldShowTransientTaskbarAnimation()) {
+            return;
+        }
         mLauncher.setHotseatIconsAlpha(targetAlpha, alphaChannel);
         if (mIsQsbInline) {
             mLauncher.setHotseatQsbAlpha(targetAlpha, alphaChannel);
