@@ -343,6 +343,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mTaskbarFeatureEvaluator = getActivityComponent().getTaskbarFeatureEvaluator();
         mIsTransient = mTaskbarFeatureEvaluator.isTransient();
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: mIsTransient="
+                    + mIsTransient + " mIsPinned=" + mIsPinned);
+        }
         mTaskbarUiState = TaskbarUiStateMonitor.INSTANCE.get(this).getTaskbarUiState(displayId);
         resetResourceValueInTaskbarUiState();
         mTaskbarUiState.setPrimaryDisplay(isPrimaryDisplay);

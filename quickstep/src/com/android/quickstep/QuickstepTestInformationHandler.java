@@ -15,6 +15,7 @@ import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
@@ -283,7 +284,13 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                 return response;
             }
             case TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR:
-                return getTaskbarProperty(Bundle::putBoolean, t -> t.isTransient(displayId));
+                Bundle res = getTaskbarProperty(Bundle::putBoolean, t -> t.isTransient(displayId));
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                            "REQUEST_IS_TRANSIENT_TASKBAR: result="
+                                    + res.getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD));
+                }
+                return res;
             case TestProtocol.REQUEST_FLAG_IS_DESKTOP_MODE_SUPPORTED: {
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
                         getDesktopState(mContext).isDesktopModeSupportedOnDisplay(

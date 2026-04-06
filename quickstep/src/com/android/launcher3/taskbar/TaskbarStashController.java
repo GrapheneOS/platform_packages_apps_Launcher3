@@ -684,7 +684,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateAndAnimateTransientTaskbar: stash="
                     + stash + " shouldBubblesFollow=" + shouldBubblesFollow
-                    + " delayTaskbarBackground=" + delayTaskbarBackground);
+                    + " delayTaskbarBackground=" + delayTaskbarBackground, new Throwable());
         }
         if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
             return;
