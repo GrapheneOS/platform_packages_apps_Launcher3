@@ -28,6 +28,9 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.provider.DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
@@ -42,6 +45,8 @@ import android.provider.MediaStore.Files.FileColumns._ID
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
+import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
@@ -84,6 +89,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class HomeScreenFilesProviderTest {
 
+    @get:Rule val flagsRule = SetFlagsRule()
     @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
     @get:Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
 
@@ -294,36 +300,74 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    fun testCanMoveToHomeScreen() {
+    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCanCopyOrMoveToHomeScreenWithCopyPasteDisabled() {
+        testCanCopyOrMoveToHomeScreen()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCanCopyOrMoveToHomeScreenWithCopyPasteEnabled() {
+        testCanCopyOrMoveToHomeScreen()
+    }
+
+    private fun testCanCopyOrMoveToHomeScreen() {
         val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
         val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
-        val testUri = createTestUri("testId")
+        val contentUri = createTestUri(scheme = "content", id = "2")
+        val webUri = createTestUri(scheme = "https", id = "3")
 
-        assertFalse(provider.canMoveToHomeScreen(null))
-        assertFalse(provider.canMoveToHomeScreen(emptyList()))
-        assertTrue(provider.canMoveToHomeScreen(listOf(espUri)))
-        assertTrue(provider.canMoveToHomeScreen(listOf(espUri, mediaStoreUri)))
-        assertFalse(provider.canMoveToHomeScreen(listOf(espUri, mediaStoreUri, testUri)))
+        // Case: Unsupported URI list.
+        assertFalse(provider.canCopyOrMoveToHomeScreen(null))
+        assertFalse(provider.canCopyOrMoveToHomeScreen(emptyList()))
+        assertFalse(provider.canCopyOrMoveToHomeScreen(listOf(webUri)))
+
+        // Case: Copyable URI list.
+        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(contentUri)))
+            .isEqualTo(enableHomeScreenFilesCopyPaste())
+
+        // Case: Movable URI list.
+        assertTrue(provider.canCopyOrMoveToHomeScreen(listOf(espUri)))
+        assertTrue(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri)))
+
+        // Case: Mixed URI list.
+        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
+            .isEqualTo(enableHomeScreenFilesCopyPaste())
     }
 
     @Test
-    fun testMoveToHomeScreen() {
-        testMoveToHomeScreen(relativeFolderPath = null)
+    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyOrMoveToHomeScreenWithCopyPasteDisabled() {
+        testCopyOrMoveToHomeScreen(relativeFolderPath = null)
     }
 
     @Test
-    fun testMoveToHomeScreenFolder() {
-        testMoveToHomeScreen(relativeFolderPath = "Folder")
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyOrMoveToHomeScreenWithCopyPasteEnabled() {
+        testCopyOrMoveToHomeScreen(relativeFolderPath = null)
     }
 
-    private fun testMoveToHomeScreen(relativeFolderPath: String?) {
+    @Test
+    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testMoveToHomeScreenFolderWithCopyPasteDisabled() {
+        testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testMoveToHomeScreenFolderWithCopyPasteEnabled() {
+        testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
+    }
+
+    // TODO(b/468079600): Update once copy operation is implemented.
+    private fun testCopyOrMoveToHomeScreen(relativeFolderPath: String?) {
         val relativePath = "$HOME_SCREEN_FOLDER_RELATIVE_PATH${relativeFolderPath ?: ""}"
 
         val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
         val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
         val mediaStoreUriResolvedFromEsp = createExternalPrimaryMediaStoreUri(2L)
         val mediaStoreFolderUri = createExternalPrimaryMediaStoreUri(3L)
-        val testUri = createTestUri("testId")
+        val contentUri = createTestUri(scheme = "content", id = "4")
 
         // Mock attempts to resolve media store URIs.
         whenever(contentProviderClient.call(eq(GET_MEDIA_URI_CALL), anyOrNull(), any()))
@@ -419,15 +463,15 @@ class HomeScreenFilesProviderTest {
                 Pair(mediaStoreUri, true),
                 Pair(mediaStoreUri, false),
                 Pair(mediaStoreFolderUri, true),
-                Pair(testUri, false),
+                Pair(contentUri, false),
             )
 
-        // Attempt to move URIs to home screen.
+        // Attempt to copy or move URIs to home screen.
         val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
         assertEquals(
             expectSuccessByUri.map(Pair<Uri, Boolean>::second),
             provider
-                .moveToHomeScreen(
+                .copyOrMoveToHomeScreen(
                     expectSuccessByUri.map(Pair<Uri, Boolean>::first),
                     extras,
                     relativeFolderPath,
@@ -597,7 +641,7 @@ class HomeScreenFilesProviderTest {
 
     @Test
     fun testRenameWhenUriIsNotSupported() {
-        createTestUri("id").also { uri ->
+        createTestUri(id = "id").also { uri ->
             testRename(
                 usingBackingFile =
                     HomeScreenFile(
@@ -988,7 +1032,8 @@ class HomeScreenFilesProviderTest {
             orderedExecutorService,
         )
 
-    private fun createTestUri(id: String) = "content://test/path/$id".toUri()
+    private fun createTestUri(scheme: String = ContentResolver.SCHEME_CONTENT, id: String) =
+        "$scheme://test/path/$id".toUri()
 
     private class CountingExecutorService(private val delegate: ExecutorService) :
         ForwardingExecutorService() {

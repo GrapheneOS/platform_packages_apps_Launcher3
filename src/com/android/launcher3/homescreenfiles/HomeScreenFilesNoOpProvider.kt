@@ -33,9 +33,9 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> =
         CompletableFuture.completedFuture(false)
 
-    override fun canMoveToHomeScreen(uriList: List<Uri>?) = false
+    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?) = false
 
-    override fun moveToHomeScreen(
+    override fun copyOrMoveToHomeScreen(
         uriList: List<Uri>,
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,

@@ -38,6 +38,7 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.WorkerThread
 import androidx.core.database.getStringOrNull
+import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
@@ -223,21 +224,46 @@ constructor(
         )
     }
 
-    override fun canMoveToHomeScreen(uriList: List<Uri>?): Boolean =
-        uriList?.run { isNotEmpty() && all { uri -> canMoveToHomeScreen(uri) } } == true
+    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): Boolean =
+        uriList?.run { isNotEmpty() && all { uri -> canCopyOrMoveToHomeScreen(uri) } } == true
+
+    private fun canCopyOrMoveToHomeScreen(uri: Uri) =
+        canCopyToHomeScreen(uri) || canMoveToHomeScreen(uri)
+
+    private fun canCopyToHomeScreen(uri: Uri): Boolean =
+        enableHomeScreenFilesCopyPaste() && isContentUri(uri)
 
     /** NOTE: Currently only URIs which can be resolved by the media store are supported. */
     private fun canMoveToHomeScreen(uri: Uri): Boolean =
         isExternalStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
 
-    override fun moveToHomeScreen(
+    override fun copyOrMoveToHomeScreen(
         uriList: List<Uri>,
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
         uriList.map { uri: Uri ->
-            supplyAsync({ moveToHomeScreen(uri, extras, relativeFolderPath) }, executorService)
+            supplyAsync(
+                {
+                    when {
+                        canMoveToHomeScreen(uri) ->
+                            moveToHomeScreen(uri, extras, relativeFolderPath)
+                        canCopyToHomeScreen(uri) ->
+                            copyToHomeScreen(uri, extras, relativeFolderPath)
+                        else -> false
+                    }
+                },
+                executorService,
+            )
         }
+
+    // TODO(b/468079600): Implement copy operation.
+    @WorkerThread
+    private fun copyToHomeScreen(
+        uri: Uri,
+        extras: HomeScreenFilesUpdate.Extras,
+        relativeFolderPath: String?,
+    ): Boolean = false
 
     @WorkerThread
     private fun moveToHomeScreen(
@@ -551,15 +577,17 @@ constructor(
             }
         }
 
+        private fun isContentUri(uri: Uri?) = uri?.scheme == ContentResolver.SCHEME_CONTENT
+
         private fun isExternalPrimaryMediaStoreUri(uri: Uri) =
-            uri.scheme == ContentResolver.SCHEME_CONTENT &&
+            isContentUri(uri) &&
                 uri.authority == MediaStore.AUTHORITY &&
                 runCatching { MediaStore.getVolumeName(uri) == VOLUME_EXTERNAL_PRIMARY }
                     .getOrDefault(false)
 
         private fun isExternalStorageProviderUri(uri: Uri?) =
-            uri?.scheme == ContentResolver.SCHEME_CONTENT &&
-                uri.authority == DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
+            isContentUri(uri) &&
+                uri?.authority == DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
 
         private fun Uri.hasIdSegment(): Boolean =
             runCatching { ContentUris.parseId(this) != -1L }.getOrDefault(false)
