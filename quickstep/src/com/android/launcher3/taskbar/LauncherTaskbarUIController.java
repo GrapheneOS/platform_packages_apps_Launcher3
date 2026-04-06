@@ -722,7 +722,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     @Override
-    public void onSwipeToUnstashTaskbar() {
+    public void onUnstashTaskbar() {
         // Once taskbar is unstashed, the user cannot return back to the overlay. We can
         // clear it here to set the expected state once the user goes home.
         mLauncher.resetOverlayScroll();

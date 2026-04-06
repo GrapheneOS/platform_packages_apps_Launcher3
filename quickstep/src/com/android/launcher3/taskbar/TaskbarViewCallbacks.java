@@ -19,6 +19,7 @@ package com.android.launcher3.taskbar;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_LONG_PRESS;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_SUCCESSFUL_META;
+import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW;
 
 import android.annotation.SuppressLint;
@@ -152,6 +153,22 @@ public class TaskbarViewCallbacks {
     /** Gets the hover listener for the provided icon view. */
     public View.OnHoverListener getIconOnHoverListener(View icon) {
         return new TaskbarHoverToolTipController(mActivity, mTaskbarView, icon);
+    }
+
+    /**
+     * Returns an {@link View.OnHoverListener} for the taskbar view.
+     */
+    public View.OnHoverListener getTaskbarHoverListener() {
+        return (v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER) {
+                mControllers.taskbarAutohideSuspendController.updateFlag(
+                        FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR, true);
+            } else if (event.getAction() == MotionEvent.ACTION_HOVER_EXIT) {
+                mControllers.taskbarAutohideSuspendController.updateFlag(
+                        FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR, false);
+            }
+            return false;
+        };
     }
 
     /** Callback invoked before Taskbar icons are laid out. */

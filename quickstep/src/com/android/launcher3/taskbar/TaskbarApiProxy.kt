@@ -62,12 +62,14 @@ class TaskbarApiProxy(private val taskbarActivityContext: TaskbarActivityContext
         getTaskbarUiThread().execute { taskbarActivityContext.startTaskbarUnstashHint(isHovered) }
     }
 
-    /** Called once when ACTION_MOVE reach certain threshold. */
+    /**
+     * Called when the taskbar transitions from stashed to unstashed.
+     *
+     * @param fromHoverEvent whether this unstash was triggered by a hover event.
+     */
     @AnyThread
-    fun onSwipeToUnstashTaskbar(delayTaskbarBackground: Boolean) {
-        getTaskbarUiThread().execute {
-            taskbarActivityContext.onSwipeToUnstashTaskbar(delayTaskbarBackground)
-        }
+    fun onUnstashTaskbar(fromHoverEvent: Boolean) {
+        getTaskbarUiThread().execute { taskbarActivityContext.onUnstashTaskbar(fromHoverEvent) }
     }
 
     /** Called on ACTION_DOWN. */

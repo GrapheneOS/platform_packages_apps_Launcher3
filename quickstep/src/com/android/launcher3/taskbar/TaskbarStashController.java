@@ -418,7 +418,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         mControllers.runAfterInit(() -> {
             if  (shouldAllowTaskbarToAutoStash()) {
-                tryStartTaskbarTimeout();
+                tryStartTaskbarTimeout(false);
             }
         });
     }
@@ -941,7 +941,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 mAnimator = null;
 
                 if (!mIsStashed) {
-                    tryStartTaskbarTimeout();
+                    tryStartTaskbarTimeout(false);
                 }
             }
         });
@@ -1584,6 +1584,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR,
                     !hasAnyFlag(FLAG_STASHED_IN_APP_AUTO));
         }
+        if (hasAnyFlag(changedFlags, FLAG_IN_OVERVIEW) && !hasAnyFlag(FLAG_IN_OVERVIEW)) {
+            if (enableDesktopTaskbarInFullscreenMode()
+                    && mActivity.isTaskbarShowingDesktopTasks()) {
+                updateTaskbarTimeout(/* isAutohideSuspended= */ false, /* immediate= */ true);
+            }
+        }
         if (hasAnyFlag(changedFlags, FLAG_IN_OVERVIEW | FLAG_IN_APP)) {
             mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
                     .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
@@ -1664,12 +1670,24 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     /**
+     * Updates the status of the taskbar auto-hide timeout.
+     *
+     * @param isAutohideSuspended If true, cancels the existing timeout.
+     *                            If false, the timeout is allowed to start.
+     */
+    public void updateTaskbarTimeout(boolean isAutohideSuspended) {
+        updateTaskbarTimeout(isAutohideSuspended, false);
+    }
+
+    /**
      * Updates the status of the taskbar timeout.
      *
      * @param isAutohideSuspended If true, cancels any existing timeout
      *                            If false, attempts to re/start the timeout
+     * @param immediate If true, uses an immediate timeout (0ms) instead of the standard
+     *                  recommended timeout
      */
-    public void updateTaskbarTimeout(boolean isAutohideSuspended) {
+    public void updateTaskbarTimeout(boolean isAutohideSuspended, boolean immediate) {
         if (!shouldAllowTaskbarToAutoStash()) {
             return;
         }
@@ -1681,14 +1699,14 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             // auto hide is no longer suspended and we're already stashed; hide taskbar if needed
             updateTaskbarWindowForciblyShownFlag();
         } else {
-            tryStartTaskbarTimeout();
+            tryStartTaskbarTimeout(immediate);
         }
     }
 
     /**
      * Attempts to start timer to auto hide the taskbar based on time.
      */
-    private void tryStartTaskbarTimeout() {
+    private void tryStartTaskbarTimeout(boolean immediate) {
         if (!shouldAllowTaskbarToAutoStash() || mIsStashed || mEnableBlockingTimeoutDuringTests) {
             return;
         }
@@ -1696,11 +1714,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         cancelTimeoutIfExists();
 
         mTimeoutAlarm.setOnAlarmListener(this::onTaskbarTimeout);
-        mTimeoutAlarm.setAlarm(getTaskbarAutoHideTimeout());
+        mTimeoutAlarm.setAlarm(immediate ? 0 : getTaskbarAutoHideTimeout());
     }
 
     /**
-     * returns appropriate timeout for taskbar to stash depending on accessibility being on/off.
+     * Returns appropriate timeout for taskbar to stash depending on accessibility being on/off.
      */
     private long getTaskbarAutoHideTimeout() {
         return mAccessibilityManager.getRecommendedTimeoutMillis((int) NO_TOUCH_TIMEOUT_TO_STASH_MS,
@@ -1715,7 +1733,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
         if (mActivity.isTransientTaskbar()) {
             updateAndAnimateTransientTaskbarForTimeout();
-        } else if (shouldAllowTaskbarToAutoStash()) {
+        } else if (shouldAllowTaskbarToAutoStash()
+                && !mControllers.taskbarAutohideSuspendController.isHoveredOnPinnedTaskbar()) {
             updateAndAnimatePinnedTaskbarForTimeout();
         }
     }

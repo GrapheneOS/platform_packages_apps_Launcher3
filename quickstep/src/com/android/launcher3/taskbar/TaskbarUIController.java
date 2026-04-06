@@ -552,9 +552,10 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     }
 
     /**
-     * Called when we want to unstash taskbar when user performs swipes up gesture.
+     * Called when the taskbar is unstashing when user performs swipe-up gesture or hovers on the
+     * taskbar with the mouse.
      */
-    public void onSwipeToUnstashTaskbar() {
+    public void onUnstashTaskbar() {
     }
 
     /** Called when the user navigates home using the home button. */

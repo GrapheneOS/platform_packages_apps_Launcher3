@@ -39,6 +39,7 @@ import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_OPEN;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_FULLSCREEN;
+import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_SECONDARY_LAUNCHER_ON_CD;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO;
 import static com.android.launcher3.taskbar.TaskbarStashController.SHOULD_BUBBLES_FOLLOW_DEFAULT_VALUE;
@@ -2415,17 +2416,22 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     /**
-     * Called when we want to unstash taskbar when user performs swipes up gesture.
+     * Called when the taskbar transitions from stashed to unstashed.
      *
-     * @param delayTaskbarBackground whether we will delay the taskbar background animation
+     * @param fromHoverEvent whether this unstash was triggered by a hover event.
      */
-    public void onSwipeToUnstashTaskbar(boolean delayTaskbarBackground) {
-        mControllers.uiController.onSwipeToUnstashTaskbar();
+    public void onUnstashTaskbar(boolean fromHoverEvent) {
+        mControllers.uiController.onUnstashTaskbar();
+
+        if (enableDesktopTaskbarInFullscreenMode() && isTaskbarShowingDesktopTasks()
+                && fromHoverEvent) {
+            setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR, true);
+        }
 
         boolean wasStashed = mControllers.taskbarStashController.isStashed();
         if (isTransientTaskbar()) {
             mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(/* stash= */ false,
-                    SHOULD_BUBBLES_FOLLOW_DEFAULT_VALUE, delayTaskbarBackground);
+                    SHOULD_BUBBLES_FOLLOW_DEFAULT_VALUE, !fromHoverEvent);
         } else if (shouldAllowTaskbarToAutoStash()) {
             mControllers.taskbarStashController.updateAndAnimatePinnedTaskbar(false);
         }
@@ -2474,8 +2480,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /**
      * Called when a transient Autohide flag suspend status changes.
      */
-    public void onTransientAutohideSuspendFlagChanged(boolean isSuspended) {
-        mControllers.taskbarStashController.updateTaskbarTimeout(isSuspended);
+    public void onTransientAutohideSuspendFlagChanged(boolean isSuspended, boolean immediate) {
+        mControllers.taskbarStashController.updateTaskbarTimeout(isSuspended, immediate);
     }
 
     /**
