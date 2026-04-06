@@ -19,19 +19,22 @@ import android.content.Context
 import androidx.appfunctions.AppFunctionContext
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class WorkspaceAppFunctionsTest {
     private val fakeWorkspaceRepository = FakeWorkspaceRepository()
     private val fakeTransactionFactory = FakeWorkspaceTransactionFactory()
+    private val mockLogbook = mock<AppFunctionLogbook>()
     private val workspaceAppFunctions =
-        WorkspaceAppFunctions(fakeWorkspaceRepository, fakeTransactionFactory)
+        WorkspaceAppFunctions(fakeWorkspaceRepository, fakeTransactionFactory, mockLogbook)
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test

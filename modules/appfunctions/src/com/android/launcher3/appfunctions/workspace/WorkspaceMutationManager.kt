@@ -16,6 +16,7 @@
 
 package com.android.launcher3.appfunctions.workspace
 
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.appfunctions.workspace.validators.MoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveItemValidator
@@ -27,6 +28,7 @@ import com.android.launcher3.appfunctions.workspace.validators.ValidationResult
 class WorkspaceMutationManager(
     private val repository: WorkspaceRepository,
     private val transactionFactory: WorkspaceTransactionFactory,
+    private val logbook: AppFunctionLogbook,
 ) {
     /**
      * Executes a remove item operation after validation.
@@ -35,6 +37,7 @@ class WorkspaceMutationManager(
      * @return [WorkspaceUpdateResult] indicating success or failure.
      */
     suspend fun removeItem(params: RemoveItemParamsSpec): WorkspaceUpdateResult {
+        logbook.log(TAG, "Executing removeItem with params: $params")
         return executeMutation(
             validator = RemoveItemValidator(params, repository),
             executeTransaction = {
@@ -47,6 +50,7 @@ class WorkspaceMutationManager(
     }
 
     suspend fun moveItem(params: MoveItemParamsSpec): WorkspaceUpdateResult {
+        logbook.log(TAG, "Executing moveItem with params: $params")
         return executeMutation(
             validator = MoveItemValidator(params, repository),
             executeTransaction = { transactionFactory.createMoveItemTransaction(params).execute() },
@@ -63,6 +67,7 @@ class WorkspaceMutationManager(
      * @return [WorkspaceUpdateResult] indicating success or failure.
      */
     suspend fun removeScreen(screenIndex: Int): WorkspaceUpdateResult {
+        logbook.log(TAG, "Executing removeScreen for index: $screenIndex")
         return executeMutation(
             validator = RemoveScreenValidator(screenIndex, repository),
             executeTransaction = {
@@ -81,8 +86,10 @@ class WorkspaceMutationManager(
         successChanges: String,
         proof: Proof,
     ): WorkspaceUpdateResult {
+        logbook.log(TAG, "Validating mutation...")
         return when (val validationResult = validator.validate()) {
             is ValidationResult.Valid -> {
+                logbook.log(TAG, "Validation successful, executing transaction")
                 executeTransaction()
 
                 // TODO b/494314201: add diffing logic
@@ -99,6 +106,7 @@ class WorkspaceMutationManager(
             }
 
             is ValidationResult.Invalid -> {
+                logbook.log(TAG, "Validation failed: ${validationResult.message}")
                 WorkspaceUpdateResult(
                     success = false,
                     message = validationResult.message,
@@ -110,5 +118,9 @@ class WorkspaceMutationManager(
                 )
             }
         }
+    }
+
+    companion object {
+        private const val TAG = "WorkspaceMutationManager"
     }
 }

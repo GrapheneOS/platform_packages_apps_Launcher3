@@ -17,6 +17,7 @@ package com.android.launcher3.workspacefunctions
 
 import android.content.pm.LauncherActivityInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.UnplacedAppSpec
 import com.android.launcher3.appfunctions.workspace.UnplacedAppTypeTranslator
 import com.android.launcher3.appfunctions.workspace.UnplacedWidgetSpec
@@ -86,6 +87,7 @@ class WorkspaceRepositoryImplTest {
                 installedAppsProvider,
                 installedWidgetsProvider,
                 translators,
+                mock<AppFunctionLogbook>(),
             )
     }
 

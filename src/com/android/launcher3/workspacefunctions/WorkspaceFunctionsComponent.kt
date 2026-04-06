@@ -17,9 +17,11 @@ package com.android.launcher3.workspacefunctions
 
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import dagger.Subcomponent
 
 /** Subcomponent for Dagger injection for WorkspaceFunctions. */
+@WorkspaceFunctionsSingletonScope
 @Subcomponent(modules = [WorkspaceFunctionsModule::class])
 interface WorkspaceFunctionsComponent {
 
@@ -28,6 +30,9 @@ interface WorkspaceFunctionsComponent {
 
     /** Returns the WorkspaceTransactionFactory instance. */
     fun getWorkspaceTransactionFactory(): WorkspaceTransactionFactory
+
+    /** Returns the AppFunctionLogbook instance. */
+    fun getAppFunctionLogbook(): AppFunctionLogbook
 
     /** Builder for WorkspaceFunctionsComponent. */
     @Subcomponent.Builder

@@ -17,6 +17,7 @@
 package com.android.launcher3.dagger
 
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions
+import com.android.launcher3.logging.DumpManager
 import com.android.launcher3.workspacefunctions.WorkspaceFunctionsComponent
 import dagger.Module
 import dagger.Provides
@@ -28,10 +29,18 @@ object WorkspaceFunctionsLauncherModule {
     @Provides
     @LauncherAppSingleton
     fun provideWorkspaceAppFunctions(
-        builder: WorkspaceFunctionsComponent.Builder
+        builder: WorkspaceFunctionsComponent.Builder,
+        dumpManager: DumpManager,
     ): WorkspaceAppFunctions {
-        val repository = builder.build().getWorkspaceRepository()
-        val transactionFactory = builder.build().getWorkspaceTransactionFactory()
-        return WorkspaceAppFunctions(repository, transactionFactory)
+        val component = builder.build()
+        val repository = component.getWorkspaceRepository()
+        val transactionFactory = component.getWorkspaceTransactionFactory()
+        val logbook = component.getAppFunctionLogbook()
+
+        if (logbook is DumpManager.LauncherDumpable) {
+            dumpManager.register(logbook)
+        }
+
+        return WorkspaceAppFunctions(repository, transactionFactory, logbook)
     }
 }
