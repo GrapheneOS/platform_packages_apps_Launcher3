@@ -22,8 +22,6 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.Companion.newInstance
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.DeviceGridState
@@ -69,8 +67,7 @@ constructor(
         FileLog.d(TAG, "performRestore: starting restore from db")
         try {
             SQLiteTransaction(db).use { t ->
-                val restoreEventLogger = newInstance(context)
-                val task = factory.create(restoreEventLogger, BackupManager(context), restoreDbTaskWriteDao, controller)
+                val task = factory.create(BackupManager(context), restoreDbTaskWriteDao, controller)
                 task.sanitizeDB(db)
                 task.restoreAppWidgetIdsIfExists {
                     AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
