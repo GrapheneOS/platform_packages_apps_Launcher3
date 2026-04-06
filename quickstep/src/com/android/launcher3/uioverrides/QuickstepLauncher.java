@@ -320,8 +320,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         getTheme().applyStyle(blurEnabled ? R.style.OverviewBlurStyle
                 : R.style.OverviewBlurFallbackStyle, true);
         if (blurOnMoreSurfaces()) {
-            getTheme().applyStyle(blurEnabled ? R.style.FolderBlurStyle
-                    : R.style.FolderBlurFallbackStyle, true);
+            boolean useFolderBlurFallback =
+                    !blurEnabled || Utilities.shouldReduceWorkspaceBlurUsage(this);
+            getTheme().applyStyle(useFolderBlurFallback ? R.style.FolderBlurFallbackStyle
+                    : R.style.FolderBlurStyle, true);
         }
     }
 

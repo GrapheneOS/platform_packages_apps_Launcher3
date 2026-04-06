@@ -27,6 +27,7 @@ import android.view.View
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.Flags.blurOnMoreSurfaces
 import com.android.launcher3.R
+import com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
@@ -152,6 +153,8 @@ constructor(
     }
 
     override fun isBlurEnabled(): Boolean {
-        return blurOnMoreSurfaces() && blurState.value
+        return !shouldReduceWorkspaceBlurUsage(activityContext.asContext()) &&
+                blurOnMoreSurfaces() &&
+                blurState.value
     }
 }
