@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar
 
 import android.content.Context
+import android.util.Size
 import android.view.View
 import android.view.View.OnLayoutChangeListener
 import android.view.View.VISIBLE
@@ -31,7 +32,7 @@ import com.android.launcher3.taskbar.TaskbarViewDragDropController.PinnedAppsCon
 abstract class PinnedAppsDragHelper(
     private val context: Context,
     private val container: ViewGroup,
-    protected val iconSize: Int,
+    protected val iconSize: Size,
 ) : PinnedAppsContainerDelegate {
 
     protected var dropSpotIndex = -1
@@ -64,7 +65,7 @@ abstract class PinnedAppsDragHelper(
         return dropIndex
     }
 
-    open fun createGhostViewLayoutParams(iconSize: Int): ViewGroup.LayoutParams =
+    open fun createGhostViewLayoutParams(iconSize: Size): ViewGroup.LayoutParams =
         TaskbarView.TaskbarLayoutParams(0, 0)
 
     abstract fun createViewForItem(item: ItemInfo): BubbleTextView?

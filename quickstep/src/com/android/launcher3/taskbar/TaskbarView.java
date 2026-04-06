@@ -42,6 +42,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.ArraySet;
 import android.util.AttributeSet;
+import android.util.Size;
 import android.view.DisplayCutout;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -281,13 +282,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         if (ENABLE_TASKBAR_OVERFLOW.isTrue()) {
             mTaskbarRecentsOverflowView = TaskbarOverflowView.inflateIcon(OverflowType.RECENTS,
-                    this, mIconTouchSize, mItemPadding);
+                    this, new Size(mIconTouchSize, mIconTouchSize), mItemPadding);
             mTaskbarRecentsOverflowView.setId(R.id.taskbar_overflow_view);
         }
 
         if (TaskbarPopupController.canPinAppsOverflow()) {
             mTaskbarPinnedOverflowView = TaskbarOverflowView.inflateIcon(OverflowType.PINNED, this,
-                    mIconTouchSize, mItemPadding);
+                    new Size(mIconTouchSize, mIconTouchSize), mItemPadding);
         }
     }
 
@@ -458,7 +459,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         mMaxNumIcons = calculateMaxNumIcons();
 
-        mDragDelegate = new PinnedAppsDragHelper(getContext(), this, mIconTouchSize) {
+        mDragDelegate = new PinnedAppsDragHelper(getContext(), this,
+                 new Size(mIconTouchSize, mIconTouchSize)) {
             @Nullable
             @Override
             public BubbleTextView createViewForItem(@NonNull ItemInfo item) {
@@ -485,8 +487,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
             @NonNull
             @Override
-            public ViewGroup.LayoutParams createGhostViewLayoutParams(int iconSize) {
-                TaskbarLayoutParams lp = new TaskbarLayoutParams(iconSize, iconSize);
+            public ViewGroup.LayoutParams createGhostViewLayoutParams(Size iconSize) {
+                TaskbarLayoutParams lp = new TaskbarLayoutParams(iconSize.getWidth(),
+                        iconSize.getHeight());
                 lp.setMargins(mItemMarginLeftRight, 0, mItemMarginLeftRight, 0);
                 return lp;
             }

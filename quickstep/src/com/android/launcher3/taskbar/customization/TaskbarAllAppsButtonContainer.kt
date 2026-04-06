@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color.TRANSPARENT
 import android.util.AttributeSet
+import android.util.Size
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -54,11 +55,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     override val isGroupIconContainer: Boolean = false
     override val spaceNeeded: Int
         get() {
-            return taskbarIconViewSize
+            return taskbarIconViewSize.width
         }
 
-    override val taskbarIconViewSize =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+    override val taskbarIconViewSize: Size by lazy {
+        val size =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+        Size(size, size)
+    }
 
     override val taskbarIconViewPadding =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
@@ -74,11 +78,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             resources.getDrawable(
                 getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient)
             )
+
         backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
         setPadding(taskbarIconViewPadding)
         setIconDrawable(drawable)
-        width = spaceNeeded
-        height = spaceNeeded
+        width = taskbarIconViewSize.width
+        height = taskbarIconViewSize.height
         setForegroundTint(activityContext.getColor(R.color.all_apps_button_color))
     }
 

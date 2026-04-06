@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.taskbar.customization
 
+import android.util.Size
 import androidx.annotation.Dimension
 
 /**
@@ -22,7 +23,7 @@ import androidx.annotation.Dimension
  */
 interface TaskbarContainer {
     @get:Dimension(unit = Dimension.DP) val spaceNeeded: Int
-    val taskbarIconViewSize: Int
+    val taskbarIconViewSize: Size
     val taskbarIconViewPadding: Int
 
     val isGroupIconContainer: Boolean

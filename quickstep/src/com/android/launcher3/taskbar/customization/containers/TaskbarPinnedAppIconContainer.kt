@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
+import android.util.Size
 import android.view.Gravity.CENTER_VERTICAL
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -88,8 +89,11 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     private var indexOfChildHiddenForDrag = -1
     private var dropSpotIndex = -1
 
-    override val taskbarIconViewSize =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+    override val taskbarIconViewSize: Size by lazy {
+        val size =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+        Size(size, size)
+    }
 
     override val taskbarIconViewPadding =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
@@ -232,7 +236,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     }
 
     private fun getLayoutParams(index: Int, itemsCount: Int): TaskbarIconContainerLayoutParams {
-        val lp = TaskbarIconContainerLayoutParams(taskbarIconViewSize, taskbarIconViewSize)
+        val lp =
+            TaskbarIconContainerLayoutParams(taskbarIconViewSize.width, taskbarIconViewSize.height)
         if (index != 0) {
             lp.marginStart = itemMarginLeftRight
         }
@@ -305,7 +310,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         if (dropTargetGhostView == null) {
             dropTargetGhostView = TaskbarDropTargetGhostView(activityContext, taskbarIconViewSize)
         }
-        val lp = TaskbarIconContainerLayoutParams(taskbarIconViewSize, taskbarIconViewSize)
+        val lp =
+            TaskbarIconContainerLayoutParams(taskbarIconViewSize.width, taskbarIconViewSize.height)
         lp.marginStart = itemMarginLeftRight
         lp.marginEnd = itemMarginLeftRight
         var insertionIndex = dropSpotIndex
@@ -446,8 +452,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         get() {
             val visibleChildCount = getVisibleChildCount()
             if (visibleChildCount == 0) return 0
-            return (visibleChildCount * taskbarIconViewSize) +
-                ((visibleChildCount - 1) * 2 * itemMarginLeftRight)
+            return (visibleChildCount * taskbarIconViewSize.width) +
+                ((visibleChildCount - 1) * itemMarginLeftRight)
         }
 
     fun getVisibleChildCount(): Int {
