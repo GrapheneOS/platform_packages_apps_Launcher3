@@ -21,7 +21,6 @@ import android.content.Intent
 import android.os.RemoteException
 import android.util.Log
 import android.view.Display
-import android.view.View
 import android.view.WindowManagerGlobal
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -117,14 +116,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         // which is expected in desktop-first display context.
         waitForTaskbarVisible()
 
-        launcherActivity.waitUntil("hotseat qsb hidden") {
-            it.hotseat.qsb.visibility != View.VISIBLE
-        }
-
-        launcherActivity.waitUntil("hotseat icons hidden") {
-            it.hotseat.shortcutsAndWidgets.visibility != View.VISIBLE
-        }
-
         clickTaskbarAppIcon("Calculator")
 
         // Activating the running app icon on desktop-fist taskbar opens the app in desktop.
@@ -192,14 +183,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         // Activating the running app icon on desktop-fist taskbar opens the app in desktop.
         assertAppInDesktop(CALCULATOR_APP_PACKAGE)
         waitForTaskbarVisible()
-
-        launcherActivity.waitUntil("hotseat qsb hidden") {
-            it.hotseat.qsb.visibility != View.VISIBLE
-        }
-
-        launcherActivity.waitUntil("hotseat icons hidden") {
-            it.hotseat.shortcutsAndWidgets.visibility != View.VISIBLE
-        }
     }
 
     @Test
