@@ -31,6 +31,7 @@ import com.android.launcher3.model.data.WorkspaceChangeEvent
 import com.android.launcher3.model.data.WorkspaceChangeEvent.AddEvent
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.DefaultsValueProvider
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.LauncherLayoutBuilder
@@ -177,8 +178,13 @@ class AddWorkspaceItemsTaskTest {
      * it called.
      */
     private fun verifyItemSpaceFinderCall(numberOfExpectedCall: Int, items: List<ItemInfo>) {
+        val excludeFirstScreen =
+            DefaultsValueProvider.get(targetContext).excludeFirstScreenFromAutoAdd
+        val expectedExcludedScreens =
+            if (excludeFirstScreen) IntSet.wrap(FIRST_SCREEN_ID) else IntSet()
+
         verify(workspaceItemSpaceFinder, times(numberOfExpectedCall))
-            .findSpaceForItem(eq(ArrayList(items)), eq(1), eq(1), eq(IntSet.wrap(FIRST_SCREEN_ID)))
+            .findSpaceForItem(eq(ArrayList(items)), eq(1), eq(1), eq(expectedExcludedScreens))
     }
 
     /**
