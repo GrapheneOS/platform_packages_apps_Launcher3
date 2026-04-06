@@ -1220,25 +1220,26 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         for (HandoffSuggestion handoffSuggestion : tasksToAdd) {
-            View recentIcon = inflate(R.layout.taskbar_app_icon);
+            View recentIcon = inflate(R.layout.taskbar_predicted_app_icon);
             LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
             recentIcon.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
             addView(recentIcon, mNextViewIndex++, lp);
-            applyHandoffSuggestionToBubbleTextView((BubbleTextView) recentIcon, handoffSuggestion);
+            applyHandoffSuggestionToPredictedAppIcon(
+                (PredictedAppIcon) recentIcon, handoffSuggestion);
             setClickAndLongClickListenersForIcon(recentIcon);
         }
     }
 
-    public void applyHandoffSuggestionToBubbleTextView(
-        BubbleTextView bubbleTextView,
+    public void applyHandoffSuggestionToPredictedAppIcon(
+        PredictedAppIcon predictedAppIcon,
         HandoffSuggestion handoffSuggestion) {
 
         ItemInfoWithIcon itemInfoWithIcon = handoffSuggestion.getItemInfoWithIcon();
         if (itemInfoWithIcon != null) {
-            bubbleTextView.applyFromItemInfoWithIcon(itemInfoWithIcon);
+            predictedAppIcon.applyFromItemInfoWithIcon(itemInfoWithIcon);
         }
 
-        bubbleTextView.setTag(handoffSuggestion);
+        predictedAppIcon.setTag(handoffSuggestion);
     }
 
     private void animateToOverflowOnOverlay(View icon, int indexOfIconInOverfow) {

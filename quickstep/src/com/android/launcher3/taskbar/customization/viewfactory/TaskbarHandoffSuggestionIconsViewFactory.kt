@@ -19,10 +19,10 @@ package com.android.launcher3.taskbar.customization.viewfactory
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.get
-import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion
+import com.android.launcher3.views.PredictedAppIcon
 import com.android.launcher3.util.ViewCache
 
 /** View factory for each taskbar icon in handoff container. */
@@ -39,12 +39,12 @@ class TaskbarHandoffSuggestionIconsViewFactory(
         if (itemView != null) return itemView
 
         itemView = viewCache.getView(expectedLayoutResId, activityContext, parentView)
-        (itemView as BubbleTextView).setContainerTextVisibility(false)
+        (itemView as PredictedAppIcon).setContainerTextVisibility(false)
         return itemView
     }
 
     override fun getExpectedLayoutResId(item: HandoffSuggestion): Int {
-        return R.layout.taskbar_app_icon
+        return R.layout.taskbar_predicted_app_icon
     }
 
     override fun findViewToRecycle(

@@ -95,6 +95,7 @@ import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.SandboxContext;
+import com.android.launcher3.views.PredictedAppIcon;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
@@ -1507,10 +1508,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     public void onHandoffSuggestionUpdated(HandoffSuggestion suggestion) {
         // Find the icon view(s) that changed.
         for (View view : mTaskbarView.getIconViews()) {
-            if (view instanceof BubbleTextView btv
+            if (view instanceof PredictedAppIcon pai
                     && view.getTag() instanceof HandoffSuggestion handoffSuggestion
                     && handoffSuggestion.equals(suggestion)) {
-                mTaskbarView.applyHandoffSuggestionToBubbleTextView(btv, suggestion);
+                mTaskbarView.applyHandoffSuggestionToPredictedAppIcon(pai, suggestion);
             }
         }
     }
