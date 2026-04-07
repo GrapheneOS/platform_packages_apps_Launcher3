@@ -54,6 +54,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.Companion.getDeviceParams
 import com.android.launcher3.testutil.Wait
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
+import com.android.launcher3.views.PredictedAppIcon
 import com.android.window.flags.Flags.FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS
 import com.android.window.flags.Flags.FLAG_ENABLE_TASKBAR_OVERFLOW
 import com.google.common.truth.Truth
@@ -266,6 +267,19 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
             taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(ALL_APPS, HOTSEAT, DIVIDER, RECENT)
+    }
+
+    @Test
+    fun testUpdateItems_handoffSuggestion_isPredictedAppIcon() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(
+                createHotseatItems(1),
+                createRecents(1),
+                createHandoffSuggestions(1),
+            )
+        }
+        val handoffIcon = iconViews.last()
+        assertThat(handoffIcon).isInstanceOf(PredictedAppIcon::class.java)
     }
 
     @Test

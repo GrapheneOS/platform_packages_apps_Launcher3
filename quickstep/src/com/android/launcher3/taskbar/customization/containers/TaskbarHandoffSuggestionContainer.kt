@@ -46,6 +46,7 @@ import com.android.launcher3.taskbar.handoff.HandoffSuggestion
 import com.android.launcher3.touch.CustomTouchDelegate
 import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.views.PredictedAppIcon
 
 /**
  * A container for [HandoffSuggestion] items in the taskbar.
@@ -124,7 +125,7 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
                 itemView.layoutParams = lp
             }
 
-            applyHandoffSuggestionToBubbleTextView(itemView as BubbleTextView, item)
+            applyHandoffSuggestionToPredictedAppIcon(itemView as PredictedAppIcon, item)
             setItemViewListeners(itemView)
         }
 
@@ -134,12 +135,12 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
         }
     }
 
-    private fun applyHandoffSuggestionToBubbleTextView(
-        bubbleTextView: BubbleTextView,
+    private fun applyHandoffSuggestionToPredictedAppIcon(
+        predictedAppIcon: PredictedAppIcon,
         handoffSuggestion: HandoffSuggestion,
     ) {
-        bubbleTextView.applyFromItemInfoWithIcon(handoffSuggestion.itemInfoWithIcon)
-        bubbleTextView.tag = handoffSuggestion
+        predictedAppIcon.applyFromItemInfoWithIcon(handoffSuggestion.itemInfoWithIcon)
+        predictedAppIcon.tag = handoffSuggestion
     }
 
     private fun setItemViewListeners(itemView: View) {
