@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar.customization.containers
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Insets
 import android.util.Size
 import android.view.Gravity.CENTER_VERTICAL
 import android.view.InputDevice
@@ -26,7 +27,6 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.core.view.contains
 import androidx.core.view.get
-import androidx.core.view.setPadding
 import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
@@ -73,8 +73,11 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
         Size(size, size)
     }
 
-    override val taskbarIconViewPadding =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+    override val taskbarIconViewPadding: Insets by lazy {
+        val padding =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+        Insets.of(padding, padding, padding, padding)
+    }
 
     override val isGroupIconContainer: Boolean = true
     override val spaceNeeded: Int
@@ -113,7 +116,12 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
             index,
             item ->
             val itemView = itemViewFactory.getView(item, index)
-            itemView.setPadding(taskbarIconViewPadding)
+            itemView.setPadding(
+                taskbarIconViewPadding.left,
+                taskbarIconViewPadding.top,
+                taskbarIconViewPadding.right,
+                taskbarIconViewPadding.bottom,
+            )
 
             val lp = getLayoutParams(index, itemCount)
             if (item == itemView.tag && itemView in this) {

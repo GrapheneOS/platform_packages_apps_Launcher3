@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color.TRANSPARENT
+import android.graphics.Insets
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.Size
@@ -51,8 +52,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         Size(size, size)
     }
 
-    override val taskbarIconViewPadding =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+    override val taskbarIconViewPadding: Insets by lazy {
+        val padding =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+        Insets.of(padding, padding, padding, padding)
+    }
 
     init {
         contentDescription = context.getString(R.string.taskbar_divider_a11y_title)
@@ -62,7 +66,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     fun setUpIcon() {
         backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
         val drawable = getTaskbarDividerIcon()
-        setPadding(taskbarIconViewPadding)
+        setPadding(
+            taskbarIconViewPadding.left,
+            taskbarIconViewPadding.top,
+            taskbarIconViewPadding.right,
+            taskbarIconViewPadding.bottom,
+        )
         setIconDrawable(drawable)
         width = taskbarIconViewSize.width
         height = taskbarIconViewSize.height

@@ -28,6 +28,7 @@ import android.content.Context;
 import android.graphics.BlendMode;
 import android.graphics.BlendModeColorFilter;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.PointF;
 import android.graphics.drawable.Drawable;
@@ -241,7 +242,7 @@ public class TaskbarOverflowView extends FrameLayout implements Reorderable {
      * @return A taskbar overflow button.
      */
     public static TaskbarOverflowView inflateIcon(OverflowType type, ViewGroup group, Size iconSize,
-            int padding) {
+            Insets padding) {
         LayoutInflater inflater = LayoutInflater.from(group.getContext());
         TaskbarOverflowView icon = (TaskbarOverflowView) inflater.inflate(
                 R.layout.taskbar_overflow_view, group, false);
@@ -250,7 +251,8 @@ public class TaskbarOverflowView extends FrameLayout implements Reorderable {
         icon.mIconSize = iconSize.getWidth();
 
         final float taskbarIconRadius =
-                (iconSize.getWidth() - padding * 2f) * IconNormalizer.ICON_VISIBLE_AREA_FACTOR / 2f;
+                (iconSize.getWidth() - padding.left - padding.right)
+                        * IconNormalizer.ICON_VISIBLE_AREA_FACTOR / 2f;
 
         icon.mLeaveBehindSizeDefault = taskbarIconRadius;  // 1/2 of taskbar app icon size
         icon.mLeaveBehindSizeScaledDown =

@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar
 
 import android.content.Context
+import android.graphics.Insets
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Size
@@ -61,11 +62,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             )
         Size(size, size)
     }
-    private val iconPadding =
-        Utilities.dpToPx(
-            mActivityContext.taskbarSpecsEvaluator.taskbarIconPadding,
-            mActivityContext,
-        )
+    private val iconPadding: Insets by lazy {
+        val padding =
+            Utilities.dpToPx(
+                mActivityContext.taskbarSpecsEvaluator.taskbarIconPadding,
+                mActivityContext,
+            )
+        Insets.of(padding, padding, padding, padding)
+    }
 
     val overflownAppIcons: List<BubbleTextView>
         get() = content.children.filterIsInstance<BubbleTextView>().toList()
@@ -112,7 +116,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
         icon.applyFromWorkspaceItem(item)
         icon.setContainerTextVisibility(false)
-        icon.setPadding(iconPadding)
+        icon.setPadding(iconPadding.left, iconPadding.top, iconPadding.right, iconPadding.bottom)
 
         icon.setOnClickListener(viewCallbacks.iconOnClickListener)
         icon.setOnLongClickListener(viewCallbacks.iconOnLongClickListener)
