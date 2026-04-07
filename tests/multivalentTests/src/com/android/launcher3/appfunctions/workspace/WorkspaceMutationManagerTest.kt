@@ -17,6 +17,7 @@
 package com.android.launcher3.appfunctions.workspace
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
@@ -24,13 +25,16 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class WorkspaceMutationManagerTest {
 
     private val fakeRepository = FakeWorkspaceRepository()
     private val fakeTransactionFactory = FakeWorkspaceTransactionFactory()
-    private val mutationManager = WorkspaceMutationManager(fakeRepository, fakeTransactionFactory)
+    private val fakeLogbook = mock<AppFunctionLogbook>()
+    private val mutationManager =
+        WorkspaceMutationManager(fakeRepository, fakeTransactionFactory, fakeLogbook)
 
     @Test
     fun removeItem_validRequest_callsTransactionAndReturnsSuccess(): Unit = runBlocking {

@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.workspacefunctions
 
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.HotseatSpec
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
@@ -37,7 +38,17 @@ class NoOpWorkspaceFunctionsModule {
 
     @Provides
     fun provideWorkspaceAppFunctions(): WorkspaceAppFunctions {
-        return WorkspaceAppFunctions(NoOpWorkspaceRepository(), NoOpWorkspaceTransactionFactory())
+        return WorkspaceAppFunctions(
+            NoOpWorkspaceRepository(),
+            NoOpWorkspaceTransactionFactory(),
+            NoOpAppFunctionLogbook(),
+        )
+    }
+
+    private class NoOpAppFunctionLogbook : AppFunctionLogbook {
+        override suspend fun log(component: String, message: String) {
+            // Do nothing
+        }
     }
 
     private class NoOpWorkspaceRepository : WorkspaceRepository {

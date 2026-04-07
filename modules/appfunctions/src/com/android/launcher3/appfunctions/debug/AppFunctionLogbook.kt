@@ -19,5 +19,5 @@ package com.android.launcher3.appfunctions.debug
 /** Interface for logging app function execution events. */
 interface AppFunctionLogbook {
     /** Logs a message for the current app function execution. */
-    suspend fun log(message: String)
+    suspend fun log(component: String, message: String)
 }

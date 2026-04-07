@@ -22,6 +22,7 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
 import com.android.launcher3.appfunctions.workspace.WorkspaceTypeTranslator
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.provider.InstalledItemsProvider
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -49,6 +50,10 @@ import dagger.multibindings.IntoMap
 /** Dagger module for binding workspace functions interfaces. */
 @Module
 abstract class WorkspaceFunctionsModule {
+
+    @Binds
+    @WorkspaceFunctionsSingletonScope
+    abstract fun bindAppFunctionLogbook(impl: AppFunctionLogbookImpl): AppFunctionLogbook
 
     @Binds abstract fun bindWorkspaceRepository(impl: WorkspaceRepositoryImpl): WorkspaceRepository
 
@@ -135,8 +140,9 @@ abstract class WorkspaceFunctionsModule {
         fun provideWorkspaceAppFunctions(
             repository: WorkspaceRepository,
             transactionFactory: WorkspaceTransactionFactory,
+            logbook: AppFunctionLogbook,
         ): WorkspaceAppFunctions {
-            return WorkspaceAppFunctions(repository, transactionFactory)
+            return WorkspaceAppFunctions(repository, transactionFactory, logbook)
         }
     }
 }

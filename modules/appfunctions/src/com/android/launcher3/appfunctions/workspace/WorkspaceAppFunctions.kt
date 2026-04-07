@@ -18,6 +18,10 @@ package com.android.launcher3.appfunctions.workspace
 import androidx.appfunctions.AppFunctionContext
 import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.service.AppFunction
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
+import com.android.launcher3.appfunctions.debug.AppFunctionTraceId
+import java.util.UUID
+import kotlinx.coroutines.withContext
 
 /**
  * High level [AppFunctions] interface for managing the workspace. It is paramount that the
@@ -26,12 +30,14 @@ import androidx.appfunctions.service.AppFunction
  *
  * @property repository The repository for querying and modifying the workspace.
  * @property transactionFactory The factory for creating workspace transactions.
+ * @property logbook The logbook for debugging interactions.
  */
 class WorkspaceAppFunctions(
     private val repository: WorkspaceRepository,
     private val transactionFactory: WorkspaceTransactionFactory,
+    private val logbook: AppFunctionLogbook,
 ) {
-    private val mutationManager = WorkspaceMutationManager(repository, transactionFactory)
+    private val mutationManager = WorkspaceMutationManager(repository, transactionFactory, logbook)
 
     /// Query functions
     /// These are exposed [AppFunction]s that can be called by any client
@@ -44,10 +50,11 @@ class WorkspaceAppFunctions(
      * @return [WorkspaceResponse] with workspace and proof.
      */
     @AppFunction(isDescribedByKDoc = true)
-    suspend fun getCurrentWorkspace(appFunctionContext: AppFunctionContext): WorkspaceResponse {
-        val workspaceSpec = repository.getWorkspace()
-        return WorkspaceResponse(workspaceSpec, Proof.GET_CURRENT_WORKSPACE_PROOF)
-    }
+    suspend fun getCurrentWorkspace(appFunctionContext: AppFunctionContext): WorkspaceResponse =
+        withAppFunctionTrace("getCurrentWorkspace") {
+            val workspaceSpec = repository.getWorkspace()
+            WorkspaceResponse(workspaceSpec, Proof.GET_CURRENT_WORKSPACE_PROOF)
+        }
 
     /**
      * Lists installed apps. May be truncated; if so, `isTruncated` is true.
@@ -61,10 +68,11 @@ class WorkspaceAppFunctions(
     suspend fun getInstalledApps(
         appFunctionContext: AppFunctionContext,
         orderByUsageStats: Boolean,
-    ): GetInstalledAppsResponse {
-        val allAppItems = repository.getInstalledApps(orderByUsageStats)
-        return GetInstalledAppsResponse(apps = allAppItems, proof = Proof.GET_INSTALLED_APPS_PROOF)
-    }
+    ): GetInstalledAppsResponse =
+        withAppFunctionTrace("getInstalledApps") {
+            val allAppItems = repository.getInstalledApps(orderByUsageStats)
+            GetInstalledAppsResponse(apps = allAppItems, proof = Proof.GET_INSTALLED_APPS_PROOF)
+        }
 
     /**
      * Lists installed widgets.
@@ -78,13 +86,14 @@ class WorkspaceAppFunctions(
     suspend fun getInstalledWidgets(
         appFunctionContext: AppFunctionContext,
         orderByUsageStats: Boolean,
-    ): GetInstalledWidgetsResponse {
-        val allWidgetItems = repository.getInstalledWidgets(orderByUsageStats)
-        return GetInstalledWidgetsResponse(
-            widgets = allWidgetItems,
-            proof = Proof.GET_INSTALLED_WIDGETS_PROOF,
-        )
-    }
+    ): GetInstalledWidgetsResponse =
+        withAppFunctionTrace("getInstalledWidgets") {
+            val allWidgetItems = repository.getInstalledWidgets(orderByUsageStats)
+            GetInstalledWidgetsResponse(
+                widgets = allWidgetItems,
+                proof = Proof.GET_INSTALLED_WIDGETS_PROOF,
+            )
+        }
 
     // Action or Mutation functions
 
@@ -121,18 +130,19 @@ class WorkspaceAppFunctions(
         appFunctionContext: AppFunctionContext,
         params: RemoveItemParamsSpec,
         workspaceProof: Proof,
-    ): WorkspaceUpdateResult {
-        if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-            return WorkspaceUpdateResult(
-                success = false,
-                message =
-                    "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
-                errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                proof = Proof.NO_PROOF,
-            )
+    ): WorkspaceUpdateResult =
+        withAppFunctionTrace("removeItem") {
+            if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
+                return@withAppFunctionTrace WorkspaceUpdateResult(
+                    success = false,
+                    message =
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
+                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                    proof = Proof.NO_PROOF,
+                )
+            }
+            mutationManager.removeItem(params)
         }
-        return mutationManager.removeItem(params)
-    }
 
     /**
      * Moves an item (app, folder, or widget) to a new location.
@@ -154,18 +164,19 @@ class WorkspaceAppFunctions(
         appFunctionContext: AppFunctionContext,
         params: MoveItemParamsSpec,
         workspaceProof: Proof,
-    ): WorkspaceUpdateResult {
-        if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-            return WorkspaceUpdateResult(
-                success = false,
-                message =
-                    "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
-                errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                proof = Proof.NO_PROOF,
-            )
+    ): WorkspaceUpdateResult =
+        withAppFunctionTrace("moveItem") {
+            if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
+                return@withAppFunctionTrace WorkspaceUpdateResult(
+                    success = false,
+                    message =
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
+                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                    proof = Proof.NO_PROOF,
+                )
+            }
+            mutationManager.moveItem(params)
         }
-        return mutationManager.moveItem(params)
-    }
 
     /**
      * Removes a screen at the given index.
@@ -187,17 +198,18 @@ class WorkspaceAppFunctions(
         appFunctionContext: AppFunctionContext,
         screenIndex: Int,
         workspaceProof: Proof,
-    ): WorkspaceUpdateResult {
-        if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-            return WorkspaceUpdateResult(
-                success = false,
-                message = "Invalid proof provided. Please call getCurrentWorkspace first.",
-                errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                proof = Proof.NO_PROOF,
-            )
+    ): WorkspaceUpdateResult =
+        withAppFunctionTrace("removeScreen") {
+            if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
+                return@withAppFunctionTrace WorkspaceUpdateResult(
+                    success = false,
+                    message = "Invalid proof provided. Please call getCurrentWorkspace first.",
+                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                    proof = Proof.NO_PROOF,
+                )
+            }
+            mutationManager.removeScreen(screenIndex)
         }
-        return mutationManager.removeScreen(screenIndex)
-    }
 
     /// Decorated responses to the AppFunction agents, the kdoc for these is used
     // as the raw documentation ingested by the agents.
@@ -253,5 +265,17 @@ class WorkspaceAppFunctions(
             val ORGANIZE_SCREEN_PROOF = Proof("n76d")
             val GET_SCREEN_TEMPLATE_PROOF = Proof("p09a")
         }
+    }
+
+    private suspend fun <T> withAppFunctionTrace(functionName: String, block: suspend () -> T): T {
+        val traceId = UUID.randomUUID().toString().take(8)
+        return withContext(AppFunctionTraceId(traceId)) {
+            logbook.log(TAG, "Agent invoked $functionName")
+            block()
+        }
+    }
+
+    companion object {
+        private const val TAG = "WorkspaceAppFunctions"
     }
 }
