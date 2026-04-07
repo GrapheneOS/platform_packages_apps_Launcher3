@@ -22,6 +22,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
+import android.database.Cursor
 import android.net.Uri
 import android.os.Process
 import android.provider.DocumentsContract
@@ -33,6 +34,7 @@ import android.provider.MediaStore.Files.FileColumns.IS_TRASHED
 import android.provider.MediaStore.Files.FileColumns.MIME_TYPE
 import android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH
 import android.provider.MediaStore.Files.FileColumns._ID
+import android.provider.MediaStore.Files.getContentUri
 import android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY
 import android.util.Log
 import android.webkit.MimeTypeMap
@@ -55,23 +57,26 @@ import java.util.concurrent.CompletableFuture.runAsync
 import java.util.concurrent.CompletableFuture.supplyAsync
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 /** MediaStore-based implementation of [HomeScreenFilesProvider]. */
 class HomeScreenFilesMediaStoreProvider
 @AssistedInject
 constructor(
     @ApplicationContext private val context: Context,
-    @ThreadPool private val executorService: ExecutorService,
+    @ThreadPool private val executorService: ScheduledExecutorService,
     @Assisted private val fileFactory: (path: String) -> File,
     private val environmentWrapper: EnvironmentWrapper,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
     @Background private val orderedExecutorService: ExecutorService,
 ) : HomeScreenFilesProvider {
-    override val updates = MutableListenableStream<HomeScreenFilesUpdate>()
+    // Future that completes when the provider is ready to service requests.
+    private val isReadyFuture = CompletableFuture<Void>()
 
-    // Future that completes when the external storage directory mounts.
-    private val externalStorageDirectoryMountedFuture = CompletableFuture<Void>()
+    // Used to update the launcher model in response to file updates.
+    override val updates = MutableListenableStream<HomeScreenFilesUpdate>()
 
     // Cache of extras to be applied during the next scheduled update task for a given URI. Extras
     // inform the task of special behaviors/properties to apply when updating the launcher model.
@@ -83,9 +88,7 @@ constructor(
     private val inProgressMoveToHomeScreenUriAliases = ConcurrentHashMap<Uri, Uri>()
 
     init {
-        if (environmentWrapper.isExternalStorageDirectoryMounted()) {
-            externalStorageDirectoryMountedFuture.complete(null)
-        }
+        maybeMarkReady()
 
         val observer =
             object : ContentObserver(null) {
@@ -94,12 +97,7 @@ constructor(
                         return
                     }
 
-                    // NOTE: The media provider dispatches an event during both mount and unmount.
-                    with(externalStorageDirectoryMountedFuture) {
-                        if (!isDone && environmentWrapper.isExternalStorageDirectoryMounted()) {
-                            complete(null)
-                        }
-                    }
+                    maybeMarkReady()
 
                     if (!uri.hasIdSegment()) {
                         return
@@ -134,18 +132,64 @@ constructor(
                 }
             }
 
-        val uri = MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY)
+        val uri = getContentUri(VOLUME_EXTERNAL_PRIMARY)
         context.contentResolver.registerContentObserver(uri, true, observer)
         lifecycle.addCloseable { context.contentResolver.unregisterContentObserver(observer) }
     }
 
-    override fun onReady(): CompletableFuture<Void> =
-        externalStorageDirectoryMountedFuture.thenRunAsync({}, executorService)
+    private fun isReady() =
+        isReadyFuture.isDone &&
+            !isReadyFuture.isCancelled &&
+            !isReadyFuture.isCompletedExceptionally
 
-    override fun canCreateNewFolder(): Boolean =
-        externalStorageDirectoryMountedFuture.isDone &&
-            !externalStorageDirectoryMountedFuture.isCancelled &&
-            !externalStorageDirectoryMountedFuture.isCompletedExceptionally
+    // NOTE: Even when the external storage directory is mounted the media provider may not yet be
+    // ready to service requests. We attempt to ping the media provider a few times with exponential
+    // backoff to confirm readiness.
+    private fun maybeMarkReady(attempt: Int = 0) {
+        if (
+            attempt in 0..4 &&
+                !isReadyFuture.isDone &&
+                environmentWrapper.isExternalStorageDirectoryMounted()
+        ) {
+            executorService.schedule(
+                {
+                    val isReady =
+                        runCatching {
+                                context.contentResolver
+                                    .query(
+                                        getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                                        /* projection= */ null,
+                                        /* queryArgs= */ null,
+                                        /* cancellationSignal= */ null,
+                                    )!!
+                                    .use(Cursor::moveToFirst)
+                            }
+                            .onFailure { Log.e(TAG, "Failed to ping $VOLUME_EXTERNAL_PRIMARY", it) }
+                            .getOrDefault(false)
+
+                    if (!isReady) {
+                        Log.w(TAG, "Failed to confirm $VOLUME_EXTERNAL_PRIMARY readiness")
+                        maybeMarkReady(attempt + 1)
+                        return@schedule
+                    }
+
+                    synchronized(isReadyFuture) {
+                        if (!isReadyFuture.isDone) {
+                            isReadyFuture.complete(null)
+                            return@schedule
+                        }
+                    }
+                },
+                if (attempt > 0) 1L shl (attempt - 1) else 0L,
+                TimeUnit.SECONDS,
+            )
+        }
+    }
+
+    override fun onReady(): CompletableFuture<Void> =
+        isReadyFuture.thenRunAsync({}, executorService)
+
+    override fun canCreateNewFolder(): Boolean = isReady()
 
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> {
         return supplyAsync(
@@ -168,7 +212,7 @@ constructor(
                                     // -> "New folder (1)").
                                     context.contentResolver
                                         .insert(
-                                            MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
                                             ContentValues().apply {
                                                 val displayName = R.string.default_new_folder_name
                                                 put(DISPLAY_NAME, context.getString(displayName))
@@ -398,7 +442,7 @@ constructor(
                 try {
                     context.contentResolver
                         .query(
-                            MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
                             arrayOf(_ID).plus(QUERY_DEFAULT_PROJECTION),
                             QUERY_DEFAULT_SELECTION,
                             QUERY_DEFAULT_SELECTION_ARGS,
@@ -414,8 +458,7 @@ constructor(
 
                             while (it.moveToNext()) {
                                 val id = it.getLong(idColumnIndex)
-                                val uri =
-                                    MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
+                                val uri = getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
                                 val mimeType = it.getStringOrNull(mimeTypeColumnIndex)
                                 result[uri] =
                                     HomeScreenFile(

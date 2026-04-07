@@ -54,12 +54,13 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
-import com.google.common.util.concurrent.ForwardingExecutorService
-import com.google.common.util.concurrent.MoreExecutors
 import java.io.File
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,7 +70,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.spy
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
@@ -96,6 +99,7 @@ class HomeScreenFilesProviderTest {
     private val context: SandboxApplication by contextSpy
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var contentProviderClient: ContentProviderClient
+    @Mock private lateinit var executorService: ScheduledExecutorService
     @Mock private lateinit var fileFactory: (path: String) -> File
     @Mock private lateinit var environmentWrapper: EnvironmentWrapper
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
@@ -105,10 +109,7 @@ class HomeScreenFilesProviderTest {
 
     @Before
     fun setUp() {
-        doReturn(contentResolver).whenever(context).contentResolver
-        whenever(fileFactory.invoke(any())).thenAnswer { i -> File(i.getArgument<String>(0)) }
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
-
+        initMocks()
         provider = createProvider()
     }
 
@@ -178,6 +179,66 @@ class HomeScreenFilesProviderTest {
 
         // Invoke [#onReady()].
         assertNull(provider.onReady().get())
+    }
+
+    @Test
+    fun testOnReadyWhenMediaProviderConfirmsReadinessOnFirstPingAttempt() {
+        testOnReadyWhenMediaProviderConfirmsReadinessOnPing(0, expectReady = true)
+    }
+
+    @Test
+    fun testOnReadyWhenMediaProviderConfirmsReadinessAfterFirstPingAttempt() {
+        testOnReadyWhenMediaProviderConfirmsReadinessOnPing(1, expectReady = true)
+    }
+
+    @Test
+    fun testOnReadyWhenMediaProviderConfirmsReadinessOnLastPingAttempt() {
+        testOnReadyWhenMediaProviderConfirmsReadinessOnPing(4, expectReady = true)
+    }
+
+    @Test
+    fun testOnReadyWhenMediaProviderConfirmsReadinessAfterLastPingAttempt() {
+        testOnReadyWhenMediaProviderConfirmsReadinessOnPing(5, expectReady = false)
+    }
+
+    private fun testOnReadyWhenMediaProviderConfirmsReadinessOnPing(
+        attempt: Int,
+        expectReady: Boolean,
+    ) {
+        val uri = Uri.parse("content://media/external_primary/file")
+
+        // Mock ping responses.
+        whenever(
+                contentResolver.query(
+                    eq(uri),
+                    /* projection= */ isNull(),
+                    /* queryArgs= */ isNull(),
+                    /* cancellationSignal= */ isNull(),
+                )
+            )
+            .run {
+                var stubbing = this
+                for (i in 0 until attempt) stubbing = stubbing.thenThrow(RuntimeException())
+                stubbing.thenReturn(MatrixCursor(emptyArray()).apply { addRow(emptyArray()) })
+            }
+
+        // Recreate [provider].
+        clearInvocations(context, contentResolver, executorService)
+        provider = createProvider()
+
+        // Invoke [#onReady()].
+        assertThat(provider.onReady().isDone).isEqualTo(expectReady)
+
+        // Verify expected interactions.
+        with(inOrder(contentResolver, executorService)) {
+            for (i in 0 until min(5, attempt + 1)) {
+                val delay = if (i > 0) 1L shl (i - 1) else 0L
+                verify(executorService).schedule(any(), eq(delay), eq(TimeUnit.SECONDS))
+                verify(contentResolver).query(eq(uri), isNull(), isNull(), isNull())
+            }
+            verify(executorService, never()).schedule(any(), any(), any())
+            verify(contentResolver, never()).query(eq(uri), anyOrNull(), anyOrNull(), anyOrNull())
+        }
     }
 
     @Test
@@ -447,10 +508,9 @@ class HomeScreenFilesProviderTest {
             }
 
         // Init [provider].
-        val executorService = CountingExecutorService(MoreExecutors.newDirectExecutorService())
-        clearInvocations(context)
-        clearInvocations(contentResolver)
-        provider = createProvider(executorService)
+        clearInvocations(context, contentResolver)
+        provider = createProvider()
+        clearInvocations(executorService)
 
         // Cache updates.
         val updates = mutableListOf<HomeScreenFilesUpdate>()
@@ -481,7 +541,8 @@ class HomeScreenFilesProviderTest {
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
-        assertEquals(expectSuccessByUri.size, executorService.executionCount)
+        verify(executorService, times(expectSuccessByUri.size)).execute(any())
+        verifyNoMoreInteractions(executorService)
 
         // Verify [extras] propagation.
         val contentObserver = captureContentObserver()
@@ -931,17 +992,17 @@ class HomeScreenFilesProviderTest {
             }
 
         // Init [provider].
-        val executorService = CountingExecutorService(MoreExecutors.newDirectExecutorService())
-        clearInvocations(context)
-        clearInvocations(contentResolver)
-        provider = createProvider(executorService)
+        clearInvocations(context, contentResolver)
+        provider = createProvider()
+        clearInvocations(executorService)
 
         // Perform rename.
         assertEquals(expectSuccess, provider.rename(usingUri, usingName).get())
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
-        assertEquals(1, executorService.executionCount)
+        verify(executorService, times(1)).execute(any())
+        verifyNoMoreInteractions(executorService)
     }
 
     @Test
@@ -1021,10 +1082,10 @@ class HomeScreenFilesProviderTest {
             /*documentId=*/ "primary:$relativePath%3F$displayName",
         )
 
-    private fun createProvider(executorService: ExecutorService? = null) =
+    private fun createProvider() =
         HomeScreenFilesMediaStoreProvider(
             context,
-            executorService ?: MoreExecutors.newDirectExecutorService(),
+            executorService,
             fileFactory,
             environmentWrapper,
             iconProvider,
@@ -1035,15 +1096,31 @@ class HomeScreenFilesProviderTest {
     private fun createTestUri(scheme: String = ContentResolver.SCHEME_CONTENT, id: String) =
         "$scheme://test/path/$id".toUri()
 
-    private class CountingExecutorService(private val delegate: ExecutorService) :
-        ForwardingExecutorService() {
-        var executionCount = 0
+    private fun initMocks() {
+        doReturn(contentResolver).whenever(context).contentResolver
+        whenever(fileFactory.invoke(any())).thenAnswer { File(it.getArgument<String>(0)) }
+        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
+        initMockContentResolver()
+        initMockExecutorService()
+    }
 
-        override fun delegate(): ExecutorService = delegate
+    private fun initMockContentResolver() {
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    /* projection= */ isNull(),
+                    /* queryArgs= */ isNull(),
+                    /* cancellationSignal= */ isNull(),
+                )
+            )
+            .thenReturn(MatrixCursor(emptyArray()).apply { addRow(emptyArray()) })
+    }
 
-        override fun execute(command: Runnable) {
-            super.execute(command)
-            executionCount++
+    private fun initMockExecutorService() {
+        whenever(executorService.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
+        whenever(executorService.schedule(any(), any(), any())).thenAnswer {
+            it.getArgument<Runnable>(0).run()
+            mock<ScheduledFuture<*>>()
         }
     }
 
