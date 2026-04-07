@@ -18,11 +18,13 @@ package com.android.launcher3.pageindicators
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.ImageButton
 import androidx.core.content.ContextCompat
 import com.android.launcher3.R
+import kotlin.math.abs
 
 /**
  * Handles logic for the pagination arrow. The foreground and background images and the pressed /
@@ -30,7 +32,12 @@ import com.android.launcher3.R
  */
 @SuppressLint("AppCompatCustomView")
 class PaginationArrow(context: Context, attrs: AttributeSet) : ImageButton(context, attrs) {
-    private val bgCircle = ContextCompat.getDrawable(context, R.drawable.ic_circle)
+    private val bgCircle =
+        ContextCompat.getDrawable(context, R.drawable.ic_circle)?.let {
+            val inset =
+                abs(resources.getDimensionPixelSize(R.dimen.folder_arrow_margin_compensation))
+            InsetDrawable(it, inset)
+        }
 
     init {
         background = null
