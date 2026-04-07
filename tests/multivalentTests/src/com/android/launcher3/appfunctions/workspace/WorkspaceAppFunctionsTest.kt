@@ -15,27 +15,245 @@
  */
 package com.android.launcher3.appfunctions.workspace
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.util.SparseArray
 import androidx.appfunctions.AppFunctionContext
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
-import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
+import com.android.launcher3.model.ModelWriterFactory
+import com.android.launcher3.model.TransactionContext
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.model.data.WorkspaceChangeEvent
+import com.android.launcher3.model.data.WorkspaceData.ImmutableWorkspaceData
+import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.model.repository.HomeScreenRepository
+import com.android.launcher3.model.testing.FakeModelWriter
+import com.android.launcher3.model.testing.WriterAction
+import com.android.launcher3.organizer.OrganizerTransactionContext
+import com.android.launcher3.workspacefunctions.LauncherWorkspaceProvider
+import com.android.launcher3.workspacefunctions.LocationSelectorResolver
+import com.android.launcher3.workspacefunctions.MoveItemTransaction
+import com.android.launcher3.workspacefunctions.RemoveItemTransaction
+import com.android.launcher3.workspacefunctions.RemoveScreenTransaction
+import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
+import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import com.google.common.truth.Truth.assertThat
+import javax.inject.Provider
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyList
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class WorkspaceAppFunctionsTest {
-    private val fakeWorkspaceRepository = FakeWorkspaceRepository()
-    private val fakeTransactionFactory = FakeWorkspaceTransactionFactory()
-    private val mockLogbook = mock<AppFunctionLogbook>()
-    private val workspaceAppFunctions =
-        WorkspaceAppFunctions(fakeWorkspaceRepository, fakeTransactionFactory, mockLogbook)
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private val fakeModelWriter = FakeModelWriter()
+    private val mockModelWriterFactory =
+        mock<ModelWriterFactory> {
+            on { create(any(), any(), any(), anyOrNull(), any(), anyOrNull()) } doReturn
+                fakeModelWriter
+        }
+    private val homeScreenRepository = HomeScreenRepository()
+    private val mockWorkspaceProvider = mock<LauncherWorkspaceProvider>()
+
+    private val mockWorkspaceTranslator = mock<WorkspaceTypeTranslator<Any>>()
+    private val mockTranslatorRegistry =
+        TranslatorRegistry(
+            workspaceItemTranslators = emptyMap(),
+            hotseatItemTranslators = emptyMap(),
+            appInFolderTranslators = emptyMap(),
+            workspaceTypeTranslators =
+                mapOf(Any::class.java to Provider { mockWorkspaceTranslator }),
+            unplacedAppTypeTranslators = emptyMap(),
+            unplacedWidgetTypeTranslators = emptyMap(),
+        )
+
+    private val mockIdp =
+        mock<InvariantDeviceProfile>().apply {
+            numColumns = 5
+            numRows = 5
+            numDatabaseHotseatIcons = 5
+        }
+    private val locationResolver = LocationSelectorResolver(mockIdp)
+
+    private lateinit var workspaceAppFunctions: WorkspaceAppFunctions
+    private val mockLogbook = mock<AppFunctionLogbook>()
+    private val fakeWorkspaceRepository = FakeWorkspaceRepository()
+
+    @Before
+    fun setup() {
+        runBlocking {
+            whenever(mockWorkspaceTranslator.toSpec(any())).thenAnswer {
+                fakeWorkspaceRepository.workspace
+            }
+            whenever(mockWorkspaceProvider.getWorkspace()).thenAnswer {
+                homeScreenRepository.workspaceState.value
+            }
+        }
+
+        fakeWorkspaceRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        label = "App Name",
+                                        packageName = "com.example.app",
+                                        className = "com.example.app.MainActivity",
+                                    ),
+                                    WorkspaceItemSpec(x = 1, y = 2),
+                                    WorkspaceItemSpec(
+                                        x = 2,
+                                        y = 0,
+                                        spanX = 2,
+                                        spanY = 2,
+                                        packageName = "com.example.widget",
+                                    ),
+                                )
+                        )
+                    ),
+                hotseat =
+                    HotseatSpec(
+                        listOf(
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(packageName = null, items = null, title = null),
+                            HotseatItemSpec(
+                                packageName = "com.hotseat.app",
+                                className = "com.hotseat.app.MainActivity",
+                            ),
+                        )
+                    ),
+                rows = 5,
+                columns = 5,
+            )
+
+        val items = SparseArray<ItemInfo>()
+        items.put(
+            1,
+            WorkspaceItemInfo().apply {
+                id = 1
+                cellX = 0
+                cellY = 0
+                screenId = 0
+                container = Favorites.CONTAINER_DESKTOP
+                title = "App Name"
+                intent =
+                    Intent()
+                        .setComponent(
+                            ComponentName("com.example.app", "com.example.app.MainActivity")
+                        )
+            },
+        )
+        items.put(
+            2,
+            LauncherAppWidgetInfo().apply {
+                id = 2
+                cellX = 2
+                cellY = 0
+                screenId = 0
+                spanX = 2
+                spanY = 2
+                container = Favorites.CONTAINER_DESKTOP
+                providerName =
+                    ComponentName("com.example.widget", "com.example.widget.WidgetProvider")
+            },
+        )
+        items.put(
+            4,
+            WorkspaceItemInfo().apply {
+                id = 4
+                screenId = 4
+                container = Favorites.CONTAINER_HOTSEAT
+                intent =
+                    Intent()
+                        .setComponent(
+                            ComponentName("com.hotseat.app", "com.hotseat.app.MainActivity")
+                        )
+            },
+        )
+
+        homeScreenRepository.dispatchWorkspaceDataChange(
+            ImmutableWorkspaceData(1, 0, items),
+            WorkspaceChangeEvent.FullRefresh("test"),
+        )
+
+        val mockOrganizerFactory = mock<OrganizerTransactionContext.Factory>()
+        whenever(mockOrganizerFactory.create(any<TransactionContext>())).thenAnswer { invocation ->
+            val delegate = invocation.getArgument<TransactionContext>(0)
+            mock<OrganizerTransactionContext>().apply {
+                whenever(deleteItemsFromDatabase(anyList(), anyOrNull<String>())).thenAnswer { inv
+                    ->
+                    delegate.deleteItemsFromDatabase(
+                        inv.getArgument<List<ItemInfo>>(0),
+                        inv.getArgument<String?>(1),
+                    )
+                }
+                whenever(deleteScreen(any<Int>())).thenAnswer { inv ->
+                    val screenId = inv.getArgument<Int>(0)
+                    val itemsToDelete =
+                        homeScreenRepository.workspaceState.value.filter { it.screenId == screenId }
+                    delegate.deleteItemsFromDatabase(itemsToDelete, "Screen deleted")
+                }
+            }
+        }
+
+        val mockTransactionFactory = mock<WorkspaceTransactionFactory>()
+        whenever(mockTransactionFactory.createMoveItemTransaction(any())).thenAnswer { invocation ->
+            MoveItemTransaction(
+                invocation.getArgument(0),
+                mockModelWriterFactory,
+                homeScreenRepository,
+                mockWorkspaceProvider,
+                mockTranslatorRegistry,
+                locationResolver,
+            )
+        }
+        whenever(mockTransactionFactory.createRemoveItemTransaction(any())).thenAnswer { invocation
+            ->
+            RemoveItemTransaction(
+                invocation.getArgument(0),
+                mockModelWriterFactory,
+                homeScreenRepository,
+                mockWorkspaceProvider,
+                mockTranslatorRegistry,
+                mockOrganizerFactory,
+            )
+        }
+        whenever(mockTransactionFactory.createRemoveScreenTransaction(any())).thenAnswer {
+            invocation ->
+            RemoveScreenTransaction(
+                invocation.getArgument(0),
+                mockModelWriterFactory,
+                homeScreenRepository,
+                mockWorkspaceProvider,
+                mockTranslatorRegistry,
+                mockOrganizerFactory,
+            )
+        }
+
+        workspaceAppFunctions =
+            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook)
+    }
 
     @Test
     fun getCurrentWorkspace_returnsWorkspaceSpec(): Unit = runBlocking {
@@ -49,16 +267,15 @@ class WorkspaceAppFunctionsTest {
     fun removeItem_byCoordinates_returnsWorkspaceResponse(): Unit = runBlocking {
         val target =
             RemoveItemParamsSpec(
-                item =
-                    ItemSelectorSpec(
-                        label = null,
-                        screenIndex = 0,
-                        x = 1,
-                        y = 2,
-                        hotseatRank = null,
-                        packageName = null,
-                        className = null,
-                    )
+                ItemSelectorSpec(
+                    screenIndex = 0,
+                    x = 0,
+                    y = 0,
+                    label = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
             )
         val response =
             workspaceAppFunctions.removeItem(
@@ -68,25 +285,24 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.REMOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastRemoveItemParams).isEqualTo(target)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().firstOrNull()
+        assertThat(action?.item?.id).isEqualTo(1)
     }
 
     @Test
     fun removeItem_byLabel_returnsWorkspaceResponse(): Unit = runBlocking {
         val target =
             RemoveItemParamsSpec(
-                item =
-                    ItemSelectorSpec(
-                        label = "App Name",
-                        screenIndex = null,
-                        x = null,
-                        y = null,
-                        hotseatRank = null,
-                        packageName = null,
-                        className = null,
-                    )
+                ItemSelectorSpec(
+                    label = "App Name",
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
             )
         val response =
             workspaceAppFunctions.removeItem(
@@ -96,25 +312,24 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.REMOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastRemoveItemParams).isEqualTo(target)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().firstOrNull()
+        assertThat(action?.item?.id).isEqualTo(1)
     }
 
     @Test
     fun removeItem_byPackageAndClass_returnsWorkspaceResponse(): Unit = runBlocking {
         val target =
             RemoveItemParamsSpec(
-                item =
-                    ItemSelectorSpec(
-                        label = null,
-                        screenIndex = null,
-                        x = null,
-                        y = null,
-                        hotseatRank = null,
-                        packageName = "com.example.app",
-                        className = "com.example.app.MainActivity",
-                    )
+                ItemSelectorSpec(
+                    packageName = "com.example.app",
+                    className = "com.example.app.MainActivity",
+                    label = null,
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                )
             )
         val response =
             workspaceAppFunctions.removeItem(
@@ -124,25 +339,24 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.REMOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastRemoveItemParams).isEqualTo(target)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().firstOrNull()
+        assertThat(action?.item?.id).isEqualTo(1)
     }
 
     @Test
     fun removeItem_byHotseatRank_returnsWorkspaceResponse(): Unit = runBlocking {
         val target =
             RemoveItemParamsSpec(
-                item =
-                    ItemSelectorSpec(
-                        label = null,
-                        screenIndex = null,
-                        x = null,
-                        y = null,
-                        hotseatRank = 4,
-                        packageName = null,
-                        className = null,
-                    )
+                ItemSelectorSpec(
+                    hotseatRank = 4,
+                    label = null,
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    packageName = null,
+                    className = null,
+                )
             )
         val response =
             workspaceAppFunctions.removeItem(
@@ -152,9 +366,9 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.REMOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastRemoveItemParams).isEqualTo(target)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().firstOrNull()
+        assertThat(action?.item?.id).isEqualTo(4)
     }
 
     @Test
@@ -163,10 +377,10 @@ class WorkspaceAppFunctionsTest {
             MoveItemParamsSpec(
                 source =
                     ItemSelectorSpec(
-                        label = null,
                         screenIndex = 0,
-                        x = 1,
-                        y = 2,
+                        x = 0,
+                        y = 0,
+                        label = null,
                         hotseatRank = null,
                         packageName = null,
                         className = null,
@@ -174,13 +388,14 @@ class WorkspaceAppFunctionsTest {
                 destination =
                     LocationSelectorSpec(
                         screenIndex = 0,
-                        x = 2,
-                        y = 2,
+                        x = 1,
+                        y = 1,
                         rank = null,
                         firstAvailableScreenIndex = null,
                         searchFrom = null,
                     ),
             )
+
         val response =
             workspaceAppFunctions.moveItem(
                 FakeAppFunctionContext(context),
@@ -189,9 +404,11 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().firstOrNull()
+        assertThat(action).isNotNull()
+        assertThat(action?.cellX).isEqualTo(1)
+        assertThat(action?.cellY).isEqualTo(1)
     }
 
     @Test
@@ -210,14 +427,15 @@ class WorkspaceAppFunctionsTest {
                     ),
                 destination =
                     LocationSelectorSpec(
+                        rank = 2,
                         screenIndex = null,
                         x = null,
                         y = null,
-                        rank = 2,
                         firstAvailableScreenIndex = null,
                         searchFrom = null,
                     ),
             )
+
         val response =
             workspaceAppFunctions.moveItem(
                 FakeAppFunctionContext(context),
@@ -226,36 +444,51 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().firstOrNull()
+        assertThat(action?.container).isEqualTo(Favorites.CONTAINER_HOTSEAT)
+        assertThat(action?.screenId).isEqualTo(2)
     }
 
     @Test
     fun moveItem_byPackageAndClassToFirstAvailable_returnsWorkspaceUpdateResult(): Unit =
         runBlocking {
+            // Setup: Move item to (1,1) first so that (0,0) is empty
+            val items = SparseArray<ItemInfo>()
+            items.put(1, WorkspaceItemInfo().apply {
+                id = 1
+                cellX = 1
+                cellY = 1
+                screenId = 0
+                container = Favorites.CONTAINER_DESKTOP
+                title = "App Name"
+                intent = Intent().setComponent(ComponentName("com.example.app", "com.example.app.MainActivity"))
+            })
+            homeScreenRepository.dispatchWorkspaceDataChange(ImmutableWorkspaceData(1, 0, items), WorkspaceChangeEvent.FullRefresh("test"))
+
             val params =
                 MoveItemParamsSpec(
                     source =
                         ItemSelectorSpec(
+                            packageName = "com.example.app",
+                            className = "com.example.app.MainActivity",
                             label = null,
                             screenIndex = null,
                             x = null,
                             y = null,
                             hotseatRank = null,
-                            packageName = "com.example.app",
-                            className = "com.example.app.MainActivity",
                         ),
                     destination =
                         LocationSelectorSpec(
+                            firstAvailableScreenIndex = 0,
+                            searchFrom = "FROM_TOP_LEFT",
                             screenIndex = null,
                             x = null,
                             y = null,
                             rank = null,
-                            firstAvailableScreenIndex = 0,
-                            searchFrom = "FROM_TOP_LEFT",
                         ),
                 )
+
             val response =
                 workspaceAppFunctions.moveItem(
                     FakeAppFunctionContext(context),
@@ -264,35 +497,36 @@ class WorkspaceAppFunctionsTest {
                 )
 
             assertThat(response.success).isTrue()
-            assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
-            assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
-            assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+            val action =
+                fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().firstOrNull()
+            assertThat(action).isNotNull()
         }
 
     @Test
-    fun moveItem_byHotseatRankToCoordinates_returnsWorkspaceUpdateResult(): Unit = runBlocking {
+    fun moveItem_toSelf_isNoOp(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
                 source =
                     ItemSelectorSpec(
+                        screenIndex = 0,
+                        x = 0,
+                        y = 0,
                         label = null,
-                        screenIndex = null,
-                        x = null,
-                        y = null,
-                        hotseatRank = 4,
+                        hotseatRank = null,
                         packageName = null,
                         className = null,
                     ),
                 destination =
                     LocationSelectorSpec(
                         screenIndex = 0,
-                        x = 2,
-                        y = 0, // (2, 0) is empty in our FakeWorkspaceRepository
+                        x = 0,
+                        y = 0,
                         rank = null,
                         firstAvailableScreenIndex = null,
                         searchFrom = null,
                     ),
             )
+
         val response =
             workspaceAppFunctions.moveItem(
                 FakeAppFunctionContext(context),
@@ -301,9 +535,238 @@ class WorkspaceAppFunctionsTest {
             )
 
         assertThat(response.success).isTrue()
-        assertThat(response.proof).isEqualTo(Proof.MOVE_ITEM_PROOF)
-        assertThat(fakeTransactionFactory.lastMoveItemParams).isEqualTo(params)
-        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+        assertThat(fakeModelWriter.actions).isEmpty()
+    }
+
+    @Test
+    fun moveItem_toCellCoveredByWidgetSpan_returnsLocationOccupied(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        screenIndex = 0,
+                        x = 0,
+                        y = 0,
+                        label = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 3,
+                        y = 1,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+
+        val response =
+            workspaceAppFunctions.moveItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isFalse()
+        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+        assertThat(fakeModelWriter.actions).isEmpty()
+    }
+
+    @Test
+    fun moveItem_acrossScreens_resolvesCorrectScreenId(): Unit = runBlocking {
+        val items = SparseArray<ItemInfo>()
+        items.put(
+            1,
+            WorkspaceItemInfo().apply {
+                id = 1
+                cellX = 0
+                cellY = 0
+                screenId = 0
+                container = Favorites.CONTAINER_DESKTOP
+                title = "App 1"
+                intent =
+                    Intent()
+                        .setComponent(
+                            ComponentName("com.example.app", "com.example.app.MainActivity")
+                        )
+            },
+        )
+        items.put(
+            3,
+            WorkspaceItemInfo().apply {
+                id = 3
+                cellX = 0
+                cellY = 0
+                screenId = 10
+                container = Favorites.CONTAINER_DESKTOP
+                title = "App 3"
+                intent =
+                    Intent()
+                        .setComponent(
+                            ComponentName("com.example.other", "com.example.other.MainActivity")
+                        )
+            },
+        )
+        homeScreenRepository.dispatchWorkspaceDataChange(
+            ImmutableWorkspaceData(3, 0, items),
+            WorkspaceChangeEvent.FullRefresh("test"),
+        )
+
+        fakeWorkspaceRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        label = "App 1",
+                                        packageName = "com.example.app",
+                                        className = "com.example.app.MainActivity",
+                                    )
+                                )
+                        ),
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        label = "App 3",
+                                        packageName = "com.example.other",
+                                        className = "com.example.other.MainActivity",
+                                    )
+                                )
+                        ),
+                    ),
+                hotseat = HotseatSpec(emptyList()),
+                rows = 5,
+                columns = 5,
+            )
+
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        screenIndex = 0,
+                        x = 0,
+                        y = 0,
+                        label = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 1,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+
+        val response =
+            workspaceAppFunctions.moveItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().firstOrNull()
+        assertThat(action?.screenId).isEqualTo(10)
+    }
+
+    @Test
+    fun removeItem_offsetScreenIds_correctlyIdentifiesItem(): Unit = runBlocking {
+        val items = SparseArray<ItemInfo>()
+        items.put(
+            1,
+            WorkspaceItemInfo().apply {
+                id = 1
+                cellX = 2
+                cellY = 2
+                screenId = 10
+                container = Favorites.CONTAINER_DESKTOP
+                intent =
+                    Intent()
+                        .setComponent(
+                            ComponentName("com.example.app", "com.example.app.MainActivity")
+                        )
+            },
+        )
+        homeScreenRepository.dispatchWorkspaceDataChange(
+            ImmutableWorkspaceData(1, 0, items),
+            WorkspaceChangeEvent.FullRefresh("test"),
+        )
+
+        fakeWorkspaceRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 2,
+                                        y = 2,
+                                        packageName = "com.example.app",
+                                        className = "com.example.app.MainActivity",
+                                    )
+                                )
+                        )
+                    ),
+                hotseat = HotseatSpec(emptyList()),
+                rows = 5,
+                columns = 5,
+            )
+
+        val target =
+            RemoveItemParamsSpec(
+                ItemSelectorSpec(
+                    screenIndex = 0,
+                    x = 2,
+                    y = 2,
+                    label = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
+            )
+        val response =
+            workspaceAppFunctions.removeItem(
+                FakeAppFunctionContext(context),
+                target,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().firstOrNull()
+        assertThat(action?.item?.screenId).isEqualTo(10)
+    }
+
+    @Test
+    fun removeScreen_validIndex_isRecorded(): Unit = runBlocking {
+        val response =
+            workspaceAppFunctions.removeScreen(
+                FakeAppFunctionContext(context),
+                0,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+        val action =
+            fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().isNotEmpty()
+        assertThat(action).isTrue()
     }
 
     @Test
@@ -337,52 +800,29 @@ class WorkspaceAppFunctionsTest {
         assertThat(response.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
     }
 
-    private class FakeWorkspaceRepository : WorkspaceRepository {
-        override suspend fun getWorkspace(): WorkspaceSpec {
-            return WorkspaceSpec(
-                screens =
-                    listOf(
-                        WorkspaceScreenSpec(
-                            items =
-                                listOf(
-                                    // Match by label
-                                    WorkspaceItemSpec(x = 0, y = 0, label = "App Name"),
-                                    // Match by package/class
-                                    WorkspaceItemSpec(
-                                        x = 0,
-                                        y = 1,
-                                        packageName = "com.example.app",
-                                        className = "com.example.app.MainActivity",
-                                    ),
-                                    // Item at (1, 2)
-                                    WorkspaceItemSpec(x = 1, y = 2),
-                                )
-                        )
-                    ),
-                hotseat =
-                    HotseatSpec(
-                        listOf(
-                            HotseatItemSpec(packageName = null, items = null, title = null),
-                            HotseatItemSpec(packageName = null, items = null, title = null),
-                            HotseatItemSpec(packageName = null, items = null, title = null),
-                            HotseatItemSpec(packageName = null, items = null, title = null),
-                            HotseatItemSpec(packageName = "com.hotseat.app", className = "cls"),
-                        )
-                    ),
-                rows = 5,
-                columns = 5,
+    @Test
+    fun removeItem_invalidProof_returnsError(): Unit = runBlocking {
+        val target =
+            RemoveItemParamsSpec(
+                ItemSelectorSpec(
+                    label = "App",
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
             )
-        }
+        val response =
+            workspaceAppFunctions.removeItem(
+                FakeAppFunctionContext(context),
+                target,
+                Proof.NO_PROOF,
+            )
 
-        override suspend fun getInstalledApps(orderByUsageStats: Boolean): List<UnplacedAppSpec> {
-            return emptyList()
-        }
-
-        override suspend fun getInstalledWidgets(
-            orderByUsageStats: Boolean
-        ): List<UnplacedWidgetSpec> {
-            return emptyList()
-        }
+        assertThat(response.success).isFalse()
+        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
     }
 
     private class FakeAppFunctionContext(override val context: Context) : AppFunctionContext

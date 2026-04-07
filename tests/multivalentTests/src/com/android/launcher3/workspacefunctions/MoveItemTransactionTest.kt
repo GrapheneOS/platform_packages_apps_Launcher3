@@ -425,6 +425,52 @@ class MoveItemTransactionTest {
         assertThat(action.cellY).isEqualTo(0)
     }
 
+    @Test
+    fun execute_updatesInMemoryItemProperties() = runTest {
+        val item =
+            WorkspaceItemInfo().apply {
+                id = 1
+                title = "App 1"
+                container = Favorites.CONTAINER_DESKTOP
+                screenId = 1
+                cellX = 0
+                cellY = 0
+            }
+        setupWorkspace(item)
+
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App 1",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 2,
+                        y = 2,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val transaction = createTransaction(params)
+
+        transaction.execute()
+
+        val action = fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().first()
+        assertThat(action.item.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
+        assertThat(action.item.screenId).isEqualTo(1)
+        assertThat(action.item.cellX).isEqualTo(2)
+        assertThat(action.item.cellY).isEqualTo(2)
+    }
+
     private fun setupWorkspace(vararg items: ItemInfo) {
         val sparseArray = SparseArray<ItemInfo>()
         items.forEach { sparseArray.put(it.id, it) }

@@ -204,6 +204,30 @@ class LocationSelectorValidatorTest {
         assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
     }
 
+    @Test
+    fun validate_coordinatesLocationOccupiedByWidgetSpan_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items = listOf(WorkspaceItemSpec(x = 2, y = 2, spanX = 2, spanY = 2))
+                        )
+                    ),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+        val selector = createSelector(screenIndex = 0, x = 3, y = 3) // Inside 2x2 widget at 2,2
+        val validator = LocationSelectorValidator(selector, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
     private fun createSelector(
         screenIndex: Int? = null,
         x: Int? = null,

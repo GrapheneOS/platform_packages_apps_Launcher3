@@ -27,6 +27,17 @@ class MoveItemValidator(
     private val repository: WorkspaceRepository,
 ) : SelectorValidator {
     override suspend fun validate(): ValidationResult {
+        // Bypass occupancy check if we're moving the item to its current location
+        val isDestinationCoordinates = params.destination.screenIndex != null &&
+                params.destination.x != null && params.destination.y != null
+        if (isDestinationCoordinates &&
+            params.destination.screenIndex == params.source.screenIndex &&
+            params.destination.x == params.source.x &&
+            params.destination.y == params.source.y
+        ) {
+            return ValidationResult.Valid
+        }
+
         val sourceValidation = ItemSelectorValidator(params.source).validate()
         if (sourceValidation is ValidationResult.Invalid) {
             return sourceValidation

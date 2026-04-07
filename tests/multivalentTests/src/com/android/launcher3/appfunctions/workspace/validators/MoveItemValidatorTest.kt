@@ -114,6 +114,20 @@ class MoveItemValidatorTest {
         assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.ITEM_NOT_FOUND)
     }
 
+    @Test
+    fun validate_moveToSelf_returnsValid(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(screenIndex = 0, x = 0, y = 0),
+                destination = createLocationSelector(screenIndex = 0, x = 0, y = 0),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+    }
+
     private fun createItemSelector(
         label: String? = null,
         screenIndex: Int? = null,

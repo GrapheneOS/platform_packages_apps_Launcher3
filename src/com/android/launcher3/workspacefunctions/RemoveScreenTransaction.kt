@@ -56,7 +56,18 @@ constructor(
 
         modelWriter.scheduleTransactionSuspending { context ->
             val organizerContext = organizerTransactionContextFactory.create(context)
-            organizerContext.deleteScreen(screenIndex)
+            val workspaceData = homeScreenRepository.workspaceState.value
+            val workspaceScreens = workspaceData.collectWorkspaceScreens()
+            val screenId =
+                if (screenIndex in 0 until workspaceScreens.size()) {
+                    workspaceScreens.get(screenIndex)
+                } else {
+                    -1
+                }
+
+            if (screenId != -1) {
+                organizerContext.deleteScreen(screenId)
+            }
         }
 
         val workspace = workspaceProvider.getWorkspace()
