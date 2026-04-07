@@ -125,16 +125,16 @@ constructor(
         private val launchBoundsAnimationDef =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 600,
-                startOffsetYDp = 36f,
-                startScale = 0.95f,
+                targetOffsetYDp = 36f,
+                targetScale = 0.95f,
                 interpolator = Interpolators.STANDARD_DECELERATE,
             )
 
         private val unminimizeBoundsAnimationDef =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 300,
-                startOffsetYDp = 12f,
-                startScale = 0.97f,
+                targetOffsetYDp = 12f,
+                targetScale = 0.97f,
                 interpolator = Interpolators.STANDARD_DECELERATE,
             )
     }
