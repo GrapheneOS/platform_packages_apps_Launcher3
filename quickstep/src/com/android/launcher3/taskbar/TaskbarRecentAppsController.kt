@@ -19,7 +19,6 @@ import android.content.Context
 import android.os.UserHandle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
@@ -57,13 +56,14 @@ class TaskbarRecentAppsController(
     private val context: Context,
     private val recentsModel: RecentsModel,
     private val themeManager: ThemeManager,
-    private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
+    private val runningTasksFilterFactory: TaskbarRunningTasksFilterFactory,
 ) : LoggableTaskbarController {
 
     var canShowRunningApps = DesktopModeStatus.canEnterDesktopMode(context)
         @VisibleForTesting
         set(isEnabledFromTest) {
             field = isEnabledFromTest
+            runningTasksFilter = createRunningTasksFilter()
             if (!field && !canShowRecentApps) {
                 if (enableTaskbarUiThread()) {
                     recentTasksChangedListenerClosable?.close()
@@ -73,6 +73,11 @@ class TaskbarRecentAppsController(
                 }
             }
         }
+
+    private var runningTasksFilter: TaskbarRunningTasksFilter = createRunningTasksFilter()
+
+    private fun createRunningTasksFilter() =
+        if (canShowRunningApps) runningTasksFilterFactory.getFilter() else EmptyRunningTasksFilter
 
     // TODO(b/343532825): Add a setting to disable Recents even when the flag is on.
     var canShowRecentApps = enableRecentsInTaskbar()
@@ -408,30 +413,7 @@ class TaskbarRecentAppsController(
                     allRecentTasks = tasks
                     val oldRunningTaskdIds = runningTaskIds
                     val oldMinimizedTaskIds = minimizedTaskIds
-                    taskbarRunningTasks =
-                        allRecentTasks.flatMap { group ->
-                            when (group) {
-                                is DesktopTask -> {
-                                    // Apply current filters: remove transparent overlays and map to
-                                    // individual icons
-                                    group.tasks
-                                        .filterNot { task ->
-                                            desktopModeCompatPolicy.isTransparentOverlay(
-                                                task.key.isActivityStackTransparent,
-                                                task.key.numActivities,
-                                                task.key.windowingMode,
-                                            )
-                                        }
-                                        .map { task -> SingleTask(task) }
-                                }
-
-                                // CURRENTLY IGNORED: Preserve current behavior by returning empty
-                                // lists
-                                is SplitTask -> emptyList()
-                                is SingleTask -> emptyList()
-                                else -> emptyList<GroupTask>()
-                            }
-                        }
+                    taskbarRunningTasks = runningTasksFilter.process(allRecentTasks)
                     val runningTasksChanged = oldRunningTaskdIds != runningTaskIds
                     val minimizedTasksChanged = oldMinimizedTaskIds != minimizedTaskIds
 

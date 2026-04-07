@@ -119,6 +119,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Mock private lateinit var mockDeviceProperties: DeviceProperties
     @Mock private lateinit var mockDeviceTaskbarConfiguration: TaskbarConfiguration
     @Mock private lateinit var mockDesktopModeCompatPolicy: DesktopModeCompatPolicy
+    private lateinit var runningTasksFilterFactory: TaskbarRunningTasksFilterFactory
 
     private var taskListChangeId: Int = 1
 
@@ -181,12 +182,13 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         }
         whenever(mockThemeManager.iconShapeData).thenReturn(iconShapeData)
         whenever(taskbarDesktopModeController.isLauncherAnimationRunning).thenReturn(false)
+        runningTasksFilterFactory = TaskbarRunningTasksFilterFactory(mockDesktopModeCompatPolicy)
         recentAppsController =
             TaskbarRecentAppsController(
                 mockContext,
                 mockRecentsModel,
                 mockThemeManager,
-                mockDesktopModeCompatPolicy,
+                runningTasksFilterFactory,
             )
         recentAppsController.canShowRunningApps = canShowRunningAndRecentAppsAtInit
         recentAppsController.canShowRecentApps = canShowRunningAndRecentAppsAtInit
@@ -879,14 +881,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             SplitTask(
                 createTask(id = 3, "split1"),
                 createTask(id = 4, "split2"),
-                SplitBounds(Rect(), Rect(), 3, 4, SplitScreenConstants.SNAP_TO_2_50_50)
+                SplitBounds(Rect(), Rect(), 3, 4, SplitScreenConstants.SNAP_TO_2_50_50),
             )
 
         val allTasks =
             arrayListOf(
                 DesktopTask(0, DEFAULT_DISPLAY, arrayListOf(desktopTask)),
                 singleTask,
-                splitTask
+                splitTask,
             )
 
         doAnswer {
