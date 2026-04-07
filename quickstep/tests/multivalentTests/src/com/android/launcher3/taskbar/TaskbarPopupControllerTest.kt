@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR
+import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_UI_THREAD
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
@@ -482,6 +483,7 @@ class TaskbarPopupControllerTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR)
+    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     fun getShortcuts_recentTask_multiInstanceSupported_showsMultiInstanceOptions() {
         val originalTask = (recentTaskIcon.tag as SingleTask).task
         val componentKey =
@@ -497,19 +499,39 @@ class TaskbarPopupControllerTest {
         val taskItemInfo =
             SingleTask.createTaskItemInfo(recentTaskIcon.tag as SingleTask, workspaceItemInfo)
 
-        val shortcut =
-            popupController
-                .createNewWindowShortcutFactory()
-                .getShortcut(taskbarContext, taskItemInfo, recentTaskIcon)
+        val shortcuts =
+            popupController.multiInstanceMenuOptions
+                .map { it.getShortcut(taskbarContext, taskItemInfo, recentTaskIcon) }
+                .toList()
 
-        assertThat(shortcut).isNotNull()
-        assertThat(shortcut is NewWindowTaskbarShortcut<*>).isTrue()
+        assertThat(shortcuts).hasSize(2)
+        assertThat(shortcuts[0]).isInstanceOf(NewWindowTaskbarShortcut::class.java)
+        assertThat(shortcuts[1]).isInstanceOf(ManageWindowsTaskbarShortcut::class.java)
+    }
 
-        val manageShortcut =
-            popupController
-                .createManageWindowsShortcutFactory()
-                .getShortcut(taskbarContext, taskItemInfo, recentTaskIcon)
-        assertThat(manageShortcut).isNotNull()
-        assertThat(manageShortcut is ManageWindowsTaskbarShortcut<*>).isTrue()
+    @Test
+    @EnableFlags(FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR, FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun getShortcuts_recentTask_multiInstanceSupported_desktopClicksEnabled_hidesManageWindows() {
+        val originalTask = (recentTaskIcon.tag as SingleTask).task
+        val componentKey =
+            ComponentKey(originalTask.key.component, UserHandle.of(originalTask.key.userId))
+
+        // Enable multi-instance
+        val appInfo = popupController.getApp(componentKey)
+        assertThat(appInfo).isNotNull()
+        appInfo!!.runtimeStatusFlags =
+            appInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
+
+        val workspaceItemInfo = appInfo.makeWorkspaceItem(context)
+        val taskItemInfo =
+            SingleTask.createTaskItemInfo(recentTaskIcon.tag as SingleTask, workspaceItemInfo)
+
+        val shortcuts =
+            popupController.multiInstanceMenuOptions
+                .map { it.getShortcut(taskbarContext, taskItemInfo, recentTaskIcon) }
+                .toList()
+
+        assertThat(shortcuts).hasSize(1)
+        assertThat(shortcuts[0]).isInstanceOf(NewWindowTaskbarShortcut::class.java)
     }
 }
