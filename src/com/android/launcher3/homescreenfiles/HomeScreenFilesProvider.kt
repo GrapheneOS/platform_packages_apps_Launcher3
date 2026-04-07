@@ -51,24 +51,24 @@ interface HomeScreenFilesProvider {
     fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean>
 
     /**
-     * Returns whether all URIs in the specified list can be moved to the home screen.
+     * Returns whether all URIs in the specified list can be copied or moved to the home screen.
      *
      * @param uriList The list of URIs to consider.
-     * @return Whether all URIs in the list can be moved.
+     * @return Whether all URIs in the list can be copied or moved.
      */
-    fun canMoveToHomeScreen(uriList: List<Uri>?): Boolean
+    fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): Boolean
 
     /**
-     * Attempts to asynchronously move all URIs in the specified list to the home screen.
+     * Attempts to asynchronously copy or move all URIs in the specified list to the home screen.
      *
-     * @param uriList The list of URIs to move.
+     * @param uriList The list of URIs to copy or move move.
      * @param extras The extras to be applied when adding items to the launcher model.
-     * @param relativeFolderPath If specified, URIs will be moved to
+     * @param relativeFolderPath If specified, URIs will be copied or moved to
      *   [HOME_SCREEN_FOLDER_RELATIVE_PATH]/{relativeFolderPath}.
-     * @return List of futures indicating the success or failure of each move attempt. Futures are
-     *   provided in the same order as the original list of URIs.
+     * @return List of futures indicating the success or failure of each copy or move attempt.
+     *   Futures are provided in the same order as the original list of URIs.
      */
-    fun moveToHomeScreen(
+    fun copyOrMoveToHomeScreen(
         uriList: List<Uri>,
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,

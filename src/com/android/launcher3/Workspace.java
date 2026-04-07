@@ -2068,7 +2068,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 if (!(payload instanceof SystemDragItemInfo.UriListPayload uriListPayload)
                         || !HomeScreenFilesProvider.INSTANCE
                                 .get(mLauncher)
-                                .canMoveToHomeScreen(uriListPayload.getUriList())) {
+                                .canCopyOrMoveToHomeScreen(uriListPayload.getUriList())) {
                     return false;
                 }
             }
@@ -2305,7 +2305,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
                 final List<CompletableFuture<Boolean>> results =
                         HomeScreenFilesProvider.INSTANCE.get(mLauncher)
-                                .moveToHomeScreen(uriList,
+                                .copyOrMoveToHomeScreen(uriList,
                                         HomeScreenFilesUpdate.Extras.builder()
                                                 .findSpaceStartingFrom(new WorkspaceItemCoordinates(
                                                         dropOverInfo.screenId, dropOverInfo.cellX,
@@ -3320,14 +3320,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             systemDragUriListPayload.ifPresent((payload) -> {
 
                 // After having created the workspace item for the first URI dropped in a system-
-                // level drag-and-drop sequence, attempt to move all dropped URIs to the home screen
-                // folder in the local file system. This will result in:
+                // level drag-and-drop sequence, attempt to copy or move all dropped URIs to the
+                // home screen folder in the local file system. This will result in:
                 // (1) an update to the created workspace item for the first dropped URI, and
                 // (2) the creation of new workspace items for any additionally dropped URIs.
                 List<Uri> uriList = requireNonNull(payload.getUriList());
                 HomeScreenFilesProvider provider = HomeScreenFilesProvider.INSTANCE.get(mLauncher);
                 List<CompletableFuture<Boolean>> results =
-                        provider.moveToHomeScreen(uriList,
+                        provider.copyOrMoveToHomeScreen(uriList,
                                 HomeScreenFilesUpdate.Extras.builder()
                                         .findSpaceStartingFrom(new WorkspaceItemCoordinates(
                                                 firstItemInfo.screenId, firstItemInfo.cellX,
@@ -3343,8 +3343,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                         R.string.something_went_wrong,
                                         Toast.LENGTH_SHORT).show()));
 
-                // NOTE: On failure to move the first dropped URI, we must explicitly remove its
-                // associated workspace item to keep launcher state in sync with file system state.
+                // NOTE: On failure to copy or move the first dropped URI, we must explicitly remove
+                // its associated workspace item to keep launcher state in sync with file system
+                // state.
                 results.get(0).whenComplete((result, throwable) ->
                         mLauncher.runOnUiThread(() -> {
                             if (throwable != null || !result) {
@@ -3352,7 +3353,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             }
                         }));
 
-                // NOTE: On completion of all move attempts we can release any held URI permissions.
+                // NOTE: On completion of all copy or move attempts we can release any held URI
+                // permissions.
                 CompletableFuture.allOf(results.toArray(new CompletableFuture[0]))
                         .whenComplete((result, throwable) ->
                                 mLauncher.runOnUiThread(() -> {

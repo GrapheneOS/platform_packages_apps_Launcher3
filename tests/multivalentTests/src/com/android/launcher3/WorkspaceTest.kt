@@ -46,6 +46,7 @@ import com.android.launcher3.LauncherState.DESKTOP_DRAG_MODE
 import com.android.launcher3.LauncherState.NORMAL
 import com.android.launcher3.LauncherState.SPRING_LOADED
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DragView
 import com.android.launcher3.dragndrop.SystemDragItemInfo
@@ -58,26 +59,32 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
-import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.launcher3.util.SandboxApplication
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.reset
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = LauncherAppComponent::class)
 class WorkspaceTest {
 
     @get:Rule val flags = SetFlagsRule()
@@ -86,7 +93,15 @@ class WorkspaceTest {
     @get:Rule val appOverride = overrideApplicationInActivity(app, mockito)
     @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
+    @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
+
     private val nextUniqueId = AtomicInteger(1)
+
+    @Before
+    fun setUp() {
+        whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
+        app.initDaggerComponent(mutatedComponentBuilder())
+    }
 
     @Test
     @DisableFlags(FLAG_ENABLE_DRAG_START_END_MULTI_DISPATCH)
@@ -224,7 +239,6 @@ class WorkspaceTest {
             val dropOverView = createDropOverView(createFolder(displayName))
             val dropOverInfo = dropOverView.tag as ItemInfo
             val expected = enableFileSystemFoldersAsDropTargets()
-            val provider = HomeScreenFilesProvider.INSTANCE[launcher].apply { convertToSpy() }
             val times = if (expected) times(1) else times(0)
             val workspace = launcher.workspace
 
@@ -232,9 +246,10 @@ class WorkspaceTest {
             var uri = createUniqueMediaStoreUri()
             var dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE, uri)
             dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
             assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, false))
-            verify(provider, times)
-                .moveToHomeScreen(
+            verify(homeScreenFilesProvider, times)
+                .copyOrMoveToHomeScreen(
                     listOf(uri),
                     HomeScreenFilesUpdate.Extras.builder()
                         .findSpaceStartingFrom(
@@ -253,9 +268,10 @@ class WorkspaceTest {
             uri = createUniqueMediaStoreUri()
             dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER, uri)
             dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
             assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, false))
-            verify(provider, times)
-                .moveToHomeScreen(
+            verify(homeScreenFilesProvider, times)
+                .copyOrMoveToHomeScreen(
                     listOf(uri),
                     HomeScreenFilesUpdate.Extras.builder()
                         .findSpaceStartingFrom(
@@ -274,9 +290,10 @@ class WorkspaceTest {
             uri = createUniqueMediaStoreUri()
             dragObject = createDragObject(launcher, ITEM_TYPE_SYSTEM_DRAG, uri)
             dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
             assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, true))
-            verify(provider, times)
-                .moveToHomeScreen(
+            verify(homeScreenFilesProvider, times)
+                .copyOrMoveToHomeScreen(
                     listOf(uri),
                     HomeScreenFilesUpdate.Extras.builder()
                         .findSpaceStartingFrom(
@@ -292,13 +309,11 @@ class WorkspaceTest {
                 )
 
             // Case: Dropping application on file system folder.
-            uri = createUniqueMediaStoreUri()
-            dragObject = createDragObject(launcher, ITEM_TYPE_APPLICATION, uri)
+            dragObject = createDragObject(launcher, ITEM_TYPE_APPLICATION)
             dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
             assertFalse(workspace.addToExistingFolder(dropOverView, dragObject, false))
-            verifyNoMoreInteractions(provider)
-
-            reset(provider)
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any(), any())
         }
     }
 
