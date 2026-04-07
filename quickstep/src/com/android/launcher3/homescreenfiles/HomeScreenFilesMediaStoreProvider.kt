@@ -512,12 +512,18 @@ constructor(
         )
 
     companion object {
-        private const val MEDIA_STORE_VALUE_FALSE = "0"
-        private val QUERY_DEFAULT_PROJECTION = arrayOf(DISPLAY_NAME, MIME_TYPE, DATA)
-        private const val QUERY_DEFAULT_SELECTION = "$RELATIVE_PATH = ? AND $IS_TRASHED = ?"
-        private val QUERY_DEFAULT_SELECTION_ARGS =
-            arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, MEDIA_STORE_VALUE_FALSE)
         private const val TAG = "HomeScreenFilesMediaStoreProvider"
+        private const val MEDIA_STORE_VALUE_FALSE = "0"
+        private const val MEDIA_STORE_VALUE_HIDDEN_DISPLAY_NAME = ".%"
+        private val QUERY_DEFAULT_PROJECTION = arrayOf(DISPLAY_NAME, MIME_TYPE, DATA)
+        private const val QUERY_DEFAULT_SELECTION =
+            "$RELATIVE_PATH = ? AND $IS_TRASHED = ? AND $DISPLAY_NAME NOT LIKE ?"
+        private val QUERY_DEFAULT_SELECTION_ARGS =
+            arrayOf(
+                HOME_SCREEN_FOLDER_RELATIVE_PATH,
+                MEDIA_STORE_VALUE_FALSE,
+                MEDIA_STORE_VALUE_HIDDEN_DISPLAY_NAME,
+            )
 
         private fun getExternalPrimaryMediaStoreUri(context: Context, uri: Uri): Uri? {
             if (isExternalPrimaryMediaStoreUri(uri)) {
