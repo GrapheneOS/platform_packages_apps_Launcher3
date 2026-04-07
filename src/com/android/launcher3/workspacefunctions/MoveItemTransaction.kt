@@ -76,7 +76,24 @@ constructor(
                     owner = null,
                 )
 
+            // If the resolved location is the same as the current location, return early.
+            if (
+                itemToMove.container == resolvedLocation.container &&
+                    itemToMove.screenId == resolvedLocation.screenId &&
+                    itemToMove.cellX == resolvedLocation.cellX &&
+                    itemToMove.cellY == resolvedLocation.cellY
+            ) {
+                val workspace = workspaceProvider.getWorkspace()
+                return translators.translate(workspace)
+            }
+
             modelWriter.scheduleTransactionSuspending { context ->
+                // Update the item properties so they are picked up by the database update
+                itemToMove.container = resolvedLocation.container
+                itemToMove.screenId = resolvedLocation.screenId
+                itemToMove.cellX = resolvedLocation.cellX
+                itemToMove.cellY = resolvedLocation.cellY
+
                 context.moveItemInDatabase(
                     itemToMove,
                     resolvedLocation.container,

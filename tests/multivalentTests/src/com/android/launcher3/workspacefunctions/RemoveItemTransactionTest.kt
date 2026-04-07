@@ -18,6 +18,7 @@ package com.android.launcher3.workspacefunctions
 import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.appfunctions.workspace.HotseatSpec
 import com.android.launcher3.appfunctions.workspace.ItemSelectorSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
@@ -87,6 +88,17 @@ class RemoveItemTransactionTest {
             }
         }
 
+    private val workspaceSpec = WorkspaceSpec(emptyList(), HotseatSpec(emptyList()), null, null)
+
+    init {
+        val mockTranslator =
+            object : WorkspaceTypeTranslator<WorkspaceData> {
+                override fun toSpec(info: WorkspaceData): WorkspaceSpec = workspaceSpec
+            }
+        workspaceTypeTranslators[ImmutableWorkspaceData::class.java] = Provider { mockTranslator }
+        workspaceTypeTranslators[WorkspaceData::class.java] = Provider { mockTranslator }
+    }
+
     @Test
     fun execute_removesMatchingItems() = runTest {
         val item1 =
@@ -135,19 +147,6 @@ class RemoveItemTransactionTest {
                 translators = translators,
                 organizerTransactionContextFactory = organizerTransactionContextFactory,
             )
-
-        val workspaceSpec =
-            WorkspaceSpec(
-                emptyList(),
-                com.android.launcher3.appfunctions.workspace.HotseatSpec(emptyList()),
-                null,
-                null,
-            )
-        val mockTranslator =
-            object : WorkspaceTypeTranslator<WorkspaceData> {
-                override fun toSpec(info: WorkspaceData): WorkspaceSpec = workspaceSpec
-            }
-        workspaceTypeTranslators[ImmutableWorkspaceData::class.java] = Provider { mockTranslator }
 
         val result = transaction.execute()
 
@@ -198,23 +197,56 @@ class RemoveItemTransactionTest {
                 organizerTransactionContextFactory = organizerTransactionContextFactory,
             )
 
-        val workspaceSpec =
-            WorkspaceSpec(
-                emptyList(),
-                com.android.launcher3.appfunctions.workspace.HotseatSpec(emptyList()),
-                null,
-                null,
-            )
-        val mockTranslator =
-            object : WorkspaceTypeTranslator<WorkspaceData> {
-                override fun toSpec(info: WorkspaceData): WorkspaceSpec = workspaceSpec
-            }
-        workspaceTypeTranslators[ImmutableWorkspaceData::class.java] = Provider { mockTranslator }
-
         transaction.execute()
 
         val deleteActions = fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>()
         assertThat(deleteActions).isEmpty()
+    }
+
+    @Test
+    fun execute_removesItemWithOffsetScreenIds() = runTest {
+        val item =
+            WorkspaceItemInfo().apply {
+                id = 1
+                title = "App 1"
+                container = Favorites.CONTAINER_DESKTOP
+                screenId = 10
+                cellX = 0
+                cellY = 0
+            }
+        val workspaceData = createWorkspaceData(item)
+        homeScreenRepository.dispatchWorkspaceDataChange(
+            workspaceData,
+            WorkspaceChangeEvent.FullRefresh("Initial Load"),
+        )
+
+        val params =
+            RemoveItemParamsSpec(
+                item =
+                    ItemSelectorSpec(
+                        label = null,
+                        screenIndex = 0,
+                        x = 0,
+                        y = 0,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    )
+            )
+        val transaction =
+            RemoveItemTransaction(
+                params = params,
+                modelWriterFactory = modelWriterFactory,
+                homeScreenRepository = homeScreenRepository,
+                workspaceProvider = workspaceProvider,
+                translators = translators,
+                organizerTransactionContextFactory = organizerTransactionContextFactory,
+            )
+
+        transaction.execute()
+
+        val deleteActions = fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>()
+        assertThat(deleteActions.any { it.item.id == item.id }).isTrue()
     }
 
     private fun createWorkspaceData(vararg items: ItemInfo): WorkspaceData {

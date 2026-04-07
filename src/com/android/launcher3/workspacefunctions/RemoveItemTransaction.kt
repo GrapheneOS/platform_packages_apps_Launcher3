@@ -59,14 +59,18 @@ constructor(
 
         modelWriter.scheduleTransactionSuspending { context ->
             val organizerContext = organizerTransactionContextFactory.create(context)
+            val workspaceData = homeScreenRepository.workspaceState.value
+            val workspaceScreens = workspaceData.collectWorkspaceScreens()
+
             val itemsToDelete =
-                homeScreenRepository.workspaceState.value.filter { item ->
+                workspaceData.filter { item ->
                     params.item.matchesItemSpec(
                         packageName = item.targetPackage,
                         className = item.targetComponent?.className,
                         labels = listOf(item.title, item.appTitle),
                         screenIndex =
-                            if (item.container == Favorites.CONTAINER_DESKTOP) item.screenId
+                            if (item.container == Favorites.CONTAINER_DESKTOP)
+                                workspaceScreens.indexOf(item.screenId)
                             else null,
                         x = item.cellX,
                         y = item.cellY,

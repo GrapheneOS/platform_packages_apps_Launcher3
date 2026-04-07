@@ -69,9 +69,15 @@ private fun LocationSelectorSpec.validateCoordinates(workspace: WorkspaceSpec): 
             ErrorCode(ErrorCode.SCREEN_NOT_FOUND),
         )
     }
-    val screen = workspace.screens[screenIndex]
-    val isOccupied = screen.items.any { it.x == x && it.y == y }
+    val screen = workspace.screens[screenIndex!!]
+    val isOccupied =
+        screen.items.any { item ->
+            val spanX = item.spanX ?: 1
+            val spanY = item.spanY ?: 1
+            x!! >= item.x && x < item.x + spanX && y!! >= item.y && y < item.y + spanY
+        }
     if (isOccupied) {
+
         return ValidationResult.Invalid(
             "Target location is occupied",
             ErrorCode(ErrorCode.LOCATION_OCCUPIED),
