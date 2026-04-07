@@ -231,10 +231,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun updateItemViewVisibilityForDragState(itemView: View, isDragged: Boolean): Boolean {
-        if (dragDelegate.updateItemViewVisibilityForDragState(itemView, isDragged)) {
-            if (isDragged) {
-                overflowIcon.onOverflowItemDragged(itemView.tag as ItemInfo)
-            }
+        // Let OverflownAppsContainerView handle the dragged item view instead of delegating to
+        // PinnedAppsDragHelper, since overflow container will get updated when drag state for
+        // overflow icon changes, and the dragged item view will be removed when dragging an
+        // overflown app.
+        if (isDragged && content.indexOfChild(itemView) != -1) {
+            overflowIcon.onOverflowItemDragged(itemView.tag as ItemInfo)
             return true
         }
         return false

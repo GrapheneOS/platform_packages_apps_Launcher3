@@ -17,6 +17,7 @@ package com.android.launcher3.taskbar;
 
 import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_ALL_APPS;
+import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERFLOW;
 import static com.android.launcher3.Flags.enableSystemDrag;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
@@ -419,7 +420,8 @@ public class TaskbarDragController extends DragController implements
         boolean startedSystemDrag =
                 startSystemDragIfNeeded((BubbleTextView) mDragObject.originalView);
         if (!startedSystemDrag) {
-            AbstractFloatingView.closeAllOpenViewsExcept(mActivity, TYPE_TASKBAR_ALL_APPS);
+            AbstractFloatingView.closeAllOpenViewsExcept(
+                    mActivity, TYPE_TASKBAR_ALL_APPS | TYPE_TASKBAR_OVERFLOW);
         }
     }
 
@@ -617,7 +619,7 @@ public class TaskbarDragController extends DragController implements
         }
 
         // Wait to close until after system drag has started, if applicable.
-        AbstractFloatingView.closeAllOpenViews(mActivity);
+        AbstractFloatingView.closeAllOpenViewsExcept(mActivity, TYPE_TASKBAR_OVERFLOW);
         return true;
     }
 
