@@ -19,6 +19,8 @@ package com.android.quickstep.desktop
 import android.app.WindowConfiguration
 import android.content.Intent
 import android.os.RemoteException
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Log
 import android.view.Display
 import android.view.View
@@ -26,7 +28,14 @@ import android.view.WindowManagerGlobal
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
+import com.android.launcher3.util.LauncherLayoutBuilder
 import com.android.launcher3.util.LauncherModelHelper
+import com.android.launcher3.util.ModelTestExtensions.loadModelSync
+import com.android.launcher3.util.ModelTestExtensions.setModelLayout
 import com.android.launcher3.util.rule.SetPropRule
 import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
@@ -36,7 +45,9 @@ import com.android.quickstep.taskbar.util.IntegrationNavigationModeSwitchRule
 import com.android.quickstep.taskbar.util.IntegrationNavigationModeSwitchRule.NavigationModeSwitch
 import com.android.quickstep.taskbar.util.IntegrationTaskbarModeSwitchRule.Mode
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus
+import java.util.regex.Pattern
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
@@ -54,6 +65,8 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         SetPropRule(DesktopModeStatus.ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP, "true")
 
     @get:Rule val testStabilityRule = TestStabilityRule()
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     var mOriginalWindowingMode = WindowConfiguration.WINDOWING_MODE_UNDEFINED
 
@@ -96,6 +109,153 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
             activity,
             Intent().setClassName(LauncherModelHelper.TEST_PACKAGE, activity),
         )
+    }
+
+    private fun startActivityFastWithMultiInstance(activity: String) {
+        interactions.startAppFast(
+            activity,
+            Intent()
+                .setClassName(LauncherModelHelper.TEST_PACKAGE, activity)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+        )
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun testTaskbarIconClick_minimizeSingleInstanceApp_unpinnedApp() {
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        startActivityFast(LauncherModelHelper.TEST_ACTIVITY)
+        waitForTaskbarVisible()
+
+        // Wait for the app to be focused in desktop mode
+        assertAppInDesktop(LauncherModelHelper.TEST_PACKAGE)
+
+        // Click the taskbar icon to minimize
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY_LABEL)
+
+        // Assert the app is minimized (no longer visible/focused)
+        assertTrue(
+            "${LauncherModelHelper.TEST_ACTIVITY_LABEL} app should be minimized and not visible",
+            uiDevice.wait(
+                Until.gone(By.pkg(LauncherModelHelper.TEST_PACKAGE)),
+                WAIT_TIME_MS.toLong(),
+            ),
+        )
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun testTaskbarIconClick_minimizeSingleInstanceApp_pinnedApp() {
+        targetContext.setModelLayout(
+            LauncherLayoutBuilder()
+                .atHotseat(1)
+                .putApp(LauncherModelHelper.TEST_PACKAGE, LauncherModelHelper.TEST_ACTIVITY)
+        )
+        targetContext.appComponent.testableModelState.model.loadModelSync()
+        launcherActivity.initializeActivity()
+
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        startActivityFast(LauncherModelHelper.TEST_ACTIVITY)
+        waitForTaskbarVisible()
+
+        // Wait for the app to be focused in desktop mode
+        assertAppInDesktop(LauncherModelHelper.TEST_PACKAGE)
+
+        // Click the taskbar icon to minimize
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY_LABEL)
+
+        // Assert the app is minimized (no longer visible/focused)
+        assertTrue(
+            "${LauncherModelHelper.TEST_ACTIVITY_LABEL} app should be minimized and not visible",
+            uiDevice.wait(
+                Until.gone(By.pkg(LauncherModelHelper.TEST_PACKAGE)),
+                WAIT_TIME_MS.toLong(),
+            ),
+        )
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun testTaskbarIconClick_showMultiInstanceMenu_unpinnedApp() {
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        // Start two apps - they are both expected to open in desktop windowing
+        // Using startActivityFastWithMultiInstance to ensure they spawn multiple instances
+        startActivityFastWithMultiInstance(LauncherModelHelper.TEST_ACTIVITY2)
+        startActivityFastWithMultiInstance(LauncherModelHelper.TEST_ACTIVITY2)
+
+        // Start another app and focus on the other app
+        interactions.startAppFast(CALCULATOR_APP_PACKAGE)
+
+        waitForTaskbarVisible()
+        waitForIcons(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Click the taskbar icon which now represents multiple instances
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Assert that the multi-instance manage windows menu is shown
+        val menuContainer =
+            waitForObjectBySelector(By.res(Pattern.compile(".*:id/manage_windows_menu_container")))
+
+        // Click on the first item in the menu
+        val icon = menuContainer.findObject(By.clazz("android.widget.ImageView"))
+        icon.click()
+
+        // Verify the test activity is focused on again
+        assertAppInDesktop(LauncherModelHelper.TEST_PACKAGE)
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun testTaskbarIconClick_showMultiInstanceMenu_pinnedApp() {
+        targetContext.setModelLayout(
+            LauncherLayoutBuilder()
+                .atHotseat(1)
+                .putApp(LauncherModelHelper.TEST_PACKAGE, LauncherModelHelper.TEST_ACTIVITY2)
+        )
+        targetContext.appComponent.testableModelState.model.loadModelSync()
+        launcherActivity.initializeActivity()
+
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        // Start two apps - they are both expected to open in desktop windowing
+        // Using startActivityFastWithMultiInstance to ensure they spawn multiple instances
+        startActivityFastWithMultiInstance(LauncherModelHelper.TEST_ACTIVITY2)
+        startActivityFastWithMultiInstance(LauncherModelHelper.TEST_ACTIVITY2)
+
+        // Start another app and focus on the other app
+        interactions.startAppFast(CALCULATOR_APP_PACKAGE)
+
+        waitForTaskbarVisible()
+        waitForIcons(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Click the taskbar icon which now represents multiple instances
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Assert that the multi-instance manage windows menu is shown
+        val menuContainer =
+            waitForObjectBySelector(By.res(Pattern.compile(".*:id/manage_windows_menu_container")))
+
+        // Click on the first item in the menu
+        val icon = menuContainer.findObject(By.clazz("android.widget.ImageView"))
+        icon.click()
+
+        // Verify the test activity is focused on again
+        assertAppInDesktop(LauncherModelHelper.TEST_PACKAGE)
     }
 
     @Test
@@ -150,9 +310,12 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         // display, then move the second one into fullscreen.
         interactions.startAppFast(CALCULATOR_APP_PACKAGE)
         startActivityFast(LauncherModelHelper.TEST_ACTIVITY2)
-        waitForIcons("TestActivity3", "Calculator")
+        waitForIcons(LauncherModelHelper.TEST_ACTIVITY2_LABEL, "Calculator")
 
-        moveFocusedActivityToFullscreen(LauncherModelHelper.TEST_PACKAGE, "TestActivity3")
+        moveFocusedActivityToFullscreen(
+            LauncherModelHelper.TEST_PACKAGE,
+            LauncherModelHelper.TEST_ACTIVITY2_LABEL,
+        )
 
         // Verify that taskbar is still visible, and contains an icon associated with a running app,
         // which is expected in desktop-first display context.
@@ -182,12 +345,12 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         interactions.startAppFast(CALCULATOR_APP_PACKAGE)
         startActivityFast(LauncherModelHelper.TEST_ACTIVITY2)
         waitForTaskbarVisible()
-        waitForIcons("TestActivity3", "Calculator")
+        waitForIcons(LauncherModelHelper.TEST_ACTIVITY2_LABEL, "Calculator")
 
         // Verify that taskbar is still visible, and contains an icon associated with a running app,
         // which is expected in desktop-first display context.
         waitForTaskbarVisible()
-        clickTaskbarAppIcon("TestActivity3")
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
 
         // Activating the running app icon on desktop-fist taskbar opens the app in desktop.
         assertAppInDesktop(CALCULATOR_APP_PACKAGE)
