@@ -46,6 +46,7 @@ import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
+import androidx.annotation.VisibleForTesting
 import java.io.PrintWriter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -87,7 +88,8 @@ class CueBarController(private val activity: TaskbarActivityContext) :
     val isVisible: Boolean
         get() = ambientCueViewModel.isVisible
 
-    private val ambientCueViewModel: AmbientCueViewModel =
+    @VisibleForTesting
+    var ambientCueViewModel =
         AmbientCueViewModel(
                 ambientCueInteractor = ambientCueInteractor,
                 launcherPrefs = LauncherPrefs.get(activity),

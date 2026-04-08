@@ -29,6 +29,7 @@ import com.android.launcher3.R
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
+import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.CUEBAR_IN_WINDOW
 import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.DEFAULT_TOUCH_REGION
 import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.FULLSCREEN_TASKBAR_WINDOW
 import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.ICONS_INVISIBLE
@@ -40,14 +41,17 @@ import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.THREE_BUTTONS
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
+import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.PhoneMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
+import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.systemui.shared.system.QuickStepContract
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.users.UserType
@@ -60,6 +64,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -80,6 +85,7 @@ class TaskbarInsetsControllerTest {
         taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleBarViewController }
     private val bubbleStashController by
         taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleStashController }
+    private val cueBarController by taskbarUnitTestRule.delegate { it.cueBarController }
 
     private val taskbarContext by taskbarUnitTestRule::activityContext
 
@@ -342,6 +348,22 @@ class TaskbarInsetsControllerTest {
                 )
                 .isFalse()
         }
+    }
+
+    @PhoneMode
+    @TaskbarMode(THREE_BUTTONS)
+    @Test
+    fun cueBarVisible_phoneMode_touchableRegion() {
+        val mockViewModel = mock<AmbientCueViewModel>()
+        whenever(mockViewModel.isVisible).thenReturn(true)
+        cueBarController.ambientCueViewModel = mockViewModel
+
+        taskbarInsetsController.updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo())
+
+        assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            .isEqualTo(CUEBAR_IN_WINDOW)
+        assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
     }
 
     private fun setupBubbles() {
