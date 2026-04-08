@@ -39,7 +39,6 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     fun testLaunchAppInSplitscreen_fromTaskbarAllApps_transient() {
         testLaunchAppInSplitscreen_fromTaskbarAllApps()
     }
@@ -62,7 +61,6 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     fun testLaunchShortcutInSplitscreen_fromTaskbarAllApps_transient() {
         testLaunchShortcutInSplitscreen_fromTaskbarAllApps()
     }
@@ -85,7 +83,6 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
     @Test
     @ScreenRecordRule.ScreenRecord // b/414900465
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     fun testLaunchShortcutInSplitscreen_transient() {
         testLaunchShortcutInSplitscreen()
     }
