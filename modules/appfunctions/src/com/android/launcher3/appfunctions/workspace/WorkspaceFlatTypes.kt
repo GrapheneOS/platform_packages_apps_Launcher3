@@ -179,6 +179,50 @@ data class UnplacedWidgetSpec(
 )
 
 /**
+ * Item to add. Specify params for one type:
+ * - App: `packageName`, `className`
+ * - App by label: `appLabel`
+ * - Folder: `title`, `items`
+ * - Widget: `packageName`, `className`, `spanX`, `spanY`
+ * - Shortcut: `shortcutId`, `packageName`
+ *
+ * @property appLabel App label, for adding app by label.
+ * @property packageName Pkg name for app, widget, or shortcut.
+ * @property className Class name for app or widget.
+ * @property label Item label.
+ * @property category Item category.
+ * @property title Folder title.
+ * @property items [UnplacedAppSpec] list for folder.
+ * @property spanX Widget width.
+ * @property spanY Widget height.
+ * @property description Widget description.
+ * @property shortcutId Shortcut ID.
+ * @property shortLabel Shortcut short label.
+ * @property longLabel Shortcut long label.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class UnplacedItemSpec(
+    // For UnplacedAppByLabel
+    val appLabel: String? = null,
+    // For UnplacedApp / UnplacedWidget
+    val packageName: String? = null,
+    val className: String? = null,
+    val label: String? = null,
+    val category: String? = null,
+    // For UnplacedFolder
+    val title: String? = null,
+    val items: List<UnplacedAppSpec>? = null,
+    // For UnplacedWidget
+    val spanX: Int? = null,
+    val spanY: Int? = null,
+    val description: String? = null,
+    // For UnplacedShortcut
+    val shortcutId: String? = null,
+    val shortLabel: String? = null,
+    val longLabel: String? = null,
+)
+
+/**
  * Result of a workspace modification.
  *
  * If `success`=true, operation succeeded. `resolutionDetails` indicates auto-corrections. If
@@ -324,3 +368,20 @@ data class RemoveItemParamsSpec(val item: ItemSelectorSpec)
  */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class MoveItemParamsSpec(val source: ItemSelectorSpec, val destination: LocationSelectorSpec)
+
+/**
+ * Params for `addItem`.
+ *
+ * ### Examples
+ * - "Add YouTube to home screen": `item=UnplacedItemSpec(appLabel="YouTube"),
+ *   location=LocationSelectorSpec(firstAvailableScreenIndex=0, searchFrom="FROM_TOP_LEFT")`
+ * - "Add Maps to dock": `item=UnplacedItemSpec(appLabel="Maps"),
+ *   location=LocationSelectorSpec(rank=null)`
+ *
+ * @property item [UnplacedItemSpec] to add.
+ * @property location [LocationSelectorSpec] for placement. Default to first available on screen 0
+ *   if not specified in request: `LocationSelectorSpec(firstAvailableScreenIndex=0,
+ *   searchFrom="FROM_TOP_LEFT")`.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AddItemParamsSpec(val item: UnplacedItemSpec, val location: LocationSelectorSpec)
