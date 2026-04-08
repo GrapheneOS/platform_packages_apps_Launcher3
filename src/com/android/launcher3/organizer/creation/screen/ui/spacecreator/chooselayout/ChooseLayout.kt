@@ -35,7 +35,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -81,6 +80,7 @@ import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutC
 import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutComposeItemSpacing
 import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutComposeSize
 import com.android.launcher3.organizer.creation.screen.ui.components.ItemLocation
+import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
@@ -106,22 +106,7 @@ fun ChooseLayout(viewModel: SpaceCreatorViewModel, onBack: () -> Unit, onAdd: ()
                         color = colorResource(R.color.materialColorOnSurface),
                     )
                 },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier =
-                            Modifier.background(
-                                ChooseLayoutDimens.AndroidOnlySe1Se1,
-                                shape = ChooseLayoutDimens.circleShape,
-                            ),
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colorResource(R.color.materialColorOnSurface),
-                        )
-                    }
-                },
+                navigationIcon = { OrganizerBackButton(onBack) },
             )
         },
         bottomBar = {
@@ -402,7 +387,6 @@ object ChooseLayoutDimens {
     val carouselPadding = 15.14563.dp
     val carouselItemSpacing = 16.dp
     val contentSidePadding = 24.dp
-    val AndroidOnlySe1Se1: Color = Color(0x8A081034)
     val textColor = Color.White
     val addButtonWidth = 80.dp
     val addButtonHeight = 56.dp
