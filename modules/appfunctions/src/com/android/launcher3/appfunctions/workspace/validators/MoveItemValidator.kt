@@ -18,8 +18,16 @@ package com.android.launcher3.appfunctions.workspace.validators
 import com.android.launcher3.appfunctions.workspace.ErrorCode
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
+import com.android.launcher3.appfunctions.workspace.canBeInFolder
+import com.android.launcher3.appfunctions.workspace.safeSpanX
+import com.android.launcher3.appfunctions.workspace.safeSpanY
 
-/** Validates a [MoveItemParamsSpec]. */
+/**
+ * Validates a [MoveItemParamsSpec].
+ *
+ * @param params The specification detailing the source item and target destination.
+ * @param repository The repository to check spatial availability and bounds.
+ */
 class MoveItemValidator(
     private val params: MoveItemParamsSpec,
     private val repository: WorkspaceRepository,
@@ -54,32 +62,15 @@ class MoveItemValidator(
 
         val destinationValidation =
             LocationSelectorValidator(
-                    params.destination,
-                    repository,
-                    spanX = item.spanX ?: 1,
-                    spanY = item.spanY ?: 1,
+                    locationSelector = params.destination,
+                    repository = repository,
+                    spanX = item.safeSpanX,
+                    spanY = item.safeSpanY,
                     excludeItem = item,
+                    canAddItemToFolder = item.canBeInFolder,
                 )
                 .validate()
 
-        if (destinationValidation is ValidationResult.Invalid) {
-            // Check if the location is occupied by a folder
-            if (destinationValidation.errorCode?.code == ErrorCode.LOCATION_OCCUPIED) {
-                val targetItem = params.destination.findItem(workspace)
-                if (targetItem != null && targetItem.isFolder) {
-                    // It's a folder, check if we can move this item into it
-                    if (!item.canBeInFolder) {
-                        return ValidationResult.Invalid(
-                            "Only apps can be added to folders",
-                            ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                        )
-                    }
-                    return ValidationResult.Valid
-                }
-            }
-            return destinationValidation
-        }
-
-        return ValidationResult.Valid
+        return destinationValidation
     }
 }

@@ -24,12 +24,14 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 /** A fake implementation of [WorkspaceRepository] for testing purposes. */
 class FakeWorkspaceRepository : WorkspaceRepository {
     var workspace = WorkspaceSpec(emptyList(), HotseatSpec(emptyList()), null, null)
+    var installedApps = emptyList<UnplacedAppSpec>()
+    var installedWidgets = emptyList<UnplacedWidgetSpec>()
 
     override suspend fun getWorkspace(): WorkspaceSpec = workspace
 
     override suspend fun getInstalledApps(orderByUsageStats: Boolean): List<UnplacedAppSpec> =
-        emptyList()
+        installedApps
 
     override suspend fun getInstalledWidgets(orderByUsageStats: Boolean): List<UnplacedWidgetSpec> =
-        emptyList()
+        installedWidgets
 }

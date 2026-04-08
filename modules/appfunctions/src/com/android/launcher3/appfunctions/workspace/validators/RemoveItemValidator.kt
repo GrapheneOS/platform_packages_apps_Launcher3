@@ -25,8 +25,8 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 /**
  * Validates that the item requested to be removed exists in the workspace.
  *
- * @property params The parameters for the removal request.
- * @property repository The repository to check the workspace state.
+ * @param params The parameters specifying the target removal entity.
+ * @param repository The repository used to scan existing layout hierarchies.
  */
 class RemoveItemValidator(
     private val params: RemoveItemParamsSpec,

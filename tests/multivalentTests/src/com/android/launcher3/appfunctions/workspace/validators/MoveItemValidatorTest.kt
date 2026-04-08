@@ -206,6 +206,8 @@ class MoveItemValidatorTest {
                             items =
                                 listOf(
                                     WorkspaceItemSpec(
+                                        packageName = "com.widget",
+                                        className = "Widget",
                                         x = 0,
                                         y = 0,
                                         spanX = 2,
@@ -314,6 +316,65 @@ class MoveItemValidatorTest {
         val params =
             MoveItemParamsSpec(
                 source = createItemSelector(label = "Widget"),
+                destination = createLocationSelector(screenIndex = 0, x = 2, y = 2),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    @Test
+    fun validate_moveFolderToFolder_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        title = "Source Folder",
+                                        items =
+                                            listOf(
+                                                AppInFolderSpec(
+                                                    packageName = "p1",
+                                                    className = "c1",
+                                                ),
+                                                AppInFolderSpec(
+                                                    packageName = "p2",
+                                                    className = "c2",
+                                                ),
+                                            ),
+                                    ),
+                                    WorkspaceItemSpec(
+                                        x = 2,
+                                        y = 2,
+                                        title = "Target Folder",
+                                        items =
+                                            listOf(
+                                                AppInFolderSpec(
+                                                    packageName = "p3",
+                                                    className = "c3",
+                                                ),
+                                                AppInFolderSpec(
+                                                    packageName = "p4",
+                                                    className = "c4",
+                                                ),
+                                            ),
+                                    ),
+                                )
+                        )
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "Source Folder"),
                 destination = createLocationSelector(screenIndex = 0, x = 2, y = 2),
             )
         val validator = MoveItemValidator(params, fakeRepository)
