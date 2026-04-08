@@ -250,9 +250,9 @@ public final class TestProtocol {
      * @param supplier The lambda to evaluate.
      * @return The result of the lambda, or the exception converted to a string if it fails.
      */
-    public static String getSafeString(Supplier<String> supplier) {
+    public static String getSafeString(Supplier<Object> supplier) {
         try {
-            return supplier.get();
+            return String.valueOf(supplier.get());
         } catch (Throwable t) {
             return t.toString();
         }
