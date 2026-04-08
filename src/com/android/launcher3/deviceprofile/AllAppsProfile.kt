@@ -19,6 +19,8 @@ package com.android.launcher3.deviceprofile
 import android.content.res.Resources
 import android.graphics.Point
 import android.graphics.Rect
+import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.getNormalizedIconDrawablePadding
@@ -55,6 +57,18 @@ data class AllAppsProfile(
 
     companion object Factory {
 
+        private fun openDuration(inv: InvariantDeviceProfile, res: Resources) =
+            when (inv.deviceType) {
+                TYPE_DESKTOP -> res.getInteger(R.integer.config_allAppsOpenDurationDesktop)
+                else -> res.getInteger(R.integer.config_allAppsOpenDuration)
+            }
+
+        private fun closeDuration(inv: InvariantDeviceProfile, res: Resources) =
+            when (inv.deviceType) {
+                TYPE_DESKTOP -> res.getInteger(R.integer.config_allAppsCloseDurationDesktop)
+                else -> res.getInteger(R.integer.config_allAppsCloseDuration)
+            }
+
         private fun calculateallAppsLeftRightMargin(
             cellWidthPx: Int,
             numShownAllAppsColumns: Int,
@@ -75,6 +89,7 @@ data class AllAppsProfile(
         }
 
         fun createAllAppsWithResponsive(
+            inv: InvariantDeviceProfile,
             deviceProperties: DeviceProperties,
             responsiveAllAppsCellSpec: CalculatedCellSpec,
             responsiveAllAppsWidthSpec: CalculatedResponsiveSpec,
@@ -150,8 +165,8 @@ data class AllAppsProfile(
                     iconDrawablePaddingPx = allAppsIconDrawablePaddingPx,
                     maxAllAppsTextLineCount = maxAllAppsTextLineCount,
                     cellWidthPx = allAppsCellWidthPx,
-                    openDuration = res.getInteger(R.integer.config_allAppsOpenDuration),
-                    closeDuration = res.getInteger(R.integer.config_allAppsCloseDuration),
+                    openDuration = openDuration(inv, res),
+                    closeDuration = closeDuration(inv, res),
                     leftRightMargin =
                         calculateallAppsLeftRightMargin(
                             allAppsCellWidthPx,
