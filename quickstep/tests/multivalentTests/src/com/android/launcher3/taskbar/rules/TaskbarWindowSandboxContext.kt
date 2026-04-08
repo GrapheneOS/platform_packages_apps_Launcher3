@@ -82,7 +82,7 @@ import org.mockito.kotlin.whenever
     unbindValues = [WindowManagerProxy::class],
     installModules = [TaskbarTestOverridesModule::class],
 )
-class TaskbarWindowSandboxContext private constructor(private val params: SandboxParams) :
+class TaskbarWindowSandboxContext private constructor(private var params: SandboxParams) :
     ContextWrapper(null), TestRule {
 
     val virtualDisplayRule = VirtualDisplaysRule()
@@ -192,6 +192,7 @@ class TaskbarWindowSandboxContext private constructor(private val params: Sandbo
                     base.onDestroy()
                     virtualDisplayRule.cleanup()
                     settingsCacheSandbox.destroy()
+                    params = SandboxParams()
                 }
             }
         }
