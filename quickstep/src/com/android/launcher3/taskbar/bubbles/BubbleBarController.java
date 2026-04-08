@@ -269,7 +269,8 @@ public class BubbleBarController {
             boolean shouldShowHandleView = handleViewAlpha != null
                     && !hideHandleView
                     && mBubbleStashController.isStashed()
-                    && mBubbleBarViewController.hasBubbles();
+                    && mBubbleBarViewController.hasBubbles()
+                    && !mBubbleBarViewController.isAnimatingNewBubble();
             if (shouldShowHandleView) {
                 // TODO: (b/273592694) animate it?
                 handleViewAlpha.setValue(1f);
