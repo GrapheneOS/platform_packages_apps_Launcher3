@@ -80,7 +80,7 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
                     if (hasNeutralButton) {
                         OutlinedButton(
                             modifier = Modifier.testTag(NEUTRAL_BUTTON_TAG),
-                            onClick = { dismiss(animate = true) },
+                            onClick = { dismiss() },
                         ) {
                             Text(text = viewModel.neutralButton!!)
                         }
@@ -102,7 +102,7 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
                             modifier = Modifier.testTag(POSITIVE_BUTTON_TAG),
                             onClick = {
                                 if (viewModel.onPositiveButtonClick?.invoke(viewModel) == true) {
-                                    dismiss(animate = true)
+                                    dismiss()
                                 }
                             },
                         ) {
