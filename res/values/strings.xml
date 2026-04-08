@@ -352,33 +352,50 @@
     <string name="app_running_state_description">Active</string>
     <string name="app_minimized_state_description">Minimized</string>
 
-    <!-- Folder accessibility -->
+    <!-- App group accessibility -->
+    <!-- The format string for when an app group is opened, speaks the dimensions -->
+    <string name="app_group_opened">App group opened, <xliff:g id="width" example="5">%1$d</xliff:g> by <xliff:g id="height" example="3">%2$d</xliff:g></string>
+    <!-- Instruction that clicking outside will close app group -->
+    <string name="app_group_tap_to_close">Tap to close app group</string>
+    <!-- Instruction that clicking outside will commit app group rename -->
+    <string name="app_group_tap_to_rename">Tap to save rename</string>
+    <!-- Indication that app group closed -->
+    <string name="app_group_closed">App group closed</string>
+    <!-- App group renamed format -->
+    <string name="app_group_renamed">App group renamed to <xliff:g id="name" example="Games">%1$s</xliff:g></string>
+    <!-- App group name format when app group has less than 4 items -->
+    <string name="app_group_name_format_exact">App group: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> items</string>
+    <!-- App group name format when app group has less than 4 items and a notification dot -->
+    <string name="app_group_name_format_exact_with_dot">App group: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> items, has notifications</string>
+    <!-- App group name format when app group has 4 or more items shown in preview-->
+    <string name="app_group_name_format_overflow">App group: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> or more items</string>
+    <!-- App group name format when app group has 4 or more items shown in preview and a notification dot -->
+    <string name="app_group_name_format_overflow_with_dot">App group: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> or more items, has notifications</string>
+    <!-- Accessibility announement for unnamed app groups -->
+    <string name="unnamed_app_group">Unnamed app group</string>
+
+    <!-- Folder (legacy name for app group) accessibility -->
     <!-- The format string for when a folder is opened, speaks the dimensions -->
     <string name="folder_opened">Folder opened, <xliff:g id="width" example="5">%1$d</xliff:g> by <xliff:g id="height" example="3">%2$d</xliff:g></string>
     <!-- Instruction that clicking outside will close folder -->
     <string name="folder_tap_to_close">Tap to close folder</string>
-    <!-- Instruction that clicking outside will commit folder rename -->
-    <string name="folder_tap_to_rename">Tap to save rename</string>
     <!-- Indication that folder closed -->
     <string name="folder_closed">Folder closed</string>
     <!-- Folder renamed format -->
     <string name="folder_renamed">Folder renamed to <xliff:g id="name" example="Games">%1$s</xliff:g></string>
-    <!-- Folder type name when home screen files folder is not supported -->
-    <string name="folder_type_name">Folder</string>
-    <!-- Folder type name when the home screen files folder is supported -->
-    <string name="app_folder_type_name">App folder</string>
     <!-- Folder name format when folder has less than 4 items -->
-    <string name="apps_folder_name_format_exact"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> items</string>
+    <string name="folder_name_format_exact">Folder: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> items</string>
     <!-- Folder name format when folder has less than 4 items and a notification dot -->
-    <string name="apps_folder_name_format_exact_with_dot"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> items, has notifications</string>
+    <string name="folder_name_format_exact_with_dot">Folder: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> items, has notifications</string>
     <!-- Folder name format when folder has 4 or more items shown in preview-->
-    <string name="apps_folder_name_format_overflow"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> or more items</string>
+    <string name="folder_name_format_overflow">Folder: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> or more items</string>
     <!-- Folder name format when folder has 4 or more items shown in preview and a notification dot -->
-    <string name="apps_folder_name_format_overflow_with_dot"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> or more items, has notifications</string>
+    <string name="folder_name_format_overflow_with_dot">Folder: <xliff:g id="name" example="Games">%1$s</xliff:g>, <xliff:g id="size" example="2">%2$d</xliff:g> or more items, has notifications</string>
     <!-- Accessibility announement for unnamed folders -->
     <string name="unnamed_folder">Unnamed folder</string>
-    <!-- Home screen files folder name -->
-    <string name="files_folder_name">File folder: <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
+
+    <!-- Home screen folder name -->
+    <string name="files_folder_name">Folder: <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
 
     <!-- App pair accessibility -->
     <!-- App pair name -->
