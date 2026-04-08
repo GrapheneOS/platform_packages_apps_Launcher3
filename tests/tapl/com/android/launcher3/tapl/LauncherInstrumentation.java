@@ -32,6 +32,7 @@ import static android.view.Surface.ROTATION_90;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
+import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_GET_SPLIT_SELECTION_ACTIVE;
@@ -1028,29 +1029,25 @@ public final class LauncherInstrumentation {
         }
         final int waitTime = waitForCorrectState ? WAIT_TIME_MS : 0;
         final NavigationModel navigationModel = getNavigationModel();
-        String resPackage = getLauncherPackageName();
-        final BySelector recentAppsSelector = By.res(resPackage, "recent_apps");
-        final BySelector homeSelector = By.res(resPackage, "home");
-        recentAppsSelector.displayId(mDisplayId);
-        homeSelector.displayId(mDisplayId);
+        String resPackage = getSystemLauncherPackageName();
+        final BySelector recentAppsSelector =
+                By.res(resPackage, "recent_apps").displayId(mDisplayId);
+        final BySelector homeSelector =
+                By.res(resPackage, "home").displayId(mDisplayId);
 
         if (navigationModel == NavigationModel.THREE_BUTTON) {
             if (!mDevice.wait(Until.hasObject(recentAppsSelector), waitTime)) {
                 return "Recents button not present in 3-button mode";
             }
+            if (!mDevice.wait(Until.hasObject(homeSelector), waitTime)) {
+                return "Home button not present in non-gestural mode";
+            }
         } else {
             if (!mDevice.wait(Until.gone(recentAppsSelector), waitTime)) {
                 return "Recents button is present in non-3-button mode";
             }
-        }
-
-        if (navigationModel == NavigationModel.ZERO_BUTTON) {
             if (!mDevice.wait(Until.gone(homeSelector), waitTime)) {
                 return "Home button is present in gestural mode";
-            }
-        } else {
-            if (!mDevice.wait(Until.hasObject(homeSelector), waitTime)) {
-                return "Home button not present in non-gestural mode";
             }
         }
         return null;
@@ -1739,7 +1736,7 @@ public final class LauncherInstrumentation {
 
     @NonNull
     UiObject2 waitForNavigationUiObject(String resId) {
-        String resPackage = getLauncherPackageName();
+        String resPackage = getSystemLauncherPackageName();
         final UiObject2 object = mDevice.wait(
                 Until.findObject(By.res(resPackage, resId).displayId(mDisplayId)), WAIT_TIME_MS);
         assertNotNull("Can't find a navigation UI object with id: " + resId, object);
@@ -1975,6 +1972,18 @@ public final class LauncherInstrumentation {
         final BySelector selector = By.res(getOverviewPackageName(), resName);
         selector.displayId(mDisplayId);
         return selector;
+    }
+
+    /**
+     * This function returns the package name for the system Launcher and should only be used
+     * for cases where the System Launcher package is needed even after changing to a 3P Launcher.
+     *
+     * See also getLauncherPackageName().
+     *
+     * @return Returns the package name for the System Launcher
+     */
+    String getSystemLauncherPackageName() {
+        return getOverviewComponentName().getPackageName();
     }
 
     String getLauncherPackageName() {
