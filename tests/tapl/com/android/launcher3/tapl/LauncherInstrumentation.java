@@ -1437,6 +1437,58 @@ public final class LauncherInstrumentation {
         return goHome();
     }
 
+
+    private String goHomeUnchecked() {
+        waitForLauncherInitialized();
+        // Click home, then wait for any accessibility event, then wait until accessibility events
+        // stop.
+        // We need waiting for any accessibility event generated after pressing Home because
+        // otherwise waitForIdle may return immediately in case when there was a big enough
+        // pause in accessibility events prior to pressing Home.
+        boolean isThreeFingerTrackpadGesture =
+                mTrackpadGestureType == TrackpadGestureType.THREE_FINGER;
+        final String action;
+        if (getNavigationModel() == NavigationModel.ZERO_BUTTON || isThreeFingerTrackpadGesture) {
+            checkForAnomaly(false, true);
+
+            final Point displaySize = getRealDisplaySize();
+
+            // CLose floating views before going back to home.
+            swipeUpToCloseFloatingView();
+
+            if (hasLauncherObject(WORKSPACE_RES_ID)
+                    && !(isRecentsWindowEnabled() && hasSystemLauncherObject(OVERVIEW_RES_ID))
+                    && !enableTaskbarUiThread()) {
+                // The workspace is visible on the accessibility hierarchy under the recents window
+                log(action = "already at home");
+            } else {
+                action = "swiping up to home";
+
+                int startY = isThreeFingerTrackpadGesture ? displaySize.y * 3 / 4
+                        : displaySize.y - 1;
+                int endY = isThreeFingerTrackpadGesture ? displaySize.y / 4 : displaySize.y / 2;
+                swipeToState(
+                        displaySize.x / 2, startY,
+                        displaySize.x / 2, endY,
+                        ZERO_BUTTON_STEPS_FROM_BACKGROUND_TO_HOME, NORMAL_STATE_ORDINAL,
+                        GestureScope.EXPECT_PILFER);
+            }
+        } else {
+            log("Hierarchy before clicking home:");
+            dumpViewHierarchy();
+            action = "clicking home button";
+            runToState(
+                    getHomeButton()::click,
+                    NORMAL_STATE_ORDINAL,
+                    !hasLauncherObject(WORKSPACE_RES_ID)
+                            && (hasLauncherObject(APPS_RES_ID)
+                            || hasSystemLauncherObject(OVERVIEW_RES_ID)),
+                    action);
+        }
+
+        return action;
+    }
+
     /**
      * Goes to home by swiping up in zero-button mode or pressing Home button.
      * Calling it after another TAPL call is safe because all TAPL methods wait for the animations
@@ -1452,57 +1504,35 @@ public final class LauncherInstrumentation {
     public Workspace goHome() {
         try (LauncherInstrumentation.Closable e = eventsCheck();
              LauncherInstrumentation.Closable c = addContextLayer("want to switch to home")) {
-            waitForLauncherInitialized();
-            // Click home, then wait for any accessibility event, then wait until accessibility
-            // events stop.
-            // We need waiting for any accessibility event generated after pressing Home because
-            // otherwise waitForIdle may return immediately in case when there was a big enough
-            // pause in accessibility events prior to pressing Home.
-            boolean isThreeFingerTrackpadGesture =
-                    mTrackpadGestureType == TrackpadGestureType.THREE_FINGER;
-            final String action;
-            if (getNavigationModel() == NavigationModel.ZERO_BUTTON
-                    || isThreeFingerTrackpadGesture) {
-                checkForAnomaly(false, true);
+            String action = goHomeUnchecked();
 
-                final Point displaySize = getRealDisplaySize();
-
-                // CLose floating views before going back to home.
-                swipeUpToCloseFloatingView();
-
-                if (hasLauncherObject(WORKSPACE_RES_ID)
-                        && !(isRecentsWindowEnabled() && hasSystemLauncherObject(OVERVIEW_RES_ID))
-                        && !enableTaskbarUiThread()) {
-                    // The workspace is visible on the accessibility hierarchy under the recents
-                    // window
-                    log(action = "already at home");
-                } else {
-                    action = "swiping up to home";
-
-                    int startY = isThreeFingerTrackpadGesture ? displaySize.y * 3 / 4
-                            : displaySize.y - 1;
-                    int endY = isThreeFingerTrackpadGesture ? displaySize.y / 4 : displaySize.y / 2;
-                    swipeToState(
-                            displaySize.x / 2, startY,
-                            displaySize.x / 2, endY,
-                            ZERO_BUTTON_STEPS_FROM_BACKGROUND_TO_HOME, NORMAL_STATE_ORDINAL,
-                            GestureScope.EXPECT_PILFER);
-                }
-            } else {
-                log("Hierarchy before clicking home:");
-                dumpViewHierarchy();
-                action = "clicking home button";
-                runToState(
-                        getHomeButton()::click,
-                        NORMAL_STATE_ORDINAL,
-                        !hasLauncherObject(WORKSPACE_RES_ID)
-                                && (hasLauncherObject(APPS_RES_ID)
-                                || hasSystemLauncherObject(OVERVIEW_RES_ID)),
-                        action);
-            }
             try (LauncherInstrumentation.Closable c1 = addContextLayer(
                     "performed action to switch to Home - " + action)) {
                 return getWorkspace();
+            }
+        }
+    }
+
+    /**
+     * Goes to home by swiping up in zero-button mode or pressing Home button.
+     * Calling it after another TAPL call is safe because all TAPL methods wait for the animations
+     * to finish.
+     * When calling it after a non-TAPL method, make sure that all animations have already
+     * completed, otherwise it may detect the current state (for example "Application" or "Home")
+     * incorrectly.
+     * The method expects either app or Launcher to be active when it's called. Other states, such
+     * as visible notification shade are not supported.
+     *
+     * @return the LaunchedAppState object.
+     */
+    public LaunchedAppState goHomeFor3PLauncher() {
+        try (LauncherInstrumentation.Closable e = eventsCheck();
+             LauncherInstrumentation.Closable c = addContextLayer("want to switch to home on 3P")) {
+            String action = goHomeUnchecked();
+
+            try (LauncherInstrumentation.Closable c1 = addContextLayer(
+                    "performed action to switch to Home - " + action)) {
+                return getLaunchedAppState();
             }
         }
     }
