@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.widgetpicker.ui.components
+package com.android.launcher3.composelib.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
  * @param label a label to differentiate this animation from other animations.
  */
 @Composable
-internal fun Modifier.fadeInWhenVisible(label: String): Modifier {
+fun Modifier.fadeInWhenVisible(label: String): Modifier {
     var visible by remember { mutableStateOf(false) }
 
     val animatedAlpha by

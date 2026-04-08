@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
+import com.android.launcher3.composelib.components.fadeInWhenVisible
 import com.android.launcher3.widgetpicker.shared.model.AppIcon
 import com.android.launcher3.widgetpicker.shared.model.AppIconBadge
 import com.android.launcher3.widgetpicker.shared.model.WidgetAppIcon

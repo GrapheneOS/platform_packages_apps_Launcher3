@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.widgetpicker.ui.components
+package com.android.launcher3.composelib.components
 
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.getValue
@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
  *
  * Same as system ui's `borderOnFocus`.
  */
-internal fun Modifier.borderOnFocus(
+fun Modifier.borderOnFocus(
     enabled: Boolean,
     color: Color,
     cornerSize: CornerSize,

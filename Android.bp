@@ -317,6 +317,7 @@ android_library {
         "launcher-executor-qualifiers",
         "launcher-executors-module",
         "mediaprovider_exported_aconfig_flag_lib",
+        "launcher3-composelib-components",
         "widget_picker_component",
         "workspace-functions",
         // Compose dependencies
