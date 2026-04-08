@@ -17,6 +17,7 @@
 package com.android.launcher3.appfunctions.workspace.validators
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.appfunctions.workspace.AppInFolderSpec
 import com.android.launcher3.appfunctions.workspace.ErrorCode
 import com.android.launcher3.appfunctions.workspace.HotseatItemSpec
 import com.android.launcher3.appfunctions.workspace.HotseatSpec
@@ -63,14 +64,14 @@ class MoveItemValidatorTest {
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
     }
 
     @Test
     fun validate_invalidSource_returnsInvalid(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
-                source = createItemSelector(), // empty is invalid
+                source = createItemSelector(),
                 destination = createLocationSelector(screenIndex = 1, x = 0, y = 0),
             )
         val validator = MoveItemValidator(params, fakeRepository)
@@ -87,7 +88,7 @@ class MoveItemValidatorTest {
         val params =
             MoveItemParamsSpec(
                 source = createItemSelector(label = "Gmail"),
-                destination = createLocationSelector(screenIndex = 1, x = 0), // missing y
+                destination = createLocationSelector(screenIndex = 1, x = 0),
             )
         val validator = MoveItemValidator(params, fakeRepository)
 
@@ -125,7 +126,203 @@ class MoveItemValidatorTest {
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_moveToOccupiedLocation_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(x = 0, y = 0, label = "App1"),
+                                    WorkspaceItemSpec(x = 1, y = 1, label = "App2"),
+                                )
+                        )
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "App1"),
+                destination = createLocationSelector(screenIndex = 0, x = 1, y = 1),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_moveWidgetToOccupiedLocation_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        packageName = "com.widget",
+                                        className = "Widget",
+                                        x = 0,
+                                        y = 0,
+                                        spanX = 2,
+                                        spanY = 2,
+                                        label = "Widget",
+                                    ),
+                                    WorkspaceItemSpec(x = 2, y = 2, label = "Occupant"),
+                                )
+                        ),
+                        WorkspaceScreenSpec(items = emptyList()),
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "Widget"),
+                destination = createLocationSelector(screenIndex = 0, x = 1, y = 1),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_moveWidgetOverlappingSelf_returnsValid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        spanX = 2,
+                                        spanY = 2,
+                                        label = "Widget",
+                                    )
+                                )
+                        ),
+                        WorkspaceScreenSpec(items = emptyList()),
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "Widget"),
+                destination = createLocationSelector(screenIndex = 0, x = 1, y = 0),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_moveToFolder_returnsValid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(x = 0, y = 0, label = "App"),
+                                    WorkspaceItemSpec(
+                                        x = 1,
+                                        y = 1,
+                                        title = "Folder",
+                                        items =
+                                            listOf(
+                                                AppInFolderSpec(
+                                                    packageName = "p1",
+                                                    className = "c1",
+                                                ),
+                                                AppInFolderSpec(
+                                                    packageName = "p2",
+                                                    className = "c2",
+                                                ),
+                                            ),
+                                    ),
+                                )
+                        ),
+                        WorkspaceScreenSpec(items = emptyList()),
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "App"),
+                destination = createLocationSelector(screenIndex = 0, x = 1, y = 1),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_moveWidgetToFolder_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        packageName = "com.widget",
+                                        className = "Widget",
+                                        x = 0,
+                                        y = 0,
+                                        spanX = 2,
+                                        spanY = 2,
+                                        label = "Widget",
+                                    ),
+                                    WorkspaceItemSpec(
+                                        x = 2,
+                                        y = 2,
+                                        title = "Folder",
+                                        items =
+                                            listOf(
+                                                AppInFolderSpec(
+                                                    packageName = "p1",
+                                                    className = "c1",
+                                                ),
+                                                AppInFolderSpec(
+                                                    packageName = "p2",
+                                                    className = "c2",
+                                                ),
+                                            ),
+                                    ),
+                                )
+                        ),
+                        WorkspaceScreenSpec(items = emptyList()),
+                    )
+            )
+        val params =
+            MoveItemParamsSpec(
+                source = createItemSelector(label = "Widget"),
+                destination = createLocationSelector(screenIndex = 0, x = 2, y = 2),
+            )
+        val validator = MoveItemValidator(params, fakeRepository)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
     }
 
     private fun createItemSelector(
@@ -136,16 +333,7 @@ class MoveItemValidatorTest {
         hotseatRank: Int? = null,
         packageName: String? = null,
         className: String? = null,
-    ) =
-        ItemSelectorSpec(
-            label = label,
-            screenIndex = screenIndex,
-            x = x,
-            y = y,
-            hotseatRank = hotseatRank,
-            packageName = packageName,
-            className = className,
-        )
+    ) = ItemSelectorSpec(label, screenIndex, x, y, hotseatRank, packageName, className)
 
     private fun createLocationSelector(
         screenIndex: Int? = null,
@@ -154,13 +342,5 @@ class MoveItemValidatorTest {
         rank: Int? = null,
         firstAvailableScreenIndex: Int? = null,
         searchFrom: String? = null,
-    ) =
-        LocationSelectorSpec(
-            screenIndex = screenIndex,
-            x = x,
-            y = y,
-            rank = rank,
-            firstAvailableScreenIndex = firstAvailableScreenIndex,
-            searchFrom = searchFrom,
-        )
+    ) = LocationSelectorSpec(screenIndex, x, y, rank, firstAvailableScreenIndex, searchFrom)
 }

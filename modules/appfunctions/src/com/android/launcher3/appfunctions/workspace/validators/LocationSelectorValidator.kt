@@ -17,27 +17,37 @@ package com.android.launcher3.appfunctions.workspace.validators
 
 import com.android.launcher3.appfunctions.workspace.ErrorCode
 import com.android.launcher3.appfunctions.workspace.LocationSelectorSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceItemSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
+import com.android.launcher3.appfunctions.workspace.WorkspaceScreenSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 
-/** Returns true if the hotseat rank is occupied by an item. */
-fun WorkspaceSpec.isHotseatRankOccupied(rank: Int): Boolean {
-    val item = hotseat.items.getOrNull(rank) ?: return false
-    return item.packageName != null || item.items != null || item.title != null
-}
-
-/** Validates a [LocationSelectorSpec]. */
+/**
+ * Validates a [LocationSelectorSpec]. Responsible for logic to verify locations in Launcher where
+ * items may be placed.
+ */
 class LocationSelectorValidator(
     private val locationSelector: LocationSelectorSpec,
     private val repository: WorkspaceRepository,
+    private val spanX: Int = 1,
+    private val spanY: Int = 1,
+    private val excludeItem: WorkspaceItemSpec? = null,
 ) : SelectorValidator {
+
+    companion object {
+        const val DEFAULT_MAX_COLUMNS = 5
+        const val DEFAULT_MAX_ROWS = 5
+    }
+
     override suspend fun validate(): ValidationResult {
         val workspace = repository.getWorkspace()
 
         return when {
-            locationSelector.isCoordinates -> locationSelector.validateCoordinates(workspace)
-            locationSelector.isFirstAvailable -> locationSelector.validateFirstAvailable(workspace)
-            locationSelector.isHotseat -> locationSelector.validateHotseat(workspace)
+            locationSelector.isCoordinates ->
+                locationSelector.validateCoordinates(workspace, spanX, spanY, excludeItem)
+            locationSelector.isFirstAvailable ->
+                locationSelector.validateFirstAvailable(workspace, spanX, spanY, excludeItem)
+            locationSelector.isHotseat -> locationSelector.validateHotseat(workspace, spanX, spanY)
             else ->
                 ValidationResult.Invalid(
                     "Invalid location selector",
@@ -62,22 +72,29 @@ private val LocationSelectorSpec.isHotseat: Boolean
                 firstAvailableScreenIndex == null &&
                 searchFrom == null)
 
-private fun LocationSelectorSpec.validateCoordinates(workspace: WorkspaceSpec): ValidationResult {
-    if (screenIndex!! !in workspace.screens.indices) {
+private fun LocationSelectorSpec.validateCoordinates(
+    workspace: WorkspaceSpec,
+    spanX: Int,
+    spanY: Int,
+    excludeItem: WorkspaceItemSpec? = null,
+): ValidationResult {
+    // Allow adding to existing screens OR exactly the NEXT new screen
+    if (screenIndex!! !in 0..workspace.screens.size) {
         return ValidationResult.Invalid(
-            "Target screen not found",
+            "Target screen index out of range. You can only add to existing screens or the next new screen (index ${workspace.screens.size}).",
             ErrorCode(ErrorCode.SCREEN_NOT_FOUND),
         )
     }
-    val screen = workspace.screens[screenIndex!!]
-    val isOccupied =
-        screen.items.any { item ->
-            val spanX = item.spanX ?: 1
-            val spanY = item.spanY ?: 1
-            x!! >= item.x && x < item.x + spanX && y!! >= item.y && y < item.y + spanY
-        }
-    if (isOccupied) {
 
+    if (workspace.isOutOfBounds(screenIndex, x!!, y!!, spanX, spanY)) {
+        return ValidationResult.Invalid(
+            "Target location is out of bounds",
+            ErrorCode(ErrorCode.INVALID_PARAMETERS),
+        )
+    }
+
+    val screen = workspace.screens.getOrNull(screenIndex)
+    if (screen?.isAreaOccupied(x!!, y!!, spanX, spanY, excludeItem) == true) {
         return ValidationResult.Invalid(
             "Target location is occupied",
             ErrorCode(ErrorCode.LOCATION_OCCUPIED),
@@ -87,20 +104,73 @@ private fun LocationSelectorSpec.validateCoordinates(workspace: WorkspaceSpec): 
 }
 
 private fun LocationSelectorSpec.validateFirstAvailable(
-    workspace: WorkspaceSpec
+    workspace: WorkspaceSpec,
+    spanX: Int,
+    spanY: Int,
+    excludeItem: WorkspaceItemSpec? = null,
 ): ValidationResult {
-    if (firstAvailableScreenIndex!! !in workspace.screens.indices) {
+    // Allow targeting existing screens OR exactly the NEXT new screen
+    if (firstAvailableScreenIndex!! !in 0..workspace.screens.size) {
         return ValidationResult.Invalid(
-            "Target screen not found",
+            "Target screen index out of range. You can only target existing screens or the next new screen (index ${workspace.screens.size}).",
             ErrorCode(ErrorCode.SCREEN_NOT_FOUND),
         )
     }
+
+    val screen = workspace.screens.getOrNull(firstAvailableScreenIndex)
+    if (screen == null) {
+        // If it's the next new screen, it's definitely empty and valid
+        return ValidationResult.Valid
+    }
+
+    val maxColumns = workspace.columns ?: LocationSelectorValidator.DEFAULT_MAX_COLUMNS
+    val maxRows = workspace.rows ?: LocationSelectorValidator.DEFAULT_MAX_ROWS
+
+    // Check if any space exists for the given spans on this screen
+    val spaceExists =
+        screen.findFirstAvailableSpace(maxColumns, maxRows, spanX, spanY, excludeItem) != null
+    if (!spaceExists) {
+        return ValidationResult.Invalid(
+            "No available space found for ${spanX}x${spanY} item on screen $firstAvailableScreenIndex",
+            ErrorCode(ErrorCode.LOCATION_OCCUPIED),
+        )
+    }
+
     return ValidationResult.Valid
 }
 
-private fun LocationSelectorSpec.validateHotseat(workspace: WorkspaceSpec): ValidationResult {
+/** Finds the first available (x, y) coordinate for a given span on the screen. */
+fun WorkspaceScreenSpec.findFirstAvailableSpace(
+    columns: Int,
+    rows: Int,
+    spanX: Int,
+    spanY: Int,
+    excludeItem: WorkspaceItemSpec? = null,
+): Pair<Int, Int>? {
+    for (y in 0..rows - spanY) {
+        for (x in 0..columns - spanX) {
+            if (!isAreaOccupied(x, y, spanX, spanY, excludeItem)) {
+                return Pair(x, y)
+            }
+        }
+    }
+    return null
+}
+
+private fun LocationSelectorSpec.validateHotseat(
+    workspace: WorkspaceSpec,
+    spanX: Int,
+    spanY: Int,
+): ValidationResult {
+    if (spanX > 1 || spanY > 1) {
+        return ValidationResult.Invalid(
+            "Items in hotseat must be 1x1",
+            ErrorCode(ErrorCode.INVALID_PARAMETERS),
+        )
+    }
+
     if (rank != null) {
-        val maxHotseatSize = workspace.columns ?: 5
+        val maxHotseatSize = workspace.columns ?: LocationSelectorValidator.DEFAULT_MAX_COLUMNS
         if (rank >= maxHotseatSize) {
             return ValidationResult.Invalid(
                 "Target hotseat location is out of bounds",
@@ -115,4 +185,55 @@ private fun LocationSelectorSpec.validateHotseat(workspace: WorkspaceSpec): Vali
         }
     }
     return ValidationResult.Valid
+}
+
+/** Returns true if the area defined by (x, y, spanX, spanY) is out of workspace bounds. */
+fun WorkspaceSpec.isOutOfBounds(screenIndex: Int, x: Int, y: Int, spanX: Int, spanY: Int): Boolean {
+    // TODO: Handle larger grid sizes (e.g. tablets)
+    val maxColumns = columns ?: LocationSelectorValidator.DEFAULT_MAX_COLUMNS
+    val maxRows = rows ?: LocationSelectorValidator.DEFAULT_MAX_ROWS
+    return x < 0 || y < 0 || x + spanX > maxColumns || y + spanY > maxRows
+}
+
+/** Returns true if the hotseat rank is occupied by an item. */
+fun WorkspaceSpec.isHotseatRankOccupied(rank: Int): Boolean {
+    val item = hotseat.items.getOrNull(rank) ?: return false
+    return item.packageName != null || item.items != null || item.title != null
+}
+
+/** Returns true if any part of the area (x, y, spanX, spanY) is occupied by an item. */
+fun WorkspaceScreenSpec.isAreaOccupied(
+    x: Int,
+    y: Int,
+    spanX: Int,
+    spanY: Int,
+    excludeItem: WorkspaceItemSpec? = null,
+): Boolean {
+    val targetRect = IntRect(x, y, spanX, spanY)
+    return items.any { item ->
+        if (item == excludeItem) return@any false
+        val itemRect = IntRect(item.x, item.y, item.spanX ?: 1, item.spanY ?: 1)
+        targetRect.intersects(itemRect)
+    }
+}
+
+/** Helper for rectangle intersection tests. */
+private data class IntRect(val x: Int, val y: Int, val spanX: Int, val spanY: Int) {
+    fun intersects(other: IntRect): Boolean {
+        return x < other.x + other.spanX &&
+            x + spanX > other.x &&
+            y < other.y + other.spanY &&
+            y + spanY > other.y
+    }
+}
+
+/** Finds an item in the [WorkspaceSpec] at the location defined by [LocationSelectorSpec]. */
+fun LocationSelectorSpec.findItem(workspace: WorkspaceSpec): WorkspaceItemSpec? {
+    if (screenIndex != null && x != null && y != null) {
+        return workspace.screens.getOrNull(screenIndex)?.items?.find { it.x == x && it.y == y }
+    }
+    if (rank != null) {
+        return workspace.hotseat.items.getOrNull(rank)?.toWorkspaceItemSpec()
+    }
+    return null
 }

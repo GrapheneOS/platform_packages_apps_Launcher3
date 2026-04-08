@@ -76,14 +76,30 @@ class LocationSelectorResolver @Inject constructor(private val idp: InvariantDev
         workspaceData: WorkspaceData,
     ): ResolvedLocation {
         val workspaceScreens = workspaceData.collectWorkspaceScreens()
-        val targetScreenId =
-            if (screenIndex < workspaceScreens.size()) {
-                workspaceScreens.get(screenIndex)
-            } else if (workspaceScreens.isEmpty) {
-                0
+
+        // Ensure we always have at least screen 0
+        val screens =
+            if (workspaceScreens.isEmpty || workspaceScreens.get(0) != 0) {
+                val list = mutableListOf(0)
+                for (i in 0 until workspaceScreens.size()) {
+                    if (workspaceScreens.get(i) != 0) list.add(workspaceScreens.get(i))
+                }
+                list
             } else {
-                workspaceScreens.get(workspaceScreens.size() - 1) + 1
+                val list = mutableListOf<Int>()
+                for (i in 0 until workspaceScreens.size()) list.add(workspaceScreens.get(i))
+                list
             }
+
+        val safeScreenIndex = screenIndex.coerceAtMost(screens.size)
+
+        val targetScreenId =
+            if (safeScreenIndex < screens.size) {
+                screens[safeScreenIndex]
+            } else {
+                screens.last() + 1
+            }
+
         return ResolvedLocation(
             container = Favorites.CONTAINER_DESKTOP,
             screenId = targetScreenId,

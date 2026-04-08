@@ -52,13 +52,80 @@ class LocationSelectorValidatorTest {
         }
 
     @Test
+    fun validate_validCoordinatesWithSpan_returnsValid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 0, x = 1, y = 1)
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 2)
+
+        val result = validator.validate()
+
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_coordinatesSpanOccupied_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(screenIndex = 0, x = 0, y = 0)
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 2)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_coordinatesSpanPartialOverlap_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(items = listOf(WorkspaceItemSpec(x = 2, y = 2))),
+                        WorkspaceScreenSpec(items = emptyList()),
+                    )
+            )
+        val selector = createSelector(screenIndex = 0, x = 1, y = 1)
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 2)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+    }
+
+    @Test
+    fun validate_coordinatesOutOfBounds_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace = fakeRepository.workspace.copy(columns = 5, rows = 5)
+        val selector = createSelector(screenIndex = 0, x = 4, y = 4)
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 2)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    @Test
+    fun validate_hotseatWidget_returnsInvalid(): Unit = runBlocking {
+        val selector = createSelector(rank = 1)
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 1)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    @Test
     fun validate_validCoordinates_returnsValid(): Unit = runBlocking {
         val selector = createSelector(screenIndex = 0, x = 1, y = 1)
         val validator = LocationSelectorValidator(selector, fakeRepository)
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
     }
 
     @Test
@@ -68,7 +135,44 @@ class LocationSelectorValidatorTest {
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_validFirstAvailableWithSpan_returnsValid(): Unit = runBlocking {
+        val selector = createSelector(firstAvailableScreenIndex = 0, searchFrom = "FROM_TOP_LEFT")
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 2, spanY = 2)
+
+        val result = validator.validate()
+
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
+    @Test
+    fun validate_firstAvailableWithSpanOccupied_returnsInvalid(): Unit = runBlocking {
+        // Fill screen so no 2x2 space is available
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                columns = 3,
+                rows = 3,
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(x = 1, y = 1) // Blocks center of 3x3
+                                )
+                        )
+                    ),
+            )
+        val selector = createSelector(firstAvailableScreenIndex = 0, searchFrom = "FROM_TOP_LEFT")
+        val validator = LocationSelectorValidator(selector, fakeRepository, spanX = 3, spanY = 3)
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
     }
 
     @Test
@@ -78,7 +182,7 @@ class LocationSelectorValidatorTest {
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
     }
 
     @Test
@@ -88,7 +192,7 @@ class LocationSelectorValidatorTest {
 
         val result = validator.validate()
 
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
     }
 
     @Test
@@ -141,7 +245,7 @@ class LocationSelectorValidatorTest {
         val result = validator.validate()
 
         // It should succeed on coordinates validation since coordinates are evaluated first.
-        assertThat(result).isInstanceOf(ValidationResult.Valid::class.java)
+        assertThat(result).isEqualTo(ValidationResult.Valid)
     }
 
     @Test
@@ -235,13 +339,5 @@ class LocationSelectorValidatorTest {
         rank: Int? = null,
         firstAvailableScreenIndex: Int? = null,
         searchFrom: String? = null,
-    ) =
-        LocationSelectorSpec(
-            screenIndex = screenIndex,
-            x = x,
-            y = y,
-            rank = rank,
-            firstAvailableScreenIndex = firstAvailableScreenIndex,
-            searchFrom = searchFrom,
-        )
+    ) = LocationSelectorSpec(screenIndex, x, y, rank, firstAvailableScreenIndex, searchFrom)
 }

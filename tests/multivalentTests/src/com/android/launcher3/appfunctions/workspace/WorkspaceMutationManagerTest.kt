@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.android.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,8 +41,6 @@ class WorkspaceMutationManagerTest {
 
     @Test
     fun removeItem_validRequest_callsTransactionAndReturnsSuccess(): Unit = runBlocking {
-        // Setup repository with an item that matches the selector
-        // Let's use coordinates (0, 1, 1)
         fakeRepository.workspace =
             WorkspaceSpec(
                 screens =
@@ -65,7 +63,6 @@ class WorkspaceMutationManagerTest {
 
     @Test
     fun removeItem_invalidSelector_throwsException(): Unit = runBlocking {
-        // Empty selector is invalid
         val params = RemoveItemParamsSpec(item = createSelector())
 
         val exception =
@@ -78,7 +75,6 @@ class WorkspaceMutationManagerTest {
 
     @Test
     fun removeItem_itemNotFound_throwsException(): Unit = runBlocking {
-        // Empty workspace, selector will not find any item
         fakeRepository.workspace =
             WorkspaceSpec(
                 screens = listOf(WorkspaceScreenSpec(items = emptyList())),
@@ -156,7 +152,20 @@ class WorkspaceMutationManagerTest {
     }
 
     @Test
-    fun moveItem_invalidDestination_throwsException(): Unit = runBlocking {
+    fun moveItem_invalidDestination_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items = listOf(WorkspaceItemSpec(label = "App", x = 1, y = 1))
+                        )
+                    ),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
         val params =
             MoveItemParamsSpec(
                 source = createSelector(label = "App"),

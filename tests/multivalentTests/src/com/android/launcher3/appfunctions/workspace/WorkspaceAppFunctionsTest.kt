@@ -928,7 +928,10 @@ class WorkspaceAppFunctionsTest {
                 }
             }
 
-        assertThat(exception.errorMessage).isEqualTo("[SCREEN_NOT_FOUND] Target screen not found")
+        assertThat(exception.errorMessage)
+            .isEqualTo(
+                "[SCREEN_NOT_FOUND] Target screen index out of range. You can only add to existing screens or the next new screen (index 1)."
+            )
     }
 
     @Test
