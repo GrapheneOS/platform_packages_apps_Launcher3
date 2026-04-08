@@ -22,6 +22,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color.TRANSPARENT
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
+import android.util.Size
 import androidx.core.view.setPadding
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.dpToPx
@@ -41,11 +42,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     override val isGroupIconContainer: Boolean = false
     override val spaceNeeded: Int
         get() {
-            return taskbarIconViewSize
+            return taskbarIconViewSize.width
         }
 
-    override val taskbarIconViewSize =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+    override val taskbarIconViewSize: Size by lazy {
+        val size =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+        Size(size, size)
+    }
 
     override val taskbarIconViewPadding =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
@@ -60,8 +64,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val drawable = getTaskbarDividerIcon()
         setPadding(taskbarIconViewPadding)
         setIconDrawable(drawable)
-        width = spaceNeeded
-        height = spaceNeeded
+        width = taskbarIconViewSize.width
+        height = taskbarIconViewSize.height
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")

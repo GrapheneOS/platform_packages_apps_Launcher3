@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
+import android.util.Size
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -52,11 +53,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private val spacing: Int =
         resources.getDimensionPixelSize(R.dimen.overflown_apps_container_spacing)
 
-    private val iconViewSize =
-        Utilities.dpToPx(
-            mActivityContext.taskbarSpecsEvaluator.taskbarIconTouchSize,
-            mActivityContext,
-        )
+    private val iconViewSize: Size by lazy {
+        val size =
+            Utilities.dpToPx(
+                mActivityContext.taskbarSpecsEvaluator.taskbarIconTouchSize,
+                mActivityContext,
+            )
+        Size(size, size)
+    }
     private val iconPadding =
         Utilities.dpToPx(
             mActivityContext.taskbarSpecsEvaluator.taskbarIconPadding,
@@ -119,7 +123,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
         icon.layoutParams =
-            LayoutParams(iconViewSize, iconViewSize).apply {
+            LayoutParams(iconViewSize.width, iconViewSize.height).apply {
                 marginStart = spacing / 2
                 marginEnd = spacing / 2
             }
@@ -254,7 +258,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     } else {
                         onScreenLocationX - tempRect.left
                     }
-                val itemWidth = iconSize + spacing
+                val itemWidth = iconSize.width + spacing
 
                 val clampedX = relativeX.coerceIn(0, tempRect.width())
 
@@ -266,8 +270,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 return (clampedX / itemWidth).coerceAtMost(maxIndex)
             }
 
-            override fun createGhostViewLayoutParams(iconSize: Int): ViewGroup.LayoutParams {
-                return LayoutParams(iconSize, iconSize).apply {
+            override fun createGhostViewLayoutParams(iconSize: Size): ViewGroup.LayoutParams {
+                return LayoutParams(iconSize.width, iconSize.height).apply {
                     marginStart = spacing / 2
                     marginEnd = spacing / 2
                 }

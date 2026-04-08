@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar.customization.containers
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Size
 import android.view.Gravity.CENTER_VERTICAL
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -66,8 +67,11 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
 
     private val itemViewFactory = TaskbarHandoffSuggestionIconsViewFactory(activityContext, this)
 
-    override val taskbarIconViewSize =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+    override val taskbarIconViewSize: Size by lazy {
+        val size =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
+        Size(size, size)
+    }
 
     override val taskbarIconViewPadding =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
@@ -77,7 +81,7 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
         get() {
             val visibleChildCount = childCount
             if (visibleChildCount == 0) return 0
-            return (visibleChildCount * taskbarIconViewSize) +
+            return (visibleChildCount * taskbarIconViewSize.width) +
                 ((visibleChildCount - 1) * 2 * itemMarginLeftRight)
         }
 
@@ -104,7 +108,7 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
     private fun updateIconsInternal(itemInfos: List<HandoffSuggestion>) {
         val itemCount = itemInfos.size
         val itemList = if (isRtl) itemInfos.asReversed() else itemInfos
-        
+
         TaskbarIconContainerUtil.forEachIcon("TaskbarHandoffSuggestionContainer", itemList) {
             index,
             item ->
@@ -178,7 +182,8 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
     }
 
     private fun getLayoutParams(index: Int, itemsCount: Int): TaskbarIconContainerLayoutParams {
-        val lp = TaskbarIconContainerLayoutParams(taskbarIconViewSize, taskbarIconViewSize)
+        val lp =
+            TaskbarIconContainerLayoutParams(taskbarIconViewSize.width, taskbarIconViewSize.height)
         if (index != 0) {
             lp.marginStart = itemMarginLeftRight
         }

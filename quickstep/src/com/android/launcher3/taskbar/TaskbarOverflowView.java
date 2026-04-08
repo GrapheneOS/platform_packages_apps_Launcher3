@@ -34,6 +34,7 @@ import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
 import android.util.IntProperty;
+import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -239,17 +240,17 @@ public class TaskbarOverflowView extends FrameLayout implements Reorderable {
      * @param padding The internal padding of the overflow view.
      * @return A taskbar overflow button.
      */
-    public static TaskbarOverflowView inflateIcon(OverflowType type, ViewGroup group, int iconSize,
+    public static TaskbarOverflowView inflateIcon(OverflowType type, ViewGroup group, Size iconSize,
             int padding) {
         LayoutInflater inflater = LayoutInflater.from(group.getContext());
         TaskbarOverflowView icon = (TaskbarOverflowView) inflater.inflate(
                 R.layout.taskbar_overflow_view, group, false);
         icon.mOverflowType = type;
         icon.setContentDescription(icon.getTextForTooltipPopup());
-        icon.mIconSize = iconSize;
+        icon.mIconSize = iconSize.getWidth();
 
         final float taskbarIconRadius =
-                (iconSize - padding * 2f) * IconNormalizer.ICON_VISIBLE_AREA_FACTOR / 2f;
+                (iconSize.getWidth() - padding * 2f) * IconNormalizer.ICON_VISIBLE_AREA_FACTOR / 2f;
 
         icon.mLeaveBehindSizeDefault = taskbarIconRadius;  // 1/2 of taskbar app icon size
         icon.mLeaveBehindSizeScaledDown =
