@@ -83,6 +83,10 @@ class TaskbarDesktopModeController(
     }
 
     fun getTaskbarCornerRoundness(doesAnyTaskRequireTaskbarRounding: Boolean): Float {
+        if (taskbarActivityContext.isDesktopFormFactor()) {
+            return 0f
+        }
+
         return if (doesAnyTaskRequireTaskbarRounding) {
             MAX_ROUNDNESS
         } else {
