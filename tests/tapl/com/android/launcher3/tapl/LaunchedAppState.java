@@ -99,9 +99,11 @@ public final class LaunchedAppState extends Background {
              LauncherInstrumentation.Closable ignored1 = mLauncher.addContextLayer(
                      "want to switch from LaunchedAppState to overview")) {
             verifyActiveContainer();
+            boolean isThisAppLauncher = mLauncher.getDevice().getCurrentPackageName()
+                    .equals(LauncherInstrumentation.getLauncherPackageName());
             goToOverviewUnchecked();
             return is3PLauncher()
-                    ? new BaseOverview(mLauncher, /*launchedFromApp=*/true)
+                    ? new BaseOverview(mLauncher, /*launchedFromApp=*/ !isThisAppLauncher)
                     : new Overview(mLauncher, /*launchedFromApp=*/true);
         }
     }

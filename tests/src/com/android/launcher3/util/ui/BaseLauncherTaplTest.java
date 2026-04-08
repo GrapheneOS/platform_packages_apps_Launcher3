@@ -46,7 +46,6 @@ import android.platform.test.rule.LimitDevicesRule;
 import android.util.Log;
 
 import androidx.lifecycle.LifecycleRegistry;
-import androidx.test.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.Until;
@@ -85,6 +84,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import shark.AndroidMetadataExtractor;
 import shark.AndroidObjectInspectors;
@@ -140,6 +141,9 @@ public abstract class BaseLauncherTaplTest {
     private static final String ENUM_CLASS = Enum.class.getName();
 
     protected final UiDevice mDevice = getUiDevice();
+
+    private static final Pattern VISIBLE_COUNT_PATTERN =
+            Pattern.compile("Visible recent tasks: (\\d+)");
     protected final LauncherInstrumentation mDefaultDisplayLauncher =
             createLauncherInstrumentation();
 
@@ -336,7 +340,7 @@ public abstract class BaseLauncherTaplTest {
     }
 
     protected BaseLauncherTaplTest() {
-        mActivityManager = InstrumentationRegistry.getContext()
+        mActivityManager = getInstrumentation().getContext()
                 .getSystemService(ActivityManager.class);
         mLauncher.enableCheckEventsForSuccessfulGestures();
         mLauncher.setAnomalyChecker(BaseLauncherTaplTest::verifyKeyguardInvisible);
@@ -432,7 +436,7 @@ public abstract class BaseLauncherTaplTest {
 
         mLauncherPid = 0;
 
-        mTargetContext = InstrumentationRegistry.getTargetContext();
+        mTargetContext = getInstrumentation().getTargetContext();
         mTargetPackage = mTargetContext.getPackageName();
         mLauncherPid = mLauncher.getPid();
 
@@ -507,7 +511,7 @@ public abstract class BaseLauncherTaplTest {
      */
     protected Background getBaseContainer() {
         if (mDisplayId == DEFAULT_DISPLAY) {
-            return mLauncher.goHome();
+            return mLauncher.goHomeForAnyLauncher();
         } else {
             return mLauncher.getLaunchedAppState();
         }
@@ -627,7 +631,7 @@ public abstract class BaseLauncherTaplTest {
     /** Clears all recent tasks */
     public void clearAllRecentTasks() {
         if (mDisplayId == DEFAULT_DISPLAY) {
-            mLauncher.goHome();
+            mLauncher.goHomeForAnyLauncher();
         }
         try {
             getUiDevice().executeShellCommand(
@@ -637,6 +641,23 @@ public abstract class BaseLauncherTaplTest {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /** Gets the number of tasks in recents */
+    public int getRecentTaskCount() throws IOException {
+        String commandOutput = mDevice.executeShellCommand(
+                "dumpsys activity service SystemUIService WMShell recents visibleCount");
+
+        Matcher countMatcher = VISIBLE_COUNT_PATTERN.matcher(commandOutput);
+        boolean matchFound = countMatcher.find();
+        if (!matchFound) {
+            throw new NumberFormatException("Did not find count in output");
+        }
+        String outputCountString = countMatcher.group(1);
+        if (outputCountString == null) {
+            throw new NumberFormatException("Did not find count in output");
+        }
+        return Integer.parseInt(outputCountString);
     }
 
     protected void startAppFast(String pkg) {
