@@ -19,12 +19,14 @@ package com.android.launcher3.util
 import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Path
+import android.graphics.Picture
 import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.view.View
+import android.view.flags.Flags.skipDrawingCacheForLayers
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.Flags.blurOnMoreSurfaces
 import com.android.launcher3.R
@@ -38,8 +40,8 @@ import javax.inject.Inject
 import javax.inject.Named
 
 /**
- * Quickstep implementation of the helper class that creates and updates the blur drawable used
- * for folders and the homescreen popup.
+ * Quickstep implementation of the helper class that creates and updates the blur drawable used for
+ * folders and the homescreen popup.
  */
 @ActivityContextSingleton
 class QuickstepBackgroundBlurHelper
@@ -49,22 +51,21 @@ constructor(
     @Named(WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
 ) : BlurBackgroundHelper() {
 
-    private val folderBlurRadius = activityContext.asContext().resources.getDimension(
-        R.dimen.folder_blur_radius
-    )
+    private val folderBlurRadius =
+        activityContext.asContext().resources.getDimension(R.dimen.folder_blur_radius)
 
     private val cornerRadius = Themes.getDialogCornerRadius(activityContext.asContext())
+    private val workspaceSnapshot = Picture()
     private val workspaceBlurRenderNode = RenderNode("workspaceBlur")
     private val workspaceBlurRenderNodeOutline = Outline()
     private val bounds = Rect()
     private val folderBlurDrawable: BackgroundBlurDrawable? by lazy {
         if (!isBlurEnabled()) null
         else
-            activityContext.dragLayer.getViewRootImpl()
-                .createBackgroundBlurDrawable()?.apply {
-                    setBlurRadius(folderBlurRadius.toInt())
-                    setVisible(false, false)
-                }
+            activityContext.dragLayer.getViewRootImpl().createBackgroundBlurDrawable()?.apply {
+                setBlurRadius(folderBlurRadius.toInt())
+                setVisible(false, false)
+            }
     }
 
     override fun createBlurDrawable(view: View, blurRadius: Int, cornerRadius: Float): Drawable? {
@@ -76,7 +77,7 @@ constructor(
     }
 
     override fun prepareToOpenFolder(folder: Folder) {
-        if (!isBlurEnabled()) {
+        if (!isBlurEnabled() || !skipDrawingCacheForLayers()) {
             return
         }
 
@@ -87,15 +88,29 @@ constructor(
         folderIcon.setTextVisible(false)
         folderIcon.setIconVisible(false)
 
+        val openedFolder = Folder.getOpen(activityContext)
+        val folderVisibility = openedFolder?.visibility ?: View.VISIBLE
+        openedFolder?.visibility = View.INVISIBLE
+
         val dragLayer = activityContext.dragLayer
-        val canvas =
-            workspaceBlurRenderNode.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
-        dragLayer.draw(canvas)
-        workspaceBlurRenderNode.endRecording()
-        workspaceBlurRenderNode.setPosition(0, 0, dragLayer.getWidth(), dragLayer.getHeight())
+        dragLayer.draw(
+            workspaceSnapshot.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
+        )
+        workspaceSnapshot.endRecording()
 
         folderIcon.folderName.visibility = folderNameVisibility
         folderIcon.setIconVisible(isIconVisible)
+
+        openedFolder?.visibility = folderVisibility
+
+        workspaceSnapshot.draw(workspaceBlurRenderNode.beginRecording())
+        workspaceBlurRenderNode.setPosition(
+            0,
+            0,
+            workspaceSnapshot.width,
+            workspaceSnapshot.height,
+        )
+        workspaceBlurRenderNode.endRecording()
     }
 
     override fun drawFolderBlur(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {
@@ -104,13 +119,11 @@ constructor(
         }
 
         drawCrossWindowBlur(canvas, pathWrapper, view)
-        // Temporarily disable workspace blur so that we have time to look
-        // at the permanent solution (ag/39321286).
-        //drawWorkspaceBlur(canvas, pathWrapper?.path, view)
+        drawWorkspaceBlur(canvas, pathWrapper?.path, view)
     }
 
     private fun drawWorkspaceBlur(canvas: Canvas, path: Path?, view: View) {
-        if (!workspaceBlurRenderNode.hasDisplayList()) {
+        if (!skipDrawingCacheForLayers() || !workspaceBlurRenderNode.hasDisplayList()) {
             return
         }
         workspaceBlurRenderNode.translationX = -view.left.toFloat()
@@ -132,11 +145,7 @@ constructor(
         workspaceBlurRenderNode.setClipToOutline(true)
 
         workspaceBlurRenderNode.setRenderEffect(
-            RenderEffect.createBlurEffect(
-                folderBlurRadius,
-                folderBlurRadius,
-                Shader.TileMode.CLAMP
-            )
+            RenderEffect.createBlurEffect(folderBlurRadius, folderBlurRadius, Shader.TileMode.CLAMP)
         )
         canvas.drawRenderNode(workspaceBlurRenderNode)
     }
@@ -165,7 +174,7 @@ constructor(
 
     override fun isBlurEnabled(): Boolean {
         return !shouldReduceWorkspaceBlurUsage(activityContext.asContext()) &&
-                blurOnMoreSurfaces() &&
-                blurState.value
+            blurOnMoreSurfaces() &&
+            blurState.value
     }
 }
