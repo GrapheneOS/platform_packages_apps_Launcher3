@@ -507,9 +507,14 @@ public class TaskbarLauncherStateController {
      */
     public void updateStateForFlag(int flag, boolean enabled) {
         if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateStateForFlag: flag="
+            String message = "updateStateForFlag: flag="
                     + getStateString(flag) + " enabled=" + enabled + " newState="
-                    + getStateString(enabled ? (mState | flag) : (mState & ~flag)));
+                    + getStateString(enabled ? (mState | flag) : (mState & ~flag));
+            if (flag == FLAG_VISIBLE) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message, new Throwable());
+            } else {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
+            }
         }
         if (enabled) {
             mState |= flag;

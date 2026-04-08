@@ -35,6 +35,7 @@ import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.os.SystemProperties;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 
@@ -51,6 +52,7 @@ import com.android.launcher3.logging.InstanceIdSequence;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.OnboardingPrefs;
@@ -121,6 +123,11 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 public void onHomeVisibilityChanged(boolean isVisible,
                         boolean keyguardGoingAwayOrWaking,
                         boolean behindDesktop) {
+                    if (TestProtocol.sDebugTracing) {
+                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                                "LauncherTaskbarUIController.onHomeVisibilityChanged: isVisible="
+                                        + isVisible + " behindDesktop=" + behindDesktop);
+                    }
                     getTaskbarUiThread().execute(
                             () -> onLauncherVisibilityChanged(isVisible && !behindDesktop));
                 }
@@ -162,8 +169,13 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         mLauncher.setTaskbarInteractor(new TaskbarInteractor(this));
 
         mHomeState.addListener(mVisibilityChangeListener);
-        onLauncherVisibilityChanged(mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop(),
-                                    true /* fromInit */);
+        boolean isVisible = mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop();
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "LauncherTaskbarUIController.init: isHomeVisible=" + mHomeState.isHomeVisible()
+                            + " isHomeBehindDesktop=" + mHomeState.isHomeBehindDesktop());
+        }
+        onLauncherVisibilityChanged(isVisible, true /* fromInit */);
 
 
         onStashedInAppChanged(getDeviceProfile());
