@@ -240,9 +240,7 @@ public class PrivateProfileManager extends UserProfileManager {
                 .hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED);
         int updatedState = isEnabled ? STATE_ENABLED : STATE_DISABLED;
         setCurrentState(updatedState);
-        if (Flags.privateSpaceAddFloatingMaskView()) {
-            mFloatingMaskView = null;
-        }
+        mFloatingMaskView = null;
         // It's possible that previousState is 0 when reset is first called.
         mIsStateTransitioning = previousState != STATE_UNKNOWN && previousState != updatedState;
         if (previousState == STATE_DISABLED && updatedState == STATE_ENABLED) {
@@ -755,7 +753,7 @@ public class PrivateProfileManager extends UserProfileManager {
 
     /** Fades out the private space container. */
     private ValueAnimator translateFloatingMaskView(boolean animateIn) {
-        if (!Flags.privateSpaceAddFloatingMaskView() || mFloatingMaskView == null) {
+        if (mFloatingMaskView == null) {
             return new ValueAnimator().setDuration(0);
         }
         // Translate base on the height amount. Translates out on expand and in on collapse.
@@ -862,7 +860,7 @@ public class PrivateProfileManager extends UserProfileManager {
 
     private void attachFloatingMaskView(boolean expand) {
         // Floating mask can't block the transparent background if blur is enabled, so don't add it.
-        if (!Flags.privateSpaceAddFloatingMaskView() || mAllApps.isBackgroundBlurEnabled()) {
+        if (mAllApps.isBackgroundBlurEnabled()) {
             return;
         }
         // Use getLocationOnScreen() as simply checking for mPSHeader.getBottom() is only relative

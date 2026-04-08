@@ -26,15 +26,6 @@ flag {
 }
 
 flag {
-    name: "private_space_add_floating_mask_view"
-    namespace: "launcher_search"
-    description: "This flag enables the floating mask view as part of the Private Space animation. "
-    bug: "339850589"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-flag {
   name: "enable_qsb_on_hotseat"
   namespace: "launcher_search"
   description: "Enable Search App's widget on hotseat"
