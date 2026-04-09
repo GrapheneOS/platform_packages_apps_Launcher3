@@ -26,7 +26,6 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.android.launcher3.BubbleTextView
-import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAppState.Companion.getInstance
 import com.android.launcher3.R
@@ -291,7 +290,7 @@ class AppPairIcon :
                 }
             val icon = inflater.inflate(resId, group, false) as AppPairIcon
 
-            if (Flags.enableFocusOutline() && activity is Launcher) {
+            if (activity is Launcher) {
                 icon.onFocusChangeListener = activity.focusHandler
                 icon.defaultFocusHighlightEnabled = false
             }
