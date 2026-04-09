@@ -113,10 +113,7 @@ fun PopupMenuItem(
         shape = RoundedCornerShape(ComposePopupStyles.popupCornerRadius),
         color =
             if (!isRowHovered) Color.Transparent
-            else
-                colorResource(
-                    R.color.materialColorSurfaceVariant
-                ),
+            else colorResource(R.color.materialColorSurfaceVariant),
         border =
             if (isRowFocused) {
                 BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))

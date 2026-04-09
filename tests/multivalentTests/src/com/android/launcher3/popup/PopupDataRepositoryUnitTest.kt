@@ -43,6 +43,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
+import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -307,7 +308,11 @@ class PopupDataRepositoryUnitTest {
         if (supportsCopyPaste) {
             with(popupData[popupDataIndex++]) {
                 assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
-                assert(iconResId == R.drawable.ic_home_screen_files_context_menu_copy)
+                if (item.isFileSystemFolderItem()) {
+                    assert(iconResId == R.drawable.ic_home_screen_files_context_menu_copy_folder)
+                } else {
+                    assert(iconResId == R.drawable.ic_home_screen_files_context_menu_copy_file)
+                }
                 assert(labelResId == R.string.home_screen_files_context_menu_copy_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU)
 
