@@ -90,7 +90,13 @@ class WorkspaceMutationManager(
         return when (val validationResult = validator.validate()) {
             is ValidationResult.Valid -> {
                 logbook.log(TAG, "Validation successful, executing transaction")
-                executeTransaction()
+                try {
+                    executeTransaction()
+                } catch (e: Exception) {
+                    logbook.log(TAG, "Transaction failed: ${e.message}")
+                    throw ErrorCode(ErrorCode.PROVIDER_ERROR)
+                        .toAppFunctionException(e.message ?: "Unknown error")
+                }
 
                 // TODO b/494314201: add diffing logic
                 // TODO b/493993708: replace any dummy data with real implementation
@@ -107,15 +113,8 @@ class WorkspaceMutationManager(
 
             is ValidationResult.Invalid -> {
                 logbook.log(TAG, "Validation failed: ${validationResult.message}")
-                WorkspaceUpdateResult(
-                    success = false,
-                    message = validationResult.message,
-                    changes = null,
-                    errorCode = validationResult.errorCode,
-                    resolvedItemIdentifier = null,
-                    resolutionDetails = validationResult.resolutionDetails,
-                    proof = Proof.NO_PROOF,
-                )
+                throw requireNotNull(validationResult.errorCode)
+                    .toAppFunctionException(validationResult.message)
             }
         }
     }

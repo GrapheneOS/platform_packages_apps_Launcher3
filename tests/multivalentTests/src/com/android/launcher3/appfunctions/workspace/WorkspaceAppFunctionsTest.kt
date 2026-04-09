@@ -19,7 +19,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.SparseArray
+import androidx.appfunctions.AppFunctionAppUnknownException
 import androidx.appfunctions.AppFunctionContext
+import androidx.appfunctions.AppFunctionElementAlreadyExistsException
+import androidx.appfunctions.AppFunctionElementNotFoundException
+import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.InvariantDeviceProfile
@@ -47,6 +51,7 @@ import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import com.google.common.truth.Truth.assertThat
 import javax.inject.Provider
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +59,7 @@ import org.mockito.ArgumentMatchers.anyList
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -455,16 +461,26 @@ class WorkspaceAppFunctionsTest {
         runBlocking {
             // Setup: Move item to (1,1) first so that (0,0) is empty
             val items = SparseArray<ItemInfo>()
-            items.put(1, WorkspaceItemInfo().apply {
-                id = 1
-                cellX = 1
-                cellY = 1
-                screenId = 0
-                container = Favorites.CONTAINER_DESKTOP
-                title = "App Name"
-                intent = Intent().setComponent(ComponentName("com.example.app", "com.example.app.MainActivity"))
-            })
-            homeScreenRepository.dispatchWorkspaceDataChange(ImmutableWorkspaceData(1, 0, items), WorkspaceChangeEvent.FullRefresh("test"))
+            items.put(
+                1,
+                WorkspaceItemInfo().apply {
+                    id = 1
+                    cellX = 1
+                    cellY = 1
+                    screenId = 0
+                    container = Favorites.CONTAINER_DESKTOP
+                    title = "App Name"
+                    intent =
+                        Intent()
+                            .setComponent(
+                                ComponentName("com.example.app", "com.example.app.MainActivity")
+                            )
+                },
+            )
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("test"),
+            )
 
             val params =
                 MoveItemParamsSpec(
@@ -539,7 +555,7 @@ class WorkspaceAppFunctionsTest {
     }
 
     @Test
-    fun moveItem_toCellCoveredByWidgetSpan_returnsLocationOccupied(): Unit = runBlocking {
+    fun moveItem_toCellCoveredByWidgetSpan_throwsException(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
                 source =
@@ -563,15 +579,19 @@ class WorkspaceAppFunctionsTest {
                     ),
             )
 
-        val response =
-            workspaceAppFunctions.moveItem(
-                FakeAppFunctionContext(context),
-                params,
-                Proof.GET_CURRENT_WORKSPACE_PROOF,
-            )
+        val exception =
+            assertThrows(AppFunctionElementAlreadyExistsException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
 
-        assertThat(response.success).isFalse()
-        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
+        assertThat(exception.errorMessage)
+            .isEqualTo("[LOCATION_OCCUPIED] Target location is occupied")
         assertThat(fakeModelWriter.actions).isEmpty()
     }
 
@@ -770,7 +790,292 @@ class WorkspaceAppFunctionsTest {
     }
 
     @Test
-    fun moveItem_invalidProof_returnsError(): Unit = runBlocking {
+    fun removeItem_internalError_throwsException(): Unit = runBlocking {
+        val mockTransactionFactory = mock<WorkspaceTransactionFactory>()
+        whenever(mockTransactionFactory.createRemoveItemTransaction(any())).thenAnswer {
+            mock<RemoveItemTransaction> {
+                onBlocking { execute() } doThrow RuntimeException("Database error")
+            }
+        }
+        val functionsWithError =
+            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook)
+
+        val target =
+            RemoveItemParamsSpec(
+                ItemSelectorSpec(
+                    label = "App Name",
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
+            )
+
+        val exception =
+            assertThrows(AppFunctionAppUnknownException::class.java) {
+                runBlocking {
+                    functionsWithError.removeItem(
+                        FakeAppFunctionContext(context),
+                        target,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage).contains("[PROVIDER_ERROR] Database error")
+    }
+
+    @Test
+    fun moveItem_sourceNotFound_throwsException(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "Nonexistent",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 1,
+                        y = 1,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage).isEqualTo("[ITEM_NOT_FOUND] Source item not found")
+    }
+
+    @Test
+    fun removeItem_incompleteSelector_throwsException(): Unit = runBlocking {
+        val target =
+            RemoveItemParamsSpec(
+                ItemSelectorSpec(
+                    label = null,
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
+            )
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.removeItem(
+                        FakeAppFunctionContext(context),
+                        target,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage).isEqualTo("[INVALID_PARAMETERS] Invalid item selector")
+    }
+
+    @Test
+    fun moveItem_targetScreenNotFound_throwsException(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App Name",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        screenIndex = 99,
+                        x = 0,
+                        y = 0,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage).isEqualTo("[SCREEN_NOT_FOUND] Target screen not found")
+    }
+
+    @Test
+    fun moveItem_hotseatOutOfBounds_throwsException(): Unit = runBlocking {
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App Name",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        rank = 10,
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage)
+            .isEqualTo("[INVALID_PARAMETERS] Target hotseat location is out of bounds")
+    }
+
+    @Test
+    fun moveItem_toOccupiedHotseat_throwsException(): Unit = runBlocking {
+        // rank 4 is occupied in setup
+        val params =
+            MoveItemParamsSpec(
+                source =
+                    ItemSelectorSpec(
+                        label = "App Name",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        hotseatRank = null,
+                        packageName = null,
+                        className = null,
+                    ),
+                destination =
+                    LocationSelectorSpec(
+                        rank = 4,
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val exception =
+            assertThrows(AppFunctionElementAlreadyExistsException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage)
+            .isEqualTo("[LOCATION_OCCUPIED] Target hotseat location is occupied")
+    }
+
+    @Test
+    fun removeScreen_invalidProof_throwsException(): Unit = runBlocking {
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.removeScreen(
+                        FakeAppFunctionContext(context),
+                        0,
+                        Proof.NO_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage)
+            .isEqualTo(
+                "[INVALID_PARAMETERS] Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+            )
+    }
+
+    @Test
+    fun removeItem_itemNotFound_throwsException(): Unit = runBlocking {
+        val target =
+            RemoveItemParamsSpec(
+                ItemSelectorSpec(
+                    label = "Nonexistent App",
+                    screenIndex = null,
+                    x = null,
+                    y = null,
+                    hotseatRank = null,
+                    packageName = null,
+                    className = null,
+                )
+            )
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.removeItem(
+                        FakeAppFunctionContext(context),
+                        target,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage).isEqualTo("[ITEM_NOT_FOUND] Item not found")
+    }
+
+    @Test
+    fun removeScreen_screenNotFound_throwsException(): Unit = runBlocking {
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.removeScreen(
+                        FakeAppFunctionContext(context),
+                        99,
+                        Proof.GET_CURRENT_WORKSPACE_PROOF,
+                    )
+                }
+            }
+
+        assertThat(exception.errorMessage)
+            .isEqualTo("[SCREEN_NOT_FOUND] Screen index out of bounds")
+    }
+
+    @Test
+    fun moveItem_invalidProof_throwsException(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
                 source =
@@ -793,15 +1098,25 @@ class WorkspaceAppFunctionsTest {
                         searchFrom = null,
                     ),
             )
-        val response =
-            workspaceAppFunctions.moveItem(FakeAppFunctionContext(context), params, Proof.NO_PROOF)
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.moveItem(
+                        FakeAppFunctionContext(context),
+                        params,
+                        Proof.NO_PROOF,
+                    )
+                }
+            }
 
-        assertThat(response.success).isFalse()
-        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        assertThat(exception.errorMessage)
+            .isEqualTo(
+                "[INVALID_PARAMETERS] Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+            )
     }
 
     @Test
-    fun removeItem_invalidProof_returnsError(): Unit = runBlocking {
+    fun removeItem_invalidProof_throwsException(): Unit = runBlocking {
         val target =
             RemoveItemParamsSpec(
                 ItemSelectorSpec(
@@ -814,15 +1129,21 @@ class WorkspaceAppFunctionsTest {
                     className = null,
                 )
             )
-        val response =
-            workspaceAppFunctions.removeItem(
-                FakeAppFunctionContext(context),
-                target,
-                Proof.NO_PROOF,
-            )
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking {
+                    workspaceAppFunctions.removeItem(
+                        FakeAppFunctionContext(context),
+                        target,
+                        Proof.NO_PROOF,
+                    )
+                }
+            }
 
-        assertThat(response.success).isFalse()
-        assertThat(response.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        assertThat(exception.errorMessage)
+            .isEqualTo(
+                "[INVALID_PARAMETERS] Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+            )
     }
 
     private class FakeAppFunctionContext(override val context: Context) : AppFunctionContext

@@ -133,13 +133,10 @@ class WorkspaceAppFunctions(
     ): WorkspaceUpdateResult =
         withAppFunctionTrace("removeItem") {
             if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-                return@withAppFunctionTrace WorkspaceUpdateResult(
-                    success = false,
-                    message =
-                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
-                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                    proof = Proof.NO_PROOF,
-                )
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+                    )
             }
             mutationManager.removeItem(params)
         }
@@ -167,13 +164,10 @@ class WorkspaceAppFunctions(
     ): WorkspaceUpdateResult =
         withAppFunctionTrace("moveItem") {
             if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-                return@withAppFunctionTrace WorkspaceUpdateResult(
-                    success = false,
-                    message =
-                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first.",
-                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                    proof = Proof.NO_PROOF,
-                )
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+                    )
             }
             mutationManager.moveItem(params)
         }
@@ -201,12 +195,10 @@ class WorkspaceAppFunctions(
     ): WorkspaceUpdateResult =
         withAppFunctionTrace("removeScreen") {
             if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
-                return@withAppFunctionTrace WorkspaceUpdateResult(
-                    success = false,
-                    message = "Invalid proof provided. Please call getCurrentWorkspace first.",
-                    errorCode = ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                    proof = Proof.NO_PROOF,
-                )
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+                    )
             }
             mutationManager.removeScreen(screenIndex)
         }
