@@ -64,7 +64,7 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
             KeyboardActions(
                 onDone = {
                     if (viewModel.onPositiveButtonClick?.invoke(viewModel) == true) {
-                        dismiss(animate = true)
+                        dismiss()
                     }
                 }
             ),

@@ -53,13 +53,11 @@ class Dialog<T : DialogViewModel<T>>(
     /** Returns whether the dialog is currently showing. */
     fun isShowing() = dialog?.isShowing == true
 
-    // TODO(b/489770998): Implement animation.
-    /** Dismisses the dialog with an optional animation. */
-    override fun dismiss(animate: Boolean) {
+    /** Dismisses the dialog. */
+    override fun dismiss() {
         dialog?.dismiss()
     }
 
-    // TODO(b/489770998): Implement animation.
     /** Shows the dialog with an animation. */
     fun show() {
         if (dialog != null) {
@@ -72,13 +70,13 @@ class Dialog<T : DialogViewModel<T>>(
             object : Dialog(context) {
                     override fun onStart() {
                         super.onStart()
-                        window?.setWindowAnimations(0)
+                        window?.setWindowAnimations(R.style.DialogAnimation)
                     }
 
                     override fun onWindowFocusChanged(hasFocus: Boolean) {
                         super.onWindowFocusChanged(hasFocus)
                         if (!hasFocus) {
-                            dismiss(animate = true)
+                            dismiss()
                         }
                     }
                 }
@@ -139,7 +137,7 @@ class Dialog<T : DialogViewModel<T>>(
     private fun onShow() {
         listener =
             ListenerView(activityContext.asContext(), AbstractFloatingView.TYPE_DIALOG_LISTENER)
-                .apply { setListener { dismiss(animate = true) } }
+                .apply { setListener(::dismiss) }
                 .also(activityContext.dragLayer::addView)
     }
 }
