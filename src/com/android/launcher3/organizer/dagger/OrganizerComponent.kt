@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.dagger
 
+import com.android.launcher3.dagger.BuildGeneratorModule
 import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
@@ -27,7 +28,9 @@ import dagger.Subcomponent
  * activity-scoped and is shared between OrganizerActivity and FolderCreatorActivity.
  */
 @OrganizerScope
-@Subcomponent(modules = [GeneratorModule::class, OrganizerModule::class])
+@Subcomponent(
+    modules = [GeneratorModule::class, OrganizerModule::class, BuildGeneratorModule::class]
+)
 interface OrganizerComponent {
 
     @Subcomponent.Builder

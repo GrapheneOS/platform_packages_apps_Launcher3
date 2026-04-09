@@ -29,12 +29,16 @@ import dagger.Provides
 @Module
 abstract class GeneratorModule {
 
-    @Binds @OrganizerScope abstract fun bindTopicProvider(impl: DefaultTopicProvider): TopicProvider
+    @Binds
+    @LauncherGenerator
+    @OrganizerScope
+    abstract fun bindLauncherTopicProvider(impl: DefaultTopicProvider): TopicProvider
 
     companion object {
         @Provides
+        @LauncherGenerator
         @OrganizerScope
-        fun provideItemInfoClassifier(
+        fun provideLauncherClassifier(
             packageManagerItemInfoClassifier: PackageManagerItemInfoClassifier,
             mostUsedItemInfoClassifier: MostUsedItemInfoClassifier,
         ): ItemInfoClassifier {
