@@ -106,6 +106,9 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
 
+    // Compose UI Components from main Launcher
+    implementation(project(":launchercomposelib"))
+
     // Testing
     // this needs to be modern to support JDK-17 + asm byte code.
     testImplementation(libs.mockito.robolectric.bytebuddy.agent)

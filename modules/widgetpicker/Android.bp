@@ -171,12 +171,11 @@ android_library {
         "src/com/android/launcher3/widgetpicker/ui/components/bottomsheet/TitledBottomSheet.kt",
         "src/com/android/launcher3/widgetpicker/ui/components/floatingsheet/TitledFloatingSheet.kt",
         "src/com/android/launcher3/widgetpicker/ui/components/SheetHeader.kt",
-        "src/com/android/launcher3/widgetpicker/ui/components/Animations.kt",
-        "src/com/android/launcher3/widgetpicker/ui/components/BorderOnFocus.kt",
         "src/com/android/launcher3/widgetpicker/ui/components/accessibility/AccessibilityState.kt",
         "src/com/android/launcher3/widgetpicker/ui/components/CreateWidgetButton.kt",
     ],
     static_libs: [
+        "launcher3-composelib-components",
         "widget_picker_event_listeners",
         "widget_picker_cui_reporter",
         "widget_picker_ui_theme",
