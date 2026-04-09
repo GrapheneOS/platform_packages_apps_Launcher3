@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -239,6 +240,7 @@ fun SystemShortcutMenuItem(
                     painter = painter,
                     contentDescription = null,
                     tint = colorResource(R.color.materialColorOnSurface),
+                    modifier = Modifier.size(dimensionResource(R.dimen.system_shortcut_icon_size)),
                 )
             }
         }
@@ -249,6 +251,7 @@ fun SystemShortcutMenuItem(
                 painter = painter,
                 contentDescription = null,
                 tint = colorResource(R.color.materialColorOnSurface),
+                modifier = Modifier.size(dimensionResource(R.dimen.system_shortcut_icon_size)),
             )
         }
 
