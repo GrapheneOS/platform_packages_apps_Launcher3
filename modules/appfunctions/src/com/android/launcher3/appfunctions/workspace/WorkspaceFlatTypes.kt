@@ -15,6 +15,11 @@
  */
 package com.android.launcher3.appfunctions.workspace
 
+import androidx.appfunctions.AppFunctionAppUnknownException
+import androidx.appfunctions.AppFunctionElementAlreadyExistsException
+import androidx.appfunctions.AppFunctionElementNotFoundException
+import androidx.appfunctions.AppFunctionException
+import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.AppFunctionStringValueConstraint
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
@@ -270,6 +275,20 @@ data class WorkspaceUpdateResult(
  */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class ErrorCode(val code: String) {
+
+    /** Converts local error code to [AppFunctionException]. */
+    fun toAppFunctionException(message: String): AppFunctionException {
+        val fullMessage = "[$code] $message"
+        return when (this.code) {
+            ITEM_NOT_FOUND,
+            SCREEN_NOT_FOUND -> AppFunctionElementNotFoundException(fullMessage)
+            LOCATION_OCCUPIED -> AppFunctionElementAlreadyExistsException(fullMessage)
+            INVALID_PARAMETERS -> AppFunctionInvalidArgumentException(fullMessage)
+            PROVIDER_ERROR -> AppFunctionAppUnknownException(fullMessage)
+            else -> AppFunctionAppUnknownException(fullMessage)
+        }
+    }
+
     companion object {
         const val ITEM_NOT_FOUND = "ITEM_NOT_FOUND"
         const val SCREEN_NOT_FOUND = "SCREEN_NOT_FOUND"

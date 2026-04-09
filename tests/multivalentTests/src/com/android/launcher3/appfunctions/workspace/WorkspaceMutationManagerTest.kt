@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.android.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,8 @@
 
 package com.android.launcher3.appfunctions.workspace
 
+import androidx.appfunctions.AppFunctionElementNotFoundException
+import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
@@ -23,6 +25,7 @@ import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -61,18 +64,20 @@ class WorkspaceMutationManagerTest {
     }
 
     @Test
-    fun removeItem_invalidSelector_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+    fun removeItem_invalidSelector_throwsException(): Unit = runBlocking {
         // Empty selector is invalid
         val params = RemoveItemParamsSpec(item = createSelector())
-        val result = mutationManager.removeItem(params)
 
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking { mutationManager.removeItem(params) }
+            }
+        assertThat(exception.errorMessage).isEqualTo("[INVALID_PARAMETERS] Invalid item selector")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
     @Test
-    fun removeItem_itemNotFound_returnsFailureWithItemNotFound(): Unit = runBlocking {
+    fun removeItem_itemNotFound_throwsException(): Unit = runBlocking {
         // Empty workspace, selector will not find any item
         fakeRepository.workspace =
             WorkspaceSpec(
@@ -83,10 +88,12 @@ class WorkspaceMutationManagerTest {
             )
 
         val params = RemoveItemParamsSpec(item = createSelector(label = "NonExistent"))
-        val result = mutationManager.removeItem(params)
 
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.ITEM_NOT_FOUND)
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking { mutationManager.removeItem(params) }
+            }
+        assertThat(exception.errorMessage).isEqualTo("[ITEM_NOT_FOUND] Item not found")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
@@ -125,7 +132,7 @@ class WorkspaceMutationManagerTest {
     }
 
     @Test
-    fun moveItem_invalidSource_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+    fun moveItem_invalidSource_throwsException(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
                 source = createSelector(),
@@ -139,15 +146,17 @@ class WorkspaceMutationManagerTest {
                         searchFrom = null,
                     ),
             )
-        val result = mutationManager.moveItem(params)
 
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking { mutationManager.moveItem(params) }
+            }
+        assertThat(exception.errorMessage).isEqualTo("[INVALID_PARAMETERS] Invalid item selector")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
     @Test
-    fun moveItem_invalidDestination_returnsFailureWithInvalidParameters(): Unit = runBlocking {
+    fun moveItem_invalidDestination_throwsException(): Unit = runBlocking {
         val params =
             MoveItemParamsSpec(
                 source = createSelector(label = "App"),
@@ -161,15 +170,18 @@ class WorkspaceMutationManagerTest {
                         searchFrom = null,
                     ),
             )
-        val result = mutationManager.moveItem(params)
 
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking { mutationManager.moveItem(params) }
+            }
+        assertThat(exception.errorMessage)
+            .isEqualTo("[INVALID_PARAMETERS] Invalid location selector")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
     @Test
-    fun moveItem_itemNotFound_returnsFailureWithItemNotFound(): Unit = runBlocking {
+    fun moveItem_itemNotFound_throwsException(): Unit = runBlocking {
         fakeRepository.workspace =
             WorkspaceSpec(
                 screens = listOf(WorkspaceScreenSpec(items = emptyList())),
@@ -191,10 +203,12 @@ class WorkspaceMutationManagerTest {
                         searchFrom = null,
                     ),
             )
-        val result = mutationManager.moveItem(params)
 
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.ITEM_NOT_FOUND)
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking { mutationManager.moveItem(params) }
+            }
+        assertThat(exception.errorMessage).isEqualTo("[ITEM_NOT_FOUND] Source item not found")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
@@ -219,7 +233,7 @@ class WorkspaceMutationManagerTest {
     }
 
     @Test
-    fun removeScreen_invalidScreenIndex_returnsFailure(): Unit = runBlocking {
+    fun removeScreen_invalidScreenIndex_throwsException(): Unit = runBlocking {
         fakeRepository.workspace =
             WorkspaceSpec(
                 screens = listOf(WorkspaceScreenSpec(items = emptyList())),
@@ -228,11 +242,12 @@ class WorkspaceMutationManagerTest {
                 columns = null,
             )
 
-        val result = mutationManager.removeScreen(2)
-
-        assertThat(result.success).isFalse()
-        assertThat(result.errorCode?.code).isEqualTo(ErrorCode.SCREEN_NOT_FOUND)
-        assertThat(result.proof).isEqualTo(Proof.NO_PROOF)
+        val exception =
+            assertThrows(AppFunctionElementNotFoundException::class.java) {
+                runBlocking { mutationManager.removeScreen(2) }
+            }
+        assertThat(exception.errorMessage)
+            .isEqualTo("[SCREEN_NOT_FOUND] Screen index out of bounds")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
