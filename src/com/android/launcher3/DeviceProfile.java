@@ -18,7 +18,6 @@ package com.android.launcher3;
 
 import static com.android.launcher3.Utilities.dpiFromPx;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
-import static com.android.launcher3.testing.shared.ResourceUtils.pxFromDp;
 import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 
@@ -65,12 +64,12 @@ import com.android.launcher3.responsive.ResponsiveSpec.Companion.ResponsiveSpecT
 import com.android.launcher3.responsive.ResponsiveSpec.DimensionType;
 import com.android.launcher3.responsive.ResponsiveSpecsProvider;
 import com.android.launcher3.util.IconSizeSteps;
+import com.android.launcher3.util.PrettyPrinter;
 import com.android.launcher3.util.ResourceHelper;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.window.WindowManagerProxy;
 
 import java.io.PrintWriter;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -99,8 +98,6 @@ public class DeviceProfile {
     private final DisplayMetrics mMetrics;
 
     private final LauncherDisplayInfo mInfo;
-
-    private final boolean mIsResponsiveGrid;
 
     // Responsive grid
     private CalculatedResponsiveSpec mResponsiveWorkspaceWidthSpec;
@@ -183,7 +180,6 @@ public class DeviceProfile {
         mIconSizeSteps = null;
         mIsScalableGrid = false;
         mTypeIndex = 0;
-        mIsResponsiveGrid = false;
         mDropTargetProfile = new DropTargetProfile(0, 0, 0, 0, 0, 0, 0, 0, 0);
         mViewScaleProvider = null;
         mAllAppsProfile = new AllAppsProfile(new Point(0, 0), 0, 0, 0f, 0, 0, 0, 0, 0, 0,
@@ -206,11 +202,7 @@ public class DeviceProfile {
 
         this.mDisplayOptionSpec = displayOptionSpec;
 
-        // TODO(b/241386436): shouldn't change any launcher behaviour
-        mIsResponsiveGrid = inv.displayOptionSpec.hasValidSpec();
-
-        mIsScalableGrid = inv.isScalable
-                && !isVerticalBarLayout()
+        mIsScalableGrid = !isVerticalBarLayout()
                 && !mDeviceProperties.getDeviceConfiguration().isExternalDisplay();
         // Determine device posture.
         mInfo = info;
@@ -244,24 +236,22 @@ public class DeviceProfile {
                 && !mDeviceProperties.isLandscape()
                 && mDeviceProperties.getAspectRatio() < MAX_ASPECT_RATIO_FOR_ALTERNATE_EDIT_STATE;
 
-        if (mIsResponsiveGrid) {
-            float responsiveAspectRatio =
-                    (float) mDeviceProperties.getWidthPx() / mDeviceProperties.getHeightPx();
-            HotseatSpecsProvider hotseatSpecsProvider =
-                    HotseatSpecsProvider.create(new ResourceHelper(context,
-                            displayOptionSpec.hotseatSpecsId));
-            mResponsiveHotseatSpec =
-                    isVerticalBarLayout() ? hotseatSpecsProvider.getCalculatedSpec(
-                            responsiveAspectRatio, DimensionType.WIDTH,
-                            mDeviceProperties.getWidthPx())
-                            : hotseatSpecsProvider.getCalculatedSpec(responsiveAspectRatio,
-                                    DimensionType.HEIGHT, mDeviceProperties.getHeightPx());
+        final float responsiveAspectRatio =
+                (float) mDeviceProperties.getWidthPx() / mDeviceProperties.getHeightPx();
+        HotseatSpecsProvider hotseatSpecsProvider =
+                HotseatSpecsProvider.create(new ResourceHelper(context,
+                        displayOptionSpec.hotseatSpecsId));
+        mResponsiveHotseatSpec =
+                isVerticalBarLayout() ? hotseatSpecsProvider.getCalculatedSpec(
+                        responsiveAspectRatio, DimensionType.WIDTH,
+                        mDeviceProperties.getWidthPx())
+                        : hotseatSpecsProvider.getCalculatedSpec(responsiveAspectRatio,
+                                DimensionType.HEIGHT, mDeviceProperties.getHeightPx());
 
-            ResponsiveCellSpecsProvider workspaceCellSpecs = ResponsiveCellSpecsProvider.create(
-                    new ResourceHelper(context, displayOptionSpec.workspaceCellSpecsId));
-            mResponsiveWorkspaceCellSpec = workspaceCellSpecs.getCalculatedSpec(
-                    responsiveAspectRatio, mDeviceProperties.getHeightPx());
-        }
+        ResponsiveCellSpecsProvider workspaceCellSpecs = ResponsiveCellSpecsProvider.create(
+                new ResourceHelper(context, displayOptionSpec.workspaceCellSpecsId));
+        mResponsiveWorkspaceCellSpec = workspaceCellSpecs.getCalculatedSpec(
+                responsiveAspectRatio, mDeviceProperties.getHeightPx());
 
         int qsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height);
 
@@ -273,11 +263,7 @@ public class DeviceProfile {
                         /*shouldApplyWidePortraitDimens*/ shouldApplyWidePortraitDimens,
                         /*responsiveHotseatSpec*/ mResponsiveHotseatSpec,
                         /*typeIndex*/ mTypeIndex,
-                        /*metrics*/ mMetrics,
                         /*isVerticalBarLayout*/ isVerticalBarLayout(),
-                        /*workspacePageIndicatorHeight*/res.getDimensionPixelSize(
-                                R.dimen.workspace_page_indicator_height
-                        ),
                         /*responsiveWorkspaceCellSpec*/ mResponsiveWorkspaceCellSpec,
                         qsbHeight
                 );
@@ -286,126 +272,95 @@ public class DeviceProfile {
 
         // Needs to be calculated after hotseatBarSizePx is correct,
         // for the available height to be correct
-        if (mIsResponsiveGrid) {
-            int numFolderRows = inv.numFolderRows[mTypeIndex];
-            int numFolderColumns = inv.numFolderColumns[mTypeIndex];
-            int availableResponsiveWidth =
-                    mDeviceProperties.getAvailableWidthPx() - (isVerticalBarLayout()
-                            ? hotseatProfileInitialValues.getBarSizePx() : 0);
-            int numWorkspaceColumns = getPanelCount() * inv.numColumns;
-            // don't use availableHeightPx because it subtracts getInsets().bottom
-            int availableResponsiveHeight =
-                    mDeviceProperties.getHeightPx()
-                            - mDeviceProperties.getInsets().top
-                            - (isVerticalBarLayout() ? 0
-                            : hotseatProfileInitialValues.getBarSizePx());
-            float responsiveAspectRatio =
-                    (float) mDeviceProperties.getWidthPx() / mDeviceProperties.getHeightPx();
+        int numFolderRows = inv.numFolderRows[mTypeIndex];
+        int numFolderColumns = inv.numFolderColumns[mTypeIndex];
+        int availableResponsiveWidth =
+                mDeviceProperties.getAvailableWidthPx() - (isVerticalBarLayout()
+                        ? hotseatProfileInitialValues.getBarSizePx() : 0);
+        int numWorkspaceColumns = getPanelCount() * inv.numColumns;
+        // don't use availableHeightPx because it subtracts getInsets().bottom
+        int availableResponsiveHeight =
+                mDeviceProperties.getHeightPx()
+                        - mDeviceProperties.getInsets().top
+                        - (isVerticalBarLayout() ? 0
+                        : hotseatProfileInitialValues.getBarSizePx());
 
-            ResponsiveSpecsProvider workspaceSpecs = ResponsiveSpecsProvider.create(
-                    new ResourceHelper(context, displayOptionSpec.workspaceSpecsId),
-                    ResponsiveSpecType.Workspace);
-            mResponsiveWorkspaceWidthSpec = workspaceSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.WIDTH, numWorkspaceColumns, availableResponsiveWidth);
-            mResponsiveWorkspaceHeightSpec = workspaceSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.HEIGHT, inv.numRows, availableResponsiveHeight);
+        ResponsiveSpecsProvider workspaceSpecs = ResponsiveSpecsProvider.create(
+                new ResourceHelper(context, displayOptionSpec.workspaceSpecsId),
+                ResponsiveSpecType.Workspace);
+        mResponsiveWorkspaceWidthSpec = workspaceSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.WIDTH, numWorkspaceColumns, availableResponsiveWidth);
+        mResponsiveWorkspaceHeightSpec = workspaceSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.HEIGHT, inv.numRows, availableResponsiveHeight);
 
-            ResponsiveSpecsProvider allAppsSpecs = ResponsiveSpecsProvider.create(
-                    new ResourceHelper(context, displayOptionSpec.allAppsSpecsId),
-                    ResponsiveSpecType.AllApps);
-            mResponsiveAllAppsWidthSpec = allAppsSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.WIDTH, displayOptionSpec.numAllAppsColumns,
-                    mDeviceProperties.getAvailableWidthPx(),
-                    mResponsiveWorkspaceWidthSpec);
-            if (!deviceProperties.getDeviceConfiguration().isExternalDisplay()
-                    && inv.appListAlignedWithWorkspaceRow >= 0) {
-                allAppsTopPadding += mResponsiveWorkspaceHeightSpec.getStartPaddingPx()
-                        + inv.appListAlignedWithWorkspaceRow
-                        * (mResponsiveWorkspaceHeightSpec.getCellSizePx()
-                        + mResponsiveWorkspaceHeightSpec.getGutterPx());
-            }
-            mResponsiveAllAppsHeightSpec = allAppsSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.HEIGHT, inv.numAllAppsRowsForCellHeightCalculation,
-                    mDeviceProperties.getHeightPx() - allAppsTopPadding,
-                    mResponsiveWorkspaceHeightSpec);
-
-            ResponsiveSpecsProvider folderSpecs = ResponsiveSpecsProvider.create(
-                    new ResourceHelper(context, displayOptionSpec.folderSpecsId),
-                    ResponsiveSpecType.Folder);
-            mResponsiveFolderWidthSpec = folderSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.WIDTH, numFolderColumns,
-                    mResponsiveWorkspaceWidthSpec.getAvailableSpace(),
-                    mResponsiveWorkspaceWidthSpec);
-            mResponsiveFolderHeightSpec = folderSpecs.getCalculatedSpec(responsiveAspectRatio,
-                    DimensionType.HEIGHT,  numFolderRows,
-                    mResponsiveWorkspaceHeightSpec.getAvailableSpace(),
-                    mResponsiveWorkspaceHeightSpec);
-
-            ResponsiveCellSpecsProvider allAppsCellSpecs = ResponsiveCellSpecsProvider.create(
-                    new ResourceHelper(context, displayOptionSpec.allAppsCellSpecsId));
-            mResponsiveAllAppsCellSpec = allAppsCellSpecs.getCalculatedSpec(
-                    responsiveAspectRatio,
-                    mResponsiveAllAppsHeightSpec.getAvailableSpace(),
-                    mResponsiveWorkspaceCellSpec);
+        ResponsiveSpecsProvider allAppsSpecs = ResponsiveSpecsProvider.create(
+                new ResourceHelper(context, displayOptionSpec.allAppsSpecsId),
+                ResponsiveSpecType.AllApps);
+        mResponsiveAllAppsWidthSpec = allAppsSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.WIDTH, displayOptionSpec.numAllAppsColumns,
+                mDeviceProperties.getAvailableWidthPx(),
+                mResponsiveWorkspaceWidthSpec);
+        if (!deviceProperties.getDeviceConfiguration().isExternalDisplay()
+                && inv.appListAlignedWithWorkspaceRow >= 0) {
+            allAppsTopPadding += mResponsiveWorkspaceHeightSpec.getStartPaddingPx()
+                    + inv.appListAlignedWithWorkspaceRow
+                    * (mResponsiveWorkspaceHeightSpec.getCellSizePx()
+                    + mResponsiveWorkspaceHeightSpec.getGutterPx());
         }
+        mResponsiveAllAppsHeightSpec = allAppsSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.HEIGHT, inv.numAllAppsRowsForCellHeightCalculation,
+                mDeviceProperties.getHeightPx() - allAppsTopPadding,
+                mResponsiveWorkspaceHeightSpec);
+
+        ResponsiveSpecsProvider folderSpecs = ResponsiveSpecsProvider.create(
+                new ResourceHelper(context, displayOptionSpec.folderSpecsId),
+                ResponsiveSpecType.Folder);
+        mResponsiveFolderWidthSpec = folderSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.WIDTH, numFolderColumns,
+                mResponsiveWorkspaceWidthSpec.getAvailableSpace(),
+                mResponsiveWorkspaceWidthSpec);
+        mResponsiveFolderHeightSpec = folderSpecs.getCalculatedSpec(responsiveAspectRatio,
+                DimensionType.HEIGHT,  numFolderRows,
+                mResponsiveWorkspaceHeightSpec.getAvailableSpace(),
+                mResponsiveWorkspaceHeightSpec);
+
+        ResponsiveCellSpecsProvider allAppsCellSpecs = ResponsiveCellSpecsProvider.create(
+                new ResourceHelper(context, displayOptionSpec.allAppsCellSpecsId));
+        mResponsiveAllAppsCellSpec = allAppsCellSpecs.getCalculatedSpec(
+                responsiveAspectRatio,
+                mResponsiveAllAppsHeightSpec.getAvailableSpace(),
+                mResponsiveWorkspaceCellSpec);
 
         mWorkspaceProfile = WorkspaceProfile.Factory.createWorkspaceProfile(
-                /*context*/ context,
                 /*res*/ context.getResources(),
                 /*deviceProperties*/ mDeviceProperties,
-                /*scale*/ 1f,
                 /*inv*/ inv,
                 /*iconSizeSteps*/ mIconSizeSteps,
                 /*isVerticalLayout*/ isVerticalBarLayout(),
-                /*isResponsiveGrid*/ mIsResponsiveGrid,
                 /*isScalableGrid*/ mIsScalableGrid,
                 /*isQsbInline*/ hotseatProfileInitialValues.isQsbInline(),
                 /*mResponsiveWorkspaceWidthSpec*/ mResponsiveWorkspaceWidthSpec,
                 /*mResponsiveWorkspaceHeightSpec*/ mResponsiveWorkspaceHeightSpec,
                 /*mResponsiveWorkspaceCellSpec*/ mResponsiveWorkspaceCellSpec,
-                /*typeIndex*/ mTypeIndex,
                 /*metrics*/ mMetrics,
                 /*panelCount*/ getPanelCount(),
-                /*iconSizePx*/ max(1, pxFromDp(inv.iconSize[mTypeIndex], mMetrics)),
-                /*isFirstPass*/ true,
                 /*isSeascape*/ isSeascape(),
                 /*hotseatProfile*/ hotseatProfileInitialValues
         );
 
-        if (mIsResponsiveGrid) {
-            mAllAppsProfile = AllAppsProfile.Factory.createAllAppsWithResponsive(
-                    /*deviceProperties*/ mDeviceProperties,
-                    /*responsiveAllAppsCellSpec*/ mResponsiveAllAppsCellSpec,
-                    /*responsiveAllAppsWidthSpec*/ mResponsiveAllAppsWidthSpec,
-                    /*responsiveAllAppsHeightSpec*/ mResponsiveAllAppsHeightSpec,
-                    /*iconSizeSteps*/ mIconSizeSteps,
-                    /*isVerticalBarLayout*/ isVerticalBarLayout(),
-                    /*res*/ res,
-                    /*displayOptionSpec*/ displayOptionSpec,
-                    /*allAppsTopPadding*/ allAppsTopPadding
-            );
-        } else {
-            mAllAppsProfile = AllAppsProfile.Factory.createAllAppsProfile(
-                    /*res*/ context.getResources(),
-                    /*inv*/ inv,
-                    /*metric*/ mMetrics,
-                    /*isScalableGrid*/ mIsScalableGrid,
-                    /*typeIndex*/ mTypeIndex,
-                    /*workspaceProfile*/ mWorkspaceProfile,
-                    /*deviceProperties*/ mDeviceProperties,
-                    /*context*/ context,
-                    /* allAppsTopPadding */ allAppsTopPadding,
-                    /* displayOptionSpec */ displayOptionSpec
-            );
-        }
+        mAllAppsProfile = AllAppsProfile.Factory.createAllAppsWithResponsive(
+                /*deviceProperties*/ mDeviceProperties,
+                /*responsiveAllAppsCellSpec*/ mResponsiveAllAppsCellSpec,
+                /*responsiveAllAppsWidthSpec*/ mResponsiveAllAppsWidthSpec,
+                /*responsiveAllAppsHeightSpec*/ mResponsiveAllAppsHeightSpec,
+                /*iconSizeSteps*/ mIconSizeSteps,
+                /*isVerticalBarLayout*/ isVerticalBarLayout(),
+                /*res*/ res,
+                /*displayOptionSpec*/ displayOptionSpec,
+                /*allAppsTopPadding*/ allAppsTopPadding
+        );
 
-        final boolean isVerticalLayout = isVerticalBarLayout();
-        if (isVerticalLayout && !mIsResponsiveGrid) {
-            hideWorkspaceLabelsIfNotEnoughSpace();
-        }
-
-        if (inv.enableTwoLinesInAllApps
-                && !(mIsResponsiveGrid && getAllAppsProfile().getMaxAllAppsTextLineCount() == 2)) {
+        if (inv.enableTwoLinesInAllApps && getAllAppsProfile().getMaxAllAppsTextLineCount() != 2) {
             // Add extra textHeight to the existing allAppsCellHeight.
             mAllAppsProfile = getAllAppsProfile().copyWithCellHeightPx(
                     getAllAppsProfile().getCellHeightPx()
@@ -421,12 +376,12 @@ public class DeviceProfile {
         );
 
         // Folder scaling requires correct workspace paddings
-        mFolderProfile = updateAvailableFolderCellDimensions(res, context);
+        mFolderProfile = recreateFolderProfile(res);
 
         mHotseatProfile = HotseatProfile.Factory.createHotseatProfile(
                 hotseatProfileInitialValues,
                 mWorkspaceProfile,
-                isVerticalLayout,
+                isVerticalBarLayout(),
                 /*inv*/ inv ,
                 /*displayOptionSpec*/ displayOptionSpec,
                 /*deviceProperties*/ mDeviceProperties,
@@ -514,16 +469,6 @@ public class DeviceProfile {
         return mInfo;
     }
 
-    @VisibleForTesting
-    public int getHotseatColumnSpan() {
-        return mHotseatProfile.getColumnSpan();
-    }
-
-    @VisibleForTesting
-    public int getHotseatWidthPx() {
-        return mHotseatProfile.getWidthPx();
-    }
-
     /** Creates a builder with the current properties filled in */
     public Builder toBuilder() {
         WindowBounds bounds = mDeviceProperties.createWindowBounds();
@@ -543,19 +488,6 @@ public class DeviceProfile {
         return toBuilder().build();
     }
 
-    /**
-     * Checks if there is enough space for labels on the workspace.
-     * If there is not, labels on the Workspace are hidden.
-     * It is important to call this method after the All Apps variables have been set.
-     */
-    private void hideWorkspaceLabelsIfNotEnoughSpace() {
-        // We want enough space so that the text is closer to its corresponding icon.
-        if (getWorkspaceProfile().isItemsLabelHidden()) {
-            // TODO(420933882) Group all modifications of AllAppsProfile in one place
-            mAllAppsProfile = AllAppsProfile.Factory.autoResizeAllAppsCells(getAllAppsProfile());
-        }
-    }
-
     /** Creates a taskbar profile based on this device profiles. */
     public TaskbarProfile updateTaskbarProfile(Resources res, Boolean isTransient) {
         return TaskbarProfile.Factory.createTaskbarProfile(
@@ -566,44 +498,9 @@ public class DeviceProfile {
         );
     }
 
-    public FolderProfile updateAvailableFolderCellDimensions(Resources res, Context context) {
-        FolderProfile folderProfile = updateFolderCellSize(1f, res, context);
-
-        // Responsive grid doesn't need to scale the folder
-        if (mIsResponsiveGrid) return folderProfile;
-
-        // For usability we can't have the folder use the whole width of the screen
-        Point totalWorkspacePadding = mWorkspaceProfile.getTotalWorkspacePadding();
-
-        // Check if the folder fit within the available height.
-        float contentUsedHeight = folderProfile.getCellHeightPx() * folderProfile.getNumRows()
-                + ((folderProfile.getNumRows() - 1) * folderProfile.getCellLayoutBorderSpacePx().y)
-                + folderProfile.getFooterHeightPx()
-                + folderProfile.getContentPaddingTop();
-        int contentMaxHeight = mDeviceProperties.getAvailableHeightPx() - totalWorkspacePadding.y;
-        float scaleY = contentMaxHeight / contentUsedHeight;
-
-        // Check if the folder fit within the available width.
-        float contentUsedWidth = folderProfile.getCellWidthPx() * folderProfile.getNumColumns()
-                + ((folderProfile.getNumColumns() - 1)
-                    * folderProfile.getCellLayoutBorderSpacePx().x)
-                + folderProfile.getContentPaddingLeftRight() * 2;
-        int contentMaxWidth = mDeviceProperties.getAvailableWidthPx() - totalWorkspacePadding.x;
-        float scaleX = contentMaxWidth / contentUsedWidth;
-
-        float scale = Math.min(scaleX, scaleY);
-        if (scale < 1f) {
-            return updateFolderCellSize(scale, res, context);
-        }
-        return folderProfile;
-    }
-
-    private FolderProfile updateFolderCellSize(float scale, Resources res, Context context) {
+    /** Recreates the FolderProfile using current calculations */
+    public FolderProfile recreateFolderProfile(Resources res) {
         return FolderProfile.Factory.createFolderProfile(
-                context,
-                mIsResponsiveGrid,
-                mIsScalableGrid,
-                scale,
                 mMetrics,
                 inv,
                 mTypeIndex,
@@ -1160,8 +1057,8 @@ public class DeviceProfile {
         }
     }
 
-    private String pxToDpStr(String name, float value) {
-        return "\t" + name + ": " + value + "px (" + pxToDp(value) + "dp)";
+    private String pxToDpStr(float value) {
+        return value + "px (" + pxToDp(value) + "dp)";
     }
 
     /**
@@ -1174,306 +1071,43 @@ public class DeviceProfile {
         return dpiFromPx(value, mMetrics.densityDpi);
     }
 
-    private String dpPointFToString(String name, PointF value) {
-        return String.format(Locale.ENGLISH, "\t%s: PointF(%.1f, %.1f)dp", name, value.x, value.y);
-    }
-
     /** Dumps various DeviceProfile variables to the specified writer. */
     public void dump(Context context, String prefix, PrintWriter writer) {
         writer.println(prefix + "DeviceProfile:");
-        writer.println(prefix + "\t1 dp = " + mMetrics.density + " px");
+        var printer = new PrettyPrinter(writer, prefix + "\t");
+        printer.print("1 dp", mMetrics.density + " px");
+        printer.print("isScalableGrid", mIsScalableGrid);
+        printer.print("inv.numRows", inv.numRows);
+        printer.print("inv.numColumns", inv.numColumns);
+        printer.print("inv.numSearchContainerColumns", inv.numSearchContainerColumns);
 
-        writer.println(prefix + "\tisTablet:" + mDeviceProperties.isLargeScreen());
-        writer.println(prefix + "\tisPhone:" + mDeviceProperties.isPhone());
-        writer.println(prefix + "\ttransposeLayoutWithOrientation:"
-                + mDeviceProperties.getDeviceConfiguration().getTransposeLayoutWithOrientation());
-        writer.println(
-                prefix + "\tisGestureMode:" + mDeviceProperties.getDeviceConfiguration()
-                        .isGestureMode()
-        );
+        printer.printDataObject("DeviceProperties", mDeviceProperties);
+        printer.printDataObject("WorkspaceProfile", mWorkspaceProfile);
+        printer.printDataObject("FolderProfile", mFolderProfile);
+        printer.printDataObject("BottomSheetProfile", getBottomSheetProfile());
+        printer.printDataObject("HotseatProfile", mHotseatProfile);
+        printer.printDataObject("hotseatLayoutPadding", getHotseatLayoutPadding(context));
 
-        writer.println(prefix + "\tisLandscape:" + mDeviceProperties.isLandscape());
-        writer.println(
-                prefix + "\tisExternalDisplay:"
-                        + mDeviceProperties.getDeviceConfiguration().isExternalDisplay()
-        );
-        writer.println(prefix + "\tisTwoPanels:" + mDeviceProperties.isTwoPanels());
-        writer.println(prefix + "\tisLeftRightSplit:" + mSysuiProfile.isLeftRightSplit());
+        printer.printDataObject("TaskbarProfile", mTaskbarProfile);
+        printer.printDataObject("OverviewProfile", getOverviewProfile());
+        printer.printDataObject("DropTargetProfile", getDropTargetProfile());
 
-        writer.println(prefix + pxToDpStr("windowX", mDeviceProperties.getWindowX()));
-        writer.println(prefix + pxToDpStr("windowY", mDeviceProperties.getWindowY()));
-        writer.println(prefix + pxToDpStr("widthPx", mDeviceProperties.getWidthPx()));
-        writer.println(prefix + pxToDpStr("heightPx", mDeviceProperties.getHeightPx()));
-        writer.println(
-                prefix + pxToDpStr("availableWidthPx",
-                        mDeviceProperties.getAvailableWidthPx()));
-        writer.println(
-                prefix + pxToDpStr("availableHeightPx",
-                        mDeviceProperties.getAvailableHeightPx()));
-        writer.println(
-                prefix + pxToDpStr("mInsets.left", mDeviceProperties.getInsets().left)
-        );
-        writer.println(
-                prefix + pxToDpStr("mInsets.top", mDeviceProperties.getInsets().top)
-        );
-        writer.println(
-                prefix + pxToDpStr("mInsets.right", mDeviceProperties.getInsets().right)
-        );
-        writer.println(
-                prefix + pxToDpStr("mInsets.bottom", mDeviceProperties.getInsets().bottom)
-        );
+        printer.print("getCellLayoutSpringLoadShrunkTop()",
+                pxToDpStr(getCellLayoutSpringLoadShrunkTop()));
+        printer.print("getCellLayoutSpringLoadShrunkBottom()",
+                pxToDpStr(getCellLayoutSpringLoadShrunkBottom(context)));
+        printer.print("getWorkspaceSpringLoadScale()",
+                pxToDpStr(getWorkspaceSpringLoadScale(context)));
 
-        writer.println(prefix + "\taspectRatio:" + mDeviceProperties.getAspectRatio());
-
-        writer.println(prefix + "\tisResponsiveGrid:" + mIsResponsiveGrid);
-        writer.println(prefix + "\tisScalableGrid:" + mIsScalableGrid);
-
-        writer.println(prefix + "\tinv.numRows: " + inv.numRows);
-        writer.println(prefix + "\tinv.numColumns: " + inv.numColumns);
-        writer.println(prefix + "\tinv.numSearchContainerColumns: "
-                + inv.numSearchContainerColumns);
-
-        writer.println(prefix + dpPointFToString("minCellSize", inv.minCellSize[mTypeIndex]));
-
-        writer.println(
-                prefix + pxToDpStr("cellWidthPx", getWorkspaceProfile().getCellWidthPx())
-        );
-        writer.println(
-                prefix + pxToDpStr("cellHeightPx", getWorkspaceProfile().getCellHeightPx())
-        );
-
-        writer.println(
-                prefix + pxToDpStr("getCellSize().x", mWorkspaceProfile.getCellSize().x)
-        );
-        writer.println(
-                prefix + pxToDpStr("getCellSize().y", mWorkspaceProfile.getCellSize().y)
-        );
-
-        writer.println(prefix + pxToDpStr("cellLayoutBorderSpacePx Horizontal",
-                getWorkspaceProfile().getCellLayoutBorderSpacePx().x));
-        writer.println(prefix + pxToDpStr("cellLayoutBorderSpacePx Vertical",
-                getWorkspaceProfile().getCellLayoutBorderSpacePx().y));
-        writer.println(
-                prefix + pxToDpStr("cellLayoutPaddingPx.left",
-                        mWorkspaceProfile.getCellLayoutPaddingPx().left));
-        writer.println(
-                prefix + pxToDpStr("cellLayoutPaddingPx.top",
-                        mWorkspaceProfile.getCellLayoutPaddingPx().top));
-        writer.println(
-                prefix + pxToDpStr("cellLayoutPaddingPx.right",
-                        mWorkspaceProfile.getCellLayoutPaddingPx().right));
-        writer.println(
-                prefix + pxToDpStr("cellLayoutPaddingPx.bottom",
-                        mWorkspaceProfile.getCellLayoutPaddingPx().bottom));
-
-        writer.println(prefix + pxToDpStr("iconSizePx", getWorkspaceProfile().getIconSizePx()));
-        writer.println(prefix + pxToDpStr("iconTextSizePx",
-                getWorkspaceProfile().getIconTextSizePx()));
-        writer.println(prefix + pxToDpStr("iconDrawablePaddingPx",
-                getWorkspaceProfile().getIconDrawablePaddingPx()));
-
-        writer.println(prefix + "\tnumFolderRows: " + mFolderProfile.getNumRows());
-        writer.println(prefix + "\tnumFolderColumns: " + mFolderProfile.getNumColumns());
-        writer.println(prefix + pxToDpStr("folderCellWidthPx",
-                mFolderProfile.getCellWidthPx()));
-        writer.println(prefix + pxToDpStr("folderCellHeightPx",
-                mFolderProfile.getCellHeightPx()));
-        writer.println(prefix + pxToDpStr("folderChildIconSizePx",
-                mFolderProfile.getChildIconSizePx()));
-        writer.println(prefix + pxToDpStr("folderChildTextSizePx",
-                mFolderProfile.getChildTextSizePx()));
-        writer.println(prefix + pxToDpStr("folderChildDrawablePaddingPx",
-                mFolderProfile.getChildDrawablePaddingPx()));
-        writer.println(prefix + pxToDpStr("folderCellLayoutBorderSpacePx.x",
-                mFolderProfile.getCellLayoutBorderSpacePx().x));
-        writer.println(prefix + pxToDpStr("folderCellLayoutBorderSpacePx.y",
-                mFolderProfile.getCellLayoutBorderSpacePx().y));
-        writer.println(prefix + pxToDpStr("folderContentPaddingLeftRight",
-                mFolderProfile.getContentPaddingLeftRight()));
-        writer.println(prefix + pxToDpStr("folderTopPadding",
-                mFolderProfile.getContentPaddingTop()));
-        writer.println(prefix + pxToDpStr("folderFooterHeight",
-                mFolderProfile.getFooterHeightPx()));
-
-        writer.println(prefix + pxToDpStr("bottomSheetTopPadding",
-                getBottomSheetProfile().getBottomSheetTopPadding()));
-        writer.println(prefix + "\tbottomSheetOpenDuration: "
-                + getBottomSheetProfile().getBottomSheetOpenDuration());
-        writer.println(prefix + "\tbottomSheetCloseDuration: "
-                + getBottomSheetProfile().getBottomSheetCloseDuration());
-        writer.println(prefix + "\tbottomSheetWorkspaceScale: "
-                + getBottomSheetProfile().getBottomSheetWorkspaceScale());
-        writer.println(prefix + "\tbottomSheetDepth: "
-                + getBottomSheetProfile().getBottomSheetDepth());
-
-        writer.println(prefix + pxToDpStr("allAppsShiftRange",
-                mAllAppsProfile.getShiftRange()));
-        writer.println(prefix + "\tallAppsOpenDuration: " + mAllAppsProfile.getOpenDuration());
-        writer.println(prefix + "\tallAppsCloseDuration: " + mAllAppsProfile.getCloseDuration());
-        writer.println(prefix + pxToDpStr("allAppsIconSizePx",
-                getAllAppsProfile().getIconSizePx()));
-        writer.println(prefix + pxToDpStr("allAppsIconTextSizePx",
-                getAllAppsProfile().getIconTextSizePx()));
-        writer.println(prefix + pxToDpStr("allAppsIconDrawablePaddingPx",
-                getAllAppsProfile().getIconDrawablePaddingPx()));
-        writer.println(prefix + pxToDpStr("allAppsCellHeightPx",
-                getAllAppsProfile().getCellHeightPx()));
-        writer.println(prefix + pxToDpStr("allAppsCellWidthPx",
-                getAllAppsProfile().getCellWidthPx()));
-        writer.println(prefix + pxToDpStr("allAppsBorderSpacePxX",
-                getAllAppsProfile().getBorderSpacePx().x));
-        writer.println(prefix + pxToDpStr("allAppsBorderSpacePxY",
-                getAllAppsProfile().getBorderSpacePx().y));
-        writer.println(prefix + "\tnumShownAllAppsColumns: "
-                + mAllAppsProfile.getNumShownAllAppsColumns());
-        writer.println(
-                prefix + pxToDpStr("allAppsPadding.top", mAllAppsProfile.getPadding().top)
-        );
-        writer.println(prefix + pxToDpStr("allAppsPadding.left",
-                mAllAppsProfile.getPadding().left));
-        writer.println(prefix + pxToDpStr("allAppsPadding.right",
-                mAllAppsProfile.getPadding().right));
-        writer.println(prefix + pxToDpStr("allAppsLeftRightMargin",
-                mAllAppsProfile.getLeftRightMargin()));
-
-        writer.println(prefix + pxToDpStr("hotseatBarSizePx",
-                mHotseatProfile.getBarSizePx()));
-        writer.println(prefix + "\tmHotseatColumnSpan: " + mHotseatProfile.getColumnSpan());
-        writer.println(
-                prefix + pxToDpStr("mHotseatWidthPx", mHotseatProfile.getWidthPx())
-        );
-        writer.println(prefix + pxToDpStr("hotseatCellHeightPx",
-                mHotseatProfile.getCellHeightPx()));
-        writer.println(prefix + pxToDpStr("hotseatBarBottomSpacePx",
-                mHotseatProfile.getBarBottomSpacePx()));
-        writer.println(prefix + pxToDpStr("mHotseatBarEdgePaddingPx",
-                getHotseatProfile().getBarEdgePaddingPx()));
-        writer.println(prefix + pxToDpStr("mHotseatBarWorkspaceSpacePx",
-                getHotseatProfile().getBarWorkspaceSpacePx()));
-        writer.println(prefix + pxToDpStr("inlineNavButtonsEndSpacingPx",
-                getHotseatProfile().getInlineNavButtonsEndSpacingPx()));
-        writer.println(prefix + pxToDpStr("navButtonsLayoutWidthPx",
-                getHotseatProfile().getNavButtonsLayoutWidthPx()));
-        writer.println(prefix + pxToDpStr("hotseatBarEndOffset",
-                getHotseatProfile().getBarEndOffset()));
-        writer.println(prefix + pxToDpStr("hotseatQsbSpace", mHotseatProfile.getQsbSpace()));
-        writer.println(
-                prefix + pxToDpStr("hotseatQsbHeight", getHotseatProfile().getQsbHeight())
-        );
-        writer.println(prefix + pxToDpStr("springLoadedHotseatBarTopMarginPx",
-                getHotseatProfile().getSpringLoadedBarTopMarginPx()));
-        Rect hotseatLayoutPadding = getHotseatLayoutPadding(context);
-        writer.println(prefix + pxToDpStr("getHotseatLayoutPadding(context).top",
-                hotseatLayoutPadding.top));
-        writer.println(prefix + pxToDpStr("getHotseatLayoutPadding(context).bottom",
-                hotseatLayoutPadding.bottom));
-        writer.println(prefix + pxToDpStr("getHotseatLayoutPadding(context).left",
-                hotseatLayoutPadding.left));
-        writer.println(prefix + pxToDpStr("getHotseatLayoutPadding(context).right",
-                hotseatLayoutPadding.right));
-        writer.println(
-                prefix + "\tnumShownHotseatIcons: " + mHotseatProfile.getNumShownIcons()
-        );
-        writer.println(prefix + pxToDpStr("hotseatBorderSpace",
-                mHotseatProfile.getBorderSpace()));
-        writer.println(prefix + "\tisQsbInline: " + mHotseatProfile.isQsbInline());
-        writer.println(
-                prefix + pxToDpStr("hotseatQsbWidth", mHotseatProfile.getQsbWidth())
-        );
-
-        writer.println(
-                prefix + "\tisTaskbarPresent:"
-                        + mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
-        );
-        writer.println(
-                prefix + "\tisTaskbarPresentInApps:" + mTaskbarProfile.isTaskbarPresentInApps()
-        );
-        writer.println(prefix + pxToDpStr("taskbarHeight", getTaskbarProfile().getHeight()));
-        writer.println(prefix + pxToDpStr("stashedTaskbarHeight",
-                getTaskbarProfile().getStashedTaskbarHeight()));
-        writer.println(prefix + pxToDpStr("taskbarBottomMargin",
-                getTaskbarProfile().getBottomMargin()));
-        writer.println(prefix + pxToDpStr("taskbarIconSize", getTaskbarProfile().getIconSize()));
-
-        writer.println(prefix + pxToDpStr("desiredWorkspaceHorizontalMarginPx",
-                getWorkspaceProfile().getDesiredWorkspaceHorizontalMarginPx()));
-        writer.println(prefix + pxToDpStr("workspacePadding.left",
-                mWorkspaceProfile.getWorkspacePadding().left));
-        writer.println(prefix + pxToDpStr("workspacePadding.top",
-                mWorkspaceProfile.getWorkspacePadding().top));
-        writer.println(prefix + pxToDpStr("workspacePadding.right",
-                mWorkspaceProfile.getWorkspacePadding().right));
-        writer.println(prefix + pxToDpStr("workspacePadding.bottom",
-                mWorkspaceProfile.getWorkspacePadding().bottom));
-
-        writer.println(prefix + pxToDpStr("iconScale", getWorkspaceProfile().getIconScale()));
-        writer.println(prefix + pxToDpStr("cellScaleToFit ",
-                getWorkspaceProfile().getCellScaleToFit()));
-        writer.println(prefix + pxToDpStr("extraSpace", mWorkspaceProfile.getExtraSpace()));
-        writer.println(prefix + pxToDpStr("unscaled extraSpace",
-                mWorkspaceProfile.getExtraSpace() / getWorkspaceProfile().getIconScale()));
-
-        writer.println(prefix + pxToDpStr("maxEmptySpace", mWorkspaceProfile.getMaxEmptySpace()));
-        writer.println(prefix + pxToDpStr("workspaceTopPadding",
-                mWorkspaceProfile.getWorkspaceTopPadding()));
-        writer.println(prefix + pxToDpStr("workspaceBottomPadding",
-                mWorkspaceProfile.getWorkspaceBottomPadding()));
-
-        writer.println(prefix + pxToDpStr("overviewTaskMarginPx",
-                getOverviewProfile().getTaskMarginPx()));
-        writer.println(prefix + pxToDpStr("overviewTaskIconSizePx",
-                getOverviewProfile().getTaskIconSizePx()));
-        writer.println(prefix + pxToDpStr("overviewTaskIconDrawableSizePx",
-                getOverviewProfile().getTaskIconDrawableSizePx()));
-        writer.println(prefix + pxToDpStr("overviewTaskIconDrawableSizeGridPx",
-                getOverviewProfile().getTaskIconDrawableSizeGridPx()));
-        writer.println(prefix + pxToDpStr("overviewActionsTopMarginPx",
-                getOverviewProfile().getActionsTopMarginPx()));
-        writer.println(prefix + pxToDpStr("overviewActionsHeight",
-                getOverviewProfile().getActionsHeight()));
-        writer.println(prefix + pxToDpStr("overviewActionsClaimedSpaceBelow",
-                getOverviewActionsClaimedSpaceBelow()));
-        writer.println(prefix + pxToDpStr("overviewPageSpacing",
-                getOverviewProfile().getPageSpacing()));
-        writer.println(prefix + pxToDpStr("overviewRowSpacing",
-                getOverviewProfile().getRowSpacing()));
-        writer.println(prefix + pxToDpStr("overviewGridSideMargin",
-                getOverviewProfile().getGridSideMargin()));
-
-        writer.println(prefix + pxToDpStr("dropTargetBarTopMarginPx",
-                getDropTargetProfile().getBarTopMarginPx()));
-        writer.println(prefix + pxToDpStr("dropTargetBarSizePx",
-                getDropTargetProfile().getBarSizePx()));
-        writer.println(
-                prefix + pxToDpStr("dropTargetBarBottomMarginPx",
-                        getDropTargetProfile().getBarBottomMarginPx()));
-
-        writer.println(prefix + pxToDpStr("getCellLayoutSpringLoadShrunkTop()",
-                getCellLayoutSpringLoadShrunkTop()));
-        writer.println(prefix + pxToDpStr("getCellLayoutSpringLoadShrunkBottom()",
-                getCellLayoutSpringLoadShrunkBottom(context)));
-        writer.println(prefix + pxToDpStr("workspaceSpringLoadedMinNextPageVisiblePx",
-                mWorkspaceProfile.getWorkspaceSpringLoadedMinNextPageVisiblePx()));
-        writer.println(prefix + pxToDpStr("getWorkspaceSpringLoadScale()",
-                getWorkspaceSpringLoadScale(context)));
-        writer.println(prefix + pxToDpStr("getCellLayoutHeight()", getCellLayoutHeight()));
-        writer.println(prefix + pxToDpStr("getCellLayoutWidth()", getCellLayoutWidth()));
-        if (mIsResponsiveGrid) {
-            writer.println(prefix + "\tmResponsiveWorkspaceHeightSpec:"
-                    + mResponsiveWorkspaceHeightSpec.toString());
-            writer.println(prefix + "\tmResponsiveWorkspaceWidthSpec:"
-                    + mResponsiveWorkspaceWidthSpec.toString());
-            writer.println(prefix + "\tmResponsiveAllAppsHeightSpec:"
-                    + mResponsiveAllAppsHeightSpec.toString());
-            writer.println(prefix + "\tmResponsiveAllAppsWidthSpec:"
-                    + mResponsiveAllAppsWidthSpec.toString());
-            writer.println(prefix + "\tmResponsiveFolderHeightSpec:" + mResponsiveFolderHeightSpec);
-            writer.println(prefix + "\tmResponsiveFolderWidthSpec:" + mResponsiveFolderWidthSpec);
-            writer.println(prefix + "\tmResponsiveHotseatSpec:" + mResponsiveHotseatSpec);
-            writer.println(prefix + "\tmResponsiveWorkspaceCellSpec:"
-                    + mResponsiveWorkspaceCellSpec);
-            writer.println(prefix + "\tmResponsiveAllAppsCellSpec:" + mResponsiveAllAppsCellSpec);
-        }
+        printer.printDataObject("ResponsiveWorkspaceHeightSpec", mResponsiveWorkspaceHeightSpec);
+        printer.printDataObject("ResponsiveWorkspaceWidthSpec", mResponsiveWorkspaceWidthSpec);
+        printer.printDataObject("ResponsiveAllAppsHeightSpec", mResponsiveAllAppsHeightSpec);
+        printer.printDataObject("ResponsiveAllAppsWidthSpec", mResponsiveAllAppsWidthSpec);
+        printer.printDataObject("ResponsiveFolderHeightSpec", mResponsiveFolderHeightSpec);
+        printer.printDataObject("ResponsiveFolderWidthSpec", mResponsiveFolderWidthSpec);
+        printer.printDataObject("ResponsiveHotseatSpec", mResponsiveHotseatSpec);
+        printer.printDataObject("ResponsiveWorkspaceCellSpec", mResponsiveWorkspaceCellSpec);
+        printer.printDataObject("ResponsiveAllAppsCellSpec", mResponsiveAllAppsCellSpec);
     }
 
     /** Returns a reduced representation of this DeviceProfile. */
@@ -1714,7 +1348,7 @@ public class DeviceProfile {
                     ),
                     mViewScaleProvider,
                     mOverrideProvider,
-                    mDisplayOptionSpec
+                    mDisplayOptionSpec.ensureValid()
             );
         }
 

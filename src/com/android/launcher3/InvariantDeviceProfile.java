@@ -37,7 +37,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Point;
-import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Trace;
 import android.text.TextUtils;
@@ -129,29 +128,16 @@ public class InvariantDeviceProfile {
     public int[] numFolderRows;
     public int[] numFolderColumns;
     public float[] iconSize;
-    public float[] iconTextSize;
     public int iconBitmapSize;
     public int fillResIconDpi;
     public @DeviceType int deviceType;
     public LauncherDisplayInfo displayInfo;
 
-    public PointF[] minCellSize;
-
-    public PointF[] borderSpaces;
     public @DimenRes int inlineNavButtonsEndSpacing;
 
     public @StyleRes int folderStyle;
 
     public @StyleRes int cellStyle;
-
-    public float[] horizontalMargin;
-
-    public PointF[] allAppsCellSize;
-    public float[] allAppsIconSize;
-    public float[] allAppsIconTextSize;
-    public PointF[] allAppsBorderSpaces;
-
-    public float[] transientTaskbarIconSize;
 
     /**
      * Number of icons inside the hotseat area.
@@ -165,9 +151,6 @@ public class InvariantDeviceProfile {
      */
     public int numDatabaseHotseatIcons;
 
-    public float[] hotseatBarBottomSpace;
-    public float[] hotseatQsbSpace;
-
     /**
      * Number of columns in the all apps list.
      */
@@ -176,10 +159,6 @@ public class InvariantDeviceProfile {
     public int numDatabaseAllAppsColumns;
     public @StyleRes int allAppsStyle;
 
-    /**
-     * Do not query directly. see {@link DeviceProfile#isScalableGrid}.
-     */
-    protected boolean isScalable;
     @XmlRes
     public int devicePaddingId = INVALID_RESOURCE_HANDLE;
 
@@ -331,7 +310,6 @@ public class InvariantDeviceProfile {
 
         cellStyle = closestProfile.cellStyle;
 
-        isScalable = closestProfile.isScalable;
         devicePaddingId = closestProfile.devicePaddingId;
 
         displayOptionSpec = closestProfile.getDisplayOptionSpec();
@@ -354,20 +332,9 @@ public class InvariantDeviceProfile {
 
         fillResIconDpi = getLauncherIconDensity(iconBitmapSize);
 
-        iconTextSize = displayOption.textSizes;
-
-        minCellSize = displayOption.minCellSize;
-
-        borderSpaces = displayOption.borderSpaces;
-
-        horizontalMargin = displayOption.horizontalMargin;
-
         numShownHotseatIcons = displayOptionSpec.numShownHotseatIcons;
         numDatabaseHotseatIcons = deviceType == TYPE_MULTI_DISPLAY || deviceType == TYPE_DESKTOP
                 ? twoPanelDisplayOptionSpec.numShownHotseatIcons : numShownHotseatIcons;
-
-        hotseatBarBottomSpace = displayOption.hotseatBarBottomSpace;
-        hotseatQsbSpace = displayOption.hotseatQsbSpace;
 
         allAppsStyle = closestProfile.allAppsStyle;
 
@@ -375,14 +342,7 @@ public class InvariantDeviceProfile {
         numDatabaseAllAppsColumns = deviceType == TYPE_MULTI_DISPLAY
                 ? twoPanelDisplayOptionSpec.numAllAppsColumns : numAllAppsColumns;
 
-        allAppsCellSize = displayOption.allAppsCellSize;
-        allAppsBorderSpaces = displayOption.allAppsBorderSpaces;
-        allAppsIconSize = displayOption.allAppsIconSizes;
-        allAppsIconTextSize = displayOption.allAppsIconTextSizes;
-
         inlineQsb = closestProfile.inlineQsb;
-
-        transientTaskbarIconSize = displayOption.transientTaskbarIconSize;
 
         // Fixed Landscape mode
         isFixedLandscape = closestProfile.isFixedLandscape;

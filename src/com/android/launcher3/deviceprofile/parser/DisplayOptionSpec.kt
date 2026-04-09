@@ -16,6 +16,7 @@
 package com.android.launcher3.deviceprofile.parser
 
 import androidx.annotation.XmlRes
+import com.android.launcher3.R
 import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.COUNT_SIZES
 import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.INDEX_DEFAULT
 import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.INDEX_LANDSCAPE
@@ -50,29 +51,36 @@ data class DisplayOptionSpec(
                 }
         )
 
-    fun hasValidSpec() =
-        workspaceSpecsId != INVALID_RESOURCE_HANDLE &&
-            allAppsSpecsId != INVALID_RESOURCE_HANDLE &&
-            folderSpecsId != INVALID_RESOURCE_HANDLE &&
-            hotseatSpecsId != INVALID_RESOURCE_HANDLE &&
-            workspaceCellSpecsId != INVALID_RESOURCE_HANDLE &&
-            allAppsCellSpecsId != INVALID_RESOURCE_HANDLE
+    fun ensureValid() =
+        copy(
+            hotseatSpecsId = hotseatSpecsId.ifInvalid(R.xml.spec_fallback_hotseat),
+            workspaceCellSpecsId =
+                workspaceCellSpecsId.ifInvalid(R.xml.spec_fallback_workspace_cell),
+            workspaceSpecsId = workspaceSpecsId.ifInvalid(R.xml.spec_fallback_workspace),
+            allAppsSpecsId = allAppsSpecsId.ifInvalid(R.xml.spec_fallback_all_apps),
+            folderSpecsId = folderSpecsId.ifInvalid(R.xml.spec_fallback_folder),
+            allAppsCellSpecsId = allAppsCellSpecsId.ifInvalid(R.xml.spec_fallback_all_apps_cell),
+        )
 
     companion object {
+
+        private fun Int.ifInvalid(@XmlRes resId: Int) =
+            if (this == INVALID_RESOURCE_HANDLE) resId else this
 
         @JvmField
         val DEFAULT_SPEC =
             DisplayOptionSpec(
-                typeIndex = INDEX_DEFAULT,
-                numShownHotseatIcons = 1,
-                numAllAppsColumns = 1,
-                hotseatSpecsId = INVALID_RESOURCE_HANDLE,
-                workspaceCellSpecsId = INVALID_RESOURCE_HANDLE,
-                workspaceSpecsId = INVALID_RESOURCE_HANDLE,
-                allAppsSpecsId = INVALID_RESOURCE_HANDLE,
-                folderSpecsId = INVALID_RESOURCE_HANDLE,
-                allAppsCellSpecsId = INVALID_RESOURCE_HANDLE,
-                taskbarAlignmentMap = BooleanArray(COUNT_SIZES),
-            )
+                    typeIndex = INDEX_DEFAULT,
+                    numShownHotseatIcons = 4,
+                    numAllAppsColumns = 4,
+                    hotseatSpecsId = INVALID_RESOURCE_HANDLE,
+                    workspaceCellSpecsId = INVALID_RESOURCE_HANDLE,
+                    workspaceSpecsId = INVALID_RESOURCE_HANDLE,
+                    allAppsSpecsId = INVALID_RESOURCE_HANDLE,
+                    folderSpecsId = INVALID_RESOURCE_HANDLE,
+                    allAppsCellSpecsId = INVALID_RESOURCE_HANDLE,
+                    taskbarAlignmentMap = BooleanArray(COUNT_SIZES),
+                )
+                .ensureValid()
     }
 }
