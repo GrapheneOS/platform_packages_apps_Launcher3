@@ -453,7 +453,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             val visibleChildCount = getVisibleChildCount()
             if (visibleChildCount == 0) return 0
             return (visibleChildCount * taskbarIconViewSize.width) +
-                ((visibleChildCount - 1) * itemMarginLeftRight)
+                ((visibleChildCount - 1) * 2 * itemMarginLeftRight)
         }
 
     fun getVisibleChildCount(): Int {
