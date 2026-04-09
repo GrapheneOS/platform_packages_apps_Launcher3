@@ -323,6 +323,11 @@ class TaskbarViewControllerTest(deviceName: String) {
         assertThat(btv.contentDescription).isEqualTo(TEST_DESCRIPTION)
     }
 
+    @Test
+    fun getAppIconBounds_invalidTask_returnsNull() {
+        assertThat(taskbarViewController.getAppIconBounds(-1)).isNull()
+    }
+
     private fun createTestBtv(tag: Any, runningAppState: RunningAppState): BubbleTextView {
         return BubbleTextView(taskbarUnitTestRule.activityContext).apply {
             this.tag = tag
