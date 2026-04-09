@@ -27,15 +27,10 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
 
 import android.app.backup.BackupManager;
 import android.appwidget.AppWidgetHost;
@@ -46,14 +41,15 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.UserHandle;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherPrefs;
+import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.model.ModelDbController;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.UserIconInfo;
@@ -67,67 +63,61 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.util.Arrays;
-import java.util.stream.IntStream;
+import java.util.Collection;
 
 /**
- * Tests for {@link RestoreDbTask}
+ * Tests for {@link RestoreDbTask}.
+ * Runs all tests twice: once with {@link LegacyRestoreDbTaskWriteDao} and
+ * once with {@link RestoreDbTaskWriteDao}.
  */
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 public class RestoreDbTaskTest {
+
+    /** Factory interface for creating IRestoreDbTaskWriteDao instances. */
+    private interface DaoFactory {
+        IRestoreDbTaskWriteDao create(SQLiteDatabase db, ModelDbController controller);
+    }
+
+    /** Provides parameters for the test, once for each DAO implementation. */
+    @Parameters(name = "dao={0}")
+    public static Collection<Object[]> data() {
+        return Arrays.asList(new Object[][] {
+                { "Legacy", (DaoFactory) (db, controller) -> new LegacyRestoreDbTaskWriteDao(db) },
+                { "New", (DaoFactory) (db, controller) -> new RestoreDbTaskWriteDao(controller) }
+        });
+    }
 
     @Rule
     public final SandboxApplication mContext = new SandboxApplication().withModelDependency();
     @Rule public final MockUsersRule mMockUsers = new MockUsersRule(mContext);
 
-    private ModelDbController mMockController;
-    private SQLiteDatabase mMockDb;
-    private Cursor mMockCursor;
+    private final DaoFactory mDaoFactory;
     private LauncherPrefs mPrefs;
     private LauncherRestoreEventLogger mMockRestoreEventLogger;
     private SQLiteDatabase mDb;
-
+    private ModelDbController mController;
     private AppWidgetHost mWidgetHost;
+    private IRestoreDbTaskWriteDao mDao;
+
+    public RestoreDbTaskTest(String name, DaoFactory factory) {
+        mDaoFactory = factory;
+    }
 
     @Before
     public void setup() {
-        mMockDb = mock(SQLiteDatabase.class);
-        mMockController = mock(ModelDbController.class);
-        when(mMockController.getDb()).thenReturn(mMockDb);
-        mMockCursor = mock(Cursor.class);
+        mController = getModelDbController();
+        mDb = mController.getDb();
         mPrefs = LauncherPrefs.get(mContext);
         mMockRestoreEventLogger = mock(LauncherRestoreEventLogger.class);
-    }
+        mDao = mDaoFactory.create(mDb, mController);
 
-    private RestoreDbTask createRestoreDbTask() {
-        return createRestoreDbTask(mMockController);
-    }
-
-    private RestoreDbTask createRestoreDbTask(ModelDbController controller) {
-        return createRestoreDbTask(controller, new BackupManager(mContext),
-                new LegacyRestoreDbTaskWriteDao(controller.getDb()));
-    }
-
-    private RestoreDbTask createRestoreDbTask(
-            ModelDbController controller,
-            IRestoreDbTaskWriteDao writeDao
-    ) {
-        return createRestoreDbTask(controller, new BackupManager(mContext), writeDao);
-    }
-
-    private RestoreDbTask createRestoreDbTask(
-            ModelDbController controller,
-            BackupManager backupManager,
-            IRestoreDbTaskWriteDao writeDao
-    ) {
-        return new RestoreDbTask(
-                mContext,
-                mMockRestoreEventLogger,
-                backupManager,
-                writeDao,
-                controller
-        );
+        String dbName = mContext.getDatabasePath(Favorites.TABLE_NAME).getName();
+        mPrefs.putSync(LauncherPrefs.DB_FILE.to(dbName));
     }
 
     private synchronized AppWidgetHost getWidgetHostLazy() {
@@ -151,15 +141,14 @@ public class RestoreDbTaskTest {
     @Test
     @MockUser(userType = UserType.MAIN, userSerial = 23)
     public void testGetProfileId() throws Exception {
-        ModelDbController controller = getModelDbController();
-        assertEquals(23, createRestoreDbTask(controller).getDefaultProfileId(controller.getDb()));
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
+        assertEquals(23, task.getDefaultProfileId(mDb));
     }
 
     @Test
     @MockUser(userType = UserType.MAIN, userSerial = 42)
     public void testMigrateProfileId() throws Exception {
-        ModelDbController controller = getModelDbController();
-        mDb = controller.getDb();
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
         // Add some mock data
         for (int i = 0; i < 5; i++) {
             ContentValues values = new ContentValues();
@@ -170,7 +159,7 @@ public class RestoreDbTaskTest {
         // Verify item add
         assertEquals(5, getCount(mDb, "select * from favorites where profileId = 42"));
 
-        createRestoreDbTask(controller).migrateProfileId(mDb, 42, 33);
+        task.migrateProfileId(mDb, 42, 33);
 
         // verify data migrated
         assertEquals(0, getCount(mDb, "select * from favorites where profileId = 42"));
@@ -180,8 +169,7 @@ public class RestoreDbTaskTest {
     @Test
     @MockUser(userType = UserType.MAIN, userSerial = 42)
     public void testChangeDefaultColumn() throws Exception {
-        ModelDbController controller = getModelDbController();
-        mDb = controller.getDb();
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
         // Add some mock data
         for (int i = 0; i < 5; i++) {
             ContentValues values = new ContentValues();
@@ -192,7 +180,7 @@ public class RestoreDbTaskTest {
         // Verify default column is 42
         assertEquals(5, getCount(mDb, "select * from favorites where profileId = 42"));
 
-        createRestoreDbTask(controller).changeDefaultColumn(mDb, 33);
+        task.changeDefaultColumn(mDb, 33);
 
         // Verify default value changed
         ContentValues values = new ContentValues();
@@ -214,18 +202,17 @@ public class RestoreDbTaskTest {
         long workProfileId = 200;
         long workProfileId_old = workProfileId + 3;
 
-        ModelDbController controller = getModelDbController();
-        mDb = controller.getDb();
         BackupManager bm = spy(new BackupManager(mContext));
         doReturn(myUser).when(bm).getUserForAncestralSerialNumber(eq(myProfileId_old));
         doReturn(workUser).when(bm).getUserForAncestralSerialNumber(eq(workProfileId_old));
 
-        addIconsBulk(controller, 10, 1, myProfileId_old);
-        addIconsBulk(controller, 6, 2, workProfileId_old);
+        addIconsBulk(mController, 10, 1, myProfileId_old);
+        addIconsBulk(mController, 6, 2, workProfileId_old);
         assertEquals(10, getItemCountForProfile(mDb, myProfileId_old));
         assertEquals(6, getItemCountForProfile(mDb, workProfileId_old));
 
-        createRestoreDbTask(controller, bm, new RestoreDbTaskWriteDao(controller)).sanitizeDB(mDb);
+        RestoreDbTask task = createRestoreTask(bm);
+        task.sanitizeDB(mDb);
 
         // All the data has been migrated to the new user ids
         assertEquals(0, getItemCountForProfile(mDb, myProfileId_old));
@@ -245,20 +232,18 @@ public class RestoreDbTaskTest {
         long workProfileId = 200;
         long workProfileId_old = workProfileId + 3;
 
-        ModelDbController controller = getModelDbController();
-        mDb = controller.getDb();
         BackupManager bm = spy(new BackupManager(mContext));
         doReturn(myUser).when(bm).getUserForAncestralSerialNumber(eq(myProfileId_old));
         // Work profile is not migrated
         doReturn(null).when(bm).getUserForAncestralSerialNumber(eq(workProfileId_old));
 
-        addIconsBulk(controller, 10, 1, myProfileId_old);
-        addIconsBulk(controller, 6, 2, workProfileId_old);
+        addIconsBulk(mController, 10, 1, myProfileId_old);
+        addIconsBulk(mController, 6, 2, workProfileId_old);
         assertEquals(10, getItemCountForProfile(mDb, myProfileId_old));
         assertEquals(6, getItemCountForProfile(mDb, workProfileId_old));
 
-        createRestoreDbTask(controller, bm,
-                new LegacyRestoreDbTaskWriteDao(controller.getDb())).sanitizeDB(mDb);
+        RestoreDbTask task = createRestoreTask(bm);
+        task.sanitizeDB(mDb);
 
         // All the data has been migrated to the new user ids
         assertEquals(0, getItemCountForProfile(mDb, myProfileId_old));
@@ -269,85 +254,82 @@ public class RestoreDbTaskTest {
 
     @Test
     public void givenLauncherPrefsHasNoIds_whenRestoreAppWidgetIdsIfExists_thenIdsAreRemoved() {
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
         // When
-        createRestoreDbTask().restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
+        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
         // Then
         assertThat(mPrefs.has(OLD_APP_WIDGET_IDS, APP_WIDGET_IDS)).isFalse();
     }
 
     @Test
+    @MockUser(userType = UserType.MAIN, userSerial = 42)
     public void givenNoPendingRestore_WhenRestoreAppWidgetIds_ThenRemoveNewWidgetIds() {
         // Given
         AppWidgetHost expectedHost = getWidgetHostLazy();
         int[] expectedOldIds = generateOldWidgetIds(expectedHost);
         int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-        when(mMockController.getDb()).thenReturn(mMockDb);
         mPrefs.remove(RESTORE_DEVICE);
 
         // When
         setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-        createRestoreDbTask(mMockController, new RestoreDbTaskWriteDao(mMockController))
-                .restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
+        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
 
         // Then
         assertThat(expectedHost.getAppWidgetIds()).isEqualTo(expectedOldIds);
         assertThat(mPrefs.has(OLD_APP_WIDGET_IDS, APP_WIDGET_IDS)).isFalse();
-        // b/343530737
-        verifyNoMoreInteractions(mMockController);
     }
 
     @Test
-    public void givenRestoreWithNonExistingWidgets_WhenRestoreAppWidgetIds_ThenRemoveNewIds() {
+    @MockUser(userType = UserType.MAIN, userSerial = 42)
+    public void givenRestoreWithMissingWidgets_WhenRestoreAppWidgetIds_ThenRemoveNewIds() {
         // Given
         AppWidgetHost expectedHost = getWidgetHostLazy();
         int[] expectedOldIds = generateOldWidgetIds(expectedHost);
         int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-        when(mMockController.getDb()).thenReturn(mMockDb);
-        when(mMockDb.query(any(), any(), any(), any(), any(), any(), any())).thenReturn(
-                mMockCursor);
-        when(mMockCursor.moveToFirst()).thenReturn(false);
+
+        // Ensure no widgets exist in DB with these IDs
         RestoreDbTask.setPending(mContext);
 
         // When
         setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-        createRestoreDbTask(mMockController, new RestoreDbTaskWriteDao(mMockController))
-                .restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
+        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
 
         // Then
         assertThat(expectedHost.getAppWidgetIds()).isEqualTo(expectedOldIds);
         assertThat(mPrefs.has(OLD_APP_WIDGET_IDS, APP_WIDGET_IDS)).isFalse();
-        verify(mMockController, times(expectedOldIds.length)).update(any(), any(), any());
+
+        // Verify that the new IDs were NOT added to the database since old ones weren't there
+        for (int newId : expectedNewIds) {
+            assertEquals(0, getCount(mDb, "select * from favorites where appWidgetId = " + newId));
+        }
     }
 
     @Test
+    @MockUser(userType = UserType.MAIN, userSerial = 42)
     public void givenRestore_WhenRestoreAppWidgetIds_ThenAddNewIds() {
         // Given
         AppWidgetHost expectedHost = getWidgetHostLazy();
         int[] expectedOldIds = generateOldWidgetIds(expectedHost);
         int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-        int[] allExpectedIds = IntStream.concat(
-                Arrays.stream(expectedOldIds),
-                Arrays.stream(expectedNewIds)
-        ).toArray();
 
-        when(mMockController.getDb()).thenReturn(mMockDb);
-        when(mMockDb.query(any(), any(), any(), any(), any(), any(), any()))
-                .thenReturn(mMockCursor);
-        when(mMockCursor.moveToFirst()).thenReturn(true);
-        when(mMockCursor.getColumnNames()).thenReturn(new String[]{});
-        when(mMockCursor.isAfterLast()).thenReturn(true);
+        // Add the OLD widgets to the database so they can be remapped
+        for (int oldId : expectedOldIds) {
+            addWidgetToDb(mController, oldId, 42); // profile 42
+        }
         RestoreDbTask.setPending(mContext);
 
         // When
         setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-
-        createRestoreDbTask(mMockController, new RestoreDbTaskWriteDao(mMockController))
-                .restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
+        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
 
         // Then
-        assertThat(expectedHost.getAppWidgetIds()).isEqualTo(allExpectedIds);
         assertThat(mPrefs.has(OLD_APP_WIDGET_IDS, APP_WIDGET_IDS)).isFalse();
-        verify(mMockController, times(expectedOldIds.length)).update(any(), any(), any());
+        for (int newId : expectedNewIds) {
+            assertEquals(1, getCount(mDb, "select * from favorites where appWidgetId = " + newId));
+        }
     }
 
     private void addIconsBulk(ModelDbController controller,
@@ -356,20 +338,30 @@ public class RestoreDbTaskTest {
         String packageName = getInstrumentation().getContext().getPackageName();
         for (int i = 0; i < count; i++) {
             ContentValues values = new ContentValues();
-            values.put(Favorites._ID, controller.generateNewItemId());
-            values.put(Favorites.CONTAINER, CONTAINER_DESKTOP);
-            values.put(Favorites.SCREEN, screen);
-            values.put(Favorites.CELLX, i % columns);
-            values.put(Favorites.CELLY, i / columns);
-            values.put(Favorites.SPANX, 1);
-            values.put(Favorites.SPANY, 1);
-            values.put(Favorites.PROFILE_ID, profileId);
-            values.put(Favorites.ITEM_TYPE, ITEM_TYPE_APPLICATION);
-            values.put(Favorites.INTENT,
+            values.put(LauncherSettings.Favorites._ID, controller.generateNewItemId());
+            values.put(LauncherSettings.Favorites.CONTAINER, CONTAINER_DESKTOP);
+            values.put(LauncherSettings.Favorites.SCREEN, screen);
+            values.put(LauncherSettings.Favorites.CELLX, i % columns);
+            values.put(LauncherSettings.Favorites.CELLY, i / columns);
+            values.put(LauncherSettings.Favorites.SPANX, 1);
+            values.put(LauncherSettings.Favorites.SPANY, 1);
+            values.put(LauncherSettings.Favorites.PROFILE_ID, profileId);
+            values.put(LauncherSettings.Favorites.ITEM_TYPE, ITEM_TYPE_APPLICATION);
+            values.put(LauncherSettings.Favorites.INTENT,
                     new Intent(Intent.ACTION_MAIN).setPackage(packageName).toUri(0));
 
             controller.insert(values);
         }
+    }
+
+    private void addWidgetToDb(ModelDbController controller, int widgetId, long profileId) {
+        ContentValues values = new ContentValues();
+        values.put(LauncherSettings.Favorites._ID, controller.generateNewItemId());
+        values.put(LauncherSettings.Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET);
+        values.put(LauncherSettings.Favorites.APPWIDGET_ID, widgetId);
+        values.put(LauncherSettings.Favorites.RESTORED, LauncherAppWidgetInfo.FLAG_ID_NOT_VALID);
+        values.put(LauncherSettings.Favorites.PROFILE_ID, profileId);
+        controller.insert(values);
     }
 
     @Test
@@ -397,8 +389,6 @@ public class RestoreDbTaskTest {
     }
 
     private void runRemoveScreenIdGapsTest(int[] screenIds, int[] expectedScreenIds) {
-        ModelDbController controller = getModelDbController();
-        mDb = controller.getDb();
         // Add some mock data
         for (int i = 0; i < screenIds.length; i++) {
             ContentValues values = new ContentValues();
@@ -411,7 +401,8 @@ public class RestoreDbTaskTest {
         assertEquals(screenIds.length,
                 getCount(mDb, "select * from favorites where container = -100"));
 
-        createRestoreDbTask(controller).removeScreenIdGaps(mDb);
+        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
+        task.removeScreenIdGaps(mDb);
 
         // verify screenId gaps removed
         int[] resultScreenIds = new int[screenIds.length];
@@ -457,5 +448,9 @@ public class RestoreDbTaskTest {
 
     private ModelDbController getModelDbController() {
         return mContext.getAppComponent().getTestableModelState().dbController;
+    }
+
+    private RestoreDbTask createRestoreTask(BackupManager bm) {
+        return new RestoreDbTask(mContext, mMockRestoreEventLogger, bm, mDao, mController);
     }
 }

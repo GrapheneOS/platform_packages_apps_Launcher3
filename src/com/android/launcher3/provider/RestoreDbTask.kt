@@ -275,10 +275,6 @@ constructor(
         val lp = LauncherPrefs.get(context)
         if (lp.has(LauncherPrefs.APP_WIDGET_IDS, LauncherPrefs.OLD_APP_WIDGET_IDS)) {
             restoreAppWidgetIds(
-                context,
-                controller,
-                restoreEventLogger,
-                restoreDbTaskWriteDao,
                 LIntArray.fromConcatString(lp.get(LauncherPrefs.OLD_APP_WIDGET_IDS)).toArray(),
                 LIntArray.fromConcatString(lp.get(LauncherPrefs.APP_WIDGET_IDS)).toArray(),
                 hostSupplier.get(),
@@ -293,10 +289,6 @@ constructor(
     /** Updates the app widgets whose id has changed during the restore process. */
     @WorkerThread
     private fun restoreAppWidgetIds(
-        context: Context,
-        controller: ModelDbController,
-        launcherRestoreEventLogger: LauncherRestoreEventLogger,
-        writeDao: IRestoreDbTaskWriteDao,
         oldWidgetIds: IntArray,
         newWidgetIds: IntArray,
         host: AppWidgetHost,
@@ -304,14 +296,14 @@ constructor(
         if (!BuildConfig.WIDGETS_ENABLED) {
             FileLog.e(TAG, "Skipping widget ID remap as widgets not supported")
             host.deleteHost()
-            launcherRestoreEventLogger.logFavoritesItemsRestoreFailed(
+            restoreEventLogger.logFavoritesItemsRestoreFailed(
                 Favorites.ITEM_TYPE_APPWIDGET,
                 oldWidgetIds.size,
                 RestoreError.WIDGETS_DISABLED,
             )
             return
         }
-        if (!isPending(context)) {
+        if (!RestoreDbTask.isPending(context)) {
             // Someone has already gone through our DB once, probably LoaderTask. Skip any further
             // modifications of the DB.
             FileLog.e(TAG, "Skipping widget ID remap as DB already in use")
@@ -355,7 +347,7 @@ constructor(
                 "restoreAppWidgetIds: querying profile id=$mainProfileId with controller profile ID=$controllerProfileId",
             )
             val wasUpdated =
-                writeDao.updateAppWidgetId(
+                restoreDbTaskWriteDao.updateAppWidgetId(
                     oldWidgetId = oldWidgetIds[i],
                     newWidgetId = newWidgetIds[i],
                     newRestoreState = state,
@@ -389,7 +381,7 @@ constructor(
                                     oldWidgetId),
                             )
                             host.deleteAppWidgetId(newWidgetIds[i])
-                            launcherRestoreEventLogger.logSingleFavoritesItemRestoreFailed(
+                            restoreEventLogger.logSingleFavoritesItemRestoreFailed(
                                 Favorites.ITEM_TYPE_APPWIDGET,
                                 RestoreError.WIDGET_REMOVED,
                             )
