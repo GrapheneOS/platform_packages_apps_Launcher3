@@ -848,7 +848,7 @@ public class TaskbarManagerImpl {
             resource.setCurrentTaskbar(taskbar);
             taskbarRootLayout.addView(taskbar.getDragLayer());
             taskbarRootLayout.setVisibility(getTaskbarVisibility(taskbar.isUserSetupComplete()));
-            taskbar.notifyUpdateLayoutParams();
+            taskbar.notifyUpdateLayoutParams(false);
         } finally {
             Trace.endSection();
             if (taskbar != null) {

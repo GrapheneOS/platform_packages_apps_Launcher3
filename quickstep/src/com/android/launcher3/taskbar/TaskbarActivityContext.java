@@ -689,7 +689,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         // This entire class gets re-created, which resets the value of mIsDestroyed. We re-use the
         // class for small-screen, so we explicitly have to mark this class as non-destroyed
         mIsDestroyed = false;
-        notifyUpdateLayoutParams();
+        notifyUpdateLayoutParams(false);
 
         if (recreateAnim != null) {
             recreateAnim.start();
@@ -1637,7 +1637,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.runAfterInit(
                 mControllers.taskbarInsetsController
                         ::onTaskbarOrBubblebarWindowHeightOrInsetsChanged);
-        notifyUpdateLayoutParams();
     }
 
     /**
@@ -1734,7 +1733,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
             mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;
         }
-        notifyUpdateLayoutParams();
+        notifyUpdateLayoutParams(false);
     }
 
     /**
@@ -1749,7 +1748,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else {
             mWindowLayoutParams.forciblyShownTypes &= ~WindowInsets.Type.navigationBars();
         }
-        notifyUpdateLayoutParams();
+        notifyUpdateLayoutParams(false);
     }
 
     /**
@@ -1772,7 +1771,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else {
             mWindowLayoutParams.forciblyShownTypes &= ~WindowInsets.Type.navigationBars();
         }
-        notifyUpdateLayoutParams();
+        notifyUpdateLayoutParams(false);
     }
 
     /**
@@ -2647,12 +2646,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return !(mControllers.uiController instanceof LauncherTaskbarUIController);
     }
 
-    void notifyUpdateLayoutParams() {
+    void notifyUpdateLayoutParams(boolean providedInsetsChanged) {
         if (mDragLayer.isAttachedToWindow()) {
             // Copy the current windowLayoutParams to mLastUpdatedLayoutParams and compare the diff.
             // If there is no change, we will skip the call to updateViewLayout.
             int changes = mLastUpdatedLayoutParams.copyFrom(mWindowLayoutParams);
-            if (changes == 0) {
+            if (!(providedInsetsChanged && Flags.enableAutohiddenDesktopTaskbarInsetsFix())
+                    && changes == 0) {
                 return;
             }
             mWindowManager.updateViewLayout(mDragLayer.getRootView(), mWindowLayoutParams);

@@ -699,3 +699,13 @@ flag {
   description: "Enables consistent usage of non-highlight focus indicators"
   bug: "503057428"
 }
+
+flag {
+  name: "enable_autohidden_desktop_taskbar_insets_fix"
+  namespace: "launcher"
+  description: "Reports consistent taskbar insets when desktop taskbar is autohidden."
+  bug: "479400909"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
