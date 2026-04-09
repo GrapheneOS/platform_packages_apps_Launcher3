@@ -403,6 +403,11 @@ public class TaskbarLauncherStateController {
         if (DEBUG) {
             Log.d(TAG, "createAnimToLauncher - FLAG_IN_APP: " + false);
         }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "createAnimToLauncher - FLAG_IN_APP: " + false,
+                    new Throwable());
+        }
         stashController.updateStateForFlag(FLAG_IN_APP, false);
 
         updateStateForFlag(FLAG_TRANSITION_TO_VISIBLE, true);
@@ -664,6 +669,11 @@ public class TaskbarLauncherStateController {
 
                     if (DEBUG) {
                         Log.d(TAG, "onAnimationStart - FLAG_IN_APP: " + !isInLauncher);
+                    }
+                    if (TestProtocol.sDebugTracing) {
+                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                                "onAnimationStart - FLAG_IN_APP: " + !isInLauncher,
+                                new Throwable());
                     }
                     stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
                     stashController.applyState(duration);
@@ -1325,6 +1335,10 @@ public class TaskbarLauncherStateController {
         TaskbarStashController controller = mControllers.taskbarStashController;
         if (DEBUG) {
             Log.d(TAG, "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp);
+        }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp, new Throwable());
         }
         controller.updateStateForFlag(FLAG_IN_APP, finishedToApp);
         controller.applyState();

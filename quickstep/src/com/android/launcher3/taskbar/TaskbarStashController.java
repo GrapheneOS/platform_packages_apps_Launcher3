@@ -930,6 +930,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         mAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "onAnimationStart: isStashed="
+                            + isStashed, new Throwable());
+                }
                 mIsStashed = isStashed;
                 onIsStashedChanged(mIsStashed);
 
@@ -1365,7 +1369,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState() {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: mState="
-                    + getStateString(mState));
+                    + getStateString(mState), new Throwable());
         }
         applyState(/* postApplyAction = */ null);
     }
@@ -1374,7 +1378,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(@Nullable Runnable postApplyAction) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState (postApplyAction): mState="
-                    + getStateString(mState));
+                    + getStateString(mState), new Throwable());
         }
         applyState(hasAnyFlag(FLAG_IN_SETUP) ? 0 : getStashDuration(), postApplyAction);
     }
@@ -1382,7 +1386,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(long duration) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " mState=" + getStateString(mState));
+                    + " mState=" + getStateString(mState), new Throwable());
         }
         applyState(duration, /* postApplyAction = */ null);
     }
@@ -1390,7 +1394,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     private void applyState(long duration, @Nullable Runnable postApplyAction) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState));
+                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState),
+                    new Throwable());
         }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
@@ -1408,7 +1413,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(long duration, long startDelay) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " startDelay=" + startDelay + " mState=" + getStateString(mState));
+                    + " startDelay=" + startDelay + " mState=" + getStateString(mState),
+                    new Throwable());
         }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
@@ -1550,9 +1556,14 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             mState &= ~flag;
         }
         if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateStateForFlag: flag="
+            String message = "updateStateForFlag: flag="
                     + getStateString(flag) + " enabled=" + enabled + " newState="
-                    + getStateString(mState));
+                    + getStateString(mState);
+            if (flag == FLAG_IN_APP) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message, new Throwable());
+            } else {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
+            }
         }
         mTaskbarUiState.setTaskbarStashState(mState);
         return mState != oldState;

@@ -756,7 +756,8 @@ public class TaskbarManagerImpl {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbarForDisplay: caller="
                         + caller
                         + " isTransientTaskbar="
-                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar()));
+                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar()),
+                        new Throwable());
             }
             mAllAppsActionManager.setTaskbarPresent(isLargeScreenTaskbar);
             resource.debugMsg("recreateTaskbarForDisplay: destroying taskbar");

@@ -23,6 +23,7 @@ import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
 import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
 
 import android.content.Intent;
+import android.util.Log;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -41,6 +42,7 @@ import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.AsyncView;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.ThreadedAnimator;
@@ -143,6 +145,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     public void onExpandPip() {
         if (mControllers != null) {
             final TaskbarStashController stashController = mControllers.taskbarStashController;
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                        TestProtocol.TASKBAR_STASH_FAILURE,
+                        "onExpandPip - FLAG_IN_APP: " + true, new Throwable());
+            }
             stashController.updateStateForFlag(FLAG_IN_APP, true);
             stashController.applyState();
         }
@@ -312,6 +319,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         // When launching from Taskbar, set FLAG_IN_APP immediately to reduce potential visual noise
         // during the app open transition.
         if (mControllers.taskbarStashController != null) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                        TestProtocol.TASKBAR_STASH_FAILURE,
+                        "moveRunningTaskToSplitSelection - FLAG_IN_APP: " + true, new Throwable());
+            }
             mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
             mControllers.taskbarStashController.applyState();
         }
@@ -335,6 +347,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         // When launching from Taskbar, e.g. from Overview, set FLAG_IN_APP immediately
         // to reduce potential visual noise during the app open transition.
         if (mControllers.taskbarStashController != null) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                        TestProtocol.TASKBAR_STASH_FAILURE,
+                        "triggerSecondAppForSplit - FLAG_IN_APP: " + true, new Throwable());
+            }
             mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
             mControllers.taskbarStashController.applyState();
         }
@@ -500,6 +517,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * @param isVisible True if launcher is visible, false otherwise.
      */
     public void onLauncherVisibilityChanged(boolean isVisible) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                    TestProtocol.TASKBAR_STASH_FAILURE,
+                    "onLauncherVisibilityChanged - FLAG_IN_APP: " + !isVisible, new Throwable());
+        }
         mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, !isVisible);
         mControllers.taskbarStashController.applyState();
     }

@@ -345,7 +345,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: mIsTransient="
-                    + mIsTransient + " mIsPinned=" + mIsPinned);
+                    + mIsTransient + " mIsPinned=" + mIsPinned, new Throwable());
         }
         mTaskbarUiState = TaskbarUiStateMonitor.INSTANCE.get(this).getTaskbarUiState(displayId);
         resetResourceValueInTaskbarUiState();
@@ -498,11 +498,24 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public boolean isTransientTaskbar() {
-        return isTransienTaskbarForDeviceProfile(mDeviceProfile);
+        boolean isTransient = isTransienTaskbarForDeviceProfile(mDeviceProfile);
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: " + isTransient);
+        }
+        return isTransient;
     }
 
     private boolean isTransienTaskbarForDeviceProfile(DeviceProfile deviceProfile) {
-        return mIsTransient && isPrimaryDisplay() && !isDeviceProfileForPhoneMode(deviceProfile);
+        boolean result = mIsTransient && isPrimaryDisplay()
+                && !isDeviceProfileForPhoneMode(deviceProfile);
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransienTaskbarForDeviceProfile: result="
+                    + result
+                    + " mIsTransient=" + mIsTransient
+                    + " isPrimaryDisplay=" + isPrimaryDisplay()
+                    + " isDeviceProfileForPhoneMode=" + isDeviceProfileForPhoneMode(deviceProfile));
+        }
+        return result;
     }
 
     @Override
