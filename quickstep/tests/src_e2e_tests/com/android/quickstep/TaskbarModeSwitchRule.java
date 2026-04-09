@@ -19,6 +19,7 @@ package com.android.quickstep;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.ALL;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.PERSISTENT;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.TRANSIENT;
+import static org.junit.Assume.assumeFalse;
 
 import android.util.Log;
 
@@ -72,6 +73,11 @@ public class TaskbarModeSwitchRule implements TestRule {
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
+                // If the device is in desktop-first mode, and the taskbar mode is transient, report
+                // assumption failure.
+                assumeFalse("Transient taskbar is not supported on desktop-first mode.",
+                        mLauncher.isInDesktopFirstMode() && mode == TRANSIENT);
+
                 mLauncher.enableDebugTracing();
 
                 final boolean wasTransientTaskbarMode = mLauncher.isTransientTaskbar();
@@ -97,6 +103,12 @@ public class TaskbarModeSwitchRule implements TestRule {
             }
 
             private void evaluateWithTransientTaskbar() throws Throwable {
+                // Skip transient taskbar evaluation on desktop-first mode as it's not supported.
+                if (mLauncher.isInDesktopFirstMode()) {
+                    Log.i(TAG, "Skipping transient taskbar evaluation on desktop-first mode.");
+                    return;
+                }
+
                 setTaskbarMode(mLauncher, true, description);
                 base.evaluate();
             }

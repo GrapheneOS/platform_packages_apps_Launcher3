@@ -152,7 +152,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
+    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testOpenOverviewFromApp() throws Exception {
         startAppFast(CALCULATOR_APP_PACKAGE);
         final LaunchedAppState launchedAppState = getAndAssertLaunchedApp();
@@ -165,7 +165,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
     @Test
     @TaskbarModeSwitch(mode = TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     public void testOpenOverviewFromAppWithStashedTaskbar() throws Exception {
         try {
             startTestAppsWithCheck();
@@ -219,7 +218,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @PortraitLandscape
     @TaskbarModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     public void testTaskbarDeadzonesForTablet() throws Exception {
         assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
 

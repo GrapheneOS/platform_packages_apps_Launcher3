@@ -117,7 +117,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
 
     @Test
     @TaskbarModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
+    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchToPreviousAppForTablet() throws Exception {
         assumeTrue("Ignoring test because device is not a tablet",
             mLauncher.isTablet());
