@@ -255,6 +255,8 @@
     <string name="home_screen_files_context_menu_copy_label">Copy</string>
     <!-- Context menu action for a file/folder on the home screen which opens the item using its corresponding application. [CHAR_LIMIT=20] -->
     <string name="home_screen_files_context_menu_open_in_app_label">Open</string>
+    <!-- Context menu action for a folder on the home screen which pastes a file/folder. [CHAR_LIMIT=20] -->
+    <string name="home_screen_files_context_menu_paste_label">Paste</string>
     <!-- Context menu action for a file/folder on the home screen which renames the item. [CHAR_LIMIT=20] -->
     <string name="home_screen_files_context_menu_rename_label">Rename</string>
     <!-- Context menu action for a file/folder on the home screen which permanently deletes the item. [CHAR_LIMIT=20] -->

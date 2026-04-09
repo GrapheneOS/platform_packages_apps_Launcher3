@@ -16,7 +16,9 @@
 
 package com.android.launcher3.popup
 
+import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Process
@@ -35,19 +37,23 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_QSB
 import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFile
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialog
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
 import com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import java.util.concurrent.CompletableFuture
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -55,6 +61,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -69,6 +76,9 @@ class PopupDataRepositoryUnitTest {
     @get:Rule val mockitoRule = MockitoJUnit.rule()
     @get:Rule val app = SandboxApplication()
     @get:Rule val setFlagsRule = SetFlagsRule()
+
+    @BindValue @Mock lateinit var apiWrapper: ApiWrapper
+    @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
     @BindValue
     @Mock
@@ -273,11 +283,13 @@ class PopupDataRepositoryUnitTest {
                 title = file.displayName
             }
 
+        whenever(apiWrapper.clipboardContainsContentUri(any())).thenReturn(true)
+
         val popupData = popupDataMapper.getAllSupportedPopupActions(item)
         var popupDataIndex = 0
         val popupDataSize = run {
             var size = 2
-            if (supportsCopyPaste) size += 1
+            if (supportsCopyPaste) size += if (file.isDirectory) 2 else 1
             if (supportsRenaming) size += 1
             size
         }
@@ -316,6 +328,53 @@ class PopupDataRepositoryUnitTest {
                                 getItemAt(0).uri == file.uri
                         }
                     )
+            }
+            if (file.isDirectory) {
+                with(popupData[popupDataIndex++]) {
+                    assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
+                    assert(iconResId == R.drawable.ic_home_screen_files_context_menu_paste)
+                    assert(labelResId == R.string.home_screen_files_context_menu_paste_label)
+                    assert(
+                        eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
+                    )
+
+                    val context = mock<Context>()
+                    val clipboardManager = mock<ClipboardManager>()
+                    whenever(activityContext.asContext()).thenReturn(context)
+                    whenever(context.applicationContext).thenReturn(app)
+                    whenever(context.getSystemService(ClipboardManager::class.java))
+                        .thenReturn(clipboardManager)
+
+                    val uriList =
+                        listOf(
+                            Uri.parse("content://foo/1"),
+                            Uri.parse("content://foo/2"),
+                            Uri.parse("file://foo/3"),
+                            Uri.parse("https://foo.com/4"),
+                        )
+
+                    whenever(clipboardManager.primaryClip)
+                        .thenReturn(
+                            ClipData.newPlainText("label", "text").apply {
+                                uriList.map(ClipData::Item).forEach(::addItem)
+                            }
+                        )
+
+                    whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any(), any()))
+                        .thenAnswer { invocation ->
+                            val size = invocation.getArgument<List<Uri>>(0).size
+                            List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
+                        }
+
+                    popupAction.invoke(activityContext, item, view)
+
+                    verify(homeScreenFilesProvider)
+                        .copyToHomeScreen(
+                            uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
+                            HomeScreenFilesUpdate.Extras.builder().build(),
+                            file.displayName,
+                        )
+                }
             }
         }
         if (supportsRenaming) {

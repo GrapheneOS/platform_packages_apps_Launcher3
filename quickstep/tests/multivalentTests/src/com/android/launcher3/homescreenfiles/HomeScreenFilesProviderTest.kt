@@ -558,6 +558,42 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyToHomeScreenWithCopyPasteDisabled() {
+        testCopyToHomeScreen(relativeFolderPath = null)
+        testCopyToHomeScreen(relativeFolderPath = "relativePath")
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyToHomeScreenWithCopyPasteEnabled() {
+        testCopyToHomeScreen(relativeFolderPath = null)
+        testCopyToHomeScreen(relativeFolderPath = "relativeFolderPath")
+    }
+
+    // TODO(b/468079600): Update once copy operation is implemented.
+    private fun testCopyToHomeScreen(relativeFolderPath: String?) {
+        val uriList =
+            listOf(
+                createExternalPrimaryMediaStoreUri(1L),
+                createExternalStorageProviderUri("externalRelativePath", "externalDisplayName"),
+                createTestUri(scheme = "content", id = "4"),
+                createTestUri(scheme = "file", id = "5"),
+                createTestUri(scheme = "https", id = "6"),
+            )
+
+        val futures =
+            provider.copyToHomeScreen(
+                uriList,
+                HomeScreenFilesUpdate.Extras.builder().build(),
+                relativeFolderPath,
+            )
+
+        assertEquals(uriList.size, futures.size)
+        assertTrue(futures.map(CompletableFuture<Boolean>::get).all { it == false })
+    }
+
+    @Test
     fun testMoveToTrash() {
         whenever(environmentWrapper.getExternalStorageDirectory()).thenReturn(File("/test/"))
         whenever(

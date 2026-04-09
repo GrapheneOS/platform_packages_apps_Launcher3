@@ -189,6 +189,15 @@ public class ApiWrapper {
         return null;
     }
 
+    /**
+     * Returns whether the clipboard contains any content URIs as indicated by the primary clip
+     * description. Note that this method does not access the clipboard's primary clip data as that
+     * would result in user-visible clipboard access UX.
+     */
+    public @Nullable Boolean clipboardContainsContentUri(Context context) {
+        return null;
+    }
+
     private static class NoopDrawable extends ColorDrawable {
         @Override
         public int getIntrinsicHeight() {
