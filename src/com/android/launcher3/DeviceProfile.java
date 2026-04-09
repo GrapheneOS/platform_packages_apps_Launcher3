@@ -16,10 +16,8 @@
 
 package com.android.launcher3;
 
-import static com.android.launcher3.InvariantDeviceProfile.createDisplayOptionSpec;
 import static com.android.launcher3.Utilities.dpiFromPx;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
-import static com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE;
 import static com.android.launcher3.testing.shared.ResourceUtils.pxFromDp;
 import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
 import static com.android.wm.shell.Flags.enableBubbleBar;
@@ -41,7 +39,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.CellLayout.ContainerType;
-import com.android.launcher3.InvariantDeviceProfile.DisplayOptionSpec;
 import com.android.launcher3.deviceprofile.AllAppsProfile;
 import com.android.launcher3.deviceprofile.BottomSheetProfile;
 import com.android.launcher3.deviceprofile.DeviceConfiguration;
@@ -55,6 +52,7 @@ import com.android.launcher3.deviceprofile.SysuiProfile;
 import com.android.launcher3.deviceprofile.TaskbarConfiguration;
 import com.android.launcher3.deviceprofile.TaskbarProfile;
 import com.android.launcher3.deviceprofile.WorkspaceProfile;
+import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -209,12 +207,7 @@ public class DeviceProfile {
         this.mDisplayOptionSpec = displayOptionSpec;
 
         // TODO(b/241386436): shouldn't change any launcher behaviour
-        mIsResponsiveGrid = inv.workspaceSpecsId != INVALID_RESOURCE_HANDLE
-                && inv.allAppsSpecsId != INVALID_RESOURCE_HANDLE
-                && inv.folderSpecsId != INVALID_RESOURCE_HANDLE
-                && inv.hotseatSpecsId != INVALID_RESOURCE_HANDLE
-                && inv.workspaceCellSpecsId != INVALID_RESOURCE_HANDLE
-                && inv.allAppsCellSpecsId != INVALID_RESOURCE_HANDLE;
+        mIsResponsiveGrid = inv.displayOptionSpec.hasValidSpec();
 
         mIsScalableGrid = inv.isScalable
                 && !isVerticalBarLayout()
@@ -250,7 +243,6 @@ public class DeviceProfile {
         final boolean shouldApplyWidePortraitDimens = mDeviceProperties.isLargeScreen()
                 && !mDeviceProperties.isLandscape()
                 && mDeviceProperties.getAspectRatio() < MAX_ASPECT_RATIO_FOR_ALTERNATE_EDIT_STATE;
-
 
         if (mIsResponsiveGrid) {
             float responsiveAspectRatio =
@@ -406,7 +398,6 @@ public class DeviceProfile {
                     /* displayOptionSpec */ displayOptionSpec
             );
         }
-
 
         final boolean isVerticalLayout = isVerticalBarLayout();
         if (isVerticalLayout && !mIsResponsiveGrid) {
@@ -1679,17 +1670,8 @@ public class DeviceProfile {
             return this;
         }
 
-        /**
-         * Set the displayOptionSpec for the builder for secondary displays
-         *
-         * @return This Builder
-         */
-        public Builder setSecondaryDisplayOptionSpec() {
-            mDisplayOptionSpec = createDisplayOptionSpec(mInfo, mWindowBounds.isLandscape());
-            return this;
-        }
-
-        private Builder setDisplayOptionSpec(DisplayOptionSpec displayOptionSpec) {
+        /** Sets the [DisplayOptionSpec] for the builder */
+        public Builder setDisplayOptionSpec(DisplayOptionSpec displayOptionSpec) {
             mDisplayOptionSpec = displayOptionSpec;
             return this;
         }
@@ -1740,8 +1722,8 @@ public class DeviceProfile {
         static DisplayOptionSpec createDefaultDisplayOptionSpec(LauncherDisplayInfo info,
                 WindowBounds windowBounds, boolean isMultiDisplay, InvariantDeviceProfile inv) {
             boolean isTwoPanels = info.isLargeScreen(windowBounds) && isMultiDisplay;
-            boolean isLandscape = windowBounds.isLandscape();
-            return new DisplayOptionSpec(inv, isTwoPanels, isLandscape);
+            return (isTwoPanels ? inv.twoPanelDisplayOptionSpec : inv.displayOptionSpec)
+                    .mapTypeIndex(windowBounds.isLandscape(), isTwoPanels);
         }
     }
 
