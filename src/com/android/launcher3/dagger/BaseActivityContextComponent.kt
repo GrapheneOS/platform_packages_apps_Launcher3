@@ -20,14 +20,13 @@ import com.android.launcher3.UndoDeleteController
 import com.android.launcher3.WorkspaceSelectionManager
 import com.android.launcher3.allapps.AllAppsStore
 import com.android.launcher3.dragndrop.SystemDragController
-import com.android.launcher3.util.BlurBackgroundHelper
 import com.android.launcher3.graphics.IconLoader
 import com.android.launcher3.keyboard.KeyboardStateManager
 import com.android.launcher3.popup.PopupDataProvider
-import com.android.launcher3.qsb.OseWidgetOptionsProvider
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool.Companion.PRELOAD_ALL_APPS_DAGGER_KEY
 import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
+import com.android.launcher3.util.BlurBackgroundHelper
 import com.android.launcher3.views.ActivityContext
 import dagger.BindsInstance
 import javax.inject.Named
@@ -36,8 +35,6 @@ import javax.inject.Named
 interface BaseActivityContextComponent {
 
     fun getSecondaryDisplayDelegate(): SecondaryDisplayDelegate
-
-    fun getOseWidgetOptionsProvider(): OseWidgetOptionsProvider
 
     fun getUndoDeleteController(): UndoDeleteController
 

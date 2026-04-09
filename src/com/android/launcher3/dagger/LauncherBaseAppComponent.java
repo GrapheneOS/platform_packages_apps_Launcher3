@@ -58,6 +58,7 @@ import com.android.launcher3.popup.PopupDataRepository;
 import com.android.launcher3.provider.RestoreDbTaskHandler;
 import com.android.launcher3.qsb.OSEManager;
 import com.android.launcher3.qsb.OseWidgetManager;
+import com.android.launcher3.qsb.OseWidgetOptionsProvider;
 import com.android.launcher3.qsb.QsbWidgetFactory;
 import com.android.launcher3.testing.TestInformationHandler;
 import com.android.launcher3.util.ApiWrapper;
@@ -133,8 +134,11 @@ public interface LauncherBaseAppComponent {
     WidgetPickerComposeWrapper getWidgetPickerComposeWrapper();
     WidgetSizeHandler getWidgetSizeHandler();
     MainProcessInitializer getMainProcessInitializer();
+
     OseWidgetManager getOseWidgetManager();
     OSEManager getOseManager();
+    OseWidgetOptionsProvider getOseWidgetOptionsProvider();
+
     TestInformationHandler getTestInformationHandler();
     TaskbarModeUtil getTaskbarModeUtil();
     ProductionDispatchers getProductionDispatchers();

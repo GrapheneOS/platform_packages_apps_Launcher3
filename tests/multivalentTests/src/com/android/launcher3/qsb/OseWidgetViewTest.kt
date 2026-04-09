@@ -56,7 +56,7 @@ class OseWidgetViewTest {
 
     @BindValue @Mock lateinit var oseWidgetManager: OseWidgetManager
 
-    @Mock lateinit var oseWidgetOptionsProvider: OseWidgetOptionsProvider
+    @BindValue @Mock lateinit var oseWidgetOptionsProvider: OseWidgetOptionsProvider
     @Mock lateinit var closeActionList: RunnableList
 
     private lateinit var mVut: OseWidgetView
@@ -70,13 +70,7 @@ class OseWidgetViewTest {
     @Before
     fun setUp() {
         sandboxContext.initDaggerComponent(mutatedComponentBuilder())
-        val spiedContext = spy(context)
-        val activityContextComponent = spy(context.activityComponent)
-        doReturn(oseWidgetOptionsProvider)
-            .whenever(activityContextComponent)
-            .getOseWidgetOptionsProvider()
-        doReturn(activityContextComponent).whenever(spiedContext).activityComponent
-        mVut = spy(OseWidgetView(spiedContext))
+        mVut = spy(OseWidgetView(context))
         mVut.closeActions = closeActionList
         doNothing().whenever(mVut).setAppWidget(any(), any())
 

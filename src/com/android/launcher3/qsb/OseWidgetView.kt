@@ -67,7 +67,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             PopupContainer.showForMenuItems(
                 activityContext,
                 this,
-                activityContext.activityComponent.getOseWidgetOptionsProvider().getOptionItems(),
+                context.appComponent.getOseWidgetOptionsProvider().getOptionItems(),
             ) != null
         }
     }
