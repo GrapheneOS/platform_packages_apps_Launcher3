@@ -146,6 +146,7 @@ import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.touch.WorkspaceTouchListener;
 import com.android.launcher3.util.EdgeEffectCompat;
 import com.android.launcher3.util.Executors;
+import com.android.launcher3.util.FutureUtilKt;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.IntSparseArrayMap;
@@ -173,7 +174,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -2313,7 +2313,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                                 .build(),
                                         relativeFolderPath);
 
-                runOnFirstFailure(
+                FutureUtilKt.runOnFirstFailure(
                         results,
                         () -> mLauncher.runOnUiThread(() ->
                                 Toast.makeText(
@@ -3335,7 +3335,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                         .build(),
                                 /*relativeFolderPath=*/ null);
 
-                runOnFirstFailure(
+                FutureUtilKt.runOnFirstFailure(
                         results,
                         () -> mLauncher.runOnUiThread(() ->
                                 Toast.makeText(
@@ -3960,17 +3960,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         @Override
         public void onAnimationEnd(Animator animation) {
             onEndStateTransition();
-        }
-    }
-
-    private void runOnFirstFailure(List<CompletableFuture<Boolean>> futures, Runnable runnable) {
-        final AtomicBoolean failure = new AtomicBoolean(false);
-        for (final CompletableFuture<Boolean> future : futures) {
-            future.whenComplete((result, throwable) -> {
-                if ((throwable != null || !result) && failure.compareAndSet(false, true)) {
-                    runnable.run();
-                }
-            });
         }
     }
 

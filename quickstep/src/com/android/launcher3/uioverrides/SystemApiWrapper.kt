@@ -18,6 +18,7 @@ package com.android.launcher3.uioverrides
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.app.role.RoleManager
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.IIntentReceiver
 import android.content.IIntentSender
@@ -31,6 +32,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.UserHandle
+import android.util.Log
 import android.view.DragAndDropPermissions
 import android.view.DragEvent
 import android.view.SurfaceControlViewHost
@@ -186,4 +188,20 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
 
     override fun requestDragAndDropPermissions(event: DragEvent): DragAndDropPermissions? =
         DragAndDropPermissions.obtain(event)
+
+    override fun clipboardContainsContentUri(context: Context): Boolean? =
+        runCatching {
+                context
+                    .getSystemService(ClipboardManager::class.java)
+                    ?.primaryClipDescription
+                    ?.containsContentUri()
+            }
+            .getOrElse {
+                Log.e(TAG, "Failed to inspect clip description", it)
+                null
+            }
+
+    companion object {
+        private const val TAG = "SystemApiWrapper"
+    }
 }

@@ -674,6 +674,11 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU(2701),
         @UiEvent(
             doc =
+                "User pasted into the home screen file system folder via its long-press/right-click context menu"
+        )
+        LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU(2711),
+        @UiEvent(
+            doc =
                 "User renamed the home screen file system item via its long-press/right-click context menu"
         )
         LAUNCHER_HOME_SCREEN_FILES_RENAME_VIA_CONTEXT_MENU(2660),

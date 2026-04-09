@@ -16,10 +16,12 @@
 
 package com.android.launcher3.popup
 
+import android.content.Context
 import android.content.Intent
 import android.os.Process
 import android.util.Log
 import android.view.View
+import android.widget.Toast
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.DropTargetHandler
@@ -37,9 +39,14 @@ import com.android.launcher3.SecondaryDropTarget
 import com.android.launcher3.Utilities
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.allapps.PrivateProfileManager
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
+import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -50,6 +57,7 @@ import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.PackageManagerHelper
 import com.android.launcher3.util.PendingRequestArgs
+import com.android.launcher3.util.runOnFirstFailure
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.Snackbar
 import com.android.launcher3.widget.LauncherAppWidgetHostView
@@ -127,7 +135,11 @@ object AppWidgetSystemShortcuts : PopupDataMapper {
 
 class FileSystemShortcuts
 @Inject
-constructor(private val renameDialogFactory: HomeScreenFilesRenameDialogFactory) : PopupDataMapper {
+constructor(
+    @LauncherAppSingleton private val apiWrapper: ApiWrapper,
+    @ApplicationContext private val context: Context,
+    private val renameDialogFactory: HomeScreenFilesRenameDialogFactory,
+) : PopupDataMapper {
 
     private val openHomeScreenFile =
         PopupData(
@@ -148,6 +160,31 @@ constructor(private val renameDialogFactory: HomeScreenFilesRenameDialogFactory)
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
             val file = itemInfo.homeScreenFile ?: return@PopupData
             HomeScreenFilesUtils.copyToClipboard(activityContext.asContext(), file)
+        }
+
+    private val pasteFileSystemItem =
+        PopupData(
+            iconResId = R.drawable.ic_home_screen_files_context_menu_paste,
+            labelResId = R.string.home_screen_files_context_menu_paste_label,
+            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU,
+        ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
+            val file = itemInfo.homeScreenFile ?: return@PopupData
+            val context = activityContext.asContext()
+            val contentUriList = HomeScreenFilesUtils.contentUriListFromClipboard(context)
+            if (contentUriList.isNullOrEmpty()) return@PopupData
+
+            HomeScreenFilesProvider.INSTANCE[context].copyToHomeScreen(
+                    uriList = contentUriList,
+                    extras = HomeScreenFilesUpdate.Extras.builder().build(),
+                    relativeFolderPath = file.displayName,
+                )
+                .runOnFirstFailure {
+                    activityContext.uiExecutor.post {
+                        Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                }
         }
 
     private val renameFileSystemItem =
@@ -184,6 +221,11 @@ constructor(private val renameDialogFactory: HomeScreenFilesRenameDialogFactory)
                 add(openHomeScreenFile)
                 if (enableHomeScreenFilesCopyPaste()) {
                     add(copyFileSystemItem)
+                    val isFolder = itemInfo.isFileSystemFolderItem()
+                    val clipboardHasFile = apiWrapper.clipboardContainsContentUri(context) == true
+                    if (isFolder && clipboardHasFile) {
+                        add(pasteFileSystemItem)
+                    }
                 }
                 if (enableHomeScreenFilesRenaming()) {
                     add(renameFileSystemItem)

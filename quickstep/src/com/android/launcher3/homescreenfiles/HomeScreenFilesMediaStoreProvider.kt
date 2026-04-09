@@ -301,6 +301,24 @@ constructor(
             )
         }
 
+    override fun copyToHomeScreen(
+        uriList: List<Uri>,
+        extras: HomeScreenFilesUpdate.Extras,
+        relativeFolderPath: String?,
+    ): List<CompletableFuture<Boolean>> =
+        uriList.map { uri: Uri ->
+            supplyAsync(
+                {
+                    when {
+                        canCopyToHomeScreen(uri) ->
+                            copyToHomeScreen(uri, extras, relativeFolderPath)
+                        else -> false
+                    }
+                },
+                executorService,
+            )
+        }
+
     // TODO(b/468079600): Implement copy operation.
     @WorkerThread
     private fun copyToHomeScreen(
