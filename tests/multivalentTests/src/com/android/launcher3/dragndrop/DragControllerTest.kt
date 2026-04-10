@@ -37,6 +37,7 @@ import com.android.launcher3.dragndrop.DragController.SystemDragHandler
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.TestActivityContext
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -256,38 +257,43 @@ class DragControllerTest {
     @Test
     @DisableFlags(FLAG_ENABLE_DRAG_START_END_MULTI_DISPATCH)
     fun testDragListenerEventsWithFlagDisabled() {
-        testDragListenerEvents(useSystemDrag = true)
         testDragListenerEvents(useSystemDrag = false)
+        testDragListenerEvents(useSystemDrag = true, useExternalSource = true)
+        testDragListenerEvents(useSystemDrag = true, useExternalSource = false)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_DRAG_START_END_MULTI_DISPATCH)
     fun testDragListenerEventsWithFlagEnabled() {
-        testDragListenerEvents(useSystemDrag = true)
         testDragListenerEvents(useSystemDrag = false)
+        testDragListenerEvents(useSystemDrag = true, useExternalSource = true)
+        testDragListenerEvents(useSystemDrag = true, useExternalSource = false)
     }
 
-    private fun testDragListenerEvents(useSystemDrag: Boolean) {
+    private fun testDragListenerEvents(useSystemDrag: Boolean, useExternalSource: Boolean = false) {
         with(controller) {
             mOptions = mock()
-            mOptions.simulatedDndStartPoint = if (useSystemDrag) mock() else null
-            mDragDriver = DragDriver.create(this, mOptions) {}
+            mDragDriver = mock<DragDriver>()
             mDragObject = mock<DragObject>().apply { dragView = mock() }
 
             val mockListener = mock<DragListener>().also(::addDragListener)
             val mockSessionListener = mock<DragSessionListener>().also(::addDragSessionListener)
 
+            val isDragWithinWindow = AtomicBoolean(!useExternalSource)
+            whenever(mDragDriver.isDragWithinWindow).thenAnswer { isDragWithinWindow.get() }
+
             // Step 1: Drag start.
             callOnDragStart()
             verify(mockSessionListener).onDragSessionStart(mDragObject, mOptions)
-            if (!enableDragStartEndMultiDispatch() || !useSystemDrag) {
+            if (!enableDragStartEndMultiDispatch() || isDragWithinWindow.get()) {
                 verify(mockListener).onDragStart(mDragObject, mOptions)
             }
             verifyNoMoreInteractions(mockListener, mockSessionListener)
             clearInvocations(mockListener, mockSessionListener)
 
             // Step 2: Drag enter.
-            if (useSystemDrag) {
+            if (useSystemDrag && !isDragWithinWindow.get()) {
+                isDragWithinWindow.set(true)
                 onDriverDragEnterWindow()
                 if (enableDragStartEndMultiDispatch()) {
                     verify(mockListener).onDragStart(mDragObject, mOptions)
@@ -298,6 +304,7 @@ class DragControllerTest {
 
             // Step 3: Drag exit.
             if (useSystemDrag) {
+                isDragWithinWindow.set(false)
                 onDriverDragExitWindow()
                 if (enableDragStartEndMultiDispatch()) {
                     verify(mockListener).onDragEnd()
@@ -308,6 +315,7 @@ class DragControllerTest {
 
             // Step 4: Drag re-enter.
             if (useSystemDrag) {
+                isDragWithinWindow.set(true)
                 onDriverDragEnterWindow()
                 if (enableDragStartEndMultiDispatch()) {
                     verify(mockListener).onDragStart(mDragObject, mOptions)
@@ -318,6 +326,7 @@ class DragControllerTest {
 
             // Step 5. Drag re-exit.
             if (useSystemDrag) {
+                isDragWithinWindow.set(false)
                 onDriverDragExitWindow()
                 if (enableDragStartEndMultiDispatch()) {
                     verify(mockListener).onDragEnd()
@@ -408,7 +417,7 @@ class DragControllerTest {
             options: DragOptions?,
         ): DragView =
             mock<DragView>().also { dv ->
-                mDragDriver = DragDriver.create(this, options) {}
+                mDragDriver = DragDriver.create(this, options, source is SystemDragListener) {}
                 mDragObject =
                     mock<DragObject>().apply {
                         dragSource = source

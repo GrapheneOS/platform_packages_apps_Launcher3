@@ -121,12 +121,6 @@ class WidgetPickerDragItemListener(
                 setAppWidgetPreviewInfo(widgetPreview, widgetInfo, dragHelper)
             } // shortcut preview is fetched by home screen.
 
-            // NOTE: The pin widget drag operation starts in a window that immediately closes on
-            // drag start with the rest of the operation being handled within the launcher window.
-            // Simulate that the drag operation started within the launcher window so as not to
-            // require additional user interaction to notify the launcher of [ACTION_DRAG_ENTERED].
-            options.simulateDndStartsWithinLauncherWindow = true
-
             dragHelper.startDrag(
                 previewRect,
                 previewBitmapWidth,
