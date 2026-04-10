@@ -68,6 +68,7 @@ jiuyu@google.com
 # Desktop Experiences team
 gsennton@google.com
 patmanning@google.com
+achalke@google.com
 
 per-file FeatureFlags.java, globs = set noparent
 per-file FeatureFlags.java = sunnygoyal@google.com, winsonc@google.com, adamcohen@google.com, hyunyoungs@google.com, abegovic@google.com
