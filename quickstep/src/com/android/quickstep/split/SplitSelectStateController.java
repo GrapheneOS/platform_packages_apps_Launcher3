@@ -710,6 +710,10 @@ public class SplitSelectStateController {
 
     }
 
+    public boolean isSplitLaunchOngoing() {
+        return mLaunchingTaskView != null || isBothSplitAppsConfirmed();
+    }
+
     /**
      * Launches the initially selected task/intent in fullscreen (note the same SystemUi APIs are
      * used as {@link #launchSplitTasks(int, Consumer)} because they are overloaded to launch both

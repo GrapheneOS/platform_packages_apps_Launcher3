@@ -725,3 +725,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_recents_window_livetile_fix"
+  namespace: "launcher"
+  description: "Enables moving the RecentsWindowManager to rest state on task moved to front"
+  bug: "493958791"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

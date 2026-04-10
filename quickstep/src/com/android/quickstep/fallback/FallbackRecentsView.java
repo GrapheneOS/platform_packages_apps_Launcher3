@@ -17,6 +17,7 @@ package com.android.quickstep.fallback;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
+import static com.android.launcher3.Flags.enableRecentsWindowLivetileFix;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.fallback.RecentsState.DEFAULT;
 import static com.android.quickstep.fallback.RecentsState.MODAL_TASK;
@@ -30,6 +31,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
@@ -134,6 +136,10 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
                         return Unit.INSTANCE;
                     });
                     mDismissUtils.play(animatorSet, dismissSpringSet);
+                    if (enableRecentsWindowLivetileFix()) {
+                        animatorSet.addListener(AnimatorListeners.forEndCallback(
+                                () -> finishRecentsAnimation(/* toHome= */ false, () -> {})));
+                    }
                 }
             }
         }
@@ -286,8 +292,9 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
             setTaskBorderEnabled(true);
         }
 
-        if (finalState != OVERVIEW_SPLIT_SELECT) {
-            mSplitSelectStateController.resetState();
+        SplitSelectStateController splitSelectStateController = getSplitSelectStateController();
+        if (splitSelectStateController != null && finalState != OVERVIEW_SPLIT_SELECT) {
+            splitSelectStateController.resetState();
         }
     }
 
