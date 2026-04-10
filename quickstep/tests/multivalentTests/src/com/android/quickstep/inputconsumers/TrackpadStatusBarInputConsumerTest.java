@@ -172,6 +172,35 @@ public class TrackpadStatusBarInputConsumerTest {
         verify(mSystemUiProxy, never()).onStatusBarTrackpadEvent(any());
     }
 
+    @Test
+    public void testOnMotionEvent_swipeUp_notificationPanelVisible_dispatchesToStatusBar() {
+        when(mDeviceState.isNotificationPanelVisible()).thenReturn(true);
+        when(mSystemUiProxy.isActive()).thenReturn(true);
+
+        mUnderTest.onMotionEvent(createMotionEvent(ACTION_DOWN, 0, 0));
+
+        // ACTION_MOVE passing touch slop upwards (displacementY < 0)
+        mUnderTest.onMotionEvent(createMotionEvent(ACTION_MOVE, 0, -(TOUCH_SLOP + 1)));
+
+        verify(mTaskView, never()).launchWithAnimation();
+        verify(mSystemUiProxy).onStatusBarTrackpadEvent(any());
+    }
+
+    @Test
+    public void testOnMotionEvent_swipeUp_notificationPanelNotVisible_delegatesEvent() {
+        when(mDeviceState.isNotificationPanelVisible()).thenReturn(false);
+        when(mSystemUiProxy.isActive()).thenReturn(true);
+
+        mUnderTest.onMotionEvent(createMotionEvent(ACTION_DOWN, 0, 0));
+
+        // ACTION_MOVE passing touch slop upwards (displacementY < 0)
+        MotionEvent moveEvent = createMotionEvent(ACTION_MOVE, 0, -(TOUCH_SLOP + 1));
+        mUnderTest.onMotionEvent(moveEvent);
+
+        verify(mDelegate).onMotionEvent(moveEvent);
+        verify(mSystemUiProxy, never()).onStatusBarTrackpadEvent(any());
+    }
+
     private MotionEvent createMotionEvent(int action, float x, float y) {
         MotionEvent.PointerProperties[] pp = new MotionEvent.PointerProperties[1];
         pp[0] = new MotionEvent.PointerProperties();
@@ -197,4 +226,3 @@ public class TrackpadStatusBarInputConsumerTest {
         }
     }
 }
-
