@@ -24,6 +24,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_DIS
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAV_BAR_HIDDEN
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_OVERVIEW_DISABLED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
@@ -225,6 +226,18 @@ class RecentsAnimationDeviceStateTest {
             val isAllowed = !disallowedStates.contains(state)
             assertThat(underTest.canStartOverviewCommand()).isEqualTo(isAllowed)
         }
+    }
+
+    @Test
+    fun isNotificationPanelVisible_returnsTrueWhenFlagSet() {
+        underTest.setSysUIStateFlags(SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE)
+        assertThat(underTest.isNotificationPanelVisible()).isTrue()
+    }
+
+    @Test
+    fun isNotificationPanelVisible_returnsFalseWhenFlagNotSet() {
+        underTest.setSysUIStateFlags(0L)
+        assertThat(underTest.isNotificationPanelVisible()).isFalse()
     }
 
     private fun allSysUiStates(): List<Long> {
