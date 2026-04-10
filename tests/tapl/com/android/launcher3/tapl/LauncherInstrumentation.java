@@ -1288,9 +1288,12 @@ public final class LauncherInstrumentation {
                 command,
                 e -> {
                     CharSequence eventPackageName = e.getPackageName();
+                    boolean matchesALauncherPackage =
+                            getSystemLauncherPackageName().equals(eventPackageName)
+                            || mLauncherPackage.equals(eventPackageName);
                     return (launcherPackageOverride != null
                             ? launcherPackageOverride.equals(eventPackageName)
-                            : mLauncherPackage.equals(eventPackageName))
+                            : matchesALauncherPackage)
                             && eventFilter.accept(e);
                 },
                 message,
