@@ -467,9 +467,12 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
      * Returns a stream of Multi Instance menu options if an app supports it.
      */
     Stream<SystemShortcut.Factory<BaseTaskbarContext>> getMultiInstanceMenuOptions() {
-        SystemShortcut.Factory<BaseTaskbarContext> f1 = createNewWindowShortcutFactory();
-        SystemShortcut.Factory<BaseTaskbarContext> f2 = createManageWindowsShortcutFactory();
-        return f1 != null ? Stream.of(f1, f2) : Stream.empty();
+        SystemShortcut.Factory<BaseTaskbarContext> newWindowFactory =
+                createNewWindowShortcutFactory();
+        if (Flags.enableTaskbarIconDesktopClicks()) {
+            return Stream.of(newWindowFactory);
+        }
+        return Stream.of(newWindowFactory, createManageWindowsShortcutFactory());
     }
 
     /**
@@ -524,8 +527,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             return;
         }
 
-        // TODO(b/497874000): remove ManageWindowsTaskbarShortcut from TaskbarPopupController once
-        // enable_taskbar_icon_desktop_clicks is fully rolled out.
         if (mManageWindowsTaskbarShortcut != null) {
             mManageWindowsTaskbarShortcut.closeMultiInstanceMenu();
         }
