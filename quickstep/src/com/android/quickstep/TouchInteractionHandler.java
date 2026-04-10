@@ -568,7 +568,9 @@ public class TouchInteractionHandler extends ContextWrapper {
                         mOverviewCommandHelper.get(),
                         event,
                         rotationTouchHelper,
-                        mDesktopState);
+                        mDesktopState,
+                        DesktopVisibilityController.INSTANCE.get(this)
+                                .isInDesktopModeAndNotInOverview(displayId));
                 inputResource.uncheckedConsumer = inputResource.consumer;
             } else if ((deviceState.isFullyGesturalNavMode() || isTrackpadMultiFingerSwipe(event))
                     && deviceState.canTriggerAssistantAction(event)) {

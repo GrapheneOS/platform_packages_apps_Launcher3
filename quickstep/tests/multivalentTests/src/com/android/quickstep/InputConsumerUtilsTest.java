@@ -126,6 +126,8 @@ public class InputConsumerUtilsTest {
     private InputChannelCompat.InputEventReceiver mInputEventReceiver;
     private boolean mUserUnlocked = true;
 
+    private boolean mIsInDesktopModeAndNotInOverview = false;
+
     @NonNull @Mock private TaskbarActivityContext mTaskbarActivityContext;
     @NonNull @Mock private TaskbarFeatureEvaluator mTaskbarFeatureEvaluator;
     @NonNull @Mock private OverviewComponentObserver mOverviewComponentObserver;
@@ -302,6 +304,7 @@ public class InputConsumerUtilsTest {
     @Test
     public void testNewBaseConsumer_resumedThroughShellTransition_returnsLauncherInputConsumer() {
         when(mContainerInterface.isResumed()).thenReturn(true);
+        when(mRunningTask.isHomeTask()).thenReturn(true);
 
         assertCorrectInputConsumer(
                 this::createBaseInputConsumer,
@@ -313,6 +316,7 @@ public class InputConsumerUtilsTest {
     public void testNewBaseConsumer_shellNoWindowFocus_returnsLauncherWithoutFocusInputConsumer() {
         when(mContainerInterface.isResumed()).thenReturn(true);
         when(mBaseDragLayer.hasWindowFocus()).thenReturn(false);
+        when(mRunningTask.isHomeTask()).thenReturn(true);
 
         assertCorrectInputConsumer(
                 this::createBaseInputConsumer,
@@ -324,6 +328,43 @@ public class InputConsumerUtilsTest {
     public void testNewBaseConsumer_forceLauncherInputConsumer_returnsLauncherInputConsumer() {
         when(mContainerInterface.isResumed()).thenReturn(true);
         when(mRunningTask.isRootChooseActivity()).thenReturn(true);
+        when(mRunningTask.isHomeTask()).thenReturn(true);
+
+        assertCorrectInputConsumer(
+                this::createBaseInputConsumer,
+                LauncherInputConsumer.class,
+                InputConsumer.TYPE_LAUNCHER);
+    }
+
+    @Test
+    public void testNewBaseConsumer_shellInDesktop_returnsLauncherInputConsumer() {
+        when(mContainerInterface.isResumed()).thenReturn(true);
+        mIsInDesktopModeAndNotInOverview = true;
+
+        assertCorrectInputConsumer(
+                this::createBaseInputConsumer,
+                LauncherInputConsumer.class,
+                InputConsumer.TYPE_LAUNCHER);
+    }
+
+    @Test
+    public void testNewBaseConsumer_shellInDesktop_homeVisible_returnsOtherActivityInputConsumer() {
+        when(mContainerInterface.isResumed()).thenReturn(true);
+        mIsInDesktopModeAndNotInOverview = true;
+        when(mDesktopState.getShouldShowHomeBehindDesktop()).thenReturn(true);
+
+        assertCorrectInputConsumer(
+                this::createBaseInputConsumer,
+                OtherActivityInputConsumer.class,
+                InputConsumer.TYPE_OTHER_ACTIVITY);
+    }
+
+    @Test
+    public void testNewBaseConsumer_shellInDesktop_homeTaskRunning_returnsLauncherInputConsumer() {
+        when(mContainerInterface.isResumed()).thenReturn(true);
+        mIsInDesktopModeAndNotInOverview = true;
+        when(mDesktopState.getShouldShowHomeBehindDesktop()).thenReturn(true);
+        when(mRunningTask.isHomeTask()).thenReturn(true);
 
         assertCorrectInputConsumer(
                 this::createBaseInputConsumer,
@@ -376,7 +417,8 @@ public class InputConsumerUtilsTest {
                                 mouseEvent,
                                 ActiveGestureLog.CompoundString.NO_OP,
                                 mRotationTouchHelper,
-                                mDesktopState));
+                                mDesktopState,
+                                mIsInDesktopModeAndNotInOverview));
 
         mouseEvent.recycle();
     }
@@ -407,7 +449,8 @@ public class InputConsumerUtilsTest {
                                 mouseEvent,
                                 ActiveGestureLog.CompoundString.NO_OP,
                                 mRotationTouchHelper,
-                                mDesktopState),
+                                mDesktopState,
+                                mIsInDesktopModeAndNotInOverview),
                 OtherActivityInputConsumer.class,
                 InputConsumer.TYPE_OTHER_ACTIVITY);
 
@@ -621,7 +664,8 @@ public class InputConsumerUtilsTest {
                 mOverviewCommandHelper,
                 event,
                 mRotationTouchHelper,
-                mDesktopState);
+                mDesktopState,
+                mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
 
@@ -646,7 +690,8 @@ public class InputConsumerUtilsTest {
                 event,
                 ActiveGestureLog.CompoundString.NO_OP,
                 mRotationTouchHelper,
-                mDesktopState);
+                mDesktopState,
+                mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
 
