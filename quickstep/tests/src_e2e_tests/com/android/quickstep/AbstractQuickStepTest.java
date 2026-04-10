@@ -16,6 +16,8 @@
 
 package com.android.quickstep;
 
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.hasEquivalentRecentsState;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.toLauncherState;
@@ -33,7 +35,7 @@ import com.android.launcher3.tapl.TestHelpers;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
-import com.android.quickstep.util.ExternalDisplayTestRule;
+import com.android.quickstep.util.MultiDisplayTestRule;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.window.RecentsWindowFlags;
 import com.android.quickstep.window.RecentsWindowManager;
@@ -54,8 +56,8 @@ public abstract class AbstractQuickStepTest
         extends AbstractLauncherUiTest<QuickstepLauncher, RecentsView<?, ?>> {
 
     @Rule
-    public ExternalDisplayTestRule mExternalDisplayTestRule =
-            new ExternalDisplayTestRule(this::onTestDisplayChanged);
+    public MultiDisplayTestRule mMultiDisplayTestRule =
+            new MultiDisplayTestRule(getInstrumentation(), this::onTestDisplayChanged);
     @Override
     protected TestRule getRulesInsideActivityMonitor() {
         return RuleChain.
@@ -180,7 +182,6 @@ public abstract class AbstractQuickStepTest
     }
 
     private void onTestDisplayChanged(int displayId) {
-        if (displayId == mDisplayId) return;
         mDisplayId = displayId;
         mLauncher = new LauncherInstrumentation(mDisplayId, /* isLauncherTest= */ true);
     }
