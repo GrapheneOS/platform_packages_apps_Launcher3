@@ -17,6 +17,7 @@
 package com.android.launcher3.util
 
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.view.View
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
@@ -31,6 +32,9 @@ import javax.inject.Inject
 open class BlurBackgroundHelper
 @Inject
 constructor() {
+    open fun createBlurDrawable(view: View, blurRadius: Int, cornerRadius: Float): Drawable? {
+        return null
+    }
 
     open fun prepareToOpenFolder(folder: Folder) {}
 

@@ -23,6 +23,7 @@ import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
+import android.graphics.drawable.Drawable
 import android.view.View
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.Flags.blurOnMoreSurfaces
@@ -64,6 +65,14 @@ constructor(
                     setBlurRadius(folderBlurRadius.toInt())
                     setVisible(false, false)
                 }
+    }
+
+    override fun createBlurDrawable(view: View, blurRadius: Int, cornerRadius: Float): Drawable? {
+        return view.viewRootImpl.createBackgroundBlurDrawable().apply {
+            setBlurRadius(blurRadius)
+            setCornerRadius(cornerRadius)
+            setVisible(false, false)
+        }
     }
 
     override fun prepareToOpenFolder(folder: Folder) {
