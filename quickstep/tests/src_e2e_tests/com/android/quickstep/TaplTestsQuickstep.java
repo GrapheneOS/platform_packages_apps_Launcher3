@@ -86,7 +86,6 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @ScreenRecordRule.ScreenRecord  // b/415877373
     @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchFromApp() throws Exception {
         startTestActivity(2);
