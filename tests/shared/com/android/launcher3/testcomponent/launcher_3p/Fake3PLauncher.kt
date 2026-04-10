@@ -13,7 +13,7 @@
  * License for the specific language governing permissions and limitations under
  * the License.
  */
-package com.android.launcher3.testcomponent
+package com.android.launcher3.testcomponent.launcher_3p
 
 import android.app.LauncherActivity
 import android.content.Intent

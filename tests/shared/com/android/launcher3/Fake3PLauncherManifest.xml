@@ -16,12 +16,12 @@
   -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.android.launcher3.testcomponent"
+    package="com.android.launcher3.testcomponent.launcher_3p"
     android:versionCode="1"
     android:versionName="1.0">
 
     <application android:label="Fake3PLauncher">
-        <activity android:name="com.android.launcher3.testcomponent.Fake3PLauncher"
+        <activity android:name="com.android.launcher3.testcomponent.launcher_3p.Fake3PLauncher"
             android:exported="true" android:label="Fake3PLauncher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
