@@ -19,7 +19,6 @@ package com.android.launcher3.keyboard;
 import android.graphics.Rect;
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.PagedView;
 
 /**
@@ -41,13 +40,9 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
             return false;
         }
 
-        if (Flags.enableFocusOutline()) {
-            // Not draw outline in page transition because the outline just remains fully
-            // persistent during the transition and does not look smooth
-            return super.shouldDraw(item) && !isInPageTransition(item);
-        } else {
-            return super.shouldDraw(item);
-        }
+        // Not draw outline in page transition because the outline just remains fully
+        // persistent during the transition and does not look smooth
+        return super.shouldDraw(item) && !isInPageTransition(item);
     }
 
     private boolean isInPageTransition(View view) {

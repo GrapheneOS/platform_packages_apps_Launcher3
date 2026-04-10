@@ -108,11 +108,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         }
         setAccessibilityDelegate(mActivityContext.getAccessibilityDelegate());
         setBackgroundResource(R.drawable.widget_internal_focus_bg);
-        if (Flags.enableFocusOutline()) {
-            setDefaultFocusHighlightEnabled(false);
-            mFocusRectOutsets = context.getResources().getDimensionPixelSize(
-                    R.dimen.focus_rect_widget_outsets);
-        }
+        setDefaultFocusHighlightEnabled(false);
+        mFocusRectOutsets = context.getResources().getDimensionPixelSize(
+                R.dimen.focus_rect_widget_outsets);
 
         if (Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText)) {
             setOnLightBackground(true);
