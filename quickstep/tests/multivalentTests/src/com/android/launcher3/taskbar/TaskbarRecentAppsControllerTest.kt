@@ -119,6 +119,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Mock private lateinit var mockDeviceProperties: DeviceProperties
     @Mock private lateinit var mockDeviceTaskbarConfiguration: TaskbarConfiguration
     @Mock private lateinit var mockDesktopModeCompatPolicy: DesktopModeCompatPolicy
+    private lateinit var runningTasksFilterFactory: TaskbarRunningTasksFilterFactory
 
     private var taskListChangeId: Int = 1
 
@@ -181,12 +182,13 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         }
         whenever(mockThemeManager.iconShapeData).thenReturn(iconShapeData)
         whenever(taskbarDesktopModeController.isLauncherAnimationRunning).thenReturn(false)
+        runningTasksFilterFactory = TaskbarRunningTasksFilterFactory(mockDesktopModeCompatPolicy)
         recentAppsController =
             TaskbarRecentAppsController(
                 mockContext,
                 mockRecentsModel,
                 mockThemeManager,
-                mockDesktopModeCompatPolicy,
+                runningTasksFilterFactory,
             )
         recentAppsController.canShowRunningApps = canShowRunningAndRecentAppsAtInit
         recentAppsController.canShowRecentApps = canShowRunningAndRecentAppsAtInit

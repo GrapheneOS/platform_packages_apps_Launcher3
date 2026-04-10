@@ -27,6 +27,7 @@ import com.android.launcher3.dagger.PerDisplayComponent;
 import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.taskbar.TaskbarModelCallbacksFactory;
+import com.android.launcher3.taskbar.TaskbarRunningTasksFilterFactory;
 import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
@@ -114,6 +115,9 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     DisplaysWithDecorationsRepositoryCompat getDisplaysWithDecorationsRepositoryCompat();
 
     TaskbarModelCallbacksFactory getTaskbarModelCallbacksFactory();
+
+    /** Returns the factory for TaskbarRunningTasksFilter. */
+    TaskbarRunningTasksFilterFactory getTaskbarRunningTasksFilterFactory();
 
     TaskOverlayFactory getTaskOverlayFactory();
 
