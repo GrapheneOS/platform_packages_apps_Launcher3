@@ -143,9 +143,10 @@ public class OverviewTaskMenu {
         try (LauncherInstrumentation.Closable ignored = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable ignored1 = mLauncher.addContextLayer(
                      "before tapping the desktop menu item")) {
-            mLauncher.executeAndWaitForLauncherStop(
+            mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("Desktop")).click(),
-                    "tapped desktop menu item");
+                    "tapped desktop menu item",
+                    /* isSwitchingToDesk= */ true);
 
             try (LauncherInstrumentation.Closable ignored2 = mLauncher.addContextLayer(
                     "tapped desktop menu item")) {

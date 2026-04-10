@@ -265,7 +265,8 @@ public final class OverviewTask {
             final boolean isDesktopTask = mType == TaskViewType.DESKTOP;
             final boolean hasDesktopTasks = hasDesktopTasks();
 
-            executeAndWaitForOverviewExit(() -> mTask.click(), "clicking an overview task");
+            mLauncher.executeAndWaitForOverviewExit(
+                    () -> mTask.click(), "clicking an overview task", isDesktopTask);
 
             if (mOverview.getContainerType()
                     == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {
@@ -306,17 +307,6 @@ public final class OverviewTask {
                 }
                 return new LaunchedAppState(mLauncher, isDesktopTask);
             }
-        }
-    }
-
-    private void executeAndWaitForOverviewExit(Runnable command, String actionName) {
-        if (isDesktop() && mLauncher.shouldShowHomeBehindDesktop()) {
-            // When switching to a desktop task (closing overview) and Home is being shown behind
-            // desktop tasks, Launcher will remain in the current resumed state.
-            // Therefore, LAUNCHER_ACTIVITY_STOPPED_MESSAGE would not be sent.
-            mLauncher.runToState(command, NORMAL_STATE_ORDINAL, actionName);
-        } else {
-            mLauncher.executeAndWaitForLauncherStop(command, actionName);
         }
     }
 
@@ -403,8 +393,10 @@ public final class OverviewTask {
                      "wanted to tap on the thumbnail view")) {
             UiObject2 thumbnailView = getDesktopThumbnailView(activityName);
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
-            executeAndWaitForOverviewExit(
-                    thumbnailView::click, "clicking on a desktop thumbnail view");
+            mLauncher.executeAndWaitForOverviewExit(
+                    thumbnailView::click,
+                    "clicking on a desktop thumbnail view",
+                    /* isSwitchingToDesk= */ true);
             return new LaunchedAppState(mLauncher, /* inDesktopMode= */ true);
         }
     }
@@ -423,15 +415,24 @@ public final class OverviewTask {
             // not collide with any UI elements.
             final Point tapPoint = new Point(taskViewBounds.right - 1, taskViewBounds.bottom - 1);
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
-            executeAndWaitForOverviewExit(
+            mLauncher.executeAndWaitForOverviewExit(
                     () -> {
                         final long downTime = SystemClock.uptimeMillis();
-                        mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_DOWN, tapPoint,
+                        mLauncher.sendPointer(
+                                downTime,
+                                downTime,
+                                MotionEvent.ACTION_DOWN,
+                                tapPoint,
                                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
-                        mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_UP, tapPoint,
+                        mLauncher.sendPointer(
+                                downTime,
+                                downTime,
+                                MotionEvent.ACTION_UP,
+                                tapPoint,
                                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
                     },
-                    "tapping on the empty space in the desktop task view");
+                    "tapping on the empty space in the desktop task view",
+                    /* isSwitchingToDesk= */ true);
             return new LaunchedAppState(mLauncher, /* inDesktopMode= */ true);
         }
     }
