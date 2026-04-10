@@ -369,9 +369,9 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     fun getTaskbarItemState_matchingVisibleTask_returnsVisible() {
         setInDesktopMode(true)
         val visibleTask =
-            PerDisplayRunningApps(
-                listOf(createTask(id = 1, "visiblePackage", isVisible = true)),
-                DEFAULT_DISPLAY,
+            createDesktopTask(
+                tasks = listOf(createTask(id = 1, "visiblePackage", isVisible = true)),
+                displayId = DEFAULT_DISPLAY,
             )
         updateRecentTasks(runningTasks = listOf(visibleTask), recentTaskPackages = emptyList())
 
@@ -384,14 +384,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     fun getTaskbarItemState_matchingVisibleTaskOnSecondaryDisplay_returnsVisible() {
         setInDesktopMode(true)
         val visibleTask1 =
-            PerDisplayRunningApps(
-                listOf(createTask(id = 1, "visiblePackage1", isVisible = false)),
-                DEFAULT_DISPLAY,
+            createDesktopTask(
+                tasks = listOf(createTask(id = 1, "visiblePackage1", isVisible = false)),
+                displayId = DEFAULT_DISPLAY,
             )
         val visibleTask2 =
-            PerDisplayRunningApps(
-                listOf(createTask(id = 2, "visiblePackage2", isVisible = true)),
-                DEFAULT_DISPLAY + 1,
+            createDesktopTask(
+                tasks = listOf(createTask(id = 2, "visiblePackage2", isVisible = true)),
+                displayId = DEFAULT_DISPLAY + 1,
             )
         updateRecentTasks(
             runningTasks = listOf(visibleTask1, visibleTask2),
@@ -407,11 +407,17 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     fun getTaskbarItemState_matchingMinimizedTask_returnsMinimized() {
         setInDesktopMode(true)
         val minimizedTask =
-            PerDisplayRunningApps(
-                listOf(
-                    createTask(id = 1, "minimizedPackage", isVisible = false, isMinimized = true)
-                ),
-                DEFAULT_DISPLAY,
+            createDesktopTask(
+                tasks =
+                    listOf(
+                        createTask(
+                            id = 1,
+                            "minimizedPackage",
+                            isVisible = false,
+                            isMinimized = true,
+                        )
+                    ),
+                displayId = DEFAULT_DISPLAY,
             )
         updateRecentTasks(runningTasks = listOf(minimizedTask), recentTaskPackages = emptyList())
 
@@ -424,16 +430,17 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     fun getTaskbarItemState_matchingMinimizedTaskOnSecondaryDisplay_returnsVisible() {
         setInDesktopMode(true)
         val visibleTask1 =
-            PerDisplayRunningApps(
-                listOf(createTask(id = 1, "visiblePackage1", isVisible = false)),
-                DEFAULT_DISPLAY,
+            createDesktopTask(
+                tasks = listOf(createTask(id = 1, "visiblePackage1", isVisible = false)),
+                displayId = DEFAULT_DISPLAY,
             )
         val visibleTask2 =
-            PerDisplayRunningApps(
-                listOf(
-                    createTask(id = 2, "visiblePackage2", isVisible = false, isMinimized = true)
-                ),
-                DEFAULT_DISPLAY + 1,
+            createDesktopTask(
+                tasks =
+                    listOf(
+                        createTask(id = 2, "visiblePackage2", isVisible = false, isMinimized = true)
+                    ),
+                displayId = DEFAULT_DISPLAY + 1,
             )
         updateRecentTasks(
             runningTasks = listOf(visibleTask1, visibleTask2),
@@ -451,12 +458,18 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         updateRecentTasks(
             runningTasks =
                 listOf(
-                    PerDisplayRunningApps(
-                        listOf(
-                            createTask(id = 1, "package", isVisible = false, isMinimized = true),
-                            createTask(id = 2, "package", isVisible = true),
-                        ),
-                        DEFAULT_DISPLAY,
+                    createDesktopTask(
+                        tasks =
+                            listOf(
+                                createTask(
+                                    id = 1,
+                                    "package",
+                                    isVisible = false,
+                                    isMinimized = true,
+                                ),
+                                createTask(id = 2, "package", isVisible = true),
+                            ),
+                        displayId = DEFAULT_DISPLAY,
                     )
                 ),
             recentTaskPackages = emptyList(),
@@ -472,7 +485,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         updateRecentTasks(
             runningTasks =
                 listOf(
-                    PerDisplayRunningApps(
+                    createDesktopTask(
                         tasks =
                             listOf(
                                 createTask(
@@ -520,7 +533,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             )
         val task2 = createTask(id = 2, packageName = RUNNING_APP_PACKAGE_1, isVisible = true)
         updateRecentTasks(
-            runningTasks = listOf(PerDisplayRunningApps(listOf(task1, task2), DEFAULT_DISPLAY)),
+            runningTasks = listOf(createDesktopTask(tasks = listOf(task1, task2))),
             recentTaskPackages = emptyList(),
         )
 
@@ -544,8 +557,8 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         updateRecentTasks(
             runningTasks =
                 listOf(
-                    PerDisplayRunningApps(listOf(task1, task2), DEFAULT_DISPLAY),
-                    PerDisplayRunningApps(listOf(task3, task4), DEFAULT_DISPLAY + 1),
+                    createDesktopTask(tasks = listOf(task1, task2), displayId = DEFAULT_DISPLAY),
+                    createDesktopTask(tasks = listOf(task3, task4), displayId = DEFAULT_DISPLAY + 1),
                 ),
             recentTaskPackages = emptyList(),
         )
@@ -563,8 +576,8 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         updateRecentTasks(
             runningTasks =
                 listOf(
-                    PerDisplayRunningApps(listOf(task1, task2), DEFAULT_DISPLAY),
-                    PerDisplayRunningApps(listOf(task3), DEFAULT_DISPLAY + 1),
+                    createDesktopTask(tasks = listOf(task1, task2), displayId = DEFAULT_DISPLAY),
+                    createDesktopTask(tasks = listOf(task3), displayId = DEFAULT_DISPLAY + 1),
                 ),
             recentTaskPackages = emptyList(),
         )
@@ -1447,7 +1460,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         val hotseatPackageUser = PackageUser(HOTSEAT_PACKAGE_1, USER_HANDLE_2)
         val hotseatPackageUsers = listOf(hotseatPackageUser)
         val runningTask = createTask(id = 1, HOTSEAT_PACKAGE_1, localUserHandle = USER_HANDLE_1)
-        val runningTasks = listOf(PerDisplayRunningApps(listOf(runningTask), DEFAULT_DISPLAY))
+        val runningTasks = listOf(createDesktopTask(tasks = listOf(runningTask)))
         prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers = hotseatPackageUsers,
             runningTasks = runningTasks,
@@ -1467,8 +1480,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             createTask(id = 2, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
         val runningTasks =
             listOf(
-                PerDisplayRunningApps(listOf(defaultDisplayRunningTask), DEFAULT_DISPLAY),
-                PerDisplayRunningApps(listOf(secondaryDisplayRunningTask), DEFAULT_DISPLAY + 1),
+                createDesktopTask(
+                    tasks = listOf(defaultDisplayRunningTask),
+                    displayId = DEFAULT_DISPLAY,
+                ),
+                createDesktopTask(
+                    tasks = listOf(secondaryDisplayRunningTask),
+                    displayId = DEFAULT_DISPLAY + 1,
+                ),
             )
         prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers = hotseatPackageUsers,
@@ -1489,8 +1508,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             createTask(id = 2, RUNNING_APP_PACKAGE_2, localUserHandle = USER_HANDLE_1)
         val runningTasks =
             listOf(
-                PerDisplayRunningApps(listOf(defaultDisplayRunningTask), DEFAULT_DISPLAY),
-                PerDisplayRunningApps(listOf(secondaryDisplayRunningTask), DEFAULT_DISPLAY + 1),
+                createDesktopTask(
+                    tasks = listOf(defaultDisplayRunningTask),
+                    displayId = DEFAULT_DISPLAY,
+                ),
+                createDesktopTask(
+                    tasks = listOf(secondaryDisplayRunningTask),
+                    displayId = DEFAULT_DISPLAY + 1,
+                ),
             )
         prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers = hotseatPackageUsers,
@@ -1518,13 +1543,13 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
 
         val runningTasks =
             listOf(
-                PerDisplayRunningApps(
-                    listOf(defaultDisplayRunningTask1, defaultDisplayRunningTask2),
-                    DEFAULT_DISPLAY,
+                createDesktopTask(
+                    tasks = listOf(defaultDisplayRunningTask1, defaultDisplayRunningTask2),
+                    displayId = DEFAULT_DISPLAY,
                 ),
-                PerDisplayRunningApps(
-                    listOf(secondaryDisplayRunningTask1, secondaryDisplayRunningTask2),
-                    DEFAULT_DISPLAY + 1,
+                createDesktopTask(
+                    tasks = listOf(secondaryDisplayRunningTask1, secondaryDisplayRunningTask2),
+                    displayId = DEFAULT_DISPLAY + 1,
                 ),
             )
         prepareHotseatAndRunningAndRecentAppsInternal(
@@ -1776,7 +1801,12 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers = emptyList(),
             runningTasks =
-                listOf(PerDisplayRunningApps(listOf(task1, task2, task3), DEFAULT_DISPLAY)),
+                listOf(
+                    createDesktopTask(
+                        tasks = listOf(task1, task2, task3),
+                        displayId = DEFAULT_DISPLAY,
+                    )
+                ),
             recentTaskPackages = emptyList(),
         )
 
@@ -1967,14 +1997,14 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         val hotseatPackageUsers = hotseatPackages.map { PackageUser(it, myUserHandle) }
         return prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers,
-            listOf(PerDisplayRunningApps(runningTasks, DEFAULT_DISPLAY)),
+            listOf(createDesktopTask(tasks = runningTasks)),
             recentTaskPackages,
         )
     }
 
     private fun prepareHotseatAndRunningAndRecentAppsInternal(
         hotseatPackageUsers: List<PackageUser>,
-        runningTasks: List<PerDisplayRunningApps>,
+        runningTasks: List<GroupTask>,
         recentTaskPackages: List<String>,
     ): Array<ItemInfo?> {
         val hotseatItems = createHotseatItemsFromPackageUsers(hotseatPackageUsers)
@@ -1983,16 +2013,11 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         return recentAppsController.shownHotseatItems.toTypedArray()
     }
 
-    private fun updateRecentTasks(
-        runningTasks: List<PerDisplayRunningApps>,
-        recentTaskPackages: List<String>,
-    ) {
+    private fun updateRecentTasks(runningTasks: List<GroupTask>, recentTaskPackages: List<String>) {
         val recentTasks = createRecentTasksFromPackageNames(recentTaskPackages)
         val allTasks =
             ArrayList<GroupTask>().apply {
-                runningTasks.forEach {
-                    add(DesktopTask(deskId = 0, it.displayId, ArrayList(it.tasks)))
-                }
+                addAll(runningTasks)
                 addAll(recentTasks)
             }
         doAnswer {
@@ -2169,6 +2194,4 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     data class PackageUser(val packageName: String, val userHandle: UserHandle)
-
-    data class PerDisplayRunningApps(val tasks: List<Task>, val displayId: Int)
 }
