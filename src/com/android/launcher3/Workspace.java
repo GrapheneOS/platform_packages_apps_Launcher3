@@ -664,16 +664,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         updateChildrenLayersEnabled();
-        StateManager<LauncherState, Launcher> stateManager = mLauncher.getStateManager();
-        stateManager.addStateListener(new StateManager.StateListener<LauncherState>() {
-            @Override
-            public void onStateTransitionComplete(LauncherState finalState) {
-                if (finalState == NORMAL) {
-                    if (!mDeferRemoveExtraEmptyScreen) {
-                        removeExtraEmptyScreen(true /* stripEmptyScreens */);
-                    }
-                    stateManager.removeStateListener(this);
-                }
+
+        runOnLauncherState(NORMAL, ()-> {
+            if (!mDeferRemoveExtraEmptyScreen) {
+                removeExtraEmptyScreen(true /* stripEmptyScreens */);
             }
         });
 
@@ -3961,6 +3955,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         public void onAnimationEnd(Animator animation) {
             onEndStateTransition();
         }
+    }
+
+    private void runOnLauncherState(LauncherState state, Runnable block) {
+        final StateManager<LauncherState, Launcher> stateManager = mLauncher.getStateManager();
+        if (stateManager.getState() == state) {
+            block.run();
+            return;
+        }
+        stateManager.addStateListener(new StateManager.StateListener<>() {
+            @Override
+            public void onStateTransitionComplete(LauncherState finalState) {
+                if (finalState == state) {
+                    block.run();
+                    stateManager.removeStateListener(this);
+                }
+            }
+        });
     }
 
     /** Interface implemented by a view to indicate that it can scroll horizontally */
