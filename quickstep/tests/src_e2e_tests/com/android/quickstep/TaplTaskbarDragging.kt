@@ -19,7 +19,6 @@ package com.android.quickstep
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.launcher3.util.TestConstants
-import com.android.launcher3.util.rule.ScreenRecordRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch
@@ -81,14 +80,12 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
     }
 
     @Test
-    @ScreenRecordRule.ScreenRecord // b/414900465
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     fun testLaunchShortcutInSplitscreen_transient() {
         testLaunchShortcutInSplitscreen()
     }
 
     @Test
-    @ScreenRecordRule.ScreenRecord // b/414900465
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.PERSISTENT)
     @DesktopStability(flavors = LOCAL, bug = 491563553)
     fun testLaunchShortcutInSplitscreen_persistent() {
@@ -108,7 +105,6 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
     }
 
     @Test
-    @ScreenRecordRule.ScreenRecord // b/414900465
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     @DesktopStability(flavors = LOCAL, bug = 489811260)
     fun testLaunchAppInSplitscreen_transient() {
