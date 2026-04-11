@@ -719,7 +719,8 @@ public class BubbleBarController {
     // Loading data for the bubbles
     //
 
-    private void onBubbleBarBoundsChanged() {
+    @VisibleForTesting
+    void onBubbleBarBoundsChanged() {
         onBubbleBarBoundsChanged(/* forceUpdate= */ false);
     }
 

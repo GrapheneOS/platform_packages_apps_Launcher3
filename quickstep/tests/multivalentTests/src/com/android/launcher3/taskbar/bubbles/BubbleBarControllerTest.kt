@@ -19,6 +19,7 @@ package com.android.launcher3.taskbar.bubbles
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
+import android.graphics.Rect
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -62,6 +63,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.reset
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -670,6 +672,123 @@ class BubbleBarControllerTest {
 
         // First bubble is remains selected because we're expanded
         assertThat(bubbleBarController.selectedBubbleKey).isEqualTo("key1")
+    }
+
+    @Test
+    fun testOnBubbleDismissed() {
+        val listener = getBubblesListener()
+
+        // Add a bubble
+        val update = BubbleBarUpdate()
+        update.addedBubble = createBubbleInfo("key")
+        val bundle = Bundle()
+        bundle.putParcelable("update", update)
+        listener.onBubbleStateChange(bundle)
+        getTaskbarUiThread().waitForIdleSync()
+
+        assertThat(bubbleBarController.containsBubble("key")).isTrue()
+
+        // Grab the so we can dismiss it
+        val bubbleViews = getBubbleBarViews()
+        val bubbleView = bubbleViews.find { it.bubble?.key == "key" }
+        assertThat(bubbleView).isNotNull()
+
+        runOnTaskbarUiThreadSync { bubbleBarController.onBubbleDismissed(bubbleView!!) }
+
+        // Verify it's removed from the controller
+        assertThat(bubbleBarController.containsBubble("key")).isFalse()
+    }
+
+    @Test
+    fun testShowAndSelectBubble() {
+        val listener = getBubblesListener()
+
+        // Add two bubbles
+        val update1 = BubbleBarUpdate()
+        update1.addedBubble = createBubbleInfo("key1")
+        val bundle1 = Bundle()
+        bundle1.putParcelable("update", update1)
+        listener.onBubbleStateChange(bundle1)
+        getTaskbarUiThread().waitForIdleSync()
+
+        val update2 = BubbleBarUpdate()
+        update2.addedBubble = createBubbleInfo("key2")
+        val bundle2 = Bundle()
+        bundle2.putParcelable("update", update2)
+        listener.onBubbleStateChange(bundle2)
+        getTaskbarUiThread().waitForIdleSync()
+
+        // Most recent bubble is selected by default when collapsed
+        assertThat(bubbleBarController.selectedBubbleKey).isEqualTo("key2")
+
+        // Select the first bubble explicitly
+        val bubble1 = bubbleBarController.getBubble("key1")
+        assertThat(bubble1).isNotNull()
+        runOnTaskbarUiThreadSync { bubbleBarController.showAndSelectBubble(bubble1!!) }
+
+        assertThat(bubbleBarController.selectedBubbleKey).isEqualTo("key1")
+        verify(context.systemUiProxy).showBubble(eq("key1"), any())
+    }
+
+    @Test
+    fun testUpdateBubbleBarLocation() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateBubbleBarLocation(
+                BubbleBarLocation.LEFT,
+                BubbleBarLocation.UpdateSource.DRAG_BAR,
+            )
+        }
+        assertThat(bubbleBarViewController.getBubbleBarLocation()).isEqualTo(BubbleBarLocation.LEFT)
+        verify(context.systemUiProxy)
+            .setBubbleBarLocation(
+                eq(BubbleBarLocation.LEFT),
+                eq(BubbleBarLocation.UpdateSource.DRAG_BAR),
+            )
+
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateBubbleBarLocation(
+                BubbleBarLocation.RIGHT,
+                BubbleBarLocation.UpdateSource.DRAG_BUBBLE,
+            )
+        }
+
+        assertThat(bubbleBarViewController.getBubbleBarLocation())
+            .isEqualTo(BubbleBarLocation.RIGHT)
+        verify(context.systemUiProxy)
+            .setBubbleBarLocation(
+                eq(BubbleBarLocation.RIGHT),
+                eq(BubbleBarLocation.UpdateSource.DRAG_BUBBLE),
+            )
+    }
+
+    @Test
+    fun testAnimateBubbleBarLocation() {
+        val sharedState = TaskbarSharedState()
+        sharedState.bubbleBarLocation = BubbleBarLocation.RIGHT
+        val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
+        }
+        reset(mockLocationListener)
+
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.animateBubbleBarLocation(BubbleBarLocation.LEFT)
+        }
+        getTaskbarUiThread().waitForIdleSync()
+        verify(mockLocationListener).onBubbleBarLocationAnimated(eq(BubbleBarLocation.LEFT))
+    }
+
+    @Test
+    fun testOnBubbleBarBoundsChanged() {
+        // Mock the view so that we can return fake bounds
+        val mockBarView = mock<BubbleBarView>()
+        whenever(mockBarView.getBubbleBarBounds()).thenReturn(Rect(0, 0, 100, 100))
+        whenever(mockBarView.getTopToScreenBottom()).thenReturn(100)
+        // Create a unique controller for this test
+        val testController = BubbleBarController(context, mockBarView)
+
+        runOnTaskbarUiThreadSync { testController.onBubbleBarBoundsChanged() }
+        verify(context.systemUiProxy).updateBubbleBarTopToScreenBottom(eq(100))
     }
 
     private val List<BubbleView>.keys
