@@ -38,6 +38,8 @@ import android.util.ArrayMap;
 import android.util.Log;
 import android.view.View;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarSharedState;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController;
@@ -116,8 +118,9 @@ public class BubbleBarController {
     private final ArrayMap<String, BubbleBarBubble> mBubbles = new ArrayMap<>();
     private final ArrayMap<String, BubbleBarBubble> mSuppressedBubbles = new ArrayMap<>();
 
-    private static final Executor BUBBLE_STATE_EXECUTOR = Executors.newSingleThreadExecutor(
+    private static final Executor DEFAULT_BUBBLE_STATE_EXECUTOR = Executors.newSingleThreadExecutor(
             new SimpleThreadFactory("BubbleStateUpdates-", THREAD_PRIORITY_BACKGROUND));
+    private Executor mBubbleStateExecutor = DEFAULT_BUBBLE_STATE_EXECUTOR;
     private final SystemUiProxy mSystemUiProxy;
 
     private SafeCloseable mListenerCleanup;
@@ -183,6 +186,11 @@ public class BubbleBarController {
 
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(context);
         BubbleLog.addLogger(new BubbleProtoLog());
+    }
+
+    @VisibleForTesting
+    public void setBubbleStateExecutor(Executor executor) {
+        mBubbleStateExecutor = executor;
     }
 
     public void onDestroy() {
@@ -324,7 +332,7 @@ public class BubbleBarController {
                 || update.updatedBubble != null
                 || !update.currentBubbleList.isEmpty()) {
             // We have bubbles to load
-            BUBBLE_STATE_EXECUTOR.execute(() -> {
+            mBubbleStateExecutor.execute(() -> {
                 if (update.addedBubble != null) {
                     viewUpdate.addedBubble = mBubbleCreator.populateBubble(mContext,
                             update.addedBubble,
