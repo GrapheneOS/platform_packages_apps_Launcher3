@@ -18,11 +18,12 @@ package com.android.quickstep
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.FakeInvariantDeviceProfileTest
+import com.android.launcher3.util.SandboxApplication
 import com.android.quickstep.util.TaskCornerRadius
 import com.android.systemui.shared.system.QuickStepContract
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -30,7 +31,10 @@ import org.mockito.kotlin.mock
 /** Test for [FullscreenDrawParams] class. */
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class FullscreenDrawParamsTest : FakeInvariantDeviceProfileTest() {
+class FullscreenDrawParamsTest {
+
+    @get:Rule val context = SandboxApplication()
+
     private lateinit var params: FullscreenDrawParams
 
     @Before
@@ -39,9 +43,7 @@ class FullscreenDrawParamsTest : FakeInvariantDeviceProfileTest() {
     }
 
     @Test
-    fun setStartProgress_correctCornerRadiusForTablet() {
-        initializeVarsForTablet()
-
+    fun setStartProgress_correctCornerRadius() {
         params.setProgress(fullscreenProgress = 0f, parentScale = 1.0f, taskViewScale = 1.0f)
 
         val expectedRadius = TaskCornerRadius.get(context)
@@ -49,29 +51,7 @@ class FullscreenDrawParamsTest : FakeInvariantDeviceProfileTest() {
     }
 
     @Test
-    fun setFullProgress_correctCornerRadiusForTablet() {
-        initializeVarsForTablet()
-
-        params.setProgress(fullscreenProgress = 1.0f, parentScale = 1f, taskViewScale = 1f)
-
-        val expectedRadius = QuickStepContract.getWindowCornerRadius(context)
-        assertThat(params.currentCornerRadius).isEqualTo(expectedRadius)
-    }
-
-    @Test
-    fun setStartProgress_correctCornerRadiusForPhone() {
-        initializeVarsForPhone()
-
-        params.setProgress(fullscreenProgress = 0f, parentScale = 1f, taskViewScale = 1f)
-
-        val expectedRadius = TaskCornerRadius.get(context)
-        assertThat(params.currentCornerRadius).isEqualTo(expectedRadius)
-    }
-
-    @Test
-    fun setFullProgress_correctCornerRadiusForPhone() {
-        initializeVarsForPhone()
-
+    fun setFullProgress_correctCornerRadius() {
         params.setProgress(fullscreenProgress = 1.0f, parentScale = 1f, taskViewScale = 1f)
 
         val expectedRadius = QuickStepContract.getWindowCornerRadius(context)

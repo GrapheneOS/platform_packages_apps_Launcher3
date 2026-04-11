@@ -39,10 +39,9 @@ object TaskbarDeviceProfileFactory {
             deviceProfile.updateTaskbarProfile(context.resources, isTransient)
 
         deviceProfile.workspaceProfile =
-            deviceProfile.workspaceProfile.changeIconSize(deviceProfile.taskbarProfile.iconSize)
+            deviceProfile.workspaceProfile.copy(iconSizePx = deviceProfile.taskbarProfile.iconSize)
 
-        deviceProfile.folderProfile =
-            deviceProfile.updateAvailableFolderCellDimensions(context.resources, context)
+        deviceProfile.folderProfile = deviceProfile.recreateFolderProfile(context.resources)
         return deviceProfile
     }
 }

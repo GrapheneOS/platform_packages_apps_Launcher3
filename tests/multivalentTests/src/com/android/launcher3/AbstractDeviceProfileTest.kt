@@ -16,6 +16,7 @@
 package com.android.launcher3
 
 import android.content.Context
+import android.content.Context.MODE_PRIVATE
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
@@ -35,6 +36,7 @@ import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.testing.shared.ResourceUtils
+import com.android.launcher3.testutil.rule.ExecutionRule
 import com.android.launcher3.util.FakePrefsModule
 import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.SandboxContext
@@ -51,8 +53,11 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.max
 import kotlin.math.min
+import org.junit.ClassRule
 import org.junit.Rule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -63,8 +68,6 @@ import org.mockito.kotlin.whenever
 /**
  * This is an abstract class for DeviceProfile tests that create an InvariantDeviceProfile based on
  * a real device spec.
- *
- * For an implementation that mocks InvariantDeviceProfile, use [FakeInvariantDeviceProfileTest]
  */
 @AllowedDevices(allowed = [DeviceProduct.CF_PHONE, DeviceProduct.ROBOLECTRIC])
 @IgnoreLimit(ignoreLimit = BuildConfig.IS_STUDIO_BUILD)
@@ -384,28 +387,23 @@ abstract class AbstractDeviceProfileTest {
 
     /** Asserts that the given device profile matches a previously dumped device profile state. */
     protected fun assertDump(dp: DeviceProfile, folderName: String, filename: String) {
-        val dump = dump(context, dp, "${folderName}_$filename.txt")
+        val dump =
+            StringWriter().apply { PrintWriter(this).use { dp.dump(context, "", it) } }.toString()
+
+        // Save the dump to test output
+        val parentFolder = File(context.getDir("dumpTests", MODE_PRIVATE), folderName)
+        parentFolder.mkdirs()
+        File(parentFolder, "$filename.txt").writeText(dump)
+
         val expected = readDumpFromAssets(testContext, "$folderName/$filename.txt")
         Truth.assertWithMessage("Failed to match file $folderName/$filename.txt")
             .that(dump)
             .isEqualTo(expected)
     }
 
-    /** Create a new dump of DeviceProfile, saves to a file in the device and returns it */
-    protected fun dump(context: Context, dp: DeviceProfile, fileName: String): String {
-        val stringWriter = StringWriter()
-        PrintWriter(stringWriter).use { dp.dump(context, "", it) }
-        return stringWriter.toString().also { content -> writeToDevice(context, fileName, content) }
-    }
-
     /** Read a file from assets/ and return it as a string */
-    protected fun readDumpFromAssets(context: Context, fileName: String): String =
+    private fun readDumpFromAssets(context: Context, fileName: String): String =
         context.assets.open("dumpTests/$fileName").bufferedReader().use(BufferedReader::readText)
-
-    private fun writeToDevice(context: Context, fileName: String, content: String) {
-        val file = File(context.getDir("dumpTests", Context.MODE_PRIVATE), fileName)
-        file.writeText(content)
-    }
 
     protected fun Float.dpToPx(): Float {
         return ResourceUtils.pxFromDp(this, context!!.resources.displayMetrics).toFloat()
@@ -418,5 +416,38 @@ abstract class AbstractDeviceProfileTest {
     protected fun String.xmlToId(): Int {
         val context = InstrumentationRegistry.getInstrumentation().context
         return context.resources.getIdentifier(this, "xml", context.packageName)
+    }
+
+    companion object {
+        @ClassRule
+        @JvmField
+        val resultZipRule =
+            ExecutionRule().runAfter {
+                val context = InstrumentationRegistry.getInstrumentation().targetContext
+                val sourceDir = context.getDir("dumpTests", MODE_PRIVATE)
+                ZipOutputStream(context.openFileOutput("DumpTest.zip", MODE_PRIVATE)).use { zos ->
+                    // Recursively walk through the directory
+                    sourceDir.walkTopDown().forEach { file ->
+                        // Create a relative path for the zip entry
+                        val entryName =
+                            file.absolutePath
+                                .removePrefix(sourceDir.absolutePath)
+                                .removePrefix(File.separator)
+
+                        if (entryName.isNotEmpty()) {
+                            // Directories must end with a slash in ZIP entries
+                            val zipEntryName = if (file.isDirectory) "$entryName/" else entryName
+                            val entry = ZipEntry(zipEntryName)
+                            zos.putNextEntry(entry)
+
+                            if (file.isFile) {
+                                // Efficiently copy file content using Kotlin extension
+                                file.inputStream().use { it.copyTo(zos) }
+                            }
+                            zos.closeEntry()
+                        }
+                    }
+                }
+            }
     }
 }
