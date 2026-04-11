@@ -482,7 +482,7 @@ constructor(
                         as? ShowCardsParams)
                     ?.run {
                         clientSessionId = this.clientSessionId
-                        cardIds = liveDataQueryBundle.keys.toList()
+                        cardIds = this.selectedCardIds
                     }
 
                 if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
