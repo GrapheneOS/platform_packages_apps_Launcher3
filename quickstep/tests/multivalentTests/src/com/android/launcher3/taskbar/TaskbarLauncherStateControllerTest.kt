@@ -136,7 +136,7 @@ class TaskbarLauncherStateControllerTest {
             mock<SplitScreenUiState> { on { isSplitSelectActive } doReturn false }
         val mockedLauncherUiState =
             mock<LauncherUiState> {
-                on { deviceProfileRef } doReturn MutableListenableRef(dp)
+                on { deviceProfileRef } doReturn MutableListenableRef(null)
                 on { splitScreenUiState } doReturn mockedSplitScreenUiState
                 on { launcherState } doReturn LauncherState.NORMAL
                 on { taskbarAlignmentChannelAlpha } doReturn 0f

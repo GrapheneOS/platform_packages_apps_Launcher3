@@ -283,10 +283,11 @@ public abstract class LauncherState implements BaseState<LauncherState> {
     /** We should remove Launcher param after roll out refactorTaskbarUiState() flag. */
     public int getVisibleElements(LauncherUiState launcherUiState) {
         int elements = HOTSEAT_ICONS | WORKSPACE_PAGE_INDICATOR | VERTICAL_SWIPE_INDICATOR;
+        DeviceProfile dp = launcherUiState.getDeviceProfileRef().getValue();
+        if (dp == null) return elements;
         // Floating search bar is visible in normal state except in landscape on phones.
-        DeviceProperties dp = launcherUiState.getDeviceProfileRef().getValue()
-                .getDeviceProperties();
-        if (!(dp.isPhone() && dp.isLandscape())) {
+        DeviceProperties displayProps = dp.getDeviceProperties();
+        if (!(displayProps.isPhone() && displayProps.isLandscape())) {
             elements |= FLOATING_SEARCH_BAR;
         }
         return elements;

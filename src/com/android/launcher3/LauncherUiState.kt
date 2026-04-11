@@ -16,13 +16,12 @@
 
 package com.android.launcher3
 
-import com.android.launcher3.DeviceProfile.DEFAULT_DEVICE_PROFILE
 import com.android.launcher3.util.MutableListenableRef
 
 /** Expose Launcher Ui State to Taskbar. */
 class LauncherUiState {
 
-    private val _deviceProfileRef = MutableListenableRef(DEFAULT_DEVICE_PROFILE)
+    private val _deviceProfileRef = MutableListenableRef<DeviceProfile?>(null)
     private val _isTopResumedActivityRef = MutableListenableRef(false)
     private val _isResumedActivityRef = MutableListenableRef(false)
 
@@ -40,9 +39,6 @@ class LauncherUiState {
 
     val isResumed: Boolean
         get() = (_activityFlags and BaseActivity.ACTIVITY_STATE_RESUMED) != 0
-
-    val isDeviceProfileInitialized: Boolean
-        get() = _deviceProfileRef.value !== DEFAULT_DEVICE_PROFILE
 
     fun setDeviceProfile(deviceProfile: DeviceProfile) {
         _deviceProfileRef.diffAndDispatch(deviceProfile)

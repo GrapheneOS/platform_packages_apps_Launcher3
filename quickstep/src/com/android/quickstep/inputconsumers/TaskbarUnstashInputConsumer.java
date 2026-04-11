@@ -38,7 +38,7 @@ import android.view.VelocityTracker;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 
-import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.taskbar.TaskbarApiProxy;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.touch.OverScroll;
@@ -113,11 +113,10 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
         boolean pinnedTaskbarWithAutoStashing =
                 mTaskbarApiProxy.shouldAllowTaskbarToAutoStash() && !mIsTransientTaskbar;
 
-        DeviceProfile deviceProfile = mTaskbarUiState.getDeviceProfile();
         mTaskbarNavThreshold = pinnedTaskbarWithAutoStashing ? 0 : getTaskbarNavThreshold();
 
         mTaskbarNavThresholdY =
-                deviceProfile.getDeviceProperties().getHeightPx() - mTaskbarNavThreshold;
+                mTaskbarUiState.getDeviceProperties().getHeightPx() - mTaskbarNavThreshold;
         mIsTaskbarAllAppsOpen = isTaskbarAllAppsOpen();
 
         mTaskbarSlowVelocityYThreshold = getTaskbarSlowVelocityYThreshold();
@@ -290,12 +289,12 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
     }
 
     private void updateHoveredTaskbarState(int x, int y) {
-        DeviceProfile dp = mTaskbarUiState.getDeviceProfile();
+        DeviceProperties dp = mTaskbarUiState.getDeviceProperties();
         mBottomEdgeBounds.set(
-                (dp.getDeviceProperties().getWidthPx() - (int) mUnstashArea) / 2,
-                dp.getDeviceProperties().getHeightPx() - mStashedTaskbarBottomEdge,
-                (int) (((dp.getDeviceProperties().getWidthPx() - mUnstashArea) / 2) + mUnstashArea),
-                dp.getDeviceProperties().getHeightPx());
+                (dp.getWidthPx() - (int) mUnstashArea) / 2,
+                dp.getHeightPx() - mStashedTaskbarBottomEdge,
+                (int) (((dp.getWidthPx() - mUnstashArea) / 2) + mUnstashArea),
+                dp.getHeightPx());
 
         if (mBottomEdgeBounds.contains(x, y)) {
             // start a single unstash timeout if hovering bottom edge under the hinted taskbar.
@@ -319,12 +318,12 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
     private void updateUnhoveredTaskbarState(int x, int y, int displayId) {
         sUnstashHandler.removeCallbacksAndMessages(null);
 
-        DeviceProfile dp = mTaskbarUiState.getDeviceProfile();
+        DeviceProperties dp = mTaskbarUiState.getDeviceProperties();
         mBottomEdgeBounds.set(
                 0,
-                dp.getDeviceProperties().getHeightPx() - mBottomScreenEdge,
-                dp.getDeviceProperties().getWidthPx(),
-                dp.getDeviceProperties().getHeightPx());
+                dp.getHeightPx() - mBottomScreenEdge,
+                dp.getWidthPx(),
+                dp.getHeightPx());
 
         if (cursorHotCorner() && mDisplayManager != null) {
             Display display = mDisplayManager.getDisplay(displayId);
@@ -361,13 +360,12 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
         if (!isTaskbarStashed() || isTaskbarAllAppsOpen()) {
             return false;
         }
-        DeviceProfile dp = mTaskbarUiState.getDeviceProfile();
+        DeviceProperties dp = mTaskbarUiState.getDeviceProperties();
         mStashedTaskbarHandleBounds.set(
-                (dp.getDeviceProperties().getWidthPx() - (int) mUnstashArea) / 2,
-                dp.getDeviceProperties().getHeightPx()
-                        - dp.getTaskbarProfile().getStashedTaskbarHeight(),
-                (int) (((dp.getDeviceProperties().getWidthPx() - mUnstashArea) / 2) + mUnstashArea),
-                dp.getDeviceProperties().getHeightPx());
+                (dp.getWidthPx() - (int) mUnstashArea) / 2,
+                dp.getHeightPx() - mTaskbarUiState.getStashedTaskbarHeight(),
+                (int) (((dp.getWidthPx() - mUnstashArea) / 2) + mUnstashArea),
+                dp.getHeightPx());
         return mStashedTaskbarHandleBounds.contains(x, y);
     }
 

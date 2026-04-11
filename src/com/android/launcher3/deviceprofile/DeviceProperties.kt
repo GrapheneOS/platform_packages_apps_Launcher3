@@ -61,8 +61,20 @@ data class DeviceProperties(
             windowBounds: WindowBounds,
             deviceConfiguration: DeviceConfiguration,
             isTaskbarDrawnInProcess: Boolean,
+        ): DeviceProperties =
+            createDeviceProperties(
+                isLargeScreen = info.isLargeScreen(windowBounds),
+                windowBounds,
+                deviceConfiguration,
+                isTaskbarDrawnInProcess,
+            )
+
+        fun createDeviceProperties(
+            isLargeScreen: Boolean,
+            windowBounds: WindowBounds,
+            deviceConfiguration: DeviceConfiguration,
+            isTaskbarDrawnInProcess: Boolean,
         ): DeviceProperties {
-            val isLargeScreen = info.isLargeScreen(windowBounds)
             val windowX = windowBounds.bounds.left
             val windowY = windowBounds.bounds.top
             val rotationHint = windowBounds.rotationHint
