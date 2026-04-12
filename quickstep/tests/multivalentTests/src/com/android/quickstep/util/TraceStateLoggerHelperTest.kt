@@ -114,6 +114,8 @@ class TraceStateLoggerHelperTest {
         override fun getDepth(context: ActivityContext?): Float = 1f
 
         override fun getHistoryForState(previousState: TestState?): TestState = previousState!!
+
+        override fun isTaskBorderEnabled(): Boolean = false
     }
 
     private companion object {

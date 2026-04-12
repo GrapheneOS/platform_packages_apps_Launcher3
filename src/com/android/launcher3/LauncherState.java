@@ -100,6 +100,9 @@ public abstract class LauncherState implements BaseState<LauncherState> {
     // Flag indicating that the icons are being dragged in workspace.
     public static final int FLAG_WORKSPACE_ICONS_BEING_DRAGGED = BaseState.getFlag(9);
 
+    // Flag indicating that if task borders should be drawn.
+    public static final int FLAG_TASK_BORDER_ENABLED = BaseState.getFlag(10);
+
 
     public static final float NO_OFFSET = 0;
     public static final float NO_SCALE = 1;
@@ -454,6 +457,11 @@ public abstract class LauncherState implements BaseState<LauncherState> {
     @Override
     public String toString() {
         return TestProtocol.stateOrdinalToString(ordinal);
+    }
+
+    @Override
+    public boolean isTaskBorderEnabled() {
+        return hasFlag(FLAG_TASK_BORDER_ENABLED);
     }
 
     /** Called when predictive back gesture is started. */

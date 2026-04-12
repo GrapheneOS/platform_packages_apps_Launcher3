@@ -109,6 +109,9 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
     /** True if the state has overview panel visible. */
     fun isRecentsViewVisible() = hasFlag(FLAG_RECENTS_VIEW_VISIBLE)
 
+    /** True if task borders should be drawn in this state. */
+    override fun isTaskBorderEnabled() = hasFlag(FLAG_TASK_BORDER_ENABLED)
+
     /**
      * Handles the back invocation. If a live task is present and visible, launch it; if present but
      * not fully visible, snap scroll to it; otherwise, return home.
@@ -252,6 +255,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         private val FLAG_TASK_THUMBNAIL_SPLASH = BaseState.getFlag(8)
         private val FLAG_ADD_DESK_BUTTON = BaseState.getFlag(9)
         private val FLAG_IS_IN_OVERVIEW = BaseState.getFlag(10)
+        private val FLAG_TASK_BORDER_ENABLED = BaseState.getFlag(11)
 
         private const val PREDICTIVE_BACK_DURATION = 1000L
         private const val PREDICTIVE_BACK_MAX_RECENTS_SCALE_LAUNCH = 1.1f
@@ -283,7 +287,8 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_ADD_DESK_BUTTON or
                     FLAG_IS_IN_OVERVIEW or
-                    FLAG_IS_TASK_VIEW_INTERACTIVE),
+                    FLAG_IS_TASK_VIEW_INTERACTIVE or
+                    FLAG_TASK_BORDER_ENABLED),
             )
         @JvmField
         val MODAL_TASK: RecentsState =
@@ -323,7 +328,8 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_CLOSE_POPUPS or
                     FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE or
-                    FLAG_IS_IN_OVERVIEW),
+                    FLAG_IS_IN_OVERVIEW or
+                    FLAG_TASK_BORDER_ENABLED),
             )
         @JvmField val HIDDEN: RecentsState = HiddenState(HIDDEN_ORDINAL, flags = 0)
 
