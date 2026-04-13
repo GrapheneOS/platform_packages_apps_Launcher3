@@ -126,7 +126,9 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
     }
 
     private boolean shouldShowScrim() {
-        if (!mActivity.isBubbleScrimEnabled()) {
+        // Do not show the scrim if pinning is enabled, since there should be no scrim when the user
+        // is multitasking with pinned bubbles.
+        if (mActivity.isBubblePinningEnabled()) {
             return false;
         }
         final boolean bubblesExpanded = (mSysUiStateFlags & SYSUI_STATE_BUBBLES_EXPANDED) != 0;
@@ -156,7 +158,7 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
             // bubbles not expanded - scrim should not be applied
             return false;
         }
-        if (!mActivity.isBubbleScrimEnabled()) {
+        if (mActivity.isBubblePinningEnabled()) {
             return false;
         }
         if ((mSysUiStateFlags & SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) != 0) {
