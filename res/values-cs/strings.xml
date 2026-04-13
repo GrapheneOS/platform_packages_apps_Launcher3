@@ -113,6 +113,8 @@
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Odstranit"</string>
     <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"Kopírovat"</string>
     <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"Otevřít"</string>
+    <!-- no translation found for home_screen_files_context_menu_paste_label (4805526083755566560) -->
+    <skip />
     <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Přejmenovat"</string>
     <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Trvale smazat"</string>
     <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"Přesunout do koše"</string>
@@ -195,6 +197,8 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Chcete-li zobrazovat puntíky s oznámením, zapněte oznámení z aplikace <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Změnit nastavení"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Zobrazovat puntíky s oznámením"</string>
+    <!-- no translation found for search_provider_title (8171139293335758722) -->
+    <skip />
     <string name="developer_options_title" msgid="700788437593726194">"Pro vývojáře"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Přidávat na plochu ikony aplikací"</string>
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"U nových aplikací"</string>
