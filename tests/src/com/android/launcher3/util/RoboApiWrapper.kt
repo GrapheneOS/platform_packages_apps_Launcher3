@@ -64,8 +64,11 @@ object RoboApiWrapper {
      * setup. This makes the mocking mostly atomic.
      */
     @JvmOverloads
-    fun Any.convertToSpy(defaultAnswer: Answer<Any> = CALLS_REAL_METHODS) {
-        if (defaultAnswer == CALLS_REAL_METHODS) {
+    fun Any.convertToSpy(
+        stubOnly: Boolean = false,
+        defaultAnswer: Answer<Any> = CALLS_REAL_METHODS,
+    ) {
+        if (defaultAnswer == CALLS_REAL_METHODS && !stubOnly) {
             spyOn(this)
         } else {
             check(InlineDexmakerMockMaker.onSpyInProgressInstance.get() == null) {
@@ -75,7 +78,9 @@ object RoboApiWrapper {
             try {
                 Mockito.mock(
                     this.javaClass,
-                    withSettings().spiedInstance(this).defaultAnswer(defaultAnswer),
+                    withSettings().spiedInstance(this).defaultAnswer(defaultAnswer).let {
+                        if (stubOnly) it.stubOnly() else it
+                    },
                 )
             } finally {
                 InlineDexmakerMockMaker.onSpyInProgressInstance.remove()
