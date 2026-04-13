@@ -17,10 +17,10 @@
 package com.android.launcher3.util.ui
 
 import android.app.ActivityOptions
+import android.app.WindowConfiguration
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Bundle
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.By
@@ -39,7 +39,11 @@ object ActivityStartUtils {
 
     @JvmStatic
     @JvmOverloads
-    fun startAppFast(packageName: String, displayId: Int = DEFAULT_DISPLAY) {
+    fun startAppFast(
+        packageName: String,
+        displayId: Int = DEFAULT_DISPLAY,
+        forceFullScreen: Boolean = false,
+    ) {
         startIntent(
             displayId = displayId,
             intent =
@@ -49,13 +53,23 @@ object ActivityStartUtils {
                     .getLaunchIntentForPackage(packageName)!!,
             selector = By.pkg(packageName).displayId(displayId).depth(0),
             newTask = true,
+            forceFullScreen,
         )
     }
 
     @JvmStatic
     @JvmOverloads
-    fun startTestActivity(activityNumber: Int, displayId: Int = DEFAULT_DISPLAY) {
-        startTestActivity("Activity$activityNumber", "TestActivity$activityNumber", displayId)
+    fun startTestActivity(
+        activityNumber: Int,
+        displayId: Int = DEFAULT_DISPLAY,
+        forceFullScreen: Boolean = false,
+    ) {
+        startTestActivity(
+            "Activity$activityNumber",
+            "TestActivity$activityNumber",
+            displayId,
+            forceFullScreen,
+        )
     }
 
     @JvmStatic
@@ -64,31 +78,47 @@ object ActivityStartUtils {
         activityName: String,
         activityLabel: String,
         displayId: Int = DEFAULT_DISPLAY,
+        forceFullScreen: Boolean = false,
     ) {
-        startTestComponent(displayId, "com.android.launcher3.tests.$activityName", activityLabel)
+        startTestComponent(
+            displayId,
+            "com.android.launcher3.tests.$activityName",
+            activityLabel,
+            forceFullScreen,
+        )
     }
 
     @JvmStatic
     @JvmOverloads
-    fun startImeTestActivity(displayId: Int = DEFAULT_DISPLAY) {
+    fun startImeTestActivity(displayId: Int = DEFAULT_DISPLAY, forceFullScreen: Boolean = false) {
         startTestComponent(
             displayId,
             "com.android.launcher3.testcomponent.ImeTestActivity",
             "ImeTestActivity",
+            forceFullScreen,
         )
     }
 
     @JvmStatic
     @JvmOverloads
-    fun startExcludeFromRecentsTestActivity(displayId: Int = DEFAULT_DISPLAY) {
+    fun startExcludeFromRecentsTestActivity(
+        displayId: Int = DEFAULT_DISPLAY,
+        forceFullScreen: Boolean = false,
+    ) {
         startTestComponent(
             displayId,
             "com.android.launcher3.testcomponent.ExcludeFromRecentsTestActivity",
             "ExcludeFromRecentsTestActivity",
+            forceFullScreen,
         )
     }
 
-    private fun startTestComponent(displayId: Int, componentClassName: String, label: String) {
+    private fun startTestComponent(
+        displayId: Int,
+        componentClassName: String,
+        label: String,
+        forceFullScreen: Boolean,
+    ) {
         val packageName = getAppPackageName()
         val intent =
             getInstrumentation()
@@ -101,11 +131,18 @@ object ActivityStartUtils {
             intent = intent,
             selector = By.pkg(packageName).text(label).displayId(displayId),
             newTask = false,
+            forceFullScreen = forceFullScreen,
         )
     }
 
     @JvmStatic
-    fun startIntent(displayId: Int, intent: Intent, selector: BySelector, newTask: Boolean) {
+    fun startIntent(
+        displayId: Int,
+        intent: Intent,
+        selector: BySelector,
+        newTask: Boolean,
+        forceFullScreen: Boolean,
+    ) {
         intent.apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
             addFlags(
@@ -113,12 +150,17 @@ object ActivityStartUtils {
                 else Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
             )
         }
-        val options: Bundle? =
-            if (displayId == DEFAULT_DISPLAY) {
-                null
-            } else {
-                ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
-            }
+
+        val options =
+            ActivityOptions.makeBasic().apply {
+                if (displayId != DEFAULT_DISPLAY) {
+                    setLaunchDisplayId(displayId)
+                }
+                if (forceFullScreen) {
+                    launchWindowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+                }
+            }.toBundle()
+
         getInstrumentation().targetContext.startActivity(intent, options)
         assertWithMessage("App didn't start: $selector")
             .that(TestHelpers.wait(Until.hasObject(selector), DEFAULT_UI_TIMEOUT))

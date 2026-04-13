@@ -654,11 +654,19 @@ public abstract class BaseLauncherTaplTest {
     }
 
     protected void startAppFast(String pkg) {
-        ActivityStartUtils.startAppFast(pkg, mDisplayId);
+        startAppFast(pkg, /* forceFullScreen= */ false);
+    }
+
+    protected void startAppFast(String pkg, boolean forceFullScreen) {
+        ActivityStartUtils.startAppFast(pkg, mDisplayId, forceFullScreen);
     }
 
     protected void startTestActivity(int activityNumber) {
-        ActivityStartUtils.startTestActivity(activityNumber, mDisplayId);
+        startTestActivity(activityNumber, /* forceFullScreen= */ false);
+    }
+
+    protected void startTestActivity(int activityNumber, boolean forceFullScreen) {
+        ActivityStartUtils.startTestActivity(activityNumber, mDisplayId, forceFullScreen);
     }
 
     private static final String CALCULATOR_APP_PACKAGE =
@@ -668,5 +676,11 @@ public abstract class BaseLauncherTaplTest {
         startAppFast(getAppPackageName());
         startAppFast(CALCULATOR_APP_PACKAGE);
         startTestActivity(2);
+    }
+
+    protected void startFullScreenTestApps() {
+        startAppFast(getAppPackageName(), /* forceFullScreen= */ true);
+        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+        startTestActivity(2, /* forceFullScreen= */ true);
     }
 }
