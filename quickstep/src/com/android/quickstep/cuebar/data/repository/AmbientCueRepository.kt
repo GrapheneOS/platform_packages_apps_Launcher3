@@ -184,13 +184,13 @@ constructor(
 
     private var debounceTaskJob: Job? = null
 
-    // The hint ID of the current displayed conversation hint. Used to determine if a
-    // HintInvalidationInsight is for the current conversation.
-    private var currentConversationHintId: UUID? = null
+    // The hint ID of the current displayed hint. Used to determine if a
+    // HintInvalidationInsight is for the current hint.
+    private var currentHintId: UUID? = null
 
-    // The timestamp of the current conversation hint is generated. If an insight has an original
+    // The timestamp of the current hint is generated. If an insight has an original
     // hint with a timestamp earlier than this, it should be ignored.
-    private var currentConversationHintGenerationTimestamp: Instant? = null
+    private var currentHintGenerationTimestamp: Instant? = null
 
     private val focusListener = AmbientCueFocusListener(WeakReference(this), bgExecutor)
 
@@ -289,26 +289,29 @@ constructor(
 
             val actions = mapInsightToActions(insight.getInsight())
 
-            insight
-                .getInsight()
-                .originHints
-                .map { it.contextHint }
-                .filterIsInstance<ContentCaptureConversationHint>()
-                .firstOrNull()
-                ?.let {
-                    currentConversationHintGenerationTimestamp =
-                        it.conversationEvent.clientEventTimestamp
-                }
-
-            if (actions.isNotEmpty()) {
-                // Update the current conversation hint ID if the action is non-empty.
+            val eligibleHint =
                 insight
                     .getInsight()
                     .originHints
                     .map { it.contextHint }
-                    .filterIsInstance<ContentCaptureConversationHint>()
-                    .firstOrNull()
-                    ?.let { currentConversationHintId = it.hintId }
+                    .firstOrNull { hintEligibleForCueBar(it) }
+
+            eligibleHint?.let {
+                currentHintGenerationTimestamp =
+                when (it) {
+                    is ContentCaptureConversationHint ->
+                        it.conversationEvent.clientEventTimestamp
+                    is BundleHint ->
+                        it.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
+                            Instant.ofEpochMilli(it)
+                        }
+                    else -> null
+                }
+            }
+
+            if (actions.isNotEmpty()) {
+                // Update the current hint ID if the action is non-empty.
+                eligibleHint?.let { currentHintId = it.hintId }
                 isDeactivated.dispatchValue(false)
             } else {
                 Log.i(TAG, "No actions, clear cuebar")
@@ -319,7 +322,7 @@ constructor(
 
     private fun hintEligibleForCueBar(contextHint: ContextHint): Boolean {
         return when (contextHint) {
-            is BundleHint -> contextHint.dataBundle.getBoolean(RENDER_IN_CUE_BAR, false)
+            is BundleHint -> isValidBundleHint(contextHint)
             is ContentCaptureConversationHint -> isValidConversationHint(contextHint)
             else -> false
         }
@@ -329,14 +332,34 @@ constructor(
         val event = contextHint.conversationEvent
         val isValidEvent = event is ConversationUpdateEvent || event is ConversationExitEvent
 
-        val generationTimestamp = currentConversationHintGenerationTimestamp
+        val generationTimestamp = currentHintGenerationTimestamp
         val isValidTimestamp = generationTimestamp == null ||
                 event.clientEventTimestamp >= generationTimestamp
         if (!isValidTimestamp) {
-            Log.i(TAG, "invalid timestamp: ${event.clientEventTimestamp} < $generationTimestamp")
+            Log.i(TAG, "invalid timestamp for conversation hint: ${event.clientEventTimestamp} < $generationTimestamp")
         }
 
         return isValidEvent && isValidTimestamp
+    }
+
+    private fun isValidBundleHint(contextHint: BundleHint): Boolean {
+        if (!contextHint.dataBundle.getBoolean(RENDER_IN_CUE_BAR, false)) {
+            return false
+        }
+
+        val generationTimestamp = currentHintGenerationTimestamp
+        val currentHintTimestamp = contextHint.dataBundle.getLong(TIMESTAMP_MILLIS_KEY)
+        val isValidTimestamp =
+            generationTimestamp == null || currentHintTimestamp == 0L ||
+                currentHintTimestamp >=
+                    generationTimestamp.toEpochMilli()
+        if (!isValidTimestamp) {
+            Log.i(
+                TAG,
+                "invalid timestamp for bundle hint: ${currentHintTimestamp} < $generationTimestamp",
+            )
+        }
+        return isValidTimestamp
     }
 
     private fun insightEligibleForCueBar(insight: ContextInsight): Boolean {
@@ -349,9 +372,9 @@ constructor(
             Log.d(
                 TAG,
                 "cuebar HintInvalidationInsight: $insight, " +
-                    "currentConversationHintId: $currentConversationHintId",
+                    "currentHintId: $currentHintId",
             )
-            return insight.invalidatedHintId == currentConversationHintId
+            return insight.invalidatedHintId == currentHintId
         }
 
         return insight.originHints.any { hintEligibleForCueBar(it.contextHint) }
@@ -594,6 +617,7 @@ constructor(
         private const val DEFAULT_ONE_TAP_DELAY_MS = 200L
         @VisibleForTesting const val EXTRA_ENABLED_WITH_IME_VISIBLE = "enabledWithImeVisible"
         const val RENDER_IN_CUE_BAR = "renderInCueBar"
+        const val TIMESTAMP_MILLIS_KEY = "timestampMillis"
         const val NEEDS_DATA_EGRESS = "needsDataEgress"
 
         // Key to identify the specific BundleHint for IME visibility
