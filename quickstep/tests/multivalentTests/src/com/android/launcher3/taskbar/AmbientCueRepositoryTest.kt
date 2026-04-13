@@ -544,7 +544,8 @@ class AmbientCueRepositoryTest {
         val showCardsParams =
             ShowCardsParams(
                 clientSessionId = clientSessionId,
-                liveDataQueryBundle = cardIds.associateWith { null },
+                selectedCardIds = cardIds,
+                liveDataQueryIntent = null,
             )
         val displayDetails = mockInsightDisplayDetails()
         val clientActionInsight =
