@@ -1198,7 +1198,14 @@ public final class LauncherInstrumentation {
                     return waitForSystemLauncherObject(OVERVIEW_RES_ID);
                 }
                 case LAUNCHED_APP: {
-                    waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
+                    // -1 represents INACTIVE_DESK_ID, which is for within a fullscreen app or a
+                    // split screen app, where Workspace is not visible.
+                    if (shouldShowHomeBehindDesktop() && getActiveDeskId() != -1) {
+                        // With home-behind-desk, Workspace is visible behind freeform tasks.
+                        waitForSystemLauncherObject(WORKSPACE_RES_ID);
+                    } else {
+                        waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
+                    }
                     waitUntilLauncherObjectGone(APPS_RES_ID);
                     waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     waitUntilGoneBySelector(
