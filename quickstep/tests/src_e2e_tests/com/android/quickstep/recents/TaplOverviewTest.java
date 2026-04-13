@@ -219,7 +219,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @PortraitLandscape
     @TaskbarModeSwitch
     public void testTaskbarDeadzonesForTablet() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         startTestAppsWithCheck();
 
@@ -257,7 +258,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverviewScreenshotAction() throws Exception {
-        assumeFalse("Skipping Overview Actions tests for tablet", mLauncher.isTablet());
+        assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
         startTestAppsWithCheck();
         OverviewActions actionsView =
                 mLauncher.goHome().switchToOverview().getOverviewActions();
@@ -272,7 +273,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverviewSelectAction() throws Exception {
-        assumeFalse("Skipping Overview Actions tests for tablet", mLauncher.isTablet());
+        assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
         startTestAppsWithCheck();
         OverviewActions actionsView =
                 mLauncher.goHome().switchToOverview().getOverviewActions();

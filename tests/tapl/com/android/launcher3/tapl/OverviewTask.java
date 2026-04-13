@@ -156,7 +156,7 @@ public final class OverviewTask {
                 return;
             }
 
-            boolean taskWasFocused = mLauncher.isTablet()
+            boolean taskWasFocused = mLauncher.isLargeScreen()
                     && !isDesktop()
                     && getVisibleHeight() == mLauncher.getOverviewTaskSize().height();
             List<Integer> originalTasksCenterX =
@@ -170,13 +170,13 @@ public final class OverviewTask {
                     () -> "Didn't receive a dismiss animation ends message",
                     "dismissing task");
 
-            long numNonDesktopTasks = mOverview.getCurrentTasksForTablet()
+            long numNonDesktopTasks = mOverview.getCurrentTasksForLargeScreen()
                     .stream().filter(t -> !t.isDesktop()).count();
 
             try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer("dismissed")) {
                 if (taskWasFocused && numNonDesktopTasks > 0) {
                     mLauncher.assertNotNull("No task became focused",
-                            mOverview.getFocusedTaskForTablet());
+                            mOverview.getFocusedTaskForLargeScreen());
                 }
                 if (!isClearAllVisibleBeforeDismiss) {
                     List<Integer> currentTasksCenterX =
@@ -220,8 +220,8 @@ public final class OverviewTask {
     }
 
     private List<Integer> getCurrentTasksCenterXList() {
-        return mLauncher.isTablet()
-                ? mOverview.getCurrentTasksForTablet().stream()
+        return mLauncher.isLargeScreen()
+                ? mOverview.getCurrentTasksForLargeScreen().stream()
                 .map(OverviewTask::getTaskCenterX)
                 .collect(Collectors.toList())
                 : List.of(mOverview.getCurrentTask().getTaskCenterX());

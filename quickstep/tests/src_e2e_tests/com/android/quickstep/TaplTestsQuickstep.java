@@ -37,7 +37,6 @@ import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.LauncherInstrumentation.NavigationModel;
 import com.android.launcher3.util.TestUtil;
-import com.android.launcher3.util.rule.ScreenRecordRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
@@ -117,9 +116,9 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     @TaskbarModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 489809350)
-    public void testQuickSwitchToPreviousAppForTablet() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+    public void testQuickSwitchToPreviousAppForLargeScreen() throws Exception {
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         startTestActivity(2);
         startImeTestActivity();
 
@@ -187,7 +186,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     public void testDisableRotationCheckForPhone() throws Exception {
         assumeFalse("Ignoring test because device is not a phone",
-            mLauncher.isTablet());
+                mLauncher.isLargeScreen());
         try {
             mLauncher.setExpectedRotationCheckEnabled(false);
             mLauncher.setEnableRotation(false);

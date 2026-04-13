@@ -74,8 +74,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
     public void goHome() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         mLauncher.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER);
         startTestActivity(2);
@@ -89,8 +89,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch(mode = ZERO_BUTTON)
     @DesktopStability(flavors = LOCAL, bug = 489812017)
     public void pressBack() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
 
         try {
@@ -110,8 +110,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
     public void switchToOverview() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         mLauncher.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER);
         startTestActivity(2);
@@ -122,8 +122,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
     public void testAllAppsFromHome() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         mLauncher.setTrackpadGestureType(TrackpadGestureType.TWO_FINGER);
         assertNotNull("switchToAllApps() returned null",
@@ -134,8 +134,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchFromApp() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-                mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         startTestActivity(2);
         startTestActivity(3);
@@ -150,8 +150,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
     public void testQuickSwitchFromHome() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-                mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         startTestActivity(2);
         Workspace workspace = mLauncher.goHome();
@@ -166,8 +166,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 489811602)
     public void testNotificationsFromHome() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-                mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         Root.get().openNotificationShadeViaTrackpadSwipe();
     }
@@ -176,8 +176,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 489810953)
     public void testNotificationsFromApp() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet",
-                mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         startTestActivity(2);
         Root.get().openNotificationShadeViaTrackpadSwipe();

@@ -170,8 +170,8 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
 
     @Test
     public void testPrivateSpaceLockingBehaviour() throws IOException {
-        assumeFalse("Ignoring test because device is tablet",
-            mLauncher.isTablet()); // b/367258373
+        assumeFalse("Ignoring test because device has a large screen",
+                mLauncher.isLargeScreen()); // b/367258373
         // Scroll to the bottom of All Apps
         executeOnLauncher(launcher -> launcher.getAppsView().resetAndScrollToPrivateSpaceHeader());
         HomeAllApps homeAllApps = mLauncher.getAllApps();

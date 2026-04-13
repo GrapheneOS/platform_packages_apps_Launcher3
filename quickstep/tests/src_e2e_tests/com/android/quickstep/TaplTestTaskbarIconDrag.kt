@@ -44,7 +44,10 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     private var launcherLayout: AutoCloseable? = null
 
     override fun setUp() {
-        Assume.assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet)
+        Assume.assumeTrue(
+            "Ignoring test because device does not have a large screen",
+            mLauncher.isLargeScreen,
+        )
         super.setUp()
         val layoutBuilder =
             LauncherLayoutBuilder()

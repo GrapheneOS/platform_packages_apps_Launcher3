@@ -232,7 +232,7 @@ public class TestInformationHandler {
                                 == InvariantDeviceProfile.TYPE_DESKTOP);
                 return response;
 
-            case TestProtocol.REQUEST_IS_TABLET:
+            case TestProtocol.REQUEST_IS_LARGE_SCREEN:
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
                         mPrimaryDeviceProfile.getDeviceProperties().isLargeScreen());
                 return response;

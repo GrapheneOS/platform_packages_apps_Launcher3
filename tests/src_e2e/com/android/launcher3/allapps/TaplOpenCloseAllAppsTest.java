@@ -103,17 +103,18 @@ public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, V
     }
 
     /**
-     * Make sure we can go to the Workspace from AllApps on tablets by tapping on the background.
+     * Make sure we can go to the Workspace from AllApps on large screens by tapping on the
+     * background.
      */
     @Test
     @PortraitLandscape
-    public void testAllAppsDeadzoneForTablet() {
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+    public void testAllAppsDeadzoneForLargeScreen() {
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
-        mLauncher.getWorkspace().switchToAllApps().dismissByTappingOutsideForTablet(
+        mLauncher.getWorkspace().switchToAllApps().dismissByTappingOutsideForLargeScreen(
                 true /* tapRight */);
-        mLauncher.getWorkspace().switchToAllApps().dismissByTappingOutsideForTablet(
+        mLauncher.getWorkspace().switchToAllApps().dismissByTappingOutsideForLargeScreen(
                 false /* tapRight */);
     }
 
