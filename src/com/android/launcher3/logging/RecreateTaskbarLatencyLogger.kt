@@ -51,12 +51,13 @@ class RecreateTaskbarLatencyLogger {
 
         val endTime = SystemClock.elapsedRealtime()
 
+        // Only depend on the latencyLogger - not statsLogManager - in the lambda that is passed to
+        // the alarm. StatsLogManager would keep the ActivityContext alive.
+        val latencyLogger = statsLogManager.latencyLogger()
+
         // Set the listener to log the total duration from the original startTime
         alarm.setOnAlarmListener {
-            statsLogManager
-                .latencyLogger()
-                .withLatency(endTime - startTime)
-                .log(LAUNCHER_LATENCY_RECREATE_TASKBAR)
+            latencyLogger.withLatency(endTime - startTime).log(LAUNCHER_LATENCY_RECREATE_TASKBAR)
 
             startTime = 0
         }
