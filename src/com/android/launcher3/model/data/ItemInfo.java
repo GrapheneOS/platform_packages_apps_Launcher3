@@ -56,6 +56,7 @@ import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.logger.LauncherAtom.AllAppsContainer;
 import com.android.launcher3.logger.LauncherAtom.Attribute;
 import com.android.launcher3.logger.LauncherAtom.ContainerInfo;
+import com.android.launcher3.logger.LauncherAtom.PredictedHotseatContainer;
 import com.android.launcher3.logger.LauncherAtom.PredictionContainer;
 import com.android.launcher3.logger.LauncherAtom.SettingsContainer;
 import com.android.launcher3.logger.LauncherAtom.Shortcut;
@@ -454,7 +455,19 @@ public class ItemInfo {
             default:
                 break;
         }
-        if (cInfo != null) {
+        if (cInfo instanceof PredictedContainerInfo) {
+            ContainerInfo.Builder containerInfoBuilder = ContainerInfo.newBuilder();
+
+            if (cInfo.container == CONTAINER_HOTSEAT_PREDICTION) {
+                containerInfoBuilder.setPredictedHotseatContainer(
+                        PredictedHotseatContainer.newBuilder().setIndex(screenId));
+            } else {
+                containerInfoBuilder.setPredictionContainer(
+                        PredictionContainer.getDefaultInstance());
+            }
+
+            itemBuilder.setContainerInfo(containerInfoBuilder);
+        } else if (cInfo != null) {
             LauncherAtom.FolderContainer.Builder folderBuilder =
                     LauncherAtom.FolderContainer.newBuilder();
             folderBuilder.setGridX(cellX).setGridY(cellY).setPageIndex(screenId);
