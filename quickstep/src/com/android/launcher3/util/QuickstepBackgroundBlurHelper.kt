@@ -104,7 +104,9 @@ constructor(
         }
 
         drawCrossWindowBlur(canvas, pathWrapper, view)
-        drawWorkspaceBlur(canvas, pathWrapper?.path, view)
+        // Temporarily disable workspace blur so that we have time to look
+        // at the permanent solution (ag/39321286).
+        //drawWorkspaceBlur(canvas, pathWrapper?.path, view)
     }
 
     private fun drawWorkspaceBlur(canvas: Canvas, path: Path?, view: View) {
