@@ -24,8 +24,8 @@ import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.model.data.TaskViewItemInfo
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.SplitConfigurationOptions
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.ViewUtils.addAccessibleChildToList
 import com.android.quickstep.recents.domain.usecase.ThumbnailPosition

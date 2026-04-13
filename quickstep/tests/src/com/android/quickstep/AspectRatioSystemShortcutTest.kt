@@ -37,11 +37,11 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.TaskViewItemInfo
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.TaskViewTestDIHelpers.mockRecentsModel
 import com.android.quickstep.orientation.LandscapePagedViewHandler
 import com.android.quickstep.task.thumbnail.TaskContentView

@@ -32,13 +32,13 @@ import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.desktop.DesktopRecentsTransitionController
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.statemanager.StateManager
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.ListenableDiffAwareRef
 import com.android.launcher3.util.MutableListenableStream
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager

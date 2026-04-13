@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.launcher3.util;
+package com.android.launcher3.touch;
 
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -29,42 +29,29 @@ import android.view.View;
  * this avoids new object creation during every layout.
  */
 public class TransformingTouchDelegate extends TouchDelegate {
-    private static final Rect sTempRect = new Rect();
-
+    private final Rect mSuperRect;
     private final RectF mBounds;
 
-    private final RectF mTouchCheckBounds;
-    private float mTouchExtension;
-    private boolean mWasTouchOutsideBounds;
-
-    private View mDelegateView;
+    private final View mDelegateView;
     private boolean mDelegateTargeted;
 
     public TransformingTouchDelegate(View delegateView) {
-        super(sTempRect, delegateView);
+        this(new Rect(), delegateView);
+    }
 
+    private TransformingTouchDelegate(Rect superRect, View delegateView) {
+        super(superRect, delegateView);
+
+        mSuperRect = superRect;
         mDelegateView = delegateView;
         mBounds = new RectF();
-        mTouchCheckBounds = new RectF();
     }
 
     public void setBounds(int left, int top, int right, int bottom) {
         mBounds.set(left, top, right, bottom);
-        updateTouchBounds();
-    }
 
-    public void extendTouchBounds(float extension) {
-        mTouchExtension = extension;
-        updateTouchBounds();
-    }
-
-    private void updateTouchBounds() {
-        mTouchCheckBounds.set(mBounds);
-        mTouchCheckBounds.inset(-mTouchExtension, -mTouchExtension);
-    }
-
-    public void setDelegateView(View view) {
-        mDelegateView = view;
+        // Update the rect in super class so that other overridden methods work correctly
+        mSuperRect.set(left, top, right, bottom);
     }
 
     /**
@@ -78,12 +65,13 @@ public class TransformingTouchDelegate extends TouchDelegate {
         boolean sendToDelegate = false;
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
-                mDelegateTargeted = mTouchCheckBounds.contains(event.getX(), event.getY());
+                mDelegateTargeted = mBounds.contains(event.getX(), event.getY());
                 if (mDelegateTargeted) {
-                    mWasTouchOutsideBounds = !mBounds.contains(event.getX(), event.getY());
                     sendToDelegate = true;
                 }
                 break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_MOVE:
                 sendToDelegate = mDelegateTargeted;
                 break;
@@ -97,11 +85,7 @@ public class TransformingTouchDelegate extends TouchDelegate {
         if (sendToDelegate) {
             float x = event.getX();
             float y = event.getY();
-            if (mWasTouchOutsideBounds) {
-                event.setLocation(mBounds.centerX(), mBounds.centerY());
-            } else {
-                event.offsetLocation(-mBounds.left, -mBounds.top);
-            }
+            event.offsetLocation(-mBounds.left, -mBounds.top);
             handled = mDelegateView.dispatchTouchEvent(event);
             event.setLocation(x, y);
         }
