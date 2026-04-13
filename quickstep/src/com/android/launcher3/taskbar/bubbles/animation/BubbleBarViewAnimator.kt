@@ -614,8 +614,7 @@ constructor(
         val animatingBubble = animatingBubble ?: return
         if (
             animatingBubble.state == AnimatingBubble.State.ANIMATING_IN ||
-                (Flags.fixBubbleBarNotCollapsedIfAnimatingBubble() &&
-                    animatingBubble.state == AnimatingBubble.State.IN)
+                animatingBubble.state == AnimatingBubble.State.IN
         ) {
             // We are collapsing while a bubble is animating in, or it is already in the IN state if
             // setupAndShowFlyout() was called just before collapsedWhileAnimating(). This implies
