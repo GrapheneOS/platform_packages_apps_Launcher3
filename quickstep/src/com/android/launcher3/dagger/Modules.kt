@@ -33,6 +33,7 @@ import com.android.launcher3.Flags.enableSystemDrag
 import com.android.launcher3.Launcher
 import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
+import com.android.launcher3.customize.LocalColorExtractorImpl
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.DisplayControllerImpl
 import com.android.launcher3.dragndrop.SystemDragController
@@ -50,6 +51,7 @@ import com.android.launcher3.logging.StatsLogManager.StatsImpressionLogger
 import com.android.launcher3.logging.StatsLogManager.StatsLatencyLogger
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.model.WellbeingModel
+import com.android.launcher3.preview.LocalColorExtractor
 import com.android.launcher3.qsb.QsbAppWidgetHost
 import com.android.launcher3.qsb.QuickstepQsbHostImpl
 import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
@@ -169,6 +171,8 @@ abstract class ApiWrapperModule {
     ): TestInformationHandler
 
     @Binds abstract fun bindDisplayController(impl: DisplayControllerImpl): DisplayController
+
+    @Binds abstract fun bindLocalColorExtractor(impl: LocalColorExtractorImpl): LocalColorExtractor
 
     companion object {
         @Provides

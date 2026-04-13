@@ -40,7 +40,6 @@ import com.android.launcher3.qsb.OseWidgetManager
 import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
-import com.android.launcher3.widget.LocalColorExtractor
 import com.android.launcher3.widget.util.WidgetSizeHandler
 import com.android.launcher3.widgetpicker.NoOpWidgetPickerModule
 import com.android.launcher3.workspacefunctions.NoOpWorkspaceFunctionsModule

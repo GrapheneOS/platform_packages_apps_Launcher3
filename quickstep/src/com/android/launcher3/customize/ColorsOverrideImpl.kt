@@ -13,20 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.launcher3.customize
 
-package com.android.launcher3.widget;
+import android.appwidget.AppWidgetHostView
+import android.content.Context
+import android.widget.RemoteViews.ColorResources
+import com.android.launcher3.preview.ColorsOverride
 
-import android.appwidget.AppWidgetHostView;
-import android.content.Context;
+class ColorsOverrideImpl internal constructor(private val colorResources: ColorResources) :
+    ColorsOverride {
+    override fun applyTo(context: Context) {
+        colorResources.apply(context)
+    }
 
-public interface ColorsOverride {
-    /**
-     * Updates the context to contain the colors override.
-     */
-    void applyTo(Context context);
-
-    /**
-     * Updates the {@link AppWidgetHostView} to contain the colors override.
-     */
-    void applyTo(AppWidgetHostView widget);
+    override fun applyTo(widget: AppWidgetHostView) {
+        widget.setColorResources(colorResources)
+    }
 }
