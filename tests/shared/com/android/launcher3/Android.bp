@@ -12,7 +12,7 @@ android_test_helper_app {
     name: "Fake3PLauncher",
     manifest: "Fake3PLauncherManifest.xml",
     srcs: [
-        "testcomponent/Fake3PLauncher.kt",
+        "testcomponent/launcher_3p/Fake3PLauncher.kt",
     ],
     sdk_version: "test_current",
     min_sdk_version: "36",
