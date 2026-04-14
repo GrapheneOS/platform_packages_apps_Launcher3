@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar;
 import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.INSTANT;
+import static com.android.launcher3.DeviceProfile.shouldAdjustHotseatOnNavBarLocationUpdate;
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.Hotseat.ALPHA_CHANNEL_TASKBAR_ALIGNMENT;
 import static com.android.launcher3.Hotseat.ALPHA_CHANNEL_TASKBAR_STASH;
@@ -349,7 +350,7 @@ public class TaskbarLauncherStateController {
         mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode();
         mOnDeviceProfileChangeListenerCloseable =
                 launcherUiState.getDeviceProfileRef().forEach(taskbarExecutor, dp -> {
-                    if (launcherUiState.isDeviceProfileInitialized()) {
+                    if (dp != null) {
                         mOnDeviceProfileChangeListener.onDeviceProfileChanged(dp);
                     }
                     return Unit.INSTANCE;
@@ -1253,14 +1254,12 @@ public class TaskbarLauncherStateController {
             mBubbleBarLocation = null;
             return;
         }
-        DeviceProfile deviceProfile = getDeviceProfile();
-        if (!deviceProfile.shouldAdjustHotseatOnNavBarLocationUpdate(
-                mControllers.taskbarActivityContext)) {
+        if (!shouldAdjustHotseatOnNavBarLocationUpdate(mControllers.taskbarActivityContext)) {
             return;
         }
         boolean isBubblesOnLeft = location.isOnLeft(isRtl(
                 mControllers.taskbarActivityContext.getResources()));
-        int targetX = deviceProfile
+        int targetX = getDeviceProfile()
                 .getHotseatTranslationXForNavBar(
                         mControllers.taskbarActivityContext, isBubblesOnLeft);
         mLauncher.updateHotseatAndQsbTranslationX(targetX, animate, mIsQsbInline);
@@ -1369,7 +1368,8 @@ public class TaskbarLauncherStateController {
     }
 
     private DeviceProfile getDeviceProfile() {
-        return mLauncherUiState.getDeviceProfileRef().getValue();
+        DeviceProfile dp = mLauncherUiState.getDeviceProfileRef().getValue();
+        return dp == null ? mControllers.taskbarActivityContext.getDeviceProfile() : dp;
     }
 
     private boolean isOverlayShown() {

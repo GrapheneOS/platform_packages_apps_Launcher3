@@ -235,7 +235,7 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
 
         val timings =
             AnimUtils.getDeviceOverviewToSplitTimings(
-                launcher.deviceProfile.getDeviceProperties().isLargeScreen
+                launcher.deviceProfile.deviceProperties.isLargeScreen
             )
         if (!goingToOverviewFromWorkspaceContextual) {
             // This animation is already done for the contextual case, don't redo it

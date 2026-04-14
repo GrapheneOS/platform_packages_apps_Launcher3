@@ -20,8 +20,11 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import androidx.annotation.Px
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.deviceprofile.DeviceConfiguration
+import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.launcher3.util.ImmutableRect
 import com.android.launcher3.util.NavigationMode
+import com.android.launcher3.util.WindowBounds
 import javax.annotation.concurrent.ThreadSafe
 
 /** Data class that represents taskbar's UI states. This state is shared to launcher and recents. */
@@ -32,7 +35,7 @@ class TaskbarUiState {
     @Volatile var isPrimaryDisplay = false
     @Volatile var isTaskbarOrBubbleBarDraggingItem = false
 
-    @Volatile private var _deviceProfile = DeviceProfile.DEFAULT_DEVICE_PROFILE
+    @Volatile private var _deviceProfile: DeviceProfile? = null
     @Volatile private var _navigationMode = NavigationMode.THREE_BUTTONS
 
     // Taskbar ui states
@@ -72,7 +75,10 @@ class TaskbarUiState {
         _deviceProfile = dp
     }
 
-    fun getDeviceProfile(): DeviceProfile = _deviceProfile
+    fun getDeviceProperties(): DeviceProperties =
+        _deviceProfile?.deviceProperties ?: fallbackDeviceProperties
+
+    fun getStashedTaskbarHeight(): Int = _deviceProfile?.taskbarProfile?.stashedTaskbarHeight ?: 0
 
     fun setNavigationMode(navigationMode: NavigationMode) {
         _navigationMode = navigationMode
@@ -85,7 +91,7 @@ class TaskbarUiState {
     }
 
     fun isTransientTaskbar() =
-        _isTaskbarTransient && isPrimaryDisplay && !_deviceProfile.deviceProperties.isPhone
+        _isTaskbarTransient && isPrimaryDisplay && !getDeviceProperties().isPhone
 
     fun setIsTaskbarViewShown(isShown: Boolean) {
         _isTaskbarViewShown = isShown
@@ -143,7 +149,7 @@ class TaskbarUiState {
         if (!_isBubbleBarStashedHandlerViewVisible) {
             return false
         }
-        val top = _deviceProfile.deviceProperties.heightPx - _stashedBubbleBarHeightPx
+        val top = getDeviceProperties().heightPx - _stashedBubbleBarHeightPx
         val x = ev.rawX
         val y = ev.rawY
         return y >= top &&
@@ -164,4 +170,23 @@ class TaskbarUiState {
 
     // Combined event checks
     fun isEventOverAnyTaskbarItem(ev: MotionEvent) = isEventOnTaskbarView(ev) || isEventOnNavbar(ev)
+
+    companion object {
+
+        private val fallbackDeviceProperties: DeviceProperties by lazy {
+            DeviceProperties.createDeviceProperties(
+                isLargeScreen = true,
+                windowBounds = WindowBounds(1, 1, 1, 1, /* rotation hint */ -1),
+                deviceConfiguration =
+                    DeviceConfiguration(
+                        isExternalDisplay = false,
+                        transposeLayoutWithOrientation = false,
+                        isMultiDisplay = false,
+                        isGestureMode = false,
+                        isWorkspaceItemsLabelHidden = false,
+                    ),
+                isTaskbarDrawnInProcess = true,
+            )
+        }
+    }
 }

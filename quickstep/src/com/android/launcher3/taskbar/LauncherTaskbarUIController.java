@@ -181,7 +181,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         onStashedInAppChanged(getDeviceProfile());
         mOnDeviceProfileChangeListenerClosable =
                 mLauncherUiState.getDeviceProfileRef().forEach(getTaskbarUiThread(), dp -> {
-                    if (mLauncherUiState.isDeviceProfileInitialized()) {
+                    if (dp != null) {
                         mOnDeviceProfileChangeListener.onDeviceProfileChanged(dp);
                     }
             return Unit.INSTANCE;
@@ -209,7 +209,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     private DeviceProfile getDeviceProfile() {
-        return mLauncherUiState.getDeviceProfileRef().getValue();
+        var dp = mLauncherUiState.getDeviceProfileRef().getValue();
+        return dp == null ? mControllers.taskbarActivityContext.getDeviceProfile() : dp;
     }
 
     @Override

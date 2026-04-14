@@ -49,6 +49,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.app.displaylib.fakes.FakePerDisplayRepository;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.dagger.LauncherAppComponent;
@@ -73,6 +74,7 @@ import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.SandboxApplication;
+import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.rule.TestStabilityRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.views.BaseDragLayer;
@@ -192,7 +194,15 @@ public class InputConsumerUtilsTest {
         when(navHandle.canNavHandleBeLongPressed()).thenReturn(true);
 
         when(mTaskbarActivityContext.getLifecycle()).thenReturn(lifecycleRegistry);
-        when(mTaskbarActivityContext.getDeviceProfile()).thenReturn(new DeviceProfile());
+
+        WindowBounds testBounds = new WindowBounds(1, 1, 1, 1, -1);
+        DeviceProfile dp = InvariantDeviceProfile.INSTANCE.get(mContext)
+                .getBestMatch(1, 1, testBounds.rotationHint)
+                .toBuilder()
+                .setGestureMode(false)
+                .setWindowBounds(testBounds)
+                .build();
+        when(mTaskbarActivityContext.getDeviceProfile()).thenReturn(dp);
         when(mTaskbarActivityContext.getNavHandle()).thenReturn(navHandle);
         when(mTaskbarActivityContext.getResources()).thenReturn(mContext.getResources());
         when(mTaskbarActivityContext.getUiExecutor()).thenReturn(getTaskbarUiThread());
@@ -501,7 +511,7 @@ public class InputConsumerUtilsTest {
     public void testNewConsumer_taskbarIsPresent_containsTaskbarUnstashInputConsumer() {
 
         when(mTaskbarActivityContext.getDeviceProfile()).thenReturn(mDeviceProfile);
-        when(mTaskbarUiState.getDeviceProfile()).thenReturn(mDeviceProfile);
+        when(mTaskbarUiState.getDeviceProperties()).thenReturn(mDeviceProperties);
 
         when(mDeviceProfile.getDeviceProperties()).thenReturn(mDeviceProperties);
         when(mDeviceProperties.getTaskbarConfiguration()).thenReturn(mTaskbarConfiguration);

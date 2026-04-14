@@ -133,7 +133,7 @@ constructor(
             // Use context of the display that's used for initialising the grid.
             val density = idp.displayInfo.context.resources.displayMetrics.density
             val widgetSizePx = WidgetSizes.getWidgetSizePx(profile, idp.numColumns, 1)
-            SizeF(widgetSizePx.width / density, profile.getHotseatProfile().qsbHeight / density)
+            SizeF(widgetSizePx.width / density, profile.hotseatProfile.qsbHeight / density)
         }
     }
 

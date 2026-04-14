@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.widget.util
 
-import android.content.Context
 import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -29,8 +28,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
@@ -50,7 +49,7 @@ class WidgetDragScaleUtilsTest {
         deviceProfile =
             Mockito.spy(LauncherAppState.getIDP(context).getDeviceProfile(context).copy())
 
-        doReturn(0.8f).whenever(deviceProfile).getWorkspaceSpringLoadScale(any(Context::class.java))
+        doReturn(0.8f).whenever(deviceProfile).getWorkspaceSpringLoadScale(any())
         deviceProfile.workspaceProfile =
             deviceProfile.workspaceProfile.copy(
                 cellLayoutBorderSpacePx = Point(CELL_SPACING, CELL_SPACING)

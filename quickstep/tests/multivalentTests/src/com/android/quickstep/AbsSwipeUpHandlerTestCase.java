@@ -71,6 +71,7 @@ import androidx.annotation.UiThread;
 import com.android.app.displaylib.fakes.FakePerDisplayRepository;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherRootView;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.display.DisplayController;
@@ -84,6 +85,7 @@ import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.SystemUiController;
 import com.android.launcher3.util.ThreadedAnimator;
+import com.android.launcher3.util.WindowBounds;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.util.MotionPauseDetector;
@@ -293,7 +295,15 @@ public abstract class AbsSwipeUpHandlerTestCase<
         RECENTS_CONTAINER recentsContainer = getRecentsContainer();
         RECENTS_VIEW recentsView = getRecentsView();
 
-        when(recentsContainer.getDeviceProfile()).thenReturn(new DeviceProfile());
+        // Disabling gestureMode to disable logging during tests
+        WindowBounds testBounds = new WindowBounds(1, 1, 1, 1, -1);
+        DeviceProfile dp = InvariantDeviceProfile.INSTANCE.get(mContext)
+                .getBestMatch(1, 1, testBounds.rotationHint)
+                .toBuilder()
+                .setGestureMode(false)
+                .setWindowBounds(testBounds)
+                .build();
+        when(recentsContainer.getDeviceProfile()).thenReturn(dp);
         when(recentsContainer.getOverviewPanel()).thenReturn(recentsView);
         when(recentsContainer.getDragLayer()).thenReturn(mDragLayer);
         when(recentsContainer.getRootView()).thenReturn(mRootView);
