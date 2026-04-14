@@ -54,6 +54,7 @@
     <dimen name="drop_target_top_margin">32dp</dimen>
     <dimen name="drop_target_bottom_margin">16dp</dimen>
     <dimen name="drop_target_bottom_margin_wide_portrait">32dp</dimen>
+    <dimen name="drop_target_min_accessibility_button_size">48dp</dimen>
 
     <!-- App Widget resize frame -->
     <!-- Button drop target bar -->

@@ -25,6 +25,7 @@ import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewDebug;
 import android.view.ViewPropertyAnimator;
@@ -34,6 +35,10 @@ import com.android.app.animation.Interpolators;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragController.DragListener;
 import com.android.launcher3.dragndrop.DragOptions;
+import com.android.launcher3.touch.TouchDelegateGroup;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /*
  * The top bar containing various drop targets: Delete/App Info/Uninstall.
@@ -58,6 +63,8 @@ public class DropTargetBar extends FrameLayout
     private ButtonDropTarget[] mDropTargets;
     private ButtonDropTarget[] mTempTargets;
     private ViewPropertyAnimator mCurrentAnimation;
+
+    private Map<TouchDelegate, View> mTouchDelegates = new HashMap<>();
 
     private boolean mIsVertical = true;
 
@@ -293,6 +300,7 @@ public class DropTargetBar extends FrameLayout
                         rightButton.getMeasuredHeight());
             }
         }
+        setTouchDelegates();
     }
 
     private int getVisibleButtons(ButtonDropTarget[] outVisibleButtons) {
@@ -358,5 +366,46 @@ public class DropTargetBar extends FrameLayout
      */
     public ButtonDropTarget[] getDropTargets() {
         return mDropTargets;
+    }
+
+    /**
+     * Ensures that the DropTargets have TouchDelegate with the minimum size require for
+     * Accessibility requirements.
+     */
+    private void setTouchDelegates() {
+        mTouchDelegates.clear();
+        for (ButtonDropTarget button : mDropTargets) {
+            TouchDelegate touchDelegate = createAccessibilityTouchTarget(button);
+            if (touchDelegate == null) continue;
+            mTouchDelegates.putIfAbsent(touchDelegate, button);
+        }
+        // Optimization to prevent creating objects if the buttons have the right size.
+        if (mTouchDelegates.isEmpty()) return;
+        setTouchDelegate(new TouchDelegateGroup(
+                mTouchDelegates, this
+        ));
+    }
+
+    private TouchDelegate createAccessibilityTouchTarget(ButtonDropTarget childView) {
+        // Plus one so we never undershoot the target
+        int minSizePx = childView.getContext()
+                .getResources()
+                .getDimensionPixelSize(R.dimen.drop_target_min_accessibility_button_size) + 1;
+        Rect outRect = new Rect();
+        childView.getHitRect(outRect);
+        boolean shouldInsetRectangle = Math.abs(outRect.height()) < minSizePx
+                || Math.abs(outRect.width()) < minSizePx;
+        // if the rectangle should be inset to minSizePx, otherwise the rectangle has the correct
+        // size and we don't need to do anything
+        if (!shouldInsetRectangle) {
+            return null;
+        }
+        // This ensure that the rectangle is at least minSizePx by insetting negatively
+        // the remaining pixels to get to minSizePx.
+        outRect.inset(
+                -Math.max(0, minSizePx - outRect.width()) / 2,
+                -Math.max(0, minSizePx - outRect.height()) / 2
+        );
+        return new TouchDelegate(outRect, this);
     }
 }
