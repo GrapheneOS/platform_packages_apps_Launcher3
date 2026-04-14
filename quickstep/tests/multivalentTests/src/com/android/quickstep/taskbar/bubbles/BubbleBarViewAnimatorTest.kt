@@ -57,6 +57,7 @@ import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutPositioner
 import com.android.launcher3.taskbar.bubbles.flyout.FlyoutCallbacks
 import com.android.launcher3.taskbar.bubbles.flyout.FlyoutScheduler
 import com.android.launcher3.taskbar.bubbles.model.BubbleIcon
+import com.android.launcher3.taskbar.bubbles.scheduler.Scheduler
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.BubbleLauncherState
 import com.android.users.UserType
@@ -1783,8 +1784,6 @@ class BubbleBarViewAnimatorTest {
             object : BubbleBarView.Controller {
                 override fun getBubbleBarTranslationY(): Float = 0f
 
-                override fun onBubbleBarTouched() {}
-
                 override fun expandBubbleBar() {}
 
                 override fun dismissBubbleBar() {}
@@ -1910,7 +1909,7 @@ class BubbleBarViewAnimatorTest {
         }
     }
 
-    private class TestBubbleBarViewAnimatorScheduler : BubbleBarViewAnimator.Scheduler {
+    private class TestBubbleBarViewAnimatorScheduler : Scheduler {
 
         var pauseScheduler = false
         var pausedBlock: Runnable? = null
