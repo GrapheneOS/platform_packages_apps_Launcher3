@@ -402,6 +402,7 @@ constructor(
                                 /*previewBitmapWidth=*/ interactionInfo.widthPx,
                                 /*previewViewWidth=*/ interactionInfo.widthPx,
                                 /*mimeType=*/ interactionInfo.mimeType,
+                                /*isMouseDrag=*/ interactionInfo.isMouseDrag,
                             )
                         } else {
                             WidgetPickerDragItemListener(
@@ -411,6 +412,7 @@ constructor(
                                 widgetPreview = interactionInfo.previewInfo,
                                 previewRect = interactionInfo.bounds,
                                 previewWidth = interactionInfo.widthPx,
+                                isMouseDrag = interactionInfo.isMouseDrag,
                             )
                         }
 

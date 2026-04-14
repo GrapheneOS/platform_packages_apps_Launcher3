@@ -236,7 +236,7 @@ private fun BitmapWidgetPreview(
                     val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
                         change.consume()
                     }
-                    val onDragStart: (Offset) -> Unit = { offset ->
+                    val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
                         dragState.startDrag(dragView)
@@ -256,6 +256,7 @@ private fun BitmapWidgetPreview(
                                 widthPx = scaledBitmapDimensions.scaledSizePx.width,
                                 heightPx = scaledBitmapDimensions.scaledSizePx.height,
                                 previewInfo = WidgetPreview.BitmapWidgetPreview(bitmap = bitmap),
+                                isMouseDrag = isMouse,
                             )
                         )
                     }
@@ -263,7 +264,10 @@ private fun BitmapWidgetPreview(
                     if (Flags.enableCursorDrivenWorkflows()) {
                         detectDragGesturesByPointerType(onDragStart = onDragStart, onDrag = onDrag)
                     } else {
-                        detectDragGesturesAfterLongPress(onDragStart = onDragStart, onDrag = onDrag)
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { offset -> onDragStart(offset, false) },
+                            onDrag = onDrag,
+                        )
                     }
                 }
                 .width(scaledBitmapDimensions.scaledSizeDp.width)
@@ -372,7 +376,7 @@ private fun RemoteViewsWidgetPreview(
                         val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
                             change.consume()
                         }
-                        val onDragStart: (Offset) -> Unit = { offset ->
+                        val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             dragState.startDrag(appWidgetHostView)
 
@@ -401,6 +405,7 @@ private fun RemoteViewsWidgetPreview(
                                                     "No preview during drag"
                                                 )
                                         },
+                                    isMouseDrag = isMouse,
                                 )
                             )
                         }
@@ -412,7 +417,7 @@ private fun RemoteViewsWidgetPreview(
                             )
                         } else {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = onDragStart,
+                                onDragStart = { offset -> onDragStart(offset, false) },
                                 onDrag = onDrag,
                             )
                         }
@@ -446,7 +451,7 @@ private const val NO_OP_APP_WIDGET_ID = -1
  *   requiring the user to hold the pointer in place for the long-press timeout before dragging.
  */
 private suspend fun PointerInputScope.detectDragGesturesByPointerType(
-    onDragStart: (Offset) -> Unit,
+    onDragStart: (Offset, Boolean) -> Unit,
     onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit,
 ) {
     awaitEachGesture {
@@ -469,7 +474,7 @@ private suspend fun PointerInputScope.detectDragGesturesByPointerType(
                         ) {
                             isDragging = true
                             drag.consume() // Consume the event so other gestures don't use it
-                            onDragStart(drag.position)
+                            onDragStart(drag.position, true)
                         }
                     }
 
@@ -489,7 +494,7 @@ private suspend fun PointerInputScope.detectDragGesturesByPointerType(
 
             // If long press was successfully detected, start consuming movement as drag events.
             if (longPress) {
-                onDragStart(down.position)
+                onDragStart(down.position, false)
                 var drag: PointerInputChange? = down
                 do {
                     val event = awaitPointerEvent()

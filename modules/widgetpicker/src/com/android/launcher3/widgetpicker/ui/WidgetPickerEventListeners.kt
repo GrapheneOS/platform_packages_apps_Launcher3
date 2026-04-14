@@ -59,6 +59,7 @@ sealed class WidgetInteractionInfo(open val source: WidgetInteractionSource) {
         val heightPx: Int,
         val previewInfo: WidgetPreview,
         val mimeType: String,
+        val isMouseDrag: Boolean,
         override val source: WidgetInteractionSource,
     ) : WidgetInteractionInfo(source)
 
