@@ -185,6 +185,6 @@ class FolderIconLoadTest {
 
     /** Recreate DeviceProfiles after changing InvariantDeviceProfile */
     private fun recreateSupportedDeviceProfiles() {
-        getIdp().supportedProfiles = getIdp().supportedProfiles.map { it.copy() }
+        getIdp().supportedProfiles = getIdp().supportedProfiles.map { it.deepCopy() }
     }
 }

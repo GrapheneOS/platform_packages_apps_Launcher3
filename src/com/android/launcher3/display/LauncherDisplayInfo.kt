@@ -37,6 +37,7 @@ import com.android.launcher3.util.WindowBounds
 import com.android.launcher3.util.window.CachedDisplayInfo
 import com.android.launcher3.util.window.WindowManagerProxy
 import java.io.PrintWriter
+import java.io.StringWriter
 import java.util.Collections
 import java.util.StringJoiner
 import kotlin.math.min
@@ -200,14 +201,27 @@ constructor(
 
     fun dump(pw: PrintWriter) {
         pw.println("  normalizedDisplayInfo=$normalizedDisplayInfo")
-        pw.println("  rotation=$rotation")
-        pw.println("  fontScale=$fontScale")
-        pw.println("  densityDpi=$densityDpi")
-        pw.println("  navigationMode=" + navigationMode.name)
-        pw.println("  isInDesktopFirstMode=$isInDesktopFirstMode")
-        pw.println("  showDesktopFirstTaskbar=$showDesktopTaskbarForFreeformDisplay")
-        pw.println("  currentSize=$currentSize")
+        printProps { pw.println("  $it") }
         perDisplayBounds.forEach { (key, value) -> pw.println("  perDisplayBounds - $key: $value") }
+    }
+
+    private inline fun printProps(printCommand: (String) -> Unit) {
+        printCommand("rotation=$rotation")
+        printCommand("fontScale=$fontScale")
+        printCommand("densityDpi=$densityDpi")
+        printCommand("navigationMode=" + navigationMode.name)
+        printCommand("isInDesktopFirstMode=$isInDesktopFirstMode")
+        printCommand("showDesktopFirstTaskbar=$showDesktopTaskbarForFreeformDisplay")
+        printCommand("currentSize=$currentSize")
+    }
+
+    override fun toString(): String {
+        val writer = StringWriter()
+        writer.write("LauncherDisplayInfo(")
+        printProps { writer.write("$it,") }
+        writer.write("cutout=$cutout")
+        writer.write(")")
+        return writer.toString()
     }
 
     @JvmInline

@@ -52,6 +52,7 @@ import com.android.launcher3.concurrent.annotations.Ui;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppComponent;
 import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.deviceprofile.DeviceProfileBuilder;
 import com.android.launcher3.deviceprofile.parser.DisplayOption;
 import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec;
 import com.android.launcher3.deviceprofile.parser.GridOption;
@@ -354,7 +355,7 @@ public class InvariantDeviceProfile {
         final List<DeviceProfile> localSupportedProfiles = new ArrayList<>();
         defaultWallpaperSize = new Point(displayInfo.currentSize);
         for (WindowBounds bounds : displayInfo.supportedBounds) {
-            DeviceProfile.Builder builder = newDPBuilder(displayInfo)
+            DeviceProfileBuilder builder = newDPBuilder(displayInfo)
                     .setIsMultiDisplay(deviceType == TYPE_MULTI_DISPLAY)
                     .setWindowBounds(bounds);
             if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
@@ -398,8 +399,8 @@ public class InvariantDeviceProfile {
                 );
     }
 
-    DeviceProfile.Builder newDPBuilder(LauncherDisplayInfo info) {
-        return new DeviceProfile.Builder(this, info, mWMProxy);
+    DeviceProfileBuilder newDPBuilder(LauncherDisplayInfo info) {
+        return new DeviceProfileBuilder(this, info, mWMProxy);
     }
 
     public void addOnChangeListener(OnIDPChangeListener listener) {
@@ -475,6 +476,11 @@ public class InvariantDeviceProfile {
         }
 
         return density;
+    }
+
+    @Override
+    public String toString() {
+        return "IDP(numRows=" + numRows + ",numColumns=" + numColumns + ")";
     }
 
     /**

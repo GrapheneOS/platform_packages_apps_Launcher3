@@ -17,6 +17,7 @@ package com.android.launcher3.secondarydisplay;
 
 import static com.android.launcher3.LauncherModel.useModelRepositoryBinding;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
+import static com.android.launcher3.deviceprofile.DeviceProfileBuilder.copyAllAppsProfile;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.WallpaperThemeManager.setWallpaperDependentTheme;
 
@@ -110,12 +111,10 @@ public class SecondaryDisplayLauncher extends BaseActivity implements BgDataMode
         mDragController = new SecondaryDragController(this);
         mSecondaryDisplayDelegate = getActivityComponent().getSecondaryDisplayDelegate();
 
-        mDeviceProfile = InvariantDeviceProfile.INSTANCE.get(this)
+        var dp = InvariantDeviceProfile.INSTANCE.get(this)
                 .createDeviceProfileForSecondaryDisplay(this);
-        // TODO(b/420948290) Remove this!
-        mDeviceProfile.setAllAppsProfile(AllAppsProfile
-                .Factory
-                .autoResizeAllAppsCells(mDeviceProfile.getAllAppsProfile()));
+        mDeviceProfile = copyAllAppsProfile(
+                dp, AllAppsProfile.Factory.autoResizeAllAppsCells(dp.getAllAppsProfile()));
 
         setContentView(R.layout.secondary_launcher);
         mDragLayer = findViewById(R.id.drag_layer);

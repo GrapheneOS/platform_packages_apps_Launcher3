@@ -61,6 +61,7 @@ import com.android.launcher3.Workspace;
 import com.android.launcher3.WorkspaceLayoutManager;
 import com.android.launcher3.celllayout.CellPosMapper;
 import com.android.launcher3.dagger.LauncherComponentProvider;
+import com.android.launcher3.deviceprofile.DeviceProfileBuilder;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.dragndrop.SimpleDragLayer;
 import com.android.launcher3.graphics.FragmentWithPreview;
@@ -119,7 +120,7 @@ public class LauncherPreviewRenderer extends BaseContext
         mUiHandler = new Handler(Looper.getMainLooper());
         mIdp = InvariantDeviceProfile.INSTANCE.get(context);
 
-        DeviceProfile.Builder dpBuilder = getDeviceProfileForPreview(context)
+        DeviceProfileBuilder dpBuilder = getDeviceProfileForPreview(context)
                 .toBuilder();
         if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
             dpBuilder.setIsWorkspaceItemsLabelHidden(

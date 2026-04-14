@@ -47,7 +47,7 @@ class WidgetDragScaleUtilsTest {
         itemInfo = ItemInfo()
 
         deviceProfile =
-            Mockito.spy(LauncherAppState.getIDP(context).getDeviceProfile(context).copy())
+            Mockito.spy(LauncherAppState.getIDP(context).getDeviceProfile(context).deepCopy())
 
         doReturn(0.8f).whenever(deviceProfile).getWorkspaceSpringLoadScale(any())
         deviceProfile.workspaceProfile =
