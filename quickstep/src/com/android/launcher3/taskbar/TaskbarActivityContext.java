@@ -1948,7 +1948,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                                 && !new ApplicationInfoWrapper(this, intent).isSystem()) {
                             Toast.makeText(this, R.string.safemode_shortcut_error,
                                     Toast.LENGTH_SHORT).show();
-                        } else if (info.isPromise()) {
+                        } else if (info.isPromise() && !info.isArchived()) {
                             TestLogging.recordEvent(
                                     TestProtocol.SEQUENCE_MAIN, "start: taskbarPromiseIcon");
                             intent = ApiWrapper.INSTANCE.get(this).getAppMarketActivityIntent(
