@@ -1727,13 +1727,15 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         return (float) Math.sin(f);
     }
 
+    public int getScrollDelta(int whichPage) {
+        return getScrollForPage(whichPage) - mOrientationHandler.getPrimaryScroll(this);
+    }
+
     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
         whichPage = validateNewPage(whichPage);
         int halfScreenSize = mOrientationHandler.getMeasuredSize(this) / 2;
 
-        final int newLoc = getScrollForPage(whichPage);
-        int delta = newLoc - mOrientationHandler.getPrimaryScroll(this);
-        int duration = 0;
+        int delta = getScrollDelta(whichPage);
 
         if (Math.abs(velocity) < mMinFlingVelocity) {
             // If the velocity is low enough, then treat this more as an automatic page advance
@@ -1755,7 +1757,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         // we want the page's snap velocity to approximately match the velocity at which the
         // user flings, so we scale the duration by a value near to the derivative of the scroll
         // interpolator at zero, ie. 5. We use 4 to make it a little slower.
-        duration = 4 * Math.round(1000 * Math.abs(distance / velocity));
+        int duration = 4 * Math.round(1000 * Math.abs(distance / velocity));
 
         return snapToPage(whichPage, delta, duration);
     }
@@ -1779,9 +1781,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     protected boolean snapToPage(int whichPage, int duration, boolean immediate) {
         whichPage = validateNewPage(whichPage);
 
-        int newLoc = getScrollForPage(whichPage);
-        final int delta = newLoc - mOrientationHandler.getPrimaryScroll(this);
-        return snapToPage(whichPage, delta, duration, immediate);
+        return snapToPage(whichPage, getScrollDelta(whichPage), duration, immediate);
     }
 
     protected boolean snapToPage(int whichPage, int delta, int duration) {
