@@ -191,7 +191,7 @@ public final class KeyboardQuickSwitchController implements
                 }
 
                 mQuickSwitchViewController.updateLayoutForSurface(
-                        wasOpenedFromTaskbar, currentFocusIndexOverride);
+                        currentFocusIndexOverride, wasOpenedFromTaskbar);
                 return;
             } else {
                 // Allow the KQS to be reopened during the close animation to make it more

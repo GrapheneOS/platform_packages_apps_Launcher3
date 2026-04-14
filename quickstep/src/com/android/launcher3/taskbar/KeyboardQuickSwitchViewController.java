@@ -190,11 +190,7 @@ public class KeyboardQuickSwitchViewController {
     }
 
     protected void updateLayoutForSurface(
-            boolean updateLayoutFromTaskbar, int currentFocusIndexOverride) {
-        mKeyboardQuickSwitchView.getLayoutParams().width = updateLayoutFromTaskbar
-                ? BaseDragLayer.LayoutParams.WRAP_CONTENT
-                : BaseDragLayer.LayoutParams.MATCH_PARENT;
-
+            int currentFocusIndexOverride, boolean updateLayoutFromTaskbar) {
         mKeyboardQuickSwitchView.animateOpen(currentFocusIndexOverride, !updateLayoutFromTaskbar);
     }
 
