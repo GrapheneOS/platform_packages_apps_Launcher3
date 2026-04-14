@@ -3,7 +3,7 @@
 filegroup {
     name: "launcher3-quickstep-e2e-test-shared-utils",
     srcs: [
-        "com/android/quickstep/util/ExternalDisplayTestRule.kt",
+        "com/android/quickstep/util/MultiDisplayTestRule.kt",
     ],
 }
 
