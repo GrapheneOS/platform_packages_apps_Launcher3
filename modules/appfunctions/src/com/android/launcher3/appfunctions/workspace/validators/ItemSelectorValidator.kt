@@ -21,9 +21,11 @@ import com.android.launcher3.appfunctions.workspace.ErrorCode
 import com.android.launcher3.appfunctions.workspace.HotseatItemSpec
 import com.android.launcher3.appfunctions.workspace.ItemSelectorSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceItemSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 
 /**
- * Validates that an [ItemSelectorSpec] is correctly specified.
+ * Validates that an [ItemSelectorSpec] is correctly specified. Responsible for logic to find any
+ * existing item placed in the Launcher model.
  *
  * @property selector The selector to validate.
  */
@@ -58,7 +60,7 @@ fun ItemSelectorSpec.matchesItemSpec(item: WorkspaceItemSpec, screenIndex: Int):
         x = item.x,
         y = item.y,
         isInDesktop = true,
-    ) || item.items?.any { matchesItemSpec(it) } == true
+    )
 }
 
 /** Matches a [HotseatItemSpec] at a specific hotseat rank. */
@@ -69,7 +71,7 @@ fun ItemSelectorSpec.matchesItemSpec(item: HotseatItemSpec, hotseatRank: Int): B
         labels = listOf(item.label, item.appLabel, item.title),
         hotseatRank = hotseatRank,
         isInHotseat = true,
-    ) || item.items?.any { matchesItemSpec(it) } == true
+    )
 }
 
 /** Matches an [AppInFolderSpec] */
@@ -113,3 +115,105 @@ fun ItemSelectorSpec.matchesItemSpec(
         else -> false
     }
 }
+
+/** Finds an item in the [WorkspaceSpec] matching the [ItemSelectorSpec]. */
+fun ItemSelectorSpec.findItem(workspace: WorkspaceSpec): WorkspaceItemSpec? {
+    // Targeted workspace search
+    if (screenIndex != null && x != null && y != null) {
+        val item = workspace.screens.getOrNull(screenIndex)?.items?.find { it.x == x && it.y == y }
+        return item?.takeIf { matchesItemSpec(it, screenIndex) } ?: findInFolder(item?.items, x, y)
+    }
+
+    // Targeted hotseat search
+    hotseatRank?.let { rank ->
+        val item = workspace.hotseat.items.getOrNull(rank)
+        return item?.takeIf { matchesItemSpec(it, rank) }?.toWorkspaceItemSpec()
+            ?: findInFolder(item?.items, -1, -1)
+    }
+
+    // Global search fallback
+    return findInWorkspace(workspace) ?: findInHotseat(workspace) ?: findInFolders(workspace)
+}
+
+private fun ItemSelectorSpec.findInFolder(
+    items: List<AppInFolderSpec>?,
+    x: Int,
+    y: Int,
+): WorkspaceItemSpec? {
+    return items
+        ?.find { matchesItemSpec(it) }
+        ?.let { matched ->
+            WorkspaceItemSpec(
+                packageName = matched.packageName,
+                className = matched.className,
+                label = matched.label,
+                x = x,
+                y = y,
+                spanX = 1,
+                spanY = 1,
+            )
+        }
+}
+
+private fun ItemSelectorSpec.findInWorkspace(workspace: WorkspaceSpec): WorkspaceItemSpec? {
+    for ((screenIndex, screen) in workspace.screens.withIndex()) {
+        val item = screen.items.find { matchesItemSpec(it, screenIndex) }
+        if (item != null) return item
+    }
+    return null
+}
+
+private fun ItemSelectorSpec.findInHotseat(workspace: WorkspaceSpec): WorkspaceItemSpec? {
+    for ((index, item) in workspace.hotseat.items.withIndex()) {
+        if (matchesItemSpec(item, index)) return item.toWorkspaceItemSpec()
+    }
+    return null
+}
+
+private fun ItemSelectorSpec.findInFolders(workspace: WorkspaceSpec): WorkspaceItemSpec? {
+    // Search screens
+    for (screen in workspace.screens) {
+        for (item in screen.items) {
+            findInFolder(item.items, item.x, item.y)?.let {
+                return it
+            }
+        }
+    }
+    // Search hotseat
+    for ((index, item) in workspace.hotseat.items.withIndex()) {
+        findInFolder(item.items, -1, -1)?.let {
+            return it
+        }
+    }
+    return null
+}
+
+/** Converts a [HotseatItemSpec] to a [WorkspaceItemSpec]. */
+fun HotseatItemSpec.toWorkspaceItemSpec(): WorkspaceItemSpec {
+    return WorkspaceItemSpec(
+        appLabel = this.appLabel,
+        packageName = this.packageName,
+        className = this.className,
+        label = this.label,
+        category = this.category,
+        title = this.title,
+        items = this.items,
+        x = -1, // Use sentinel for hotseat items
+        y = -1,
+    )
+}
+
+/** Returns true if the [WorkspaceItemSpec] represents a widget. */
+val WorkspaceItemSpec.isWidget: Boolean
+    get() =
+        packageName != null &&
+            className != null &&
+            (spanX != null || spanY != null || description != null)
+
+/** Returns true if the [WorkspaceItemSpec] represents a folder. */
+val WorkspaceItemSpec.isFolder: Boolean
+    get() = items != null
+
+/** Returns true if this item is allowed to be placed inside a folder. */
+val WorkspaceItemSpec.canBeInFolder: Boolean
+    get() = !isWidget && !isFolder

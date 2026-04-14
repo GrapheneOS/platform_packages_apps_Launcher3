@@ -109,7 +109,7 @@ class MoveItemTransactionTest {
                 id = 1
                 title = "App 1"
                 container = Favorites.CONTAINER_DESKTOP
-                screenId = 1
+                screenId = 0
                 cellX = 0
                 cellY = 0
             }
@@ -146,7 +146,7 @@ class MoveItemTransactionTest {
         val action = actions.first()
         assertThat(action.item.id).isEqualTo(item.id)
         assertThat(action.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
-        assertThat(action.screenId).isEqualTo(1)
+        assertThat(action.screenId).isEqualTo(0)
         assertThat(action.cellX).isEqualTo(2)
         assertThat(action.cellY).isEqualTo(2)
     }
@@ -158,7 +158,7 @@ class MoveItemTransactionTest {
                 id = 1
                 title = "App 1"
                 container = Favorites.CONTAINER_DESKTOP
-                screenId = 1
+                screenId = 0
                 cellX = 0
                 cellY = 0
             }
@@ -191,7 +191,7 @@ class MoveItemTransactionTest {
         transaction.execute()
 
         val action = fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().first()
-        assertThat(action.screenId).isEqualTo(2)
+        assertThat(action.screenId).isEqualTo(1)
     }
 
     @Test
@@ -432,7 +432,7 @@ class MoveItemTransactionTest {
                 id = 1
                 title = "App 1"
                 container = Favorites.CONTAINER_DESKTOP
-                screenId = 1
+                screenId = 0
                 cellX = 0
                 cellY = 0
             }
@@ -466,7 +466,7 @@ class MoveItemTransactionTest {
 
         val action = fakeModelWriter.actions.filterIsInstance<WriterAction.ModifyItem>().first()
         assertThat(action.item.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
-        assertThat(action.item.screenId).isEqualTo(1)
+        assertThat(action.item.screenId).isEqualTo(0)
         assertThat(action.item.cellX).isEqualTo(2)
         assertThat(action.item.cellY).isEqualTo(2)
     }

@@ -42,7 +42,7 @@ class LocationSelectorResolverTest {
 
     @Test
     fun resolve_coordinates_returnsDirectCoordinates() = runTest {
-        val workspaceData = createWorkspaceData(createItem(id = 1, screenId = 10, x = 0, y = 0))
+        val workspaceData = createWorkspaceData(createItem(id = 1, screenId = 0, x = 0, y = 0))
         val spec =
             LocationSelectorSpec(
                 screenIndex = 0,
@@ -56,7 +56,28 @@ class LocationSelectorResolverTest {
         val resolved = resolver.resolve(spec, workspaceData)
 
         assertThat(resolved.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
-        assertThat(resolved.screenId).isEqualTo(10)
+        assertThat(resolved.screenId).isEqualTo(0)
+        assertThat(resolved.cellX).isEqualTo(2)
+        assertThat(resolved.cellY).isEqualTo(2)
+    }
+
+    @Test
+    fun resolve_coordinates_missingScreenZero_stillResolvesIndexZeroToIdZero() = runTest {
+        // WorkspaceData only has screen 1, but screen 0 should always be the first index
+        val workspaceData = createWorkspaceData(createItem(id = 1, screenId = 1, x = 0, y = 0))
+        val spec =
+            LocationSelectorSpec(
+                screenIndex = 0,
+                x = 2,
+                y = 2,
+                rank = null,
+                firstAvailableScreenIndex = null,
+                searchFrom = null,
+            )
+
+        val resolved = resolver.resolve(spec, workspaceData)
+
+        assertThat(resolved.screenId).isEqualTo(0)
         assertThat(resolved.cellX).isEqualTo(2)
         assertThat(resolved.cellY).isEqualTo(2)
     }
