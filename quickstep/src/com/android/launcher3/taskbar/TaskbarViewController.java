@@ -23,6 +23,7 @@ import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
+import static com.android.launcher3.Flags.enableTaskbarIconContainer;
 import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
@@ -67,6 +68,7 @@ import androidx.core.view.OneShotPreDrawListener;
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
 import com.android.launcher3.Reorderable;
@@ -89,6 +91,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
+import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
 import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
 import com.android.launcher3.testing.shared.TestProtocol;
@@ -676,14 +679,34 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             View iconView = iconViews[iconIndex];
             MultiTranslateDelegate translateDelegate =
                     ((Reorderable) iconView).getTranslateDelegate();
-            translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
-                    finalMarginScale * (middleIndex - iconIndex) + sizeDiffTranslationRange);
+
+            float xTranslations =
+                    finalMarginScale * (middleIndex - iconIndex) + sizeDiffTranslationRange;
+            TaskbarRecentsAppsIconContainer traic = mTaskbarView.getRecentsAppIconContainer();
+            if (shouldTranslateTaskbarIconContainer() && iconView == traic.getChildAt(0)) {
+                traic.setTranslationX(xTranslations);
+                translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(0);
+            } else {
+                if (shouldTranslateTaskbarIconContainer() && traic.indexOfChild(iconView) != -1) {
+                    float recentContainerTranslation = traic.getTranslationX();
+                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                            xTranslations - recentContainerTranslation);
+                } else {
+                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                            xTranslations);
+                }
+            }
 
             if (iconView.equals(mTaskbarView.getAllAppsButtonContainer())) {
                 mTaskbarView.getAllAppsButtonContainer().setTranslationXForTaskbarAllAppsIcon(
                         allAppIconTranslateRange);
             }
         }
+    }
+
+    public boolean shouldTranslateTaskbarIconContainer() {
+        return enableTaskbarIconContainer() && mTaskbarView.getRecentsAppIconContainer() != null
+                && mActivity.isPinnedTaskbar() && mTaskbarView.canTransitionToTransientTaskbar();
     }
 
     /**
@@ -1151,7 +1174,9 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
 
             if (isAnyTaskbarAppTransitionRunning()) {
                 mTransitionEndBoundsChangedNotifier.mIsCanceled = true;
-                mTaskbarView.getLayoutTransition().cancel();
+                if (mTaskbarView.getLayoutTransition() != null) {
+                    mTaskbarView.getLayoutTransition().cancel();
+                }
             }
             mIconAlignControllerLazy = createIconAlignmentController(launcherDp);
         }
@@ -1523,7 +1548,9 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             // Set up after the first commit so that the initial recents do not animate (janky).
             TaskbarLayoutTransitionFactory factory = new TaskbarLayoutTransitionFactory(
                     mTransitionEndBoundsChangedNotifier, mUpdateRunningStateOnDisappear);
-            mTaskbarView.setLayoutTransition(factory.createForTaskbarView());
+            if (!Flags.enableTaskbarIconContainer()) {
+                mTaskbarView.setLayoutTransition(factory.createForTaskbarView());
+            }
             Optional.ofNullable(mTaskbarView.getTaskbarHotseatIconsContainer()).ifPresent(
                     c -> c.setLayoutTransition(factory.createForTaskbarContainer()));
         }
@@ -1560,6 +1587,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * @param task The Task whose e.g. icon changed.
      */
     public void onTaskUpdated(Task task, GroupTask parentGroupTask) {
+        if (mTaskbarView.getRecentsAppIconContainer() != null) {
+            mTaskbarView.getRecentsAppIconContainer().onTaskUpdated(task, parentGroupTask);
+            return;
+        }
         // Find the icon view(s) that changed.
         for (View view : mTaskbarView.getIconViews()) {
             Object tag = view.getTag();
@@ -1573,7 +1604,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                     && st.containsTask(task.key.id)) {
                 appPairIcon.updateInfo(st.toAppPairInfo());
             } else if (view instanceof TaskbarOverflowView overflowButton
-                        && parentGroupTask instanceof SingleTask singleTask) {
+                    && parentGroupTask instanceof SingleTask singleTask) {
                 overflowButton.updateTaskIsShown(singleTask);
             }
         }
@@ -1583,6 +1614,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * To be called when a {@link DesktopTask} for a {@link BubbleTextView} is updated.
      */
     public void onDesktopTaskUpdated(DesktopTask task) {
+        if (mTaskbarView.getRecentsAppIconContainer() != null) {
+            mTaskbarView.getRecentsAppIconContainer().onDesktopTaskUpdated(task);
+            return;
+        }
         for (View view : mTaskbarView.getIconViews()) {
             if (view instanceof BubbleTextView btv && task.equals(view.getTag())) {
                 mTaskbarView.applyDesktopTaskToBubbleTextView(btv, task);

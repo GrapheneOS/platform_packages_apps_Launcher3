@@ -33,6 +33,7 @@ import android.widget.LinearLayout
 import android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW
 import androidx.core.view.contains
 import androidx.core.view.get
+import androidx.core.view.iterator
 import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
@@ -60,6 +61,7 @@ import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerLayo
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.DEFAULT_BOUNCE_SCALE
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.getMaxIconCount
+import com.android.launcher3.taskbar.customization.util.TaskbarViewUtil
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarRecentsAppsIconsViewFactory
 import com.android.launcher3.touch.CustomTouchDelegate
 import com.android.launcher3.util.MultiTranslateDelegate
@@ -68,6 +70,7 @@ import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
+import com.android.systemui.shared.recents.model.Task
 
 /** Taskbar container which hosts its recent/running apps. */
 class TaskbarRecentsAppsIconContainer(context: Context) :
@@ -202,8 +205,10 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         }
 
         if (isOverflowEnabled) {
+            val overflowItems =
+                taskbarContainerIconsBySection.overflownItems.filter { item -> item is SingleTask }
             taskbarIconsContainerOverflowHelper.setUpOverflowView(
-                taskbarContainerIconsBySection.overflownItems,
+                overflowItems,
                 itemMarginLeftRight,
             )
             taskbarIconsContainerOverflowHelper.setUpCallbacks(
@@ -223,19 +228,15 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         if (itemView is AppPairIcon && item is SplitTask) {
             itemView.updateInfo(item.toAppPairInfo())
         } else if (item is SingleTask) {
-            applyGroupTaskToBubbleTextView(itemView as BubbleTextView, item)
+            applySingleTaskToBubbleTextView(itemView as BubbleTextView, item)
         } else if (item is DesktopTask) {
             applyDesktopTaskToBubbleTextView(itemView as BubbleTextView, item)
         }
     }
 
     /** Binds the SingleTask to the BubbleTextView to be ready to present to the user. */
-    private fun applyGroupTaskToBubbleTextView(btv: BubbleTextView, groupTask: GroupTask) {
+    private fun applySingleTaskToBubbleTextView(btv: BubbleTextView, groupTask: SingleTask) {
         traceSection("TaskbarRecentsAppIconContainer#applyGroupTaskToBubbleTextView") {
-            if (groupTask !is SingleTask) {
-                return
-            }
-
             // TODO(b/344038728): use FastBitmapDrawable instead of Drawable, to get disabled state
             //  while dragging.
             val bitmapInfo = groupTask.bitmapInfos.first()
@@ -253,6 +254,48 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         }
     }
 
+    /** Find the icon view(s) that changed. */
+    fun onTaskUpdated(task: Task, parentGroupTask: GroupTask) {
+        for (view in this) {
+            if (view is BubbleTextView && view.tag is SingleTask) {
+                val singleTask = view.tag as SingleTask
+                if (singleTask.containsTask(task.key.id)) {
+                    applySingleTaskToBubbleTextView(view, singleTask)
+                    updateDescriptionWithRunningState(view)
+                }
+            } else if (
+                view is AppPairIcon &&
+                    view.tag is SplitTask &&
+                    (view.tag as SplitTask).containsTask(task.key.id)
+            ) {
+                val splitTask = view.tag as SplitTask
+                view.updateInfo(splitTask.toAppPairInfo())
+            } else if (view is TaskbarOverflowView && parentGroupTask is SingleTask) {
+                view.updateTaskIsShown(parentGroupTask)
+            }
+        }
+    }
+
+    private fun updateDescriptionWithRunningState(btv: BubbleTextView) {
+        val tagDescription = TaskbarViewUtil.getContentDescriptionFromTag(btv)
+
+        if (!activityContext.shouldShowDesktopTasksInTaskbarPrimaryDisplay()) {
+            return btv.setContentDescription(tagDescription)
+        }
+        val iconStateDescription = btv.iconStateDescription
+        val contentDescription =
+            if (iconStateDescription.isEmpty()) {
+                tagDescription
+            } else {
+                activityContext.getString(
+                    R.string.running_app_description,
+                    tagDescription,
+                    iconStateDescription,
+                )
+            }
+        btv.setContentDescription(contentDescription)
+    }
+
     /** Binds the DesktopTask to the BubbleTextView to be ready to present to the user. */
     private fun applyDesktopTaskToBubbleTextView(btv: BubbleTextView, desktopTask: DesktopTask) {
         traceSection("TaskbarRecentsAppIconContainer#applyDesktopTaskToBubbleTextView") {
@@ -263,6 +306,15 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             val label = activityContext.getString(R.string.recent_task_desktop)
             btv.applyIconAndLabel(taskIcon, label, label)
             btv.tag = desktopTask
+        }
+    }
+
+    /** Find the desktop task icon view(s) that changed. */
+    fun onDesktopTaskUpdated(task: DesktopTask) {
+        for (view in this) {
+            if (view is BubbleTextView && task == view.tag) {
+                applyDesktopTaskToBubbleTextView(view, task)
+            }
         }
     }
 
