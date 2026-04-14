@@ -46,6 +46,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     override var shownItemCount = 1
 
+    override val minimumIconsToShowWithOverflow: Int = 1
     override val spaceNeeded: Int
         get() {
             return taskbarIconViewSize.width

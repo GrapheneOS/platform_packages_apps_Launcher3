@@ -49,6 +49,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var isTaskbarInMinimalState = false
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
 
+    override val minimumIconsToShowWithOverflow: Int = 1
+
     override val isGroupIconContainer: Boolean = false
 
     override var itemCount = 1

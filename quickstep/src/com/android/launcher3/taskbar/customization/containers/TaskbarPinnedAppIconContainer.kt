@@ -96,6 +96,9 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         Size(size, size)
     }
 
+    override val minimumIconsToShowWithOverflow: Int =
+        activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
+
     override val taskbarIconViewPadding: Insets by lazy {
         val padding =
             dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)

@@ -67,6 +67,7 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
 
     private val itemViewFactory = TaskbarHandoffSuggestionIconsViewFactory(activityContext, this)
 
+    override val minimumIconsToShowWithOverflow: Int = 2
     override val taskbarIconViewSize: Size by lazy {
         val size =
             dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
