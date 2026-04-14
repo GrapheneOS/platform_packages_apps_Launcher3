@@ -30,6 +30,7 @@ import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
 import static com.android.launcher3.Utilities.dpToPx;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.animation.Animator;
 import android.animation.AnimatorSet;
@@ -429,6 +430,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // set taskbar pane title so that accessibility service know it window and focuses.
         setAccessibilityPaneTitle(getContext().getString(R.string.taskbar_a11y_title));
         mControllerCallbacks = callbacks;
+        if (enableDesktopTaskbarInFullscreenMode() && mActivityContext.isPinnedTaskbar()) {
+            setOnHoverListener(mControllerCallbacks.getTaskbarHoverListener());
+        }
         mIconClickListener = mControllerCallbacks.getIconOnClickListener();
         mIconLongClickListener = mControllerCallbacks.getIconOnLongClickListener();
 

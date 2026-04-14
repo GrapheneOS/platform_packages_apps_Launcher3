@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.util.FlagDebugUtils.appendFlag;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import androidx.annotation.IntDef;
 
@@ -55,6 +56,8 @@ public class TaskbarAutohideSuspendController implements
     public static final int FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN = 1 << 9;
     // Taskbar hiding is suspended due to expanded bubbles or animating bubbles.
     public static final int FLAG_AUTOHIDE_SUSPEND_BUBBLES = 1 << 10;
+    // User is hovering the pinned Taskbar.
+    public static final int FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR = 1 << 11;
 
     @IntDef(flag = true, value = {
             FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
@@ -68,6 +71,7 @@ public class TaskbarAutohideSuspendController implements
             FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW,
             FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN,
             FLAG_AUTOHIDE_SUSPEND_BUBBLES,
+            FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutohideSuspendFlag {}
@@ -107,7 +111,9 @@ public class TaskbarAutohideSuspendController implements
 
         boolean isSuspended = isSuspended();
         mSystemUiProxy.notifyTaskbarAutohideSuspend(isSuspended);
-        mActivity.onTransientAutohideSuspendFlagChanged(isTransientTaskbarStashingSuspended());
+        boolean immediate = (flag & FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR) != 0;
+        mActivity.onTransientAutohideSuspendFlagChanged(isTransientTaskbarStashingSuspended(),
+                immediate);
     }
 
     /**
@@ -138,6 +144,15 @@ public class TaskbarAutohideSuspendController implements
                 & ~FLAG_AUTOHIDE_SUSPEND_BUBBLES) != 0;
     }
 
+    /**
+     * Returns whether the user is currently hovering over the pinned taskbar while desktop
+     * taskbar mode is enabled.
+     */
+    public boolean isHoveredOnPinnedTaskbar() {
+        return enableDesktopTaskbarInFullscreenMode()
+                && (mAutohideSuspendFlags & FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR) != 0;
+    }
+
     @Override
     public void dumpLogs(String prefix, PrintWriter pw) {
         pw.println(prefix + "TaskbarAutohideSuspendController:");
@@ -166,6 +181,8 @@ public class TaskbarAutohideSuspendController implements
                 "FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_BUBBLES,
                 "FLAG_AUTOHIDE_SUSPEND_BUBBLES");
+        appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
+                "FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR");
         return str.toString();
     }
 }

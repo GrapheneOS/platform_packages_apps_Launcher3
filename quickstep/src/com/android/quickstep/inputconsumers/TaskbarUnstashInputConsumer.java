@@ -191,7 +191,7 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
                             if (!mHasPassedTaskbarNavThreshold && passedTaskbarNavThreshold
                                     && !mGestureState.isInExtendedSlopRegion()) {
                                 mHasPassedTaskbarNavThreshold = true;
-                                mTaskbarApiProxy.onSwipeToUnstashTaskbar(true);
+                                mTaskbarApiProxy.onUnstashTaskbar(false);
                             }
                             if (dY < 0) {
                                 dY = -OverScroll.dampedScroll(-dY, mTaskbarNavThresholdY);
@@ -301,7 +301,7 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
             if (!sUnstashHandler.hasMessagesOrCallbacks()) {
                 sUnstashHandler.postDelayed(() -> {
                     if (mTaskbarApiProxy != null) {
-                        mTaskbarApiProxy.onSwipeToUnstashTaskbar(false);
+                        mTaskbarApiProxy.onUnstashTaskbar(true);
                     }
                     mIsStashedTaskbarHovered = false;
                 }, HOVER_TASKBAR_UNSTASH_TIMEOUT);
@@ -345,7 +345,7 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
             startStashedTaskbarHover(/* isHovered = */ true);
         } else if (mBottomEdgeBounds.contains(x, y) && mTaskbarApiProxy != null) {
             // If hover screen's bottom edge not below the stashed taskbar, unstash it.
-            mTaskbarApiProxy.onSwipeToUnstashTaskbar(false);
+            mTaskbarApiProxy.onUnstashTaskbar(true);
         }
     }
 
