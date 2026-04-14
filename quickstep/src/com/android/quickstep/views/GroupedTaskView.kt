@@ -37,7 +37,6 @@ import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.RecentsOrientedState
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
-import com.android.wm.shell.Flags.enableFlexibleTwoAppSplit
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition
 import javax.inject.Inject
@@ -194,26 +193,24 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         val deviceProfile = container.deviceProfile
         val inSplitSelection = getThisTaskCurrentlyInSplitSelection() != INVALID_TASK_ID
 
-        if (enableFlexibleTwoAppSplit()) {
-            // Update values for both icons' setFlexSplitAlpha. Mainly, we want to hide an icon if
-            // its app tile is too small. But we also have to set the alphas back if we go to
-            // split selection.
-            val hideLeftTopIcon: Boolean
-            val hideRightBottomIcon: Boolean
-            if (inSplitSelection) {
-                hideLeftTopIcon =
-                    getThisTaskCurrentlyInSplitSelection() == splitBoundsConfig.leftTopTaskId
-                hideRightBottomIcon =
-                    getThisTaskCurrentlyInSplitSelection() == splitBoundsConfig.rightBottomTaskId
-            } else {
-                hideLeftTopIcon = splitBoundsConfig.leftTopTaskPercent < MINIMUM_RATIO_TO_SHOW_ICON
-                hideRightBottomIcon =
-                    splitBoundsConfig.rightBottomTaskPercent < MINIMUM_RATIO_TO_SHOW_ICON
-            }
-
-            leftTopTaskContainer.iconView.flexSplitAlpha = if (hideLeftTopIcon) 0f else 1f
-            rightBottomTaskContainer.iconView.flexSplitAlpha = if (hideRightBottomIcon) 0f else 1f
+        // Update values for both icons' setFlexSplitAlpha. Mainly, we want to hide an icon if
+        // its app tile is too small. But we also have to set the alphas back if we go to
+        // split selection.
+        val hideLeftTopIcon: Boolean
+        val hideRightBottomIcon: Boolean
+        if (inSplitSelection) {
+            hideLeftTopIcon =
+                getThisTaskCurrentlyInSplitSelection() == splitBoundsConfig.leftTopTaskId
+            hideRightBottomIcon =
+                getThisTaskCurrentlyInSplitSelection() == splitBoundsConfig.rightBottomTaskId
+        } else {
+            hideLeftTopIcon = splitBoundsConfig.leftTopTaskPercent < MINIMUM_RATIO_TO_SHOW_ICON
+            hideRightBottomIcon =
+                splitBoundsConfig.rightBottomTaskPercent < MINIMUM_RATIO_TO_SHOW_ICON
         }
+
+        leftTopTaskContainer.iconView.flexSplitAlpha = if (hideLeftTopIcon) 0f else 1f
+        rightBottomTaskContainer.iconView.flexSplitAlpha = if (hideRightBottomIcon) 0f else 1f
 
         val isDeviceRtl = Utilities.isRtl(resources)
         val groupedTaskViewSizes =
