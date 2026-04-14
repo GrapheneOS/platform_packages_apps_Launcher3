@@ -26,8 +26,11 @@ import java.util.List;
 public class LauncherModelHelper {
 
     public static final String TEST_PACKAGE = getInstrumentation().getContext().getPackageName();
+    // Labels are defined in packages/apps/Launcher3/tests/AndroidManifest-common.xml.
     public static final String TEST_ACTIVITY = "com.android.launcher3.tests.Activity2";
+    public static final String TEST_ACTIVITY_LABEL = "TestActivity2";
     public static final String TEST_ACTIVITY2 = "com.android.launcher3.tests.Activity3";
+    public static final String TEST_ACTIVITY2_LABEL = "TestActivity3";
     public static final String TEST_ACTIVITY3 = "com.android.launcher3.tests.Activity4";
     public static final String TEST_ACTIVITY4 = "com.android.launcher3.tests.Activity5";
     public static final String TEST_ACTIVITY5 = "com.android.launcher3.tests.Activity6";
