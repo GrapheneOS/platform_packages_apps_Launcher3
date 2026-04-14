@@ -56,7 +56,7 @@ import com.android.wm.shell.shared.bubbles.RemovedBubble;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -196,16 +196,11 @@ public class BubbleBarController {
         mSharedState.bubbleBarStashed = mBubbleStashController.isStashed();
         mSharedState.bubbleBarHasOverflow = mBubbleBarViewController.isOverflowAdded();
         mSharedState.selectedBubbleKey = mSelectedBubble != null ? mSelectedBubble.getKey() : null;
-        BubbleInfo[] bubbleInfoItems = new BubbleInfo[mBubbles.size()];
-        mBubbles.values().forEach(bubbleBarBubble -> {
-            int index = mBubbleBarViewController.bubbleViewIndex(bubbleBarBubble.getView());
-            if (index < 0 || index >= bubbleInfoItems.length) {
-                Log.e(TAG, "Found improper index: " + index + " for " + bubbleBarBubble);
-            } else {
-                bubbleInfoItems[index] = bubbleBarBubble.getInfo();
-            }
-        });
-        mSharedState.bubbleInfoItems = Arrays.asList(bubbleInfoItems);
+        mSharedState.bubbleInfoItems = mBubbles.values().stream()
+                .sorted(Comparator.comparingInt(
+                        b -> mBubbleBarViewController.bubbleViewIndex(b.getView())))
+                .map(BubbleBarBubble::getInfo)
+                .toList();
         mSharedState.suppressedBubbleInfoItems = new ArrayList<>(mSuppressedBubbles.size());
         for (int i = 0; i < mSuppressedBubbles.size(); i++) {
             mSharedState.suppressedBubbleInfoItems.add(mSuppressedBubbles.valueAt(i).getInfo());
