@@ -194,7 +194,6 @@ public final class LauncherInstrumentation {
     static final String WORKSPACE_RES_ID = "workspace";
     private static final String APPS_RES_ID = "apps_view";
     private static final String OVERVIEW_RES_ID = "overview_panel";
-    private static final String WIDGETS_RES_ID = "primary_widgets_list_view";
     private static final String WIDGET_PICKER_MODULE_PACKAGE = "com.android.launcher3.widgetpicker";
 
     // Composable test tag served as resource ID.
@@ -820,8 +819,7 @@ public final class LauncherInstrumentation {
     private String getVisibleStateMessage() {
         if (hasLauncherObject(CONTEXT_MENU_RES_ID)) return "Context Menu";
         if (hasLauncherObject(OPEN_FOLDER_RES_ID)) return "Open Folder";
-        if (hasLauncherObject(WIDGETS_RES_ID) || mDevice.hasObject(
-                By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID))) {
+        if (mDevice.hasObject(By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID))) {
             return "Widgets";
         }
         if (hasSystemLauncherObject(OVERVIEW_RES_ID)) return "Overview";
@@ -1088,7 +1086,6 @@ public final class LauncherInstrumentation {
             switch (containerType) {
                 case WORKSPACE: {
                     waitUntilLauncherObjectGone(APPS_RES_ID);
-                    waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
@@ -1114,14 +1111,11 @@ public final class LauncherInstrumentation {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
                     }
 
-                    return waitForOneOfObjects(
-                            getLauncherObjectSelector(WIDGETS_RES_ID),
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID)
-                    );
+                    return waitForObjectBySelector(
+                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                 }
                 case TASKBAR_ALL_APPS: {
                     waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
@@ -1135,7 +1129,6 @@ public final class LauncherInstrumentation {
                 }
                 case HOME_ALL_APPS: {
                     waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
@@ -1163,7 +1156,6 @@ public final class LauncherInstrumentation {
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
                         waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                        waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
@@ -1183,7 +1175,6 @@ public final class LauncherInstrumentation {
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
                         waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                        waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
@@ -1207,7 +1198,6 @@ public final class LauncherInstrumentation {
                         waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
                     }
                     waitUntilLauncherObjectGone(APPS_RES_ID);
-                    waitUntilLauncherObjectGone(WIDGETS_RES_ID);
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
@@ -1930,20 +1920,6 @@ public final class LauncherInstrumentation {
 
     private BySelector makeLauncherSelector(BySelector selector) {
         return By.copy(selector).pkg(getLauncherPackageName());
-    }
-
-    UiObject2 waitForOneOfObjects(BySelector selectorOne, BySelector selectorTwo) {
-        SearchCondition<UiObject2> searchCondition = new SearchCondition<>() {
-            @Override
-            public UiObject2 apply(Searchable args) {
-                UiObject2 newObject = args.findObject(selectorTwo);
-                if (newObject != null) {
-                    return newObject;
-                }
-                return args.findObject(selectorOne);
-            }
-        };
-        return mDevice.wait(searchCondition, WAIT_TIME_MS);
     }
 
     @NonNull
