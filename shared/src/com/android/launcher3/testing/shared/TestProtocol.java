@@ -257,4 +257,29 @@ public final class TestProtocol {
             return t.toString();
         }
     }
+
+    /**
+     * Returns a string representation of the current stack trace.
+     */
+    public static String getStackTrace() {
+        StringBuilder sb = new StringBuilder();
+        StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
+        int startIndex = 2; // Skip Thread.getStackTrace and this method.
+        int endIndex = Math.min(stackTraceElements.length, startIndex + 20); // max 20 entries.
+        sb.append("[");
+        for (int i = startIndex; i < endIndex; i++) {
+            StackTraceElement s = stackTraceElements[i];
+            sb.append(s.getMethodName())
+                    .append("(")
+                    .append(s.getFileName())
+                    .append(":")
+                    .append(s.getLineNumber())
+                    .append(")");
+            if (i < endIndex - 1) {
+                sb.append(" <- ");
+            }
+        }
+        sb.append("]");
+        return sb.toString();
+    }
 }
