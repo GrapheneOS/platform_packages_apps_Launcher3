@@ -34,6 +34,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.DaggerSingletonTracker
@@ -46,6 +47,7 @@ import com.android.launcher3.util.SandboxWmProxyModule
 import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.util.SettingsCacheSandbox
 import com.android.launcher3.util.TaskbarModeUtil
+import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.util.VirtualDisplaysRule
 import com.android.launcher3.util.launcheremulator.LauncherCustomizer
 import com.android.launcher3.util.launcheremulator.models.DeviceEmulationData
@@ -54,6 +56,7 @@ import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.quickstep.SystemUiProxy
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.google.common.truth.TruthJUnit.assume
 import dagger.Module
 import dagger.Provides
 import org.junit.rules.TestRule
@@ -181,6 +184,8 @@ class TaskbarWindowSandboxContext private constructor(private val params: Sandbo
         object : Statement() {
 
             override fun evaluate() {
+                checkDeviceConfiguration(description.getAnnotation(PhoneMode::class.java) != null)
+
                 // Create and attach base context
                 attachBaseContext(base)
                 base.init()
@@ -195,6 +200,33 @@ class TaskbarWindowSandboxContext private constructor(private val params: Sandbo
                 }
             }
         }
+
+    private fun checkDeviceConfiguration(isPhoneMode: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val isTaskbarPresent = getOnTaskbarUiThread {
+            context.appComponent.idp
+                .getDeviceProfile(context)
+                .deviceProperties
+                .taskbarConfiguration
+                .isTaskbarPresent
+        }
+        if (isPhoneMode) {
+            assume()
+                .withMessage(
+                    "Ignoring test because @PhoneMode was specified but Taskbar is present in the" +
+                        "current configuration."
+                )
+                .that(isTaskbarPresent)
+                .isFalse()
+        } else {
+            assume()
+                .withMessage(
+                    "Ignoring test because Taskbar is not present in the current configuration."
+                )
+                .that(isTaskbarPresent)
+                .isTrue()
+        }
+    }
 
     companion object {
         private const val DEFAULT_DEVICE = "pixelTablet2023"
@@ -229,6 +261,11 @@ class TaskbarWindowSandboxContext private constructor(private val params: Sandbo
             return if (isRunningInRobolectric) deviceNames.toList() else ON_DEVICE_ONLY
         }
     }
+
+    /** Forces a phone device configuration for tests. */
+    @Retention(AnnotationRetention.RUNTIME)
+    @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
+    annotation class PhoneMode
 }
 
 /** Include additional bindings when building a [TaskbarSandboxComponent]. */

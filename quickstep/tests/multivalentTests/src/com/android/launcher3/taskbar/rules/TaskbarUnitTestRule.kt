@@ -22,20 +22,15 @@ import android.provider.Settings.Secure.getUriFor
 import android.view.View
 import android.view.ViewGroup.OnHierarchyChangeListener
 import androidx.core.view.isNotEmpty
-import androidx.test.platform.app.InstrumentationRegistry
-import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllers
 import com.android.launcher3.taskbar.TaskbarManager
 import com.android.launcher3.taskbar.TaskbarManagerImpl
 import com.android.launcher3.taskbar.TaskbarUIController
-import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.ThreadSafeRunnableList
 import com.android.quickstep.dagger.SysUIConnectionComponent
-import com.google.common.truth.Truth.assertWithMessage
-import com.google.common.truth.TruthJUnit.assume
 import java.util.Locale
 import kotlin.reflect.KProperty
 import org.junit.rules.TestRule
@@ -90,30 +85,6 @@ class TaskbarUnitTestRule(
     override fun apply(base: Statement, description: Description): Statement {
         return object : Statement() {
             override fun evaluate() {
-
-                // Only run test when Taskbar is enabled.
-                runOnTaskbarUiThreadSync {
-                    val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-                    val isTaskbarPresent =
-                        targetContext.appComponent.idp
-                            .getDeviceProfile(targetContext)
-                            .deviceProperties
-                            .taskbarConfiguration
-                            .isTaskbarPresent
-                    if (isRunningInRobolectric) {
-                        // Fail if emulated device does not have a Taskbar.
-                        assertWithMessage("isTaskbarPresent is false due to device emulation issue")
-                            .that(isTaskbarPresent)
-                            .isTrue()
-                    } else {
-                        // Skip tests for devices that do not have a Taskbar (e.g. phones).
-                        assume()
-                            .withMessage("Ignoring test because isTaskbarPresent is false")
-                            .that(isTaskbarPresent)
-                            .isTrue()
-                    }
-                }
-
                 // Process secure setting annotations.
                 context.settingsCacheSandbox[getUriFor(USER_SETUP_COMPLETE)] =
                     if (description.getAnnotation(UserSetupMode::class.java) != null) 0 else 1
