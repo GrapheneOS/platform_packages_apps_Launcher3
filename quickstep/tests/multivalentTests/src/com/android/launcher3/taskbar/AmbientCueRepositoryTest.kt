@@ -202,9 +202,15 @@ class AmbientCueRepositoryTest {
         return actionModel
     }
 
-    private fun createBundleHint(renderInCueBar: Boolean): BundleHint {
-        val bundle = Bundle().apply { putBoolean(RENDER_IN_CUE_BAR, renderInCueBar) }
-        return mock(BundleHint::class.java).apply { `when`(dataBundle).thenReturn(bundle) }
+    private fun createBundleHint(renderInCueBar: Boolean, timestampMillis: Long? = null): BundleHint {
+        val bundle =
+            Bundle().apply {
+                putBoolean(RENDER_IN_CUE_BAR, renderInCueBar)
+                timestampMillis?.let { putLong(AmbientCueRepositoryImpl.TIMESTAMP_MILLIS_KEY, it) }
+            }
+        return mock(BundleHint::class.java).apply {
+            `when`(dataBundle).thenReturn(bundle)
+        }
     }
 
     private fun createImeVisibilityHint(enabledWithImeVisible: Boolean): BundleHint {
@@ -506,6 +512,191 @@ class AmbientCueRepositoryTest {
     }
 
     @Test
+    fun onInsightReceived_olderConversationHint_ignored() {
+        val olderTimestamp = Instant.now().minusMillis(1000)
+        val newerTimestamp = Instant.now()
+
+        // 1. Send the newer insight first to set currentHintGenerationTimestamp
+        val newerHint = createConversationHint(newerTimestamp)
+        val newerInsight = mockActionableInsight()
+        val publishedNewerInsight = mock(PublishedContextInsight::class.java)
+        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(newerHint)
+        }
+        `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
+        `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
+
+        repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
+
+        // Clear actions or remember the current actions
+        val actionsAfterNewer = repository.actions.value
+        assertThat(actionsAfterNewer).isNotEmpty()
+
+        // 2. Send the older insight
+        val olderHint = createConversationHint(olderTimestamp)
+        val olderInsight = mockActionableInsight()
+        val publishedOlderInsight = mock(PublishedContextInsight::class.java)
+        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(olderHint)
+        }
+        `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
+        `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
+
+        repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
+
+        // Verify actions are NOT updated (should remain the same)
+        assertThat(repository.actions.value).isEqualTo(actionsAfterNewer)
+    }
+
+    @Test
+    fun onInsightReceived_newerConversationHint_accepted() {
+        val olderTimestamp = Instant.now().minusMillis(1000)
+        val newerTimestamp = Instant.now()
+
+        // 1. Send the older insight first to set currentHintGenerationTimestamp
+        val olderHint = createConversationHint(olderTimestamp)
+        val olderInsight = mockActionableInsight()
+        val publishedOlderInsight = mock(PublishedContextInsight::class.java)
+        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(olderHint)
+        }
+        `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
+        `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
+
+        repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
+
+        // Clear actions or remember the current actions
+        val actionsAfterOlder = repository.actions.value
+        assertThat(actionsAfterOlder).isNotEmpty()
+
+        // 2. Send the newer insight
+        val newerHint = createConversationHint(newerTimestamp)
+        val newerInsight = mockDisplayInsight() // Use a different insight type to differentiate
+        val publishedNewerInsight = mock(PublishedContextInsight::class.java)
+        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(newerHint)
+        }
+        `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
+        `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
+
+        repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
+
+        // Verify actions ARE updated (should not be the same)
+        assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
+        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+    }
+
+    @Test
+    fun onInsightReceived_olderBundleHint_ignored() {
+        val olderTimestamp = Instant.now().minusMillis(1000).toEpochMilli()
+        val newerTimestamp = Instant.now().toEpochMilli()
+
+        // 1. Send the newer insight first to set currentHintGenerationTimestamp
+        val newerHint = createBundleHint(true, newerTimestamp)
+        val newerInsight = mockActionableInsight()
+        val publishedNewerInsight = mock(PublishedContextInsight::class.java)
+        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(newerHint)
+        }
+        `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
+        `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
+
+        repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
+
+        val actionsAfterNewer = repository.actions.value
+        assertThat(actionsAfterNewer).isNotEmpty()
+
+        // 2. Send the older insight
+        val olderHint = createBundleHint(true, olderTimestamp)
+        val olderInsight = mockActionableInsight()
+        val publishedOlderInsight = mock(PublishedContextInsight::class.java)
+        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(olderHint)
+        }
+        `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
+        `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
+
+        repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
+
+        // Verify actions are NOT updated
+        assertThat(repository.actions.value).isEqualTo(actionsAfterNewer)
+    }
+
+    @Test
+    fun onInsightReceived_newerBundleHint_accepted() {
+        val olderTimestamp = Instant.now().minusMillis(1000).toEpochMilli()
+        val newerTimestamp = Instant.now().toEpochMilli()
+
+        // 1. Send the older insight first to set currentHintGenerationTimestamp
+        val olderHint = createBundleHint(true, olderTimestamp)
+        val olderInsight = mockActionableInsight()
+        val publishedOlderInsight = mock(PublishedContextInsight::class.java)
+        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(olderHint)
+        }
+        `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
+        `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
+
+        repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
+
+        val actionsAfterOlder = repository.actions.value
+        assertThat(actionsAfterOlder).isNotEmpty()
+
+        // 2. Send the newer insight
+        val newerHint = createBundleHint(true, newerTimestamp)
+        val newerInsight = mockDisplayInsight()
+        val publishedNewerInsight = mock(PublishedContextInsight::class.java)
+        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(newerHint)
+        }
+        `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
+        `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
+
+        repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
+
+        // Verify actions ARE updated
+        assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
+        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+    }
+
+    @Test
+    fun onInsightReceived_bundleHintWithoutTimestamp_accepted() {
+        val olderTimestamp = Instant.now().minusMillis(1000).toEpochMilli()
+        val newerTimestamp = Instant.now().toEpochMilli()
+
+        // 1. Send the older insight first to set currentHintGenerationTimestamp
+        val olderHint = createBundleHint(true, olderTimestamp)
+        val olderInsight = mockActionableInsight()
+        val publishedOlderInsight = mock(PublishedContextInsight::class.java)
+        val olderHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(olderHint)
+        }
+        `when`(olderInsight.originHints).thenReturn(setOf(olderHintWithSignature))
+        `when`(publishedOlderInsight.insight).thenReturn(olderInsight)
+
+        repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
+
+        val actionsAfterOlder = repository.actions.value
+        assertThat(actionsAfterOlder).isNotEmpty()
+
+        // 2. Send the newer insight
+        val newerHint = createBundleHint(true, null)
+        val newerInsight = mockDisplayInsight()
+        val publishedNewerInsight = mock(PublishedContextInsight::class.java)
+        val newerHintWithSignature = mock(PublishedContextHint::class.java).apply {
+            `when`(contextHint).thenReturn(newerHint)
+        }
+        `when`(newerInsight.originHints).thenReturn(setOf(newerHintWithSignature))
+        `when`(publishedNewerInsight.insight).thenReturn(newerInsight)
+
+        repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
+
+        // Verify actions ARE updated
+        assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
+        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+    }
+
+    @Test
     fun mapContextInsightToAction_clientActionInsight_createsCardModel() {
         val clientSessionId = "test_session_id"
         val cardIds = listOf("card_1", "card_2")
@@ -519,7 +710,7 @@ class AmbientCueRepositoryTest {
         assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
     }
 
-    private fun createConversationHint(): ContentCaptureConversationHint {
+    private fun createConversationHint(timestamp: Instant = Instant.now()): ContentCaptureConversationHint {
         val conversationData =
             ConversationData.Builder()
                 .setKeyboardShown(false)
@@ -533,7 +724,7 @@ class AmbientCueRepositoryTest {
                 .setChatMessages(emptyList())
                 .build()
         val updateEvent =
-            ConversationUpdateEvent("sessionId", Instant.now(), Instant.now(), conversationData)
+            ConversationUpdateEvent("sessionId", timestamp, timestamp, conversationData)
         return ContentCaptureConversationHint.Builder(updateEvent).build()
     }
 
