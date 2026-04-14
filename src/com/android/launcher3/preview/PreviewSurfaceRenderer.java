@@ -26,6 +26,7 @@ import static com.android.launcher3.WorkspaceLayoutManager.FIRST_SCREEN_ID;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.widget.LauncherWidgetHolder.APPWIDGET_HOST_ID;
 
+import android.app.WallpaperColors;
 import android.appwidget.AppWidgetHost;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -53,6 +54,8 @@ import com.android.launcher3.graphics.GridCustomizationsProxy;
 import com.android.launcher3.preview.PreviewContext.PreviewAppComponent;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
+import com.android.launcher3.widget.ColorsOverride;
+import com.android.launcher3.widget.LocalColorExtractor;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -70,6 +73,7 @@ public class PreviewSurfaceRenderer {
     public static final String KEY_VIEW_HEIGHT = "height";
     public static final String KEY_DISPLAY_ID = "display_id";
     private static final String KEY_WORKSPACE_ITEMS_LABELS_HIDDEN = "workspace_items_label_hidden";
+    public static final String KEY_COLORS = "wallpaper_colors";
     public static final String KEY_COLOR_RESOURCE_IDS = "color_resource_ids";
     public static final String KEY_COLOR_VALUES = "color_values";
     public static final String KEY_SEED_COLOR_LIST = "seed_color_list";
@@ -100,7 +104,9 @@ public class PreviewSurfaceRenderer {
     private final IBinder mHostToken;
     private final int mWidth;
     private final int mHeight;
+    private final boolean mSkipAnimations;
     private final int mDisplayId;
+    private final WallpaperColors mWallpaperColors;
     private final RunnableList mLifeCycleTracker;
     private final SurfaceControlViewHost mSurfaceControlViewHost;
 
@@ -120,6 +126,7 @@ public class PreviewSurfaceRenderer {
         mContext = context;
         mLifeCycleTracker = lifecycleTracker;
 
+        mWallpaperColors = bundle.getParcelable(KEY_COLORS);
         updateColorOverrides(bundle);
 
         mHideQsb = bundle.getBoolean(GridCustomizationsProxy.KEY_HIDE_BOTTOM_ROW);
@@ -127,6 +134,7 @@ public class PreviewSurfaceRenderer {
         mHostToken = bundle.getBinder(KEY_HOST_TOKEN);
         mWidth = bundle.getInt(KEY_VIEW_WIDTH);
         mHeight = bundle.getInt(KEY_VIEW_HEIGHT);
+        mSkipAnimations = skipAnimations;
         mDisplayId = bundle.getInt(KEY_DISPLAY_ID);
         Display display = context.getSystemService(DisplayManager.class)
                 .getDisplay(mDisplayId);
@@ -312,7 +320,9 @@ public class PreviewSurfaceRenderer {
             context.applyOverrideConfiguration(configuration);
         }
 
-        final int themeRes = Themes.getActivityThemeRes(context);
+        final int themeRes = mWallpaperColors == null
+                ? Themes.getActivityThemeRes(context)
+                : Themes.getActivityThemeRes(context, mWallpaperColors.getColorHints());
 
         LocalColorExtractor localColorExtractor = mAppComponent.getLocalColorExtractor();
 
@@ -322,6 +332,9 @@ public class PreviewSurfaceRenderer {
         } else if (mPreviewColorOverride != null) {
             mColorsOverride = localColorExtractor
                     .applyColorsOverride(context, mPreviewColorOverride);
+        } else if (mWallpaperColors != null) {
+            mColorsOverride = localColorExtractor
+                    .applyColorsOverride(context, mWallpaperColors);
         } else {
             mColorsOverride = null;
         }
