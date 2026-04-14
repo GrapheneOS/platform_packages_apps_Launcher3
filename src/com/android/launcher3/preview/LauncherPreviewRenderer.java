@@ -75,7 +75,6 @@ import com.android.launcher3.util.ItemInflater;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.BaseDragLayer;
-import com.android.launcher3.widget.ColorsOverride;
 import com.android.launcher3.widget.LauncherWidgetHolder;
 
 import java.util.ArrayList;

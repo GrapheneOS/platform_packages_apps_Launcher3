@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2009 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.widget;
+package com.android.launcher3.preview;
 
-import android.app.WallpaperColors;
 import android.content.Context;
 import android.util.SparseIntArray;
 
@@ -36,23 +35,7 @@ public class LocalColorExtractor {
      * Updates the base context to contain the colors override
      */
     @Nullable
-    public ColorsOverride applyColorsOverride(Context base, WallpaperColors colors) {
-        return null;
-    }
-
-    /**
-     * Generates color resource overrides from {@link WallpaperColors}.
-     */
-    @Nullable
-    public SparseIntArray generateColorsOverride(WallpaperColors colors) {
-        return null;
-    }
-
-    /**
-     * Updates the base context to contain the colors override
-     */
-    @Nullable
-    public ColorsOverride applyColorsOverride(Context base, SparseIntArray override) {
+    public ColorsOverride applyColorsOverride(Context base, @NonNull SparseIntArray override) {
         return null;
     }
 
