@@ -16,6 +16,7 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.KEYBOARD_QUICK_SWITCH_RES_ID;
+import static com.android.launcher3.tapl.LauncherInstrumentation.getLauncherPackageName;
 
 import android.view.KeyEvent;
 
@@ -238,7 +239,7 @@ public final class KeyboardQuickSwitch {
 
             if (expectedPackageName == null
                     || !mIsHomeState
-                    || mLauncher.getLauncherPackageName().equals(expectedPackageName)) {
+                    || getLauncherPackageName().equals(expectedPackageName)) {
                 mLauncher.unpressKeyCode(KeyEvent.KEYCODE_ALT_LEFT, 0);
             } else {
                 mLauncher.executeAndWaitForLauncherStop(

@@ -22,6 +22,7 @@ import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_IN
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.eventListToString;
+import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.tapl.LauncherInstrumentation.log;
 import static com.android.launcher3.tapl.OverviewTask.TASK_START_EVENT;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
@@ -208,7 +209,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             } else {
                 // When the recents window is enabled, there is no RecentsActivity to send
                 // LAUNCHER_ACTIVITY_STOPPED_MESSAGE in the 3P launcher case.
-                if (mLauncher.is3PLauncher() && !mLauncher.isRecentsWindowEnabled()) {
+                if (is3PLauncher() && !mLauncher.isRecentsWindowEnabled()) {
                     mLauncher.executeAndWaitForLauncherStop(
                             clickClearAll,
                             "clicking 'Clear All'");
