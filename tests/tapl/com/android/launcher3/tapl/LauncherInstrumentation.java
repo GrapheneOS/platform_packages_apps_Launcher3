@@ -30,6 +30,8 @@ import static android.view.MotionEvent.AXIS_GESTURE_SWIPE_FINGER_COUNT;
 import static android.view.RoundedCorner.POSITION_BOTTOM_LEFT;
 import static android.view.Surface.ROTATION_90;
 
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
@@ -83,7 +85,6 @@ import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.test.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.Configurator;
@@ -219,8 +220,8 @@ public final class LauncherInstrumentation {
     private static final SparseArray<WeakReference<VisibleContainer>> sActiveContainer =
             new SparseArray<>(1);
 
-    private final UiDevice mDevice;
-    private final Instrumentation mInstrumentation;
+    private static final Instrumentation INSTRUMENTATION = getInstrumentation();
+    private static final UiDevice UI_DEVICE = UiDevice.getInstance(INSTRUMENTATION);
     private final UiModeManager mUiModeManager;
     private Integer mExpectedRotation = null;
     private boolean mExpectedRotationCheckEnabled = true;
@@ -262,53 +263,26 @@ public final class LauncherInstrumentation {
      * Constructs the root of TAPL hierarchy. You get all other objects from it.
      */
     public LauncherInstrumentation() {
-        this(DEFAULT_DISPLAY, InstrumentationRegistry.getInstrumentation(), false);
+        this(DEFAULT_DISPLAY);
     }
 
     /**
      * Constructs the root of TAPL hierarchy. You get all other objects from it.
      */
     public LauncherInstrumentation(int displayId) {
-        this(displayId, InstrumentationRegistry.getInstrumentation(), false);
+        this(displayId, false);
     }
 
     /**
      * Constructs the root of TAPL hierarchy. You get all other objects from it.
      */
     public LauncherInstrumentation(boolean isLauncherTest) {
-        this(DEFAULT_DISPLAY, InstrumentationRegistry.getInstrumentation(), isLauncherTest);
-    }
-    /**
-     * Constructs the root of TAPL hierarchy. You get all other objects from it.
-     */
-    public LauncherInstrumentation(int displayId, boolean isLauncherTest) {
-        this(displayId, InstrumentationRegistry.getInstrumentation(), isLauncherTest);
-    }
-
-    /**
-     * Constructs the root of TAPL hierarchy. You get all other objects from it.
-     *
-     * @deprecated use the constructor without Instrumentation parameter instead.
-     */
-    @Deprecated
-    public LauncherInstrumentation(Instrumentation instrumentation) {
-        this(DEFAULT_DISPLAY, instrumentation, false);
-    }
-
-    /**
-     * Constructs the root of TAPL hierarchy. You get all other objects from it.
-     *
-     * @deprecated use the constructor without Instrumentation parameter instead.
-     */
-    @Deprecated
-    public LauncherInstrumentation(int displayId, Instrumentation instrumentation) {
-        this(displayId, instrumentation, false);
+        this(DEFAULT_DISPLAY, isLauncherTest);
     }
 
     private static ProviderInfo getProviderInfo(String launcherPackage) {
         String testProviderAuthority = String.format(TEST_AUTHORITY_STRING_FORMAT, launcherPackage);
-        PackageManager pm = InstrumentationRegistry.getInstrumentation()
-                .getContext().getPackageManager();
+        PackageManager pm = INSTRUMENTATION.getContext().getPackageManager();
         return pm.resolveContentProvider(
                 testProviderAuthority, MATCH_ALL | MATCH_DISABLED_COMPONENTS);
     }
@@ -325,12 +299,9 @@ public final class LauncherInstrumentation {
         return getProviderInfo(launcherPackage) != null;
     }
 
-    private LauncherInstrumentation(int displayId, Instrumentation instrumentation,
-            boolean isLauncherTest) {
+    public LauncherInstrumentation(int displayId, boolean isLauncherTest) {
         mDisplayId = displayId;
-        mInstrumentation = instrumentation;
-        mDevice = UiDevice.getInstance(instrumentation);
-        mUiModeManager = (UiModeManager) mInstrumentation.getContext()
+        mUiModeManager = (UiModeManager) INSTRUMENTATION.getContext()
                 .getSystemService(Context.UI_MODE_SERVICE);
 
         // Launcher should run in test harness so that custom accessibility protocol between
@@ -341,7 +312,7 @@ public final class LauncherInstrumentation {
                 TestHelpers.isInLauncherProcess() || ActivityManager.isRunningInTestHarness());
 
         final String testPackage = getContext().getPackageName();
-        final String targetPackage = mInstrumentation.getTargetContext().getPackageName();
+        final String targetPackage = INSTRUMENTATION.getTargetContext().getPackageName();
 
         // Launcher package. As during inproc tests the tested launcher may not be selected as the
         // current launcher, choosing target package for inproc. For out-of-proc, use the installed
@@ -358,7 +329,7 @@ public final class LauncherInstrumentation {
                 .authority(testProviderAuthority)
                 .build();
 
-        mInstrumentation.getUiAutomation().grantRuntimePermission(
+        INSTRUMENTATION.getUiAutomation().grantRuntimePermission(
                 testPackage, "android.permission.WRITE_SECURE_SETTINGS");
 
         PackageManager pm = getContext().getPackageManager();
@@ -375,14 +346,14 @@ public final class LauncherInstrumentation {
                 try {
                     final int userId = getContext().getUserId();
                     final String launcherPidCommand = "pidof " + pi.packageName;
-                    final String initialPid = mDevice.executeShellCommand(launcherPidCommand);
+                    final String initialPid = UI_DEVICE.executeShellCommand(launcherPidCommand);
 
-                    mDevice.executeShellCommand(
+                    UI_DEVICE.executeShellCommand(
                             "pm enable --user " + userId + " " + cn.flattenToString());
 
                     // Wait for Launcher restart after enabling test provider.
                     for (int i = 0; i < iterations; ++i) {
-                        final String currentPid = mDevice.executeShellCommand(launcherPidCommand)
+                        final String currentPid = UI_DEVICE.executeShellCommand(launcherPidCommand)
                                 .replaceAll("\\s", "");
                         if (!currentPid.isEmpty() && !currentPid.equals(initialPid)) break;
                         if (i == iterations - 1) {
@@ -417,7 +388,7 @@ public final class LauncherInstrumentation {
      */
     private boolean isGradleInstrumentation() {
         final String testPackage = getContext().getPackageName();
-        final String targetPackage = mInstrumentation.getTargetContext().getPackageName();
+        final String targetPackage = INSTRUMENTATION.getTargetContext().getPackageName();
         final String testSuffix = ".test";
 
         return testPackage.endsWith(testSuffix) && testPackage.length() > testSuffix.length()
@@ -444,7 +415,7 @@ public final class LauncherInstrumentation {
     }
 
     Context getContext() {
-        return mInstrumentation.getContext();
+        return INSTRUMENTATION.getContext();
     }
 
     Bundle getTestInfo(String request) {
@@ -575,7 +546,7 @@ public final class LauncherInstrumentation {
     public int toggleNightMode() throws IOException {
         int currentNightMode = getNightMode();
         int targetNightMode = currentNightMode == MODE_NIGHT_NO ? MODE_NIGHT_YES : MODE_NIGHT_NO;
-        mDevice.executeShellCommand("cmd uimode night "
+        UI_DEVICE.executeShellCommand("cmd uimode night "
                 + (targetNightMode == MODE_NIGHT_NO ? "no" : "yes"));
         return targetNightMode;
     }
@@ -630,7 +601,7 @@ public final class LauncherInstrumentation {
      * is fixed position regardless of device orientation.
      */
     private boolean getNavBarCanMove() {
-        final Context baseContext = mInstrumentation.getTargetContext();
+        final Context baseContext = INSTRUMENTATION.getTargetContext();
         try {
             final Context ctx = getLauncherContext(baseContext);
             return getNavBarCanMove(ctx);
@@ -644,7 +615,7 @@ public final class LauncherInstrumentation {
         if (mDisplayId != DEFAULT_DISPLAY) {
             return NavigationModel.THREE_BUTTON;
         }
-        final Context baseContext = mInstrumentation.getTargetContext();
+        final Context baseContext = INSTRUMENTATION.getTargetContext();
         try {
             final Context ctx = getLauncherContext(baseContext);
             for (int i = 0; i < 100; ++i) {
@@ -689,7 +660,7 @@ public final class LauncherInstrumentation {
         try {
             Trace.beginSection("dumpViewHierarchy");
             final ByteArrayOutputStream stream = new ByteArrayOutputStream();
-            mDevice.dumpWindowHierarchy(stream);
+            UI_DEVICE.dumpWindowHierarchy(stream);
             stream.flush();
             stream.close();
             for (String line : stream.toString().split("\\r?\\n")) {
@@ -709,12 +680,12 @@ public final class LauncherInstrumentation {
                 final StringBuilder sb = new StringBuilder();
 
                 UiObject2 object =
-                        mDevice.findObject(By.res("android", "alertTitle").pkg("android"));
+                        UI_DEVICE.findObject(By.res("android", "alertTitle").pkg("android"));
                 if (object != null) {
                     sb.append("TITLE: ").append(object.getText());
                 }
 
-                object = mDevice.findObject(By.res("android", "message").pkg("android"));
+                object = UI_DEVICE.findObject(By.res("android", "message").pkg("android"));
                 if (object != null) {
                     sb.append(" PACKAGE: ").append(object.getApplicationPackage())
                             .append(" MESSAGE: ").append(object.getText());
@@ -728,7 +699,7 @@ public final class LauncherInstrumentation {
             if (hasSystemUiObject("keyguard_status_view")) return "Phone is locked";
 
             if (!ignoreOnlySystemUiViews) {
-                final String visibleApps = mDevice.findObjects(getAnyObjectSelector())
+                final String visibleApps = UI_DEVICE.findObjects(getAnyObjectSelector())
                         .stream()
                         .map(LauncherInstrumentation::getApplicationPackageSafe)
                         .distinct()
@@ -737,7 +708,7 @@ public final class LauncherInstrumentation {
                 if (SYSTEMUI_PACKAGE.equals(visibleApps)) return "Only System UI views are visible";
             }
             if (!ignoreNavmodeChangeStates) {
-                if (!mDevice.wait(Until.hasObject(getAnyObjectSelector()), WAIT_TIME_MS)) {
+                if (!UI_DEVICE.wait(Until.hasObject(getAnyObjectSelector()), WAIT_TIME_MS)) {
                     return "Screen is empty";
                 }
             }
@@ -796,7 +767,7 @@ public final class LauncherInstrumentation {
     }
 
     private String getVisiblePackages() {
-        final String apps = mDevice.findObjects(getAnyObjectSelector())
+        final String apps = UI_DEVICE.findObjects(getAnyObjectSelector())
                 .stream()
                 .map(LauncherInstrumentation::getApplicationPackageSafe)
                 .distinct()
@@ -819,7 +790,7 @@ public final class LauncherInstrumentation {
     private String getVisibleStateMessage() {
         if (hasLauncherObject(CONTEXT_MENU_RES_ID)) return "Context Menu";
         if (hasLauncherObject(OPEN_FOLDER_RES_ID)) return "Open Folder";
-        if (mDevice.hasObject(By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID))) {
+        if (UI_DEVICE.hasObject(By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID))) {
             return "Widgets";
         }
         if (hasSystemLauncherObject(OVERVIEW_RES_ID)) return "Overview";
@@ -827,7 +798,7 @@ public final class LauncherInstrumentation {
         if (hasLauncherObject(APPS_RES_ID)) return "AllApps";
         if (hasLauncherObject(TASKBAR_RES_ID)) return "Taskbar";
         if (hasLauncherObject("wallpaper_carousel")) return "Launcher Settings Popup";
-        if (mDevice.hasObject(By.pkg(getLauncherPackageName()).depth(0))) {
+        if (UI_DEVICE.hasObject(By.pkg(getLauncherPackageName()).depth(0))) {
             return "<Launcher in invalid state>";
         }
         return "LaunchedApp (" + getVisiblePackages() + ")";
@@ -848,9 +819,9 @@ public final class LauncherInstrumentation {
     private String formatSystemHealthMessage(String message) {
         final String testPackage = getContext().getPackageName();
 
-        mInstrumentation.getUiAutomation().grantRuntimePermission(
+        INSTRUMENTATION.getUiAutomation().grantRuntimePermission(
                 testPackage, "android.permission.READ_LOGS");
-        mInstrumentation.getUiAutomation().grantRuntimePermission(
+        INSTRUMENTATION.getUiAutomation().grantRuntimePermission(
                 testPackage, "android.permission.PACKAGE_USAGE_STATS");
 
         if (mTestStartTime > 0) {
@@ -899,7 +870,7 @@ public final class LauncherInstrumentation {
 
     private void logShellCommand(String command) {
         try {
-            for (String line : mDevice.executeShellCommand(command).split("\\n")) {
+            for (String line : UI_DEVICE.executeShellCommand(command).split("\\n")) {
                 SystemClock.sleep(10);
                 log(line);
             }
@@ -1045,17 +1016,17 @@ public final class LauncherInstrumentation {
                 By.res(resPackage, "home").displayId(mDisplayId);
 
         if (navigationModel == NavigationModel.THREE_BUTTON) {
-            if (!mDevice.wait(Until.hasObject(recentAppsSelector), waitTime)) {
+            if (!UI_DEVICE.wait(Until.hasObject(recentAppsSelector), waitTime)) {
                 return "Recents button not present in 3-button mode";
             }
-            if (!mDevice.wait(Until.hasObject(homeSelector), waitTime)) {
+            if (!UI_DEVICE.wait(Until.hasObject(homeSelector), waitTime)) {
                 return "Home button not present in non-gestural mode";
             }
         } else {
-            if (!mDevice.wait(Until.gone(recentAppsSelector), waitTime)) {
+            if (!UI_DEVICE.wait(Until.gone(recentAppsSelector), waitTime)) {
                 return "Recents button is present in non-3-button mode";
             }
-            if (!mDevice.wait(Until.gone(homeSelector), waitTime)) {
+            if (!UI_DEVICE.wait(Until.gone(homeSelector), waitTime)) {
                 return "Home button is present in gestural mode";
             }
         }
@@ -1067,7 +1038,7 @@ public final class LauncherInstrumentation {
 
         if (mExpectedRotationCheckEnabled && mExpectedRotation != null) {
             assertEquals("Unexpected display rotation",
-                    mExpectedRotation, mDevice.getDisplayRotation());
+                    mExpectedRotation, UI_DEVICE.getDisplayRotation());
         }
 
         final String error = getNavigationModeMismatchError(true);
@@ -1305,7 +1276,7 @@ public final class LauncherInstrumentation {
         try (LauncherInstrumentation.Closable c = addContextLayer(actionName)) {
             try {
                 final AccessibilityEvent event =
-                        mInstrumentation.getUiAutomation().executeAndWaitForEvent(
+                        INSTRUMENTATION.getUiAutomation().executeAndWaitForEvent(
                                 command, eventFilter, WAIT_TIME_MS);
                 assertNotNull("executeAndWaitForEvent returned null (this can't happen)", event);
                 final Parcelable parcelableData = event.getParcelableData();
@@ -1439,7 +1410,7 @@ public final class LauncherInstrumentation {
                     false, GestureScope.EXPECT_PILFER);
         } else {
             // in 3 button nav we swipe up on the side edge of the screen to bring the navbar
-            final boolean rotated90degrees = mDevice.getDisplayRotation() == ROTATION_90;
+            final boolean rotated90degrees = UI_DEVICE.getDisplayRotation() == ROTATION_90;
             final Point displaySize = getRealDisplaySize();
             final int startX = rotated90degrees ? displaySize.x : 0;
             final int endX = rotated90degrees ? 0 : displaySize.x;
@@ -1685,7 +1656,7 @@ public final class LauncherInstrumentation {
             selector = selector.text(expectedVisibleText);
         }
         assertTrue("App didn't start: (" + selector + ")",
-                mDevice.wait(Until.hasObject(selector),
+                UI_DEVICE.wait(Until.hasObject(selector),
                         LauncherInstrumentation.WAIT_TIME_MS));
         return new LaunchedAppState(this);
     }
@@ -1712,17 +1683,17 @@ public final class LauncherInstrumentation {
 
     private void waitUntilGoneBySelector(BySelector launcherSelector) {
         assertTrue("Unexpected launcher object visible: " + launcherSelector,
-                mDevice.wait(Until.gone(launcherSelector),
+                UI_DEVICE.wait(Until.gone(launcherSelector),
                         WAIT_TIME_MS));
     }
 
     private boolean hasSystemUiObject(String resId) {
-        return mDevice.hasObject(By.res(SYSTEMUI_PACKAGE, resId));
+        return UI_DEVICE.hasObject(By.res(SYSTEMUI_PACKAGE, resId));
     }
 
     @NonNull
     UiObject2 waitForSystemUiObject(String resId) {
-        final UiObject2 object = mDevice.wait(
+        final UiObject2 object = UI_DEVICE.wait(
                 Until.findObject(By.res(SYSTEMUI_PACKAGE, resId)), WAIT_TIME_MS);
         assertNotNull("Can't find a systemui object with id: " + resId, object);
         return object;
@@ -1739,7 +1710,7 @@ public final class LauncherInstrumentation {
     void waitUntilSystemUiObjectGone(String resId) {
         BySelector systemObjectSelector = By.res(SYSTEMUI_PACKAGE, resId);
         assertTrue("Unexpected system object visible: " + systemObjectSelector,
-                mDevice.wait(Until.gone(systemObjectSelector), WAIT_TIME_MS));
+                UI_DEVICE.wait(Until.gone(systemObjectSelector), WAIT_TIME_MS));
     }
 
     @NonNull
@@ -1754,7 +1725,7 @@ public final class LauncherInstrumentation {
     /* Assistant Home button is present when system is in car mode. */
     @NonNull
     UiObject2 waitForAssistantHomeButton() {
-        final UiObject2 object = mDevice.wait(
+        final UiObject2 object = UI_DEVICE.wait(
                 Until.findObject(
                         By.res(ASSISTANT_PACKAGE, ASSISTANT_GO_HOME_RES_ID).displayId(mDisplayId)),
                 WAIT_TIME_MS);
@@ -1766,7 +1737,7 @@ public final class LauncherInstrumentation {
     @NonNull
     UiObject2 waitForNavigationUiObject(String resId) {
         String resPackage = getSystemLauncherPackageName();
-        final UiObject2 object = mDevice.wait(
+        final UiObject2 object = UI_DEVICE.wait(
                 Until.findObject(By.res(resPackage, resId).displayId(mDisplayId)), WAIT_TIME_MS);
         assertNotNull("Can't find a navigation UI object with id: " + resId, object);
         return object;
@@ -1906,16 +1877,16 @@ public final class LauncherInstrumentation {
     }
 
     private boolean hasLauncherObject(String resId) {
-        return mDevice.hasObject(getLauncherObjectSelector(resId));
+        return UI_DEVICE.hasObject(getLauncherObjectSelector(resId));
     }
 
     private boolean hasSystemLauncherObject(String resId) {
-        return mDevice.hasObject(is3PLauncher() ? getOverviewObjectSelector(resId)
+        return UI_DEVICE.hasObject(is3PLauncher() ? getOverviewObjectSelector(resId)
                 : getLauncherObjectSelector(resId));
     }
 
     boolean hasLauncherObject(BySelector selector) {
-        return mDevice.hasObject(makeLauncherSelector(selector));
+        return UI_DEVICE.hasObject(makeLauncherSelector(selector));
     }
 
     private BySelector makeLauncherSelector(BySelector selector) {
@@ -1962,19 +1933,19 @@ public final class LauncherInstrumentation {
 
     @NonNull
     List<UiObject2> waitForObjectsBySelector(BySelector selector) {
-        final List<UiObject2> objects = mDevice.wait(Until.findObjects(selector), WAIT_TIME_MS);
+        final List<UiObject2> objects = UI_DEVICE.wait(Until.findObjects(selector), WAIT_TIME_MS);
         assertNotNull("Can't find any view in Launcher, selector: " + selector, objects);
         return objects;
     }
 
     UiObject2 waitForObjectBySelector(BySelector selector) {
-        final UiObject2 object = mDevice.wait(Until.findObject(selector), WAIT_TIME_MS);
+        final UiObject2 object = UI_DEVICE.wait(Until.findObject(selector), WAIT_TIME_MS);
         assertNotNull("Can't find a view in Launcher, selector: " + selector, object);
         return object;
     }
 
     private UiObject2 tryWaitForObjectBySelector(BySelector selector, long timeout) {
-        return mDevice.wait(Until.findObject(selector), timeout);
+        return UI_DEVICE.wait(Until.findObject(selector), timeout);
     }
 
     BySelector getLauncherObjectSelector(String resName) {
@@ -2002,7 +1973,7 @@ public final class LauncherInstrumentation {
     }
 
     String getLauncherPackageName() {
-        return mDevice.getLauncherPackageName();
+        return UI_DEVICE.getLauncherPackageName();
     }
 
     boolean is3PLauncher() {
@@ -2011,7 +1982,7 @@ public final class LauncherInstrumentation {
 
     @NonNull
     public UiDevice getDevice() {
-        return mDevice;
+        return UI_DEVICE;
     }
 
     static String eventListToString(List<Integer> actualEvents) {
@@ -2275,7 +2246,7 @@ public final class LauncherInstrumentation {
     }
 
     void waitForIdle() {
-        mDevice.waitForIdle();
+        UI_DEVICE.waitForIdle();
     }
 
     int getTouchSlop() {
@@ -2417,7 +2388,7 @@ public final class LauncherInstrumentation {
     }
 
     private boolean injectEventUnchecked(InputEvent event) {
-        boolean result = mInstrumentation.getUiAutomation().injectInputEvent(event, true, false);
+        boolean result = INSTRUMENTATION.getUiAutomation().injectInputEvent(event, true, false);
 
         // Only MotionEvents need to be recycled.
         if (event instanceof MotionEvent motionEvent) {
@@ -2663,7 +2634,7 @@ public final class LauncherInstrumentation {
 
     int getEdgeSensitivityWidth() {
         try {
-            final Context context = mInstrumentation.getTargetContext().createPackageContext(
+            final Context context = INSTRUMENTATION.getTargetContext().createPackageContext(
                     getLauncherPackageName(), 0);
             return context.getResources().getDimensionPixelSize(
                     getSystemDimensionResId(context, "config_backGestureInset")) + 1;
@@ -3101,7 +3072,7 @@ public final class LauncherInstrumentation {
     public void waitForCondition(
             Supplier<String> errorMessage, long timeout, Callable<Boolean> condition,
             boolean checkForAnomaly) {
-        if (!mDevice.wait(d -> {
+        if (!UI_DEVICE.wait(d -> {
             try {
                 return condition.call();
             } catch (Throwable t) {
