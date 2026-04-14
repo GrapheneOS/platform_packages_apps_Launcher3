@@ -15,9 +15,7 @@
  */
 package com.android.quickstep
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.res.Resources
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -28,10 +26,10 @@ import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.TaskKeyUtil.createTaskKey
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution
 import com.android.quickstep.util.TaskKeyCache
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.google.common.truth.Truth.assertThat
@@ -422,9 +420,6 @@ class TaskThumbnailCacheTest {
                 runBlocking { systemUnderTest.getThumbnail(Task(createTaskKey(TASK_ID))) }
             }
         }
-
-    private fun createTaskKey(id: Int = 1) =
-        TaskKey(id, 0, Intent().setPackage(""), ComponentName("", ""), 0, 0)
 
     private fun setLowResUnsupported() {
         whenever(resource.getIdentifier("config_lowResTaskSnapshotScale", "dimen", "android"))

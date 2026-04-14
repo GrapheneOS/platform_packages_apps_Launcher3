@@ -16,10 +16,9 @@
 
 package com.android.quickstep.util
 
-import android.content.ComponentName
-import android.content.Intent
 import android.view.Display.DEFAULT_DISPLAY
 import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.systemui.shared.recents.model.Task
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -70,6 +69,6 @@ class DesktopTaskTest {
     }
 
     private fun createTasks(vararg ids: Int): List<Task> {
-        return ids.map { Task(Task.TaskKey(it, 0, Intent(), ComponentName("", ""), 0, 0)) }
+        return ids.map { Task(TaskKeyUtil.createTaskKey(it)) }
     }
 }

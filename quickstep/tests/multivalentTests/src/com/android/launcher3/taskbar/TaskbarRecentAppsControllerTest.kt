@@ -58,6 +58,7 @@ import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.ListenableStream
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SafeCloseable
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.RecentsModel.RecentTasksChangedListener
 import com.android.quickstep.TaskIconCache
@@ -2131,13 +2132,12 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         isMinimized: Boolean = false,
     ): Task {
         return Task(
-                Task.TaskKey(
-                    id,
-                    windowingMode,
-                    Intent().apply { `package` = packageName },
-                    ComponentName(packageName, "TestActivity"),
-                    localUserHandle?.identifier ?: myUserHandle.identifier,
-                    0,
+                TaskKeyUtil.createTaskKey(
+                    taskId = id,
+                    windowingMode = windowingMode,
+                    intent = Intent().apply { `package` = packageName },
+                    sourceComponent = ComponentName(packageName, "TestActivity"),
+                    userId = localUserHandle?.identifier ?: myUserHandle.identifier,
                 )
             )
             .apply {

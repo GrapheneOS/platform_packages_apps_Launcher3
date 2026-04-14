@@ -17,7 +17,6 @@
 package com.android.launcher3.taskbar
 
 import android.app.ActivityOptions
-import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -37,6 +36,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.SingleTask
@@ -237,20 +237,16 @@ class TaskbarActivityContextTest {
 
     private fun createTask(packageName: String = "fakePackage") =
         Task(
-            TaskKey(
-                /* id */ 1,
-                /* windowingMode */ 0,
-                Intent().apply { `package` = packageName },
-                ComponentName("", ""),
-                context.base.userId,
-                /* lastActiveTime */ 2000,
-                context.base.displayId,
-                ComponentName(packageName, ""),
-                /* numActivities= */ 1,
-                /* isTopActivityNoDisplay= */ false,
-                /* isActivityStackTransparent= */ false,
-                /* topActivityType= */ ACTIVITY_TYPE_STANDARD,
-                /* isTopActivityTransparent= */ false,
+            TaskKeyUtil.createTaskKey(
+                taskId = 1,
+                windowingMode = 0,
+                intent = Intent().apply { `package` = packageName },
+                sourceComponent = ComponentName("", ""),
+                userId = context.base.userId,
+                lastActiveTime = 2000,
+                displayId = context.base.displayId,
+                baseActivity = ComponentName(packageName, ""),
+                numActivities = 1,
             )
         )
 }

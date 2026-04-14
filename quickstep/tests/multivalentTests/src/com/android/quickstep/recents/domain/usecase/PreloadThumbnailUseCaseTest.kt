@@ -16,9 +16,7 @@
 
 package com.android.quickstep.recents.domain.usecase
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
@@ -28,6 +26,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
 import com.android.launcher3.R
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeRecentTasksKeysDataSource
 import com.android.quickstep.recents.data.FakeTaskThumbnailDataSource
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.LOW_RES
@@ -141,5 +140,5 @@ class PreloadThumbnailUseCaseTest {
         )
 
     private fun createTaskWithId(taskId: Int) =
-        Task(Task.TaskKey(taskId, 0, Intent(), ComponentName("", ""), 0, 2000))
+        Task(TaskKeyUtil.createTaskKey(taskId = taskId, lastActiveTime = 2000))
 }

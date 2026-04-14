@@ -51,6 +51,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.recents.model.Task
@@ -171,13 +172,16 @@ class TaskbarPopupControllerTest {
         val mismatchedTask =
             Task().apply {
                 key =
-                    Task.TaskKey(
-                        123,
-                        originalTask.key.windowingMode,
-                        originalTask.key.baseIntent.cloneFilter().setComponent(mismatchedComponent),
-                        mismatchedComponent,
-                        originalTask.key.userId,
-                        originalTask.key.lastActiveTime,
+                    TaskKeyUtil.createTaskKey(
+                        taskId = 123,
+                        windowingMode = originalTask.key.windowingMode,
+                        intent =
+                            originalTask.key.baseIntent
+                                .cloneFilter()
+                                .setComponent(mismatchedComponent),
+                        sourceComponent = mismatchedComponent,
+                        userId = originalTask.key.userId,
+                        lastActiveTime = originalTask.key.lastActiveTime,
                     )
             }
         val mismatchedSingleTask = SingleTask(mismatchedTask)

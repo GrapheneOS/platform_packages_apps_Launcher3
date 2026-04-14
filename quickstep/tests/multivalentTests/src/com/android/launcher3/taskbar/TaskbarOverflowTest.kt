@@ -64,6 +64,7 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.Preconditions.assertNotNull
 import com.android.launcher3.util.RoboApiWrapper
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
@@ -888,13 +889,13 @@ class TaskbarOverflowTest {
             fullscreenPackages.mapIndexed({ index, p ->
                 SingleTask(
                     Task(
-                        Task.TaskKey(
-                            index,
-                            WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
-                            Intent().apply { `package` = p },
-                            ComponentName(p, ""),
-                            Process.myUserHandle().identifier,
-                            2000,
+                        TaskKeyUtil.createTaskKey(
+                            taskId = index,
+                            windowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
+                            intent = Intent().apply { `package` = p },
+                            sourceComponent = ComponentName(p, ""),
+                            userId = Process.myUserHandle().identifier,
+                            lastActiveTime = 2000,
                         )
                     )
                 )
@@ -903,13 +904,13 @@ class TaskbarOverflowTest {
         val desktopTasks =
             desktopPackages.mapIndexed({ index, p ->
                 Task(
-                    Task.TaskKey(
-                        index + fullscreenPackages.size,
-                        WindowConfiguration.WINDOWING_MODE_FREEFORM,
-                        Intent().apply { `package` = p },
-                        ComponentName(p, ""),
-                        Process.myUserHandle().identifier,
-                        2000,
+                    TaskKeyUtil.createTaskKey(
+                        taskId = index + fullscreenPackages.size,
+                        windowingMode = WindowConfiguration.WINDOWING_MODE_FREEFORM,
+                        intent = Intent().apply { `package` = p },
+                        sourceComponent = ComponentName(p, ""),
+                        userId = Process.myUserHandle().identifier,
+                        lastActiveTime = 2000,
                     )
                 )
             })

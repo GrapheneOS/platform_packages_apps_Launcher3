@@ -17,13 +17,13 @@
 package com.android.launcher3.model.data
 
 import android.content.ComponentName
-import android.content.Intent
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE
 import com.android.launcher3.model.data.TaskViewItemInfo.Companion.createTaskViewAtom
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
@@ -37,7 +37,6 @@ import com.android.quickstep.views.TaskContainer
 import com.android.quickstep.views.TaskView
 import com.android.quickstep.views.TaskViewType
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -176,13 +175,11 @@ class TaskViewItemInfoTest {
 
     private fun createTask(id: Int) =
         Task(
-            TaskKey(
-                id,
-                0,
-                Intent(),
-                ComponentName(PACKAGE, CLASS),
-                Process.myUserHandle().identifier,
-                2000,
+            TaskKeyUtil.createTaskKey(
+                taskId = id,
+                sourceComponent = ComponentName(PACKAGE, CLASS),
+                userId = Process.myUserHandle().identifier,
+                lastActiveTime = 2000,
             )
         )
 

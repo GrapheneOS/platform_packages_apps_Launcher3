@@ -16,9 +16,6 @@
 
 package com.android.quickstep.recents.data
 
-import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
-import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
@@ -28,6 +25,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableLowResThumbnailPreloading
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeTaskThumbnailDataSource.GetThumbnailRequest
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.ANY_RES
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.HIGH_RES
@@ -798,24 +796,14 @@ class TasksRepositoryTest {
     }
 
     private fun createTaskWithId(taskId: Int) =
-        Task(Task.TaskKey(taskId, 0, Intent(), ComponentName("", ""), 0, 2000))
+        Task(TaskKeyUtil.createTaskKey(taskId = taskId, lastActiveTime = 2000))
 
     private fun createTaskWithIdForSecondaryDisplay(taskId: Int) =
         Task(
-            Task.TaskKey(
-                taskId,
-                0,
-                Intent(),
-                ComponentName("", ""),
-                0,
-                2000,
-                SECONDARY_DISPLAY,
-                null,
-                0,
-                false,
-                false,
-                ACTIVITY_TYPE_STANDARD,
-                false,
+            TaskKeyUtil.createTaskKey(
+                taskId = taskId,
+                lastActiveTime = 2000,
+                displayId = SECONDARY_DISPLAY,
             )
         )
 

@@ -24,6 +24,7 @@ import android.content.Intent;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.launcher3.util.TaskKeyUtil;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
@@ -31,16 +32,23 @@ import org.junit.Test;
 
 @SmallTest
 public class TaskKeyByLastActiveTimeCacheTest {
+
+    private Task.TaskKey createTaskKey(int id, int windowingMode, int userId, long lastActiveTime) {
+        return TaskKeyUtil.createTaskKey(id, windowingMode, new Intent(),
+                new ComponentName("", ""), userId,
+                lastActiveTime);
+    }
+
     @Test
     public void add() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 1);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */ 0,
+                /* lastActiveTime= */ 1);
         ThumbnailData data1 = new ThumbnailData();
         cache.put(key1, data1);
 
-        Task.TaskKey key2 = new Task.TaskKey(2, 0, new Intent(),
-                new ComponentName("", ""), 0, 2);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 2, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 2);
         ThumbnailData data2 = new ThumbnailData();
         cache.put(key2, data2);
 
@@ -57,13 +65,13 @@ public class TaskKeyByLastActiveTimeCacheTest {
     public void addSameTasksWithSameLastActiveTimeTwice() {
         // Add 2 tasks with same id and last active time, it should only have 1 entry in cache
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 1000);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 1000);
         ThumbnailData data1 = new ThumbnailData();
         cache.put(key1, data1);
 
-        Task.TaskKey key2 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 1000);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 1000);
         ThumbnailData data2 = new ThumbnailData();
         cache.put(key2, data2);
 
@@ -79,13 +87,13 @@ public class TaskKeyByLastActiveTimeCacheTest {
         // Add 2 tasks with same id and different last active time, it should only have the
         // higher last active time entry
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 1000);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 1000);
         ThumbnailData data1 = new ThumbnailData();
         cache.put(key1, data1);
 
-        Task.TaskKey key2 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 2000);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 2000);
         ThumbnailData data2 = new ThumbnailData();
         cache.put(key2, data2);
 
@@ -102,8 +110,8 @@ public class TaskKeyByLastActiveTimeCacheTest {
     @Test
     public void remove() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 0);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 0);
         cache.put(key1, new ThumbnailData());
 
         cache.remove(key1);
@@ -115,12 +123,12 @@ public class TaskKeyByLastActiveTimeCacheTest {
     @Test
     public void removeByStubKey() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 1, new Intent(),
-                new ComponentName("", ""), 1, 100);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 1, /* userId= */
+                1, /* lastActiveTime= */ 100);
         cache.put(key1, new ThumbnailData());
 
-        Task.TaskKey stubKey = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 0);
+        Task.TaskKey stubKey = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 0);
         cache.remove(stubKey);
 
         assertEquals(0, cache.getSize());
@@ -130,11 +138,11 @@ public class TaskKeyByLastActiveTimeCacheTest {
     @Test
     public void evictAll() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 0);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 0);
         cache.put(key1, new ThumbnailData());
-        Task.TaskKey key2 = new Task.TaskKey(2, 0, new Intent(),
-                new ComponentName("", ""), 0, 0);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 2, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 0);
         cache.put(key2, new ThumbnailData());
 
         cache.evictAll();
@@ -147,15 +155,15 @@ public class TaskKeyByLastActiveTimeCacheTest {
     public void removeAllByPredicate() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
         // Add user 1's tasks
-        Task.TaskKey user1Key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 1, 0);
+        Task.TaskKey user1Key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                1, /* lastActiveTime= */ 0);
         cache.put(user1Key1, new ThumbnailData());
-        Task.TaskKey user1Key2 = new Task.TaskKey(2, 0, new Intent(),
-                new ComponentName("", ""), 1, 0);
+        Task.TaskKey user1Key2 = createTaskKey(/* id= */ 2, /* windowingMode= */ 0, /* userId= */
+                1, /* lastActiveTime= */ 0);
         cache.put(user1Key2, new ThumbnailData());
         // Add user 2's task
-        Task.TaskKey user2Key = new Task.TaskKey(3, 0, new Intent(),
-                new ComponentName("", ""), 2, 0);
+        Task.TaskKey user2Key = createTaskKey(/* id= */ 3, /* windowingMode= */ 0, /* userId= */
+                2, /* lastActiveTime= */ 0);
         ThumbnailData user2Data = new ThumbnailData();
         cache.put(user2Key, user2Data);
 
@@ -173,21 +181,21 @@ public class TaskKeyByLastActiveTimeCacheTest {
     public void getAndInvalidateIfModified() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(3);
         // Add user 1's tasks
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 1, 0);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                1, /* lastActiveTime= */ 0);
         ThumbnailData data1 = new ThumbnailData();
         cache.put(key1, data1);
 
         // Get result with task key of same last active time
-        Task.TaskKey keyWithSameActiveTime = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 1, 0);
+        Task.TaskKey keyWithSameActiveTime = createTaskKey(/* id= */ 1, /* windowingMode= */
+                0, /* userId= */ 1, /* lastActiveTime= */ 0);
         ThumbnailData result1 = cache.getAndInvalidateIfModified(keyWithSameActiveTime);
         assertEquals(data1, result1);
         assertEquals(1, cache.getQueue().size());
 
         // Invalidate result with task key of new last active time
-        Task.TaskKey keyWithNewActiveTime = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 1, 1);
+        Task.TaskKey keyWithNewActiveTime = createTaskKey(/* id= */ 1, /* windowingMode= */
+                0, /* userId= */ 1, /* lastActiveTime= */ 1);
         ThumbnailData result2 = cache.getAndInvalidateIfModified(keyWithNewActiveTime);
         // No entry is retrieved because the key has higher last active time
         assertNull(result2);
@@ -198,18 +206,18 @@ public class TaskKeyByLastActiveTimeCacheTest {
     @Test
     public void removeByLastActiveTimeWhenOverMaxSize() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(2);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 200);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 200);
         ThumbnailData task1 = new ThumbnailData();
         cache.put(key1, task1);
-        Task.TaskKey key2 = new Task.TaskKey(2, 0, new Intent(),
-                new ComponentName("", ""), 0, 100);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 2, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 100);
         ThumbnailData task2 = new ThumbnailData();
         cache.put(key2, task2);
 
         // Add the 3rd entry which will exceed the max cache size
-        Task.TaskKey key3 = new Task.TaskKey(3, 0, new Intent(),
-                new ComponentName("", ""), 0, 300);
+        Task.TaskKey key3 = createTaskKey(/* id= */ 3, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 300);
         ThumbnailData task3 = new ThumbnailData();
         cache.put(key3, task3);
 
@@ -232,8 +240,8 @@ public class TaskKeyByLastActiveTimeCacheTest {
     @Test
     public void updateIfAlreadyInCache() {
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(2);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 200);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 200);
         cache.put(key1, new ThumbnailData());
 
         // Update original data to new data
@@ -249,20 +257,20 @@ public class TaskKeyByLastActiveTimeCacheTest {
     public void updateCacheSizeAndInvalidateExcess() {
         // Last active time are not in-sync with insertion order to simulate the real async case
         TaskKeyByLastActiveTimeCache<ThumbnailData> cache = new TaskKeyByLastActiveTimeCache<>(4);
-        Task.TaskKey key1 = new Task.TaskKey(1, 0, new Intent(),
-                new ComponentName("", ""), 0, 200);
+        Task.TaskKey key1 = createTaskKey(/* id= */ 1, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 200);
         cache.put(key1, new ThumbnailData());
 
-        Task.TaskKey key2 = new Task.TaskKey(2, 0, new Intent(),
-                new ComponentName("", ""), 0, 100);
+        Task.TaskKey key2 = createTaskKey(/* id= */ 2, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 100);
         cache.put(key2, new ThumbnailData());
 
-        Task.TaskKey key3 = new Task.TaskKey(3, 0, new Intent(),
-                new ComponentName("", ""), 0, 400);
+        Task.TaskKey key3 = createTaskKey(/* id= */ 3, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 400);
         cache.put(key3, new ThumbnailData());
 
-        Task.TaskKey key4 = new Task.TaskKey(4, 0, new Intent(),
-                new ComponentName("", ""), 0, 300);
+        Task.TaskKey key4 = createTaskKey(/* id= */ 4, /* windowingMode= */ 0, /* userId= */
+                0, /* lastActiveTime= */ 300);
         cache.put(key4, new ThumbnailData());
 
         // Check that it has 4 entries before cache size changes

@@ -37,6 +37,7 @@ import com.android.launcher3.util.MutableListenableStream
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
@@ -51,7 +52,6 @@ import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
@@ -364,7 +364,16 @@ class RecentsViewUtilsTest {
     private fun createTask(id: Int, packageName: String, @UserIdInt userId: Int): Task {
         val intent = Intent()
         intent.setComponent(ComponentName(packageName, CLASS_NAME))
-        return Task(TaskKey(id, 0, intent, ComponentName(packageName, CLASS_NAME), userId, 2000))
+        return Task(
+            TaskKeyUtil.createTaskKey(
+                taskId = id,
+                windowingMode = 0,
+                intent = intent,
+                sourceComponent = ComponentName(packageName, CLASS_NAME),
+                userId = userId,
+                lastActiveTime = 2000,
+            )
+        )
     }
 
     private fun createTaskContainer(taskView: TaskView, task: Task): TaskContainer =

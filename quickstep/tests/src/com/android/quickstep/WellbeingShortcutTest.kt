@@ -16,7 +16,6 @@
 
 package com.android.quickstep
 
-import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
@@ -32,6 +31,7 @@ import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.orientation.LandscapePagedViewHandler
@@ -46,7 +46,6 @@ import com.android.quickstep.views.TaskContainer
 import com.android.quickstep.views.TaskView
 import com.android.quickstep.views.TaskViewType
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -176,22 +175,14 @@ class WellbeingShortcutTest {
         assertThat(shortcuts?.first()).isInstanceOf(WellbeingShortcut::class.java)
     }
 
-    private fun createTask(componentName: ComponentName? = ComponentName("pkg", "cls")) =
+    private fun createTask() =
         Task(
-            TaskKey(
-                /* id = */ 1,
-                /* windowingMode = */ 0,
-                /* intent = */ Intent(),
-                /* sourceComponent = */ componentName,
-                /* userId = */ 0,
-                /* lastActiveTime = */ 2000,
-                /* displayId = */ 0,
-                /* baseActivity = */ componentName,
-                /* numActivities = */ 1,
-                /* isTopActivityNoDisplay = */ false,
-                /* isActivityStackTransparent = */ false,
-                /* topActivityType = */ ACTIVITY_TYPE_STANDARD,
-                /* isTopActivityTransparent = */ false,
+            TaskKeyUtil.createTaskKey(
+                taskId = 1,
+                sourceComponent = ComponentName("pkg", "cls"),
+                lastActiveTime = 2000,
+                baseActivity = ComponentName("pkg", "cls"),
+                numActivities = 1,
             )
         )
 

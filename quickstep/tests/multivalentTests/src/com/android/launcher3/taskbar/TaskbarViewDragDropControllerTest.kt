@@ -57,6 +57,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.IntSparseArrayMap
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.views.Snackbar
 import com.android.quickstep.RecentsModel
@@ -815,13 +816,13 @@ class TaskbarViewDragDropControllerTest {
         val desktopTasks =
             desktopPackages.mapIndexed({ index, p ->
                 Task(
-                    Task.TaskKey(
-                        index,
-                        WindowConfiguration.WINDOWING_MODE_FREEFORM,
-                        Intent().apply { `package` = p },
-                        ComponentName(p, ""),
-                        Process.myUserHandle().identifier,
-                        2000,
+                    TaskKeyUtil.createTaskKey(
+                        taskId = index,
+                        windowingMode = WindowConfiguration.WINDOWING_MODE_FREEFORM,
+                        intent = Intent().apply { `package` = p },
+                        sourceComponent = ComponentName(p, ""),
+                        userId = Process.myUserHandle().identifier,
+                        lastActiveTime = 2000,
                     )
                 )
             })
