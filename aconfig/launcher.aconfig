@@ -707,3 +707,13 @@ flag {
   description: "Enables the app uninstall option in the all apps context menu on desktop."
   bug: "355687996"
 }
+
+flag {
+  name: "snackbar_in_compose"
+  namespace: "launcher"
+  description: "Enables rendering the Snackbar using Compose Material3."
+  bug: "485205416"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
