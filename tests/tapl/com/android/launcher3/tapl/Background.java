@@ -17,6 +17,7 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.BaseOverview.TASK_SELECTOR;
+import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 
 import android.graphics.Point;
@@ -72,8 +73,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                      "want to switch from background to overview")) {
             verifyActiveContainer();
             goToOverviewUnchecked();
-            return mLauncher.is3PLauncher()
-                    ? new BaseOverview(mLauncher) : new Overview(mLauncher);
+            return is3PLauncher() ? new BaseOverview(mLauncher) : new Overview(mLauncher);
         }
     }
 

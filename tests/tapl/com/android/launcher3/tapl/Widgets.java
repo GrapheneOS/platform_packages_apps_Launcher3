@@ -17,6 +17,7 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
+import static com.android.launcher3.tapl.LauncherInstrumentation.getLauncherPackageName;
 import static com.android.launcher3.tapl.LauncherInstrumentation.log;
 
 import android.annotation.NonNull;
@@ -185,10 +186,10 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
             final UiObject2 widgetsContainer =
                     findTestAppWidgetsTableContainer(testAppWidgetPackage);
             mLauncher.assertTrue("Can't locate widgets list for the test app: "
-                            + mLauncher.getLauncherPackageName(),
+                            + getLauncherPackageName(),
                     widgetsContainer != null);
             final BySelector labelSelector = By.clazz("android.widget.TextView").text(labelText);
-            final BySelector previewSelector = By.res(mLauncher.getLauncherPackageName(),
+            final BySelector previewSelector = By.res(getLauncherPackageName(),
                     "widget_preview");
             final int bottomGestureStartOnScreen = mLauncher.getBottomGestureStartOnScreen();
             int i = 0;
@@ -225,15 +226,15 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
 
     private void waitForWidgetListItems(UiObject2 fullWidgetsPicker) {
         List<UiObject2> headers = fullWidgetsPicker.wait(Until.findObjects(
-                By.res(mLauncher.getLauncherPackageName(), "widgets_list_header")), WAIT_TIME_MS);
+                By.res(getLauncherPackageName(), "widgets_list_header")), WAIT_TIME_MS);
         mLauncher.assertTrue("Widgets list is not available",
                 headers != null && !headers.isEmpty());
     }
 
     private UiObject2 findSearchBar() {
-        final BySelector searchBarContainerSelector = By.res(mLauncher.getLauncherPackageName(),
+        final BySelector searchBarContainerSelector = By.res(getLauncherPackageName(),
                 "search_and_recommendations_container");
-        final BySelector searchBarSelector = By.res(mLauncher.getLauncherPackageName(),
+        final BySelector searchBarSelector = By.res(getLauncherPackageName(),
                 "widgets_search_bar");
         final UiObject2 searchBarContainer = mLauncher.waitForLauncherObject(
                 searchBarContainerSelector);
@@ -406,9 +407,9 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
      * widgets picker.
      */
     private UiObject2 findTestAppWidgetsTableContainer(@Nullable String testAppWidgetPackage) {
-        final BySelector headerSelector = By.res(mLauncher.getLauncherPackageName(),
+        final BySelector headerSelector = By.res(getLauncherPackageName(),
                 "widgets_list_header");
-        final BySelector widgetPickerSelector = By.res(mLauncher.getLauncherPackageName(),
+        final BySelector widgetPickerSelector = By.res(getLauncherPackageName(),
                 "container");
 
         String packageNameToFind = getPackageNameToFind(testAppWidgetPackage);
@@ -416,8 +417,8 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
                 .clazz("android.widget.TextView")
                 .text(packageNameToFind);
         final BySelector expandListButtonSelector =
-                By.res(mLauncher.getLauncherPackageName(), "widget_list_expand_button");
-        final BySelector widgetsContainerSelector = By.res(mLauncher.getLauncherPackageName(),
+                By.res(getLauncherPackageName(), "widget_list_expand_button");
+        final BySelector widgetsContainerSelector = By.res(getLauncherPackageName(),
                 "widgets_table");
 
         boolean hasHeaderExpanded = false;

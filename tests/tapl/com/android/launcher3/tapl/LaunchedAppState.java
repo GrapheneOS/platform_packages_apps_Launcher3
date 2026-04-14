@@ -19,6 +19,7 @@ package com.android.launcher3.tapl;
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
+import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_SHELL_DRAG_READY;
@@ -99,7 +100,7 @@ public final class LaunchedAppState extends Background {
                      "want to switch from LaunchedAppState to overview")) {
             verifyActiveContainer();
             goToOverviewUnchecked();
-            return mLauncher.is3PLauncher()
+            return is3PLauncher()
                     ? new BaseOverview(mLauncher, /*launchedFromApp=*/true)
                     : new Overview(mLauncher, /*launchedFromApp=*/true);
         }

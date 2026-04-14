@@ -1968,16 +1968,17 @@ public final class LauncherInstrumentation {
      *
      * @return Returns the package name for the System Launcher
      */
-    String getSystemLauncherPackageName() {
+    public static String getSystemLauncherPackageName() {
         return getOverviewComponentName().getPackageName();
     }
 
-    String getLauncherPackageName() {
+    static String getLauncherPackageName() {
         return UI_DEVICE.getLauncherPackageName();
     }
 
-    boolean is3PLauncher() {
-        return !getOverviewPackageName().equals(getLauncherPackageName());
+    /** @return true if the current default Launcher is preinstalled Launcher */
+    public static boolean is3PLauncher() {
+        return !getSystemLauncherPackageName().equals(getLauncherPackageName());
     }
 
     @NonNull

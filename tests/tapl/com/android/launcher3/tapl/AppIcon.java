@@ -16,6 +16,8 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.LauncherInstrumentation.getLauncherPackageName;
+
 import android.graphics.Point;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -57,11 +59,11 @@ public abstract class AppIcon extends Launchable {
      * @param launcher (optional) - only match ui elements from Launcher's package
      */
     static BySelector getAppIconSelector(String appName, LauncherInstrumentation launcher) {
-        return getAppIconSelector(appName).pkg(launcher.getLauncherPackageName());
+        return getAppIconSelector(appName).pkg(getLauncherPackageName());
     }
 
     static BySelector getMenuItemSelector(String text, LauncherInstrumentation launcher) {
-        return By.clazz(TextView.class).text(text).pkg(launcher.getLauncherPackageName());
+        return By.clazz(TextView.class).text(text).pkg(getLauncherPackageName());
     }
 
     /**
@@ -75,7 +77,7 @@ public abstract class AppIcon extends Launchable {
      * @return the {@link BySelector} to find the shortcut
      */
     static BySelector getMenuShortcutSelector(String desc, LauncherInstrumentation launcher) {
-        return By.clazz(ImageView.class).desc(desc).pkg(launcher.getLauncherPackageName());
+        return By.clazz(ImageView.class).desc(desc).pkg(getLauncherPackageName());
     }
 
     static BySelector getAnyAppIconSelector() {
