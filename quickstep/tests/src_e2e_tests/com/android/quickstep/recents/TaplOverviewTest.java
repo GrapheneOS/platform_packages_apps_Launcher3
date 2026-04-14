@@ -140,7 +140,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOpenOverviewFromHome() throws Exception {
         startTestAppsWithCheck();
         assertNotNull("Workspace.switchToOverview() returned null",
@@ -152,7 +151,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testOpenOverviewFromApp() throws Exception {
         startAppFast(CALCULATOR_APP_PACKAGE);
         final LaunchedAppState launchedAppState = getAndAssertLaunchedApp();
@@ -196,7 +194,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489811178)
     public void testOverviewDeadzones() throws Exception {
         startTestAppsWithCheck();
 
@@ -255,7 +252,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverviewScreenshotAction() throws Exception {
         assumeFalse("Skipping Overview Actions tests for tablet", mLauncher.isTablet());
         startTestAppsWithCheck();
@@ -270,7 +266,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverviewSelectAction() throws Exception {
         assumeFalse("Skipping Overview Actions tests for tablet", mLauncher.isTablet());
         startTestAppsWithCheck();
@@ -280,7 +275,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     }
 
     private void startTestAppsWithCheck() throws Exception {
-        startTestApps();
+        startFullScreenTestApps();
         expectLaunchedAppState();
     }
 
