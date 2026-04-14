@@ -25,12 +25,13 @@ import com.android.launcher3.util.TestUtil
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.whenever
 
 /** Set of utility test rules */
 object TestRules {
+
+    private const val TAG = "TestRules"
 
     /**
      * TestRule to override the activity creation using a mapper function
@@ -47,7 +48,7 @@ object TestRules {
         ExecutionRule()
             .runBefore {
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
-                instrumentation.convertToSpy()
+                instrumentation.convertToSpy(stubOnly = true)
                 TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {
                     doAnswer { invocation ->
                             val className = invocation.getArgument(1, String::class.java)
@@ -65,11 +66,24 @@ object TestRules {
      * @param mockitoRule defined to ensure that the rule is applied in the test
      */
     @JvmStatic
-    fun overrideApplicationInActivity(app: SandboxApplication, mockitoRule: MockitoRule) =
-        overrideActivityFactory(mockitoRule) { _, realProvider ->
-            realProvider.invoke().apply {
-                convertToSpy()
-                doReturn(app).whenever(this).applicationContext
+    fun overrideApplicationInActivity(
+        app: SandboxApplication,
+        mockitoRule: MockitoRule,
+    ): ExecutionRule {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val mapperName =
+            instrumentation.context.resources.let {
+                it.getString(
+                    it.getIdentifier(
+                        "activity_overrides_map",
+                        "string",
+                        instrumentation.context.packageName,
+                    )
+                )
             }
+        val mapper = Class.forName(mapperName).newInstance() as ActivityOverridesMap
+        return overrideActivityFactory(mockitoRule) { className, realProvider ->
+            mapper.getOverriddenActivity(className, app) ?: realProvider.invoke()
         }
+    }
 }

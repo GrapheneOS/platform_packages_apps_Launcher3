@@ -58,7 +58,10 @@ object RoboApiWrapper {
     fun screenRecordRule(): TestRule = TestRule { statement, _ -> statement }
 
     @JvmOverloads
-    fun Any.convertToSpy(defaultAnswer: Answer<Any> = CALLS_REAL_METHODS) {
+    fun Any.convertToSpy(
+        stubOnly: Boolean = false,
+        defaultAnswer: Answer<Any> = CALLS_REAL_METHODS,
+    ) {
         Assume.assumeTrue("convertObjectToSpy is not supported in device-less tests", false)
     }
 
