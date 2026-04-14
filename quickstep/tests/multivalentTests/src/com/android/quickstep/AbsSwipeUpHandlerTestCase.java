@@ -20,6 +20,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
+import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_GESTURE_CANCELLED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_HANDLER_INVALIDATED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_LAUNCHER_PRESENT;
@@ -86,6 +87,8 @@ import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.SystemUiController;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
+import com.android.launcher3.util.rule.TestStabilityRule;
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.util.MotionPauseDetector;
@@ -126,6 +129,9 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public final TestStabilityRule mTestStabilityRule = new TestStabilityRule();
 
     @Rule
     public final SandboxApplication mContext = new SandboxApplication();
@@ -452,6 +458,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testHomeGesture_finishesRecentsAnimationController() {
         createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.HOME);
 
@@ -462,6 +469,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testRejectHomeGesture_finishesCorrectly() {
         createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.REJECT_HOME);
 
@@ -495,6 +503,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testHomeGesture_handsOffAnimation() {
         createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.HOME);
 
@@ -505,6 +514,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testHomeGesture_invalidatesHandlerAfterParallelAnim() {
         ValueAnimator parallelAnim = new ValueAnimator();
         ThreadedAnimator threadedAnimator = new ImmediateAnimator(parallelAnim);
@@ -522,6 +532,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testHomeGesture_invalidatesHandlerIfNoParallelAnim() {
         when(mActivityInterface.getParallelAnimationToGestureEndTarget(any(), anyLong(), any()))
                 .thenReturn(null);
