@@ -193,6 +193,9 @@ class CueBarController(private val activity: TaskbarActivityContext) :
     }
 
     fun cleanUpOverlay() {
+        if (::taskbarControllers.isInitialized) {
+            animateStashHandleAlpha(true)
+        }
         internalComposeView?.disposeComposition()
         if (mOverlayContext == null) {
             return
