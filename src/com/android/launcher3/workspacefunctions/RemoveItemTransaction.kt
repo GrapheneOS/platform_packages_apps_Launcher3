@@ -60,7 +60,7 @@ constructor(
         modelWriter.scheduleTransactionSuspending { context ->
             val organizerContext = organizerTransactionContextFactory.create(context)
             val workspaceData = homeScreenRepository.workspaceState.value
-            val workspaceScreens = workspaceData.collectWorkspaceScreens()
+            val workspaceScreens = workspaceData.collectWorkspaceScreens().sorted()
 
             val itemsToDelete =
                 workspaceData.filter { item ->

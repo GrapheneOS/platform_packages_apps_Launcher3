@@ -50,6 +50,12 @@ class UnplacedItemValidator(
 suspend fun UnplacedItemSpec.validateUnplacedApp(
     repository: WorkspaceRepository
 ): ValidationResult {
+    if (packageName.isNullOrEmpty() && appLabel.isNullOrEmpty()) {
+        return ValidationResult.Invalid(
+            "Invalid unplaced item",
+            ErrorCode(ErrorCode.INVALID_PARAMETERS),
+        )
+    }
     val installedApps = repository.getInstalledApps(orderByUsageStats = false)
     val resolvedApp =
         resolveApp(installedApps)
@@ -88,7 +94,8 @@ suspend fun UnplacedItemSpec.validateUnplacedWidget(
 suspend fun UnplacedItemSpec.validateUnplacedShortcut(
     repository: WorkspaceRepository
 ): ValidationResult {
-    // Shortcuts currently follow app existence check logic
+    // TODO: add functionality for requesting shortcuts.
+    // This should include adding a getInstalledShortcuts function to discover valid shortcut IDs.
     return validateUnplacedApp(repository)
 }
 

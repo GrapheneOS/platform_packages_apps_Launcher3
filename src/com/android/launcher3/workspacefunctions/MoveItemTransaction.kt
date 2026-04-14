@@ -46,27 +46,32 @@ constructor(
         val workspaceData = homeScreenRepository.workspaceState.value
         val workspaceScreens = workspaceData.collectWorkspaceScreens()
 
-        val itemToMove = workspaceData.find { item ->
-            params.source.matchesItemSpec(
-                packageName = item.targetPackage,
-                className = item.targetComponent?.className,
-                labels = listOf(item.title, item.appTitle),
-                screenIndex =
-                    if (item.container == Favorites.CONTAINER_DESKTOP)
-                        workspaceScreens.indexOf(item.screenId)
-                    else null,
-                x = item.cellX,
-                y = item.cellY,
-                hotseatRank =
-                    if (item.container == Favorites.CONTAINER_HOTSEAT) item.screenId else null,
-                isInHotseat = item.container == Favorites.CONTAINER_HOTSEAT,
-                isInDesktop = item.container == Favorites.CONTAINER_DESKTOP,
-            )
-        }
+        val itemToMove =
+            workspaceData.find { item ->
+                params.source.matchesItemSpec(
+                    packageName = item.targetPackage,
+                    className = item.targetComponent?.className,
+                    labels = listOf(item.title, item.appTitle),
+                    screenIndex =
+                        if (item.container == Favorites.CONTAINER_DESKTOP)
+                            workspaceScreens.indexOf(item.screenId)
+                        else null,
+                    x = item.cellX,
+                    y = item.cellY,
+                    hotseatRank =
+                        if (item.container == Favorites.CONTAINER_HOTSEAT) item.screenId else null,
+                    isInHotseat = item.container == Favorites.CONTAINER_HOTSEAT,
+                    isInDesktop = item.container == Favorites.CONTAINER_DESKTOP,
+                )
+            }
 
         if (itemToMove != null) {
             val resolvedLocation =
-                locationResolver.resolve(params.destination, workspaceData, itemToMove)
+                locationResolver.resolve(
+                    params.destination,
+                    workspaceData,
+                    itemToExclude = itemToMove,
+                )
 
             val modelWriter =
                 modelWriterFactory.create(

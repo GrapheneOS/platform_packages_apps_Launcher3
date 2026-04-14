@@ -257,6 +257,12 @@ class WorkspaceAppFunctionsTest {
             )
         }
 
+        whenever(mockTransactionFactory.createAddItemTransaction(any())).thenAnswer {
+            mock<com.android.launcher3.appfunctions.workspace.WorkspaceTransaction> {
+                onBlocking { execute() } doReturn fakeWorkspaceRepository.workspace
+            }
+        }
+
         workspaceAppFunctions =
             WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook)
     }
@@ -787,6 +793,119 @@ class WorkspaceAppFunctionsTest {
         val action =
             fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>().isNotEmpty()
         assertThat(action).isTrue()
+    }
+
+    @Test
+    fun addItem_app_validProofAndParameters_returnsSuccess(): Unit = runBlocking {
+        fakeWorkspaceRepository.installedApps =
+            listOf(
+                UnplacedAppSpec(
+                    packageName = "com.example.app",
+                    className = "com.example.app.MainActivity",
+                    label = "App Name",
+                )
+            )
+        val params =
+            AddItemParamsSpec(
+                item = UnplacedItemSpec(appLabel = "App Name", packageName = "com.example.app"),
+                location =
+                    LocationSelectorSpec(
+                        firstAvailableScreenIndex = 0,
+                        searchFrom = "FROM_TOP_LEFT",
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        rank = null,
+                    ),
+            )
+
+        val response =
+            workspaceAppFunctions.addItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+                installedAppsProof = Proof.GET_INSTALLED_APPS_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+    }
+
+    @Test
+    fun addItem_widget_validProofAndParameters_returnsSuccess(): Unit = runBlocking {
+        fakeWorkspaceRepository.installedWidgets =
+            listOf(
+                UnplacedWidgetSpec(
+                    packageName = "com.example.widget",
+                    className = "com.example.widget.WidgetProvider",
+                    spanX = 2,
+                    spanY = 2,
+                )
+            )
+        val params =
+            AddItemParamsSpec(
+                item =
+                    UnplacedItemSpec(
+                        packageName = "com.example.widget",
+                        className = "com.example.widget.WidgetProvider",
+                        spanX = 2,
+                        spanY = 2,
+                    ),
+                location =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 3,
+                        y = 3,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+
+        val response =
+            workspaceAppFunctions.addItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+                installedWidgetsProof = Proof.GET_INSTALLED_WIDGETS_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
+    }
+
+    @Test
+    fun addItem_deepShortcut_validProofAndParameters_returnsSuccess(): Unit = runBlocking {
+        fakeWorkspaceRepository.installedApps =
+            listOf(
+                UnplacedAppSpec(
+                    packageName = "com.example.app",
+                    className = "com.example.app.MainActivity",
+                    label = "App",
+                )
+            )
+        val params =
+            AddItemParamsSpec(
+                item =
+                    UnplacedItemSpec(packageName = "com.example.app", shortcutId = "shortcut_123"),
+                location =
+                    LocationSelectorSpec(
+                        rank = 1,
+                        screenIndex = null,
+                        x = null,
+                        y = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+
+        val response =
+            workspaceAppFunctions.addItem(
+                FakeAppFunctionContext(context),
+                params,
+                Proof.GET_CURRENT_WORKSPACE_PROOF,
+                installedAppsProof = Proof.GET_INSTALLED_APPS_PROOF,
+            )
+
+        assertThat(response.success).isTrue()
     }
 
     @Test

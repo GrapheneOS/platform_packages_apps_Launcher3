@@ -16,6 +16,7 @@
 
 package com.android.launcher3.workspacefunctions
 
+import com.android.launcher3.appfunctions.workspace.AddItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransaction
@@ -29,6 +30,7 @@ constructor(
     private val removeItemFactory: RemoveItemTransaction.Factory,
     private val removeScreenFactory: RemoveScreenTransaction.Factory,
     private val moveItemFactory: MoveItemTransaction.Factory,
+    private val addItemFactory: AddItemTransaction.Factory,
 ) : WorkspaceTransactionFactory {
 
     override fun createRemoveItemTransaction(params: RemoveItemParamsSpec): WorkspaceTransaction {
@@ -41,5 +43,9 @@ constructor(
 
     override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
         return moveItemFactory.create(params)
+    }
+
+    override fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction {
+        return addItemFactory.create(params)
     }
 }

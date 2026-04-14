@@ -255,7 +255,7 @@ fun WorkspaceScreenSpec.isAreaOccupied(
     val targetRect = IntRect(x, y, spanX, spanY)
     return items.any { item ->
         if (item == excludeItem) return@any false
-        val itemRect = IntRect(item.x, item.y, item.spanX ?: 1, item.spanY ?: 1)
+        val itemRect = IntRect(item.x, item.y, item.safeSpanX, item.safeSpanY)
         targetRect.intersects(itemRect)
     }
 }

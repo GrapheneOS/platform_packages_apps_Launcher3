@@ -16,6 +16,7 @@
 package com.android.launcher3.workspacefunctions
 
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
+import com.android.launcher3.appfunctions.workspace.AddItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.HotseatSpec
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
@@ -92,6 +93,14 @@ class NoOpWorkspaceFunctionsModule {
         }
 
         override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
+            return object : WorkspaceTransaction {
+                override suspend fun execute(): WorkspaceSpec {
+                    throw UnsupportedOperationException("Not implemented")
+                }
+            }
+        }
+
+        override fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction {
             return object : WorkspaceTransaction {
                 override suspend fun execute(): WorkspaceSpec {
                     throw UnsupportedOperationException("Not implemented")

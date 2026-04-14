@@ -18,8 +18,10 @@ package com.android.launcher3.workspacefunctions
 import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.appfunctions.workspace.HotseatSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTypeTranslator
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
@@ -53,7 +55,7 @@ class RemoveScreenTransactionTest {
         object : ModelWriterFactory {
             override fun create(
                 verifyChanges: Boolean,
-                cellPosMapper: com.android.launcher3.celllayout.CellPosMapper,
+                cellPosMapper: CellPosMapper,
                 modificationSource: BgDataModel.ModificationSource,
                 owner: BgDataModel.Callbacks?,
                 modelExecutor: java.util.concurrent.Executor,
@@ -132,13 +134,7 @@ class RemoveScreenTransactionTest {
                 organizerTransactionContextFactory = organizerTransactionContextFactory,
             )
 
-        val workspaceSpec =
-            WorkspaceSpec(
-                emptyList(),
-                com.android.launcher3.appfunctions.workspace.HotseatSpec(emptyList()),
-                null,
-                null,
-            )
+        val workspaceSpec = WorkspaceSpec(emptyList(), HotseatSpec(emptyList()), null, null)
         val mockTranslator =
             object : WorkspaceTypeTranslator<WorkspaceData> {
                 override fun toSpec(info: WorkspaceData): WorkspaceSpec = workspaceSpec
