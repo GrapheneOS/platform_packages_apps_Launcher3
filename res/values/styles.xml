@@ -52,7 +52,7 @@
         <item name="popupColorPrimary">@color/popup_color_primary_light</item>
         <item name="popupColorSecondary">@color/popup_color_secondary_light</item>
         <item name="popupColorTertiary">@color/popup_color_tertiary_light</item>
-        <item name="popupTextColor">@color/system_on_surface_light</item>
+        <item name="popupTextColor">@color/materialColorOnSurface</item>
         <item name="popupShadeFirst">@color/popup_shade_first_light</item>
         <item name="popupShadeSecond">@color/popup_shade_second_light</item>
         <item name="popupShadeThird">@color/popup_shade_third_light</item>
@@ -129,7 +129,7 @@
         <item name="popupColorPrimary">@color/popup_color_primary_dark</item>
         <item name="popupColorSecondary">@color/popup_color_secondary_dark</item>
         <item name="popupColorTertiary">@color/popup_color_tertiary_dark</item>
-        <item name="popupTextColor">@color/system_on_surface_dark</item>
+        <item name="popupTextColor">@color/materialColorOnSurface</item>
         <item name="popupNotificationDotColor">@color/popup_notification_dot_dark</item>
         <item name="popupShadeFirst">@color/popup_shade_first_dark</item>
         <item name="popupShadeSecond">@color/popup_shade_second_dark</item>
@@ -228,27 +228,27 @@
         <item name="android:textColorSecondary">@color/materialColorOnSurface</item>
         <item name="android:colorEdgeEffect">@color/materialColorOnSurfaceVariant</item>
         <item name="widgetPickerHeaderAppTitleColor">
-            @color/widget_picker_header_app_title_color_light</item>
+            @color/widget_picker_header_app_title_color</item>
         <item name="widgetPickerHeaderAppSubtitleColor">
-            @color/widget_picker_header_app_subtitle_color_light</item>
-        <item name="widgetPickerSearchTextColor">@color/widget_picker_search_text_color_light</item>
+            @color/widget_picker_header_app_subtitle_color</item>
+        <item name="widgetPickerSearchTextColor">@color/widget_picker_search_text_color</item>
         <item name="widgetCellTitleColor">
-            @color/widget_cell_title_color_light</item>
+            @color/widget_cell_title_color</item>
         <item name="widgetCellSubtitleColor">
-            @color/widget_cell_subtitle_color_light</item>
+            @color/widget_cell_subtitle_color</item>
     </style>
     <style name="WidgetContainerTheme.Dark" parent="AppTheme.Dark">
         <item name="android:colorEdgeEffect">@color/materialColorOnSurfaceVariant</item>
         <item name="android:colorPrimaryDark">#616161</item> <!-- Gray 700 -->
         <item name="widgetPickerHeaderAppTitleColor">
-            @color/widget_picker_header_app_title_color_dark</item>
+            @color/widget_picker_header_app_title_color</item>
         <item name="widgetPickerHeaderAppSubtitleColor">
-            @color/widget_picker_header_app_subtitle_color_dark</item>
-        <item name="widgetPickerSearchTextColor">@color/widget_picker_search_text_color_dark</item>
+            @color/widget_picker_header_app_subtitle_color</item>
+        <item name="widgetPickerSearchTextColor">@color/widget_picker_search_text_color</item>
         <item name="widgetCellTitleColor">
-            @color/widget_cell_title_color_dark</item>
+            @color/widget_cell_title_color</item>
         <item name="widgetCellSubtitleColor">
-            @color/widget_cell_subtitle_color_dark</item>
+            @color/widget_cell_subtitle_color</item>
     </style>
 
     <style name="WidgetsTitle" parent="">
