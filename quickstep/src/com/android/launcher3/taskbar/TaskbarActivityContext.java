@@ -2340,8 +2340,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 return false;
             }
         }
-        // Always launch in freeform if in external display.
-        return  !isPrimaryDisplay() || isTaskbarShowingDesktopTasks();
+        return isTaskbarShowingDesktopTasks();
     }
 
     private void launchDesktopApp(Intent intent, ItemInfo info) {
