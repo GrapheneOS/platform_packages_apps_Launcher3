@@ -586,18 +586,25 @@ class TaskbarRecentAppsController(
         if (!canShowRecentApps || allRecentTasks.isEmpty()) {
             return emptyList()
         }
-        // Remove the current task.
-        val allRecentTasks = allRecentTasks.subList(0, allRecentTasks.size - 1)
-        var nextShownTasks = dedupeHotseatTasks(allRecentTasks, shownHotseatItems)
-        if (nextShownTasks.size > MAX_RECENT_TASKS) {
-            // Remove any tasks older than MAX_RECENT_TASKS.
-            nextShownTasks =
-                nextShownTasks.subList(nextShownTasks.size - MAX_RECENT_TASKS, nextShownTasks.size)
-        }
+        // Dedupe tasks with multiple instances, keeping the most recent one, in order to avoid the
+        // ambiguity of having the same icon repeated. Apply this filter to the current task too.
+        val latestTaskInstances = takeLatestTaskInstances(allRecentTasks).dropLast(1)
+        val nextShownTasks =
+            dedupeHotseatTasks(latestTaskInstances, shownHotseatItems).takeLast(MAX_RECENT_TASKS)
 
         // Reuse matching previous GroupTasks, which may already tag a View and/or have BitmapInfo.
         val prevTasksSet = shownTasks.toSet()
         return nextShownTasks.map { n -> prevTasksSet.find { p -> p == n } ?: n }
+    }
+
+    /** Keep only the most recent instance of a task if multiple instances are present. */
+    private fun takeLatestTaskInstances(groupTasks: List<GroupTask>): List<GroupTask> {
+        val lastIndexForInstance =
+            groupTasks.withIndex().associate { (index, groupTask) ->
+                groupTask.tasks.map { it.key.packageName to it.key.userId } to index
+            }
+        val lastIndices = lastIndexForInstance.values.toSet()
+        return groupTasks.filterIndexed { index, _ -> index in lastIndices }
     }
 
     private fun dedupeHotseatTasks(
