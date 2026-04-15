@@ -40,7 +40,6 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.allapps.PrivateProfileManager
 import com.android.launcher3.dagger.ApplicationContext
-import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -55,6 +54,7 @@ import com.android.launcher3.popup.SystemShortcut.BubbleActivityStarter
 import com.android.launcher3.popup.SystemShortcut.TaskbarBubbleActivityStarter
 import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.ApiWrapper
+import com.android.launcher3.util.ClipboardUtil
 import com.android.launcher3.util.PackageManagerHelper
 import com.android.launcher3.util.PendingRequestArgs
 import com.android.launcher3.util.runOnFirstFailure
@@ -136,7 +136,6 @@ object AppWidgetSystemShortcuts : PopupDataMapper {
 class FileSystemShortcuts
 @Inject
 constructor(
-    @LauncherAppSingleton private val apiWrapper: ApiWrapper,
     @ApplicationContext private val context: Context,
     private val renameDialogFactory: HomeScreenFilesRenameDialogFactory,
 ) : PopupDataMapper {
@@ -171,7 +170,7 @@ constructor(
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
             val file = itemInfo.homeScreenFile ?: return@PopupData
             val context = activityContext.asContext()
-            val contentUriList = HomeScreenFilesUtils.contentUriListFromClipboard(context)
+            val contentUriList = ClipboardUtil.getContentUriListFromClipboard(context)
             if (contentUriList.isNullOrEmpty()) return@PopupData
 
             HomeScreenFilesProvider.INSTANCE[context].copyToHomeScreen(
@@ -221,10 +220,11 @@ constructor(
                 add(openHomeScreenFile)
                 if (enableHomeScreenFilesCopyPaste()) {
                     add(copyFileSystemItem)
-                    val isFolder = itemInfo.isFileSystemFolderItem()
-                    val clipboardHasFile = apiWrapper.clipboardContainsContentUri(context) == true
-                    if (isFolder && clipboardHasFile) {
-                        add(pasteFileSystemItem)
+                    if (itemInfo.isFileSystemFolderItem()) {
+                        val canPaste = ClipboardUtil.clipboardContainsContentUri(context)
+                        if (canPaste == true) {
+                            add(pasteFileSystemItem)
+                        }
                     }
                 }
                 if (enableHomeScreenFilesRenaming()) {

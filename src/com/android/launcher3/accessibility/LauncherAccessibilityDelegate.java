@@ -19,6 +19,7 @@ import android.animation.AnimatorSet;
 import android.appwidget.AppWidgetProviderInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.Handler;
 import android.util.Log;
 import android.util.Pair;
@@ -26,6 +27,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -47,6 +49,8 @@ import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.folder.Folder;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.homescreenfiles.HomeScreenFile;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
 import com.android.launcher3.keyboard.KeyboardDragAndDropView;
@@ -65,6 +69,8 @@ import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.popup.PopupData;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.touch.ItemLongClickListener;
+import com.android.launcher3.util.ClipboardUtil;
+import com.android.launcher3.util.FutureUtilKt;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ShortcutUtil;
@@ -96,6 +102,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     public static final int DEEP_SHORTCUTS = R.id.action_deep_shortcuts;
     public static final int CLOSE = R.id.action_close;
     public static final int COPY = R.id.action_copy;
+    public static final int PASTE = R.id.action_paste;
 
     public LauncherAccessibilityDelegate(Launcher launcher) {
         super(launcher);
@@ -121,6 +128,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
         mActions.put(CLOSE, new LauncherAction(CLOSE,
                 R.string.action_close, KeyEvent.KEYCODE_X));
         mActions.put(COPY, new LauncherAction(COPY, R.string.action_copy, KeyEvent.KEYCODE_C));
+        mActions.put(PASTE, new LauncherAction(PASTE, R.string.action_paste, KeyEvent.KEYCODE_V));
     }
 
     private static boolean isNotInShortcutMenu(@Nullable View view) {
@@ -165,8 +173,16 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             out.add(mActions.get(ADD_TO_WORKSPACE));
         }
 
-        if (enableHomeScreenFilesCopyPaste() && HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
-            out.add(mActions.get(COPY));
+        if (enableHomeScreenFilesCopyPaste()) {
+            if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
+                out.add(mActions.get(COPY));
+            }
+            if (HomeScreenFilesUtilsKt.isFileSystemFolderItem(item)) {
+                final Boolean canPaste = ClipboardUtil.clipboardContainsContentUri(mContext);
+                if (canPaste != null && canPaste) {
+                    out.add(mActions.get(PASTE));
+                }
+            }
         }
     }
 
@@ -261,9 +277,39 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 AbstractFloatingView.closeOpenViews(mContext, /* animate= */ false,
                         TYPE_WIDGET_RESIZE_FRAME);
             }
-        } else if (action == COPY && enableHomeScreenFilesCopyPaste()) {
+        } else if (action == COPY) {
+            if (!enableHomeScreenFilesCopyPaste()) {
+                return false;
+            }
+
             final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
             return file != null && HomeScreenFilesUtils.copyToClipboard(mContext, file);
+        } else if (action == PASTE) {
+            if (!enableHomeScreenFilesCopyPaste()) {
+                return false;
+            }
+
+            HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
+            if (file == null) {
+                return false;
+            }
+
+            List<Uri> contentUriList = ClipboardUtil.getContentUriListFromClipboard(mContext);
+            if (contentUriList == null || contentUriList.isEmpty()) {
+                return false;
+            }
+
+            FutureUtilKt.runOnFirstFailure(
+                    HomeScreenFilesProvider.INSTANCE.get(mContext).copyToHomeScreen(
+                        /* uriList= */ contentUriList,
+                        /* extras= */ HomeScreenFilesUpdate.Extras.builder().build(),
+                        /* relativeFolderPath= */ file.getDisplayName()
+                    ),
+                    () -> mContext.getUiExecutor().post(() ->
+                        Toast.makeText(mContext, R.string.something_went_wrong, Toast.LENGTH_SHORT)
+                                .show()));
+
+            return true;
         } else {
             for (ButtonDropTarget dropTarget : mContext.getDropTargetBar().getDropTargets()) {
                 int dropTargetAction = dropTarget.getSupportedAccessibilityAction(item, host);

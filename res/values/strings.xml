@@ -598,6 +598,9 @@
     <!-- Accessibility action to copy an item. [CHAR_LIMIT=30] -->
     <string name="action_copy">Copy</string>
 
+    <!-- Accessibility action to paste an item. [CHAR_LIMIT=30] -->
+    <string name="action_paste">Paste</string>
+
     <!-- Accessibility action to dismiss a notification in the shortcuts menu for an icon. [CHAR_LIMIT=30] -->
     <string name="action_dismiss_notification">Dismiss</string>
 
