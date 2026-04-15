@@ -154,13 +154,18 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
     };
 
     public AbstractSlideInView(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, attrs, defStyleAttr, /* ignoreMouseDrag= */ false);
+    }
+
+    public AbstractSlideInView(Context context, AttributeSet attrs, int defStyleAttr,
+            boolean ignoreMouseDrag) {
         super(context, attrs, defStyleAttr);
         mActivityContext = ActivityContext.lookupContext(context);
 
         mScrollInterpolator = Interpolators.SCROLL_CUBIC;
         mScrollDuration = DEFAULT_DURATION;
-        mSwipeDetector = new SingleAxisSwipeDetector(context, this,
-                SingleAxisSwipeDetector.VERTICAL);
+        mSwipeDetector = new SingleAxisSwipeDetector(
+                context, this, SingleAxisSwipeDetector.VERTICAL, ignoreMouseDrag);
 
         mOpenCloseAnimation = new PendingAnimation(0).createPlaybackController();
 

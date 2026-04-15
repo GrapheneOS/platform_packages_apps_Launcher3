@@ -76,7 +76,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     public TaskbarAllAppsSlideInView(Context context, AttributeSet attrs,
             int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
+        super(context, attrs, defStyleAttr, /* ignoreMouseDrag= */ true);
         mHandler = new Handler(Looper.myLooper());
         mMaxBlurRadius = shouldReduceWorkspaceBlurUsage(context)
                 ? 0

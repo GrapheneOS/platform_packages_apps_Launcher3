@@ -50,7 +50,7 @@ public class PortraitStatesTouchController extends AbstractStateChangeTouchContr
     private final PortraitOverviewStateTouchHelper mOverviewPortraitStateTouchHelper;
 
     public PortraitStatesTouchController(Launcher l) {
-        super(l, SingleAxisSwipeDetector.VERTICAL);
+        super(l, SingleAxisSwipeDetector.VERTICAL, /* ignoreMouseDrag= */ true);
         mOverviewPortraitStateTouchHelper = new PortraitOverviewStateTouchHelper(l);
     }
 
