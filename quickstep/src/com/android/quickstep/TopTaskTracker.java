@@ -27,8 +27,6 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
-import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_A;
-import static com.android.wm.shell.Flags.enableFlexibleSplit;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT;
@@ -248,8 +246,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
             return;
         }
 
-        if (stage == SplitConfigurationOptions.STAGE_TYPE_MAIN
-                || (enableFlexibleSplit() && stage == STAGE_TYPE_A)) {
+        if (stage == SplitConfigurationOptions.STAGE_TYPE_MAIN) {
             mMainStagePosition.taskId = taskId;
         } else {
             mSideStagePosition.taskId = taskId;
