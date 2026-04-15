@@ -486,6 +486,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_containsOtherActivityInputConsumer() {
         assertCorrectInputConsumer(
                 this::createInputConsumer,
@@ -534,6 +535,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_whileSystemUiDialogShowing_returnsSysUiOverlayInputConsumer() {
         when(mDeviceState.isSystemUiDialogShowing()).thenReturn(true);
 
@@ -544,6 +546,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_onTrackpadGesture_returnsTrackpadStatusBarInputConsumer() {
         when(mCurrentGestureState.isTrackpadGesture()).thenReturn(true);
         when(mCurrentGestureState.isThreeFingerTrackpadGesture()).thenReturn(true);
@@ -557,6 +560,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_whileScreenPinningActive_returnsScreenPinnedInputConsumer() {
         when(mDeviceState.isScreenPinningActive()).thenReturn(true);
 
@@ -567,6 +571,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_canTriggerOneHandedAction_returnsOneHandedModeInputConsumer() {
         when(mDeviceState.canTriggerOneHandedAction(any())).thenReturn(true);
 
@@ -580,6 +585,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 502380316)
     public void testNewConsumer_accessibilityMenuAvailable_returnsAccessibilityInputConsumer() {
         when(mDeviceState.isAccessibilityMenuAvailable()).thenReturn(true);
 
