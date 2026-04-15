@@ -41,8 +41,10 @@ class TaskbarDesktopModeControllerTest {
 
     @Test
     fun whenTaskbarRequiresCornerRoundness_shouldReturnDefaultCornerRoundness() {
+        val expectedRoundness =
+            if (taskbarUnitTestRule.activityContext.isDesktopFormFactor) 0f else MAX_ROUNDNESS
         assertThat(taskbarDesktopModeController.getTaskbarCornerRoundness(true))
-            .isEqualTo(MAX_ROUNDNESS)
+            .isEqualTo(expectedRoundness)
     }
 
     @Test
@@ -52,11 +54,13 @@ class TaskbarDesktopModeControllerTest {
 
     @Test
     fun onTaskbarCornerRoundingUpdate_taskbarRoundingRequired_cornerAnimationRoundingStarts() {
+        val expectedRoundness =
+            if (taskbarUnitTestRule.activityContext.isDesktopFormFactor) 0f else MAX_ROUNDNESS
         runOnTaskbarUiThreadSync {
             taskbarDesktopModeController.onTaskbarCornerRoundingUpdate(true, context.base.displayId)
         }
 
-        assertTrue(taskbarCornerRoundness.isAnimatingToValue(MAX_ROUNDNESS))
+        assertTrue(taskbarCornerRoundness.isAnimatingToValue(expectedRoundness))
     }
 
     @Test
