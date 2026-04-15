@@ -22,6 +22,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.graphics.ThemeManager.ThemeChangeListener
 import com.android.launcher3.model.data.AppPairInfo
@@ -108,6 +109,9 @@ class TaskbarRecentAppsController(
 
     var shownHotseatItems: List<ItemInfo> = emptyList()
         private set
+
+    private val shownHotseatApps: List<ItemInfo>
+        get() = shownHotseatItems.filter { it.itemType == ITEM_TYPE_APPLICATION }
 
     private var allRecentTasks: List<GroupTask> = emptyList()
     private var taskbarRunningTasks: List<GroupTask> = emptyList()
@@ -527,6 +531,7 @@ class TaskbarRecentAppsController(
         }
 
         val runningTasks = getOrderedAndWrappedRunningTasks()
+        val hotseatApps = shownHotseatApps
 
         val newShownTasks =
             if (Flags.enableMultiInstanceMenuTaskbar()) {
@@ -539,7 +544,7 @@ class TaskbarRecentAppsController(
                         it is SingleTask &&
                             it.task.key.id in deduplicatedRunningTasks.map { it.task.key.id } &&
                             (!canPinAppWithContextMenu(activityContext) ||
-                                shownHotseatItems.none { hotseatItem ->
+                                hotseatApps.none { hotseatItem ->
                                     it.containsPackage(
                                         hotseatItem.targetPackage,
                                         hotseatItem.user.identifier,
@@ -552,7 +557,7 @@ class TaskbarRecentAppsController(
                             deduplicatedRunningTasks.filter { currentTask ->
                                 val currentTaskKey = currentTask.task.key
                                 currentTaskKey.id !in shownTaskIds &&
-                                    shownHotseatItems.none { hotseatItem ->
+                                    hotseatApps.none { hotseatItem ->
                                         currentTask.containsPackage(
                                             hotseatItem.targetPackage,
                                             hotseatItem.user.identifier,
@@ -614,11 +619,12 @@ class TaskbarRecentAppsController(
         // TODO: b/393476333 - Check the behavior of the Taskbar recents section when empty desks
         // become supported.
         return if (Flags.enableMultiInstanceMenuTaskbar()) {
+            val hotseatApps = shownHotseatApps
             groupTasks.filter { groupTask ->
                 // Keep tasks that are group tasks or unique package name/user combinations
                 when (groupTask) {
                     is SingleTask ->
-                        shownHotseatItems.none {
+                        hotseatApps.none {
                             groupTask.containsPackage(it.targetPackage, it.user.identifier)
                         }
                     is SplitTask ->
@@ -634,7 +640,7 @@ class TaskbarRecentAppsController(
                 }
             }
         } else {
-            val hotseatPackages = shownHotseatItems.map { it.targetPackage }
+            val hotseatPackages = shownHotseatApps.map { it.targetPackage }
             groupTasks.filter { groupTask ->
                 when (groupTask) {
                     is SingleTask -> hotseatPackages.none { groupTask.containsPackage(it) }

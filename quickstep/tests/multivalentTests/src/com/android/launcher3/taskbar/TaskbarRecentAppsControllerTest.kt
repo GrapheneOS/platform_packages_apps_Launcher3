@@ -42,6 +42,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.launcher3.deviceprofile.TaskbarConfiguration
 import com.android.launcher3.graphics.ThemeManager
@@ -1657,6 +1658,39 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         )
         val task2 = recentAppsController.shownTasks.first().tasks.first()
         assertThat(task1).isSameInstanceAs(task2)
+    }
+
+    @Test
+    fun onRecentTasksChanged_inDesktopMode_hotseatShortcut_notDeduped() {
+        setInDesktopMode(true)
+
+        val shortcutInfo = createItemInfo(HOTSEAT_PACKAGE_1)
+        shortcutInfo.itemType = ITEM_TYPE_DEEP_SHORTCUT
+        val hotseatItems = arrayOf<ItemInfo?>(shortcutInfo)
+        recentAppsController.updateHotseatItemInfos(hotseatItems)
+
+        val runningTask = createTask(id = 1, HOTSEAT_PACKAGE_1)
+        updateRecentTasks(listOf(createDesktopTask(tasks = listOf(runningTask))), emptyList())
+
+        assertThat(recentShownTasks).containsExactly(runningTask)
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_hotseatShortcut_notDeduped() {
+        setInDesktopMode(false)
+
+        val shortcutInfo = createItemInfo(RECENT_PACKAGE_1)
+        shortcutInfo.itemType = ITEM_TYPE_DEEP_SHORTCUT
+        val hotseatItems = arrayOf<ItemInfo?>(shortcutInfo)
+        recentAppsController.updateHotseatItemInfos(hotseatItems)
+
+        updateRecentTasks(
+            runningTasks = emptyList(),
+            recentTaskPackages = listOf(RECENT_PACKAGE_1, RECENT_PACKAGE_2),
+        )
+
+        val shownPackages = recentAppsController.shownTasks.flatMap { it.packageNames }
+        assertThat(shownPackages).containsExactly(RECENT_PACKAGE_1)
     }
 
     @Test
