@@ -44,41 +44,23 @@ class DragDriverTest {
     }
 
     @Test
-    fun testDragEnterExitSupportWithSystemDriverAndSimulateDndStartsWithinLauncherWindow() {
-        testDragEnterExitSupport(
-            useSystemDriver = true,
-            useLauncherWindow = true,
-            simulateDndStartsWithinLauncherWindow = true,
-        )
-        testDragEnterExitSupport(
-            useSystemDriver = true,
-            useLauncherWindow = false,
-            simulateDndStartsWithinLauncherWindow = true,
-        )
+    fun testDragEnterExitSupportWithSystemDriverAndExternalSource() {
+        testDragEnterExitSupport(useSystemDriver = true, useExternalSource = true)
     }
 
     private fun testDragEnterExitSupport(
         useSystemDriver: Boolean,
-        useLauncherWindow: Boolean = false,
-        simulateDndStartsWithinLauncherWindow: Boolean = false,
+        useExternalSource: Boolean = false,
     ) {
-        val controller =
-            if (useLauncherWindow) mock<LauncherDragController>() else mock<DragController>()
-
-        val options =
-            DragOptions().apply {
-                if (useSystemDriver) this.simulatedDndStartPoint = mock()
-                this.simulateDndStartsWithinLauncherWindow = simulateDndStartsWithinLauncherWindow
-            }
-
-        val driver = DragDriver.create(controller, options, mock())
+        val controller = mock<DragController>()
+        val options = DragOptions().apply { if (useSystemDriver) simulatedDndStartPoint = mock() }
+        val driver = DragDriver.create(controller, options, useExternalSource, mock())
         val useInternalDriver = !useSystemDriver
         val event = mock<DragEvent>()
         var eventX = 1.0f
         var eventY = 2.0f
 
-        val expectDragStartsWithinWindow =
-            useInternalDriver || (simulateDndStartsWithinLauncherWindow && useLauncherWindow)
+        val expectDragStartsWithinWindow = useInternalDriver || !useExternalSource
 
         // Step 0: Initial state.
         assertThat(driver is DragDriver.InternalDragDriver).isEqualTo(useInternalDriver)

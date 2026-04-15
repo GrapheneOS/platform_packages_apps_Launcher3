@@ -71,12 +71,12 @@ public abstract class DragDriver {
      * Created a driver for handing the actual events
      */
     public static DragDriver create(DragController dragController, DragOptions options,
-            Consumer<MotionEvent> sec) {
+            boolean isExternal, Consumer<MotionEvent> sec) {
         if (options.simulatedDndStartPoint != null) {
             if  (options.isAccessibleDrag) {
                 return null;
             }
-            return new SystemDragDriver(dragController, sec, options);
+            return new SystemDragDriver(dragController, isExternal, sec);
         } else {
             return new InternalDragDriver(dragController, sec);
         }
@@ -94,18 +94,16 @@ public abstract class DragDriver {
 
         SystemDragDriver(
                 DragController dragController,
-                Consumer<MotionEvent> sec,
-                DragOptions options) {
+                boolean isExternal,
+                Consumer<MotionEvent> sec) {
             super(dragController, sec);
             mDragStartTime = SystemClock.uptimeMillis();
 
-            // When the [simulateDndStartsWithinLauncherWindow] option is true, we consider the drag
-            // operation to have already entered the launcher window on drag start without waiting
-            // for an [ACTION_DRAG_ENTERED] event which might otherwise require additional user
-            // interaction.
-            mIsDragWithinWindow =
-                    options.simulateDndStartsWithinLauncherWindow
-                    && dragController instanceof LauncherDragController;
+            // Unless the operation originated externally, assume that a drag starts within the
+            // driver's associated window. [DragEvent.ACTION_DRAG_ENTERED] may not be received until
+            // an additional user-initiated move occurs which would otherwise delay dispatching of a
+            // [DragListener.onDragStarted] event, save for this assumption.
+            mIsDragWithinWindow = !isExternal;
         }
 
         @Override
@@ -154,10 +152,9 @@ public abstract class DragDriver {
                     return true;
 
                 case DragEvent.ACTION_DRAG_ENTERED:
-                    // NOTE: When the [DragOptions.simulateDndStartsWithinLauncherWindow] option is
-                    // true we consider the drag operation to have already entered the launcher
-                    // window on drag start. In such cases, delivering an additional enter event
-                    // would be duplicative and unexpected.
+                    // NOTE: We may have already assumed that the drag operation started within the
+                    // driver's associated window. In such cases, delivering an additional enter
+                    // event would be duplicative and unexpected.
                     if (!mIsDragWithinWindow) {
                         mIsDragWithinWindow = true;
                         mEventListener.onDriverDragEnterWindow();

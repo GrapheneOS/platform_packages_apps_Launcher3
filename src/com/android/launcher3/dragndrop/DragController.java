@@ -344,7 +344,9 @@ public class DragController implements DragDriver.EventListener, TouchController
         mDragObject.xOffset = mMotionDown.x - (dragLayerX + dragRegionLeft);
         mDragObject.yOffset = mMotionDown.y - (dragLayerY + dragRegionTop);
 
-        mDragDriver = DragDriver.create(this, mOptions, getSecondaryEventConsumer());
+        final boolean isExternal = source instanceof SystemDragListener;
+        mDragDriver = DragDriver.create(this, mOptions, isExternal, getSecondaryEventConsumer());
+
         if (!mOptions.isAccessibleDrag) {
             mDragObject.stateAnnouncer = DragViewStateAnnouncer.createFor(dragView);
         }

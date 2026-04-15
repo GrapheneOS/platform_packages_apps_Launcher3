@@ -416,10 +416,13 @@ public final class Workspace extends Home {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "dragging app icon across workspace")) {
+            // NOTE: Drag the icon to a screen edge rather than to the status bar as dragging to the
+            // status bar would result in the drag operation leaving the launcher window and cause
+            // a downstream change in launcher state earlier than expected.
             dragIconToWorkspace(
                     mLauncher,
                     homeAppIcon,
-                    () -> new Point(0, 0),
+                    () -> new Point(0, mLauncher.getDevice().getDisplayHeight() / 2),
                     () -> mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LONG_CLICK_EVENT),
                     null,
                     /* startsActivity = */ false);
