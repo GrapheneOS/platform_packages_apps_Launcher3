@@ -282,5 +282,6 @@
     <color name="suw_all_set_scrim">#40000000</color>
 
     <!-- Home screen files -->
+    <color name="home_screen_files_file_icon_bg_color">@color/system_surface_container_light</color>
     <color name="home_screen_files_folder_icon_color">@color/system_primary_light</color>
 </resources>
