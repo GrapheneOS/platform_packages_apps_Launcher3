@@ -38,6 +38,7 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -126,7 +127,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private final Rect mIconLayoutBounds;
     private final int mIconTouchSize;
     private final int mItemMarginLeftRight;
-    private final int mItemPadding;
+    private final Insets mItemPadding;
     private final int mFolderLeaveBehindColor;
     private final int[] mFirstIconViewLocation = new int[2];
     private final int[] mLastIconViewLocation = new int[2];
@@ -262,7 +263,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     TaskbarHandoffSuggestionContainer.create(context, mItemMarginLeftRight);
         }
 
-        mItemPadding = dpToPx(specsEvaluator.getTaskbarIconPadding(), mActivityContext);
+        int padding = dpToPx(specsEvaluator.getTaskbarIconPadding(), mActivityContext);
+        mItemPadding = Insets.of(padding, padding, padding, padding);
 
         mFolderLeaveBehindColor = Themes.getAttrColor(mActivityContext,
                 android.R.attr.textColorTertiary);
@@ -566,7 +568,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
             // Move the first icon in the overflow icon to the end of the pinned section.
             icon.setLayoutParams(new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize));
-            icon.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
+            icon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
+                    mItemPadding.bottom);
             setClickAndLongClickListenersForIcon(icon);
             setHoverListenerForIcon(icon);
             return btv;
@@ -961,7 +964,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     hotseatView = inflate(expectedLayoutResId);
                 }
                 LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
-                hotseatView.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
+                hotseatView.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
+                        mItemPadding.bottom);
                 addView(hotseatView, mNextViewIndex, lp);
             } else if (hotseatView instanceof FolderIcon fi) {
                 fi.onItemsChanged(false);
@@ -1151,7 +1155,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     recentIcon.setTag(task);
                 }
                 LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
-                recentIcon.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
+                recentIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
+                        mItemPadding.bottom);
                 addView(recentIcon, mNextViewIndex, lp);
                 if (mPrevOverflowTasks.contains(task)) {
                     isFromOverflow = true;
@@ -1226,7 +1231,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         for (HandoffSuggestion handoffSuggestion : tasksToAdd) {
             View recentIcon = inflate(R.layout.taskbar_predicted_app_icon);
             LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
-            recentIcon.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
+            recentIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
+                    mItemPadding.bottom);
             addView(recentIcon, mNextViewIndex++, lp);
             applyHandoffSuggestionToPredictedAppIcon(
                 (PredictedAppIcon) recentIcon, handoffSuggestion);
@@ -1336,7 +1342,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     private BubbleTextView createGhostIcon(GroupTask task, float x, float y, float scale) {
         BubbleTextView ghostIcon = (BubbleTextView) inflate(R.layout.taskbar_app_icon);
-        ghostIcon.setPadding(mItemPadding, mItemPadding, mItemPadding, mItemPadding);
+        ghostIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
+                mItemPadding.bottom);
         applyGroupTaskToBubbleTextView(ghostIcon, task);
         ghostIcon.measure(
                 MeasureSpec.makeMeasureSpec(mIconTouchSize, MeasureSpec.EXACTLY),

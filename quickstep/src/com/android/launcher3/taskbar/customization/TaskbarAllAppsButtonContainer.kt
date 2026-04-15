@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color.TRANSPARENT
+import android.graphics.Insets
 import android.util.AttributeSet
 import android.util.Size
 import android.view.MotionEvent
@@ -27,7 +28,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
-import androidx.core.view.setPadding
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
@@ -64,8 +64,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         Size(size, size)
     }
 
-    override val taskbarIconViewPadding =
-        dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+    override val taskbarIconViewPadding: Insets by lazy {
+        val padding =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+        Insets.of(padding, padding, padding, padding)
+    }
 
     init {
         contentDescription = context.getString(R.string.all_apps_button_label)
@@ -80,7 +83,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             )
 
         backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
-        setPadding(taskbarIconViewPadding)
+        setPadding(
+            taskbarIconViewPadding.left,
+            taskbarIconViewPadding.top,
+            taskbarIconViewPadding.right,
+            taskbarIconViewPadding.bottom,
+        )
         setIconDrawable(drawable)
         width = taskbarIconViewSize.width
         height = taskbarIconViewSize.height

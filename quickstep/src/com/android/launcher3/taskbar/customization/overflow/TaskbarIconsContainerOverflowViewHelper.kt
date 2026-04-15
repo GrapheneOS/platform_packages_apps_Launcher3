@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.customization.overflow
 
+import android.graphics.Insets
 import android.util.Size
 import android.view.ViewGroup
 import androidx.core.view.contains
@@ -31,7 +32,7 @@ import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerLayo
 class TaskbarIconsContainerOverflowViewHelper<T>
 private constructor(
     private val taskbarIconViewSize: Size,
-    private val taskbarIconPadding: Int,
+    private val taskbarIconPadding: Insets,
     private val overflowIconPosition: OverflowIconPosition,
     private val taskbarOverflowIconWrapper: TaskbarOverflowIconWrapper<T>,
     private val parentView: ViewGroup,
@@ -89,7 +90,12 @@ private constructor(
             lp.marginEnd = itemMarginLeftRight
         }
 
-        taskbarContainerOverflowView.setPadding(taskbarIconPadding)
+        taskbarContainerOverflowView.setPadding(
+            taskbarIconPadding.left,
+            taskbarIconPadding.top,
+            taskbarIconPadding.right,
+            taskbarIconPadding.bottom,
+        )
 
         parentView.addView(taskbarContainerOverflowView, addIndexForOverflowView, lp)
     }
@@ -103,7 +109,7 @@ private constructor(
          */
         fun <T> create(
             taskbarIconViewSize: Size,
-            taskbarIconPadding: Int,
+            taskbarIconPadding: Insets,
             overflowIconPosition: OverflowIconPosition,
             taskbarOverflowIconWrapper: TaskbarOverflowIconWrapper<T>,
             parentView: ViewGroup,
