@@ -63,7 +63,7 @@ object TaskbarViewTestUtil {
         return createTestWorkspaceItem(
             id,
             "Test App $id",
-            testIntent(id),
+            testIntent(testComponent(id)),
             Process.myUserHandle(),
             CONTAINER_HOTSEAT,
         )
@@ -114,10 +114,19 @@ object TaskbarViewTestUtil {
         return List(size) { createRecentTask(it) }
     }
 
-    fun createRecentTask(id: Int = 0): GroupTask = SingleTask(createTask(id))
+    fun createRecentTask(id: Int = 0, componentName: ComponentName? = null): GroupTask =
+        SingleTask(createTask(id, componentName))
 
-    fun createSplitTask(id: Int = 0): SplitTask =
-        SplitTask(createTask(id), createTask(id + 1), splitBounds = null)
+    fun createSplitTask(
+        id: Int = 0,
+        componentName1: ComponentName? = null,
+        componentName2: ComponentName? = null,
+    ): SplitTask =
+        SplitTask(
+            createTask(id, componentName1),
+            createTask(id + 1, componentName2),
+            splitBounds = null,
+        )
 
     fun createHandoffSuggestions(size: Int): List<HandoffSuggestion> {
         return List(size) { createHandoffSuggestion(it) }
@@ -127,15 +136,16 @@ object TaskbarViewTestUtil {
         return HandoffSuggestion(id, id, AppInfo())
     }
 
-    private fun createTask(id: Int): Task {
+    private fun createTask(id: Int, componentName: ComponentName? = null): Task {
+        val cn = componentName ?: testComponent(id)
         return Task().apply {
             title = "Task$id"
             key =
                 TaskKey(
                     id,
                     5,
-                    testIntent(id),
-                    testComponent(id),
+                    testIntent(cn),
+                    cn,
                     Process.myUserHandle().identifier,
                     System.currentTimeMillis(),
                 )
@@ -146,7 +156,7 @@ object TaskbarViewTestUtil {
         return AppInfo().apply {
             componentName = testComponent(id)
             user = Process.myUserHandle()
-            intent = testIntent(id)
+            intent = testIntent(componentName!!)
             title = "Test App $id"
         }
     }
@@ -203,9 +213,9 @@ enum class TaskbarIconType {
 
 private const val TEST_PACKAGE = "com.android.launcher3.taskbar"
 private val testComponent = { i: Int -> ComponentName(TEST_PACKAGE, "Activity $i") }
-private val testIntent = { i: Int ->
+private val testIntent = { cn: ComponentName ->
     Intent().apply {
-        `package` = TEST_PACKAGE
-        component = testComponent(i)
+        `package` = cn.packageName
+        component = cn
     }
 }
