@@ -20,8 +20,8 @@ import static android.view.KeyEvent.KEYCODE_META_RIGHT;
 import static com.android.launcher3.tapl.LauncherInstrumentation.KEYBOARD_QUICK_SWITCH_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_DIVIDER_CONTAINER_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_PINNING_SWITCH_RES_ID;
-import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_SWITCH_OPTION_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
+import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_SWITCH_OPTION_RES_ID;
 import static com.android.launcher3.tapl.TaskbarAppIcon.LONG_CLICK_EVENT;
 
 import android.graphics.Point;
@@ -212,9 +212,17 @@ public final class Taskbar {
                     overflownApps.size() > index);
             UiObject2 task = overflownApps.get(overflownApps.size() - 1 - index);
 
-            if (mLauncher.isLauncherActivityStarted()) {
+            boolean isLaunchingInFreeForm =
+                    mLauncher.getActiveDeskId() != -1 || mLauncher.isInDesktopFirstMode();
+            boolean willLauncherBeStopped =
+                    !isLaunchingInFreeForm || !mLauncher.shouldShowHomeBehindDesktop();
+            if (mLauncher.isLauncherActivityStarted() && willLauncherBeStopped) {
                 mLauncher.executeAndWaitForLauncherStop(task::click, "clicking a task in overflow");
             } else {
+                // When switching to a desktop task (closing quick switch) and Home is being shown
+                // behind desktop tasks, Launcher will remain in currently resumed state.
+                // Therefore, LAUNCHER_ACTIVITY_STOPPED_MESSAGE would not be sent, and we shouldn't
+                // wait for launcher stop.
                 task.click();
             }
 
