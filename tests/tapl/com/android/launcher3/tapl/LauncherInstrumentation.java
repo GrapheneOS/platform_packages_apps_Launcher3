@@ -484,8 +484,16 @@ public final class LauncherInstrumentation {
                 .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
+    /**
+     * @deprecated This method is being migrated to {@link #isLargeScreen()}.
+     */
+    @Deprecated
     public boolean isTablet() {
-        return getTestInfo(TestProtocol.REQUEST_IS_TABLET)
+        return isLargeScreen();
+    }
+
+    public boolean isLargeScreen() {
+        return getTestInfo(TestProtocol.REQUEST_IS_LARGE_SCREEN)
                 .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
@@ -1105,7 +1113,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if ((is3PLauncher() && isTablet() && !isTransientTaskbar())
+                    if ((is3PLauncher() && isLargeScreen() && !isTransientTaskbar())
                             || isTaskbarShownOnHome()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
@@ -1130,7 +1138,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if ((isTablet() && !is3PLauncher()) || mDisplayId != DEFAULT_DISPLAY) {
+                    if ((isLargeScreen() && !is3PLauncher()) || mDisplayId != DEFAULT_DISPLAY) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -1149,7 +1157,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (isTablet()) {
+                    if (isLargeScreen()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -1179,7 +1187,7 @@ public final class LauncherInstrumentation {
                         return null;
                     }
 
-                    if (isTablet() || isInDesktopFirstMode()) {
+                    if (isLargeScreen() || isInDesktopFirstMode()) {
                         // Only check that Persistent Taskbar is visible, since Transient Taskbar
                         // may or may not be visible by design.
                         if (!isTransientTaskbar()) {

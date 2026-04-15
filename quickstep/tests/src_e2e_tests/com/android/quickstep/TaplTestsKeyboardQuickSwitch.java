@@ -74,8 +74,8 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
 
     @Override
     public void setUp() throws Exception {
-        Assume.assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        Assume.assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         super.setUp();
         startTestActivity(2);
         startTestActivity(3);

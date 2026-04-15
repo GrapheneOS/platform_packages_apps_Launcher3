@@ -366,7 +366,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 verifyActionsViewVisibility();
 
                 if (getTaskCount() > 1) {
-                    if (mLauncher.isTablet()) {
+                    if (mLauncher.isLargeScreen()) {
                         mLauncher.assertTrue("current task is not grid height",
                                 getCurrentTask().getVisibleHeight() == mLauncher
                                         .getOverviewGridTaskSize().height());
@@ -455,10 +455,10 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     /**
-     * Returns a list of all tasks fully visible in the tablet grid overview.
+     * Returns a list of all tasks fully visible in the large screen grid overview.
      */
     @NonNull
-    public List<OverviewTask> getCurrentTasksForTablet() {
+    public List<OverviewTask> getCurrentTasksForLargeScreen() {
         final List<UiObject2> taskViews = getTasks();
         mLauncher.assertNotEquals("Unable to find a task", 0, taskViews.size());
 
@@ -543,11 +543,11 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     /**
-     * Returns the taskbar if it's a tablet, or {@code null} otherwise.
+     * Returns the taskbar if it's a large screen, or {@code null} otherwise.
      */
     @Nullable
     public Taskbar getTaskbar() {
-        if (!mLauncher.isTablet()) {
+        if (!mLauncher.isLargeScreen()) {
             return null;
         }
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
@@ -571,29 +571,19 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             testLogD(TAG, "Not expecting an actions bar: no tasks/'Clear all' is visible");
             return false;
         }
-        boolean isTablet = mLauncher.isTablet();
-        if (isTablet) {
-            testLogD(TAG, "Not expecting an actions bar: device is tablet with grid-only Overview");
+        boolean isLargeScreen = mLauncher.isLargeScreen();
+        if (isLargeScreen) {
+            testLogD(TAG, "Not expecting an actions bar: device has a grid-only Overview");
             return false;
         }
-        OverviewTask task = isTablet ? getFocusedTaskForTablet() : getCurrentTask();
-        if (task == null) {
-            testLogD(TAG, "Not expecting an actions bar: no current task");
-            return false;
-        }
-        // In tablets, if focused task is not in center, overview actions aren't visible.
-        if (isTablet && Math.abs(task.getExactCenterX() - mLauncher.getExactScreenCenterX()) >= 1) {
-            testLogD(TAG,
-                    "Not expecting an actions bar: device is tablet and task is not centered");
-            return false;
-        }
-        if (task.isGrouped() && !isTablet) {
+        OverviewTask task = getCurrentTask();
+        if (task.isGrouped()) {
             testLogD(TAG, "Not expecting an actions bar: device is phone and task is split");
             // Overview actions aren't visible for split screen tasks, except for save app pair
-            // button on tablets.
+            // button on large screens.
             return false;
         }
-        if (task.isDesktop() && !isTablet) {
+        if (task.isDesktop()) {
             testLogD(TAG, "Not expecting an actions bar: device is phone and task is desktop");
             // Overview actions aren't visible for desktop tasks.
             return false;
@@ -701,11 +691,11 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     /**
      * Returns Overview focused task if it exists.
      *
-     * @throws IllegalStateException if not run on a tablet device.
+     * @throws IllegalStateException if not run on a large screen device.
      */
-    OverviewTask getFocusedTaskForTablet() {
-        if (!mLauncher.isTablet()) {
-            throw new IllegalStateException("Must be run on tablet device.");
+    OverviewTask getFocusedTaskForLargeScreen() {
+        if (!mLauncher.isLargeScreen()) {
+            throw new IllegalStateException("Must be run on a large screen device.");
         }
         final List<UiObject2> taskViews = getTasks();
         if (taskViews.isEmpty()) {

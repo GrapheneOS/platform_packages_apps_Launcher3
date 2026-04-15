@@ -92,14 +92,15 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489811439)
     public void testDismissBottomRow() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         startTestAppsWithCheck();
 
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
         final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
-        Optional<OverviewTask> bottomTask = overview.getCurrentTasksForTablet().stream().max(
+        Optional<OverviewTask> bottomTask = overview.getCurrentTasksForLargeScreen().stream().max(
                 Comparator.comparingInt(OverviewTask::getTaskCenterY));
         assertTrue("bottomTask null", bottomTask.isPresent());
 
@@ -113,7 +114,8 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489810784)
     public void testDismissLastGridRow() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         startTestAppsWithCheck();
         startTestActivity(3);
         startTestActivity(4);
@@ -128,7 +130,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         overview.flingForwardUntilClearAllVisible();
         assertTrue("Clear All not visible.", overview.isClearAllVisible());
         final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
-        Optional<OverviewTask> lastGridTask = overview.getCurrentTasksForTablet().stream().min(
+        Optional<OverviewTask> lastGridTask = overview.getCurrentTasksForLargeScreen().stream().min(
                 Comparator.comparingInt(OverviewTask::getTaskCenterX));
         assertTrue("lastGridTask null.", lastGridTask.isPresent());
 
@@ -151,7 +153,8 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     // When dismissing multiple apps, the apps off screen should "re-balance" i.e. re-arrange
     // themselves evenly across both top and bottom rows.
     public void gridRebalancesOffScreenAfterDismissingMultipleApps() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         // Launch enough apps so some are offscreen.
         for (int i = 2; i <= 12; i++) {
             startTestActivity(i);
@@ -182,7 +185,8 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     // 2 apps from the top row, will move the top row along 2 and so it will not be balanced
     // across the bottom row.
     public void gridDoesNotRebalanceOnScreenAfterDismissingMultipleApps() throws Exception {
-        assumeTrue("Ignoring test because device is not a tablet", mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
         // Launch 6 apps so 3 are in each row.
         int appsInBothRowsCount = 6;
         int appsInEachRowCount = appsInBothRowsCount / 2;

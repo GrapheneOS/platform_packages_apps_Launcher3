@@ -120,7 +120,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                         // task, but we still check that they become visible after swiping and
                         // pausing.
                         mLauncher.waitForObjectBySelector(TASK_SELECTOR);
-                        if (mLauncher.isTablet()) {
+                        if (mLauncher.isLargeScreen()) {
                             List<UiObject2> tasks = mLauncher.getDevice().findObjects(
                                     TASK_SELECTOR);
 

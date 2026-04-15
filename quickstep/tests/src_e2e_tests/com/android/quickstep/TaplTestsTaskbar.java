@@ -98,8 +98,8 @@ public class TaplTestsTaskbar extends AbstractTaplTestsTaskbar {
     @Test
     @PortraitLandscape
     public void testDismissAllAppsByTappingOutsideSheet() {
-        getTaskbar().openAllApps().dismissByTappingOutsideForTablet(/* tapRight= */ true);
-        getTaskbar().openAllApps().dismissByTappingOutsideForTablet(/* tapRight= */ false);
+        getTaskbar().openAllApps().dismissByTappingOutsideForLargeScreen(/* tapRight= */ true);
+        getTaskbar().openAllApps().dismissByTappingOutsideForLargeScreen(/* tapRight= */ false);
     }
 
 }

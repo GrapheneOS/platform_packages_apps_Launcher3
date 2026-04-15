@@ -88,10 +88,12 @@ public class SearchResultFromQsb implements SearchInputSource {
     }
 
     /**
-     * Taps outside bottom sheet to dismiss and return to workspace. Available on tablets only.
+     * Taps outside bottom sheet to dismiss and return to workspace. Available on large screens
+     * only.
+     *
      * @param tapRight Tap on the right of bottom sheet if true, or left otherwise.
      */
-    public void dismissByTappingOutsideForTablet(boolean tapRight) {
+    public void dismissByTappingOutsideForLargeScreen(boolean tapRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "want to tap outside AllApps bottom sheet on the "

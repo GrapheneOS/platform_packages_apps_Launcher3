@@ -364,12 +364,12 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     }
 
     /**
-     * Taps outside bottom sheet to dismiss it. Available on tablets only.
+     * Taps outside bottom sheet to dismiss it. Available on large screens only.
      *
      * @param tapRight Tap on the right of bottom sheet if true, or left otherwise.
      */
-    public void dismissByTappingOutsideForTablet(boolean tapRight) {
-        mLauncher.assertTrue("Device must be a tablet", mLauncher.isTablet());
+    public void dismissByTappingOutsideForLargeScreen(boolean tapRight) {
+        mLauncher.assertTrue("Device must have a large screen", mLauncher.isLargeScreen());
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "want to tap outside AllApps bottom sheet on the "

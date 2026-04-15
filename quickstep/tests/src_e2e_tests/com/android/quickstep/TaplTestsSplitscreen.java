@@ -56,7 +56,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     public void setUp() throws Exception {
         super.setUp();
 
-        if (mLauncher.isTablet()) {
+        if (mLauncher.isLargeScreen()) {
             mLauncher.enableBlockTimeout(true);
             mLauncher.showTaskbarIfHidden();
         }
@@ -66,7 +66,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
 
     @After
     public void tearDown() {
-        if (mLauncher.isTablet()) {
+        if (mLauncher.isLargeScreen()) {
             mLauncher.enableBlockTimeout(false);
         }
     }
@@ -74,9 +74,8 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     @Test
     @DesktopStability(flavors = LOCAL, bug = 491264140)
     public void testSplitAppFromHomeWithItself() throws Exception {
-        // Currently only tablets have Taskbar in Overview, so test is only active on tablets
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         mLauncher.getWorkspace()
                 .deleteAppIcon(mLauncher.getWorkspace().getHotseatAppIcon(0))
@@ -127,9 +126,8 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     @Test
     @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testSplitSingleTaskFromTaskbar() {
-        // Currently only tablets have Taskbar in Overview, so test is only active on tablets
-        assumeTrue("Ignoring test because device is not a tablet",
-            mLauncher.isTablet());
+        assumeTrue("Ignoring test because device does not have a large screen",
+                mLauncher.isLargeScreen());
 
         clearAllRecentTasks();
         startAppFast(CALCULATOR_APP_PACKAGE);
