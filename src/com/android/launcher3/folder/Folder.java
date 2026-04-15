@@ -1170,6 +1170,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
     };
 
+    /**
+     * Cancels the pending drag exit alarm and completes the drag exit.
+     */
+    public void completeDragExitIfScheduled() {
+        if (mOnExitAlarm.alarmPending()) {
+            mOnExitAlarm.cancelAlarm();
+            completeDragExit();
+        }
+    }
+
     public void completeDragExit() {
         if (mIsOpen) {
             close(true);

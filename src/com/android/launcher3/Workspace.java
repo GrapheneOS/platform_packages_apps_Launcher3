@@ -2558,6 +2558,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
             parent.onDropChild(cell);
 
+            Folder openFolder = Folder.getOpen(mLauncher);
+            if (openFolder != null) {
+                openFolder.completeDragExitIfScheduled();
+            }
             if (!mLauncher.isInState(EDIT_MODE)) {
                 mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY,
                         onCompleteRunnable == null ? null : forSuccessCallback(onCompleteRunnable));
