@@ -22,6 +22,7 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
+import java.lang.ref.WeakReference
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
@@ -30,8 +31,6 @@ import org.mockito.kotlin.whenever
 
 /** Set of utility test rules */
 object TestRules {
-
-    private const val TAG = "TestRules"
 
     /**
      * TestRule to override the activity creation using a mapper function
@@ -83,7 +82,7 @@ object TestRules {
             }
         val mapper = Class.forName(mapperName).newInstance() as ActivityOverridesMap
         return overrideActivityFactory(mockitoRule) { className, realProvider ->
-            mapper.getOverriddenActivity(className, app) ?: realProvider.invoke()
+            mapper.getOverriddenActivity(className, WeakReference(app)) ?: realProvider.invoke()
         }
     }
 }
