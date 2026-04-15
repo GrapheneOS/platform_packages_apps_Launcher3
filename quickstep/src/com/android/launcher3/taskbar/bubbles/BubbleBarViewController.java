@@ -40,6 +40,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.R;
@@ -1630,6 +1631,12 @@ public class BubbleBarViewController {
 
         return new RoundedRectRevealOutlineProvider(viewRadius, stashedRadius, viewBounds,
                 stashedViewBounds).createRevealAnimator(bubbleView, !isStashed, 0);
+    }
+
+    /** Returns whether the bubble bar thinks SysUI is locked. */
+    @VisibleForTesting
+    public boolean isSysuiLocked() {
+        return mIsSysUiLocked;
     }
 
     /** Notifies controller of the locked state */

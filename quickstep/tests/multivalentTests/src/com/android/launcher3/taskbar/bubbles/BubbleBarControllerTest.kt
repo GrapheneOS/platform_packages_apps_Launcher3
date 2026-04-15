@@ -20,9 +20,18 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_BAR_STASHING_WITH_HARDWARE_KEYBOARD
 import com.google.common.truth.Truth.assertThat
@@ -36,12 +45,21 @@ class BubbleBarControllerTest {
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
-    @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
     private val bubbleBarController by
         taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarController }
     private val bubbleBarViewController by
         taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
+    private val bubbleStashController by
+        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleStashController }
+    private val bubbleStashedHandleViewController by
+        taskbarUnitTestRule.delegate {
+            it.bubbleControllers.orElseThrow().bubbleStashedHandleViewController
+        }
+    private val bubbleControllers by
+        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow() }
 
     private val activityContext by taskbarUnitTestRule::activityContext
 
@@ -95,5 +113,120 @@ class BubbleBarControllerTest {
         runOnTaskbarUiThreadSync { bubbleBarController.onImeInsetChanged() }
 
         assertThat(bubbleBarViewController.isHiddenForSysui).isFalse()
+    }
+
+    @TaskbarMode(TRANSIENT)
+    @Test
+    fun testUpdateStateForSysuiFlags_bouncerShowing() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_BOUNCER_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleStashedHandleViewController.get().isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isTrue()
+        assertThat(bubbleStashController.isSysuiLocked).isTrue()
+    }
+
+    @TaskbarMode(PINNED)
+    @Test
+    fun testUpdateStateForSysuiFlags_bouncerShowing_pinned() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_BOUNCER_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isTrue()
+        assertThat(bubbleStashController.isSysuiLocked).isTrue()
+    }
+
+    @TaskbarMode(TRANSIENT)
+    @Test
+    fun testUpdateStateForSysuiFlags_keyguardShowing() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleStashedHandleViewController.get().isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isTrue()
+        assertThat(bubbleStashController.isSysuiLocked).isTrue()
+    }
+
+    @TaskbarMode(PINNED)
+    @Test
+    fun testUpdateStateForSysuiFlags_keyguardShowing_pinned() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isTrue()
+        assertThat(bubbleStashController.isSysuiLocked).isTrue()
+    }
+
+    @TaskbarMode(TRANSIENT)
+    @Test
+    fun testUpdateStateForSysuiFlags_notificationPanelExpanded() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleStashedHandleViewController.get().isHiddenForSysui).isFalse()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
+    }
+
+    @TaskbarMode(PINNED)
+    @Test
+    fun testUpdateStateForSysuiFlags_notificationPanelExpanded_pinned() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
+    }
+
+    @TaskbarMode(TRANSIENT)
+    @Test
+    fun testUpdateStateForSysuiFlags_quickSettingsExpanded() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_QUICK_SETTINGS_EXPANDED)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleStashedHandleViewController.get().isHiddenForSysui).isFalse()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
+    }
+
+    @TaskbarMode(PINNED)
+    @Test
+    fun testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_QUICK_SETTINGS_EXPANDED)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
+    }
+
+    @TaskbarMode(TRANSIENT)
+    @Test
+    fun testUpdateStateForSysuiFlags_dialogShowing() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_DIALOG_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleStashedHandleViewController.get().isHiddenForSysui).isFalse()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
+    }
+
+    @TaskbarMode(PINNED)
+    @Test
+    fun testUpdateStateForSysuiFlags_dialogShowing_pinned() {
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_DIALOG_SHOWING)
+        }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+        assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
+        assertThat(bubbleStashController.isSysuiLocked).isFalse()
     }
 }
