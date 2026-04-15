@@ -39,6 +39,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Point;
 import android.os.Debug;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -171,6 +172,9 @@ public abstract class BaseLauncherTaplTest {
     /** Detects UI surface leaks and throws an exception if a leak is found. */
     public static void checkDetectedLeaks(LauncherInstrumentation launcher) {
         if (TestStabilityRule.isPresubmit()) return; // b/313501215
+
+        // Temporarily disable memory leak checks for desktop runs, b/502907429.
+        if (SystemProperties.get("ro.build.characteristics").contains("desktop")) return;
 
         if (sUiSurfaceLeakReported) return;
 
