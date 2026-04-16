@@ -461,14 +461,6 @@ public final class LauncherInstrumentation {
                 .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
-    /**
-     * @deprecated This method is being migrated to {@link #isLargeScreen()}.
-     */
-    @Deprecated
-    public boolean isTablet() {
-        return isLargeScreen();
-    }
-
     public boolean isLargeScreen() {
         return getTestInfo(TestProtocol.REQUEST_IS_LARGE_SCREEN)
                 .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
