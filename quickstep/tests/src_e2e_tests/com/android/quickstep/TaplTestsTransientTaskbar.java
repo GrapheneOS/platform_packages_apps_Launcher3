@@ -17,9 +17,6 @@ package com.android.quickstep;
 
 import static com.android.launcher3.util.TestConstants.AppNames.TEST_APP_NAME;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.TRANSIENT;
-import static com.android.systemui.shared.Flags.cursorHotCorner;
-
-import static org.junit.Assume.assumeTrue;
 
 import android.platform.test.rule.SkipOnDesktop;
 
@@ -75,7 +72,6 @@ public class TaplTestsTransientTaskbar extends AbstractTaplTestsTaskbar {
     @Test
     @TaskbarModeSwitch(mode = TRANSIENT)
     public void testUnstashTaskbarOnScreenBottomEdgeOutsideActionCornerHover() {
-        assumeTrue(cursorHotCorner());
         getTaskbar().getAppIcon(TEST_APP_NAME).launch(TEST_APP_PACKAGE);
         mLauncher.getLaunchedAppState().hoverScreenBottomEdgeOutsideActionCornerToUnstashTaskbar();
         mLauncher.getLaunchedAppState().assertTaskbarVisible();
@@ -84,7 +80,6 @@ public class TaplTestsTransientTaskbar extends AbstractTaplTestsTaskbar {
     @Test
     @TaskbarModeSwitch(mode = TRANSIENT)
     public void testNotShowTaskbarOnActionCornerPaddingHover() {
-        assumeTrue(cursorHotCorner());
         getTaskbar().getAppIcon(TEST_APP_NAME).launch(TEST_APP_PACKAGE);
         mLauncher.getLaunchedAppState().hoverScreenBottomCornerToTryUnstashTaskbar();
         mLauncher.getLaunchedAppState().assertTaskbarHidden();
