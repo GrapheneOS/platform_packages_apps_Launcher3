@@ -1154,14 +1154,7 @@ public class BubbleBarViewController {
      */
     public void removeBubble(BubbleBarBubble b) {
         if (b != null) {
-            if (Flags.updateBubbleBarTaskbarIntersection()) {
-                mBarView.removeBubble(
-                        b.getView(),
-                        () -> adjustTaskbarToBubbleBarState(isExpanded())
-                );
-            } else {
-                mBarView.removeBubble(b.getView());
-            }
+            mBarView.removeBubble(b.getView(), () -> adjustTaskbarToBubbleBarState(isExpanded()));
             b.getView().setController(null);
         } else {
             Log.w(TAG, "removeBubble, bubble was null!");
@@ -1197,9 +1190,7 @@ public class BubbleBarViewController {
         mOverflowAdded = showOverflow;
         if (mOverflowAdded) {
             mBarView.addBubble(mOverflowBubble.getView(), /* suppressAnimation= */ true);
-            if (Flags.updateBubbleBarTaskbarIntersection()) {
-                adjustTaskbarToBubbleBarState(isExpanded());
-            }
+            adjustTaskbarToBubbleBarState(isExpanded());
             mOverflowBubble.getView().setOnClickListener(mBubbleClickListener);
             mOverflowBubble.getView().setController(mBubbleViewController);
             // the drag controller sets up touch listener on the overflow so that click events
@@ -1250,10 +1241,7 @@ public class BubbleBarViewController {
             BubbleView bubbleToSelectView =
                     bubbleToSelect == null ? null : bubbleToSelect.getView();
             addBubbleView(b.getView(), suppressAnimation, bubbleToSelectView);
-            if (Flags.updateBubbleBarTaskbarIntersection()) {
-                adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded = */
-                        isExpanding || isExpanded());
-            }
+            adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ isExpanding || isExpanded());
             if (suppressAnimation || !(b instanceof BubbleBarBubble bubble)) {
                 // the bubble bar and handle are initialized as part of the first bubble animation.
                 // if the animation is suppressed, immediately stash or show the bubble bar to
@@ -1392,8 +1380,7 @@ public class BubbleBarViewController {
         if (!mBubbleStashController.isBubblesShowingOnHome()
                 && !mBubbleStashController.isTransientTaskBar()) {
             cancelTaskbarAlphaAnimationIfRunning();
-            boolean isIntersectingTaskbar = Flags.updateBubbleBarTaskbarIntersection()
-                    ? isIntersectingPersistentTaskbar() : isIntersectingTaskbar();
+            boolean isIntersectingTaskbar = isIntersectingPersistentTaskbar();
             boolean hideTaskbar = isBubbleBarExpanded && isIntersectingTaskbar;
             Animator taskbarAlphaAnimator = mTaskbarViewPropertiesProvider.getIconsAlpha()
                     .animateToValue(hideTaskbar ? 0 : 1);
@@ -1643,14 +1630,10 @@ public class BubbleBarViewController {
     public void setSysuiLocked(boolean sysUiLocked) {
         if (mIsSysUiLocked != sysUiLocked) {
             mIsSysUiLocked = sysUiLocked;
-            if (!sysUiLocked
-                    && (!Flags.updateBubbleBarTaskbarIntersection()
-                    || !mBubbleStashController.isTransientTaskBar())) {
+            if (!sysUiLocked && !mBubbleStashController.isTransientTaskBar()) {
                 // update persistent taskbar icons alpha immediately on device is unlocked
                 cancelTaskbarAlphaAnimationIfRunning();
-                boolean isIntersectingPersistentTaskbar =
-                        Flags.updateBubbleBarTaskbarIntersection()
-                                ? isIntersectingPersistentTaskbar() : isIntersectingTaskbar();
+                boolean isIntersectingPersistentTaskbar = isIntersectingPersistentTaskbar();
                 float targetAlpha = isExpanded() && isIntersectingPersistentTaskbar ? 0 : 1;
                 mTaskbarViewPropertiesProvider.getIconsAlpha().setValue(targetAlpha);
             }
