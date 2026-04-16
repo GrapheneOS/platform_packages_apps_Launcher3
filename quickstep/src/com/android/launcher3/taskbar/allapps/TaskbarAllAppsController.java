@@ -16,7 +16,6 @@
 package com.android.launcher3.taskbar.allapps;
 
 import static com.android.launcher3.model.data.AppInfo.EMPTY_ARRAY;
-import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableCustomHeightForAllAppsOnCd;
 
 import android.content.res.Resources;
 import android.graphics.Rect;
@@ -206,8 +205,7 @@ public final class TaskbarAllAppsController {
         mSlideInView = (TaskbarAllAppsSlideInView) mOverlayContext.getLayoutInflater().inflate(
                 R.layout.taskbar_all_apps_sheet, mOverlayContext.getDragLayer(), false);
 
-        if (!mOverlayContext.isPrimaryDisplay()
-                && enableCustomHeightForAllAppsOnCd.isTrue()) {
+        if (!mOverlayContext.isPrimaryDisplay()) {
             // Not doing these calculations in init because the device properties may change, for
             // example if there's a display size setting change.
             DeviceProfile dp = mOverlayContext.getDeviceProfile();
