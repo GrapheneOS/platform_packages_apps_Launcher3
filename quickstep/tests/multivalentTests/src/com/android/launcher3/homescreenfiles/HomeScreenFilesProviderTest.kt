@@ -631,14 +631,17 @@ class HomeScreenFilesProviderTest {
         assertThat(future.get()).isNull()
     }
 
-    @Test
-    fun testRestoreFromTrash() {
+    /**
+     * Mocks the content provider client to ensure [MediaStore.restoreFileFromTrash] will be
+     * successful and return the `trashPath` when the MediaStore method is called.
+     */
+    private fun mockMediaStoreRestoreFileFromTrash(trashPath: String) {
         whenever(
                 contentProviderClient.call(
                     eq(MediaStore.AUTHORITY),
                     eq("mark_file_as_restored"),
                     anyOrNull(),
-                    argThat { x -> x.getString("file_path") == "/path/in/trash" },
+                    argThat { x -> x.getString("file_path") == trashPath },
                 )
             )
             .thenAnswer { invocation ->
@@ -648,9 +651,42 @@ class HomeScreenFilesProviderTest {
             }
         whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
             .thenReturn(contentProviderClient)
+    }
 
-        val future = provider.restoreFromTrash("/path/in/trash")
-        assertThat(future.get()).isTrue()
+    @Test
+    fun testRestoreFromTrash() {
+        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+
+        // Mock the method which returns the Media URI given the path of the trashed file.
+        val projection = arrayOf(_ID)
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    eq(projection),
+                    any(),
+                    any(),
+                    isNull(),
+                )
+            )
+            .thenAnswer {
+                val answer = MatrixCursor(projection)
+                answer.addRow(arrayOf("1"))
+                return@thenAnswer answer
+            }
+
+        val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
+        assertTrue(provider.restoreFromTrash("/path/in/trash", extras).get())
+
+        // Cache updates.
+        val updates = mutableListOf<HomeScreenFilesUpdate>()
+        provider.updates.forEach(Runnable::run, updates::add)
+
+        // Verify extras propagation.
+        val uri = Uri.parse("content://media/external_primary/file/1")
+        captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
+        TestUtil.runOnExecutorSync(orderedExecutorService) {}
+        assertEquals(1, updates.size)
+        assertEquals(extras, updates[0].extras)
     }
 
     @Test
@@ -667,8 +703,97 @@ class HomeScreenFilesProviderTest {
         whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
             .thenReturn(contentProviderClient)
 
-        val future = provider.restoreFromTrash("/path/in/trash")
-        assertThat(future.get()).isFalse()
+        val future = provider.restoreFromTrash("/path/in/trash", mock())
+        assertFalse(future.get())
+    }
+
+    @Test
+    fun testRestoreFromTrashHandlesEmptyCursorWhenQueryingFilePath() {
+        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+
+        // Mock empty cursor return.
+        val projection = arrayOf(_ID)
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    eq(projection),
+                    eq("$DATA = ?"),
+                    any(),
+                    isNull(),
+                )
+            )
+            .thenAnswer {
+                val answer = MatrixCursor(projection)
+                return@thenAnswer answer
+            }
+
+        // Still a true return since the file will be restored.
+        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
+    }
+
+    @Test
+    fun testRestoreFromTrashHandlesNullRowCursorWhenQueryingFilePath() {
+        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+
+        // Mock cursor returning only a null row.
+        val projection = arrayOf(_ID)
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    eq(projection),
+                    any(),
+                    any(),
+                    isNull(),
+                )
+            )
+            .thenAnswer {
+                val answer = MatrixCursor(projection)
+                answer.addRow(arrayOf(null))
+                return@thenAnswer answer
+            }
+
+        // Still a true return since the file will be restored.
+        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
+    }
+
+    @Test
+    fun testRestoreFromTrashHandlesNullCursorWhenQueryingFilePath() {
+        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+
+        // Mock null cursor return.
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    eq(arrayOf(_ID)),
+                    eq("$DATA = ?"),
+                    eq(arrayOf("/path/in/trash")),
+                    anyOrNull(),
+                )
+            )
+            .thenReturn(null)
+
+        // Still a true return since the file will be restored.
+        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
+    }
+
+    @Test
+    fun testRestoreFromTrashHandlesExceptionWhenQueryingFilePath() {
+        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+
+        // Mock exception during query.
+        whenever(
+                contentResolver.query(
+                    eq(Uri.parse("content://media/external_primary/file")),
+                    eq(arrayOf(_ID)),
+                    eq("$DATA = ?"),
+                    eq(arrayOf("/path/in/trash")),
+                    anyOrNull(),
+                )
+            )
+            .thenThrow(RuntimeException("Test error during query"))
+
+        // Still a true return since the file will be restored.
+        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
     }
 
     @Test

@@ -52,8 +52,10 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
     override fun moveToTrash(name: String): CompletableFuture<String?> =
         CompletableFuture.completedFuture(null)
 
-    override fun restoreFromTrash(trashPath: String): CompletableFuture<Boolean> =
-        CompletableFuture.completedFuture(false)
+    override fun restoreFromTrash(
+        trashPath: String,
+        extras: HomeScreenFilesUpdate.Extras,
+    ): CompletableFuture<Boolean> = CompletableFuture.completedFuture(false)
 
     override fun query(): CompletableFuture<Map<Uri, HomeScreenFile>> =
         CompletableFuture.completedFuture(emptyMap())

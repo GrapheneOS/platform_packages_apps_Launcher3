@@ -30,8 +30,10 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
+import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.views.Snackbar
 import com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API
@@ -78,6 +80,8 @@ class DropTargetHandlerTest {
             itemType = Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
             title = "abc.png"
             intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
+            cellX = 4
+            cellY = 2
         }
 
     @Test
@@ -114,7 +118,7 @@ class DropTargetHandlerTest {
     fun onDeleteCompleteForHomeScreenFile() {
         whenever(homeScreenFilesProvider.moveToTrash(any()))
             .thenReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
-        whenever(homeScreenFilesProvider.restoreFromTrash(any()))
+        whenever(homeScreenFilesProvider.restoreFromTrash(any(), any()))
             .thenReturn(CompletableFuture.completedFuture(true))
 
         launcherActivity.executeOnLauncher { launcher ->
@@ -138,7 +142,15 @@ class DropTargetHandlerTest {
             // Undo.
             assertThat(snackbar.actionView.text.toString()).isEqualToString(R.string.undo)
             snackbar.actionView.performClick()
-            verify(homeScreenFilesProvider, times(1)).restoreFromTrash(eq("/new/path/in/trash"))
+
+            val expectedExtras =
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(
+                        WorkspaceItemCoordinates(item.screenId, item.cellX, item.cellY)
+                    )
+                    .build()
+            verify(homeScreenFilesProvider, times(1))
+                .restoreFromTrash(eq("/new/path/in/trash"), eq(expectedExtras))
             verifyNoMoreInteractions(homeScreenFilesProvider)
         }
     }
@@ -176,7 +188,7 @@ class DropTargetHandlerTest {
     fun onDeleteCompleteForHomeScreenFileOnUndoError() {
         whenever(homeScreenFilesProvider.moveToTrash(any()))
             .thenReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
-        whenever(homeScreenFilesProvider.restoreFromTrash(any()))
+        whenever(homeScreenFilesProvider.restoreFromTrash(any(), any()))
             .thenReturn(CompletableFuture.completedFuture(false))
 
         launcherActivity.executeOnLauncher { launcher ->
