@@ -1868,9 +1868,17 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return () -> {
                 if (shouldMinimize) {
                     SystemUiProxy.INSTANCE.get(this).minimizeDesktopApp(taskId);
+                    return;
+                }
+
+                GroupTask parent = mControllers.taskbarRecentAppsController
+                        .getRunningGroupTaskContainingTask(taskId);
+                if (parent instanceof DesktopTask desk) {
+                    SystemUiProxy.INSTANCE.get(this).activateDesk(desk.getDeskId(),
+                            remoteTransition, taskId, transitionSource);
                 } else {
-                    SystemUiProxy.INSTANCE.get(this).showDesktopApp(
-                            taskId, remoteTransition, toFrontReason);
+                    SystemUiProxy.INSTANCE.get(this).showDesktopApp(taskId, remoteTransition,
+                            toFrontReason);
                 }
             };
         }
@@ -1896,35 +1904,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return;
         }
 
-        if (tag instanceof SingleTask singleTask) {
-            RemoteTransition remoteTransition =
-                    (isTaskbarShowingDesktopTasks() && canUnminimizeDesktopTask(
-                            singleTask.getTask().key.id))
-                            ? createDesktopAppLaunchRemoteTransition(AppLaunchType.UNMINIMIZE,
-                            Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
-                            : null;
-            Pair<Executor, Runnable> inferredTask = inferGroupTaskLaunch(
-                    singleTask, remoteTransition,
+
+        GroupTask taskToLaunch = getTaskToLaunchFromTaskbarIcon(tag, recents);
+        if (taskToLaunch != null) {
+            handleGroupTaskLaunch(taskToLaunch, getTransitionForTaskLaunch(taskToLaunch),
                     isTaskbarShowingDesktopTasks(), DesktopTaskToFrontReason.TASKBAR_TAP, view,
                     DesktopModeTransitionSource.TASKBAR);
-
-            runAfterReturningToDesktopIfInOverview(
-                    recents, inferredTask.second, inferredTask.first);
-
-            mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(true);
-        } else if (tag instanceof SplitTask st) {
-            // Tapping an icon for a split task on Taskbar
-            final RemoteTransition slideInTransition = new RemoteTransition(
-                    new SlideInRemoteTransition(
-                            !Utilities.isRtl(getResources()),
-                            getDeviceProfile().getOverviewProfile().getPageSpacing(),
-                            QuickStepContract.getWindowCornerRadius(this),
-                            AnimationUtils.loadInterpolator(
-                                    this, android.R.interpolator.fast_out_extra_slow_in)),
-                    "SlideInTransition");
-            // SplitTask is only relevant outside of desktop.
-            handleGroupTaskLaunch(st, slideInTransition, isTaskbarShowingDesktopTasks(),
-                    DesktopTaskToFrontReason.UNKNOWN, view, DesktopModeTransitionSource.TASKBAR);
             mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(true);
         } else if (tag instanceof FolderInfo) {
             // Tapping an expandable folder icon on Taskbar
@@ -1933,7 +1918,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else if (tag instanceof AppPairInfo api) {
             // Tapping an app pair icon on Taskbar
             if (recents != null && recents.isSplitSelectionActive()) {
-                Toast.makeText(this, "Unable to split with an app pair. Select another app.",
+                Toast.makeText(this, R.string.taskbar_app_pair_split_selection_error_toast,
                         Toast.LENGTH_SHORT).show();
             } else {
                 // Else launch the selected app pair
@@ -1941,25 +1926,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 mControllers.uiController.onTaskbarIconLaunched(api);
                 mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(true);
             }
-        } else if (tag instanceof TaskItemInfo info) {
-            if (recents != null && recents.isSplitSelectionActive()
-                    && (getControllers().taskbarRecentAppsController.getRunningTaskWithId(
-                                info.getTaskId())) != null) {
-                taskbarUIController.triggerSecondAppForSplit(info, info.intent, view, EMPTY_FILTER);
-            } else {
-                RemoteTransition remoteTransition = canUnminimizeDesktopTask(info.getTaskId())
-                        ? createDesktopAppLaunchRemoteTransition(
-                                AppLaunchType.UNMINIMIZE, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
-                        : null;
-
-                Runnable launchTask = createToggleTaskRunnable(
-                                info.getTaskId(), remoteTransition,
-                                DesktopTaskToFrontReason.TASKBAR_TAP,
-                                DesktopModeTransitionSource.TASKBAR);
-                runAfterReturningToDesktopIfInOverview(recents, launchTask, UI_HELPER_EXECUTOR);
-            }
-            mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(
-                    /* stash= */ true);
         } else if (tag instanceof WorkspaceItemInfo) {
             // Tapping a launchable icon on Taskbar
             WorkspaceItemInfo info = (WorkspaceItemInfo) tag;
@@ -2074,9 +2040,26 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             DesktopTaskToFrontReason toFrontReason,
             View startingView,
             DesktopModeTransitionSource transitionSource) {
+        RecentsViewInteractor recents = mControllers.uiController.getRecentsViewInteractor();
+        // Prevent a split task from getting added to active split selection as a second task - if
+        // the clicked view is a WorkspaceItemView, fallback to launching the item as a new
+        // instance.
+        if (recents != null && recents.isSplitSelectionActive() && task instanceof SplitTask) {
+            Toast.makeText(this, R.string.taskbar_app_pair_split_selection_error_toast,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         Pair<Executor, Runnable> inferredTask = inferGroupTaskLaunch(
                 task, remoteTransition, onDesktop, toFrontReason, startingView, transitionSource);
-        inferredTask.first.execute(inferredTask.second);
+        // If launching a task into desktop windowing while in overview, transition the
+        // desktop tile before proceeding with launch.
+        if (isDesktopWindowingSingleTask(task)) {
+            runAfterReturningToDesktopIfInOverview(recents, inferredTask.second,
+                    inferredTask.first);
+        } else {
+            inferredTask.first.execute(inferredTask.second);
+        }
     }
 
     private Pair<Executor, Runnable> inferGroupTaskLaunch(
@@ -2086,7 +2069,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             DesktopTaskToFrontReason toFrontReason,
             View startingView,
             DesktopModeTransitionSource transitionSource) {
-
         if (task instanceof DesktopTask) {
             return Pair.create(UI_HELPER_EXECUTOR,
                     () -> SystemUiProxy.INSTANCE.get(this).showDesktopApps(getDisplayId(),
@@ -2098,17 +2080,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             RecentsViewInteractor recents = taskbarUIController.getRecentsViewInteractor();
 
             if (recents != null && recents.isSplitSelectionActive()) {
+                final ItemInfo itemInfo = startingView.getTag() instanceof ItemInfo info
+                        ? info : singleTask.makeWorkspaceItem(this);
                 return Pair.create(getTaskbarUiThread(),
                         () -> taskbarUIController.moveRunningTaskToSplitSelection(
-                                singleTask.getTask(), null, startingView));
+                                singleTask.getTask(), itemInfo, startingView));
             }
 
             if (onDesktop) {
-                boolean useRemoteTransition = canUnminimizeDesktopTask(singleTask.getTask().key.id);
                 return Pair.create(UI_HELPER_EXECUTOR,
-                        createToggleTaskRunnable(
-                                singleTask.getTask().key.id,
-                                useRemoteTransition ? remoteTransition : null,
+                        createToggleTaskRunnable(singleTask.getTask().key.id, remoteTransition,
                                 toFrontReason, transitionSource));
             }
 
@@ -2130,11 +2111,81 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     /** Returns whether the given task is minimized and can be unminimized. */
-    public boolean canUnminimizeDesktopTask(int taskId) {
-        BubbleTextView.RunningAppState runningAppState =
-                mControllers.taskbarRecentAppsController.getRunningAppState(taskId);
-        Log.d(TAG, "Task id=" + taskId + ", Running app state=" + runningAppState);
-        return runningAppState == RunningAppState.MINIMIZED;
+    public boolean canUnminimizeDesktopTask(GroupTask task) {
+        if (task instanceof SingleTask singleTask) {
+            int taskId = singleTask.getTask().key.id;
+            BubbleTextView.RunningAppState runningAppState =
+                    mControllers.taskbarRecentAppsController.getRunningAppState(taskId);
+            Log.d(TAG, "Task id=" + taskId + ", Running app state=" + runningAppState);
+            return runningAppState == RunningAppState.MINIMIZED;
+        }
+        return false;
+    }
+
+    @Nullable
+    private GroupTask getTaskToLaunchFromTaskbarIcon(Object iconTag,
+            RecentsViewInteractor recents) {
+        if (iconTag instanceof TaskItemInfo info) {
+            Task task = mControllers.taskbarRecentAppsController.getRunningTaskWithId(
+                    info.getTaskId());
+            if (task == null) {
+                return null;
+            }
+
+            GroupTask parent =
+                    mControllers.taskbarRecentAppsController.getRunningGroupTaskContainingTask(
+                            task.getKey().getId());
+            if (parent instanceof SplitTask
+                    && !(recents != null && recents.isSplitSelectionActive())) {
+                return parent;
+            }
+            return new SingleTask(task);
+        }
+
+        if (iconTag instanceof SingleTask task) {
+            GroupTask parent =
+                    mControllers.taskbarRecentAppsController.getRunningGroupTaskContainingTask(
+                            task.getTask().getKey().getId());
+            if (parent instanceof SplitTask
+                    && !(recents != null && recents.isSplitSelectionActive())) {
+                return parent;
+            }
+            return task;
+        }
+
+        if (iconTag instanceof GroupTask task) {
+            return task;
+        }
+
+        return null;
+    }
+
+    private RemoteTransition getTransitionForTaskLaunch(GroupTask task) {
+        if (isDesktopWindowingSingleTask(task) && isInDesktopMode()) {
+            return isTaskbarShowingDesktopTasks() && canUnminimizeDesktopTask(task)
+                    ? createDesktopAppLaunchRemoteTransition(AppLaunchType.UNMINIMIZE,
+                    Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
+                    : null;
+        }
+
+        // When expecting to change between desktop mode and fullscreen app or split tasks, use
+        // slide animation.
+        if (task instanceof SingleTask || task instanceof SplitTask) {
+            return new RemoteTransition(
+                    new SlideInRemoteTransition(
+                            !Utilities.isRtl(getResources()),
+                            getDeviceProfile().getOverviewProfile().getPageSpacing(),
+                            QuickStepContract.getWindowCornerRadius(this),
+                            AnimationUtils.loadInterpolator(
+                                    this, android.R.interpolator.fast_out_extra_slow_in)),
+                    "SlideInTransition");
+        }
+        return null;
+    }
+
+    private boolean isDesktopWindowingSingleTask(GroupTask task) {
+        return task instanceof SingleTask singleTask
+                && singleTask.getTask().key.windowingMode == WINDOWING_MODE_FREEFORM;
     }
 
     private RemoteTransition createDesktopAppLaunchRemoteTransition(

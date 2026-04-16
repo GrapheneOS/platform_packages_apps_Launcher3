@@ -388,6 +388,10 @@ class TaskbarRecentAppsController(
         return taskbarRunningTasks.flatMap { it.tasks }.find { it.key.id == id }
     }
 
+    fun getRunningGroupTaskContainingTask(id: Int): GroupTask? {
+        return allRecentTasks.find { it.containsTask(id) }
+    }
+
     /** Returns the number of distinct running tasks for the given package and user. */
     fun getRunningTaskCount(packageName: String?, userId: Int): Int {
         if (packageName == null) return 0
