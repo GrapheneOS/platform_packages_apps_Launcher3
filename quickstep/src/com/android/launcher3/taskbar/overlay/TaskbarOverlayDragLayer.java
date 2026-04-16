@@ -103,6 +103,11 @@ public class TaskbarOverlayDragLayer extends
             return false;
         }
 
+        // Close multi-instance menu if open
+        if (mContainer.maybeCloseMultiInstanceMenu()) {
+            return true;
+        }
+
         // Reset the search and go back to the All Apps grid.
         if (mContainer.getAppsView() != null
                 && !mContainer.getAppsView().getSearchUiManager().isSearchQueryEmpty()) {
