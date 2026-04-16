@@ -23,29 +23,47 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.AddItemActivity
 import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.settings.SettingsActivity
+import java.lang.ref.WeakReference
 
 open class ActivityOverridesMap {
 
-    open fun getOverriddenActivity(className: String, app: Application): Activity? {
+    open fun getOverriddenActivity(
+        className: String,
+        weakApp: WeakReference<Application>,
+    ): Activity? {
         return when (className) {
-            Launcher::class.java.name ->
-                object : Launcher() {
-                    override fun getApplicationContext(): Context = app
-                }
-            SecondaryDisplayLauncher::class.java.name ->
-                object : SecondaryDisplayLauncher() {
-                    override fun getApplicationContext(): Context = app
-                }
-            SettingsActivity::class.java.name ->
-                object : SettingsActivity() {
-                    override fun getApplicationContext(): Context = app
-                }
-            AddItemActivity::class.java.name ->
-                object : AddItemActivity() {
-                    override fun getApplicationContext(): Context = app
-                }
-
+            Launcher::class.java.name -> TestableLauncher(weakApp)
+            SecondaryDisplayLauncher::class.java.name -> TestableSecondaryDisplayLauncher(weakApp)
+            SettingsActivity::class.java.name -> TestableSettingsActivity(weakApp)
+            AddItemActivity::class.java.name -> TestableAddItemActivity(weakApp)
             else -> null
         }
+    }
+
+    private class TestableLauncher(val weakApp: WeakReference<Application>) : Launcher() {
+
+        override fun getApplicationContext(): Context =
+            weakApp.get() ?: super.getApplicationContext()
+    }
+
+    private class TestableSecondaryDisplayLauncher(val weakApp: WeakReference<Application>) :
+        SecondaryDisplayLauncher() {
+
+        override fun getApplicationContext(): Context =
+            weakApp.get() ?: super.getApplicationContext()
+    }
+
+    private class TestableSettingsActivity(val weakApp: WeakReference<Application>) :
+        SettingsActivity() {
+
+        override fun getApplicationContext(): Context =
+            weakApp.get() ?: super.getApplicationContext()
+    }
+
+    private class TestableAddItemActivity(val weakApp: WeakReference<Application>) :
+        AddItemActivity() {
+
+        override fun getApplicationContext(): Context =
+            weakApp.get() ?: super.getApplicationContext()
     }
 }
