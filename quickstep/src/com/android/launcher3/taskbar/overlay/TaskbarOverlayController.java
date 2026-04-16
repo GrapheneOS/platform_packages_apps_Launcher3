@@ -107,6 +107,11 @@ public final class TaskbarOverlayController
         @Override
         public void onTaskStackChanged() {
             getTaskbarUiThread().execute(() -> {
+                // Skip hiding the window if the task stack change comes from the home activity.
+                if (!mControllers.taskbarStashController.isInApp()) {
+                    return;
+                }
+
                 // The other callbacks are insufficient for All Apps, because there are many cases
                 // where it can relaunch the same task already behind it. However, this callback
                 // needs to be a no-op when only EDU is shown, because going between the EDU steps

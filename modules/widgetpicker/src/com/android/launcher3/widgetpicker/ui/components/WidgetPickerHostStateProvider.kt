@@ -25,17 +25,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * [WidgetPickerActivity]]) state.
  */
 interface WidgetPickerHostStateProvider {
-    /** Registers a listener to be called when the hosting activity's top resumed state changes */
-    fun observeIsTopResumed(listener: (Boolean) -> Unit)
+    /** Registers a listener to be called when the hosting activity's window focus state changes */
+    fun observeHasWindowFocus(listener: (Boolean) -> Unit)
 
-    /** Unregisters a listener previously registered using [observeIsTopResumed] */
-    fun stopObservingIsTopResumed(listener: (Boolean) -> Unit)
+    /** Unregisters a listener previously registered using [observeHasWindowFocus] */
+    fun stopObservingHasWindowFocus(listener: (Boolean) -> Unit)
 }
 
 class NoOpWidgetPickerHostStateProvider : WidgetPickerHostStateProvider {
-    override fun observeIsTopResumed(listener: (Boolean) -> Unit) {}
+    override fun observeHasWindowFocus(listener: (Boolean) -> Unit) {}
 
-    override fun stopObservingIsTopResumed(listener: (Boolean) -> Unit) {}
+    override fun stopObservingHasWindowFocus(listener: (Boolean) -> Unit) {}
 }
 
 /**
@@ -45,14 +45,14 @@ class NoOpWidgetPickerHostStateProvider : WidgetPickerHostStateProvider {
 @Composable
 fun WidgetPickerHostStateEffect(
     hostStateProvider: WidgetPickerHostStateProvider,
-    onTopResumedChanged: (Boolean) -> Unit = {},
+    onWindowFocusChanged: (Boolean) -> Unit = {},
 ) {
     DisposableEffect(hostStateProvider) {
-        var observer: (Boolean) -> Unit = { onTopResumedChanged(it) }
+        var observer: (Boolean) -> Unit = { onWindowFocusChanged(it) }
 
-        hostStateProvider.observeIsTopResumed(observer)
+        hostStateProvider.observeHasWindowFocus(observer)
 
-        onDispose { hostStateProvider.stopObservingIsTopResumed(observer) }
+        onDispose { hostStateProvider.stopObservingHasWindowFocus(observer) }
     }
 }
 

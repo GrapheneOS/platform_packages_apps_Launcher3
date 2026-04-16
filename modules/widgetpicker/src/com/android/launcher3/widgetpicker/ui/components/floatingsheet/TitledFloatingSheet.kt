@@ -105,8 +105,8 @@ fun TitledFloatingSheet(
     val sheetState = remember { SheetDismissState(expandCollapseAnimationSpec = animSpec) }
     var scrimAlpha by remember { mutableFloatStateOf(0f) }
 
-    WidgetPickerHostStateEffect(LocalWidgetPickerHostStateProvider.current) { isTopResumed ->
-        if (!isTopResumed) {
+    WidgetPickerHostStateEffect(LocalWidgetPickerHostStateProvider.current) { hasWindowFocus ->
+        if (!hasWindowFocus) {
             scope.launch { sheetState.collapse() }
         }
     }
