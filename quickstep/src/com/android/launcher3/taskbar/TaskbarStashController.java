@@ -471,6 +471,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     @AnyThread
     @VisibleForTesting
     public void enableBlockingTimeoutDuringTests(boolean enableBlockingTimeout) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "enableBlockingTimeoutDuringTests: " + enableBlockingTimeout, new Throwable());
+        }
         mEnableBlockingTimeoutDuringTests = enableBlockingTimeout;
     }
 
@@ -1559,7 +1563,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             String message = "updateStateForFlag: flag="
                     + getStateString(flag) + " enabled=" + enabled + " newState="
                     + getStateString(mState);
-            if (flag == FLAG_IN_APP) {
+            if (flag == FLAG_IN_APP || flag == FLAG_STASHED_IN_APP_AUTO) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message, new Throwable());
             } else {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
@@ -1718,6 +1722,17 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Attempts to start timer to auto hide the taskbar based on time.
      */
     private void tryStartTaskbarTimeout(boolean immediate) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "tryStartTaskbarTimeout: shouldAllowTaskbarToAutoStash="
+                            + TestProtocol.getSafeString(
+                                () -> shouldAllowTaskbarToAutoStash())
+                            + " mIsStashed=" + mIsStashed
+                            + " mEnableBlockingTimeoutDuringTests="
+                            + mEnableBlockingTimeoutDuringTests
+                            + " immediate="
+                            + immediate);
+        }
         if (!shouldAllowTaskbarToAutoStash() || mIsStashed || mEnableBlockingTimeoutDuringTests) {
             return;
         }

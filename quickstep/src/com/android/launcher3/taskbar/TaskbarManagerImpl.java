@@ -388,8 +388,17 @@ public class TaskbarManagerImpl {
                 // The change listener is called on main thread
                 getTaskbarUiThread().execute(() -> {
                     var activityContext = getTaskbarForDisplay(mPrimaryDisplayId);
+                    if (TestProtocol.sDebugTracing) {
+                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                                "OnIDPChangeListener: activityContext=" + activityContext
+                                        + " modelPropertiesChanged=" + modelPropertiesChanged);
+                    }
                     if (activityContext != null && activityContext.getDeviceProfile()
                             != idp.getDeviceProfile(mPrimaryResource.getWindowContext())) {
+                        if (TestProtocol.sDebugTracing) {
+                            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                                    "OnIDPChangeListener: triggering recreateTaskbars");
+                        }
                         recreateTaskbars();
                     }
                 });
@@ -709,6 +718,9 @@ public class TaskbarManagerImpl {
      * In other case (folding/unfolding) we don't need to remove and add window.
      */
     public synchronized void recreateTaskbars() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbars", new Throwable());
+        }
         mResources.forEach(resource -> {
             resource.debugMsg("recreateTaskbars");
             recreateTaskbarForDisplay(resource, 0, "recreateTaskbars");

@@ -170,6 +170,9 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED:
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_UNSTASH_TASKBAR_IF_STASHED");
+                }
                 return getTaskbarProperty(
                         Bundle::putBoolean, TaskbarManager::unstashTaskbarIfStashed);
 
@@ -205,6 +208,9 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT:
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_ENABLE_BLOCK_TIMEOUT");
+                }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(true));
                 return response;
 
