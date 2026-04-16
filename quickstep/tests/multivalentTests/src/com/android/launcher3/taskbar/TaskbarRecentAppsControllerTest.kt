@@ -1855,6 +1855,35 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onRecentTasksChanged_fullscreenSingleTask_showsInRecents() {
+        setInDesktopMode(true)
+        val singleTask = createSingleTask(id = 1, RECENT_PACKAGE_1)
+
+        updateRecentTasks(runningTasks = listOf(singleTask), recentTaskPackages = emptyList())
+
+        assertThat(recentShownTasks).containsExactly(singleTask.task)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun updateHotseatItemInfos_runningFullscreenTask_deduplicatedFromRecents() {
+        setInDesktopMode(true)
+
+        prepareHotseatAndRunningAndRecentApps(
+            hotseatPackages = listOf(HOTSEAT_PACKAGE_1),
+            runningTasks =
+                listOf(
+                    createTask(id = 1, HOTSEAT_PACKAGE_1, windowingMode = WINDOWING_MODE_FULLSCREEN)
+                ),
+            recentTaskPackages = emptyList(),
+        )
+
+        assertThat(recentShownTasks).isEmpty()
+        assertThat(recentAppsController.runningTaskIds).containsExactly(1)
+    }
+
+    @Test
     fun fetchIcons_addTask_onlyUpdatesNewTask() {
         setInDesktopMode(false)
 
