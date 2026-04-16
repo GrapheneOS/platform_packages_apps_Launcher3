@@ -716,3 +716,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_swipe_handler_state_manager_transition_handling"
+  namespace: "launcher"
+  description: "Enables checking and handling state transitions based on gesture end targets"
+  bug: "503316270"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

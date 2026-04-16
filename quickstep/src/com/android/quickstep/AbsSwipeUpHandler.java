@@ -31,6 +31,7 @@ import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.BaseActivity.EVENT_STARTED;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_STATE_HANDLER;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
+import static com.android.launcher3.Flags.enableSwipeHandlerStateManagerTransitionHandling;
 import static com.android.launcher3.Flags.enableSwipeUpMagneticDetach;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.Flags.msdlFeedback;
@@ -65,6 +66,7 @@ import static com.android.quickstep.GestureState.displaySupportsHomeGesture;
 import static com.android.quickstep.MultiStateCallback.DEBUG_STATES;
 import static com.android.quickstep.TaskViewUtils.extractTargetsAndStates;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.EXPECTING_TASK_APPEARED;
+import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.ON_INVALID_STATE_REACHED;
 import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHOLD;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
 import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
@@ -129,6 +131,7 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.BaseState;
+import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.taskbar.TaskbarThresholdUtils;
@@ -147,6 +150,7 @@ import com.android.mechanics.view.DistanceGestureContext;
 import com.android.mechanics.view.ViewMotionValue;
 import com.android.quickstep.GestureState.GestureEndTarget;
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle;
+import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.util.ActiveGestureErrorDetector;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
@@ -220,6 +224,25 @@ public abstract class AbsSwipeUpHandler<
     // Callbacks to be made once the recents animation starts
     private final ArrayList<Runnable> mRecentsAnimationStartCallbacks = new ArrayList<>();
     private final OnScrollChangedListener mOnRecentsScrollListener = this::onRecentsViewScroll;
+
+    private final StateManager.StateListener<STATE> mStateListener =
+            new StateManager.StateListener<>() {
+                @Override
+                public void onStateTransitionComplete(STATE finalState) {
+                    StateManager.StateListener.super.onStateTransitionComplete(finalState);
+                    if (!enableSwipeHandlerStateManagerTransitionHandling()) {
+                        return;
+                    }
+                    GestureEndTarget endTarget = mGestureState.getEndTarget();
+                    if (endTarget == null) {
+                        return;
+                    }
+                    if (!endTarget.allowedStates.contains(
+                            RecentsStateUtilsKt.toRecentsState(finalState))) {
+                        onInvalidStateReached(endTarget, finalState);
+                    }
+                }
+            };
 
     // Null if the recents animation hasn't started yet or has been canceled or finished.
     protected @Nullable RecentsAnimationController mRecentsAnimationController;
@@ -602,6 +625,7 @@ public abstract class AbsSwipeUpHandler<
         }
         mWasLauncherAlreadyVisible = isHomeStarted;
         mContainer = container;
+
         // Override the visibility of the activity until the gesture actually starts and we swipe
         // up, or until we transition home and the home animation is composed
         if (isHomeStarted) {
@@ -614,6 +638,7 @@ public abstract class AbsSwipeUpHandler<
         mRecentsView.setOnPageTransitionEndCallback(null);
 
         mStateCallback.setState(STATE_LAUNCHER_PRESENT);
+        mContainer.getStateManager().addStateListener(mStateListener);
         if (isHomeStarted) {
             onLauncherStart();
         } else {
@@ -1197,6 +1222,20 @@ public abstract class AbsSwipeUpHandler<
         }
         mStateCallback.setStateOnUiThread(STATE_GESTURE_STARTED);
         mGestureStarted = true;
+    }
+
+    private void onInvalidStateReached(@NonNull GestureEndTarget endTarget, @NonNull STATE state) {
+        ActiveGestureLog.INSTANCE.trackEvent(ON_INVALID_STATE_REACHED);
+        if (mRecentsAnimationController != null) {
+            mRecentsAnimationController.finish(
+                    /* toHome= */ false,
+                    /* onFinishComplete= */ null,
+                    /* reason= */ new ActiveGestureLog.CompoundString(
+                            "AbsSwipeUpHandler.onInvalidStateReached: endTarget=%s, state=%s",
+                            endTarget,
+                            state));
+        }
+        reset();
     }
 
     /**
@@ -2531,6 +2570,8 @@ public abstract class AbsSwipeUpHandler<
             mContainer.removeEventCallback(EVENT_DESTROYED, mLauncherOnDestroyCallback);
 
             mContainer.getRootView().setOnApplyWindowInsetsListener(null);
+
+            mContainer.getStateManager().removeStateListener(mStateListener);
         }
         if (mRecentsView != null) {
             mRecentsView.removeOnScrollChangedListener(mOnRecentsScrollListener);
