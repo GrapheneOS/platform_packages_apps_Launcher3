@@ -132,13 +132,12 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
 
     @Test
     @NavigationModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchFromApp() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
 
-        startTestActivity(2);
-        startTestActivity(3);
+        startTestActivity(2, true /* forceFullScreen */);
+        startTestActivity(3, true /* forceFullScreen */);
         mLauncher.setTrackpadGestureType(TrackpadGestureType.FOUR_FINGER);
         mLauncher.getLaunchedAppState().quickSwitchToPreviousApp();
         assertTestActivityIsRunning(2,

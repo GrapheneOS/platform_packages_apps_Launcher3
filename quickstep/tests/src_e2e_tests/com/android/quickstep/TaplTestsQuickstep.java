@@ -85,11 +85,10 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchFromApp() throws Exception {
-        startTestActivity(2);
-        startTestActivity(3);
-        startTestActivity(4);
+        startTestActivity(2, true /* forceFullScreen */);
+        startTestActivity(3, true /* forceFullScreen */);
+        startTestActivity(4, true /* forceFullScreen */);
 
         quickSwitchToPreviousAppAndAssert(true /* toRight */);
         assertTestActivityIsRunning(3,
@@ -115,12 +114,11 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
 
     @Test
     @TaskbarModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 489809350)
     public void testQuickSwitchToPreviousAppForLargeScreen() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
-        startTestActivity(2);
-        startImeTestActivity();
+        startTestActivity(2, true /* forceFullScreen */);
+        startImeTestActivity(mDisplayId, true /* forceFullScreen */);
 
         // Set ignoreTaskbarVisibility to true to verify the task bar visibility explicitly.
         mLauncher.setIgnoreTaskbarVisibility(true);
