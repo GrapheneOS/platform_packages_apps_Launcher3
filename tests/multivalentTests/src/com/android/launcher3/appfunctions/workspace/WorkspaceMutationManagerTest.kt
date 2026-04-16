@@ -24,8 +24,7 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
 import com.google.common.truth.Truth.assertThat
-import java.util.concurrent.CompletableFuture
-import kotlinx.coroutines.future.await
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -394,7 +393,7 @@ class WorkspaceMutationManagerTest {
 
 class FakeWorkspaceReloader : WorkspaceReloader {
     var reloadCalled = false
-    val proceedReload = CompletableFuture<Unit>()
+    val proceedReload = CompletableDeferred<Unit>()
 
     override suspend fun reload() {
         reloadCalled = true

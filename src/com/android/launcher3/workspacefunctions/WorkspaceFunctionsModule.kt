@@ -16,16 +16,15 @@
 package com.android.launcher3.workspacefunctions
 
 import android.content.pm.LauncherActivityInfo
+import com.android.launcher3.LauncherModel
+import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.UnplacedAppTypeTranslator
 import com.android.launcher3.appfunctions.workspace.UnplacedWidgetTypeTranslator
-import com.android.launcher3.LauncherModel
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions
 import com.android.launcher3.appfunctions.workspace.WorkspaceReloader
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
-import kotlinx.coroutines.future.await
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
 import com.android.launcher3.appfunctions.workspace.WorkspaceTypeTranslator
-import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.provider.InstalledItemsProvider
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -49,6 +48,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Dagger module for binding workspace functions interfaces. */
 @Module
@@ -143,7 +144,11 @@ abstract class WorkspaceFunctionsModule {
         fun provideWorkspaceReloader(model: LauncherModel): WorkspaceReloader {
             return object : WorkspaceReloader {
                 override suspend fun reload() {
-                    model.reloadIfActive("AppFunctions").await()
+                    suspendCancellableCoroutine { continuation ->
+                        model.reloadIfActive("AppFunctions").handle { _, _ ->
+                            continuation.resume(Unit)
+                        }
+                    }
                 }
             }
         }
