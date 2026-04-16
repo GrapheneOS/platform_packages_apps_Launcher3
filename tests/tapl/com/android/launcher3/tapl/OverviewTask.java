@@ -477,7 +477,8 @@ public final class OverviewTask {
      */
     public boolean containsContentDescription(String expected,
             OverviewTaskContainer overviewTaskContainer) {
-        String actual = getTaskSnapshot(overviewTaskContainer).getContentDescription();
+        UiObject2 taskSnapshot = getTaskSnapshot(overviewTaskContainer);
+        String actual = taskSnapshot != null ? taskSnapshot.getContentDescription() : null;
         if (actual == null && expected == null) {
             return true;
         }

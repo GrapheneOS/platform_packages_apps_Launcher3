@@ -175,7 +175,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489927668)
     public void testOpenOverviewFromExcludeFromRecentsApps() throws Exception {
         startExcludeFromRecentsTestActivity();
         OverviewTask currentTask = getAndAssertLaunchedApp().switchToOverview().getCurrentTask();
