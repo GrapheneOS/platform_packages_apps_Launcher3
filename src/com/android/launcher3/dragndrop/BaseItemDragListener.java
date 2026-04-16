@@ -32,6 +32,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.DragEvent;
+import android.view.InputDevice;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -41,6 +42,7 @@ import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget.DragObject;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.ContextTracker.SchedulerCallback;
 import com.android.launcher3.views.ActivityContext;
 
@@ -178,6 +180,10 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
         DragOptions options = new DragOptions();
         options.simulatedDndStartPoint = downPos;
         options.preDragCondition = preDragCondition;
+
+        final ApiWrapper api = ApiWrapper.INSTANCE.get(mContext.asContext());
+        final Integer source = api.getInputSource(event);
+        options.isMouseDrag = source != null && (source & InputDevice.SOURCE_MOUSE) == source;
 
         // We use drag event position as the screenPos for the preview image. Since mPreviewRect
         // already includes the view position relative to the drag event on the source window,

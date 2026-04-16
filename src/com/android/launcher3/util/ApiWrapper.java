@@ -198,6 +198,11 @@ public class ApiWrapper {
         return null;
     }
 
+    /** Returns the input source from the specified drag [event]. */
+    public @Nullable Integer getInputSource(DragEvent event) {
+        return null;
+    }
+
     private static class NoopDrawable extends ColorDrawable {
         @Override
         public int getIntrinsicHeight() {
