@@ -16,8 +16,6 @@
 
 package com.android.quickstep.recents.viewmodel
 
-import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.UserHandle
@@ -27,6 +25,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.AppTimerResponse
 import com.android.quickstep.recents.data.FakeAppTimersRepository
 import com.android.quickstep.recents.data.FakeTasksRepository
@@ -161,7 +160,7 @@ class RecentsViewModelTest {
     }
 
     private fun createTaskWithId(taskId: Int) =
-        Task(Task.TaskKey(taskId, 0, Intent(), ComponentName("", ""), 0, 2000)).apply {
+        Task(TaskKeyUtil.createTaskKey(taskId = taskId, lastActiveTime = 2000)).apply {
             colorBackground = Color.argb(taskId, taskId, taskId, taskId)
         }
 

@@ -16,8 +16,6 @@
 
 package com.android.quickstep.recents.ui.viewmodel
 
-import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.ShapeDrawable
@@ -28,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT
 import com.android.launcher3.util.SystemUiController.FLAG_LIGHT_NAV
 import com.android.launcher3.util.SystemUiController.FLAG_LIGHT_STATUS
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeRecentsRotationStateRepository
 import com.android.quickstep.recents.domain.model.TaskLayoutConfig
 import com.android.quickstep.recents.domain.model.TaskLayoutState.DesktopTaskLayoutState
@@ -487,15 +486,7 @@ class TaskViewModelTest {
         windowingMode: Int = 0,
     ) =
         Task().apply {
-            key =
-                TaskKey(
-                    id,
-                    windowingMode,
-                    Intent(),
-                    ComponentName("", ""),
-                    /* userId */ 0,
-                    /* lastActiveTime */ 0,
-                )
+            key = TaskKeyUtil.createTaskKey(id, windowingMode)
             this.appBounds = appBounds
             this.key.numActivities = 1
             this.key.isActivityStackTransparent = isActivityStackTransparent

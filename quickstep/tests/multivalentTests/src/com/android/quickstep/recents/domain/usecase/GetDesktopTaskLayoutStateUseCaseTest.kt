@@ -17,17 +17,15 @@
 package com.android.quickstep.recents.domain.usecase
 
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
-import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.internal.policy.DesktopModeCompatPolicy
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.domain.model.TaskLayoutConfig
 import com.android.quickstep.recents.domain.model.TaskLayoutState.DesktopTaskLayoutState
 import com.android.quickstep.recents.domain.model.TaskPosition.Hidden
 import com.android.quickstep.recents.domain.model.TaskPosition.Rendered
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -467,15 +465,7 @@ class GetDesktopTaskLayoutStateUseCaseTest {
         windowingMode: Int = 0,
     ) =
         Task().apply {
-            key =
-                TaskKey(
-                    id,
-                    windowingMode,
-                    Intent(),
-                    ComponentName("", ""),
-                    /* userId */ 0,
-                    /* lastActiveTime */ 0,
-                )
+            key = TaskKeyUtil.createTaskKey(id, windowingMode)
             this.appBounds = appBounds
             this.key.numActivities = 1
             this.key.isActivityStackTransparent = isActivityStackTransparent

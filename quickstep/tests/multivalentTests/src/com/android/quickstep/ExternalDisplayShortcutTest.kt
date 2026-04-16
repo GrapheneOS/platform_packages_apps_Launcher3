@@ -16,10 +16,8 @@
 
 package com.android.quickstep
 
-import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
@@ -33,6 +31,7 @@ import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.TaskOverlayFactory.TaskOverlay
 import com.android.quickstep.task.thumbnail.TaskContentView
@@ -44,7 +43,6 @@ import com.android.quickstep.views.TaskContainer
 import com.android.quickstep.views.TaskView
 import com.android.quickstep.views.TaskViewType
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -174,20 +172,13 @@ class ExternalDisplayShortcutTest {
 
     private fun createTask() =
         Task(
-            TaskKey(
-                /* id */ 1,
-                /* windowingMode */ 0,
-                Intent(),
-                ComponentName("", ""),
-                context.userId,
-                /* lastActiveTime */ 2000,
-                DEFAULT_DISPLAY,
-                ComponentName("", ""),
-                /* numActivities */ 1,
-                /* isTopActivityNoDisplay */ false,
-                /* isActivityStackTransparent */ false,
-                /* topActivityType */ ACTIVITY_TYPE_STANDARD,
-                /* isTopActivityTransparent */ false,
+            TaskKeyUtil.createTaskKey(
+                taskId = 1,
+                userId = context.userId,
+                lastActiveTime = 2000,
+                displayId = DEFAULT_DISPLAY,
+                baseActivity = ComponentName("", ""),
+                numActivities = 1,
             )
         )
 

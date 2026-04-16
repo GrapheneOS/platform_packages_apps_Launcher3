@@ -16,16 +16,15 @@
 
 package com.android.quickstep.recents.data
 
-import android.content.ComponentName
 import android.content.Intent
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskIconChangedCallback
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskThumbnailChangedCallback
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -212,7 +211,7 @@ class TaskVisualsChangedDelegateTest {
     }
 
     private fun createTaskKey(id: Int = 1, pkg: String = PACKAGE_NAME, userId: Int = 1) =
-        TaskKey(id, 0, Intent().setPackage(pkg), ComponentName("", ""), userId, 0)
+        TaskKeyUtil.createTaskKey(taskId = id, intent = Intent().setPackage(pkg), userId = userId)
 
     private companion object {
         const val PACKAGE_NAME = "com.test.test"

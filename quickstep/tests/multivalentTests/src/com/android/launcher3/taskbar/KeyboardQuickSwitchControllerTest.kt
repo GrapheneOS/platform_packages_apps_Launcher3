@@ -38,6 +38,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
@@ -391,13 +392,13 @@ class KeyboardQuickSwitchControllerTest {
      */
     private fun createTask(taskId: Int): Task {
         return Task(
-            Task.TaskKey(
-                taskId,
-                0,
-                Intent().apply { `package` = "Fake${taskId}" },
-                ComponentName("Fake${taskId}", ""),
-                Process.myUserHandle().identifier,
-                2000L + taskId,
+            TaskKeyUtil.createTaskKey(
+                taskId = taskId,
+                windowingMode = 0,
+                intent = Intent().apply { `package` = "Fake${taskId}" },
+                sourceComponent = ComponentName("Fake${taskId}", ""),
+                userId = Process.myUserHandle().identifier,
+                lastActiveTime = 2000L + taskId,
             )
         )
     }

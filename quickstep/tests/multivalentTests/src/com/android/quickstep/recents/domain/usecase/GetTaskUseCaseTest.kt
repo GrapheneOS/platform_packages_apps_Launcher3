@@ -17,7 +17,6 @@
 package com.android.quickstep.recents.domain.usecase
 
 import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ShapeDrawable
 import android.os.UserHandle
@@ -27,6 +26,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeAppTimersRepository
 import com.android.quickstep.recents.data.FakeTasksRepository
 import com.android.quickstep.recents.data.FakeUserLockedStateRepository
@@ -221,13 +221,10 @@ class GetTaskUseCaseTest {
         private val ROUNDED_REMAINING_APP_DURATION = Duration.ofHours(2).plusMinutes(1)
         private val TASK_1 =
             Task(
-                    Task.TaskKey(
-                        /* id = */ TASK_1_ID,
-                        /* windowingMode = */ 0,
-                        /* intent = */ Intent(),
-                        /* sourceComponent = */ ComponentName("", ""),
-                        /* userId = */ USER_1,
-                        /* lastActiveTime = */ 2000,
+                    TaskKeyUtil.createTaskKey(
+                        taskId = TASK_1_ID,
+                        userId = USER_1,
+                        lastActiveTime = 2000,
                     )
                 )
                 .apply {
@@ -242,16 +239,7 @@ class GetTaskUseCaseTest {
                     isAppLockEnabled = false
                 }
         private val TASK_2_APP_LOCK_ENABLED =
-            Task(
-                    Task.TaskKey(
-                        /* id = */ 2,
-                        /* windowingMode = */ 0,
-                        /* intent = */ Intent(),
-                        /* sourceComponent = */ ComponentName("", ""),
-                        /* userId = */ USER_1,
-                        /* lastActiveTime = */ 2000,
-                    )
-                )
+            Task(TaskKeyUtil.createTaskKey(taskId = 2, userId = USER_1, lastActiveTime = 2000))
                 .apply {
                     title = "Title 2"
                     titleDescription = "Content Description 2"

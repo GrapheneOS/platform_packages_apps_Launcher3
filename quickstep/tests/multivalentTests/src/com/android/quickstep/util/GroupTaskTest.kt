@@ -16,7 +16,6 @@
 
 package com.android.quickstep.util
 
-import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Rect
@@ -27,6 +26,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.ModelTestExtensions.preloadAppStore
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestActivityContext
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.shared.split.SplitBounds
@@ -252,20 +252,14 @@ class GroupTaskTest {
             intent.setPackage(it)
         }
         return Task(
-            Task.TaskKey(
-                id,
-                0, /* windowingMode */
-                intent,
-                finalComponentName,
-                userId,
-                0, /* realActivity */
-                displayId,
-                null, /* lastActiveTime */
-                0, /* colorPrimary */
-                false, /* isDockable */
-                false, /* isLocked */
-                ACTIVITY_TYPE_STANDARD,
-                false, /* topIsHome */
+            TaskKeyUtil.createTaskKey(
+                taskId = id,
+                windowingMode = 0,
+                intent = intent,
+                sourceComponent = finalComponentName,
+                userId = userId,
+                lastActiveTime = 0,
+                displayId = displayId,
             )
         )
     }

@@ -36,11 +36,11 @@ import com.android.launcher3.taskbar.TaskbarIconType.HOTSEAT
 import com.android.launcher3.taskbar.TaskbarIconType.OVERFLOW
 import com.android.launcher3.taskbar.TaskbarIconType.RECENT
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.google.common.truth.FailureMetadata
 import com.google.common.truth.Subject
 import com.google.common.truth.Truth.assertAbout
@@ -141,13 +141,13 @@ object TaskbarViewTestUtil {
         return Task().apply {
             title = "Task$id"
             key =
-                TaskKey(
-                    id,
-                    5,
-                    testIntent(cn),
-                    cn,
-                    Process.myUserHandle().identifier,
-                    System.currentTimeMillis(),
+                TaskKeyUtil.createTaskKey(
+                    taskId = id,
+                    windowingMode = 5,
+                    intent = testIntent(cn),
+                    sourceComponent = cn,
+                    userId = Process.myUserHandle().identifier,
+                    lastActiveTime = System.currentTimeMillis(),
                 )
         }
     }
