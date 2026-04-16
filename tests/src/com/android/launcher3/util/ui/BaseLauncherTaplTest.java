@@ -171,7 +171,6 @@ public abstract class BaseLauncherTaplTest {
 
     /** Detects UI surface leaks and throws an exception if a leak is found. */
     public static void checkDetectedLeaks(LauncherInstrumentation launcher) {
-        if (TestStabilityRule.isPresubmit()) return; // b/313501215
 
         // Temporarily disable memory leak checks for desktop runs, b/502907429.
         if (SystemProperties.get("ro.build.characteristics").contains("desktop")) return;
