@@ -201,6 +201,8 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
                 null
             }
 
+    override fun getInputSource(event: DragEvent) = event.getInputSource()
+
     companion object {
         private const val TAG = "SystemApiWrapper"
     }
