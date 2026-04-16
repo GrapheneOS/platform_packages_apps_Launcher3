@@ -715,6 +715,8 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_COUNT(2554),
         @UiEvent(doc = "User tapped more options A11y button")
         LAUNCHER_TASKBAR_MORE_OPTIONS_A11Y_BUTTON_TAP(2584),
+        @UiEvent(doc = "User tapped uninstall in the context menu of an Allapps item.")
+        LAUNCHER_ALLAPPS_UNINSTALL_TAP(2724),
         // ADD MORE
     }
 
