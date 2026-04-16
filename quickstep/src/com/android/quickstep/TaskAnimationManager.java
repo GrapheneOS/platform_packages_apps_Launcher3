@@ -461,17 +461,15 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
             });
         }
 
+        mRecentsAnimationStartPending = getSystemUiProxy().startRecentsTransition(intent,
+                options, mCallbacks, gestureState.useSyntheticRecentsTransition(), null,
+                mDisplayId);
+
         if (containerInterface.getCreatedContainer()
                 instanceof RecentsWindowManager recentsWindowManager) {
-            mRecentsAnimationStartPending = getSystemUiProxy().startRecentsTransition(intent,
-                    options, mCallbacks, gestureState.useSyntheticRecentsTransition(), null,
-                    mDisplayId);
             MAIN_EXECUTOR.execute(() -> recentsWindowManager.showRecentsWindow(mCallbacks));
-        } else {
-            mRecentsAnimationStartPending = getSystemUiProxy().startRecentsTransition(intent,
-                    options, mCallbacks, false /* useSyntheticRecentsTransition */, null,
-                    mDisplayId);
         }
+
         if (mRecentsAnimationStartPending) {
             MAIN_EXECUTOR.getHandler().postDelayed(
                     recentsAnimationStartTimeoutCallback, RECENTS_ANIMATION_START_TIMEOUT_MS);

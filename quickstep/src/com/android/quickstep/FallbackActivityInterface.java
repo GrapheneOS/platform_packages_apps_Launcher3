@@ -137,7 +137,7 @@ public final class FallbackActivityInterface extends
     }
 
     @Override
-    public boolean switchToRecentsIfVisible(Animator.AnimatorListener animatorListener) {
+    public boolean switchToRecentsIfLauncherIsVisible(Animator.AnimatorListener animatorListener) {
         return false;
     }
 

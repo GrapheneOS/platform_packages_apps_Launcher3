@@ -400,6 +400,7 @@ public abstract class AbsSwipeUpHandler<
     private final MotionSpec mMagneticEffectSpec;
 
     private float mMagneticEffectShiftValue;
+    protected final DesktopVisibilityController mDesktopVisibilityController;
 
     public AbsSwipeUpHandler(Context context,
             TaskAnimationManager taskAnimationManager,
@@ -409,7 +410,8 @@ public abstract class AbsSwipeUpHandler<
             boolean continuingLastGesture,
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
-            int displayId) {
+            int displayId,
+            DesktopVisibilityController desktopVisibilityController) {
         super(context, gestureState, rotationTouchHelper);
         mContainerInterface = gestureState.getContainerInterface();
         mContextInitListener =
@@ -480,6 +482,7 @@ public abstract class AbsSwipeUpHandler<
             mMagneticEffectDisplacement = null;
             mMagneticEffectSpec = null;
         }
+        mDesktopVisibilityController = desktopVisibilityController;
     }
 
     @Nullable
@@ -1649,8 +1652,8 @@ public abstract class AbsSwipeUpHandler<
             boolean isPinnedTaskbar = !mIsTransientTaskbar;
             boolean isThreeButton = DisplayController.getNavigationMode(mContext)
                     == NavigationMode.THREE_BUTTONS;
-            boolean isNotInDesktop = !DesktopVisibilityController.INSTANCE.get(
-                    mContext).isInDesktopMode(mContext.getDisplayId());
+            boolean isNotInDesktop =
+                    !mDesktopVisibilityController.isInDesktopMode(mContext.getDisplayId());
             duration = mContainer != null
                     && mContainer.getDeviceProfile().getDeviceProperties()
                     .getTaskbarConfiguration()
@@ -1840,16 +1843,14 @@ public abstract class AbsSwipeUpHandler<
                     mTaskAnimationManager.getCurrentCallbacks());
             if (mParallelRunningAnim != null) {
                 mParallelRunningAnim.addListener(new AnimatorListenerAdapter() {
-                    final DesktopVisibilityController desktopVisibilityController =
-                            DesktopVisibilityController.INSTANCE.get(mContext);
                     final boolean isInDesktopMode =
-                            desktopVisibilityController.isInDesktopMode(mContext.getDisplayId());
+                            mDesktopVisibilityController.isInDesktopMode(mContext.getDisplayId());
                     @Override
                     public void onAnimationStart(Animator animation) {
                         if (isInDesktopMode && mGestureState.getEndTarget() == HOME) {
                             // Set launcher animation started, so we don't notify from
                             // desktop visibility controller
-                            desktopVisibilityController.setLauncherAnimationRunning(true);
+                            mDesktopVisibilityController.setLauncherAnimationRunning(true);
                         }
                     }
 
@@ -1860,7 +1861,7 @@ public abstract class AbsSwipeUpHandler<
                         // Swipe to home animation finished, notify DesktopVisibilityController
                         // to recreate Taskbar
                         if (isInDesktopMode && mGestureState.getEndTarget() == HOME) {
-                            desktopVisibilityController.onLauncherAnimationFromDesktopEnd();
+                            mDesktopVisibilityController.onLauncherAnimationFromDesktopEnd();
                         }
                     }
                 });

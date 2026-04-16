@@ -528,7 +528,7 @@ constructor(
                     onCallbackResult()
                 }
             }
-        if (containerInterface.switchToRecentsIfVisible(animatorListener)) {
+        if (containerInterface.switchToRecentsIfLauncherIsVisible(animatorListener)) {
             OverviewCommandHelperProtoLogProxy.logSwitchingToOverviewStateWaiting(command)
             // If successfully switched, wait until animation finishes
             return false

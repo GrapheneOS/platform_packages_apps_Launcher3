@@ -323,6 +323,30 @@ public class TaskAnimationManagerTest {
                 mTaskAnimationManager.getCurrentCallbacks()));
     }
 
+    @Test
+    public void startRecentsActivity_respectsSyntheticTransitionFlag() {
+        final GestureState gestureState = buildMockGestureState();
+        when(gestureState.useSyntheticRecentsTransition()).thenReturn(true);
+
+        runOnMainSync(() ->
+                mTaskAnimationManager.startRecentsAnimation(gestureState, new Intent(),
+                        mock(RecentsAnimationCallbacks.RecentsAnimationListener.class)));
+
+        verify(mSystemUiProxy)
+                .startRecentsTransition(any(), any(), any(), eq(true),
+                        any(), anyInt());
+
+        when(gestureState.useSyntheticRecentsTransition()).thenReturn(false);
+
+        runOnMainSync(() ->
+                mTaskAnimationManager.startRecentsAnimation(gestureState, new Intent(),
+                        mock(RecentsAnimationCallbacks.RecentsAnimationListener.class)));
+
+        verify(mSystemUiProxy)
+                .startRecentsTransition(any(), any(), any(), eq(false),
+                        any(), anyInt());
+    }
+
     protected static void runOnMainSync(Runnable runnable) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(runnable);
         try {

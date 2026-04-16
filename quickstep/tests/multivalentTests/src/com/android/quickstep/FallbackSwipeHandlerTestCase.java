@@ -19,6 +19,7 @@ package com.android.quickstep;
 import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
 
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.LauncherMultivalentJUnit;
 import com.android.quickstep.fallback.FallbackActivityRecentsView;
 import com.android.quickstep.fallback.RecentsState;
@@ -37,7 +38,7 @@ public class FallbackSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
 
     @Mock private RecentsActivity mRecentsActivity;
     @Mock private FallbackActivityRecentsView mRecentsView;
-
+    @Mock private DesktopVisibilityController mDesktopVisibilityController;
 
     @NonNull
     @Override
@@ -51,7 +52,9 @@ public class FallbackSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
                 continuingLastGesture,
                 mInputConsumerController,
                 mMSDLPlayerWrapper,
-                mContext.getDisplayId());
+                mContext.getDisplayId(),
+                mDesktopVisibilityController
+        );
     }
 
     @NonNull

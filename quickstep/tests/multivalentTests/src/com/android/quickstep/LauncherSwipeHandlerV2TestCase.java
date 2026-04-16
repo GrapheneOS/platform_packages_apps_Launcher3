@@ -26,6 +26,7 @@ import com.android.launcher3.Hotseat;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.WorkspaceStateTransitionAnimation;
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StateManager.AtomicAnimationFactory;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
@@ -52,6 +53,7 @@ public class LauncherSwipeHandlerV2TestCase extends AbsSwipeUpHandlerTestCase<
     @Mock private Workspace<?> mWorkspace;
     @Mock private Hotseat mHotseat;
     @Mock private WorkspaceStateTransitionAnimation mTransitionAnimation;
+    @Mock private DesktopVisibilityController mDesktopVisibilityController;
 
     @Before
     public void setUpQuickStepLauncher() {
@@ -81,7 +83,8 @@ public class LauncherSwipeHandlerV2TestCase extends AbsSwipeUpHandlerTestCase<
                 continuingLastGesture,
                 mInputConsumerController,
                 mMSDLPlayerWrapper,
-                mContext.getDisplayId());
+                mContext.getDisplayId(),
+                mDesktopVisibilityController);
     }
 
     @NonNull
