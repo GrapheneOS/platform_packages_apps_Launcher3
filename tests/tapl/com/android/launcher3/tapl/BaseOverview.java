@@ -65,6 +65,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             "Key event: KeyEvent.*?action=ACTION_DOWN.*?keyCode=KEYCODE_ENTER");
     private static final Pattern EVENT_ENTER_UP = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ENTER");
+    private static final Pattern TASK_START_EVENT_DESKTOP = Pattern.compile(
+            "launchDesktopFromRecents");
+
 
     private static final int FLINGS_FOR_DISMISS_LIMIT = 40;
 
@@ -287,6 +290,12 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             }
 
             final UiObject2 currentTask = flingToFirstTask().getRightMostTaskOnScreen();
+
+            // For desktop, the expected event is TASK_START_EVENT_DESKTOP instead of NULL, so
+            // update the expected event. (http://shortn/_nuARBXxYyD)
+            if (mLauncher.isInDesktopFirstMode()) {
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+            }
 
             mLauncher.runToState(
                     () -> mLauncher.touchOutsideContainer(currentTask,
