@@ -98,6 +98,7 @@ import com.android.launcher3.widget.picker.model.data.WidgetPickerData;
 import com.android.users.UserType;
 
 import org.junit.Assert;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -645,5 +646,10 @@ public class SystemShortcutTest {
             doNothing().when(spyShortcut).dismissTaskMenuView();
             return new Result(spyShortcut, spyRunnableList);
         }
+    }
+
+    @After
+    public void tearDown() {
+        reset(mTestContext);
     }
 }
