@@ -104,7 +104,8 @@ public class TaskbarOverlayDragLayer extends
         }
 
         // Reset the search and go back to the All Apps grid.
-        if (!mContainer.getAppsView().getSearchUiManager().isSearchQueryEmpty()) {
+        if (mContainer.getAppsView() != null
+                && !mContainer.getAppsView().getSearchUiManager().isSearchQueryEmpty()) {
             mContainer.getAppsView().getSearchUiManager().resetSearch();
             return true;
         }
