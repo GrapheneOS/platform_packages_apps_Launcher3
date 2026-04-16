@@ -58,6 +58,7 @@ import com.android.launcher3.taskbar.bubbles.animation.BubbleBarViewAnimator;
 import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutController;
 import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutPositioner;
 import com.android.launcher3.taskbar.bubbles.flyout.FlyoutCallbacks;
+import com.android.launcher3.taskbar.bubbles.scheduler.HandlerScheduler;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiValueAlpha;
@@ -231,7 +232,8 @@ public class BubbleBarViewController {
         mBubbleBarViewAnimator = new BubbleBarViewAnimator(
                 mBarView, mBubbleStashController, mBubbleBarFlyoutController,
                 createBubbleBarParentViewController(), mBubbleBarController::showExpandedView,
-                () -> setHiddenForBubbles(false), this::onBubbleAnimationEnded);
+                () -> setHiddenForBubbles(false), this::onBubbleAnimationEnded,
+                new HandlerScheduler(mActivity.getMainThreadHandler()));
         mTaskbarViewPropertiesProvider = taskbarViewPropertiesProvider;
         onBubbleBarConfigurationChanged(/* animate= */ false);
         mActivity.addOnDeviceProfileChangeListener(
@@ -264,13 +266,6 @@ public class BubbleBarViewController {
                     return mBubbleStashController.getTargetTranslationYForState();
                 } else {
                     return mBubbleStashController.getBubbleBarTranslationY();
-                }
-            }
-
-            @Override
-            public void onBubbleBarTouched() {
-                if (isAnimatingNewBubble()) {
-                    interruptAnimationForTouch();
                 }
             }
 
@@ -472,7 +467,7 @@ public class BubbleBarViewController {
     }
 
     /** Interrupts the running animation for a touch event on the bubble bar or flyout. */
-    private void interruptAnimationForTouch() {
+    public void interruptAnimationForTouch() {
         mBubbleBarViewAnimator.interruptForTouch();
         mBubbleStashController.onNewBubbleAnimationInterrupted(false, mBarView.getTranslationY());
     }
@@ -771,6 +766,11 @@ public class BubbleBarViewController {
 
     public boolean isNewBubbleAnimationRunningOrPending() {
         return mBubbleBarViewAnimator != null && mBubbleBarViewAnimator.hasAnimation();
+    }
+
+    @VisibleForTesting
+    public BubbleBarViewAnimator getBubbleBarViewAnimator() {
+        return mBubbleBarViewAnimator;
     }
 
     /** The horizontal margin of the bubble bar from the edge of the screen. */

@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar.bubbles.animation
 
 import android.view.View
 import android.view.View.VISIBLE
+import androidx.annotation.VisibleForTesting
 import androidx.core.animation.Animator
 import androidx.core.animation.AnimatorListenerAdapter
 import androidx.core.animation.ObjectAnimator
@@ -30,14 +31,13 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarView
 import com.android.launcher3.taskbar.bubbles.BubbleView
 import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutController
 import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutMessage
+import com.android.launcher3.taskbar.bubbles.scheduler.Scheduler
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
 import com.android.wm.shell.Flags
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 
 /** Handles animations for bubble bar bubbles. */
-class BubbleBarViewAnimator
-@JvmOverloads
-constructor(
+class BubbleBarViewAnimator(
     private val bubbleBarView: BubbleBarView,
     private val bubbleStashController: BubbleStashController,
     private val bubbleBarFlyoutController: BubbleBarFlyoutController,
@@ -45,7 +45,7 @@ constructor(
     private val onExpanded: Runnable,
     private val onBubbleBarVisible: Runnable,
     private val onAnimationEnded: Runnable,
-    private val scheduler: Scheduler = HandlerScheduler(bubbleBarView),
+    @field:VisibleForTesting var scheduler: Scheduler,
 ) {
 
     private var animatingBubble: AnimatingBubble? = null
@@ -103,35 +103,6 @@ constructor(
             IN,
             /** The bubble notification is animating out. */
             ANIMATING_OUT,
-        }
-    }
-
-    /** An interface for scheduling jobs. */
-    interface Scheduler {
-
-        /** Schedule the given [block] to run. */
-        fun post(block: Runnable)
-
-        /** Schedule the given [block] to start with a delay of [delayMillis]. */
-        fun postDelayed(delayMillis: Long, block: Runnable)
-
-        /** Cancel the given [block] if it hasn't started yet. */
-        fun cancel(block: Runnable)
-    }
-
-    /** A [Scheduler] that uses a Handler to run jobs. */
-    private class HandlerScheduler(private val view: View) : Scheduler {
-
-        override fun post(block: Runnable) {
-            view.post(block)
-        }
-
-        override fun postDelayed(delayMillis: Long, block: Runnable) {
-            view.postDelayed(block, delayMillis)
-        }
-
-        override fun cancel(block: Runnable) {
-            view.removeCallbacks(block)
         }
     }
 

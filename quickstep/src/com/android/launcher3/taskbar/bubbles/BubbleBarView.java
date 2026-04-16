@@ -1680,7 +1680,6 @@ public class BubbleBarView extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        mController.onBubbleBarTouched();
         if (!mIsBarExpanded) {
             // When the bar is collapsed, all taps on it should expand it.
             return true;
@@ -1926,9 +1925,6 @@ public class BubbleBarView extends FrameLayout {
 
         /** Returns the translation Y that the bubble bar should have. */
         float getBubbleBarTranslationY();
-
-        /** Notifies the controller that the bubble bar was touched. */
-        void onBubbleBarTouched();
 
         /** Requests the controller to expand bubble bar */
         void expandBubbleBar();
