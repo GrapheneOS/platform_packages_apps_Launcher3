@@ -108,7 +108,6 @@ import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
-import android.window.DesktopModeFlags;
 import android.window.IRemoteTransition;
 import android.window.IRemoteTransitionFinishedCallback;
 import android.window.RemoteTransition;
@@ -848,7 +847,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
     private boolean shouldCropToInset(AnimatedSurface surface) {
         return mDeviceProfile.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()
-                && mDeviceProfile.getTaskbarProfile().isTaskbarPresentInApps()
+                && !mLauncher.getLauncherUiState().isTaskbarStashedInApp()
                 && surface != null && !surface.willShowImeOnTarget
                 && !isTransientTaskbar();
     }
