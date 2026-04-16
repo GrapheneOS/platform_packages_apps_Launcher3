@@ -94,17 +94,11 @@ object HomeScreenFilesCachingLogic : CachingLogic<HomeScreenFile> {
                     }
                 }
 
-                // Load generic MIME type icon for other MIME types or as a fallback when loading a
-                // thumbnail has failed.
-                kotlin
-                    .runCatching {
-                        context.contentResolver.getTypeInfo(mimeType).icon.loadDrawable(context)!!
-                    }
-                    .map { iconFactory.createBadgedIconBitmap(it) }
-                    .getOrElse {
-                        Log.e(TAG, "Failed to load generic icon", it)
-                        BitmapInfo.LOW_RES_INFO
-                    }
+                // TODO(b/446750323): Create caching logic for mime-type icons.
+                // Fall back to mime-type icons when thumbnails cannot be loaded.
+                HomeScreenFilesProvider.INSTANCE[context]
+                    .iconProvider
+                    .createFileIcon(iconFactory, mimeType)
             }
         }
 
