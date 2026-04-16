@@ -20,7 +20,6 @@ import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 
 import static org.junit.Assert.assertNotNull;
 
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.PlatinumTest;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.View;
@@ -28,7 +27,6 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.Widget;
 import com.android.launcher3.tapl.WidgetResizeFrame;
@@ -106,7 +104,6 @@ public class TaplAddWidgetTest extends AbstractLauncherUiTest<Launcher, View> {
      */
     @PlatinumTest(focusArea = "launcher")
     @Test
-    @EnableFlags(Flags.FLAG_FIX_WIDGET_SINGLE_PTR_RESIZE)
     @DesktopStability(flavors = LOCAL, bug = 486280292)
     public void testResizeWidget() throws Throwable {
         reinitializeLauncherData(true);

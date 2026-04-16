@@ -473,16 +473,6 @@ flag {
 }
 
 flag {
-    name: "fix_widget_single_ptr_resize"
-    namespace: "launcher"
-    description: "Fixes a11y issue that widgets can't be resized with single pointer"
-    bug: "439588493"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "enable_app_automation_indicator"
   namespace: "launcher"
   description: "Enables indicator for active app automation in Launcher"
