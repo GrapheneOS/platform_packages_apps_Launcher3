@@ -90,6 +90,7 @@ import com.android.wm.shell.common.pip.IPipAnimationListener
 import com.android.wm.shell.desktopmode.IDesktopTaskListener
 import com.android.wm.shell.desktopmode.IMoveToDesktopCallback
 import com.android.wm.shell.desktopmode.api.IDesktopMode
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.draganddrop.IDragAndDrop
 import com.android.wm.shell.onehanded.IOneHanded
 import com.android.wm.shell.onehanded.IOneHanded.Stub
@@ -140,6 +141,8 @@ constructor(
     private var desktopMode: IDesktopMode? = null
     private var unfoldAnimation: IUnfoldAnimation? = null
     private var dragAndDrop: IDragAndDrop? = null
+
+    private var taskbarIconPositionLocator: ITaskbarIconPositionLocator? = null
 
     private val systemUiProxyDeathRecipient =
         IBinder.DeathRecipient { uiExecutor.execute { clearProxy() } }
@@ -333,6 +336,7 @@ constructor(
         dragAndDrop = IDragAndDrop.Stub.asInterface(params.getBinder(IDragAndDrop.DESCRIPTOR))
         linkToDeath()
         setHasBubbleBar(hasBubbleBar)
+        setTaskbarIconPositionLocator(taskbarIconPositionLocator)
 
         // re-attach the listeners once missing due to setProxy has not been initialized yet.
         pipAnimationListeners.triggerRegisterEvent()
@@ -632,6 +636,13 @@ constructor(
         executeWithErrorLog({ "Failed call setLauncherAppIconSize" }) {
             pip?.setLauncherAppIconSize(iconSizePx)
         }
+
+    fun setTaskbarIconPositionLocator(newTaskbarIconPositionLocator: ITaskbarIconPositionLocator?) {
+        taskbarIconPositionLocator = newTaskbarIconPositionLocator
+        executeWithErrorLog({ "Failed call setTaskbarIconPositionLocator" }) {
+            desktopMode?.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+        }
+    }
 
     //
     // Bubbles

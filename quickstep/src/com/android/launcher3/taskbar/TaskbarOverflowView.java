@@ -541,6 +541,18 @@ public class TaskbarOverflowView extends FrameLayout implements Reorderable {
         }
     }
 
+    /** Returns whether the overflow view contains a task with the given ID. */
+    public boolean containsTask(int taskId) {
+        List<TaskbarOverflowItem> visibleItems = getVisibleItems();
+        for (int i = 0; i < visibleItems.size(); ++i) {
+            if (visibleItems.get(i) instanceof TaskWrapper taskItem
+                    && taskItem.getItemId() == taskId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * @return Tooltip to be used for the taskbar overflow view - returns null if the view should
      *         not have a tooltip.

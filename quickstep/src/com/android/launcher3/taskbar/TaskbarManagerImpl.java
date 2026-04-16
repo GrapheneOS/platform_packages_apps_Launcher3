@@ -36,6 +36,7 @@ import static com.android.launcher3.util.SimpleBroadcastReceiver.actionsFilter;
 import static com.android.quickstep.dagger.SysUIConnectionComponentKt.CONNECTION_CLEANER;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+import static com.android.window.flags.Flags.newAppWindowAnimationsFullOpacity;
 
 import static java.util.Objects.requireNonNull;
 
@@ -147,6 +148,7 @@ public class TaskbarManagerImpl {
     private final PostUnlockObject<InvariantDeviceProfile> mUnlockedIDP;
     private final ActivityManagerWrapper mActivityManagerWrapper;
     private final DesktopState mDesktopState;
+    private final TaskbarIconPositionLocator mTaskbarIconPositionLocator;
 
     // TODO: Remove this during the connected displays lifecycle refactor.
     private final PerDisplayTaskbarResource mPrimaryResource;
@@ -409,10 +411,20 @@ public class TaskbarManagerImpl {
             return () -> idp.removeOnChangeListener(changeListener);
         });
         cleanupTasks.addCloseable(getTaskbarUiThread(), mUnlockedIDP);
+        if (newAppWindowAnimationsFullOpacity()) {
+            mTaskbarIconPositionLocator =
+                    new TaskbarIconPositionLocator(mSystemUiProxy, this::getTaskbarForDisplay);
+            mTaskbarIconPositionLocator.registerForSysUi();
+        } else {
+            mTaskbarIconPositionLocator = null;
+        }
         mPrimaryResource.debugMsg("TaskbarManager created");
 
         cleanupTasks.addTask(getTaskbarUiThread(), () -> {
             mPrimaryResource.debugMsg("TaskbarManager#destroy()");
+            if (mTaskbarIconPositionLocator != null) {
+                mTaskbarIconPositionLocator.unregisterForSysUi();
+            }
             mRecentsViewContainerInteractor = null;
             if (mBootAppContext != null) {
                 mBootAppContext.onDestroy();

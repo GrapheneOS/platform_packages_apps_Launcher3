@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar;
 
 import static android.animation.LayoutTransition.DISAPPEARING;
+import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
@@ -915,6 +916,50 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 mOverflownAppsContainerController.getOverflownApps().stream();
 
         return Stream.concat(taskbarIcons, overflownIcons).toArray(BubbleTextView[]::new);
+    }
+
+    /**
+     * Returns the bounds of the Taskbar app icon for the given task ID, or null if the app icon
+     * couldn't be found.
+     *
+     * <p>If the app icon is in the overflow menu the bounds of the overflow icon are returned.
+     */
+    public Rect getAppIconBounds(int taskId) {
+        if (taskId == INVALID_TASK_ID) return null;
+
+        for (BubbleTextView btv : getAllAppIcons()) {
+            if (matchesTaskId(btv, taskId)) {
+                return getScreenLocation(btv);
+            }
+        }
+
+        // If the task isn't in the Taskbar itself, check the overflow menu.
+        TaskbarOverflowView pinnedOverflow = mTaskbarView.getTaskbarRecentsOverflowView();
+        if (pinnedOverflow != null && pinnedOverflow.containsTask(taskId)) {
+            return getScreenLocation(pinnedOverflow);
+        }
+        return null;
+    }
+
+    private static Rect getScreenLocation(View view) {
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return new Rect(
+                location[0],
+                location[1],
+                location[0] + view.getWidth(),
+                location[1] + view.getHeight());
+    }
+
+    private static boolean matchesTaskId(BubbleTextView btv, int taskId) {
+        // TODO: b/502859870 - support multi-instance app icons
+        Object tag = btv.getTag();
+        if (tag instanceof TaskItemInfo taskItem) {
+            return taskItem.getTaskId() == taskId;
+        } else if (tag instanceof SingleTask task) {
+            return task.getTask().key.id == taskId;
+        }
+        return false;
     }
 
     private void updateRunningState(BubbleTextView btv) {
