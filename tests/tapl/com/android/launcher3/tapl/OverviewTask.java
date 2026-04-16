@@ -122,6 +122,10 @@ public final class OverviewTask {
         return mTask;
     }
 
+    public String getTaskName() {
+        return mTask.findObject(mLauncher.getOverviewObjectSelector("icon_title")).getText();
+    }
+
     /**
      * Returns the task snapshot (thumbnail) for the given `OverviewTaskContainer`.
      */
