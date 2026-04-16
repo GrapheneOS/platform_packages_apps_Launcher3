@@ -127,7 +127,7 @@ public class OverviewState extends LauncherState {
             showFloatingSearch = !dp.getDeviceProperties()
                     .getTaskbarConfiguration()
                     .isTaskbarPresent()
-                    || isTaskbarStashed(dp);
+                    || isTaskbarStashed(launcherUiState);
         }
         if (showFloatingSearch) {
             elements |= FLOATING_SEARCH_BAR;

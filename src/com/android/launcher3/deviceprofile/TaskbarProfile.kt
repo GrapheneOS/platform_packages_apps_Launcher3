@@ -30,18 +30,7 @@ data class TaskbarProfile(
     // If true, used to layout taskbar in 3 button navigation mode.
     val isStartAlignTaskbar: Boolean,
     val isTransientTaskbar: Boolean,
-    val isTaskbarPresentInApps: Boolean,
 ) {
-
-    @Deprecated(
-        " TODO(B/477295763) Properties of an immutable object shouldn't be updated, " +
-            "this change doesn't ensure that the update values get propagated through the " +
-            "system. This functionality has been here since 2021 this function was created as " +
-            "part of a refactor and is kept to prevent altering the behaviour."
-    )
-    fun updateIsTaskbarPresentInApps(value: Boolean): TaskbarProfile {
-        return copy(isTaskbarPresentInApps = value)
-    }
 
     companion object Factory {
         fun createTaskbarProfile(
@@ -72,7 +61,6 @@ data class TaskbarProfile(
                         isStartAlignTaskbar = false,
                         transientTaskbarClaimedSpace = transientTaskbarClaimedSpace,
                         isTransientTaskbar = isTransientTaskbar,
-                        isTaskbarPresentInApps = false,
                     )
                 isTransientTaskbar ->
                     TaskbarProfile(
@@ -84,7 +72,6 @@ data class TaskbarProfile(
                         isStartAlignTaskbar = false,
                         transientTaskbarClaimedSpace = transientTaskbarClaimedSpace,
                         isTransientTaskbar = isTransientTaskbar,
-                        isTaskbarPresentInApps = false,
                     )
                 else ->
                     TaskbarProfile(
@@ -96,7 +83,6 @@ data class TaskbarProfile(
                         isStartAlignTaskbar = displayOptionSpec.startAlignTaskbar,
                         isTransientTaskbar = isTransientTaskbar,
                         transientTaskbarClaimedSpace = transientTaskbarClaimedSpace,
-                        isTaskbarPresentInApps = false,
                     )
             }
         }

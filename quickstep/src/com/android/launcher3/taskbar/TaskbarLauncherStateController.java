@@ -400,7 +400,7 @@ public class TaskbarLauncherStateController {
         // Update stashed flags first to ensure goingToUnstashedLauncherState() returns correctly.
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE,
-                toState.isTaskbarStashed(getDeviceProfile()));
+                toState.isTaskbarStashed(mLauncherUiState));
         if (DEBUG) {
             Log.d(TAG, "createAnimToLauncher - FLAG_IN_APP: " + false);
         }
@@ -627,7 +627,7 @@ public class TaskbarLauncherStateController {
         // Update taskbar stash flag here since we are skipping the playStateTransitionAnim below
         if (isPersistent) {
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE,
-                    mLauncherState.isTaskbarStashed(getDeviceProfile()));
+                    mLauncherState.isTaskbarStashed(mLauncherUiState));
         }
 
         AnimatorSet animatorSet = new AnimatorSet();
@@ -1040,7 +1040,7 @@ public class TaskbarLauncherStateController {
      */
     public boolean isIconAlignedWithHotseat() {
         if (isInLauncher()) {
-            boolean isInStashedState = mLauncherState.isTaskbarStashed(getDeviceProfile());
+            boolean isInStashedState = mLauncherState.isTaskbarStashed(mLauncherUiState);
             boolean willStashVisually = isInStashedState
                     && mControllers.taskbarStashController.supportsVisualStashing();
             boolean isTaskbarAlignedWithHotseat = isTaskbarAlignedWithHotseat();
@@ -1072,7 +1072,7 @@ public class TaskbarLauncherStateController {
 
     private void playStateTransitionAnim(AnimatorSet animatorSet, long duration,
             boolean committed) {
-        boolean isInStashedState = mLauncherState.isTaskbarStashed(getDeviceProfile());
+        boolean isInStashedState = mLauncherState.isTaskbarStashed(mLauncherUiState);
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, isInStashedState);
         Animator stashAnimator = stashController.createApplyStateAnimator(duration);

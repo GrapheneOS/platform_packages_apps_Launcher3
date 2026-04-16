@@ -104,7 +104,6 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     private final DeviceProfile.OnDeviceProfileChangeListener mOnDeviceProfileChangeListener =
             dp -> {
                 adjustBubbleBarVerticalCenterForHome(dp.getBubbleBarVerticalCenterForHome());
-                onStashedInAppChanged(dp);
                 adjustHotseatForBubbleBar(isBubbleBarVisible());
                 if (mControllers != null && mControllers.taskbarViewController != null) {
                     mControllers.taskbarViewController.onRotationChanged(dp);
@@ -177,8 +176,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         }
         onLauncherVisibilityChanged(isVisible, true /* fromInit */);
 
-
-        onStashedInAppChanged(getDeviceProfile());
+        onStashedInAppChanged();
         mOnDeviceProfileChangeListenerClosable =
                 mLauncherUiState.getDeviceProfileRef().forEach(getTaskbarUiThread(), dp -> {
                     if (dp != null) {
@@ -444,18 +442,14 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     protected void onStashedInAppChanged() {
-        onStashedInAppChanged(getDeviceProfile());
+        mLauncherUiState.setTaskbarStashedInApp(
+                mControllers.taskbarStashController.isStashedInApp());
     }
 
     private void adjustBubbleBarVerticalCenterForHome(int bubbleBarYForHome) {
         mControllers.bubbleControllers.ifPresent(bubbleControllers ->
                 bubbleControllers.bubbleStashController
                         .setBubbleBarVerticalCenterForHome(bubbleBarYForHome));
-    }
-
-    private void onStashedInAppChanged(DeviceProfile deviceProfile) {
-        boolean taskbarStashedInApps = mControllers.taskbarStashController.isStashedInApp();
-        deviceProfile.updateIsTaskbarPresentInApps(!taskbarStashedInApps);
     }
 
     /**

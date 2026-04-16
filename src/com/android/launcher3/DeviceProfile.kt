@@ -66,20 +66,8 @@ data class DeviceProfile(
     val hotseatProfile: HotseatProfile,
     val sysuiProfile: SysuiProfile,
     val dropTargetProfile: DropTargetProfile,
-
-    // Taskbar
-    var taskbarProfile: TaskbarProfile,
+    val taskbarProfile: TaskbarProfile,
 ) {
-
-    @Deprecated(
-        """TODO(B/477295763) Properties of an immutable object shouldn't be updated, this
-      change doesn't ensure that the update values get propagated through the system. This
-      functionality has been here since 2021, this function was created as part of a refactor and
-      is kept to prevent altering the behaviour."""
-    )
-    fun updateIsTaskbarPresentInApps(value: Boolean) {
-        taskbarProfile = taskbarProfile.updateIsTaskbarPresentInApps(value)
-    }
 
     val maxAllAppsRowCount: Int
         /**

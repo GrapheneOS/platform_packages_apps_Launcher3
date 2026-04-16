@@ -34,8 +34,6 @@ class DeviceProfileDumpTest : AbstractDeviceProfileTest() {
     fun dumpPortraitGesture() {
         initializeDevice(instance.deviceName, isGestureMode = true, isLandscape = false)
         val dp = context.appComponent.idp.getDeviceProfile(context)
-        dp.updateIsTaskbarPresentInApps(instance.isTaskbarPresentInApps)
-
         assertDump(dp, instance.filename("Portrait"))
     }
 
@@ -43,8 +41,6 @@ class DeviceProfileDumpTest : AbstractDeviceProfileTest() {
     fun dumpPortrait3Button() {
         initializeDevice(instance.deviceName, isGestureMode = false, isLandscape = false)
         val dp = context.appComponent.idp.getDeviceProfile(context)
-        dp.updateIsTaskbarPresentInApps(instance.isTaskbarPresentInApps)
-
         assertDump(dp, instance.filename("Portrait3Button"))
     }
 
@@ -52,8 +48,6 @@ class DeviceProfileDumpTest : AbstractDeviceProfileTest() {
     fun dumpLandscapeGesture() {
         initializeDevice(instance.deviceName, isGestureMode = true, isLandscape = true)
         val dp = context.appComponent.idp.getDeviceProfile(context)
-        dp.updateIsTaskbarPresentInApps(instance.isTaskbarPresentInApps)
-
         val testName =
             if (instance.deviceName == "phone") {
                 "VerticalBar"
@@ -67,8 +61,6 @@ class DeviceProfileDumpTest : AbstractDeviceProfileTest() {
     fun dumpLandscape3Button() {
         initializeDevice(instance.deviceName, isGestureMode = false, isLandscape = true)
         val dp = context.appComponent.idp.getDeviceProfile(context)
-        dp.updateIsTaskbarPresentInApps(instance.isTaskbarPresentInApps)
-
         val testName =
             if (instance.deviceName == "phone") {
                 "VerticalBar3Button"
@@ -117,16 +109,12 @@ class DeviceProfileDumpTest : AbstractDeviceProfileTest() {
         fun getInstances(): List<TestCase> {
             return listOf(
                 TestCase("phone", gridName = "5_by_5"),
-                TestCase("tablet", gridName = "6_by_5", isTaskbarPresentInApps = true),
-                TestCase("twopanel-tablet", gridName = "4_by_4", isTaskbarPresentInApps = true),
+                TestCase("tablet", gridName = "6_by_5"),
+                TestCase("twopanel-tablet", gridName = "4_by_4"),
             )
         }
 
-        data class TestCase(
-            val deviceName: String,
-            val gridName: String,
-            val isTaskbarPresentInApps: Boolean = false,
-        ) {
+        data class TestCase(val deviceName: String, val gridName: String) {
             fun filename(testName: String = ""): String {
                 val device =
                     when (deviceName) {
