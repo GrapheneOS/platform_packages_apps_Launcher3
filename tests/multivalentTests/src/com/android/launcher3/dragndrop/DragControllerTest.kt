@@ -68,6 +68,7 @@ class DragControllerTest {
 
     @Mock private lateinit var mockDragEvent: DragEvent
     @Mock private lateinit var mockDragListener: DragListener
+    @Mock private lateinit var mockDragSessionListener: DragSessionListener
     @Mock private lateinit var mockSystemDragHandler1: SystemDragHandler
     @Mock private lateinit var mockSystemDragHandler2: SystemDragHandler
 
@@ -91,7 +92,7 @@ class DragControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_SYSTEM_DRAG)
     fun testOnDragEventCancelsDragWhenHandlersBecomeUninterested() {
-        controller.addDragListener(mockDragListener)
+        controller.addDragSessionListener(mockDragSessionListener)
         controller.addSystemDragHandler(mockSystemDragHandler1)
         controller.addSystemDragHandler(mockSystemDragHandler2)
 
@@ -104,7 +105,7 @@ class DragControllerTest {
         // Dispatch drag event. The drag controller should transition to a dragging state.
         assertTrue(controller.onDragEvent(mockDragEvent))
         assertTrue(controller.isDragging)
-        verify(mockDragListener).onDragStart(any(), any())
+        verify(mockDragSessionListener).onDragSessionStart(any(), any())
         inOrder(mockSystemDragHandler1, mockSystemDragHandler2).apply {
             verify(mockSystemDragHandler2).onDrag(mockDragEvent)
             verify(mockSystemDragHandler1).onDrag(mockDragEvent)
@@ -116,7 +117,7 @@ class DragControllerTest {
         // Dispatch drag event. This should result in drag cancellation since the handler which
         // originally indicated interest in the drag sequence is no longer interested.
         assertFalse(controller.onDragEvent(mockDragEvent))
-        verify(mockDragListener).onDragEnd()
+        verify(mockDragSessionListener).onDragSessionEnd()
         verify(mockSystemDragHandler1, times(2)).onDrag(mockDragEvent)
         verifyNoMoreInteractions(mockSystemDragHandler2)
     }
@@ -281,6 +282,7 @@ class DragControllerTest {
 
             val isDragWithinWindow = AtomicBoolean(!useExternalSource)
             whenever(mDragDriver.isDragWithinWindow).thenAnswer { isDragWithinWindow.get() }
+            mDragObject.isDragWithinWindow = mDragDriver.isDragWithinWindow
 
             // Step 1: Drag start.
             callOnDragStart()
@@ -336,7 +338,7 @@ class DragControllerTest {
             }
 
             // Step 6: Drag end.
-            callOnDragEnd()
+            endDrag()
             if (!enableDragStartEndMultiDispatch() || !useSystemDrag) {
                 verify(mockListener).onDragEnd()
             }
@@ -349,7 +351,7 @@ class DragControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_SYSTEM_DRAG)
     fun testRemoveSystemDragHandlerCancelsDrag() {
-        controller.addDragListener(mockDragListener)
+        controller.addDragSessionListener(mockDragSessionListener)
         controller.addSystemDragHandler(mockSystemDragHandler1)
         controller.addSystemDragHandler(mockSystemDragHandler2)
 
@@ -362,7 +364,7 @@ class DragControllerTest {
         // Dispatch drag event. The drag controller should transition to a dragging state.
         assertTrue(controller.onDragEvent(mockDragEvent))
         assertTrue(controller.isDragging)
-        verify(mockDragListener).onDragStart(any(), any())
+        verify(mockDragSessionListener).onDragSessionStart(any(), any())
         inOrder(mockSystemDragHandler1, mockSystemDragHandler2).apply {
             verify(mockSystemDragHandler2).onDrag(mockDragEvent)
             verify(mockSystemDragHandler1).onDrag(mockDragEvent)
@@ -378,7 +380,7 @@ class DragControllerTest {
         // Remove the handler which *did* originally indicate interest in the drag sequence.
         // This *should* result in drag cancellation.
         controller.removeSystemDragHandler(mockSystemDragHandler1)
-        verify(mockDragListener).onDragEnd()
+        verify(mockDragSessionListener).onDragSessionEnd()
         verifyNoMoreInteractions(mockSystemDragHandler1)
         verifyNoMoreInteractions(mockSystemDragHandler2)
     }

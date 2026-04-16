@@ -346,6 +346,7 @@ public class DragController implements DragDriver.EventListener, TouchController
 
         final boolean isExternal = source instanceof SystemDragListener;
         mDragDriver = DragDriver.create(this, mOptions, isExternal, getSecondaryEventConsumer());
+        mDragObject.isDragWithinWindow = mDragDriver == null || mDragDriver.isDragWithinWindow();
 
         if (!mOptions.isAccessibleDrag) {
             mDragObject.stateAnnouncer = DragViewStateAnnouncer.createFor(dragView);
@@ -443,7 +444,7 @@ public class DragController implements DragDriver.EventListener, TouchController
             listener.onDragSessionStart(mDragObject, mOptions);
         }
         if (enableDragStartEndMultiDispatch()) {
-            if (mDragDriver == null || mDragDriver.isDragWithinWindow()) {
+            if (mDragObject.isDragWithinWindow) {
                 for (DragListener listener : new ArrayList<>(mListeners)) {
                     listener.onDragStart(mDragObject, mOptions);
                 }
@@ -573,7 +574,7 @@ public class DragController implements DragDriver.EventListener, TouchController
         mOptions = null;
 
         if (enableDragStartEndMultiDispatch()) {
-            if (mDragDriver == null || (!wasInPreDrag && mDragDriver.isDragWithinWindow())) {
+            if (!wasInPreDrag && mDragObject.isDragWithinWindow) {
                 for (DragListener listener : new ArrayList<>(mListeners)) {
                     listener.onDragEnd();
                 }
@@ -619,6 +620,8 @@ public class DragController implements DragDriver.EventListener, TouchController
 
     @Override
     public void onDriverDragEnterWindow() {
+        mDragObject.isDragWithinWindow = true;
+
         if (enableDragStartEndMultiDispatch() && !mIsInPreDrag) {
             for (DragListener listener : new ArrayList<>(mListeners)) {
                 listener.onDragStart(mDragObject, mOptions);
@@ -628,10 +631,13 @@ public class DragController implements DragDriver.EventListener, TouchController
 
     @Override
     public void onDriverDragExitWindow() {
+        mDragObject.isDragWithinWindow = false;
+
         if (mLastDropTarget != null) {
             mLastDropTarget.onDragExit(mDragObject);
             mLastDropTarget = null;
         }
+
         if (enableDragStartEndMultiDispatch() && !mIsInPreDrag) {
             for (DragListener listener : new ArrayList<>(mListeners)) {
                 listener.onDragEnd();
@@ -851,9 +857,7 @@ public class DragController implements DragDriver.EventListener, TouchController
     }
 
     private DropTarget findDropTarget(final int x, final int y) {
-        if (enableDragStartEndMultiDispatch()
-                && mDragDriver != null
-                && !mDragDriver.isDragWithinWindow()) {
+        if (enableDragStartEndMultiDispatch() && !mDragObject.isDragWithinWindow) {
             return null;
         }
         mCoordinatesTemp[0] = x;
