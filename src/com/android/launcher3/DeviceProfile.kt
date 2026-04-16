@@ -17,60 +17,28 @@ package com.android.launcher3
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.PointF
 import android.graphics.Rect
-import android.util.DisplayMetrics
-import android.view.Surface
 import com.android.launcher3.CellLayout.ContainerType
-import com.android.launcher3.DeviceProfile.ViewScaleProvider
 import com.android.launcher3.deviceprofile.AllAppsProfile
-import com.android.launcher3.deviceprofile.AllAppsProfile.Factory.createAllAppsWithResponsive
 import com.android.launcher3.deviceprofile.BottomSheetProfile
-import com.android.launcher3.deviceprofile.BottomSheetProfile.Factory.createBottomSheetProfile
-import com.android.launcher3.deviceprofile.DeviceConfiguration
+import com.android.launcher3.deviceprofile.DeviceProfileBuilder
 import com.android.launcher3.deviceprofile.DeviceProperties
-import com.android.launcher3.deviceprofile.DeviceProperties.Factory.createDeviceProperties
 import com.android.launcher3.deviceprofile.DropTargetProfile
-import com.android.launcher3.deviceprofile.DropTargetProfile.Factory.createDropTargetProfile
 import com.android.launcher3.deviceprofile.FolderProfile
-import com.android.launcher3.deviceprofile.FolderProfile.Factory.createFolderProfile
 import com.android.launcher3.deviceprofile.HotseatProfile
-import com.android.launcher3.deviceprofile.HotseatProfile.Factory.createHotseatProfile
-import com.android.launcher3.deviceprofile.HotseatProfileInitialValues.Factory.createHotseatProfileInitialValues
 import com.android.launcher3.deviceprofile.OverviewProfile
-import com.android.launcher3.deviceprofile.OverviewProfile.Factory.createOverviewProfile
 import com.android.launcher3.deviceprofile.SysuiProfile
-import com.android.launcher3.deviceprofile.SysuiProfile.Factory.createSysuiProfile
 import com.android.launcher3.deviceprofile.TaskbarProfile
-import com.android.launcher3.deviceprofile.TaskbarProfile.Factory.createTaskbarProfile
 import com.android.launcher3.deviceprofile.WorkspaceProfile
-import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.createWorkspaceProfile
 import com.android.launcher3.deviceprofile.parser.DisplayOptionSpec
 import com.android.launcher3.display.DisplayController.Companion.getNavigationMode
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.icons.IconNormalizer
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.responsive.CalculatedCellSpec
-import com.android.launcher3.responsive.CalculatedHotseatSpec
-import com.android.launcher3.responsive.CalculatedResponsiveSpec
-import com.android.launcher3.responsive.HotseatSpecsProvider
-import com.android.launcher3.responsive.ResponsiveCellSpecsProvider
-import com.android.launcher3.responsive.ResponsiveSpec.Companion.ResponsiveSpecType.AllApps
-import com.android.launcher3.responsive.ResponsiveSpec.Companion.ResponsiveSpecType.Folder
-import com.android.launcher3.responsive.ResponsiveSpec.Companion.ResponsiveSpecType.Workspace
-import com.android.launcher3.responsive.ResponsiveSpec.DimensionType.HEIGHT
-import com.android.launcher3.responsive.ResponsiveSpec.DimensionType.WIDTH
-import com.android.launcher3.responsive.ResponsiveSpecsProvider.Companion.create
-import com.android.launcher3.util.IconSizeSteps
 import com.android.launcher3.util.PrettyPrinter
-import com.android.launcher3.util.ResourceHelper
-import com.android.launcher3.util.WindowBounds
-import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.systemui.shared.Flags
 import java.io.PrintWriter
-import java.util.function.Consumer
 import java.util.function.Supplier
 import javax.inject.Inject
 import kotlin.math.abs
@@ -79,48 +47,29 @@ import kotlin.math.max
 import kotlin.math.min
 
 @SuppressLint("NewApi")
-class DeviceProfile
-internal constructor(
+data class DeviceProfile(
     @JvmField val inv: InvariantDeviceProfile,
     val displayInfo: LauncherDisplayInfo,
     val deviceProperties: DeviceProperties,
-    private val viewScaleProvider: ViewScaleProvider,
-    dimensionOverrideProvider: Consumer<DeviceProfile?>,
+    val viewScaleProvider: ViewScaleProvider,
     val displayOptionSpec: DisplayOptionSpec,
-) {
-    private val iconSizeSteps: IconSizeSteps
 
     // Variables used only when creating the DeviceProfile.
-    private val isScalableGrid: Boolean
-    private val typeIndex: Int
-    private val metrics: DisplayMetrics
-
-    // Responsive grid
-    private val responsiveWorkspaceWidthSpec: CalculatedResponsiveSpec
-    private val responsiveWorkspaceHeightSpec: CalculatedResponsiveSpec
-    private val responsiveAllAppsWidthSpec: CalculatedResponsiveSpec
-    private val responsiveAllAppsHeightSpec: CalculatedResponsiveSpec
-    private val responsiveFolderWidthSpec: CalculatedResponsiveSpec
-    private val responsiveFolderHeightSpec: CalculatedResponsiveSpec
-    private val responsiveHotseatSpec: CalculatedHotseatSpec
-    private val responsiveWorkspaceCellSpec: CalculatedCellSpec
-    private val responsiveAllAppsCellSpec: CalculatedCellSpec
-
-    var workspaceProfile: WorkspaceProfile
-    val bottomSheetProfile: BottomSheetProfile
-    var folderProfile: FolderProfile
-    var allAppsProfile: AllAppsProfile
-    val overviewProfile: OverviewProfile
+    val isScalableGrid: Boolean,
+    var workspaceProfile: WorkspaceProfile,
+    val bottomSheetProfile: BottomSheetProfile,
+    val folderProfile: FolderProfile,
+    val allAppsProfile: AllAppsProfile,
+    val overviewProfile: OverviewProfile,
 
     // Hotseat
-    var hotseatProfile: HotseatProfile
-
-    val sysuiProfile: SysuiProfile
-
-    val dropTargetProfile: DropTargetProfile
+    val hotseatProfile: HotseatProfile,
+    val sysuiProfile: SysuiProfile,
+    val dropTargetProfile: DropTargetProfile,
 
     // Taskbar
-    var taskbarProfile: TaskbarProfile
+    var taskbarProfile: TaskbarProfile,
+) {
 
     @Deprecated(
         """TODO(B/477295763) Properties of an immutable object shouldn't be updated, this
@@ -131,12 +80,6 @@ internal constructor(
     fun updateIsTaskbarPresentInApps(value: Boolean) {
         taskbarProfile = taskbarProfile.updateIsTaskbarPresentInApps(value)
     }
-
-    private val isLandscapeOrientation: Boolean
-        get() =
-            inv.isFixedLandscape ||
-                isVerticalBarLayout ||
-                (deviceProperties.isLargeScreen && deviceProperties.isLandscape)
 
     val maxAllAppsRowCount: Int
         /**
@@ -161,7 +104,7 @@ internal constructor(
     }
 
     /** Creates a builder with the current properties filled in */
-    fun toBuilder(): Builder {
+    fun toBuilder(): DeviceProfileBuilder {
         val bounds = deviceProperties.createWindowBounds()
         bounds.bounds.offsetTo(deviceProperties.windowX, deviceProperties.windowY)
         bounds.insets.set(deviceProperties.insets)
@@ -174,33 +117,13 @@ internal constructor(
             .setDisplayOptionSpec(displayOptionSpec)
     }
 
-    /** Creates a copy of the current device profile */
-    fun copy(): DeviceProfile = toBuilder().build()
+    /**
+     * Creates a copy of the current device profile. Some parts of DeviceProfile are still mutable
+     * which can affect the behavior of copy()
+     */
+    fun deepCopy(): DeviceProfile = toBuilder().build()
 
-    /** Creates a taskbar profile based on this device profiles. */
-    fun updateTaskbarProfile(res: Resources, isTransient: Boolean): TaskbarProfile =
-        createTaskbarProfile(
-            res,
-            isTransient,
-            deviceProperties.taskbarConfiguration.isTaskbarPresent,
-            displayOptionSpec,
-        )
-
-    /** Recreates the FolderProfile using current calculations */
-    fun recreateFolderProfile(res: Resources): FolderProfile {
-        return createFolderProfile(
-            metrics,
-            inv,
-            typeIndex,
-            res,
-            responsiveFolderHeightSpec,
-            responsiveWorkspaceCellSpec,
-            responsiveFolderWidthSpec,
-            iconSizeSteps,
-            workspaceProfile,
-        )
-    }
-
+    /** TODO: Make it immutable */
     fun updateInsets(insets: Rect) = deviceProperties.insets.set(insets)
 
     /**
@@ -212,7 +135,7 @@ internal constructor(
 
     /** Gets the number of panels within the workspace. */
     val panelCount: Int
-        get() = if (deviceProperties.isTwoPanels) 2 else 1
+        get() = deviceProperties.panelCount
 
     /**
      * Gets the space in px from the bottom of last item in the vertical-bar hotseat to the bottom
@@ -587,10 +510,8 @@ internal constructor(
                 return hotseatBarBottomPadding + launcherIconBottomSpace - taskbarIconBottomSpace
             } else {
                 // when icon alignment animation is not on, we only use taskbar activity device
-                // profile,
-                // so we need to add the hot seat bottom padding + half of the hot seat cell item
-                // and
-                // subtract half of nav button container height for it to center.
+                // profile, so we need to add the hot seat bottom padding + half of the hot seat
+                // cell item and subtract half of nav button container height for it to center.
                 val hotSeatIconHalf = hotseatProfile.cellHeightPx / 2
                 val navButtonContainerHalf = taskbarProfile.height / 2
                 return hotseatProfile.barBottomSpacePx + hotSeatIconHalf - navButtonContainerHalf
@@ -666,226 +587,10 @@ internal constructor(
      * is on the bottom row.
      */
     val isVerticalBarLayout: Boolean
-        get() =
-            deviceProperties.isLandscape &&
-                deviceProperties.deviceConfiguration.transposeLayoutWithOrientation
+        get() = deviceProperties.isVerticalBarLayout
 
     val isSeascape: Boolean
-        get() =
-            deviceProperties.rotationHint == Surface.ROTATION_270 &&
-                (isVerticalBarLayout || inv.isFixedLandscape)
-
-    init {
-        isScalableGrid =
-            !isVerticalBarLayout && !deviceProperties.deviceConfiguration.isExternalDisplay
-        val context =
-            displayInfo.context.createConfigurationContext(
-                Configuration(displayInfo.context.resources.configuration).apply {
-                    orientation =
-                        if (isLandscapeOrientation) Configuration.ORIENTATION_LANDSCAPE
-                        else Configuration.ORIENTATION_PORTRAIT
-                    densityDpi = displayInfo.densityDpi
-                    smallestScreenWidthDp =
-                        displayInfo.smallestSizeDp(deviceProperties.createWindowBounds()).toInt()
-                }
-            )
-
-        val res = context.resources
-        overviewProfile = createOverviewProfile(res)
-        metrics = res.displayMetrics
-        iconSizeSteps = IconSizeSteps(res)
-        typeIndex = displayOptionSpec.typeIndex
-        taskbarProfile =
-            createTaskbarProfile(
-                res,
-                inv.taskbarModeUtil.isTransient(displayInfo),
-                deviceProperties.taskbarConfiguration.isTaskbarPresent,
-                displayOptionSpec,
-            )
-        val shouldApplyWidePortraitDimens =
-            deviceProperties.isLargeScreen &&
-                !deviceProperties.isLandscape &&
-                deviceProperties.aspectRatio < MAX_ASPECT_RATIO_FOR_ALTERNATE_EDIT_STATE
-        val responsiveAspectRatio = deviceProperties.widthPx.toFloat() / deviceProperties.heightPx
-        val hotseatSpecsProvider =
-            HotseatSpecsProvider.create(ResourceHelper(context, displayOptionSpec.hotseatSpecsId))
-        responsiveHotseatSpec =
-            if (isVerticalBarLayout)
-                hotseatSpecsProvider.getCalculatedSpec(
-                    responsiveAspectRatio,
-                    WIDTH,
-                    deviceProperties.widthPx,
-                )
-            else
-                hotseatSpecsProvider.getCalculatedSpec(
-                    responsiveAspectRatio,
-                    HEIGHT,
-                    deviceProperties.heightPx,
-                )
-        val workspaceCellSpecs =
-            ResponsiveCellSpecsProvider.create(
-                ResourceHelper(context, displayOptionSpec.workspaceCellSpecsId)
-            )
-        responsiveWorkspaceCellSpec =
-            workspaceCellSpecs.getCalculatedSpec(responsiveAspectRatio, deviceProperties.heightPx)
-        val qsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
-        val hotseatProfileInitialValues =
-            createHotseatProfileInitialValues(
-                /*deviceProperties*/
-                this.deviceProperties, /*res*/
-                res, /*inv*/
-                inv, /*shouldApplyWidePortraitDimens*/
-                shouldApplyWidePortraitDimens, /*responsiveHotseatSpec*/
-                responsiveHotseatSpec, /*typeIndex*/
-                typeIndex, /*isVerticalBarLayout*/
-                isVerticalBarLayout, /*responsiveWorkspaceCellSpec*/
-                responsiveWorkspaceCellSpec,
-                qsbHeight,
-            )
-        var allAppsTopPadding = deviceProperties.insets.top
-        val numFolderRows = inv.numFolderRows[typeIndex]
-        val numFolderColumns = inv.numFolderColumns[typeIndex]
-        val availableResponsiveWidth =
-            deviceProperties.availableWidthPx -
-                (if (isVerticalBarLayout) hotseatProfileInitialValues.barSizePx else 0)
-        val numWorkspaceColumns = panelCount * inv.numColumns
-        val availableResponsiveHeight =
-            (deviceProperties.heightPx -
-                deviceProperties.insets.top -
-                (if (isVerticalBarLayout) 0 else hotseatProfileInitialValues.barSizePx))
-        val workspaceSpecs =
-            create(ResourceHelper(context, displayOptionSpec.workspaceSpecsId), Workspace)
-        responsiveWorkspaceWidthSpec =
-            workspaceSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                WIDTH,
-                numWorkspaceColumns,
-                availableResponsiveWidth,
-            )
-        responsiveWorkspaceHeightSpec =
-            workspaceSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                HEIGHT,
-                inv.numRows,
-                availableResponsiveHeight,
-            )
-        val allAppsSpecs =
-            create(ResourceHelper(context, displayOptionSpec.allAppsSpecsId), AllApps)
-        responsiveAllAppsWidthSpec =
-            allAppsSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                WIDTH,
-                displayOptionSpec.numAllAppsColumns,
-                deviceProperties.availableWidthPx,
-                responsiveWorkspaceWidthSpec,
-            )
-        if (
-            !deviceProperties.deviceConfiguration.isExternalDisplay &&
-                inv.appListAlignedWithWorkspaceRow >= 0
-        ) {
-            allAppsTopPadding +=
-                (responsiveWorkspaceHeightSpec.startPaddingPx +
-                    inv.appListAlignedWithWorkspaceRow *
-                        (responsiveWorkspaceHeightSpec.cellSizePx +
-                            responsiveWorkspaceHeightSpec.gutterPx))
-        }
-        responsiveAllAppsHeightSpec =
-            allAppsSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                HEIGHT,
-                inv.numAllAppsRowsForCellHeightCalculation,
-                deviceProperties.heightPx - allAppsTopPadding,
-                responsiveWorkspaceHeightSpec,
-            )
-        val folderSpecs = create(ResourceHelper(context, displayOptionSpec.folderSpecsId), Folder)
-        responsiveFolderWidthSpec =
-            folderSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                WIDTH,
-                numFolderColumns,
-                responsiveWorkspaceWidthSpec.availableSpace,
-                responsiveWorkspaceWidthSpec,
-            )
-        responsiveFolderHeightSpec =
-            folderSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                HEIGHT,
-                numFolderRows,
-                responsiveWorkspaceHeightSpec.availableSpace,
-                responsiveWorkspaceHeightSpec,
-            )
-        val allAppsCellSpecs =
-            ResponsiveCellSpecsProvider.create(
-                ResourceHelper(context, displayOptionSpec.allAppsCellSpecsId)
-            )
-        responsiveAllAppsCellSpec =
-            allAppsCellSpecs.getCalculatedSpec(
-                responsiveAspectRatio,
-                responsiveAllAppsHeightSpec.availableSpace,
-                responsiveWorkspaceCellSpec,
-            )
-        workspaceProfile =
-            createWorkspaceProfile(
-                /*res*/
-                context.resources, /*deviceProperties*/
-                this.deviceProperties, /*inv*/
-                inv, /*iconSizeSteps*/
-                iconSizeSteps, /*isVerticalLayout*/
-                isVerticalBarLayout, /*isScalableGrid*/
-                isScalableGrid, /*isQsbInline*/
-                hotseatProfileInitialValues.isQsbInline, /*mResponsiveWorkspaceWidthSpec*/
-                responsiveWorkspaceWidthSpec, /*mResponsiveWorkspaceHeightSpec*/
-                responsiveWorkspaceHeightSpec, /*mResponsiveWorkspaceCellSpec*/
-                responsiveWorkspaceCellSpec, /*metrics*/
-                metrics, /*panelCount*/
-                panelCount, /*isSeascape*/
-                isSeascape, /*hotseatProfile*/
-                hotseatProfileInitialValues,
-            )
-        allAppsProfile =
-            createAllAppsWithResponsive(
-                /*deviceProperties*/
-                this.deviceProperties, /*responsiveAllAppsCellSpec*/
-                responsiveAllAppsCellSpec, /*responsiveAllAppsWidthSpec*/
-                responsiveAllAppsWidthSpec, /*responsiveAllAppsHeightSpec*/
-                responsiveAllAppsHeightSpec, /*iconSizeSteps*/
-                iconSizeSteps, /*isVerticalBarLayout*/
-                isVerticalBarLayout, /*res*/
-                res, /*displayOptionSpec*/
-                displayOptionSpec, /*allAppsTopPadding*/
-                allAppsTopPadding,
-            )
-        if (inv.enableTwoLinesInAllApps && allAppsProfile.maxAllAppsTextLineCount != 2) {
-            // Add extra textHeight to the existing allAppsCellHeight.
-            allAppsProfile =
-                allAppsProfile.copyWithCellHeightPx(
-                    allAppsProfile.cellHeightPx +
-                        Utilities.calculateTextHeight(allAppsProfile.iconTextSizePx)
-                )
-        }
-        bottomSheetProfile =
-            createBottomSheetProfile(
-                this.deviceProperties,
-                res,
-                workspaceProfile.edgeMarginPx,
-                workspaceProfile,
-            )
-        folderProfile = recreateFolderProfile(res)
-        hotseatProfile =
-            createHotseatProfile(
-                hotseatProfileInitialValues,
-                workspaceProfile,
-                isVerticalBarLayout, /*inv*/
-                inv, /*displayOptionSpec*/
-                displayOptionSpec, /*deviceProperties*/
-                this.deviceProperties, /*panelCount*/
-                panelCount, /*mIsScalableGrid*/
-                isScalableGrid,
-            )
-        dropTargetProfile = createDropTargetProfile(res, shouldApplyWidePortraitDimens)
-        sysuiProfile = createSysuiProfile(res, deviceProperties)
-        dimensionOverrideProvider.accept(this)
-    }
+        get() = deviceProperties.isSeascape(inv)
 
     fun shouldFadeAdjacentWorkspaceScreens(): Boolean = isVerticalBarLayout
 
@@ -904,63 +609,10 @@ internal constructor(
         }
     }
 
-    private fun pxToDpStr(value: Float): String {
-        return value.toString() + "px (" + pxToDp(value) + "dp)"
-    }
-
-    /**
-     * Converts from px to dp.
-     *
-     * @param value is the px value that we want to convert.
-     * @return the dp of value based on the current density.
-     */
-    fun pxToDp(value: Float): Float {
-        return Utilities.dpiFromPx(value, metrics.densityDpi)
-    }
-
     /** Dumps various DeviceProfile variables to the specified writer. */
     fun dump(context: Context, prefix: String, writer: PrintWriter) {
-        writer.println(prefix + "DeviceProfile:")
-        val printer = PrettyPrinter(writer, prefix + "\t")
-        printer.print("1 dp", metrics.density.toString() + " px")
-        printer.print("isScalableGrid", isScalableGrid)
-        printer.print("inv.numRows", inv.numRows)
-        printer.print("inv.numColumns", inv.numColumns)
-        printer.print("inv.numSearchContainerColumns", inv.numSearchContainerColumns)
-
-        printer.printDataObject("DeviceProperties", deviceProperties)
-        printer.printDataObject("WorkspaceProfile", workspaceProfile)
-        printer.printDataObject("FolderProfile", folderProfile)
-        printer.printDataObject("BottomSheetProfile", bottomSheetProfile)
-        printer.printDataObject("HotseatProfile", hotseatProfile)
-        printer.printDataObject("hotseatLayoutPadding", getHotseatLayoutPadding(context))
-
-        printer.printDataObject("TaskbarProfile", taskbarProfile)
-        printer.printDataObject("OverviewProfile", overviewProfile)
-        printer.printDataObject("DropTargetProfile", dropTargetProfile)
-
-        printer.print(
-            "getCellLayoutSpringLoadShrunkTop()",
-            pxToDpStr(cellLayoutSpringLoadShrunkTop),
-        )
-        printer.print(
-            "getCellLayoutSpringLoadShrunkBottom()",
-            pxToDpStr(getCellLayoutSpringLoadShrunkBottom(context)),
-        )
-        printer.print(
-            "getWorkspaceSpringLoadScale()",
-            pxToDpStr(getWorkspaceSpringLoadScale(context)),
-        )
-
-        printer.printDataObject("ResponsiveWorkspaceHeightSpec", responsiveWorkspaceHeightSpec)
-        printer.printDataObject("ResponsiveWorkspaceWidthSpec", responsiveWorkspaceWidthSpec)
-        printer.printDataObject("ResponsiveAllAppsHeightSpec", responsiveAllAppsHeightSpec)
-        printer.printDataObject("ResponsiveAllAppsWidthSpec", responsiveAllAppsWidthSpec)
-        printer.printDataObject("ResponsiveFolderHeightSpec", responsiveFolderHeightSpec)
-        printer.printDataObject("ResponsiveFolderWidthSpec", responsiveFolderWidthSpec)
-        printer.printDataObject("ResponsiveHotseatSpec", responsiveHotseatSpec)
-        printer.printDataObject("ResponsiveWorkspaceCellSpec", responsiveWorkspaceCellSpec)
-        printer.printDataObject("ResponsiveAllAppsCellSpec", responsiveAllAppsCellSpec)
+        val printer = PrettyPrinter(writer, prefix)
+        printer.printDataObject("DeviceProfile", this)
     }
 
     /** Returns a reduced representation of this DeviceProfile. */
@@ -1023,100 +675,14 @@ internal constructor(
         fun getScaleFromItemInfo(itemInfo: ItemInfo?): PointF
     }
 
-    class Builder(
-        private val inv: InvariantDeviceProfile,
-        private val info: LauncherDisplayInfo,
-        private val wmProxy: WindowManagerProxy,
-    ) {
-        private var windowBounds: WindowBounds? = null
-        private var isMultiDisplay = false
-        private var isExternalDisplay = false
-        private var transposeLayoutWithOrientation: Boolean? = null
-        private var isGestureMode: Boolean? = null
-        private var isWorkspaceItemsLabelHidden = false
-        private var viewScaleProvider: ViewScaleProvider? = null
-        private var overrideProvider: Consumer<DeviceProfile?>? = null
-        private var displayOptionSpec: DisplayOptionSpec? = null
-
-        fun setExternalDisplay(isExternalDisplay: Boolean) = apply {
-            this.isExternalDisplay = isExternalDisplay
-        }
-
-        fun setIsMultiDisplay(isMultiDisplay: Boolean) = apply {
-            this.isMultiDisplay = isMultiDisplay
-        }
-
-        fun setWindowBounds(bounds: WindowBounds?) = apply { windowBounds = bounds }
-
-        fun setTransposeLayoutWithOrientation(transposeLayoutWithOrientation: Boolean) = apply {
-            this.transposeLayoutWithOrientation = transposeLayoutWithOrientation
-        }
-
-        /** Sets whether the DeviceProfile hides workspace app icon labels. */
-        fun setIsWorkspaceItemsLabelHidden(isWorkspaceItemsLabelHidden: Boolean) = apply {
-            this.isWorkspaceItemsLabelHidden = isWorkspaceItemsLabelHidden
-        }
-
-        fun setGestureMode(isGestureMode: Boolean) = apply { this.isGestureMode = isGestureMode }
-
-        fun withDimensionsOverride(overrideProvider: Consumer<DeviceProfile?>?) = apply {
-            this.overrideProvider = overrideProvider
-        }
-
-        /** Set the [ViewScaleProvider] for the builder */
-        fun setViewScaleProvider(viewScaleProvider: ViewScaleProvider?) = apply {
-            this.viewScaleProvider = viewScaleProvider
-        }
-
-        /** Sets the [DisplayOptionSpec] for the builder */
-        fun setDisplayOptionSpec(displayOptionSpec: DisplayOptionSpec?) = apply {
-            this.displayOptionSpec = displayOptionSpec
-        }
-
-        fun build(): DeviceProfile {
-            val bounds = requireNotNull(windowBounds) { "Window bounds not set" }
-            val displaySpec =
-                displayOptionSpec
-                    ?: let {
-                        val isTwoPanels = info.isLargeScreen(bounds) && isMultiDisplay
-                        (if (isTwoPanels) inv.twoPanelDisplayOptionSpec else inv.displayOptionSpec)
-                            .mapTypeIndex(bounds.isLandscape, isTwoPanels)
-                    }
-
-            return DeviceProfile(
-                inv,
-                info,
-                createDeviceProperties(
-                    info,
-                    bounds,
-                    DeviceConfiguration(
-                        isExternalDisplay,
-                        transposeLayoutWithOrientation
-                            ?: (!(info.isLargeScreen(bounds) || inv.isFixedLandscape)),
-                        isMultiDisplay,
-                        isGestureMode ?: info.navigationMode.hasGestures,
-                        isWorkspaceItemsLabelHidden,
-                    ),
-                    wmProxy.isTaskbarDrawnInProcess,
-                ),
-                viewScaleProvider ?: DEFAULT_PROVIDER,
-                overrideProvider ?: DEFAULT_DIMENSION_PROVIDER,
-                displaySpec.ensureValid(),
-            )
-        }
-    }
-
     class Getter @Inject constructor(private val deviceProfileSupplier: Supplier<DeviceProfile>) {
 
         fun get(): DeviceProfile = deviceProfileSupplier.get()
     }
 
     companion object {
-        private const val MAX_ASPECT_RATIO_FOR_ALTERNATE_EDIT_STATE = 1.5f
 
         val DEFAULT_SCALE: PointF = PointF(1.0f, 1.0f)
-        val DEFAULT_PROVIDER: ViewScaleProvider = ViewScaleProvider { DEFAULT_SCALE }
-        val DEFAULT_DIMENSION_PROVIDER: Consumer<DeviceProfile?> = Consumer {}
 
         @JvmStatic
         fun calculateCellWidth(width: Int, borderSpacing: Int, countX: Int): Int =

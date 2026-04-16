@@ -53,7 +53,7 @@ constructor(
     val creationStack = Exception("TestActivityContext Creation stack").stackTraceToString()
 
     private val myDeviceProfile: DeviceProfile by lazy {
-        InvariantDeviceProfile.INSTANCE.get(base).getDeviceProfile(base).copy()
+        InvariantDeviceProfile.INSTANCE.get(base).getDeviceProfile(base).deepCopy()
     }
     private val myDragLayer: BaseDragLayer<TestActivityContext> by lazy {
         SimpleDragLayer(this, null)

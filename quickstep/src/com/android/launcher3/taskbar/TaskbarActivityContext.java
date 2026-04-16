@@ -223,7 +223,6 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.WeakHashMap;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -591,14 +590,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * the icon size
      */
     private void applyDeviceProfile(DeviceProfile originDeviceProfile) {
-        Consumer<DeviceProfile> overrideProvider =
-                deviceProfile -> TaskbarDeviceProfileFactory.INSTANCE
-                        .createDeviceProfile(
-                                deviceProfile, this,
-                                isTransienTaskbarForDeviceProfile(deviceProfile)
-                        );
-        mDeviceProfile = originDeviceProfile.toBuilder()
-                .withDimensionsOverride(overrideProvider).build();
+        mDeviceProfile = TaskbarDeviceProfileFactory.INSTANCE.createDeviceProfile(
+                originDeviceProfile, this, isTransienTaskbarForDeviceProfile(originDeviceProfile));
         mTaskbarUiState.setDeviceProfile(mDeviceProfile);
         resetResourceValueInTaskbarUiState();
 

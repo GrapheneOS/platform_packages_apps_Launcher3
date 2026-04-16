@@ -55,7 +55,8 @@ class FloatingDesktopTaskViewTest {
 
     @Before
     fun setUp() {
-        deviceProfile = InvariantDeviceProfile.INSTANCE[context].getDeviceProfile(context).copy()
+        deviceProfile =
+            InvariantDeviceProfile.INSTANCE[context].getDeviceProfile(context).deepCopy()
         `when`(launcher.workspace).thenReturn(workspace)
         `when`(launcher.dragLayer).thenReturn(dragLayer)
         `when`(launcher.deviceProfile).thenReturn(deviceProfile)

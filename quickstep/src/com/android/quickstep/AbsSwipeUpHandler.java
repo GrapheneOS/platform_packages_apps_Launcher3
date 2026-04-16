@@ -1116,7 +1116,7 @@ public abstract class AbsSwipeUpHandler<
             RecentsOrientedState orientationState = mRemoteTargetHandles[0].getTaskViewSimulator()
                     .getOrientationState();
             DeviceProfile dp = orientationState.getLauncherDeviceProfile(
-                    mGestureState.getDisplayId()).copy();
+                    mGestureState.getDisplayId()).deepCopy();
             dp.updateInsets(targets.homeContentInsets);
             initTransitionEndpoints(dp);
         }

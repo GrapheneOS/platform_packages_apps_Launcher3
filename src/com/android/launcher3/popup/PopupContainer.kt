@@ -34,6 +34,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_VIEW
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
@@ -169,9 +170,11 @@ open class PopupContainer<T : ActivityContext>(
         lp.height = LayoutParams.WRAP_CONTENT
         layoutParams = lp
 
-        val deviceProfile = mActivityContext.deviceProfile
         val availableHeightDp =
-            deviceProfile.pxToDp(deviceProfile.deviceProperties.availableHeightPx.toFloat())
+            Utilities.dpiFromPx(
+                mActivityContext.deviceProfile.deviceProperties.availableHeightPx.toFloat(),
+                context.resources.displayMetrics.densityDpi,
+            )
         viewModel.init(
             systemShortcuts,
             deepShortcutCount,
