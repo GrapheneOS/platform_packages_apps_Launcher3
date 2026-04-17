@@ -30,6 +30,9 @@ import javax.inject.Inject
  */
 @ActivityContextSingleton
 open class BlurBackgroundHelper @Inject constructor() {
+
+    var folderTranslationYFromIme = 0f
+
     open fun createBlurDrawable(
         view: View,
         blurRadius: Int,
