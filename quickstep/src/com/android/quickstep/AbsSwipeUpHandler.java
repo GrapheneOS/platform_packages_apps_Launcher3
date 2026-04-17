@@ -32,6 +32,7 @@ import static com.android.launcher3.BaseActivity.EVENT_STARTED;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_STATE_HANDLER;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
 import static com.android.launcher3.Flags.enableSwipeUpMagneticDetach;
+import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.Flags.msdlFeedback;
 import static com.android.launcher3.PagedView.INVALID_PAGE;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_BACKGROUND;
@@ -1676,15 +1677,22 @@ public abstract class AbsSwipeUpHandler<
                             new IllegalStateException());
                 }
 
+                int nextPage = mRecentsView.getNextPage();
                 boolean isScrolling = false;
-                if (mRecentsView.getNextPage() != nearestPage) {
+                if (nextPage != nearestPage) {
                     // We shouldn't really scroll to the next page when swiping up to recents.
                     // Only allow settling on the next page if it's nearest to the center.
-                    mRecentsView.snapToPage(nearestPage, Math.toIntExact(duration));
+                    mRecentsView.snapToPage(nearestPage, Math.toIntExact(gesturePapercutsPart1()
+                            ? Math.max(duration, Math.abs(mRecentsView.getScrollDelta(nearestPage)))
+                            : duration));
                     isScrolling = true;
                 }
                 if (mRecentsView.getScroller().getDuration() > MAX_SWIPE_DURATION) {
-                    mRecentsView.snapToPage(mRecentsView.getNextPage(), (int) MAX_SWIPE_DURATION);
+                    mRecentsView.snapToPage(nextPage, Math.toIntExact(gesturePapercutsPart1()
+                            ? Math.min(
+                                    MAX_SWIPE_DURATION,
+                                    Math.abs(mRecentsView.getScrollDelta(nextPage)))
+                            : MAX_SWIPE_DURATION));
                     isScrolling = true;
                 }
                 if (!mGestureState.isHandlingAtomicEvent() || isScrolling) {
