@@ -659,6 +659,7 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
                 tracer.close()
                 emptyList<Void>()
             }
+            .exceptionally { throw it }
     }
 
     override fun bindExtraContainerItems(item: FixedContainerItems) {
