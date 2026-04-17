@@ -167,7 +167,6 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     @PortraitLandscape
     @NavigationModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 489812017)
     public void testPressBack() throws Exception {
         InstrumentationRegistry.getInstrumentation().getUiAutomation().adoptShellPermissionIdentity(
                 READ_DEVICE_CONFIG_PERMISSION);
@@ -175,7 +174,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
         waitForLauncherCondition("Launcher internal state didn't switch to Home", launcher ->
                 launcher.getStateManager().getCurrentStableState() == LauncherState.NORMAL);
 
-        startAppFast(CALCULATOR_APP_PACKAGE);
+        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
         mLauncher.getLaunchedAppState().pressBackToWorkspace();
         waitForLauncherCondition("Launcher internal state didn't switch to Home", launcher ->
                 launcher.getStateManager().getCurrentStableState() == LauncherState.NORMAL);
