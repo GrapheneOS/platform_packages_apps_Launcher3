@@ -32,6 +32,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,7 +74,7 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
         singleLine = true,
         trailingIcon = {
             IconButton(
-                modifier = Modifier.testTag(CLEAR_BUTTON_TAG),
+                modifier = Modifier.testTag(CLEAR_BUTTON_TAG).pointerHoverIcon(PointerIcon.Default),
                 onClick = {
                     viewModel.name.value = TextFieldValue()
                     textFieldFocusRequester.requestFocus()
