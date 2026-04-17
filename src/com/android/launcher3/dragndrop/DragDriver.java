@@ -43,7 +43,7 @@ public abstract class DragDriver {
         mSecondaryEventConsumer = sec;
     }
 
-    /** Returns whether the drag/drop operation is currently within the window. */
+    /** Returns whether the drag/drop operation is currently within the associated window. */
     public abstract boolean isDragWithinWindow();
 
     /**
