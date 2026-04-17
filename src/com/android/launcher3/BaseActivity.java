@@ -195,6 +195,8 @@ public abstract class BaseActivity extends Activity implements ActivityContext {
     // be run when the top resumed activity state changes.
     private final ArrayList<Runnable> mTopResumedChangedCallbacks = new ArrayList<Runnable>();
 
+    private final ArrayList<Runnable> mWindowFocusChangedCallbacks = new ArrayList<Runnable>();
+
     private ActionMode mCurrentActionMode;
 
     private ActivityContextComponent mActivityComponent;
@@ -339,6 +341,10 @@ public abstract class BaseActivity extends Activity implements ActivityContext {
         } else {
             removeActivityFlags(ACTIVITY_STATE_WINDOW_FOCUSED);
         }
+
+        for (Runnable callback : mWindowFocusChangedCallbacks) {
+            callback.run();
+        }
     }
 
 
@@ -478,6 +484,16 @@ public abstract class BaseActivity extends Activity implements ActivityContext {
     /** Removes a callback previously added using [addTopResumedChangedCallback]. */
     public void removeTopResumedChangedCallback(Runnable callback) {
         mTopResumedChangedCallbacks.remove(callback);
+    }
+
+    /** Adds a callback to run when window focus state changes. */
+    public void addWindowFocusChangedCallback(Runnable callback) {
+        mWindowFocusChangedCallbacks.add(callback);
+    }
+
+    /** Removes a callback previously added using [addWindowFocusChangedCallback]. */
+    public void removeWindowFocusChangedCallback(Runnable callback) {
+        mWindowFocusChangedCallbacks.remove(callback);
     }
 
     protected void dumpMisc(String prefix, PrintWriter writer) {

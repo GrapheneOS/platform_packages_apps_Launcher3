@@ -314,24 +314,24 @@ constructor(
                 val listeners: MutableList<(Boolean) -> Unit> = mutableListOf()
                 var activityObserver: Runnable? = null
 
-                override fun observeIsTopResumed(listener: (Boolean) -> Unit) {
+                override fun observeHasWindowFocus(listener: (Boolean) -> Unit) {
                     if (activityObserver == null) {
                         activityObserver =
                             object : Runnable {
                                 override fun run() {
-                                    listeners.forEach { it(isTopResumedActivity()) }
+                                    listeners.forEach { it(hasWindowFocus()) }
                                 }
                             }
-                        addTopResumedChangedCallback(activityObserver)
+                        addWindowFocusChangedCallback(activityObserver)
                     }
                     listeners.add(listener)
                 }
 
-                override fun stopObservingIsTopResumed(listener: (Boolean) -> Unit) {
+                override fun stopObservingHasWindowFocus(listener: (Boolean) -> Unit) {
                     listeners.remove(listener)
 
                     if (listeners.isEmpty() && activityObserver != null) {
-                        removeTopResumedChangedCallback(activityObserver)
+                        removeWindowFocusChangedCallback(activityObserver)
                         activityObserver = null
                     }
                 }
