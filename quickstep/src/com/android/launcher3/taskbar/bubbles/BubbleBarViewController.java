@@ -956,27 +956,38 @@ public class BubbleBarViewController {
 
     /** Notifies controller of configuration change, so bubble bar can be adjusted */
     public void onBubbleBarConfigurationChanged(boolean animate) {
-        int newIconSize;
-        int newPadding;
-        int newExpandedSpacing;
-        int newBackgroundMargin;
         Resources res = mActivity.getResources();
-        if (mBubbleStashController.isBubblesShowingOnHome()
+
+        boolean showingInDesktopWindowing = Flags.fixBubbleBarDesktopPositionSize()
+                && mTaskbarUiState.getShowDesktopTaskbarForFreeformDisplay();
+
+        if (showingInDesktopWindowing) {
+            updateForPersistentTaskbar(res, animate);
+        } else if (mBubbleStashController.isBubblesShowingOnHome()
                 || mBubbleStashController.isTransientTaskBar()) {
-            newIconSize = getBubbleBarIconSizeFromDeviceProfile(res);
-            newPadding = getBubbleBarPaddingFromDeviceProfile(res);
-            newExpandedSpacing = res.getDimensionPixelSize(R.dimen.bubblebar_expanded_icon_spacing);
-            newBackgroundMargin = 0;
+            updateForDeviceProfile(res, animate);
         } else {
-            // the bubble bar is shown inside the persistent task bar, use preset sizes
-            newIconSize = res.getDimensionPixelSize(R.dimen.bubblebar_icon_size_persistent_taskbar);
-            newPadding = res.getDimensionPixelSize(
-                    R.dimen.bubblebar_icon_spacing_persistent_taskbar);
-            newExpandedSpacing = res.getDimensionPixelSize(
-                    R.dimen.bubblebar_expanded_icon_spacing_persistent_taskbar);
-            newBackgroundMargin = res.getDimensionPixelSize(
-                    R.dimen.bubblebar_background_margin_persistent_taskbar);
+            updateForPersistentTaskbar(res, animate);
         }
+    }
+
+    private void updateForPersistentTaskbar(Resources res, boolean animate) {
+        int newIconSize = res.getDimensionPixelSize(R.dimen.bubblebar_icon_size_persistent_taskbar);
+        int newPadding = res.getDimensionPixelSize(
+                R.dimen.bubblebar_icon_spacing_persistent_taskbar);
+        int newExpandedSpacing = res.getDimensionPixelSize(
+                R.dimen.bubblebar_expanded_icon_spacing_persistent_taskbar);
+        int newBackgroundMargin = res.getDimensionPixelSize(
+                R.dimen.bubblebar_background_margin_persistent_taskbar);
+        updateBubbleBarDimensions(newIconSize, newPadding, newExpandedSpacing, newBackgroundMargin,
+                animate);
+    }
+
+    private void updateForDeviceProfile(Resources res, boolean animate) {
+        int newIconSize = getBubbleBarIconSizeFromDeviceProfile(res);
+        int newPadding = getBubbleBarPaddingFromDeviceProfile(res);
+        int newExpandedSpacing = res.getDimensionPixelSize(R.dimen.bubblebar_expanded_icon_spacing);
+        int newBackgroundMargin = 0;
         updateBubbleBarDimensions(newIconSize, newPadding, newExpandedSpacing, newBackgroundMargin,
                 animate);
     }

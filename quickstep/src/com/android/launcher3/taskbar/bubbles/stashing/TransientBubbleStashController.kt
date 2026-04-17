@@ -204,6 +204,14 @@ constructor(
     override val bubbleBarTranslationYForTaskbar: Float =
         -taskbarHotseatDimensionsProvider.getTaskbarBottomSpace().toFloat()
 
+    override val targetTranslationYForState: Float
+        get() =
+            if (isBubblesShowingOnHome) {
+                bubbleBarTranslationYForHotseat
+            } else {
+                bubbleBarTranslationYForTaskbar
+            }
+
     /** Not supported in transient mode */
     override var inAppDisplayOverrideProgress: Float = 0f
 

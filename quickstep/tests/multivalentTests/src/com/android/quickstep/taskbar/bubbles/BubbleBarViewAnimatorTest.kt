@@ -1929,6 +1929,14 @@ class BubbleBarViewAnimatorTest {
         override val bubbleBarTranslationYForHotseat = BAR_TRANSLATION_Y_FOR_HOTSEAT
         override var inAppDisplayOverrideProgress = 0f
 
+        override val targetTranslationYForState: Float
+            get() =
+                if (launcherState == BubbleLauncherState.HOME) {
+                    bubbleBarTranslationYForHotseat
+                } else {
+                    bubbleBarTranslationYForTaskbar
+                }
+
         override fun init(
             taskbarInsetsController: TaskbarInsetsController,
             bubbleBarViewController: BubbleBarViewController,
