@@ -31,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import com.android.launcher3.R
 
 // TODO(b/493665827): Add test coverage.
@@ -50,13 +53,16 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
 
     DialogTheme {
         Surface(
-            modifier = Modifier.testTag(DIALOG_TAG).width(dimensionResource(R.dimen.dialog_width)),
+            modifier =
+                Modifier.testTag(DIALOG_TAG)
+                    .width(dimensionResource(R.dimen.dialog_width))
+                    .semantics { paneTitle = viewModel.title },
             color = DialogTheme.colorScheme.dialogBackground,
         ) {
             Column(modifier = Modifier.padding(dimensionResource(R.dimen.dialog_padding))) {
                 // Title.
                 Text(
-                    modifier = Modifier.testTag(TITLE_TAG),
+                    modifier = Modifier.testTag(TITLE_TAG).semantics { heading() },
                     text = viewModel.title,
                     style = DialogTheme.typography.headlineSmall,
                 )
