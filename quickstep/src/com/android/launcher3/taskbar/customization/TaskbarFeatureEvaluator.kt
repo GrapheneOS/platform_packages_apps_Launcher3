@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar.customization
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.AnyThread
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.LauncherPrefs
@@ -28,6 +29,7 @@ import com.android.launcher3.dagger.PerDisplaySingleton
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.NavigationMode.NO_BUTTON
 import com.android.launcher3.util.NavigationMode.THREE_BUTTONS
@@ -59,16 +61,31 @@ constructor(
     /** Whether the taskbar uses the transient UI archetype (stashing into a handle). */
     @get:AnyThread
     val isTransient: Boolean
-        get() =
-            if (
-                displayInfo?.navigationMode != NO_BUTTON ||
-                    desktopVisibilityController.isInDesktopMode(displayId) ||
-                    displayInfo?.showDesktopTaskbarForFreeformDisplay == true
-            ) {
-                false
-            } else {
-                !isPinned
+        get() {
+            val result =
+                if (
+                    displayInfo?.navigationMode != NO_BUTTON ||
+                        desktopVisibilityController.isInDesktopMode(displayId) ||
+                        displayInfo?.showDesktopTaskbarForFreeformDisplay == true
+                ) {
+                    false
+                } else {
+                    !isPinned
+                }
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                    TestProtocol.TASKBAR_STASH_FAILURE,
+                    "TaskbarFeatureEvaluator.isTransient: result=$result" +
+                        " displayId=$displayId " +
+                        "navMode=${displayInfo?.navigationMode} " +
+                        "isInDesktop=${TestProtocol.getSafeString {
+                            desktopVisibilityController.isInDesktopMode(displayId) }} " +
+                        "showDesktopTaskbar=${displayInfo?.showDesktopTaskbarForFreeformDisplay} " +
+                        "isPinned=$isPinned",
+                )
             }
+            return result
+        }
 
     /**
      * Whether the taskbar is pinned to the bottom of the screen.
@@ -77,15 +94,29 @@ constructor(
      * [TaskbarStashController]
      */
     val isPinned: Boolean
-        get() =
-            if (
-                desktopVisibilityController.isInDesktopMode(displayId) ||
-                    displayInfo?.showDesktopTaskbarForFreeformDisplay == true
-            ) {
-                true
-            } else {
-                launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)
+        get() {
+            val result =
+                if (
+                    desktopVisibilityController.isInDesktopMode(displayId) ||
+                        displayInfo?.showDesktopTaskbarForFreeformDisplay == true
+                ) {
+                    true
+                } else {
+                    launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)
+                }
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                    TestProtocol.TASKBAR_STASH_FAILURE,
+                    "TaskbarFeatureEvaluator.isPinned: result=$result displayId=$displayId " +
+                        "isInDesktop=${TestProtocol.getSafeString {
+                            desktopVisibilityController.isInDesktopMode(displayId) }} " +
+                        "showDesktopTaskbar=${displayInfo?.showDesktopTaskbarForFreeformDisplay} " +
+                        "pref=${TestProtocol.getSafeString {
+                            launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE) }}",
+                )
             }
+            return result
+        }
 
     val supportsPinningPopup: Boolean
         get() = !hasNavButtons
