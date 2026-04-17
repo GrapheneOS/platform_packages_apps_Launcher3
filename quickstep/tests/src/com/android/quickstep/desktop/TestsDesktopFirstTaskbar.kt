@@ -149,6 +149,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503184594)
     fun testTaskbarForFullscreenApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -174,6 +175,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503184594)
     fun testTaskbarForFullscreenApp_three_buttons() {
         testTaskbarForFullscreenApp()
     }
@@ -214,6 +216,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503184594)
     fun testTaskbarForDesktopMode_three_buttons() {
         testTaskbarForDesktopMode()
     }
