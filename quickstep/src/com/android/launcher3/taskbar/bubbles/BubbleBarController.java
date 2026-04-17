@@ -626,6 +626,18 @@ public class BubbleBarController {
         mBubbles.remove(bubble.getBubble().getKey());
     }
 
+    /** Returns whether the given bubble is in the backing list of bubbles. */
+    @VisibleForTesting
+    public boolean containsBubble(String key) {
+        return mBubbles.containsKey(key);
+    }
+
+    /** Returns the bubble with the given key or null if not found. */
+    @VisibleForTesting
+    public BubbleBarBubble getBubble(String key) {
+        return mBubbles.get(key);
+    }
+
     /** Tells WMShell to show the currently selected bubble. */
     public void showSelectedBubble() {
         if (getSelectedBubbleKey() != null) {
@@ -707,7 +719,8 @@ public class BubbleBarController {
     // Loading data for the bubbles
     //
 
-    private void onBubbleBarBoundsChanged() {
+    @VisibleForTesting
+    void onBubbleBarBoundsChanged() {
         onBubbleBarBoundsChanged(/* forceUpdate= */ false);
     }
 
