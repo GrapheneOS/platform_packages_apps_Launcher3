@@ -1288,11 +1288,10 @@ constructor(
             )
             return
         }
-        if (recentsView?.stateManager?.state?.isTaskViewInteractive != true) {
+        if (recentsView?.isInteractive != true) {
             Log.d(
                 TAG,
-                "${taskIds.contentToString()} - onClick - ignoring click: the state manager is " +
-                    "not in an interactive state (state=${recentsView?.stateManager?.state})",
+                "${taskIds.contentToString()} - onClick - ignoring click: RecentsView is not interactive.",
             )
             return
         }

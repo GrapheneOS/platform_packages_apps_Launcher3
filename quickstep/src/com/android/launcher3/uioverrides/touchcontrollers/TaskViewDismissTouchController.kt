@@ -129,7 +129,7 @@ class TaskViewDismissTouchController<CONTAINER, T : BaseState<T>>(
                 false
             }
 
-            !recentsView.stateManager.state.isTaskViewInteractive -> {
+            !recentsView.isInteractive() -> {
                 debugLog(TAG, "Not intercepting touch, recents not interactive.")
                 false
             }

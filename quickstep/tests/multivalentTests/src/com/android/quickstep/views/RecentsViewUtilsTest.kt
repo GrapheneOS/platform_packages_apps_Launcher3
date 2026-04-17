@@ -283,6 +283,7 @@ class RecentsViewUtilsTest {
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
         whenever(recentsView.currentPageTaskView).thenReturn(taskView)
         whenever(recentsView.isTaskInExpectedScrollPosition(taskView)).thenReturn(true)
+        whenever(recentsView.isInteractive).thenReturn(true)
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isTrue()
     }
@@ -351,6 +352,42 @@ class RecentsViewUtilsTest {
         whenever(sideTaskLaunchCallback.isDestroyed).thenReturn(true)
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isFalse()
+    }
+
+    @Test
+    fun isRecentsViewInteractive_returnsFalseWhenGestureIsActive() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+                whenever(state).thenReturn(DEFAULT)
+            }
+        whenever(recentsView.getStateManager()).thenReturn(stateManager)
+        whenever(recentsView.isGestureActive).thenReturn(true)
+
+        assertThat(utils.isInteractive()).isFalse()
+    }
+
+    @Test
+    fun isInteractive_returnsTrueWhenInteractiveAndNoGesture() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+                whenever(state).thenReturn(DEFAULT)
+            }
+        whenever(recentsView.getStateManager()).thenReturn(stateManager)
+        whenever(recentsView.isGestureActive).thenReturn(false)
+
+        assertThat(utils.isInteractive()).isTrue()
+    }
+
+    @Test
+    fun isInteractive_returnsFalseWhenStateNotInteractive() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+                whenever(state).thenReturn(HIDDEN)
+            }
+        whenever(recentsView.getStateManager()).thenReturn(stateManager)
+        whenever(recentsView.isGestureActive).thenReturn(false)
+
+        assertThat(utils.isInteractive()).isFalse()
     }
 
     private fun createTaskView(id: Int, packageName: String, @UserIdInt userId: Int): TaskView {

@@ -1659,9 +1659,10 @@ public abstract class RecentsView<
                 }
                 break;
             case MotionEvent.ACTION_DOWN:
-                // Touch down anywhere but the deadzone around the visible clear all button and
-                // between the task views will start home on touch up
-                if (!isHandlingTouch() && !isModal()) {
+                // If RecentsView is interactive, touch down anywhere but the deadzone around
+                // the visible clear all button and between the task views will start home on
+                // touch up
+                if (isInteractive() && !isHandlingTouch()) {
                     if (mShowEmptyMessage) {
                         mTouchDownToStartHome = true;
                     } else {
@@ -2022,6 +2023,13 @@ public abstract class RecentsView<
 
     private boolean isModal() {
         return mTaskModalness > 0;
+    }
+
+    /**
+     * Returns true if the RecentsView is interactive.
+     */
+    public boolean isInteractive() {
+        return mUtils.isInteractive();
     }
 
     protected void removeAllTaskViews() {
