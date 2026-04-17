@@ -64,6 +64,7 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -393,8 +394,9 @@ class PopupDataRepositoryUnitTest {
 
                 whenever(
                         homeScreenFilesRenameDialogFactory.create(
-                            activityContext,
-                            item.homeScreenFile!!,
+                            eq(activityContext),
+                            eq(item.homeScreenFile!!),
+                            any(),
                         )
                     )
                     .thenReturn(homeScreenFilesRenameDialog)

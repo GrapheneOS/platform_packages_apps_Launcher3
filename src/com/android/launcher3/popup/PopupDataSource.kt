@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Process
 import android.util.Log
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
@@ -188,9 +189,23 @@ constructor(
             labelResId = R.string.home_screen_files_context_menu_rename_label,
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_RENAME_VIA_CONTEXT_MENU,
-        ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
+        ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
             val file = itemInfo.homeScreenFile ?: return@PopupData
-            renameDialogFactory.create(activityContext, file).show()
+            renameDialogFactory
+                .create(
+                    activityContext,
+                    file,
+                    onDismiss = {
+                        if (view.isAttachedToWindow && view.tag == itemInfo) {
+                            view.requestFocus()
+                            view.performAccessibilityAction(
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                                null,
+                            )
+                        }
+                    },
+                )
+                .show()
         }
 
     private val deleteFileSystemItem =
