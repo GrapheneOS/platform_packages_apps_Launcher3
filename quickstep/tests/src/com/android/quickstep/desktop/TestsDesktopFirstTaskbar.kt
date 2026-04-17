@@ -19,6 +19,8 @@ package com.android.quickstep.desktop
 import android.app.WindowConfiguration
 import android.content.Intent
 import android.os.RemoteException
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Log
 import android.view.Display
 import android.view.View
@@ -26,6 +28,8 @@ import android.view.WindowManagerGlobal
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import com.android.launcher3.util.LauncherModelHelper
 import com.android.launcher3.util.rule.SetPropRule
 import com.android.launcher3.util.rule.TestStabilityRule
@@ -37,6 +41,7 @@ import com.android.quickstep.taskbar.util.IntegrationNavigationModeSwitchRule.Na
 import com.android.quickstep.taskbar.util.IntegrationTaskbarModeSwitchRule.Mode
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
@@ -54,6 +59,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
         SetPropRule(DesktopModeStatus.ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP, "true")
 
     @get:Rule val testStabilityRule = TestStabilityRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     var mOriginalWindowingMode = WindowConfiguration.WINDOWING_MODE_UNDEFINED
 
@@ -210,6 +216,60 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
     fun testTaskbarForDesktopMode_three_buttons() {
         testTaskbarForDesktopMode()
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    @NavigationModeSwitch
+    fun testTaskbarPinnedIconClickMinimizesSingleInstanceApp() {
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        // Open an app, and wait for it to be in desktop mode
+        interactions.startAppFast(CALCULATOR_APP_PACKAGE)
+        waitForTaskbarVisible()
+        assertAppInDesktop(CALCULATOR_APP_PACKAGE)
+        waitForIcons("Calculator")
+
+        // Click taskbar app icon to minimize the app
+        clickTaskbarAppIcon("Calculator")
+
+        // Assert app window is no longer visible (minimized)
+        assertTrue(
+            "App window should be minimized (gone)",
+            uiDevice.wait(Until.gone(By.pkg(CALCULATOR_APP_PACKAGE)), WAIT_TIME_MS.toLong()),
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    @NavigationModeSwitch
+    fun testTaskbarUnpinnedIconClickMinimizesSingleInstanceApp() {
+        clearAllRecentTasks()
+        uiDevice.pressHome()
+        launcherActivity.waitForResumed()
+
+        // Open an unpinned app, and wait for it to be in desktop mode
+        startActivityFast(LauncherModelHelper.TEST_ACTIVITY2)
+        waitForTaskbarVisible()
+
+        // Wait for it to be visible instead of focused, as UI Automator sometimes
+        // fails to report focused(true) for the test package activity.
+        waitForObjectBySelector(By.pkg(LauncherModelHelper.TEST_PACKAGE))
+        waitForIcons(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Click taskbar app icon to minimize the app
+        clickTaskbarAppIcon(LauncherModelHelper.TEST_ACTIVITY2_LABEL)
+
+        // Assert app window is no longer visible (minimized)
+        assertTrue(
+            "App window should be minimized (gone)",
+            uiDevice.wait(
+                Until.gone(By.pkg(LauncherModelHelper.TEST_PACKAGE)),
+                WAIT_TIME_MS.toLong(),
+            ),
+        )
     }
 
     private fun setDisplayWindowingMode(windowingMode: Int): Int {
