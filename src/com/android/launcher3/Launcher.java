@@ -286,6 +286,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     private static final String EXCLUDE_CLOSE_WIDGET_PICKER =
             "launcher.extra.EXCLUDE_CLOSE_WIDGET_PICKER";
 
+    public static final String EXTRA_OPEN_WIDGET_PICKER = "extra_open_widget_picker";
+
     private StateManager<LauncherState, Launcher> mStateManager;
 
     private static final int ON_ACTIVITY_RESULT_ANIMATION_DELAY = 500;
@@ -1465,6 +1467,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         } else if (Intent.ACTION_SHOW_WORK_APPS.equals(intent.getAction())) {
             showAllAppsWithSelectedTabFromIntent(alreadyOnHome,
                     ActivityAllAppsContainerView.AdapterHolder.WORK);
+        }
+
+        if (intent != null && intent.getBooleanExtra(EXTRA_OPEN_WIDGET_PICKER, false)) {
+            intent.removeExtra(EXTRA_OPEN_WIDGET_PICKER);
+            WorkspaceLongPressOptions.openWidgetPicker(this);
         }
 
         TraceHelper.INSTANCE.endSection();

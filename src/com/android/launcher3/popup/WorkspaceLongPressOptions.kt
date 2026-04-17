@@ -16,6 +16,7 @@
 
 package com.android.launcher3.popup
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.text.TextUtils
@@ -243,15 +244,20 @@ object WorkspaceLongPressOptions {
         if (ctx.packageManager.isSafeMode) {
             Toast.makeText(ctx, R.string.safemode_widget_error, Toast.LENGTH_SHORT).show()
             return false
-        } else {
+        } else if (ctx is Activity) {
             val intent = Intent(Intent.ACTION_PICK)
             intent.setPackage(ctx.packageName)
-            if (ctx !is android.app.Activity) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+        } else {
+            val intent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                setPackage(ctx.packageName)
+                putExtra(Launcher.EXTRA_OPEN_WIDGET_PICKER, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             }
             ctx.startActivity(intent)
-            return true
         }
+        return true
     }
 
     // An intent extra to indicate the horizontal scroll of the wallpaper.
