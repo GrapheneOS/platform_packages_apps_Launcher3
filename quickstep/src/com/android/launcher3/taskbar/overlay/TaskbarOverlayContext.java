@@ -235,6 +235,18 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         mPopupController.show(icon);
     }
 
+    /**
+     * Closes the multi-instance menu if it is currently open.
+     * @return true if the menu was open and closed, false otherwise.
+     */
+    public boolean maybeCloseMultiInstanceMenu() {
+        if (mPopupController.isManageWindowsViewOpen()) {
+            mPopupController.maybeCloseMultiInstanceMenu();
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void onSplitScreenMenuButtonClicked() {
     }
