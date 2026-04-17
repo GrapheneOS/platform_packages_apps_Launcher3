@@ -51,7 +51,7 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
     DialogTheme {
         Surface(
             modifier = Modifier.testTag(DIALOG_TAG).width(dimensionResource(R.dimen.dialog_width)),
-            color = DialogTheme.colorScheme.surfaceContainerHigh,
+            color = DialogTheme.colorScheme.dialogBackground,
         ) {
             Column(modifier = Modifier.padding(dimensionResource(R.dimen.dialog_padding))) {
                 // Title.
