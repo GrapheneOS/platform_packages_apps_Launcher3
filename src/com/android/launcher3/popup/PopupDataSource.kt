@@ -22,6 +22,7 @@ import android.os.Process
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.DropTargetHandler
@@ -151,15 +152,10 @@ constructor(
         }
 
     private val copyFileSystemItem =
-        PopupData(
-            iconResId = R.drawable.ic_home_screen_files_context_menu_copy,
-            labelResId = R.string.home_screen_files_context_menu_copy_label,
-            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-            eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU,
-        ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
-            val file = itemInfo.homeScreenFile ?: return@PopupData
-            HomeScreenFilesUtils.copyToClipboard(activityContext.asContext(), file)
-        }
+        createCopyFileSystemItemPopupData(R.drawable.ic_home_screen_files_context_menu_copy_file)
+
+    private val copyFileSystemFolderItem =
+        createCopyFileSystemItemPopupData(R.drawable.ic_home_screen_files_context_menu_copy_folder)
 
     private val pasteFileSystemItem =
         PopupData(
@@ -209,6 +205,18 @@ constructor(
             popupAction = PopupDataSource.removePopupData.popupAction,
         )
 
+    private fun createCopyFileSystemItemPopupData(@DrawableRes iconResId: Int): PopupData {
+        return PopupData(
+            iconResId = iconResId,
+            labelResId = R.string.home_screen_files_context_menu_copy_label,
+            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU,
+        ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
+            val file = itemInfo.homeScreenFile ?: return@PopupData
+            HomeScreenFilesUtils.copyToClipboard(activityContext.asContext(), file)
+        }
+    }
+
     override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
         return if (
             itemInfo.itemType != ITEM_TYPE_FILE_SYSTEM_FILE &&
@@ -219,8 +227,11 @@ constructor(
             buildList {
                 add(openHomeScreenFile)
                 if (enableHomeScreenFilesCopyPaste()) {
-                    add(copyFileSystemItem)
-                    if (itemInfo.isFileSystemFolderItem()) {
+                    val isFolder = itemInfo.isFileSystemFolderItem()
+
+                    if (isFolder) add(copyFileSystemFolderItem) else add(copyFileSystemItem)
+
+                    if (isFolder) {
                         val canPaste = ClipboardUtil.clipboardContainsContentUri(context)
                         if (canPaste == true) {
                             add(pasteFileSystemItem)
