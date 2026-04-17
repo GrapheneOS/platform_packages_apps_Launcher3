@@ -38,7 +38,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.popup.IconViewController
 import com.android.launcher3.popup.Poppable
 import com.android.launcher3.popup.PoppableType
-import com.android.launcher3.touch.CustomActionsListener
 import com.android.launcher3.touch.CustomEventsTouchHandler
 import com.android.launcher3.touch.CustomTouchDelegate
 import com.android.launcher3.touch.WorkspaceItemCustomActionsListener
@@ -72,9 +71,7 @@ class AppPairIcon :
     var container: Int = 0
         private set
 
-    // TODO(b/465247812): Remove this and overridden functions in favor of Kotlin interface
-    //  delegation, upon file conversion to Kotlin.
-    private val mCustomEventsTouchHandler =
+    override val customTouchHandler =
         CustomEventsTouchHandler(
             view = this,
             defaultTouchHandler = { motionEvent: MotionEvent? -> super.onTouchEvent(motionEvent) },
@@ -237,16 +234,6 @@ class AppPairIcon :
     override fun getFloatingViewTextAlpha(): MultiPropertyFactory<AnimatedFloat>.MultiProperty? {
         return titleTextView.getFloatingViewTextAlpha()
     }
-
-    override fun onDelegateTouchEvent(event: MotionEvent): Boolean {
-        return mCustomEventsTouchHandler.onDelegateTouchEvent(event)
-    }
-
-    override var customActionsListener: CustomActionsListener?
-        get() = mCustomEventsTouchHandler.customActionsListener
-        set(customActionsListener) {
-            mCustomEventsTouchHandler.customActionsListener = customActionsListener
-        }
 
     companion object {
         private const val TAG = "AppPairIcon"

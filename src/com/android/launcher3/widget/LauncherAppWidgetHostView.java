@@ -45,7 +45,6 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.popup.Poppable;
 import com.android.launcher3.popup.PoppableType;
-import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.touch.WorkspaceWidgetCustomActionsListener;
@@ -422,19 +421,8 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     }
 
     @Override
-    public boolean onDelegateTouchEvent(@NonNull MotionEvent event) {
-        return mCustomEventsTouchHandler.onDelegateTouchEvent(event);
-    }
-
-    @Nullable
-    @Override
-    public CustomActionsListener getCustomActionsListener() {
-        return mCustomEventsTouchHandler.getCustomActionsListener();
-    }
-
-    @Override
-    public void setCustomActionsListener(@Nullable CustomActionsListener customActionsListener) {
-        mCustomEventsTouchHandler.setCustomActionsListener(customActionsListener);
+    public CustomEventsTouchHandler getCustomTouchHandler() {
+        return mCustomEventsTouchHandler;
     }
 
     /**

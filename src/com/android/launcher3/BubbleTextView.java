@@ -107,7 +107,6 @@ import com.android.launcher3.popup.PoppableType;
 import com.android.launcher3.popup.Popup;
 import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.search.StringMatcherUtility;
-import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.CancellableTask;
@@ -273,19 +272,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     @Override
-    public boolean onDelegateTouchEvent(@NonNull MotionEvent event) {
-        return mCustomEventsTouchHandler.onDelegateTouchEvent(event);
-    }
-
-    @Nullable
-    @Override
-    public CustomActionsListener getCustomActionsListener() {
-        return mCustomEventsTouchHandler.getCustomActionsListener();
-    }
-
-    @Override
-    public void setCustomActionsListener(@Nullable CustomActionsListener listener) {
-        mCustomEventsTouchHandler.setCustomActionsListener(listener);
+    public CustomEventsTouchHandler getCustomTouchHandler() {
+        return mCustomEventsTouchHandler;
     }
 
     /**
