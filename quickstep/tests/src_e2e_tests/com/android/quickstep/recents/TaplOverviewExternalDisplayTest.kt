@@ -18,6 +18,7 @@ package com.android.quickstep.recents
 
 import android.platform.test.annotations.LargeTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests
@@ -45,6 +46,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     @Test
     @MultiDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 489810466)
+    @ScreenRecord // b/496681402
     fun testOpeningCurrentTaskFromOverview() {
         val task = baseContainer.switchToOverview().currentTask
         assertThat(task).isNotNull()
@@ -55,6 +57,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     @Test
     @MultiDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 488078155)
+    @ScreenRecord // b/496681402
     fun testStartAppsAndGoToOverview() {
         mLauncher.launchedAppState.switchToOverview()
         assertThat(mLauncher.recentTasks.size).isEqualTo(2)
@@ -63,6 +66,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     @Test
     @MultiDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 489810588)
+    @ScreenRecord // b/496681402
     fun testDismissAllTasksFromOverview() {
         baseContainer.switchToOverview().dismissAllTasks()
         assertThat(mLauncher.recentTasks).isEmpty()
