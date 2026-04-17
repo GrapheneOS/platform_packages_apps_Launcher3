@@ -19,6 +19,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 
+import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadScroll;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_ALL;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_NAVIGATION_MODE;
@@ -571,10 +572,11 @@ public class RecentsAnimationDeviceState implements ExclusionListener {
 
     /**
      * @return whether the given {@param event} is in the app-requested gesture-exclusion region.
-     *         This is only used for quickswitch, and not swipe up.
+     *         This is only used for touch quickswitch, and not swipe up or trackpad gesture.
      */
     public boolean isInExclusionRegion(MotionEvent event) {
-        return mMode == NO_BUTTON
+        return !isTrackpadMotionEvent(event)
+                && mMode == NO_BUTTON
                 && mExclusionRegion.contains((int) event.getX(), (int) event.getY());
     }
 
