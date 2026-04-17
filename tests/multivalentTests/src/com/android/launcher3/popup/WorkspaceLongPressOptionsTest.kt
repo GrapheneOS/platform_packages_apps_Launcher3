@@ -157,7 +157,7 @@ class WorkspaceLongPressOptionsTest {
     }
 
     @Test
-    fun openWidgetPicker_notSafeMode_notActivity_startsActivityWithNewTaskFlag() {
+    fun openWidgetPicker_notSafeMode_notActivity_startsHomeIntentWithExtra() {
         val mockContext = spy(targetContext)
 
         val pm = mock(PackageManager::class.java)
@@ -173,9 +173,12 @@ class WorkspaceLongPressOptionsTest {
         verify(mockContext).startActivity(intentCaptor.capture())
 
         val intent = intentCaptor.value
-        assertEquals(Intent.ACTION_PICK, intent.action)
+        assertEquals(Intent.ACTION_MAIN, intent.action)
+        assertTrue(intent.hasCategory(Intent.CATEGORY_HOME))
         assertEquals("com.test", intent.`package`)
+        assertTrue(intent.getBooleanExtra(Launcher.EXTRA_OPEN_WIDGET_PICKER, false))
         assertTrue((intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP) != 0)
     }
 
     @Test
