@@ -30,9 +30,9 @@ import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.TaskViewItemInfo
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.quickstep.TaskOverlayFactory.TaskOverlay
 import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView

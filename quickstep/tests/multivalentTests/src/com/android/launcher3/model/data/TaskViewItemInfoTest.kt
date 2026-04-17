@@ -21,10 +21,10 @@ import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE
 import com.android.launcher3.model.data.TaskViewItemInfo.Companion.createTaskViewAtom
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
 import com.android.quickstep.TaskOverlayFactory

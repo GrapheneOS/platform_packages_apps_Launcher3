@@ -29,10 +29,10 @@ import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.popup.SystemShortcut
+import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.orientation.LandscapePagedViewHandler
 import com.android.quickstep.task.thumbnail.TaskContentView
