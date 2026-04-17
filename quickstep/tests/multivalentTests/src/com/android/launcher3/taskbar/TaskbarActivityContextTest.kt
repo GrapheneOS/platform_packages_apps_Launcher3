@@ -17,6 +17,8 @@
 package com.android.launcher3.taskbar
 
 import android.app.ActivityOptions
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -24,8 +26,11 @@ import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
@@ -85,6 +90,7 @@ class TaskbarActivityContextTest {
 
     @get:Rule(order = 1) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 3) val setFlagsRule = SetFlagsRule()
 
     private val activityContext by taskbarUnitTestRule::activityContext
     private val mockRecentsViewInteractor: RecentsViewInteractor = mock()
@@ -143,6 +149,88 @@ class TaskbarActivityContextTest {
         verify(spiedActivityContext, never()).startActivity(any<Intent>(), any<Bundle>())
         verify(launcherAppsService, never())
             .startMainActivity(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+    }
+
+    /**
+     * Verifies that clicking a taskbar icon for an app already running in freeform while in desktop
+     * mode correctly uses the Shell's showDesktopApp API.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClicked_runningFreeformTask_showsDesktopApp() {
+        val task = createTask("freeformapppackage", WINDOWING_MODE_FREEFORM)
+        val singleFreeformTask = SingleTask(task)
+        val icon = View(context).apply { tag = singleFreeformTask }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFreeformTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    /**
+     * Verifies that clicking a taskbar icon with a [TaskItemInfo] tag for an app already running in
+     * fullscreen while in desktop mode correctly uses the Shell's moveToFullscreen API.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClicked_runningFullscreenTaskItemInfo_movesToFullscreen() {
+        val task = createTask("fullscreenapppackage")
+        val singleFullscreenTask = SingleTask(task)
+        val workspaceItemInfo = WorkspaceItemInfo().apply { intent = task.key.baseIntent }
+        val taskItemInfo = TaskItemInfo(task.key.id, workspaceItemInfo)
+        val icon = View(context).apply { tag = taskItemInfo }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFullscreenTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    /**
+     * Verifies that clicking a taskbar icon for an app already running in fullscreen while in
+     * desktop mode correctly uses the Shell's moveToFullscreen API.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClicked_runningFullscreenTask_movesToFullscreen() {
+        val task = createTask("fullscreenapppackage")
+        val singleFullscreenTask = SingleTask(task)
+        val icon = View(context).apply { tag = singleFullscreenTask }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFullscreenTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskIdCaptor = argumentCaptor<Int>()
+        verify(systemUiProxy).moveToFullscreen(taskIdCaptor.capture(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
     }
 
     @Test
@@ -261,11 +349,14 @@ class TaskbarActivityContextTest {
         verify(activityManagerWrapper, never()).startActivityFromRecents(any<TaskKey>(), any())
     }
 
-    private fun createTask(packageName: String = "fakePackage") =
+    private fun createTask(
+        packageName: String = "fakePackage",
+        windowingMode: Int = WINDOWING_MODE_UNDEFINED,
+    ) =
         Task(
             TaskKeyUtil.createTaskKey(
                 taskId = 1,
-                windowingMode = 0,
+                windowingMode = windowingMode,
                 intent = Intent().apply { `package` = packageName },
                 sourceComponent = ComponentName("", ""),
                 userId = context.base.userId,

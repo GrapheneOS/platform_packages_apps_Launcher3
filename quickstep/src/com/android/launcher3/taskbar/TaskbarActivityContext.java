@@ -1843,26 +1843,38 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     /**
-     * Returns a Runnable that toggles a desktop app. Minimizes if it is the active, non-minimized
-     * freeform window. Otherwise, brings it to front.
+     * Returns a Runnable that toggles a task.
+     *
+     * For desktop tasks, it minimizes if it is the active, non-minimized freeform window.
+     * Otherwise, it brings it to front.
+     * For all other tasks, it brings it to front using Shell APIs.
      */
-    private Runnable createToggleDesktopAppRunnable(int taskId,
+    private Runnable createToggleTaskRunnable(int taskId,
             @Nullable RemoteTransition remoteTransition,
-            DesktopTaskToFrontReason toFrontReason) {
+            DesktopTaskToFrontReason toFrontReason,
+            DesktopModeTransitionSource transitionSource) {
         Task task = mControllers.taskbarRecentAppsController.getRunningTaskWithId(taskId);
-        boolean shouldMinimize = Flags.enableTaskbarIconDesktopClicks()
-                && task != null
-                && mControllers.taskbarDesktopModeController.isTopTask(taskId)
-                && mControllers.taskbarRecentAppsController.getRunningAppState(taskId)
-                        == BubbleTextView.RunningAppState.RUNNING;
-        return () -> {
-            if (shouldMinimize) {
-                SystemUiProxy.INSTANCE.get(this).minimizeDesktopApp(taskId);
-            } else {
-                SystemUiProxy.INSTANCE.get(this).showDesktopApp(
-                        taskId, remoteTransition, toFrontReason);
-            }
-        };
+        if (task == null) {
+            return () -> {};
+        }
+
+        if (task.key.windowingMode == WINDOWING_MODE_FREEFORM) {
+            boolean shouldMinimize = Flags.enableTaskbarIconDesktopClicks()
+                    && mControllers.taskbarDesktopModeController.isTopTask(taskId)
+                    && mControllers.taskbarRecentAppsController.getRunningAppState(taskId)
+                            == BubbleTextView.RunningAppState.RUNNING;
+            return () -> {
+                if (shouldMinimize) {
+                    SystemUiProxy.INSTANCE.get(this).minimizeDesktopApp(taskId);
+                } else {
+                    SystemUiProxy.INSTANCE.get(this).showDesktopApp(
+                            taskId, remoteTransition, toFrontReason);
+                }
+            };
+        }
+
+        return () -> SystemUiProxy.INSTANCE.get(this).moveToFullscreen(taskId, transitionSource,
+                remoteTransition);
     }
 
     protected void onTaskbarIconClicked(View view) {
@@ -1938,9 +1950,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                                 AppLaunchType.UNMINIMIZE, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
                         : null;
 
-                Runnable launchTask = createToggleDesktopAppRunnable(
+                Runnable launchTask = createToggleTaskRunnable(
                                 info.getTaskId(), remoteTransition,
-                                DesktopTaskToFrontReason.TASKBAR_TAP);
+                                DesktopTaskToFrontReason.TASKBAR_TAP,
+                                DesktopModeTransitionSource.TASKBAR);
                 runAfterReturningToDesktopIfInOverview(recents, launchTask, UI_HELPER_EXECUTOR);
             }
             mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(
@@ -2091,10 +2104,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             if (onDesktop) {
                 boolean useRemoteTransition = canUnminimizeDesktopTask(singleTask.getTask().key.id);
                 return Pair.create(UI_HELPER_EXECUTOR,
-                        createToggleDesktopAppRunnable(
+                        createToggleTaskRunnable(
                                 singleTask.getTask().key.id,
                                 useRemoteTransition ? remoteTransition : null,
-                                toFrontReason));
+                                toFrontReason, transitionSource));
             }
 
             return Pair.create(UI_HELPER_EXECUTOR,
@@ -2352,8 +2365,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                             AppLaunchType.UNMINIMIZE, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
                     : null;
             UI_HELPER_EXECUTOR.execute(
-                    createToggleDesktopAppRunnable(taskState.getTaskId(),
-                            remoteTransition, DesktopTaskToFrontReason.TASKBAR_TAP));
+                    createToggleTaskRunnable(taskState.getTaskId(),
+                            remoteTransition, DesktopTaskToFrontReason.TASKBAR_TAP,
+                            DesktopModeTransitionSource.TASKBAR));
             return;
         }
         // There is no task associated with this launch - launch a new task through an intent
