@@ -17,10 +17,17 @@
 package com.android.launcher3.views
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 /** Theme for a [DialogView]. */
@@ -33,9 +40,24 @@ fun DialogTheme(content: @Composable () -> Unit) {
                 else dynamicLightColorScheme(this)
             }
     ) {
-        content()
+        CompositionLocalProvider(
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
+            LocalRippleConfiguration provides
+                RippleConfiguration(
+                    RippleConfiguration.Focus.InsetRing(
+                        innerStrokeColor = DialogTheme.colorScheme.dialogBackground,
+                        outerStrokeColor = DialogTheme.colorScheme.secondary,
+                    )
+                ),
+        ) {
+            content()
+        }
     }
 }
 
 /** Type alias used to abstract [MaterialTheme] away from [DialogView]. */
 typealias DialogTheme = MaterialTheme
+
+/** Background color for a [DialogView]. */
+val ColorScheme.dialogBackground: Color
+    get() = this.surfaceContainerHigh
