@@ -24,6 +24,7 @@ import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.TestActivityContext
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +56,11 @@ class WidgetDragScaleUtilsTest {
                 cellLayoutBorderSpacePx = Point(CELL_SPACING, CELL_SPACING)
             )
         deviceProfile.workspaceProfile.widgetPadding.setEmpty()
+    }
+
+    @After
+    fun tearDown() {
+        Mockito.reset(deviceProfile)
     }
 
     @Test
