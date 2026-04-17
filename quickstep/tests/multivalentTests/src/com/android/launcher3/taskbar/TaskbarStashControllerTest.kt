@@ -68,6 +68,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_STASH_TASKBAR
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -250,6 +251,19 @@ class TaskbarStashControllerTest {
         runOnTaskbarUiThreadSync {
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, true)
+            stashController.applyState(0)
+        }
+        assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testIsStashed_stashedInAppAutoOnHome_isStashed() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, true)
             stashController.applyState(0)
         }
         assertThat(stashController.isStashed).isTrue()

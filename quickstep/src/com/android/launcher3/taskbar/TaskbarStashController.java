@@ -321,12 +321,15 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
             boolean inApp = hasAnyFlag(flags, FLAGS_IN_APP);
             boolean stashedInApp = hasAnyFlag(flags, FLAGS_STASHED_IN_APP);
+            boolean autoStashInApp = hasAnyFlag(flags, FLAG_STASHED_IN_APP_AUTO);
             boolean stashedLauncherState = hasAnyFlag(flags, FLAG_IN_STASHED_LAUNCHER_STATE);
             boolean inOverview = hasAnyFlag(flags, FLAG_IN_OVERVIEW);
             boolean stashedInOverview = hasAnyFlag(flags, FLAGS_STASHED_IN_OVERVIEW);
             boolean forceStashed = hasAnyFlag(flags, FLAGS_FORCE_STASHED);
+
             return (inApp && stashedInApp)
                     || (!inApp && stashedLauncherState)
+                    || (isOnHome() && allowAutoStashOnHome() && autoStashInApp)
                     || (inOverview && stashedInOverview)
                     || forceStashed;
         });
@@ -768,10 +771,6 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         boolean isPinningEnabled = mActivity.getPinningPrefsForDesktopTaskbar().get(mActivity);
         if (enableDesktopTaskbarInFullscreenMode())  {
-            if (isInOverview()) {
-                // Always show the taskbar in overview mode.
-                return false;
-            }
             return !isPinningEnabled;
         }
 
@@ -1586,7 +1585,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             notifyStashChange(/* visible */ hasAnyFlag(FLAGS_IN_APP),
                     /* stashed */ isStashedInApp());
             mControllers.taskbarAutohideSuspendController.updateFlag(
-                    TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER, !isInApp());
+                    TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER,
+                    isInOverview() || (!isInApp() && !allowAutoStashOnHome()));
         }
 
         // The primary display's transient Taskbar flag isn't applicable for connected displays.
@@ -1610,6 +1610,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
         }
         updateTaskbarWindowForciblyShownFlag();
+    }
+
+    private boolean allowAutoStashOnHome() {
+        return enableDesktopTaskbarInFullscreenMode() && mActivity.isTaskbarShowingDesktopTasks();
     }
 
     private void notifyStashChange(boolean visible, boolean stashed) {
