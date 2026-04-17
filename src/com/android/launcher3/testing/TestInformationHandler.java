@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.testing;
 
+import static android.view.Display.DEFAULT_DISPLAY;
+
 import static androidx.lifecycle.Lifecycle.State.DESTROYED;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
@@ -22,6 +24,7 @@ import static com.android.launcher3.InvariantDeviceProfile.TYPE_PHONE;
 import static com.android.launcher3.LauncherPrefs.FIXED_LANDSCAPE_MODE;
 import static com.android.launcher3.allapps.AllAppsStore.DEFER_UPDATES_TEST;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
+import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_INFO_DISPLAY_ID;
 import static com.android.launcher3.testing.shared.TestProtocol.TEST_INFO_RESPONSE_FIELD;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
@@ -106,12 +109,13 @@ public class TestInformationHandler {
     private static int sActivitiesCreatedCount = 0;
 
     protected Context mContext;
-    private DeviceProfile mPrimaryDeviceProfile;
+    private InvariantDeviceProfile mInvariantDeviceProfile;
+    protected DeviceProfile mDefaultDisplayDeviceProfile;
 
     public void init(Context context) {
         mContext = context;
-        mPrimaryDeviceProfile =
-                InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context);
+        mInvariantDeviceProfile = InvariantDeviceProfile.INSTANCE.get(context);
+        mDefaultDisplayDeviceProfile = mInvariantDeviceProfile.getDeviceProfile(context);
         if (sActivityLifecycleCallbacks == null) {
             sActivityLifecycleCallbacks = new ActivityLifecycleCallbacksAdapter() {
                 @Override
@@ -140,6 +144,7 @@ public class TestInformationHandler {
      */
     public Bundle call(String method, String arg, @Nullable Bundle extra) {
         final Bundle response = new Bundle();
+        final int displayId = getDisplayIdForRequest(extra);
         if (extra != null && extra.getClassLoader() == null) {
             extra.setClassLoader(getClass().getClassLoader());
         }
@@ -199,7 +204,7 @@ public class TestInformationHandler {
             case TestProtocol.REQUEST_CELL_LAYOUT_BOARDER_HEIGHT: {
                 response.putInt(
                         TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                        mPrimaryDeviceProfile
+                        getDeviceProfile(displayId)
                                 .getWorkspaceProfile()
                                 .getCellLayoutBorderSpacePx()
                                 .y);
@@ -218,7 +223,7 @@ public class TestInformationHandler {
 
             case TestProtocol.REQUEST_ICON_HEIGHT: {
                 response.putInt(TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                        mPrimaryDeviceProfile.getAllAppsProfile().getCellHeightPx());
+                        getDeviceProfile(displayId).getAllAppsProfile().getCellHeightPx());
                 return response;
             }
 
@@ -228,13 +233,12 @@ public class TestInformationHandler {
 
             case TestProtocol.REQUEST_IS_DESKTOP:
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                        mPrimaryDeviceProfile.inv != null && mPrimaryDeviceProfile.inv.deviceType
-                                == InvariantDeviceProfile.TYPE_DESKTOP);
+                        mInvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_DESKTOP);
                 return response;
 
             case TestProtocol.REQUEST_IS_LARGE_SCREEN:
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                        mPrimaryDeviceProfile.getDeviceProperties().isLargeScreen());
+                        getDeviceProfile(displayId).getDeviceProperties().isLargeScreen());
                 return response;
 
             case TestProtocol.REQUEST_IS_PREDICTIVE_BACK_SWIPE_ENABLED:
@@ -268,8 +272,8 @@ public class TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_NUM_ALL_APPS_COLUMNS:
-                response.putInt(TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                        mPrimaryDeviceProfile.getAllAppsProfile().getNumShownAllAppsColumns());
+                response.putInt(TestProtocol.TEST_INFO_RESPONSE_FIELD, getDeviceProfile(
+                        displayId).getAllAppsProfile().getNumShownAllAppsColumns());
                 return response;
 
             case TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR:
@@ -282,7 +286,7 @@ public class TestInformationHandler {
             case TestProtocol.REQUEST_IS_TWO_PANELS:
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
                         !FOLDABLE_SINGLE_PAGE.get()
-                                && mPrimaryDeviceProfile.getDeviceProperties().isTwoPanels());
+                                && getDeviceProfile(displayId).getDeviceProperties().isTwoPanels());
                 return response;
 
             case TestProtocol.REQUEST_GET_HAD_NONTEST_EVENTS:
@@ -647,10 +651,14 @@ public class TestInformationHandler {
     }
 
     protected DeviceProfile getDeviceProfile(int displayId) {
-        return mPrimaryDeviceProfile;
+        return mDefaultDisplayDeviceProfile;
     }
 
-    protected DeviceProfile getDeviceProfile() {
-        return mPrimaryDeviceProfile;
+    protected int getDisplayIdForRequest(@Nullable Bundle extras) {
+        if (extras == null || !extras.containsKey(REQUEST_INFO_DISPLAY_ID)) {
+            return DEFAULT_DISPLAY;
+        } else {
+            return extras.getInt(REQUEST_INFO_DISPLAY_ID);
+        }
     }
 }
