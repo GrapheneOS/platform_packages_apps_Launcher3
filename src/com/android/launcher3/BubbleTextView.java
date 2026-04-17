@@ -144,6 +144,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public static final int DISPLAY_SEARCH_RESULT_SMALL = 7;
     public static final int DISPLAY_PREDICTION_ROW = 8;
     public static final int DISPLAY_SEARCH_RESULT_APP_ROW = 9;
+    public static final int DISPLAY_SEARCH_RESULT_INLINE = 10;
 
     private static final float MIN_LETTER_SPACING = -0.05f;
     private static final int MAX_SEARCH_LOOP_COUNT = 20;
@@ -360,6 +361,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         } else if (mDisplay == DISPLAY_SEARCH_RESULT_SMALL) {
             defaultIconSize = getResources().getDimensionPixelSize(
                     R.dimen.search_row_small_icon_size);
+        } else if (mDisplay == DISPLAY_SEARCH_RESULT_INLINE) {
+            defaultIconSize = getResources().getDimensionPixelSize(
+                    R.dimen.search_row_inline_icon_size);
         } else if (mDisplay == DISPLAY_TASKBAR) {
             float iconSize;
             if (mDeviceProfile.getTaskbarProfile().isTransientTaskbar()) {
