@@ -29,14 +29,6 @@ object TaskbarDesktopExperienceFlags {
         )
 
     @JvmField
-    val enableCustomHeightForAllAppsOnCd: DesktopExperienceFlag =
-        DesktopExperienceFlag(
-            Flags::enableCustomHeightForAllAppsOnCd,
-            /* shouldOverrideByDevOption= */ true,
-            Flags.FLAG_ENABLE_CUSTOM_HEIGHT_FOR_ALL_APPS_ON_CD,
-        )
-
-    @JvmField
     val enableTaskbarA11yMoreOptionsButton: DesktopExperienceFlag =
         DesktopExperienceFlag(
             Flags::enableTaskbarA11yMoreOptionsButton,
