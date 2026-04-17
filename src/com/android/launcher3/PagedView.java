@@ -17,9 +17,9 @@
 package com.android.launcher3;
 
 import static com.android.app.animation.Interpolators.SCROLL;
+import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.RemoveAnimationSettingsTracker.WINDOW_ANIMATION_SCALE_URI;
 import static com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges;
-import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.compat.AccessibilityManagerCompat.isAccessibilityEnabled;
 import static com.android.launcher3.compat.AccessibilityManagerCompat.isObservedEventType;
 import static com.android.launcher3.testing.shared.TestProtocol.SCROLL_FINISHED_MESSAGE;
@@ -49,6 +49,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.Interpolator;
 import android.widget.OverScroller;
 import android.widget.ScrollView;
 
@@ -180,7 +181,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         setHapticFeedbackEnabled(false);
         mIsRtl = Utilities.isRtl(getResources());
 
-        mScroller = new OverScroller(context, SCROLL);
+        mScroller = new OverScroller(context, getScrollInterpolator());
         mCurrentPage = 0;
         mCurrentScrollOverPage = 0;
 
@@ -194,6 +195,10 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         initEdgeEffect();
         setDefaultFocusHighlightEnabled(false);
         setWillNotDraw(false);
+    }
+
+    protected Interpolator getScrollInterpolator() {
+        return SCROLL;
     }
 
     protected void initEdgeEffect() {
