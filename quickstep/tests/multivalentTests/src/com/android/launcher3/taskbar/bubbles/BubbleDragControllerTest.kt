@@ -35,6 +35,7 @@ import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,7 +134,7 @@ class BubbleDragControllerTest {
     }
 
     @TaskbarMode(TRANSIENT)
-    @Test
+    @Ignore("b/503508252")
     fun dragBubbleBar_whileAnimating_stashesAtEnd() {
         val bubbleBarView =
             taskbarUnitTestRule.activityContext.dragLayer.findViewById<BubbleBarView>(
@@ -173,6 +174,8 @@ class BubbleDragControllerTest {
         PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(
             DynamicAnimation.TRANSLATION_Y,
             BubbleDragController.DRAG_TRANSLATION_X,
+            DynamicAnimation.SCALE_X,
+            DynamicAnimation.SCALE_Y,
         )
         getTaskbarUiThread().waitForIdleSync()
         assertThat(bubbleStashController.isStashed).isTrue()

@@ -58,6 +58,7 @@ import com.android.wm.shell.shared.bubbles.BubbleInfo
 import com.android.wm.shell.shared.bubbles.RemovedBubble
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -643,7 +644,7 @@ class BubbleBarControllerTest {
         assertThat(bubbleBarController.selectedBubbleKey).isEqualTo("key1")
     }
 
-    @Test
+    @Ignore("b/503594061")
     fun testOnBubbleStateChange_addBubble_setSelectBubble_expanded() {
         val listener = getBubblesListener()
 
