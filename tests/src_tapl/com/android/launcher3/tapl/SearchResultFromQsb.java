@@ -141,7 +141,7 @@ public class SearchResultFromQsb implements SearchInputSource {
     }
 
     private BySelector getSearchResultSelector(String text) {
-        return By.clazz(TextView.class).text(text);
+        return By.descContains(text);
     }
 
     /** Verify the compose view exists for QS tile in search container. */
