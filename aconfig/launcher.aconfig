@@ -328,13 +328,6 @@ flag {
 }
 
 flag {
-  name: "home_screen_edit_improvements"
-  namespace: "launcher"
-  description: "Improves item removal and resizing within home screen"
-  bug: "416087474"
-}
-
-flag {
     name: "enable_reversible_home_action_corner"
     namespace: "launcher"
     description: "Enables home action corner to be reversible"

@@ -19,7 +19,6 @@ package com.android.launcher3.integration.popup
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Process.myUserHandle
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.core.view.size
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -108,7 +107,7 @@ class PopupControllerTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppPair_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> =
             listOf(PopupDataSource.removePopupData, UnusedShortcuts.appInfoPopupData)
@@ -132,7 +131,7 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForFolder_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(PopupDataSource.removePopupData)
         val popupControllerForExtraHomeScreenItems =
@@ -157,7 +156,7 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForWidget_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(PopupDataSource.removePopupData)
         val popupControllerForHomeScreenItems =
@@ -178,7 +177,7 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppIcon_shows_flagEnabled() {
         val popupControllerForAppIcons = createPopupController<Launcher>()
         var popup: Popup? = null
@@ -195,23 +194,7 @@ class PopupControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS)
-    fun popupForAppIcon_shows_flagDisabled() {
-        var preDragCondition: DragOptions.PreDragCondition? = null
-        launcherActivity.executeOnLauncher { l: Launcher ->
-            val appView = BubbleTextView(l)
-            appView.tag = appItemInfo
-            preDragCondition = appView.startLongPressAction(l.popupControllerForAppIcons)
-        }
-
-        assert(hasPopupMenu())
-        assert(preDragCondition != null)
-
-        cleanUp()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun shouldShowWidgetResizeFrame_shouldReturnTrue() {
         launcherActivity.executeOnLauncher { l: Launcher ->
             val widgetView = LauncherAppWidgetHostView(l)
@@ -230,7 +213,7 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS, Flags.FLAG_MODEL_REPOSITORY)
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun shouldShowWidgetResizeFrame_shouldReturnFalse() {
         launcherActivity.executeOnLauncher { l: Launcher ->
             val appPairIconView = spy(AppPairIcon(l))
