@@ -696,16 +696,14 @@ public class LoaderTask implements Runnable {
 
         try {
             mIconCache.getTitlesAndIconsInBulk(allAppsItemRequestInfos);
-            if (Flags.restoreArchivedAppIconsFromDb()) {
-                for (IconRequestInfo<AppInfo> iconRequestInfo : allAppsItemRequestInfos) {
-                    AppInfo appInfo = iconRequestInfo.itemInfo;
-                    if (mIconCache.isDefaultIcon(appInfo.bitmap, appInfo.user)) {
-                        logASplit("LoadAllAppsIconsInBulk: default icon found for "
-                                + appInfo.getTargetComponent()
-                                + ", will attempt to load from iconBlob: "
-                                + Arrays.toString(iconRequestInfo.iconBlob));
-                        iconRequestInfo.loadIconFromDbBlob(mContext);
-                    }
+            for (IconRequestInfo<AppInfo> iconRequestInfo : allAppsItemRequestInfos) {
+                AppInfo appInfo = iconRequestInfo.itemInfo;
+                if (mIconCache.isDefaultIcon(appInfo.bitmap, appInfo.user)) {
+                    logASplit("LoadAllAppsIconsInBulk: default icon found for "
+                            + appInfo.getTargetComponent()
+                            + ", will attempt to load from iconBlob: "
+                            + Arrays.toString(iconRequestInfo.iconBlob));
+                    iconRequestInfo.loadIconFromDbBlob(mContext);
                 }
             }
             allAppsItemRequestInfos.forEach(iconRequestInfo ->
@@ -739,7 +737,7 @@ public class LoaderTask implements Runnable {
             List<IconRequestInfo<WorkspaceItemInfo>> workspaceRequestInfos,
             boolean isRestoreFromBackup
     ) {
-        if (Flags.restoreArchivedAppIconsFromDb() && isRestoreFromBackup) {
+        if (isRestoreFromBackup) {
             Optional<IconRequestInfo<WorkspaceItemInfo>> workspaceIconRequest =
                     workspaceRequestInfos.stream()
                             .filter(request -> appInfo.getTargetComponent().equals(

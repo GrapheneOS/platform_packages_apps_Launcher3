@@ -131,11 +131,7 @@ constructor(
     fun updateIconsForPkg(packageName: String, user: UserHandle) {
         val apps = launcherApps.getActivityList(packageName, user)
 
-        if (
-            Flags.restoreArchivedAppIconsFromDb() &&
-                ATLEAST_V &&
-                apps.any { it.applicationInfo.isArchived }
-        ) {
+        if (ATLEAST_V && apps.any { it.applicationInfo.isArchived }) {
             // When archiving app icon, don't delete old icon so it can be re-used.
             return
         }

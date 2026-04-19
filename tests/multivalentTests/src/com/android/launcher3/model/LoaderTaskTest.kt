@@ -461,8 +461,7 @@ class LoaderTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    fun `When flag on and restore then archived AllApps icons on Workspace load from db`() {
+    fun `When restore then archived AllApps icons on Workspace load from db`() {
         // Given
         val activityInfo: LauncherActivityInfo = mock()
         val applicationInfo: ApplicationInfo = mock<ApplicationInfo>().apply { isArchived = true }
@@ -497,8 +496,7 @@ class LoaderTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    fun `When flag on and not restore then archived AllApps icons do not load from db`() {
+    fun `When not restore then archived AllApps icons do not load from db`() {
         // Given
         val activityInfo: LauncherActivityInfo = mock()
         val applicationInfo: ApplicationInfo = mock<ApplicationInfo>().apply { isArchived = true }
@@ -533,8 +531,7 @@ class LoaderTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    fun `When flag on and restore then unarchived AllApps icons not loaded from db`() {
+    fun `When restore then unarchived AllApps icons not loaded from db`() {
         // Given
         val activityInfo: LauncherActivityInfo = mock()
         val applicationInfo: ApplicationInfo = mock<ApplicationInfo>().apply { isArchived = false }
@@ -569,8 +566,7 @@ class LoaderTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    fun `When flag on and restore then all apps icon not on workspace is not loaded from db`() {
+    fun `When restore then all apps icon not on workspace is not loaded from db`() {
         // Given
         val activityInfo: LauncherActivityInfo = mock()
         val applicationInfo: ApplicationInfo = mock<ApplicationInfo>().apply { isArchived = true }
@@ -591,39 +587,6 @@ class LoaderTaskTest {
             )
         val expectedAppInfo =
             AppInfo().apply { componentName = ComponentName("differentPkg", "differentClass") }
-        // When
-        val loader = testComponent.getLoaderTaskFactory().newLoaderTask("test", launcherBinder)
-        val actualIconRequest =
-            loader.getAppInfoIconRequestInfo(
-                expectedAppInfo,
-                activityInfo,
-                workspaceIconRequests,
-                /* isRestoreFromBackup */ true,
-            )
-        // Then
-        assertThat(actualIconRequest.iconBlob).isNull()
-        assertThat(actualIconRequest.itemInfo).isEqualTo(expectedAppInfo)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    fun `When flag off and restore then archived AllApps icons not loaded from db`() {
-        // Given
-        val activityInfo: LauncherActivityInfo = mock()
-        val applicationInfo: ApplicationInfo = mock<ApplicationInfo>().apply { isArchived = true }
-        whenever(activityInfo.applicationInfo).thenReturn(applicationInfo)
-        val expectedIconBlob = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08)
-        val workspaceIconRequests =
-            listOf(
-                IconRequestInfo<WorkspaceItemInfo>(
-                    WorkspaceItemInfo(),
-                    activityInfo,
-                    expectedIconBlob,
-                    /* isBlobFullBleed **/ false,
-                    DEFAULT_LOOKUP_FLAG.withUseLowRes(false),
-                )
-            )
-        val expectedAppInfo = AppInfo()
         // When
         val loader = testComponent.getLoaderTaskFactory().newLoaderTask("test", launcherBinder)
         val actualIconRequest =
