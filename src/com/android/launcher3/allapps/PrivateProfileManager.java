@@ -647,7 +647,7 @@ public class PrivateProfileManager extends UserProfileManager {
      * here.
      */
     private void updatePrivateStateAnimator(boolean expand) {
-        if (!Flags.enablePrivateSpace() || !Flags.privateSpaceAnimation()) {
+        if (!Flags.enablePrivateSpace()) {
             return;
         }
         if (mPSHeader == null) {
@@ -835,8 +835,7 @@ public class PrivateProfileManager extends UserProfileManager {
         List<BaseAllAppsAdapter.AdapterItem> adapterItems =
                 mainAdapterHolder.mAppsList.getAdapterItems();
         Trace.beginSection("PrivateProfileManager#expandPrivateSpace");
-        if (Flags.enablePrivateSpace() && Flags.privateSpaceAnimation()
-                && mAllApps.isPersonalTab()) {
+        if (Flags.enablePrivateSpace() && mAllApps.isPersonalTab()) {
             // Animate the text and settings icon.
             DeviceProfile deviceProfile =
                     ActivityContext.lookupContext(mAllApps.getContext()).getDeviceProfile();
