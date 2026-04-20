@@ -558,7 +558,6 @@ class BubbleBarViewAnimatorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_DISMISS_FLYOUT_PERSISTENT_TASKBAR)
     fun animateToInitialState_persistentTaskbar_inApp() {
         setUpBubbleBar()
         bubbleStashController.launcherState = BubbleLauncherState.IN_APP
