@@ -57,7 +57,7 @@ class CustomEventsTouchHandler(
     private val view: View,
     private val defaultTouchHandler: (MotionEvent) -> Boolean,
     private val shouldIgnoreTouchDown: (MotionEvent) -> Boolean,
-) : GestureDetector.SimpleOnGestureListener(), CustomTouchDelegate {
+) : GestureDetector.SimpleOnGestureListener() {
 
     private var downX = 0f
     private var downY = 0f
@@ -67,7 +67,7 @@ class CustomEventsTouchHandler(
 
     private var isRightClickActive = false
 
-    override var customActionsListener: CustomActionsListener? = null
+    var customActionsListener: CustomActionsListener? = null
 
     // Whether mouse will drag via long-press-and-drag instead of immediate click-and-drag.
     public var enableMouseLongPressForDrag = false
@@ -81,7 +81,7 @@ class CustomEventsTouchHandler(
      * @param event The MotionEvent to handle.
      * @return True if the event is handled by this handler, false otherwise.
      */
-    override fun onDelegateTouchEvent(event: MotionEvent): Boolean {
+    fun onDelegateTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN && shouldIgnoreTouchDown(event)) {
             return false
         }

@@ -110,7 +110,6 @@ import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.pageindicators.PaginationArrow;
-import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.BlurBackgroundHelper;
@@ -2146,18 +2145,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     @Override
-    public boolean onDelegateTouchEvent(MotionEvent ev) {
-        return mCustomEventsTouchHandler.onDelegateTouchEvent(ev);
-    }
-
-    @Override
-    public void setCustomActionsListener(CustomActionsListener listener) {
-        mCustomEventsTouchHandler.setCustomActionsListener(listener);
-    }
-
-    @Override
-    public CustomActionsListener getCustomActionsListener() {
-        return mCustomEventsTouchHandler.getCustomActionsListener();
+    public CustomEventsTouchHandler getCustomTouchHandler() {
+        return mCustomEventsTouchHandler;
     }
 
     /**
