@@ -164,7 +164,7 @@ class AmbientCueViewModelTest {
             icon = mockIconModel,
             label = label,
             onPerformAction = {},
-            onPerformLongClick = {},
+            onPerformSecondaryAction = {},
             taskId = taskId,
             actionType = "ma",
             isEnabledWithImeVisible = isEnabledWithIme,

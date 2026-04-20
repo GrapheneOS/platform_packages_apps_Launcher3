@@ -325,7 +325,7 @@ private fun NavBarAmbientCue(
             if (actions.size == 1 && actions[0].oneTapEnabled) {
                 scope.launch {
                     delay(actions[0].oneTapDelayMs)
-                    actions[0].onClick()
+                    actions[0].onPerformAction()
                 }
             } else {
                 viewModel.expand()
