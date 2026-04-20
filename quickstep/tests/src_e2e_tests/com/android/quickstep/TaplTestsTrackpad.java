@@ -87,7 +87,6 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     //  trackpad gesture back in SysUI. Normally it's triggered by the attachment of a trackpad. We
     //  need to figure out a way to emulate that in the test, or bypass the logic altogether.
     @NavigationModeSwitch(mode = ZERO_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 489812017)
     public void pressBack() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
@@ -98,7 +97,7 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
                     READ_DEVICE_CONFIG_PERMISSION);
             mLauncher.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER);
 
-            startTestActivity(2);
+            startTestActivity(2, /* forceFullScreen= */ true);
             mLauncher.getLaunchedAppState().pressBackToWorkspace();
         } finally {
             instrumentation.getUiAutomation().dropShellPermissionIdentity();
