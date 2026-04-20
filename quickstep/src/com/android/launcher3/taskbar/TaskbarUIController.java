@@ -585,6 +585,13 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     }
 
     /**
+     * Returns {@code true} if the current UI state is considered the home screen.
+     */
+    public boolean isOnHomeScreen() {
+        return false;
+    }
+
+    /**
      * Called at the end of a gesture (see {@link GestureState.GestureEndTarget}).
      * @param endTarget Where the gesture animation is going to.
      * @param callbacks callbacks to track the recents animation lifecycle. The state change is
