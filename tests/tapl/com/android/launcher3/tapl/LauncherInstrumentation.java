@@ -1070,7 +1070,14 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (isTaskbarShownOnHome()) {
+                    final boolean isTaskbarShownOnHome = isTaskbarShownOnHome();
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                            "verifyVisibleObjects(WORKSPACE): isTaskbarShownOnHome="
+                                    + isTaskbarShownOnHome + " isLargeScreen="
+                                    + TestProtocol.getSafeString(this::isLargeScreen)
+                                    + " isTransientTaskbar="
+                                    + TestProtocol.getSafeString(this::isTransientTaskbar));
+                    if (isTaskbarShownOnHome) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -2751,17 +2758,22 @@ public final class LauncherInstrumentation {
     }
 
     public boolean isTransientTaskbar() {
-        return getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        final boolean result = getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR,
+                String.valueOf(mDisplayId)).getBoolean(
+                TEST_INFO_RESPONSE_FIELD);
+        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: result=" + result);
+        return result;
     }
 
     /**
      * Whether taskbar will be shown on home for the current display.
      */
     public boolean isTaskbarShownOnHome() {
-        return getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
+        final boolean result = getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
+        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTaskbarShownOnHome: result=" + result);
+        return result;
     }
 
     /** Whether the homescreen is always shown behind freeform windows in desktop mode. */
