@@ -168,13 +168,12 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         mLauncher.setTaskbarInteractor(new TaskbarInteractor(this));
 
         mHomeState.addListener(mVisibilityChangeListener);
-        boolean isVisible = mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop();
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                     "LauncherTaskbarUIController.init: isHomeVisible=" + mHomeState.isHomeVisible()
                             + " isHomeBehindDesktop=" + mHomeState.isHomeBehindDesktop());
         }
-        onLauncherVisibilityChanged(isVisible, true /* fromInit */);
+        onLauncherVisibilityChanged(isOnHomeScreen(), true /* fromInit */);
 
         onStashedInAppChanged();
         mOnDeviceProfileChangeListenerClosable =
@@ -209,6 +208,11 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     private DeviceProfile getDeviceProfile() {
         var dp = mLauncherUiState.getDeviceProfileRef().getValue();
         return dp == null ? mControllers.taskbarActivityContext.getDeviceProfile() : dp;
+    }
+
+    @Override
+    public boolean isOnHomeScreen() {
+        return mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop();
     }
 
     @Override
@@ -377,8 +381,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public void refreshResumedState() {
-        onLauncherVisibilityChanged(
-                mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop());
+        onLauncherVisibilityChanged(isOnHomeScreen());
     }
 
     @Override

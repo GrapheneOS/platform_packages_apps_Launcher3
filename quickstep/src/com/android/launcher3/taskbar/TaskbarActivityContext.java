@@ -554,7 +554,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * Whether a pinned taskbar is currently being displayed while a fullscreen app is active.
      */
     private boolean isDesktopTaskbarForFullscreenMode() {
-        return showDesktopTaskbarForFreeformDisplay() && isInApp() && !isInDesktopMode();
+        return showDesktopTaskbarForFreeformDisplay() && isInApp() && !isInDesktopMode()
+                && !mControllers.uiController.isOnHomeScreen();
     }
 
     /**
