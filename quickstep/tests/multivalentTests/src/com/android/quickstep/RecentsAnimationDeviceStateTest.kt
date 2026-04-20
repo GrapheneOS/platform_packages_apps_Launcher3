@@ -1,9 +1,12 @@
 package com.android.quickstep
 
+import android.graphics.Region
 import android.hardware.display.DisplayManager
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.annotation.UiThreadTest
+import androidx.test.core.view.MotionEventBuilder
 import androidx.test.filters.SmallTest
+import com.android.launcher3.MotionEventsUtils.CLASSIFICATION_MULTI_FINGER_SWIPE
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.dagger.PerDisplayComponent
 import com.android.launcher3.display.LauncherDisplayInfo
@@ -14,6 +17,7 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.NavigationMode
+import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.launcher3.util.SandboxApplication
 import com.android.quickstep.util.GestureExclusionManager
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_ALLOW_GESTURE_IGNORING_BAR_VISIBILITY
@@ -238,6 +242,54 @@ class RecentsAnimationDeviceStateTest {
     fun isNotificationPanelVisible_returnsFalseWhenFlagNotSet() {
         underTest.setSysUIStateFlags(0L)
         assertThat(underTest.isNotificationPanelVisible()).isFalse()
+    }
+
+    @Test
+    fun isInExclusionRegion_outsideExclusionRegionNotExcluded() {
+        underTest.onGestureExclusionChanged(Region(0, 1060, 1920, 1080), unrestrictedOrNull = null)
+
+        doReturn(NavigationMode.NO_BUTTON).whenever(info).navigationMode
+        underTest.onDisplayInfoChanged(info, CHANGE_NAVIGATION_MODE)
+
+        val motionEvent = MotionEventBuilder.newBuilder().setPointer(960f, 777f).build()
+        assertThat(underTest.isInExclusionRegion(motionEvent)).isFalse()
+    }
+
+    @Test
+    fun isInExclusionRegion_3ButtonModeNotExcluded() {
+        underTest.onGestureExclusionChanged(Region(0, 1060, 1920, 1080), unrestrictedOrNull = null)
+
+        doReturn(NavigationMode.THREE_BUTTONS).whenever(info).navigationMode
+        underTest.onDisplayInfoChanged(info, CHANGE_NAVIGATION_MODE)
+
+        val motionEvent = MotionEventBuilder.newBuilder().setPointer(960f, 1070f).build()
+        assertThat(underTest.isInExclusionRegion(motionEvent)).isFalse()
+    }
+
+    @Test
+    fun isInExclusionRegion_trackpadGestureExcluded() {
+        underTest.onGestureExclusionChanged(Region(0, 1060, 1920, 1080), unrestrictedOrNull = null)
+
+        doReturn(NavigationMode.NO_BUTTON).whenever(info).navigationMode
+        underTest.onDisplayInfoChanged(info, CHANGE_NAVIGATION_MODE)
+
+        val motionEvent =
+            MotionEventBuilder.newBuilder().setPointer(960f, 1070f).build().apply {
+                convertToSpy()
+                whenever(classification).thenReturn(CLASSIFICATION_MULTI_FINGER_SWIPE)
+            }
+        assertThat(underTest.isInExclusionRegion(motionEvent)).isFalse()
+    }
+
+    @Test
+    fun isInExclusionRegion_insideExclusionRegionExcluded() {
+        underTest.onGestureExclusionChanged(Region(0, 1060, 1920, 1080), unrestrictedOrNull = null)
+
+        doReturn(NavigationMode.NO_BUTTON).whenever(info).navigationMode
+        underTest.onDisplayInfoChanged(info, CHANGE_NAVIGATION_MODE)
+
+        val motionEvent = MotionEventBuilder.newBuilder().setPointer(960f, 1070f).build()
+        assertThat(underTest.isInExclusionRegion(motionEvent)).isTrue()
     }
 
     private fun allSysUiStates(): List<Long> {
