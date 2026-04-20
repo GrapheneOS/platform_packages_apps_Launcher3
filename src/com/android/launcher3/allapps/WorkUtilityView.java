@@ -28,12 +28,14 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -132,6 +134,33 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
         mWorkFAB = findViewById(R.id.work_mode_toggle);
         mSchedulerButton = findViewById(R.id.work_scheduler);
         mWorkUtilityView = findViewById(R.id.work_utility_view);
+
+        // Expose the "Work App Schedule" action on the FAB when it is collapsed to allow
+        // talkBack users to discover and trigger the schedule action when scheduler is collapsed.
+        mWorkFAB.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                if (containsFlag(FLAG_IS_EXPAND) || !shouldUseScheduler()) {
+                    return;
+                }
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        R.string.work_scheduler_button_content_description,
+                        mContext.getString(R.string.work_scheduler_button_content_description)
+                ));
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == R.string.work_scheduler_button_content_description
+                        && shouldUseScheduler()) {
+                    mSchedulerButton.performClick();
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+
         KeyboardInsetAnimationCallback keyboardInsetAnimationCallback =
                 new KeyboardInsetAnimationCallback(this);
         setWindowInsetsAnimationCallback(keyboardInsetAnimationCallback);
