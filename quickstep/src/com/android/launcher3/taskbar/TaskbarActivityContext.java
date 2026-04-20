@@ -2412,6 +2412,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return mControllers.taskbarStashController.isStashed();
     }
 
+    /** Returns whether the cue bar is currently visible. */
+    public boolean isCueBarVisible() {
+        return mControllers.getSharedState() != null
+                && mControllers.getSharedState().cueBarVisible;
+    }
+
     /**
      * Called when we want to unstash taskbar when user performs swipes up gesture.
      *
