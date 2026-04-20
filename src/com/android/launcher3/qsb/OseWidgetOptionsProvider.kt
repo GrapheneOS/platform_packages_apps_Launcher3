@@ -20,20 +20,27 @@ import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
 import android.content.Intent
 import android.util.Log
+import androidx.preference.Preference
+import androidx.preference.Preference.OnPreferenceClickListener
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.LauncherPrefs.Companion.SHOW_QSB_ON_HOMESCREEN
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.popup.PopupCategory
 import com.android.launcher3.popup.PopupData
 import com.android.launcher3.settings.SettingsActivity.HOME_SEARCH_BAR_SETTINGS
 import com.android.launcher3.settings.SettingsUtils.createSettingsIntent
+import com.android.launcher3.util.ActivityLifecycleCallbacksAdapter
+import com.android.launcher3.util.RunnableList
 import javax.inject.Inject
 
 /** Provides option items when QSB is long pressed. */
 open class OseWidgetOptionsProvider
 @Inject
-constructor(private val oseWidgetManager: OseWidgetManager) {
+constructor(private val oseWidgetManager: OseWidgetManager, private val prefs: LauncherPrefs) {
 
     open fun getOptionItems(): List<PopupData> {
         if (Flags.enableFixedQsbAtBottom()) {
@@ -85,6 +92,39 @@ constructor(private val oseWidgetManager: OseWidgetManager) {
 
     /** Returns an [Intent] which can be used to reconfigure the search engine */
     open fun getSearchEngineConfigurationIntent(): Intent? = null
+
+    /** Binds the visible state of [preference] to the availability of customize option */
+    fun bindWidgetReconfigureOption(activity: Activity, preference: Preference) {
+        val cleanup = RunnableList()
+        activity.registerActivityLifecycleCallbacks(
+            object : ActivityLifecycleCallbacksAdapter {
+
+                override fun onActivityDestroyed(activity: Activity) {
+                    cleanup.executeAllAndDestroy()
+                }
+            }
+        )
+        preference.onPreferenceClickListener = OnPreferenceClickListener {
+            getWidgetReconfigureAction()?.invoke(activity) ?: false
+        }
+
+        fun updateEnabledState() {
+            preference.isVisible =
+                getWidgetReconfigureAction() != null &&
+                    (!Flags.enableFixedQsbAtBottom() || prefs.get(SHOW_QSB_ON_HOMESCREEN))
+        }
+
+        cleanup.add(
+            oseWidgetManager.providerInfo.forEach(activity.mainExecutor) { updateEnabledState() }::
+                close
+        )
+
+        if (Flags.enableFixedQsbAtBottom()) {
+            val prefListener = LauncherPrefChangeListener { updateEnabledState() }
+            prefs.addListener(prefListener, SHOW_QSB_ON_HOMESCREEN)
+            cleanup.add { prefs.removeListener(prefListener, SHOW_QSB_ON_HOMESCREEN) }
+        }
+    }
 
     companion object {
         private const val TAG = "SearchWidgetOptionsProvider"

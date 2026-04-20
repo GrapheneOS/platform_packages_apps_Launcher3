@@ -43,22 +43,24 @@ data class HotseatProfile(
     val springLoadedBarTopMarginPx: Int,
     val barEdgePaddingPx: Int,
     val barWorkspaceSpacePx: Int,
-    val qsbHeight: Int,
-    val qsbShadowHeight: Int,
-    val qsbVisualHeight: Int,
     val minIconSpacePx: Int,
-    val minQsbWidthPx: Int,
     val maxIconSpacePx: Int,
     val barBottomSpacePx: Int,
-    val qsbSpace: Int,
     val cellHeightPx: Int,
     val barSizePx: Int,
     val widthPx: Int, // not used in vertical bar layout
     val numShownIcons: Int,
     val columnSpan: Int,
-    val qsbWidth: Int, // only used when isQsbInline
     val borderSpace: Int,
+
+    // QSB properties
     val isQsbInline: Boolean,
+    val qsbHeight: Int,
+    val qsbShadowHeight: Int,
+    val qsbVisualHeight: Int,
+    val minQsbWidthPx: Int,
+    val qsbWidth: Int,
+    val qsbSpace: Int,
 ) {
 
     fun recalculateHotseatWidthAndBorderSpace(

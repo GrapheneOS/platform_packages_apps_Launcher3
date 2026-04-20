@@ -32,7 +32,9 @@ abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx
 
     private val currentState = MutableState()
     private val callbacks = CopyOnWriteArraySet<MutableState>().apply { add(currentState) }
-    private var activeWidgetId = INVALID_APPWIDGET_ID
+    private var activeWidgetId = getBoundWidgetId()
+
+    private var firstListenerAdded = false
 
     fun addCallbacks(c: MutableState): SafeCloseable {
         callbacks.add(c)
@@ -43,9 +45,13 @@ abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx
 
     /** Starts listening for any updates for the provided widget id */
     fun setActiveWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
-        if (activeWidgetId == appWidgetId) return
-        if (activeWidgetId != INVALID_APPWIDGET_ID) deleteAppWidgetId(activeWidgetId)
-
+        if (activeWidgetId != appWidgetId) {
+            if (activeWidgetId != INVALID_APPWIDGET_ID) deleteAppWidgetId(activeWidgetId)
+        } else {
+            // Ensure that the first call with last bound widgetId causes startUpdateListener
+            if (firstListenerAdded) return
+        }
+        firstListenerAdded = true
         activeWidgetId = appWidgetId
         if (appWidgetId != INVALID_APPWIDGET_ID) {
             startUpdateListener(appWidgetId, info)

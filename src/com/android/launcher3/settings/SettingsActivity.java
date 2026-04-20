@@ -23,6 +23,7 @@ import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 import static com.android.launcher3.BuildConfig.IS_STUDIO_BUILD;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
+import static com.android.launcher3.LauncherPrefs.KEY_SHOW_QSB_ON_HOMESCREEN;
 import static com.android.launcher3.settings.SettingsUtils.EXTRA_FRAGMENT_ROOT_KEY;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
@@ -53,6 +54,7 @@ import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BuildConfig;
+import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
@@ -346,12 +348,15 @@ public class SettingsActivity extends FragmentActivity
                 case KEY_CUSTOMIZE_SEARCH: {
                     var activity = getActivity();
                     if (activity == null) return false;
-                    var callback = LauncherComponentProvider.get(activity)
-                            .getOseWidgetOptionsProvider().getWidgetReconfigureAction();
-                    if (callback == null) return false;
-                    preference.setOnPreferenceClickListener(p -> callback.invoke(activity));
+                    LauncherComponentProvider.get(activity).getOseWidgetOptionsProvider()
+                            .bindWidgetReconfigureOption(activity, preference);
                     return true;
                 }
+                case KEY_SHOW_QSB_ON_HOMESCREEN: {
+                    return Flags.enableFixedQsbAtBottom();
+                }
+                case HOME_SEARCH_BAR_SETTINGS:
+                    return Flags.enableFixedQsbAtBottom();
             }
             return true;
         }

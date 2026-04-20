@@ -271,7 +271,7 @@ public class Hotseat extends CellLayout implements Insettable {
 
         int topOverlap = 0;
         if (grid.isVerticalBarLayout()) {
-            mQsb.setVisibility(View.GONE);
+            mQsb.setVisibility(GONE);
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             if (grid.isSeascape()) {
                 lp.gravity = Gravity.LEFT;
@@ -281,7 +281,7 @@ public class Hotseat extends CellLayout implements Insettable {
                 lp.width = grid.getHotseatProfile().getBarSizePx() + insets.right;
             }
         } else {
-            mQsb.setVisibility(View.VISIBLE);
+            mQsb.setVisibility(grid.getHotseatProfile().getQsbHeight() > 0 ? VISIBLE : GONE);
             lp.gravity = Gravity.BOTTOM;
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
 

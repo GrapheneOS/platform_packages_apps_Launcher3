@@ -31,9 +31,14 @@ import android.util.Log
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BaseActivity
+import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
 import com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_RECONFIGURE_APPWIDGET
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.LauncherPrefs.Companion.KEY_SHOW_QSB_ON_HOMESCREEN
+import com.android.launcher3.LauncherPrefs.Companion.SHOW_QSB_ON_HOMESCREEN
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.allowBGLaunch
 import com.android.launcher3.dagger.ApplicationContext
@@ -63,6 +68,7 @@ constructor(
     private val idp: InvariantDeviceProfile,
     tracker: DaggerSingletonTracker,
     themePreference: ThemePreference,
+    prefs: LauncherPrefs,
 ) {
 
     private val mutableState = QsbAppWidgetHost.MutableState()
@@ -70,9 +76,24 @@ constructor(
     val providerInfo = mutableState.providerInfo.asListenable()
     val views = mutableState.views.asListenable()
 
+    private var oseWidgetHidden = false
+
     private val executor = OSE_LOOPER
 
     init {
+        if (Flags.enableFixedQsbAtBottom()) {
+            // Update it before handleOseInfoUpdate
+            oseWidgetHidden = !prefs.get(SHOW_QSB_ON_HOMESCREEN)
+            val prefListener = LauncherPrefChangeListener {
+                if (KEY_SHOW_QSB_ON_HOMESCREEN == it) {
+                    oseWidgetHidden = !prefs.get(SHOW_QSB_ON_HOMESCREEN)
+                    handleOseInfoUpdate(oseManager.oseInfo.value)
+                }
+            }
+            prefs.addListener(prefListener, SHOW_QSB_ON_HOMESCREEN)
+            tracker.addCloseable { prefs.removeListener(prefListener, SHOW_QSB_ON_HOMESCREEN) }
+        }
+
         tracker.addCloseable(widgetHost.addCallbacks(mutableState))
         tracker.addCloseable(oseManager.oseInfo.forEach(executor, this::handleOseInfoUpdate))
 
@@ -83,6 +104,13 @@ constructor(
     }
 
     private fun handleOseInfoUpdate(info: OSEInfo) {
+        // If the home screen widget is hidden, delete any bound widget
+        if (oseWidgetHidden) {
+            widgetHost.setActiveWidget(INVALID_APPWIDGET_ID, null)
+            dispatchNullValues()
+            return
+        }
+
         // If the package is null, leave it to the current value as the OSEManager
         // may not have initialized yet
         val providerPkg =

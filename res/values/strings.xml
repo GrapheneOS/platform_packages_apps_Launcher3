@@ -449,8 +449,13 @@
     <string name="notification_dots_service_title">Show notification dots</string>
 
     <!-- Title for the settings page showing homescreen search bar options -->
-    <string name="search_bar_settings" translatable="false">Search bar settings</string>
-    <string name="search_bar_customize" translatable="false">Customize search bar</string>
+    <string name="search_bar_settings">Search bar settings</string>
+    <!-- Title for the settings entry to show the widget configuration screen for search widget -->
+    <string name="search_bar_customize">Customize search bar</string>
+    <!-- Title for the settings entry to show or hide the search_widget on homescreen -->
+    <string name="title_show_search_bar">Show search bar</string>
+    <!-- Subtitle for the settings entry to show or hide the search_widget on homescreen, indicating the location of the search box -->
+    <string name="subtitle_show_search_bar">At the bottom of your home screen</string>
     <!-- Title for the section to select the default web search provider. [CHAR_LIMIT=100] -->
     <string name="search_provider_title">Search engine</string>
 
