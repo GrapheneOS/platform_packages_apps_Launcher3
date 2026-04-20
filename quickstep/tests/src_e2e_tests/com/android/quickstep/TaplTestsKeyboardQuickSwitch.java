@@ -77,6 +77,7 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
         Assume.assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
         super.setUp();
+        clearAllRecentTasks();
         startTestActivity(2);
         startTestActivity(3);
     }
