@@ -5,7 +5,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static com.android.launcher3.LauncherPrefs.SELECT_TIP_SEEN;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.taskbar.TaskbarThresholdUtils.getFromNavThreshold;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_INFO_DISPLAY_ID;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
@@ -433,7 +432,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
     @Override
     protected DeviceProfile getDeviceProfile(int displayId) {
         if (displayId == DEFAULT_DISPLAY) {
-            return getDeviceProfile();
+            return mDefaultDisplayDeviceProfile;
         } else {
             return mDisplayDeviceProfile.computeIfAbsent(displayId,
                     id -> InvariantDeviceProfile
@@ -445,11 +444,4 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
         }
     }
 
-    private int getDisplayIdForRequest(@Nullable Bundle extras) {
-        if (extras == null || !extras.containsKey(REQUEST_INFO_DISPLAY_ID)) {
-            return DEFAULT_DISPLAY;
-        } else {
-            return extras.getInt(REQUEST_INFO_DISPLAY_ID);
-        }
-    }
 }
