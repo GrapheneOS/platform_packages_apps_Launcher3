@@ -332,6 +332,70 @@ class LocationSelectorValidatorTest {
         assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.LOCATION_OCCUPIED)
     }
 
+    @Test
+    fun validate_folderOccupancyNotAllowed_returnsInvalid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 1,
+                                        y = 1,
+                                        title = "Folder",
+                                        items = listOf(),
+                                    )
+                                )
+                        )
+                    )
+            )
+        val selector = createSelector(screenIndex = 0, x = 0, y = 0)
+        val validator =
+            LocationSelectorValidator(
+                selector,
+                fakeRepository,
+                spanX = 2,
+                spanY = 2,
+                canAddItemToFolder = false,
+            )
+
+        val result = validator.validate()
+
+        assertThat(result).isInstanceOf(ValidationResult.Invalid::class.java)
+        val invalidResult = result as ValidationResult.Invalid
+        assertThat(invalidResult.errorCode?.code).isEqualTo(ErrorCode.INVALID_PARAMETERS)
+    }
+
+    @Test
+    fun validate_folderOccupancyAllowed_returnsValid(): Unit = runBlocking {
+        fakeRepository.workspace =
+            fakeRepository.workspace.copy(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 1,
+                                        y = 1,
+                                        title = "Folder",
+                                        items = listOf(),
+                                    )
+                                )
+                        )
+                    )
+            )
+        val selector = createSelector(screenIndex = 0, x = 1, y = 1)
+        val validator =
+            LocationSelectorValidator(selector, fakeRepository, canAddItemToFolder = true)
+
+        val result = validator.validate()
+
+        assertThat(result).isEqualTo(ValidationResult.Valid)
+    }
+
     private fun createSelector(
         screenIndex: Int? = null,
         x: Int? = null,

@@ -22,12 +22,13 @@ import com.android.launcher3.appfunctions.workspace.HotseatItemSpec
 import com.android.launcher3.appfunctions.workspace.ItemSelectorSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceItemSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
+import com.android.launcher3.appfunctions.workspace.toWorkspaceItemSpec
 
 /**
  * Validates that an [ItemSelectorSpec] is correctly specified. Responsible for logic to find any
  * existing item placed in the Launcher model.
  *
- * @property selector The selector to validate.
+ * @param selector The criteria used to find matching elements in the hierarchy.
  */
 class ItemSelectorValidator(private val selector: ItemSelectorSpec) : SelectorValidator {
     override suspend fun validate(): ValidationResult {
@@ -187,33 +188,3 @@ private fun ItemSelectorSpec.findInFolders(workspace: WorkspaceSpec): WorkspaceI
     }
     return null
 }
-
-/** Converts a [HotseatItemSpec] to a [WorkspaceItemSpec]. */
-fun HotseatItemSpec.toWorkspaceItemSpec(): WorkspaceItemSpec {
-    return WorkspaceItemSpec(
-        appLabel = this.appLabel,
-        packageName = this.packageName,
-        className = this.className,
-        label = this.label,
-        category = this.category,
-        title = this.title,
-        items = this.items,
-        x = -1, // Use sentinel for hotseat items
-        y = -1,
-    )
-}
-
-/** Returns true if the [WorkspaceItemSpec] represents a widget. */
-val WorkspaceItemSpec.isWidget: Boolean
-    get() =
-        packageName != null &&
-            className != null &&
-            (spanX != null || spanY != null || description != null)
-
-/** Returns true if the [WorkspaceItemSpec] represents a folder. */
-val WorkspaceItemSpec.isFolder: Boolean
-    get() = items != null
-
-/** Returns true if this item is allowed to be placed inside a folder. */
-val WorkspaceItemSpec.canBeInFolder: Boolean
-    get() = !isWidget && !isFolder

@@ -21,10 +21,21 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceItemSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceScreenSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
+import com.android.launcher3.appfunctions.workspace.isFolder
+import com.android.launcher3.appfunctions.workspace.safeSpanX
+import com.android.launcher3.appfunctions.workspace.safeSpanY
+import com.android.launcher3.appfunctions.workspace.toWorkspaceItemSpec
 
 /**
  * Validates a [LocationSelectorSpec]. Responsible for logic to verify locations in Launcher where
  * items may be placed.
+ *
+ * @param locationSelector The spatial constraints and targeting rules.
+ * @param repository The data provider for Launcher's current workspace state.
+ * @param spanX The horizontal cells required by the item.
+ * @param spanY The vertical cells required by the item.
+ * @param excludeItem Optional existing item to ignore in collision checks (useful for moves).
+ * @param canAddItemToFolder True if placing this item onto an existing folder is valid.
  */
 class LocationSelectorValidator(
     private val locationSelector: LocationSelectorSpec,
@@ -32,6 +43,7 @@ class LocationSelectorValidator(
     private val spanX: Int = 1,
     private val spanY: Int = 1,
     private val excludeItem: WorkspaceItemSpec? = null,
+    private val canAddItemToFolder: Boolean = false,
 ) : SelectorValidator {
 
     companion object {
@@ -42,18 +54,49 @@ class LocationSelectorValidator(
     override suspend fun validate(): ValidationResult {
         val workspace = repository.getWorkspace()
 
-        return when {
-            locationSelector.isCoordinates ->
-                locationSelector.validateCoordinates(workspace, spanX, spanY, excludeItem)
-            locationSelector.isFirstAvailable ->
-                locationSelector.validateFirstAvailable(workspace, spanX, spanY, excludeItem)
-            locationSelector.isHotseat -> locationSelector.validateHotseat(workspace, spanX, spanY)
-            else ->
-                ValidationResult.Invalid(
-                    "Invalid location selector",
-                    ErrorCode(ErrorCode.INVALID_PARAMETERS),
-                )
+        val result =
+            when {
+                locationSelector.isCoordinates ->
+                    locationSelector.validateCoordinates(workspace, spanX, spanY, excludeItem)
+                locationSelector.isFirstAvailable ->
+                    locationSelector.validateFirstAvailable(workspace, spanX, spanY, excludeItem)
+                locationSelector.isHotseat ->
+                    locationSelector.validateHotseat(workspace, spanX, spanY)
+                else ->
+                    ValidationResult.Invalid(
+                        "Invalid location selector",
+                        ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                    )
+            }
+
+        if (
+            result is ValidationResult.Invalid &&
+                result.errorCode?.code == ErrorCode.LOCATION_OCCUPIED
+        ) {
+            val overlappingItem =
+                locationSelector.screenIndex?.let { screenIndex ->
+                    val targetRect =
+                        IntRect(locationSelector.x ?: 0, locationSelector.y ?: 0, spanX, spanY)
+                    workspace.screens.getOrNull(screenIndex)?.items?.find { item ->
+                        item != excludeItem &&
+                            IntRect(item.x, item.y, item.safeSpanX, item.safeSpanY)
+                                .intersects(targetRect)
+                    }
+                } ?: locationSelector.findItem(workspace)
+
+            if (overlappingItem != null && overlappingItem.isFolder) {
+                return if (canAddItemToFolder) {
+                    ValidationResult.Valid
+                } else {
+                    ValidationResult.Invalid(
+                        "The item cannot be placed in a folder.",
+                        ErrorCode(ErrorCode.INVALID_PARAMETERS),
+                    )
+                }
+            }
         }
+
+        return result
     }
 }
 

@@ -22,8 +22,8 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 /**
  * Validates that the screen requested to be removed exists in the workspace.
  *
- * @property screenIndex The index of the screen to remove.
- * @property repository The repository to check the workspace state.
+ * @param screenIndex The index mapping to the screen targeted for deletion.
+ * @param repository The source providing available screen topologies.
  */
 class RemoveScreenValidator(
     private val screenIndex: Int,
