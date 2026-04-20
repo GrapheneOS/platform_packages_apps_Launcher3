@@ -16,6 +16,7 @@
 package com.android.launcher3.touch;
 
 import static com.android.app.animation.Interpolators.scrollInterpolatorForVelocity;
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.newCancelListener;
@@ -38,6 +39,7 @@ import android.animation.ValueAnimator;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAnimUtils;
 import com.android.launcher3.LauncherState;
@@ -73,6 +75,7 @@ public abstract class AbstractStateChangeTouchController
     // Ratio of transition process [0, 1] to drag displacement (px)
     protected float mProgressMultiplier;
     protected boolean mIsTrackpadReverseScroll;
+    protected boolean mIsDesktop;
 
     private boolean mNoIntercept;
     private boolean mIsLogContainerSet;
@@ -85,6 +88,8 @@ public abstract class AbstractStateChangeTouchController
         mLauncher = l;
         mDetector = new SingleAxisSwipeDetector(l, this, dir);
         mSwipeDirection = dir;
+        mIsDesktop = InvariantDeviceProfile.INSTANCE.get(mLauncher).deviceType
+                == TYPE_DESKTOP;
     }
 
     protected abstract boolean canInterceptTouch(MotionEvent ev);

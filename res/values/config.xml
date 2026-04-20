@@ -138,6 +138,8 @@
     <!-- The duration of the AllApps opening and closing animation -->
     <integer name="config_allAppsOpenDuration">600</integer>
     <integer name="config_allAppsCloseDuration">300</integer>
+    <integer name="config_allAppsOpenDurationDesktop">300</integer>
+    <integer name="config_allAppsCloseDurationDesktop">250</integer>
 
     <!-- The max scale for the wallpaper when it's zoomed in -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">0</item>

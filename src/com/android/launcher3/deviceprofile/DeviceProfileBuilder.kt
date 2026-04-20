@@ -334,7 +334,8 @@ class DeviceProfileBuilder(
             )
         var allAppsProfile =
             createAllAppsWithResponsive(
-                /*deviceProperties*/
+                /*inv*/
+                inv, /*deviceProperties*/
                 deviceProperties, /*responsiveAllAppsCellSpec*/
                 responsiveAllAppsCellSpec, /*responsiveAllAppsWidthSpec*/
                 responsiveAllAppsWidthSpec, /*responsiveAllAppsHeightSpec*/

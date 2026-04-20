@@ -106,9 +106,11 @@ public class PortraitStatesTouchController extends AbstractStateChangeTouchContr
         final StateAnimationConfig config = new StateAnimationConfig();
         config.animProps |= StateAnimationConfig.USER_CONTROLLED;
         if (fromState == NORMAL && toState == ALL_APPS) {
-            AllAppsSwipeController.applyNormalToAllAppsAnimConfig(config);
+            AllAppsSwipeController.applyNormalToAllAppsAnimConfig(config,
+                    mIsDesktop);
         } else if (fromState == ALL_APPS && toState == NORMAL) {
-            AllAppsSwipeController.applyAllAppsToNormalConfig(config);
+            AllAppsSwipeController.applyAllAppsToNormalConfig(config,
+                    mIsDesktop);
         }
         return config;
     }
