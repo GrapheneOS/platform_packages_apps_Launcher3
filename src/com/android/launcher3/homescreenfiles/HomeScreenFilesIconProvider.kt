@@ -23,18 +23,23 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.TIRAMISU
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.BitmapInfo.Companion.LOW_RES_INFO
@@ -72,6 +77,7 @@ constructor(
     @ApplicationContext private val context: Context,
     @LauncherAppSingleton private val idp: InvariantDeviceProfile,
     @LauncherAppSingleton private val lifecycle: DaggerSingletonTracker,
+    @LauncherAppSingleton private val themeManager: ThemeManager,
 ) : HomeScreenFilesIconProvider {
     override var folderIcon: BitmapInfo = createFolderIcon()
         private set
@@ -134,22 +140,21 @@ constructor(
             iconShape: IconShape,
             paint: Paint,
             host: FastBitmapDrawable,
-        ): FastBitmapDrawableDelegate = FileIconDelegate(icon, iconShape, paint)
+        ): FastBitmapDrawableDelegate = FileIconDelegate(icon, iconShape)
     }
 
     /** Delegate for drawing file icons. */
     @VisibleForTesting
-    inner class FileIconDelegate(icon: Drawable.ConstantState, iconShape: IconShape, paint: Paint) :
+    inner class FileIconDelegate(icon: Drawable.ConstantState, iconShape: IconShape) :
         FastBitmapDrawableDelegate {
 
-        private val foregroundIcon =
-            InsetDrawable(icon.newDrawable(context.resources), FILE_ICON_INSETS).apply {
-                setBounds(0, 0, iconShape.pathSize, iconShape.pathSize)
-            }
-
-        init {
-            paint.color = context.getColor(R.color.home_screen_files_file_icon_bg_color)
-        }
+        private val icon =
+            createAdaptiveIcon(
+                    context.getColor(R.color.home_screen_files_file_icon_bg_color),
+                    InsetDrawable(icon.newDrawable(context.resources), FILE_ICON_INSETS),
+                )
+                .createThemed()
+                .apply { setBounds(0, 0, iconShape.pathSize, iconShape.pathSize) }
 
         override fun drawContent(
             info: BitmapInfo,
@@ -161,18 +166,32 @@ constructor(
             canvas.drawBitmap(iconShape.shadowLayer, null, bounds, paint)
             canvas.resizeToContentSize(bounds, iconShape.pathSize.toFloat()) {
                 clipPath(iconShape.path)
-                drawPaint(paint)
-                foregroundIcon.draw(this)
+                icon.background.draw(this)
+                icon.foreground.draw(this)
             }
         }
 
         override fun setAlpha(alpha: Int) {
-            foregroundIcon.alpha = alpha
+            icon.alpha = alpha
         }
 
         override fun updateFilter(filter: ColorFilter?) {
-            foregroundIcon.colorFilter = filter
+            icon.colorFilter = filter
         }
+
+        private fun createAdaptiveIcon(backgroundColor: Int, foreground: Drawable) =
+            InsetDrawable(foreground, getAdaptiveIconExtraInsets()).let { icon ->
+                if (SDK_INT < TIRAMISU) AdaptiveIconDrawable(backgroundColor.toDrawable(), icon)
+                else AdaptiveIconDrawable(backgroundColor.toDrawable(), icon, icon)
+            }
+
+        private fun getAdaptiveIconExtraInsets(): Float {
+            val extraInsetsFraction = AdaptiveIconDrawable.getExtraInsetFraction()
+            return extraInsetsFraction / (1.0f + 2.0f * extraInsetsFraction)
+        }
+
+        private fun AdaptiveIconDrawable.createThemed() =
+            themeManager.themeController?.createThemedAdaptiveIcon(context, this, null) ?: this
     }
 
     /** Delegate factory for drawing folder icons. */
@@ -183,14 +202,16 @@ constructor(
             iconShape: IconShape,
             paint: Paint,
             host: FastBitmapDrawable,
-        ): FastBitmapDrawableDelegate = FolderIconDelegate()
+        ): FastBitmapDrawableDelegate = FolderIconDelegate(paint)
     }
 
     /** Delegate for drawing folder icons. */
     @VisibleForTesting
-    inner class FolderIconDelegate : FastBitmapDrawableDelegate {
+    inner class FolderIconDelegate(paint: Paint) : FastBitmapDrawableDelegate {
 
-        private val color = context.getColor(R.color.home_screen_files_folder_icon_color)
+        init {
+            paint.color = context.getColor(R.color.home_screen_files_folder_icon_color)
+        }
 
         override fun drawContent(
             info: BitmapInfo,
@@ -199,10 +220,7 @@ constructor(
             bounds: Rect,
             paint: Paint,
         ) {
-            val oldColor = paint.color
-            paint.color = color
             canvas.drawShaderInBounds(bounds, info.defaultIconShape, paint, null)
-            paint.color = oldColor
         }
     }
 

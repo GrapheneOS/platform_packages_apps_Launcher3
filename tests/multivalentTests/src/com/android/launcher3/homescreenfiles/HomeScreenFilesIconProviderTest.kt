@@ -23,6 +23,7 @@ import android.graphics.drawable.Icon
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
+import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.homescreenfiles.HomeScreenFilesIconProviderImpl.FileIconDelegate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesIconProviderImpl.FolderIconDelegate
 import com.android.launcher3.icons.BaseIconFactory
@@ -58,6 +59,7 @@ class HomeScreenFilesIconProviderTest {
     @Mock private lateinit var iconFactory: BaseIconFactory
     @Mock private lateinit var idp: InvariantDeviceProfile
     @Mock private lateinit var lifecycle: DaggerSingletonTracker
+    @Mock private lateinit var themeManager: ThemeManager
 
     private lateinit var provider: HomeScreenFilesIconProviderImpl
 
@@ -65,7 +67,7 @@ class HomeScreenFilesIconProviderTest {
     fun setUp() {
         idp.iconBitmapSize = 24
         whenever(app.contentResolver).thenReturn(contentResolver)
-        provider = HomeScreenFilesIconProviderImpl(app, idp, lifecycle)
+        provider = HomeScreenFilesIconProviderImpl(app, idp, lifecycle, themeManager)
     }
 
     @Test
@@ -123,6 +125,7 @@ class HomeScreenFilesIconProviderTest {
 
         // Mock loading constant state.
         val constantState = mock<Drawable.ConstantState>()
+        whenever(constantState.newDrawable(any())).thenReturn(mock())
         whenever(drawable.constantState).apply {
             if (loadingConstantStateSucceeds) thenReturn(constantState)
             else thenThrow(RuntimeException("Failed to load constant state"))
