@@ -24,6 +24,7 @@ import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
+import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 
 import android.animation.Animator;
 import android.content.Context;
@@ -243,7 +244,7 @@ public final class LauncherActivityInterface extends
         if (launcher == null) {
             return false;
         }
-        if (mDesktopState.getShouldShowHomeBehindDesktop()
+        if ((mDesktopState.getShouldShowHomeBehindDesktop() || enableHomeScreenPeeking())
                 && mDesktopVisibilityController.isInDesktopMode(launcher.getDisplayId())) {
             return false;
         }
