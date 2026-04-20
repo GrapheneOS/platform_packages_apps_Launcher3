@@ -2402,10 +2402,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private boolean shouldLaunchInDesktop(ItemInfo info) {
         final Task nonDesktopTask =
                 mControllers.taskbarRecentAppsController.getNonDesktopTask(info);
-        if (DisplayController.getInfo(this).isInDesktopFirstMode && nonDesktopTask != null) {
+        if (DisplayController.getInfo(this).isInDesktopFirstMode() && nonDesktopTask != null) {
             final LauncherDisplayInfo currentDisplayInfo = DisplayController.INSTANCE.get(this)
                     .getInfoForDisplay(nonDesktopTask.getKey().displayId);
-            if (currentDisplayInfo != null && currentDisplayInfo.isInDesktopFirstMode) {
+            if (currentDisplayInfo != null && currentDisplayInfo.isInDesktopFirstMode()) {
                 // Keep the fullscreen mode if both current and target displays are in desktop-first
                 // mode.
                 return false;

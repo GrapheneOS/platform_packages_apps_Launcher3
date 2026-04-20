@@ -20,6 +20,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.PendingIntent
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -251,10 +252,13 @@ constructor(
                     Intent.FILL_IN_COMPONENT or
                     PendingIntent.FLAG_CANCEL_CURRENT,
                 ActivityOptions.makeBasic()
-                    .setPendingIntentCreatorBackgroundActivityStartMode(
-                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                    )
-                    .setLaunchDisplayId(displayId)
+                    .apply {
+                        setPendingIntentCreatorBackgroundActivityStartMode(
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                        )
+                        setLaunchDisplayId(displayId)
+                        launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                    }
                     .toBundle(),
             )
         }
@@ -824,11 +828,7 @@ constructor(
         instanceId: InstanceId?,
     ) =
         executeWithErrorLog({ "Failed call startSplitGroup" }) {
-            splitScreen?.startSplitGroup(
-                request,
-                remoteTransition,
-                instanceId,
-            )
+            splitScreen?.startSplitGroup(request, remoteTransition, instanceId)
         }
 
     fun startIntentAndTask(
