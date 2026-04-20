@@ -298,6 +298,10 @@ constructor(
     fun canRemoveTaskView(taskView: TaskView) =
         !isInDesktopFirstMode() || taskView !is DesktopTaskView || getDesktopTaskViewCount() > 1
 
+    /** Returns true if RecentsView is interactive. */
+    fun isInteractive() =
+        recentsView.stateManager.state.isTaskViewInteractive && !recentsView.isGestureActive
+
     /**
      * Returns the [TaskView] that should be the current page during task binding, in the following
      * priorities:
@@ -1025,7 +1029,7 @@ constructor(
                     false
                 }
 
-                !stateManager.state.isTaskViewInteractive -> {
+                !isInteractive -> {
                     debugLog(TAG, "Not swiping down, Recents not interactive.")
                     false
                 }
