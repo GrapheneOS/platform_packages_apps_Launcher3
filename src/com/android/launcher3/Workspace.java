@@ -112,6 +112,8 @@ import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.dragndrop.LauncherDragController;
 import com.android.launcher3.dragndrop.SpringLoadedDragController;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
+import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload;
+import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload;
 import com.android.launcher3.dragndrop.SystemDragParams;
 import com.android.launcher3.folder.Folder;
 import com.android.launcher3.folder.FolderIcon;
@@ -2054,15 +2056,32 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             // Reject system-level drops if we cannot handle the payload.
             if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
-                final SystemDragItemInfo.Payload payload = dragInfo.getPayload();
+                final Payload payload = dragInfo.getPayload();
                 if (!payload.isAcceptable()) {
+                    // TODO(b/504652748): Improve user-facing error messaging.
+                    Log.e(TAG, "System-level drag-and-drop not acceptable");
+                    Toast.makeText(mLauncher, R.string.something_went_wrong,
+                            Toast.LENGTH_SHORT).show();
                     return false;
                 }
+
                 // NOTE: Workspace currently only supports dropping URIs.
-                if (!(payload instanceof SystemDragItemInfo.UriListPayload uriListPayload)
-                        || !HomeScreenFilesProvider.INSTANCE
-                                .get(mLauncher)
-                                .canCopyOrMoveToHomeScreen(uriListPayload.getUriList())) {
+                if (!(payload instanceof UriListPayload)) {
+                    // TODO(b/504652748): Improve user-facing error messaging.
+                    Log.e(TAG, "System-level drag-and-drop did not contain URI list");
+                    Toast.makeText(mLauncher, R.string.something_went_wrong,
+                            Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+
+                final UriListPayload uriListPayload = (UriListPayload) payload;
+                if (!HomeScreenFilesProvider.INSTANCE
+                        .get(mLauncher)
+                        .canCopyOrMoveToHomeScreen(uriListPayload.getUriList())) {
+                    // TODO(b/504652748): Improve user-facing error messaging.
+                    Log.e(TAG, "System-level drag-and-drop did not contain copy-/move-able files");
+                    Toast.makeText(mLauncher, R.string.something_went_wrong,
+                            Toast.LENGTH_SHORT).show();
                     return false;
                 }
             }
@@ -2285,7 +2304,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             final List<Uri> uriList;
 
             if (d.originalDragInfo instanceof SystemDragItemInfo dragInfo
-                    && dragInfo.getPayload() instanceof SystemDragItemInfo.UriListPayload payload) {
+                    && dragInfo.getPayload() instanceof UriListPayload payload) {
                 uriList = payload.getUriList();
             } else {
                 final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(d.dragInfo);
@@ -3148,7 +3167,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 ? CONTAINER_HOTSEAT
                 : CONTAINER_DESKTOP;
 
-        Optional<SystemDragItemInfo.UriListPayload> systemDragUriListPayload = Optional.empty();
+        Optional<UriListPayload> systemDragUriListPayload = Optional.empty();
 
         if (d.dragInfo instanceof PendingAddShortcutInfo) {
             WorkspaceItemInfo si = ((PendingAddShortcutInfo) d.dragInfo)
@@ -3158,7 +3177,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 si.container = container;
             }
         } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo
-                && dragInfo.getPayload() instanceof SystemDragItemInfo.UriListPayload payload) {
+                && dragInfo.getPayload() instanceof UriListPayload payload) {
             systemDragUriListPayload = Optional.of(payload);
 
             // NOTE: If necessary, the [itemType] for the created item will be updated to
