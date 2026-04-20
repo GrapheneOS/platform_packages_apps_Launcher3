@@ -476,7 +476,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void enableBlockingTimeoutDuringTests(boolean enableBlockingTimeout) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "enableBlockingTimeoutDuringTests: " + enableBlockingTimeout, new Throwable());
+                    "enableBlockingTimeoutDuringTests: " + enableBlockingTimeout + " "
+                            + TestProtocol.getStackTrace());
         }
         mEnableBlockingTimeoutDuringTests = enableBlockingTimeout;
     }
@@ -691,7 +692,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateAndAnimateTransientTaskbar: stash="
                     + stash + " shouldBubblesFollow=" + shouldBubblesFollow
-                    + " delayTaskbarBackground=" + delayTaskbarBackground, new Throwable());
+                    + " delayTaskbarBackground=" + delayTaskbarBackground + " "
+                    + TestProtocol.getStackTrace());
         }
         if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
             return;
@@ -935,7 +937,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             public void onAnimationStart(Animator animation) {
                 if (TestProtocol.sDebugTracing) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "onAnimationStart: isStashed="
-                            + isStashed, new Throwable());
+                            + isStashed + " " + TestProtocol.getStackTrace());
                 }
                 mIsStashed = isStashed;
                 onIsStashedChanged(mIsStashed);
@@ -1372,7 +1374,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState() {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: mState="
-                    + getStateString(mState), new Throwable());
+                    + getStateString(mState) + " " + TestProtocol.getStackTrace());
         }
         applyState(/* postApplyAction = */ null);
     }
@@ -1381,7 +1383,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(@Nullable Runnable postApplyAction) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState (postApplyAction): mState="
-                    + getStateString(mState), new Throwable());
+                    + getStateString(mState) + " " + TestProtocol.getStackTrace());
         }
         applyState(hasAnyFlag(FLAG_IN_SETUP) ? 0 : getStashDuration(), postApplyAction);
     }

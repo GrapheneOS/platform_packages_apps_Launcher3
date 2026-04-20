@@ -406,8 +406,8 @@ public class TaskbarLauncherStateController {
         }
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "createAnimToLauncher - FLAG_IN_APP: " + false,
-                    new Throwable());
+                    "createAnimToLauncher - FLAG_IN_APP: " + false + " "
+                            + TestProtocol.getStackTrace());
         }
         stashController.updateStateForFlag(FLAG_IN_APP, false);
 
@@ -517,7 +517,8 @@ public class TaskbarLauncherStateController {
                     + getStateString(flag) + " enabled=" + enabled + " newState="
                     + getStateString(enabled ? (mState | flag) : (mState & ~flag));
             if (flag == FLAG_VISIBLE) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message, new Throwable());
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                        message + " " + TestProtocol.getStackTrace());
             } else {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
             }
@@ -673,8 +674,8 @@ public class TaskbarLauncherStateController {
                     }
                     if (TestProtocol.sDebugTracing) {
                         Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                                "onAnimationStart - FLAG_IN_APP: " + !isInLauncher,
-                                new Throwable());
+                                "onAnimationStart - FLAG_IN_APP: " + !isInLauncher + " "
+                                        + TestProtocol.getStackTrace());
                     }
                     stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
                     stashController.applyState(duration);
@@ -1337,7 +1338,8 @@ public class TaskbarLauncherStateController {
         }
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp, new Throwable());
+                    "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp + " "
+                            + TestProtocol.getStackTrace());
         }
         controller.updateStateForFlag(FLAG_IN_APP, finishedToApp);
         controller.applyState();

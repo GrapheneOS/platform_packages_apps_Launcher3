@@ -345,7 +345,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: mIsTransient="
-                    + mIsTransient + " mIsPinned=" + mIsPinned, new Throwable());
+                    + mIsTransient + " mIsPinned=" + mIsPinned + " "
+                    + TestProtocol.getStackTrace());
         }
         mTaskbarUiState = TaskbarUiStateMonitor.INSTANCE.get(this).getTaskbarUiState(displayId);
         resetResourceValueInTaskbarUiState();

@@ -731,7 +731,8 @@ public class TaskbarManagerImpl {
      */
     public synchronized void recreateTaskbars() {
         if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbars", new Throwable());
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                    "recreateTaskbars " + TestProtocol.getStackTrace());
         }
         mResources.forEach(resource -> {
             resource.debugMsg("recreateTaskbars");
@@ -780,8 +781,8 @@ public class TaskbarManagerImpl {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbarForDisplay: caller="
                         + caller
                         + " isTransientTaskbar="
-                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar()),
-                        new Throwable());
+                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar())
+                        + " " + TestProtocol.getStackTrace());
             }
             mAllAppsActionManager.setTaskbarPresent(isLargeScreenTaskbar);
             resource.debugMsg("recreateTaskbarForDisplay: destroying taskbar");

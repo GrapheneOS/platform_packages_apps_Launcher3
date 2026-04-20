@@ -148,7 +148,8 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             if (TestProtocol.sDebugTracing) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
-                        "onExpandPip - FLAG_IN_APP: " + true, new Throwable());
+                        "onExpandPip - FLAG_IN_APP: " + true + " "
+                                + TestProtocol.getStackTrace());
             }
             stashController.updateStateForFlag(FLAG_IN_APP, true);
             stashController.applyState();
@@ -322,7 +323,8 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             if (TestProtocol.sDebugTracing) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
-                        "moveRunningTaskToSplitSelection - FLAG_IN_APP: " + true, new Throwable());
+                        "moveRunningTaskToSplitSelection - FLAG_IN_APP: " + true + " "
+                                + TestProtocol.getStackTrace());
             }
             mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
             mControllers.taskbarStashController.applyState();
@@ -350,7 +352,8 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             if (TestProtocol.sDebugTracing) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
-                        "triggerSecondAppForSplit - FLAG_IN_APP: " + true, new Throwable());
+                        "triggerSecondAppForSplit - FLAG_IN_APP: " + true + " "
+                                + TestProtocol.getStackTrace());
             }
             mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
             mControllers.taskbarStashController.applyState();
@@ -520,7 +523,8 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         if (TestProtocol.sDebugTracing) {
             Log.d(
                     TestProtocol.TASKBAR_STASH_FAILURE,
-                    "onLauncherVisibilityChanged - FLAG_IN_APP: " + !isVisible, new Throwable());
+                    "onLauncherVisibilityChanged - FLAG_IN_APP: " + !isVisible + " "
+                            + TestProtocol.getStackTrace());
         }
         mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, !isVisible);
         mControllers.taskbarStashController.applyState();
