@@ -238,6 +238,8 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> සඳහා විජට් ප්‍රමාණය වෙනස් කිරීමේ රාමුව"</string>
     <string name="action_close" msgid="1077760267194136901">"වසන්න"</string>
     <string name="action_copy" msgid="891203006154511812">"පිටපත් කරන්න"</string>
+    <!-- no translation found for action_paste (6815421913849632534) -->
+    <skip />
     <string name="action_dismiss_notification" msgid="5909461085055959187">"ඉවතලන්න"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"වසන්න"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"පුද්ගලික"</string>

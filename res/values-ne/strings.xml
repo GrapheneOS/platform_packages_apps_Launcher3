@@ -238,6 +238,7 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> एपको विजेटको आकार बदल्ने फ्रेम"</string>
     <string name="action_close" msgid="1077760267194136901">"बन्द गर्नुहोस्"</string>
     <string name="action_copy" msgid="891203006154511812">"कपी गर्नुहोस्"</string>
+    <string name="action_paste" msgid="6815421913849632534">"पेस्ट गर्नुहोस्"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"खारेज गर्नुहोस्"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"बन्द गर्नुहोस्"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"व्यक्तिगत"</string>

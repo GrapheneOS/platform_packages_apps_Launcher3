@@ -101,7 +101,7 @@
     <string name="install_drop_target_label" msgid="2539096853673231757">"Установить"</string>
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"Не рекомендовать"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"Закрепить рекомендацию"</string>
-    <string name="bubble" msgid="3072951361014076670">"Уведомления"</string>
+    <string name="bubble" msgid="3072951361014076670">"Всплывающее окно"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Блокировка"</string>
     <string name="disable_app_lock" msgid="2252606435270354961">"Отключить блокировку"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Настройки"</string>
@@ -238,6 +238,7 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"Рамка изменения размеров виджета \"<xliff:g id="STRING">%1$s</xliff:g>\""</string>
     <string name="action_close" msgid="1077760267194136901">"Закрыть"</string>
     <string name="action_copy" msgid="891203006154511812">"Копировать"</string>
+    <string name="action_paste" msgid="6815421913849632534">"Вставить"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Закрыть"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Закрыть"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Личные"</string>
