@@ -3,7 +3,6 @@ filegroup {
     srcs: [
         "testcomponent/TestCommandReceiver.java",
         "testcomponent/BaseTestingActivity.java",
-        "testcomponent/TestLauncherActivity.java",
         "util/rule/ScreenRecordRule.java",
     ],
 }

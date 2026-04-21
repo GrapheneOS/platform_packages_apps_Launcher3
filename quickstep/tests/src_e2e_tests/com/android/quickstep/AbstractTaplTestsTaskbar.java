@@ -52,13 +52,13 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
                 mLauncher.isLargeScreen());
         super.setUp();
 
-        LauncherLayoutBuilder layoutBuilder = TestHelpers.isInLauncherProcess()
-                ? new LauncherLayoutBuilder().atHotseat(0).putApp(
-                "com.google.android.apps.nexuslauncher.tests",
-                "com.android.launcher3.testcomponent.BaseTestingActivity")
-                : new LauncherLayoutBuilder().atHotseat(0).putApp(
-                        "com.google.android.apps.nexuslauncher.out_of_proc_tests",
-                        "com.android.launcher3.testcomponent.TestLauncherActivity");
+        String packageName =
+                TestHelpers.isInLauncherProcess()
+                        ? "com.google.android.apps.nexuslauncher.tests"
+                        : "com.google.android.apps.nexuslauncher.out_of_proc_tests";
+
+        LauncherLayoutBuilder layoutBuilder = new LauncherLayoutBuilder().atHotseat(0)
+                .putApp(packageName, "com.android.launcher3.testcomponent.BaseTestingActivity");
 
         mLauncherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder);
         performInitialization();
