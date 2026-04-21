@@ -50,8 +50,8 @@ import com.android.launcher3.widgetpicker.ui.components.SinglePaneLayoutDimensio
  *
  * @param searchBar A sticky search bar shown on top in the left pane.
  * @param content the primary content e.g. widgets expand collapse list.
- * @param bottomFloatingContent an option toolbar that floats at the bottom of the screen and
- * allows users to choose what to see in the [content]
+ * @param bottomFloatingContent an option toolbar that floats at the bottom of the screen and allows
+ *   users to choose what to see in the [content]
  */
 @Composable
 fun SinglePaneLayout(
@@ -62,22 +62,18 @@ fun SinglePaneLayout(
     val topContent: @Composable BoxScope.() -> Unit = {
         Column(modifier = Modifier.fillMaxSize()) {
             searchBar()
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(searchBarBottomMargin)
-            )
+            Spacer(modifier = Modifier.fillMaxWidth().height(searchBarBottomMargin))
             content()
         }
     }
 
     val floatingContent: @Composable BoxScope.() -> Unit = {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter),
-            contentAlignment = Alignment.Center
-        ) { bottomFloatingContent?.let { it() } }
+            modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+            contentAlignment = Alignment.Center,
+        ) {
+            bottomFloatingContent?.let { it() }
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

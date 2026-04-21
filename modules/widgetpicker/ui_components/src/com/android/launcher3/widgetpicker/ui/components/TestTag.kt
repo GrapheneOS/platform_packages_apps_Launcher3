@@ -33,18 +33,19 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
  */
 @Stable
 fun Modifier.widgetPickerTestTag(id: String): Modifier {
-  return this.semantics { testTag = buildWidgetPickerTestTag(id) }
+    return this.semantics { testTag = buildWidgetPickerTestTag(id) }
 }
 
 /**
  * Mark this node as a container that contains one or more [widgetPickerTestTag] descendants.
  *
  * Should be used on the top level composable of a widget picker screen.
+ *
  * @see [widgetPickerTestTag] for more details.
  */
 @Stable
 fun Modifier.widgetPickerTestTagContainer(): Modifier {
-  return this.then(Modifier.semantics { testTagsAsResourceId = true })
+    return this.then(Modifier.semantics { testTagsAsResourceId = true })
 }
 
 /** Builds a test tag prefixed with the widget picker package name. */

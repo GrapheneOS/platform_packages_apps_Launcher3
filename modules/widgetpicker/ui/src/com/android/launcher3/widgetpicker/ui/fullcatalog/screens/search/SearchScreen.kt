@@ -143,11 +143,7 @@ private fun SearchScreenSinglePane(
     SinglePaneLayout(
         searchBar = searchBar,
         content = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hideKeyboardOnTouch()
-            ) {
+            Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch()) {
                 WidgetAppsList(
                     modifier = Modifier.fillMaxSize(),
                     widgetApps = resultsState.results,
@@ -215,9 +211,7 @@ fun SearchScreenTwoPane(
                     }
 
                 WidgetsGrid(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentSize(),
+                    modifier = Modifier.fillMaxWidth().wrapContentSize(),
                     showAllWidgetDetails = true,
                     widgetSizeGroups = selectedWidgets,
                     previews = widgetPreviewsState.previews,
@@ -251,9 +245,7 @@ private fun rightPaneTitle(
     }
 }
 
-/**
- * On touch, on first unconsumed event, hides the keyboard
- */
+/** On touch, on first unconsumed event, hides the keyboard */
 private fun Modifier.hideKeyboardOnTouch(): Modifier = composed {
     val keyboardController = LocalSoftwareKeyboardController.current
 

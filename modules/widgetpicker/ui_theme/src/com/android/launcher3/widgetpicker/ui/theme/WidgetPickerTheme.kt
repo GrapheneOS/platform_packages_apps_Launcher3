@@ -23,8 +23,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 /**
  * Custom theme providing tokens necessary for the widget picker UI.
  *
- * Provide this wrapping the compose view that hosts the widget picker.
- * Note: The app theme should be at top level prior to applying this theme.
+ * Provide this wrapping the compose view that hosts the widget picker. Note: The app theme should
+ * be at top level prior to applying this theme.
  */
 @Composable
 fun WidgetPickerTheme(
@@ -50,8 +50,7 @@ object WidgetPickerTheme {
         @Composable @ReadOnlyComposable get() = LocalWidgetPickerColors.current
 
     /**
-     * Retrieves the current [WidgetPickerTextStyles] at the call site's position in the
-     * hierarchy.
+     * Retrieves the current [WidgetPickerTextStyles] at the call site's position in the hierarchy.
      */
     val typography: WidgetPickerTextStyles
         @Composable @ReadOnlyComposable get() = LocalWidgetPickerTextStyles.current

@@ -33,10 +33,7 @@ import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
 
 /** A visual cue displayed on list headers to indicate its current expand / collapse state. */
 @Composable
-fun ExpandCollapseIndicator(
-    expanded: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun ExpandCollapseIndicator(expanded: Boolean, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
