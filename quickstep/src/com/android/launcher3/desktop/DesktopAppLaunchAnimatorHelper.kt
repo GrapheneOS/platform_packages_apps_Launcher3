@@ -40,6 +40,7 @@ import com.android.launcher3.desktop.DesktopAppLaunchTransition.Companion.LAUNCH
 import com.android.launcher3.display.DisplayController
 import com.android.wm.shell.shared.animation.MinimizeAnimator
 import com.android.wm.shell.shared.animation.WindowAnimator
+import java.time.Duration
 
 /**
  * Helper class responsible for creating and managing animators for desktop app launch and related
@@ -144,17 +145,6 @@ class DesktopAppLaunchAnimatorHelper(
                 change,
                 transaction,
             )
-        val alphaAnimator =
-            ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = launchType.alphaDurationMs
-                interpolator = Interpolators.LINEAR
-                addUpdateListener { animation ->
-                    transaction
-                        .setAlpha(change.leash, animation.animatedValue as Float)
-                        .setFrameTimeline(Choreographer.getInstance().vsyncId)
-                        .apply()
-                }
-            }
         val clipRect = Rect(change.endAbsBounds).apply { offsetTo(0, 0) }
         transaction.setCrop(change.leash, clipRect)
         val displayContext = displayController.getInfoForDisplay(change.endDisplayId)?.context
@@ -167,9 +157,12 @@ class DesktopAppLaunchAnimatorHelper(
         return AnimatorSet().apply {
             interactionJankMonitor.begin(change.leash, context, context.mainThreadHandler, cujType)
             if (isTrampoline) {
-                play(alphaAnimator)
+                play(createAlphaShowAnimator(change, transaction, trampolineAlphaDuration))
             } else {
-                playTogether(boundsAnimator, alphaAnimator)
+                playTogether(
+                    boundsAnimator,
+                    createAlphaShowAnimator(change, transaction, launchType.alphaDuration),
+                )
             }
             addListener(
                 onEnd = { animation ->
@@ -195,13 +188,29 @@ class DesktopAppLaunchAnimatorHelper(
         )
     }
 
+    private fun createAlphaShowAnimator(
+        change: Change,
+        transaction: Transaction,
+        alphaDuration: Duration,
+    ) =
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = alphaDuration.toMillis()
+            interpolator = Interpolators.LINEAR
+            addUpdateListener { animation ->
+                transaction
+                    .setAlpha(change.leash, animation.animatedValue as Float)
+                    .setFrameTimeline(Choreographer.getInstance().vsyncId)
+                    .apply()
+            }
+        }
+
     private fun createTrampolineCloseAnimator(
         change: Change,
         transaction: Transaction,
         onAnimFinish: (Animator) -> Unit,
     ): Animator {
         return ValueAnimator.ofFloat(1f, 0f).apply {
-            duration = 100L
+            duration = trampolineAlphaDuration.toMillis()
             interpolator = Interpolators.LINEAR
             addUpdateListener { animation ->
                 transaction.setAlpha(change.leash, animation.animatedValue as Float).apply()
@@ -210,7 +219,9 @@ class DesktopAppLaunchAnimatorHelper(
         }
     }
 
-    private companion object {
-        const val TAG = "DesktopAppLaunchAnimatorHelper"
+    companion object {
+        private const val TAG = "DesktopAppLaunchAnimatorHelper"
+
+        val trampolineAlphaDuration = Duration.ofMillis(100)
     }
 }

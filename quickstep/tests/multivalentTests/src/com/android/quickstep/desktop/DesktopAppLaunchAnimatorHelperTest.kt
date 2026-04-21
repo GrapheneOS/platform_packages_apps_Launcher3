@@ -162,7 +162,7 @@ class DesktopAppLaunchAnimatorHelperTest {
 
         assertThat(actual).hasSize(2)
         assertTrampolineLaunchAnimator(actual[0])
-        assertCloseAnimator(actual[1])
+        assertTrampolineCloseAnimator(actual[1])
     }
 
     @Test
@@ -190,7 +190,7 @@ class DesktopAppLaunchAnimatorHelperTest {
             assertThat(actual).hasSize(3)
             assertTrampolineLaunchAnimator(actual[0])
             assertMinimizeAnimator(actual[1])
-            assertCloseAnimator(actual[2])
+            assertTrampolineCloseAnimator(actual[2])
         }
 
     @Test
@@ -226,7 +226,7 @@ class DesktopAppLaunchAnimatorHelperTest {
         assertThat(animator.childAnimations[1]).isInstanceOf(ValueAnimator::class.java)
         assertThat(animator.childAnimations[1].interpolator).isEqualTo(Interpolators.LINEAR)
         assertThat(animator.childAnimations[1].duration)
-            .isEqualTo(AppLaunchType.LAUNCH.alphaDurationMs)
+            .isEqualTo(AppLaunchType.LAUNCH.alphaDuration.toMillis())
     }
 
     private fun assertTrampolineLaunchAnimator(animator: Animator) {
@@ -234,8 +234,7 @@ class DesktopAppLaunchAnimatorHelperTest {
         assertThat((animator as AnimatorSet).childAnimations.size).isEqualTo(1)
         assertThat(animator.childAnimations[0]).isInstanceOf(ValueAnimator::class.java)
         assertThat(animator.childAnimations[0].interpolator).isEqualTo(Interpolators.LINEAR)
-        assertThat(animator.childAnimations[0].duration)
-            .isEqualTo(AppLaunchType.LAUNCH.alphaDurationMs)
+        assertThat(animator.childAnimations[0].duration).isEqualTo(100)
     }
 
     private fun assertMinimizeAnimator(animator: Animator) {
@@ -251,7 +250,7 @@ class DesktopAppLaunchAnimatorHelperTest {
         assertThat(animator.childAnimations[1].duration).isEqualTo(100)
     }
 
-    private fun assertCloseAnimator(animator: Animator) {
+    private fun assertTrampolineCloseAnimator(animator: Animator) {
         assertThat(animator).isInstanceOf(ValueAnimator::class.java)
         assertThat(animator.interpolator).isInstanceOf(Interpolators.LINEAR::class.java)
         assertThat(animator.duration).isEqualTo(100)
