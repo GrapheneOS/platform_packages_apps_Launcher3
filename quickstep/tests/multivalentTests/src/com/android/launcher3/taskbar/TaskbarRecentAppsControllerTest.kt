@@ -30,6 +30,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.os.Process
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
@@ -898,7 +899,12 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         assertThat(recentAppsController.shownTasks).isEmpty()
     }
 
+    /**
+     * Verifies legacy behavior: Only Desktop tasks are considered running when the fullscreen
+     * taskbar flag is OFF.
+     */
     @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun onRecentTasksChanged_inDesktopMode_onlyDesktopTasksConsideredRunning() {
         setInDesktopMode(true)
         val desktopTask = createTask(id = 1, RUNNING_APP_PACKAGE_1)
@@ -937,6 +943,104 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         // And only that task should be shown
         assertThat(recentShownTasks).hasSize(1)
         assertThat(recentShownTasks[0].key.id).isEqualTo(1)
+    }
+
+    /**
+     * Verifies that when the Desktop Taskbar flag is ON, all active task types (Freeform,
+     * Fullscreen, and Split-screen) are correctly ingested into the Taskbar's internal model. This
+     * ensures that app icons remain visible on taskbar irrespective of their windowing mode.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onRecentTasksChanged_inDesktopMode_allTasksConsideredRunning() {
+        setInDesktopMode(true)
+        val freeformTask = createTask(id = 1, RUNNING_APP_PACKAGE_1)
+        val singleTask = createSingleTask(id = 2, RECENT_PACKAGE_1)
+        val splitTask = createSplitTask(id1 = 3, pkg1 = "split1", id2 = 4, pkg2 = "split2")
+
+        val allTasks =
+            arrayListOf(createDesktopTask(tasks = listOf(freeformTask)), singleTask, splitTask)
+
+        updateRecentTasks(runningTasks = allTasks, recentTaskPackages = emptyList())
+
+        // All 4 task IDs should be considered running for indicators.
+        assertThat(recentAppsController.runningTaskIds).containsExactly(1, 2, 3, 4)
+        // 4 icons should be shown (1 desktop + 1 single + 2 split).
+        assertThat(recentShownTasks).hasSize(4)
+    }
+
+    /**
+     * Verifies Split-screen Persistence (Case: Unpinned + Unpinned). When two unpinned apps are in
+     * split-screen, both should appear as separate icons in the Recents section of the Taskbar, and
+     * both should have running indicators.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun updateHotseatItemInfos_splitUnpinnedUnpinned_flattened() {
+        setInDesktopMode(true)
+        val splitTask =
+            createSplitTask(id1 = 1, pkg1 = RECENT_PACKAGE_1, id2 = 2, pkg2 = RECENT_PACKAGE_2)
+
+        prepareHotseatAndRunningTasksAndRecentApps(
+            hotseatPackages = emptyList(),
+            runningTasks = listOf(splitTask),
+            recentTaskPackages = emptyList(),
+        )
+
+        // Both unpinned apps show in Recents.
+        assertThat(recentShownTasks.map { it.key.packageName })
+            .containsExactly(RECENT_PACKAGE_1, RECENT_PACKAGE_2)
+        // Both IDs marked as running.
+        assertThat(recentAppsController.runningTaskIds).containsExactly(1, 2)
+    }
+
+    /**
+     * Verifies Split-screen Persistence (Case: Pinned + Unpinned). When a pinned app (Hotseat) and
+     * an unpinned app are in split-screen:
+     * 1. The pinned app icon in the Hotseat should show a running indicator.
+     * 2. Only the unpinned app should appear in the Recents section (deduplication).
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun updateHotseatItemInfos_splitPinnedAndUnpinned_flattenedAndDeduplicated() {
+        setInDesktopMode(true)
+        val splitTask =
+            createSplitTask(id1 = 1, pkg1 = HOTSEAT_PACKAGE_1, id2 = 2, pkg2 = RECENT_PACKAGE_1)
+
+        prepareHotseatAndRunningTasksAndRecentApps(
+            hotseatPackages = listOf(HOTSEAT_PACKAGE_1),
+            runningTasks = listOf(splitTask),
+            recentTaskPackages = emptyList(),
+        )
+
+        // Only the unpinned app (recent1) shows in Recents.
+        assertThat(recentShownTasks.map { it.key.packageName }).containsExactly(RECENT_PACKAGE_1)
+        // Both IDs are marked as running for indicators.
+        assertThat(recentAppsController.runningTaskIds).containsExactly(1, 2)
+    }
+
+    /**
+     * Verifies Split-screen Persistence (Case: Pinned + Pinned). When two pinned apps are in
+     * split-screen, both app icons in the Hotseat should show running indicators, and no icons
+     * should be added to the Recents section.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun updateHotseatItemInfos_splitPinnedPinned_deduplicated() {
+        setInDesktopMode(true)
+        val splitTask =
+            createSplitTask(id1 = 1, pkg1 = HOTSEAT_PACKAGE_1, id2 = 2, pkg2 = HOTSEAT_PACKAGE_2)
+
+        prepareHotseatAndRunningTasksAndRecentApps(
+            hotseatPackages = listOf(HOTSEAT_PACKAGE_1, HOTSEAT_PACKAGE_2),
+            runningTasks = listOf(splitTask),
+            recentTaskPackages = emptyList(),
+        )
+
+        // No icons in Recents as both are pinned.
+        assertThat(recentShownTasks).isEmpty()
+        // Both IDs are marked as running for indicators.
+        assertThat(recentAppsController.runningTaskIds).containsExactly(1, 2)
     }
 
     @Test
@@ -2125,15 +2229,29 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         verify(taskbarViewController, times(1)).onTaskUpdated(eq(task), any())
     }
 
+    // TODO(b/432489023): Unify these two helpers into a single GroupTask-based implementation once
+    // the desktop taskbar feature is fully verified.
     private fun prepareHotseatAndRunningAndRecentApps(
         hotseatPackages: List<String>,
         runningTasks: List<Task>,
         recentTaskPackages: List<String>,
     ): Array<ItemInfo?> {
+        return prepareHotseatAndRunningTasksAndRecentApps(
+            hotseatPackages,
+            listOf(createDesktopTask(tasks = runningTasks)),
+            recentTaskPackages,
+        )
+    }
+
+    private fun prepareHotseatAndRunningTasksAndRecentApps(
+        hotseatPackages: List<String>,
+        runningTasks: List<GroupTask>,
+        recentTaskPackages: List<String>,
+    ): Array<ItemInfo?> {
         val hotseatPackageUsers = hotseatPackages.map { PackageUser(it, myUserHandle) }
         return prepareHotseatAndRunningAndRecentAppsInternal(
             hotseatPackageUsers,
-            listOf(createDesktopTask(tasks = runningTasks)),
+            runningTasks,
             recentTaskPackages,
         )
     }
