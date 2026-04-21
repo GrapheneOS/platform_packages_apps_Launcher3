@@ -17,8 +17,10 @@
 package com.android.launcher3.util
 
 import android.content.Context
+import com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
+import com.android.launcher3.display.DisplayController
 import javax.inject.Inject
 
 /**
@@ -39,6 +41,12 @@ interface DefaultsValueProvider {
      */
     val excludeFirstScreenFromAutoAdd: Boolean
 
+    /** Returns whether the device is currently in desktop mode. */
+    val isOnDesktop: Boolean
+
+    /** Returns whether we should animate the popup menu. */
+    val animatePopupMenu: Boolean
+
     companion object {
         @JvmStatic
         fun get(context: Context): DefaultsValueProvider =
@@ -48,10 +56,20 @@ interface DefaultsValueProvider {
 
 /** Default implementation of {@link DefaultsValueProvider}. */
 @LauncherAppSingleton
-class BaseDefaultsValueProvider @Inject constructor() : DefaultsValueProvider {
+open class BaseDefaultsValueProvider
+@Inject
+constructor(protected val displayController: DisplayController) : DefaultsValueProvider {
     override val enableTwoLineToggle: Boolean = false
 
     override val addIconToHome: Boolean = true
 
     override val excludeFirstScreenFromAutoAdd: Boolean = true
+
+    override val isOnDesktop: Boolean
+        get() = displayController.info.deviceType == TYPE_DESKTOP
+
+    // TODO: Default to true for all small devices once clear criteria for large vs. small devices
+    // are established.
+    override val animatePopupMenu: Boolean
+        get() = !isOnDesktop
 }
