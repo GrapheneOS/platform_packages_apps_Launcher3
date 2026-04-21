@@ -60,6 +60,7 @@ import android.content.res.Configuration;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.RemoteAnimationTarget;
@@ -730,7 +731,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         runOnMainSync(() -> {
             onContainerDestroyed();
 
-            verify(recentsView).onGestureAnimationEnd();
+            verify(recentsView).onGestureAnimationEnd(any(), any());
             verify(recentsView).removeOnScrollChangedListener(any());
         });
     }
@@ -797,6 +798,45 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 });
             }
         }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DELAY_HANDOFF_RECENTS_TARGETS)
+    public void testGestureStart_withFlagDisabled_setsRecentsAnimationTargets() {
+        boolean isQuickSwitch = false;
+        SWIPE_HANDLER swipeHandler = createSwipeHandler(isQuickSwitch);
+        swipeHandler.onActivityInit(false);
+        swipeHandler.onGestureStarted(isQuickSwitch);
+        onRecentsAnimationStart(swipeHandler);
+
+        verify(getRecentsView()).setRecentsAnimationTargets(any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELAY_HANDOFF_RECENTS_TARGETS)
+    public void testGestureStart_withFlagEnabled_doesNotSetRecentsAnimationTargets() {
+        boolean isQuickSwitch = false;
+        SWIPE_HANDLER swipeHandler = createSwipeHandler(isQuickSwitch);
+        swipeHandler.onActivityInit(false);
+        swipeHandler.onGestureStarted(isQuickSwitch);
+        onRecentsAnimationStart(swipeHandler);
+
+        verify(getRecentsView(), never()).setRecentsAnimationTargets(any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELAY_HANDOFF_RECENTS_TARGETS)
+    public void testGestureEnd_withFlagEnabled_passesRecentsAnimationTargetsToRecentsView() {
+        boolean isQuickSwitch = false;
+        SWIPE_HANDLER swipeHandler = createSwipeHandler(isQuickSwitch);
+        swipeHandler.onActivityInit(false);
+        swipeHandler.onGestureStarted(isQuickSwitch);
+        onRecentsAnimationStart(swipeHandler);
+
+        swipeHandler.mStateCallback.setState(STATE_HANDLER_INVALIDATED | STATE_LAUNCHER_PRESENT);
+
+        verify(getRecentsView()).onGestureAnimationEnd(
+                eq(mRecentsAnimationController), eq(mRecentsAnimationTargets));
     }
 
     /**
@@ -878,6 +918,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
         onContainerDestroyCallbackCaptor.getValue().run();
     }
+
 
     protected static void runOnMainSync(Runnable runnable) {
         try {

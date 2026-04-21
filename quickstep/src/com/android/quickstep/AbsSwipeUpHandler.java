@@ -1179,7 +1179,7 @@ public abstract class AbsSwipeUpHandler<
         // Defer clearing the controller and the targets until after we've updated the state
         mRecentsAnimationController = null;
         mRecentsAnimationTargets = null;
-        if (mRecentsView != null) {
+        if (mRecentsView != null && !Flags.delayHandoffRecentsTargets()) {
             mRecentsView.setRecentsAnimationTargets(null, null);
         }
         if (!mGestureState.useSyntheticRecentsTransition()) {
@@ -2536,7 +2536,8 @@ public abstract class AbsSwipeUpHandler<
         endLauncherTransitionController();
 
         if (mRecentsView != null) {
-            mRecentsView.onGestureAnimationEnd();
+            mRecentsView.onGestureAnimationEnd(
+                    mRecentsAnimationController, mRecentsAnimationTargets);
         }
         if (mGestureAnimationEndCallback != null) {
             mGestureAnimationEndCallback.run();
@@ -2778,13 +2779,16 @@ public abstract class AbsSwipeUpHandler<
                 mRecentsAnimationTargets.addReleaseCheck(applier));
 
         mRecentsView.addOnScrollChangedListener(mOnRecentsScrollListener);
-        runOnRecentsAnimationStart(() -> {
-            if (mRecentsView == null) {
-                return;
-            }
-            mRecentsView.setRecentsAnimationTargets(
-                    mRecentsAnimationController, mRecentsAnimationTargets);
-        });
+
+        if (!Flags.delayHandoffRecentsTargets()) {
+            runOnRecentsAnimationStart(() -> {
+                if (mRecentsView == null) {
+                    return;
+                }
+                mRecentsView.setRecentsAnimationTargets(
+                        mRecentsAnimationController, mRecentsAnimationTargets);
+            });
+        }
 
         if (DesktopModeStatus.canEnterDesktopMode(mContext)
                 && !DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()) {
@@ -2895,7 +2899,7 @@ public abstract class AbsSwipeUpHandler<
     public void onRecentsAnimationFinished(@NonNull RecentsAnimationController controller) {
         mRecentsAnimationController = null;
         mRecentsAnimationTargets = null;
-        if (mRecentsView != null) {
+        if (mRecentsView != null && !Flags.delayHandoffRecentsTargets()) {
             mRecentsView.setRecentsAnimationTargets(null, null);
         }
     }
