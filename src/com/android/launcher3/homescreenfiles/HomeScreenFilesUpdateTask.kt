@@ -19,6 +19,7 @@ package com.android.launcher3.homescreenfiles
 import android.content.Context
 import android.net.Uri
 import android.os.UserHandle
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
@@ -119,6 +120,12 @@ constructor(
     private val workspaceItemSpaceFinder: WorkspaceItemSpaceFinder,
     private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
 ) : LauncherModel.ModelUpdateTask {
+
+    companion object {
+        private const val TAG = "HomeScreenFilesUpdateTask"
+        private const val HOME_SCREEN_FILE_ICON_SPAN = 1
+    }
+
     override fun execute(
         taskController: ModelTaskController,
         dataModel: BgDataModel,
@@ -199,23 +206,28 @@ constructor(
 
         val knownItems = ArrayList<ItemInfo>()
         addedItems
-            .map { file ->
+            .mapNotNull { file ->
                 // NOTE: The icon will be updated when the workspace item is bound to the view
                 // hierarchy so we don't need to forcibly update it here.
-                WorkspaceItemInfo().apply(file, forceIconUpdate = false).also { itemInfo ->
-                    workspaceItemSpaceFinder
-                        .findSpaceForItem(
+                runCatching {
+                        workspaceItemSpaceFinder.findSpaceForItem(
                             knownItems,
-                            itemInfo.spanX,
-                            itemInfo.spanY,
+                            /* spanX= */ HOME_SCREEN_FILE_ICON_SPAN,
+                            /* spanY= */ HOME_SCREEN_FILE_ICON_SPAN,
                             /* excludedScreens= */ IntSet(),
                             extras.findSpaceStartingFrom,
                         )
-                        .also { coords ->
-                            coords.applyTo(itemInfo)
-                            knownItems.add(itemInfo)
-                        }
-                }
+                    }
+                    .map { coords ->
+                        WorkspaceItemInfo()
+                            .apply(file, forceIconUpdate = false)
+                            .apply(coords::applyTo)
+                            .also { knownItems.add(it) }
+                    }
+                    .getOrElse { exception ->
+                        Log.e(TAG, "Failed to find space, discarding item", exception)
+                        null
+                    }
             }
             .toList()
             .run {

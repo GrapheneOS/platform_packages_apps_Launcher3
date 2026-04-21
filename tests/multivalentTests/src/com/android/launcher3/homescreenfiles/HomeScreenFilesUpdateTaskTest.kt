@@ -44,6 +44,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture.supplyAsync
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Predicate
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +55,7 @@ import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -297,6 +299,46 @@ class HomeScreenFilesUpdateTaskTest {
         }
 
         verifyNoInteractions(statsLogger)
+    }
+
+    @Test
+    fun testExecuteUpdateFailedToAddAndFindSpaceForNewItem() {
+        // Create file system backed items.
+        val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
+        val itemToAdd = createItem(fileToAdd)
+
+        // Mock space finding for [itemToAdd].
+        whenever(workspaceItemSpaceFinder.findSpaceForItem(any(), any(), any(), any(), any()))
+            .doThrow(RuntimeException())
+
+        // Execute update.
+        val filesByUri = listOf(fileToAdd).associateByUri()
+        val update =
+            createUpdate(
+                filesByUri,
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(
+                        WorkspaceItemCoordinates(
+                            itemToAdd.screenId,
+                            itemToAdd.cellX,
+                            itemToAdd.cellY,
+                        )
+                    )
+                    .build(),
+            )
+        createTask(update).execute()
+
+        verify(workspaceItemSpaceFinder)
+            .findSpaceForItem(
+                any(),
+                eq(itemToAdd.cellX),
+                eq(itemToAdd.cellY),
+                eq(IntSet()),
+                eq(update.extras.findSpaceStartingFrom),
+            )
+
+        // Should not have any items added due to the failure.
+        assertTrue(items.isEmpty())
     }
 
     @Test
