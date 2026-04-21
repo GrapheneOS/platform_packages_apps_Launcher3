@@ -36,8 +36,10 @@ class WorkspaceAppFunctions(
     private val repository: WorkspaceRepository,
     private val transactionFactory: WorkspaceTransactionFactory,
     private val logbook: AppFunctionLogbook,
+    private val workspaceReloader: WorkspaceReloader,
 ) {
-    private val mutationManager = WorkspaceMutationManager(repository, transactionFactory, logbook)
+    private val mutationManager =
+        WorkspaceMutationManager(repository, transactionFactory, logbook, workspaceReloader)
 
     /// Query functions
     /// These are exposed [AppFunction]s that can be called by any client

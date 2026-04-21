@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.workspacefunctions
 
+import com.android.launcher3.appfunctions.workspace.WorkspaceReloader
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
@@ -33,6 +34,9 @@ interface WorkspaceFunctionsComponent {
 
     /** Returns the AppFunctionLogbook instance. */
     fun getAppFunctionLogbook(): AppFunctionLogbook
+
+    /** Returns the WorkspaceReloader instance. */
+    fun getWorkspaceReloader(): WorkspaceReloader
 
     /** Builder for WorkspaceFunctionsComponent. */
     @Subcomponent.Builder

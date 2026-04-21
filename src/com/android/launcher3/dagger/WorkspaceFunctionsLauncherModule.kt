@@ -36,11 +36,12 @@ object WorkspaceFunctionsLauncherModule {
         val repository = component.getWorkspaceRepository()
         val transactionFactory = component.getWorkspaceTransactionFactory()
         val logbook = component.getAppFunctionLogbook()
+        val workspaceReloader = component.getWorkspaceReloader()
 
         if (logbook is DumpManager.LauncherDumpable) {
             dumpManager.register(logbook)
         }
 
-        return WorkspaceAppFunctions(repository, transactionFactory, logbook)
+        return WorkspaceAppFunctions(repository, transactionFactory, logbook, workspaceReloader)
     }
 }

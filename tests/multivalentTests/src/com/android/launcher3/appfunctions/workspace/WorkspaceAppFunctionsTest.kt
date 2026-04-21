@@ -98,6 +98,7 @@ class WorkspaceAppFunctionsTest {
 
     private lateinit var workspaceAppFunctions: WorkspaceAppFunctions
     private val mockLogbook = mock<AppFunctionLogbook>()
+    private val mockWorkspaceReloader = mock<WorkspaceReloader>()
     private val fakeWorkspaceRepository = FakeWorkspaceRepository()
 
     @Before
@@ -258,7 +259,7 @@ class WorkspaceAppFunctionsTest {
         }
 
         workspaceAppFunctions =
-            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook)
+            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook, mockWorkspaceReloader)
     }
 
     @Test
@@ -798,7 +799,7 @@ class WorkspaceAppFunctionsTest {
             }
         }
         val functionsWithError =
-            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook)
+            WorkspaceAppFunctions(fakeWorkspaceRepository, mockTransactionFactory, mockLogbook, mockWorkspaceReloader)
 
         val target =
             RemoveItemParamsSpec(

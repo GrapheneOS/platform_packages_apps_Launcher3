@@ -29,6 +29,7 @@ class WorkspaceMutationManager(
     private val repository: WorkspaceRepository,
     private val transactionFactory: WorkspaceTransactionFactory,
     private val logbook: AppFunctionLogbook,
+    private val workspaceReloader: WorkspaceReloader,
 ) {
     /**
      * Executes a remove item operation after validation.
@@ -92,6 +93,7 @@ class WorkspaceMutationManager(
                 logbook.log(TAG, "Validation successful, executing transaction")
                 try {
                     executeTransaction()
+                    workspaceReloader.reload()
                 } catch (e: Exception) {
                     logbook.log(TAG, "Transaction failed: ${e.message}")
                     throw ErrorCode(ErrorCode.PROVIDER_ERROR)
