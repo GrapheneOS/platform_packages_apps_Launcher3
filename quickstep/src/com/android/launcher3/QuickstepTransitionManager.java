@@ -66,8 +66,10 @@ import static com.android.quickstep.util.AnimUtils.clampToDuration;
 import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.quickstep.util.FloatingIconViewHelper.getFloatingIconView;
 import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_SCREEN_PEEKING;
 import static com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius;
 import static com.android.systemui.shared.system.QuickStepContract.supportsRoundedCornersOnWindows;
+import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -941,7 +943,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 if (taskbarInteractor != null) {
                     taskbarInteractor.showEduOnAppLaunch();
                 }
-                if (mIsAppLaunchBlurEnabled) {
+                if (isAppLaunchBlurEnabled()) {
                     resetScrim(surfaceApplier, scrimLayer);
                 }
                 openingSurfaces.release();
@@ -1136,7 +1138,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     }
                 }
 
-                if (mIsAppLaunchBlurEnabled && scrimLayer != null && scrimLayer.isValid()) {
+                if (isAppLaunchBlurEnabled() && scrimLayer != null && scrimLayer.isValid()) {
                     SurfaceProperties builder = transaction.forSurface(scrimLayer);
                     builder.setAlpha(mBlurScrimAlpha.value);
                     builder.setBackgroundBlurRadius((int) mBlurRadius.value);
@@ -1211,7 +1213,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         appAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                if (mIsAppLaunchBlurEnabled) {
+                if (isAppLaunchBlurEnabled()) {
                     resetScrim(surfaceApplier, scrimLayer);
                 }
                 openingSurfaces.release();
@@ -1293,7 +1295,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     }
                 }
 
-                if (mIsAppLaunchBlurEnabled && scrimLayer != null && scrimLayer.isValid()) {
+                if (isAppLaunchBlurEnabled() && scrimLayer != null && scrimLayer.isValid()) {
                     SurfaceProperties builder = transaction.forSurface(scrimLayer);
                     builder.setAlpha(percent * scrimAlpha);
                     builder.setBackgroundBlurRadius((int) (percent * mMaxBlurRadius));
@@ -1315,7 +1317,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
     private SurfaceControl addScrimLayer(SurfaceTransactionApplier applier,
             AnimatedSurfaces surfaces) {
-        if (!mIsAppLaunchBlurEnabled) {
+        if (!isAppLaunchBlurEnabled()) {
             return null;
         }
 
@@ -1355,6 +1357,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 .setLayer(1000);
         applier.scheduleApply(transaction);
         return scrimLayer;
+    }
+
+    private boolean isAppLaunchBlurEnabled() {
+        boolean isPeekingHomeScreen = enableHomeScreenPeeking() && (
+                (mSystemUiProxy.getLastSystemUiStateFlags() & SYSUI_STATE_HOME_SCREEN_PEEKING)
+                        != 0);
+        return mIsAppLaunchBlurEnabled && !isPeekingHomeScreen;
     }
 
     private float getScrimAlpha() {
