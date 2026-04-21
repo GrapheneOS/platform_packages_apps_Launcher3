@@ -149,7 +149,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch
-    @DesktopStability(flavors = LOCAL, bug = 503184594)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForFullscreenApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -175,13 +175,14 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 503184594)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForFullscreenApp_three_buttons() {
         testTaskbarForFullscreenApp()
     }
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.ZERO_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForDesktopMode() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -216,7 +217,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 503184594)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForDesktopMode_three_buttons() {
         testTaskbarForDesktopMode()
     }
@@ -224,6 +225,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarPinnedIconClickMinimizesSingleInstanceApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -248,6 +250,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarUnpinnedIconClickMinimizesSingleInstanceApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
