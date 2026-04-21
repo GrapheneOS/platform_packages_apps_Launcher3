@@ -229,10 +229,13 @@ class ManageWindowsTaskbarShortcut<T>(
                 taskbarActivityContext,
                 AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY,
             )
-            menuView.scrollableMenuView.minimumHeight = menuView.scrollableMenuHeight
-            menuView.scrollableMenuView.minimumWidth = menuView.menuWidth
+            val layoutParams =
+                android.widget.FrameLayout.LayoutParams(
+                    menuView.menuWidth,
+                    menuView.scrollableMenuHeight,
+                )
+            taskbarOverlayContext.dragLayer?.addView(menuView.scrollableMenuView, layoutParams)
 
-            taskbarOverlayContext.dragLayer?.addView(menuView.scrollableMenuView)
             menuView.scrollableMenuView.requestFocus()
         }
 
