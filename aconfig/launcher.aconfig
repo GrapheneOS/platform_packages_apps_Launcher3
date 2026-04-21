@@ -242,16 +242,6 @@ flag {
 }
 
 flag {
-  name: "restore_archived_app_icons_from_db"
-  namespace: "launcher"
-  description: "Restores pre-archived icons from db when available, mimicing promise icons"
-  bug: "391913214"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "enable_mouse_interaction_changes"
   namespace: "launcher"
   description: "Changes mouse interaction behavior"

@@ -612,7 +612,7 @@ class WorkspaceItemProcessor(
                         appWidgetInfo.user,
                     )
                 val iconLookupFlag =
-                    if (isArchived && Flags.restoreArchivedAppIconsFromDb()) {
+                    if (isArchived) {
                         DEFAULT_LOOKUP_FLAG.withSkipAddToMemCache()
                     } else {
                         DEFAULT_LOOKUP_FLAG

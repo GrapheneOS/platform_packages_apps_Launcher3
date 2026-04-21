@@ -145,8 +145,7 @@ constructor(
         val iconBlob =
             if (
                 itemType == ITEM_TYPE_DEEP_SHORTCUT ||
-                    restoreFlag != 0 ||
-                    (wai.isInactiveArchive && Flags.restoreArchivedAppIconsFromDb())
+                    restoreFlag != 0 || wai.isInactiveArchive
             )
                 iconBlob
             else null
@@ -257,7 +256,6 @@ constructor(
     ) {
         val isPreArchived =
             Flags.enableSupportForArchiving() &&
-                Flags.restoreArchivedAppIconsFromDb() &&
                 info.isInactiveArchive &&
                 LauncherPrefs.get(context).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE)
         val preArchivedIconNotFound = isPreArchived && !loadIconFromDb(info)
