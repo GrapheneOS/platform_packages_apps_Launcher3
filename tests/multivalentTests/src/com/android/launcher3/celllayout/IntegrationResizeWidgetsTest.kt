@@ -18,7 +18,6 @@ package com.android.launcher3.celllayout
 
 import android.content.Context
 import android.graphics.Point
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.DeniedDevices
 import android.platform.test.rule.DeviceProduct
@@ -30,7 +29,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.CellLayout
-import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherAppState.Companion.getIDP
@@ -64,7 +62,6 @@ import org.junit.runner.RunWith
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS)
 @DeniedDevices(denied = [DeviceProduct.ROBOLECTRIC])
 class IntegrationResizeWidgetsTest {
     @get:Rule val limitDevicesRule = LimitDevicesRule()

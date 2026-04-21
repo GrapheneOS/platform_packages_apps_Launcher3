@@ -18,7 +18,6 @@ package com.android.launcher3.celllayout
 
 import android.content.Context
 import android.graphics.Point
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.uiautomatorhelpers.DeviceHelpers.context
 import android.util.Log
@@ -26,7 +25,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.AppWidgetResizeFrameBase
-import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAppState
@@ -63,7 +61,6 @@ import org.junit.runner.RunWith
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS)
 class IntegrationReorderWidgetsTest {
 
     var targetContext: Context = getInstrumentation().targetContext

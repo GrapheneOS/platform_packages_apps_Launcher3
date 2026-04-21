@@ -1944,8 +1944,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 if (btv.isDisplaySearchResult()) {
                     dragOptions.preDragEndScale = (float) mAllAppsIconSize / btv.getIconSize();
                 }
-            } else if (((Flags.homeScreenEditImprovements() && child instanceof Poppable)
-                    || HomeScreenFilesUtilsKt.isFileSystemItem(item))
+            } else if ((child instanceof Poppable || HomeScreenFilesUtilsKt.isFileSystemItem(item))
                     && !dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
                 Popup popup = mLauncher.getPopupControllerForHomeScreenItems()
                         .show(child);
@@ -1990,8 +1989,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         if (dv == null) {
             if (contentView != null) {
-                if (Flags.homeScreenEditImprovements()
-                        && ((ItemInfo) child.getTag()).itemType == ITEM_TYPE_APPWIDGET
+                if (((ItemInfo) child.getTag()).itemType == ITEM_TYPE_APPWIDGET
                         && mDragController instanceof LauncherDragController dragController) {
                     dragOptions.deferDragToPreDragEnd = true;
                     dragOptions.preDragEndScale = (contentView.getMeasuredWidth()
@@ -2010,8 +2008,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         scale,
                         dragOptions);
             } else {
-                if (Flags.homeScreenEditImprovements()
-                        && child.getTag() instanceof ItemInfo childItemInfo
+                if (child.getTag() instanceof ItemInfo childItemInfo
                         && childItemInfo.itemType == ITEM_TYPE_APPWIDGET
                         && mDragController instanceof LauncherDragController dragController) {
                     dragOptions.preDragEndScale = (drawable.getIntrinsicWidth()
