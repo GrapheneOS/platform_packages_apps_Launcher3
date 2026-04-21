@@ -62,6 +62,7 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
 
         mLauncherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder);
         performInitialization();
+        clearAllRecentTasks();
         if (startCalculatorAppDuringSetup()) {
             startAppFast(CALCULATOR_APP_PACKAGE);
             // Let app open animation to settle
