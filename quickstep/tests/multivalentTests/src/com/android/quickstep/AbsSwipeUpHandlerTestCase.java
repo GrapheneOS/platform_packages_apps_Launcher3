@@ -89,6 +89,7 @@ import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.rule.TestStabilityRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
+import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.util.MotionPauseDetector;
@@ -743,6 +744,57 @@ public abstract class AbsSwipeUpHandlerTestCase<
             } else {
                 assertFalse("Non-overview state allows interactive TaskViews: state=" + state,
                         state.isTaskViewInteractive());
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SWIPE_HANDLER_STATE_MANAGER_TRANSITION_HANDLING)
+    public void testDisallowedStates_cleansGestures() {
+        ArgumentCaptor<StateManager.StateListener<STATE_TYPE>> stateListenerCaptor =
+                ArgumentCaptor.forClass(StateManager.StateListener.class);
+
+        for (GestureState.GestureEndTarget endTarget : GestureState.GestureEndTarget.values()) {
+            when(mGestureState.getEndTarget()).thenReturn(endTarget);
+
+            for (STATE_TYPE state : getAllStates()) {
+                // Use new temporary mocks and spies in each loop so we get the correct count of
+                // method invocations
+                ContextInitListener<?> contextInitListener = mock(ContextInitListener.class);
+                RECENTS_CONTAINER recentsContainer = getRecentsContainer();
+                StateManager<STATE_TYPE, RECENTS_CONTAINER> stateManager =
+                        spy(new StateManager<>(recentsContainer, getBaseState()));
+
+                doReturn(stateManager).when(recentsContainer).getStateManager();
+                when(mActivityInterface.createActivityInitListener(any()))
+                        .thenReturn(contextInitListener);
+
+                // Create a new swipe handler in each loop since we potentially invalidate it at the
+                // end of the loop
+                SWIPE_HANDLER swipeHandler = createSwipeHandler();
+
+                swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+
+                verify(stateManager).addStateListener(stateListenerCaptor.capture());
+
+                StateManager.StateListener<STATE_TYPE> stateListener =
+                        stateListenerCaptor.getValue();
+
+                assertNotNull("StateListener was never set", stateListener);
+
+                runOnMainSync(() -> {
+                    stateListener.onStateTransitionComplete(state);
+
+                    if (!endTarget.allowedStates.contains(
+                            RecentsStateUtilsKt.toRecentsState(state))) {
+                        assertTrue("Swipe handler was not invalidated: end target=" + endTarget
+                                        + ", state=" + state,
+                                swipeHandler.mStateCallback.hasStates(STATE_HANDLER_INVALIDATED));
+                        verify(contextInitListener)
+                                .unregister("AbsSwipeUpHandler.invalidateHandler");
+                        verify(stateManager).removeStateListener(eq(stateListener));
+                    }
+                });
             }
         }
     }

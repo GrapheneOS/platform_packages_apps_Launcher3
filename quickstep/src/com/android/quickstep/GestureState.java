@@ -26,6 +26,9 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_UNCHANGED;
 import static com.android.quickstep.MultiStateCallback.DEBUG_STATES;
+import static com.android.quickstep.fallback.RecentsState.BACKGROUND_APP;
+import static com.android.quickstep.fallback.RecentsState.DEFAULT;
+import static com.android.quickstep.fallback.RecentsState.HIDDEN;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.INCORRECT_HOME_GESTURE_REQUEST;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.SET_END_TARGET_ALL_APPS;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.SET_END_TARGET_HOME;
@@ -45,6 +48,7 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo;
+import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureErrorDetector;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
@@ -84,32 +88,45 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      * Defines the end targets of a gesture and the associated state.
      */
     public enum GestureEndTarget {
-        HOME(true, LAUNCHER_STATE_HOME, false),
+        HOME(true, LAUNCHER_STATE_HOME, false, BACKGROUND_APP, HIDDEN),
 
-        RECENTS(true, LAUNCHER_STATE_OVERVIEW, true),
+        RECENTS(true, LAUNCHER_STATE_OVERVIEW, true, BACKGROUND_APP, DEFAULT),
 
-        NEW_TASK(false, LAUNCHER_STATE_BACKGROUND, true),
+        NEW_TASK(false, LAUNCHER_STATE_BACKGROUND, true, BACKGROUND_APP, HIDDEN),
 
-        LAST_TASK(false, LAUNCHER_STATE_BACKGROUND, true),
+        LAST_TASK(false, LAUNCHER_STATE_BACKGROUND, true, BACKGROUND_APP, HIDDEN),
 
-        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false),
+        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false, HIDDEN),
 
-        REJECT_HOME(false, LAUNCHER_STATE_UNCHANGED, false);
+        REJECT_HOME(false, LAUNCHER_STATE_UNCHANGED, false, BACKGROUND_APP, HIDDEN);
 
-        GestureEndTarget(boolean isLauncher, int containerType,
-                boolean recentsAttachedToAppWindow) {
+        GestureEndTarget(
+                boolean isLauncher,
+                int containerType,
+                boolean recentsAttachedToAppWindow,
+                RecentsState... allowedStates) {
             this.isLauncher = isLauncher;
             this.containerType = containerType;
             this.recentsAttachedToAppWindow = recentsAttachedToAppWindow;
+            this.allowedStates = List.of(allowedStates);
         }
 
-        /** Whether the target is in the launcher activity. Implicitly, if the end target is going
-         to Launcher, then we can not interrupt the animation to start another gesture. */
+        /**
+         * Whether the target is in the launcher activity. Implicitly, if the end target is going
+         * to Launcher, then we can not interrupt the animation to start another gesture.
+         */
         public final boolean isLauncher;
         /** Used to log where the user ended up after the gesture ends */
         public final int containerType;
         /** Whether RecentsView should be attached to the window as we animate to this target */
         public final boolean recentsAttachedToAppWindow;
+        /**
+         * Allowlist of RecentsStates we expect to reach during a successful gesture to this end
+         * target. We treat any other states as invalid and treat the gesture as failed.
+         * <p>
+         * NOTE: we do not enforce that all these states should be reached.
+         */
+        public final List<RecentsState> allowedStates;
     }
 
     private static final String TAG = "GestureState";

@@ -40,7 +40,7 @@ fun LauncherState.toRecentsState(): RecentsState {
         TestProtocol.BACKGROUND_APP_STATE_ORDINAL -> RecentsState.BACKGROUND_APP
         TestProtocol.NORMAL_STATE_ORDINAL -> RecentsState.HOME
         TestProtocol.OVERVIEW_SPLIT_SELECT_ORDINAL -> RecentsState.OVERVIEW_SPLIT_SELECT
-        else -> RecentsState.BG_LAUNCHER
+        else -> RecentsState.HIDDEN
     }
 }
 
