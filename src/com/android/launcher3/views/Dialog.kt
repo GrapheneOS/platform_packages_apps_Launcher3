@@ -125,6 +125,7 @@ class Dialog<T : DialogViewModel<T>>(
 
         dialog.setOnDismissListener { onDismiss() }
         dialog.setOnShowListener { onShow() }
+        dialog.setTitle(viewModel.title)
         dialog.show()
     }
 
