@@ -59,6 +59,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     protected static final BySelector TASK_SELECTOR = By.res(Pattern.compile(
             getOverviewPackageName()
                     + ":id/(task_view_single|task_view_grouped|task_view_desktop)"));
+    protected static final BySelector NON_DESKTOP_TASK_SELECTOR = By.res(Pattern.compile(
+            getOverviewPackageName()
+                    + ":id/(task_view_single|task_view_grouped)"));
     private static final Pattern EVENT_ALT_ESC_UP = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ESCAPE.*?metaState=0");
     private static final Pattern EVENT_ENTER_DOWN = Pattern.compile(
@@ -409,9 +412,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         // The widest, and most top-right task should be the current task
         return Collections.max(taskViews,
                 Comparator.comparingInt((UiObject2 t) -> t.getVisibleBounds().width())
-                        .thenComparingInt((UiObject2 t) -> t.getVisibleCenter().x)
-                        .thenComparing(Comparator.comparing(
-                                (UiObject2 t) -> t.getVisibleCenter().y).reversed()));
+                        .thenComparing(getTaskPositionComparator()));
     }
 
     /**
@@ -425,10 +426,13 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         }
 
         // The most top-right task.
-        return Collections.max(taskViews,
-                Comparator.comparingInt((UiObject2 t) -> t.getVisibleCenter().x)
-                        .thenComparing(Comparator.comparing(
-                                (UiObject2 t) -> t.getVisibleCenter().y).reversed()));
+        return Collections.max(taskViews, getTaskPositionComparator());
+    }
+
+    private Comparator<UiObject2> getTaskPositionComparator() {
+        return Comparator.comparingInt((UiObject2 t) -> t.getVisibleCenter().x)
+                .thenComparing(Comparator.comparing(
+                        (UiObject2 t) -> t.getVisibleCenter().y).reversed());
     }
 
     /**
@@ -486,8 +490,46 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         }
     }
 
-    int getTaskCount() {
+    @NonNull
+    private List<UiObject2> getNonDesktopTasks() {
+        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+                "want to get overview non-desktop tasks")) {
+            verifyActiveContainer();
+            return mLauncher.getDevice().findObjects(NON_DESKTOP_TASK_SELECTOR);
+        }
+    }
+
+    /**
+     * Returns the visual task count currently visible in Overview.
+     */
+    public int getTaskCount() {
         return getTasks().size();
+    }
+
+    /**
+     * Returns the number of tasks currently visible in the top row.
+     */
+    public int getTopRowTaskCount() {
+        return getTaskCountOnRow(/* isTopRow= */ true);
+    }
+
+    /**
+     * Returns the number of tasks currently visible in the bottom row.
+     */
+    public int getBottomRowTaskCount() {
+        return getTaskCountOnRow(/* isTopRow= */ false);
+    }
+
+    private int getTaskCountOnRow(boolean isTopRow) {
+        List<UiObject2> gridTasks = getNonDesktopTasks();
+        if (gridTasks.isEmpty()) {
+            return 0;
+        }
+        int targetY = isTopRow
+                ? gridTasks.stream().mapToInt(t -> t.getVisibleCenter().y).min().getAsInt()
+                : gridTasks.stream().mapToInt(t -> t.getVisibleCenter().y).max().getAsInt();
+        return (int) gridTasks.stream()
+                .filter(t -> t.getVisibleCenter().y == targetY).count();
     }
 
     /**

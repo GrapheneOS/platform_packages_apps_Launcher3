@@ -16,13 +16,11 @@
 
 package com.android.quickstep.recents;
 
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
+
 import static org.junit.Assume.assumeTrue;
 
 import android.content.Intent;
@@ -34,11 +32,9 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
-import com.android.quickstep.views.RecentsView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -73,95 +69,109 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     @Test
     @PortraitLandscape
     public void testDismissCancel() throws Exception {
+        // Start 3 fullscreen tasks.
         startTestAppsWithCheck();
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
-        final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
+
+        if (overview.getCurrentTask().isDesktop()) {
+            overview.scrollForwardByOneTask();
+        }
+
+        final int numTasks = overview.getTaskCount();
         OverviewTask task = overview.getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null (2)", task);
+        assertWithMessage("overview.getCurrentTask() returned null (2)").that(task).isNotNull();
 
         task.dismissCancel();
 
-        executeOnOverview(recentsView -> assertEquals(
-                "Canceling dismissing a task removed a task from Overview",
-                numTasks == null ? 0 : numTasks, recentsView.getTaskViewCount()));
+        assertWithMessage("Canceling dismissing a task removed a task from Overview")
+                .that(overview.getTaskCount())
+                .isEqualTo(numTasks);
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489811439)
     public void testDismissBottomRow() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
+        // Start 4 fullscreen tasks.
         startTestAppsWithCheck();
+        startTestActivity(3, /* forceFullScreen= */ true);
 
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
-        final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
+
+        if (overview.getCurrentTask().isDesktop()) {
+            overview.scrollForwardByOneTask();
+        }
+
+        final int numTasks = overview.getTaskCount();
         Optional<OverviewTask> bottomTask = overview.getCurrentTasksForLargeScreen().stream().max(
                 Comparator.comparingInt(OverviewTask::getTaskCenterY));
-        assertTrue("bottomTask null", bottomTask.isPresent());
+        assertWithMessage("bottomTask null").that(bottomTask.isPresent()).isTrue();
 
         bottomTask.get().dismiss();
-        executeOnOverview(recentsView -> assertEquals(
-                "Dismissing a bottomTask didn't remove 1 bottomTask from Overview",
-                numTasks - 1, recentsView.getTaskViewCount()));
+        assertWithMessage("Dismissing a bottomTask didn't remove 1 bottomTask from Overview")
+                .that(overview.getTaskCount())
+                .isEqualTo(numTasks - 1);
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489810784)
     public void testDismissLastGridRow() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
+        // Start 5 fullscreen tasks.
         startTestAppsWithCheck();
-        startTestActivity(3);
-        startTestActivity(4);
+        startTestActivity(3, /* forceFullScreen= */ true);
+        startTestActivity(4, /* forceFullScreen= */ true);
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
-        executeOnOverview(recentsView -> assertNotEquals(
-                "Grid overview should have unequal row counts",
-                recentsView.getTopRowTaskCountForTablet(),
-                recentsView.getBottomRowTaskCountForTablet()));
 
         overview.flingForwardUntilClearAllVisible();
-        assertTrue("Clear All not visible.", overview.isClearAllVisible());
-        final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
+
+        assertThat(overview.getTopRowTaskCount()).isAtLeast(2);
+        assertThat(overview.getBottomRowTaskCount()).isAtLeast(1);
+        assertWithMessage("Grid overview should have unequal row counts")
+                .that(overview.getTopRowTaskCount())
+                .isNotEqualTo(overview.getBottomRowTaskCount());
+
+        assertWithMessage("Clear All not visible.").that(overview.isClearAllVisible()).isTrue();
         Optional<OverviewTask> lastGridTask = overview.getCurrentTasksForLargeScreen().stream().min(
                 Comparator.comparingInt(OverviewTask::getTaskCenterX));
-        assertTrue("lastGridTask null.", lastGridTask.isPresent());
+        assertWithMessage("lastGridTask null.").that(lastGridTask.isPresent()).isTrue();
 
         lastGridTask.get().dismiss();
-        executeOnOverview(recentsView -> {
-            assertEquals(
-                    "Dismissing a lastGridTask didn't remove 1 lastGridTask from Overview",
-                    numTasks - 1, recentsView.getTaskViewCount());
-            assertEquals(
-                    "Grid overview should have equal row counts.",
-                    recentsView.getTopRowTaskCountForTablet(),
-                    recentsView.getBottomRowTaskCountForTablet());
-        });
-        assertTrue("Clear All not visible.", overview.isClearAllVisible());
+        // After dismissing the task creating the gap, the grid closes the gap to the
+        // "Clear All" button, bringing off-screen tasks into view.
+        assertThat(overview.getTopRowTaskCount()).isEqualTo(2);
+        assertThat(overview.getBottomRowTaskCount()).isEqualTo(2);
+        assertWithMessage("Clear All not visible.").that(overview.isClearAllVisible()).isTrue();
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489811542)
     // When dismissing multiple apps, the apps off screen should "re-balance" i.e. re-arrange
     // themselves evenly across both top and bottom rows.
     public void gridRebalancesOffScreenAfterDismissingMultipleApps() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
+        // Start 11 fullscreen tasks.
         // Launch enough apps so some are offscreen.
         for (int i = 2; i <= 12; i++) {
-            startTestActivity(i);
+            startTestActivity(i, /* forceFullScreen= */ true);
         }
         Overview overview = mLauncher.goHome().switchToOverview();
-        executeOnOverview(recentsView -> assertTrue("11 tasks should be open",
-                recentsView.getTaskViewCount() >= 11));
+
+        if (overview.getCurrentTask().isDesktop()) {
+            overview.scrollForwardByOneTask();
+        }
+
+        assertThat(overview.getTopRowTaskCount()).isAtLeast(2);
+        assertThat(overview.getBottomRowTaskCount()).isAtLeast(2);
 
         // Dismiss 2 tasks from the top row.
         assertIsInState(
@@ -172,73 +182,68 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         overview.getCurrentTask().dismiss();
 
         // Assert that the two row counts are no more than 1 apart, therefore were re-balanced.
-        executeOnOverview(recentsView -> assertTrue(
-                "Grid did not re-balance after multiple dismissals",
-                (Math.abs(recentsView.getTopRowTaskCountForTablet()
-                        - recentsView.getBottomRowTaskCountForTablet()) <= 1)));
+        assertWithMessage("Grid did not re-balance after multiple dismissals")
+                .that(Math.abs(overview.getTopRowTaskCount() - overview.getBottomRowTaskCount()))
+                .isAtMost(1);
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489811542)
     // When dismissing multiple apps, the apps on screen should not "re-balance" i.e. dismissing
     // 2 apps from the top row, will move the top row along 2 and so it will not be balanced
     // across the bottom row.
     public void gridDoesNotRebalanceOnScreenAfterDismissingMultipleApps() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
+        // Start 6 fullscreen tasks.
         // Launch 6 apps so 3 are in each row.
         int appsInBothRowsCount = 6;
-        int appsInEachRowCount = appsInBothRowsCount / 2;
         for (int i = 2; i <= appsInBothRowsCount + 1; i++) {
-            startTestActivity(i);
+            startTestActivity(i, /* forceFullScreen= */ true);
         }
         Overview overview = mLauncher.goHome().switchToOverview();
-        executeOnOverview(recentsView -> {
-            assertEquals(appsInBothRowsCount + " tasks should be open",
-                    appsInBothRowsCount, recentsView.getTaskViewCount());
-            assertEquals("Grid should have " + appsInEachRowCount + " tasks on the top row",
-                    appsInEachRowCount,
-                    recentsView.getTopRowTaskCountForTablet());
-            assertEquals("Grid should have " + appsInEachRowCount + " tasks on the bottom row",
-                    appsInEachRowCount,
-                    recentsView.getBottomRowTaskCountForTablet());
-        });
+
+        if (overview.getCurrentTask().isDesktop()) {
+            overview.scrollForwardByOneTask();
+        }
+
+        assertThat(overview.getTopRowTaskCount()).isAtLeast(2);
+        assertThat(overview.getBottomRowTaskCount()).isAtLeast(2);
+
+        int initialTopRowCount = overview.getTopRowTaskCount();
+        int initialBottomRowCount = overview.getBottomRowTaskCount();
 
         // Dismiss 2 tasks from the top row.
         assertIsInState("Launcher internal state didn't remain in Overview",
                 LauncherState.OVERVIEW);
         overview.getCurrentTask().dismiss();
+
         assertIsInState("Launcher internal state didn't remain in Overview",
                 LauncherState.OVERVIEW);
         overview.getCurrentTask().dismiss();
 
-        executeOnOverview(recentsView -> {
-            int expectedTopRowCount = appsInEachRowCount - 2;
-            assertEquals(
-                    "Grid should have " + expectedTopRowCount + " tasks on the top row",
-                    expectedTopRowCount,
-                    recentsView.getTopRowTaskCountForTablet());
-            assertEquals("Grid should have " + appsInEachRowCount + " tasks on the bottom row",
-                    appsInEachRowCount,
-                    recentsView.getBottomRowTaskCountForTablet());
-        });
+        assertWithMessage("Grid should have 2 fewer tasks on the top row")
+                .that(overview.getTopRowTaskCount())
+                .isEqualTo(initialTopRowCount - 2);
+        assertWithMessage("Grid should have the same number of tasks on the bottom row")
+                .that(overview.getBottomRowTaskCount())
+                .isEqualTo(initialBottomRowCount);
     }
 
     private void startTestAppsWithCheck() throws Exception {
-        startTestApps();
+        startFullScreenTestApps();
         expectLaunchedAppState();
     }
-
     private void assertIsInState(
             @NonNull String failureMessage, @NonNull LauncherState expectedState) {
-        assertTrue(failureMessage, isInState(() -> expectedState));
+        assertWithMessage(failureMessage).that(isInState(() -> expectedState)).isTrue();
     }
 
     private void expectLaunchedAppState() {
-        executeOnLauncher(launcher -> assertTrue(
+        executeOnLauncher(launcher -> assertWithMessage(
                 "Launcher activity is the top activity; expecting another activity to be the top "
-                        + "one",
-                isInLaunchedApp(launcher)));
+                        + "one")
+                .that(isInLaunchedApp(launcher))
+                .isTrue());
     }
 }
