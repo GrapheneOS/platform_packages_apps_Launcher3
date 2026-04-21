@@ -150,16 +150,6 @@ public abstract class AbstractQuickStepTest
     }
 
     @Override
-    @Nullable
-    protected RecentsView getOverviewPanel() {
-        if (!TestHelpers.isInLauncherProcess()) return null;
-        if (!RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()) {
-            return super.getOverviewPanel();
-        }
-        return getFromRecentsWindowIfPresent(RecentsWindowManager::getOverviewPanel);
-    }
-
-    @Override
     protected boolean useNullOverview() {
         return super.useNullOverview()
                 && !RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue();

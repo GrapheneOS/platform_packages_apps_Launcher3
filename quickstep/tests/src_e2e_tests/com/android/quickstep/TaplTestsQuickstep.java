@@ -29,9 +29,9 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.platform.systemui_tapl.ui.Root;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.runner.AndroidJUnit4;
 
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.LaunchedAppState;
@@ -43,7 +43,6 @@ import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.NavigationModeSwitchRule.NavigationModeSwitch;
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -61,15 +60,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Before
     public void setUp() throws Exception {
         super.setUp();
-        executeOnOverview(recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(true));
         clearAllRecentTasks();
-    }
-
-    @After
-    public void tearDown() {
-        executeOnOverview(/* forTearDown= */ true, recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(false));
     }
 
     @Test
@@ -85,7 +76,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
-    public void testQuickSwitchFromApp() throws Exception {
+    public void testQuickSwitchFromApp() {
         startTestActivity(2, true /* forceFullScreen */);
         startTestActivity(3, true /* forceFullScreen */);
         startTestActivity(4, true /* forceFullScreen */);

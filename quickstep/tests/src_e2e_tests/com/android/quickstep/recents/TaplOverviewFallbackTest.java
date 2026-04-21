@@ -40,8 +40,8 @@ import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.AbstractQuickStepTest;
 
-import org.junit.Ignore;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TestRule;
@@ -131,8 +131,12 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
         // Test dismissing all tasks.
         overview.dismissAllTasks();
-        assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
-                By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
-                WAIT_TIME_MS));
+        if (!mLauncher.isInDesktopFirstMode()) {
+            assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
+                            By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
+                    WAIT_TIME_MS));
+            overview = mLauncher.getLaunchedAppState().switchToOverview();
+        }
+        assertTrue("Overview was not empty after dismissing all", overview.isEmpty());
     }
 }

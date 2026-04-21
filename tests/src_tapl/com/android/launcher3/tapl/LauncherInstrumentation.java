@@ -1873,7 +1873,7 @@ public final class LauncherInstrumentation {
         return UI_DEVICE.hasObject(getLauncherObjectSelector(resId));
     }
 
-    private boolean hasSystemLauncherObject(String resId) {
+    boolean hasSystemLauncherObject(String resId) {
         return UI_DEVICE.hasObject(is3PLauncher() ? getOverviewObjectSelector(resId)
                 : getLauncherObjectSelector(resId));
     }

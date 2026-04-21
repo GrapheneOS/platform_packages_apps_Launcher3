@@ -22,7 +22,6 @@ import android.system.OsConstants;
 import android.util.Log;
 import android.view.View;
 
-import androidx.annotation.Nullable;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Until;
 
@@ -135,39 +134,6 @@ public abstract class AbstractLauncherUiTest<LAUNCHER_TYPE extends Launcher,
             f.accept(launcher);
             return null;
         });
-    }
-
-    // Execute an action on Launcher, but forgive it when launcher is null.
-    // Launcher can be null if teardown is happening after a failed setup step where launcher
-    // activity failed to be created.
-    protected void executeOnLauncherInTearDown(Consumer<LAUNCHER_TYPE> f) {
-        executeOnLauncher(launcher -> {
-            if (launcher != null) f.accept(launcher);
-        });
-    }
-
-    protected void executeOnOverview(Consumer<OVERVIEW_TYPE> f) {
-        executeOnOverview(false, f);
-    }
-
-    protected void executeOnOverview(boolean forTearDown, Consumer<OVERVIEW_TYPE> f) {
-        if (!TestHelpers.isInLauncherProcess()) return;
-        getFromOverview(overview -> {
-            if (overview != null || (!forTearDown && useNullOverview())) {
-                f.accept(overview);
-            }
-            return null;
-        });
-    }
-
-    protected <T> T getFromOverview(Function<OVERVIEW_TYPE, T> f) {
-        if (!TestHelpers.isInLauncherProcess()) return null;
-        return getOnUiThread(() -> f.apply(getOverviewPanel()));
-    }
-
-    @Nullable
-    protected OVERVIEW_TYPE getOverviewPanel() {
-        return getFromLauncher(Launcher::getOverviewPanel);
     }
 
     protected boolean useNullOverview() {

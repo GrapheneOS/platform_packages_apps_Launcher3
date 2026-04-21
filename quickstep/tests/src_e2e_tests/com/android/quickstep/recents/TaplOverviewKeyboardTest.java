@@ -24,8 +24,8 @@ import static org.junit.Assert.assertTrue;
 import android.content.Intent;
 
 import androidx.annotation.NonNull;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
-import androidx.test.runner.AndroidJUnit4;
 
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.Overview;
@@ -35,7 +35,6 @@ import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.quickstep.AbstractQuickStepTest;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -51,16 +50,8 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
     @Before
     public void setUp() throws Exception {
         super.setUp();
-        executeOnOverview(recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(true));
         clearAllRecentTasks();
         mLauncher.markOverviewSelectTipSeen();
-    }
-
-    @After
-    public void tearDown() {
-        executeOnOverview(/* forTearDown= */ true, recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(false));
     }
 
     @Test

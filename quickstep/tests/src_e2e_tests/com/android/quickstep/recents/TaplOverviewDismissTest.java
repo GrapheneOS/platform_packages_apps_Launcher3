@@ -16,18 +16,14 @@
 
 package com.android.quickstep.recents;
 
-import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
-
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assume.assumeTrue;
 
-import android.content.Intent;
-
 import androidx.annotation.NonNull;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
-import androidx.test.runner.AndroidJUnit4;
 
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.Overview;
@@ -36,7 +32,6 @@ import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTe
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -49,21 +44,10 @@ import java.util.Optional;
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewDismissTest extends AbstractQuickStepTest {
 
-    private static final String CALCULATOR_APP_PACKAGE =
-            resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR);
-
     @Before
     public void setUp() throws Exception {
         super.setUp();
-        executeOnOverview(recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(true));
         clearAllRecentTasks();
-    }
-
-    @After
-    public void tearDown() {
-        executeOnOverview(/* forTearDown= */ true, recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(false));
     }
 
     @Test

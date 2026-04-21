@@ -23,8 +23,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
-import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
-import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -33,7 +31,6 @@ import static org.junit.Assume.assumeTrue;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Point;
 import android.os.Debug;
 import android.os.RemoteException;
@@ -676,18 +673,15 @@ public abstract class BaseLauncherTaplTest {
         ActivityStartUtils.startTestActivity(activityNumber, mDisplayId, forceFullScreen);
     }
 
-    private static final String CALCULATOR_APP_PACKAGE =
-            resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR);
-
     protected void startTestApps() {
-        startAppFast(getAppPackageName());
-        startAppFast(CALCULATOR_APP_PACKAGE);
         startTestActivity(2);
+        startTestActivity(3);
+        startTestActivity(4);
     }
 
     protected void startFullScreenTestApps() {
-        startAppFast(getAppPackageName(), /* forceFullScreen= */ true);
-        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
         startTestActivity(2, /* forceFullScreen= */ true);
+        startTestActivity(3, /* forceFullScreen= */ true);
+        startTestActivity(4, /* forceFullScreen= */ true);
     }
 }
