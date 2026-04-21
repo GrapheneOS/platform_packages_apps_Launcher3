@@ -133,6 +133,14 @@ constructor(
     private var deactivateCueBarJob: Job? = null
     private var actionUpdateJob: Job? = null
 
+    fun onLongClick() {
+        scope.launch {
+            actions.find { it.actionType == ActionType.RICH_CARD }
+              ?.onPerformSecondaryAction
+              ?.invoke()
+        }
+    }
+
     init {
         if (cueBarAceMigration()) {
             registerListeners()

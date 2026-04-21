@@ -266,6 +266,7 @@ private fun TaskBarAnd3ButtonAmbientCue(
                     }
             },
         onClick = { viewModel.expand() },
+        onLongClick = { viewModel.onLongClick() },
         onCloseClick = { viewModel.hide() },
         onAnimationStateChange = onAnimationStateChange,
     )
@@ -331,6 +332,7 @@ private fun NavBarAmbientCue(
                 viewModel.expand()
             }
         },
+        onLongClick = { viewModel.onLongClick() },
         onCloseClick = { viewModel.hide() },
         onCloseEducation = { viewModel.disableFirstTimeHint() },
         onAnimationStateChange = onAnimationStateChange,
