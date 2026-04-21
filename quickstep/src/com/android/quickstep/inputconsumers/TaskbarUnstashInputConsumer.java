@@ -23,7 +23,6 @@ import static android.view.RoundedCorner.POSITION_BOTTOM_RIGHT;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TOUCHING;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
-import static com.android.systemui.shared.Flags.cursorHotCorner;
 
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -325,7 +324,7 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
                 dp.getWidthPx(),
                 dp.getHeightPx());
 
-        if (cursorHotCorner() && mDisplayManager != null) {
+        if (mDisplayManager != null) {
             Display display = mDisplayManager.getDisplay(displayId);
             if (display != null) {
                 RoundedCorner leftBottomCorner = display.getRoundedCorner(POSITION_BOTTOM_LEFT);
