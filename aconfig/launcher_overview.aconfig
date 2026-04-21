@@ -100,3 +100,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "delay_handoff_recents_targets"
+    namespace: "launcher_overview"
+    description: "Delay handoff of RecentsAnimationTargets to onGestureAnimationEnd"
+    bug: "490109419"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -41,6 +41,8 @@ import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitSelectSource;
 import com.android.quickstep.GestureState;
+import com.android.quickstep.RecentsAnimationController;
+import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.util.GroupTask;
@@ -146,12 +148,13 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
     }
 
     @Override
-    public void onGestureAnimationEnd() {
+    public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
+            RecentsAnimationTargets recentsAnimationTargets) {
         if (mCurrentGestureEndTarget == GestureState.GestureEndTarget.HOME) {
             // Clean-up logic that occurs when recents is no longer in use/visible.
             reset();
         }
-        super.onGestureAnimationEnd();
+        super.onGestureAnimationEnd(recentsAnimationController, recentsAnimationTargets);
     }
 
     @Override

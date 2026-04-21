@@ -45,6 +45,8 @@ import com.android.launcher3.util.PendingSplitSelectInfo;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitSelectSource;
 import com.android.quickstep.GestureState;
+import com.android.quickstep.RecentsAnimationController;
+import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.util.SurfaceTransactionApplier;
@@ -260,7 +262,8 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
     }
 
     @Override
-    public void onGestureAnimationEnd() {
+    public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
+            RecentsAnimationTargets recentsAnimationTargets) {
         final DesktopVisibilityController desktopVisibilityController =
                 DesktopVisibilityController.INSTANCE.get(mContainer);
         boolean showDesktopApps = false;
@@ -272,7 +275,7 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
             // After super class has handled clean up, show desktop apps on top again
             showDesktopApps = true;
         }
-        super.onGestureAnimationEnd();
+        super.onGestureAnimationEnd(recentsAnimationController, recentsAnimationTargets);
         if (showDesktopApps) {
             SystemUiProxy.INSTANCE.get(mContainer).showDesktopApps(mContainer.getDisplayId(),
                     /* transition */ null, /* taskIdToReorderToFront */ null,

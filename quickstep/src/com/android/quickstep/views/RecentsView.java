@@ -141,6 +141,7 @@ import com.android.internal.jank.Cuj;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.MotionEventsUtils;
 import com.android.launcher3.PagedView;
@@ -2765,7 +2766,11 @@ public abstract class RecentsView<
     /**
      * Called when a gesture from an app has finished, and the animation to the target has ended.
      */
-    public void onGestureAnimationEnd() {
+    public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
+            RecentsAnimationTargets recentsAnimationTargets) {
+        if (Flags.delayHandoffRecentsTargets()) {
+            setRecentsAnimationTargets(recentsAnimationController, recentsAnimationTargets);
+        }
         setActiveGestureGroupedTaskInfo(null);
         if (mOrientationState.setGestureActive(false)) {
             updateOrientationHandler(/* forceRecreateDragLayerControllers = */ false);
