@@ -21,9 +21,8 @@ import com.android.launcher3.model.AbstractWorkspaceModelTest
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.util.Executors
-import com.android.launcher3.util.RoboApiWrapper
 import java.util.Collections
+import java.util.concurrent.Executor
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +37,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
 
     private lateinit var notifier: DefaultLauncherUiStateNotifier
     private lateinit var spiedModel: LauncherModel
+    private val listExecutor = ListExecutor()
 
     private val bgDataModel: BgDataModel
         get() = mTargetContext.appComponent.testableModelState.dataModel
@@ -46,8 +46,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
     override fun setup() {
         super.setup()
         spiedModel = spy(model)
-        notifier =
-            DefaultLauncherUiStateNotifier(Executors.MAIN_EXECUTOR, bgDataModel, true, spiedModel)
+        notifier = DefaultLauncherUiStateNotifier(listExecutor, bgDataModel, true, spiedModel)
     }
 
     @Test
@@ -56,7 +55,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         notifier.addCallback(callback)
         val item = ItemInfo()
         notifier.notifyItemModifiedOptimistically(item)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(callback).bindItemsUpdated(Collections.singleton(item))
     }
 
@@ -67,7 +66,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         notifier.removeCallback(callback)
         val item = ItemInfo()
         notifier.notifyItemModifiedOptimistically(item)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(callback, never()).bindItemsUpdated(any())
     }
 
@@ -79,7 +78,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         notifier.addCallback(callback2)
         val item = ItemInfo()
         notifier.notifyItemModifiedOptimistically(item)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(callback1).bindItemsUpdated(Collections.singleton(item))
         verify(callback2).bindItemsUpdated(Collections.singleton(item))
     }
@@ -91,7 +90,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         val item = ItemInfo()
         val changeLog = IModelWriter.ChangeLog(itemsModified = mutableSetOf(item))
         notifier.notifyModelChanged(changeLog, null)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(callback).bindItemsUpdated(setOf(item))
     }
 
@@ -104,7 +103,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         val item = ItemInfo()
         val changeLog = IModelWriter.ChangeLog(itemsModified = mutableSetOf(item))
         notifier.notifyModelChanged(changeLog, owner)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(owner, never()).bindItemsUpdated(any())
         verify(other).bindItemsUpdated(setOf(item))
     }
@@ -116,7 +115,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         bgDataModel.lastBindId = 5
         notifier.notifyModelChanged(changeLog, null)
         bgDataModel.lastBindId = 4
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(spiedModel).rebindCallbacks(any())
     }
 
@@ -126,7 +125,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         val changeLog = IModelWriter.ChangeLog()
         bgDataModel.lastBindId = 5
         notifier.notifyModelChanged(changeLog, null)
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(spiedModel, never()).rebindCallbacks(any())
     }
 
@@ -137,7 +136,21 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         bgDataModel.lastBindId = 5
         notifier.notifyModelChanged(changeLog, null)
         bgDataModel.lastBindId = 6
-        RoboApiWrapper.waitForLooperSync(Executors.MAIN_EXECUTOR.looper)
+        listExecutor.flush()
         verify(spiedModel, never()).rebindCallbacks(any())
+    }
+
+    private class ListExecutor : Executor {
+        val pendingTasks = ArrayList<Runnable>()
+
+        override fun execute(r: Runnable) {
+            pendingTasks.add(r)
+        }
+
+        fun flush() {
+            val tasks = pendingTasks.toList()
+            pendingTasks.clear()
+            tasks.forEach { it.run() }
+        }
     }
 }
