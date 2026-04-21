@@ -203,6 +203,13 @@ genrule {
     out: ["BuildConfig.java"],
 }
 
+java_library {
+    name: "launcher-tapl-build-config-lib",
+    srcs: [":launcher-tapl-build-config"],
+    sdk_version: "current",
+    min_sdk_version: min_launcher3_sdk_version,
+}
+
 android_library {
     name: "launcher-aosp-tapl",
     libs: [
@@ -219,11 +226,11 @@ android_library {
         "//frameworks/libs/systemui:contextualeducationlib",
         "launcher-testing-shared",
         "com_android_launcher3_flags_lib",
+        "launcher-tapl-build-config-lib",
     ],
     srcs: [
         "tests/tapl/**/*.java",
         "tests/tapl/**/*.kt",
-        ":launcher-tapl-build-config",
     ],
     resource_dirs: [],
     manifest: "tests/tapl/AndroidManifest.xml",
