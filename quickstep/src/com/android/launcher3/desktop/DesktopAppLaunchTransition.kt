@@ -32,6 +32,7 @@ import com.android.internal.jank.Cuj
 import com.android.launcher3.display.DisplayController
 import com.android.quickstep.RemoteRunnable
 import com.android.wm.shell.shared.animation.WindowAnimator
+import java.time.Duration
 import java.util.concurrent.Executor
 
 /**
@@ -66,10 +67,10 @@ constructor(
 
     enum class AppLaunchType(
         val boundsAnimationParams: WindowAnimator.BoundsAnimationParams,
-        val alphaDurationMs: Long,
+        val alphaDuration: Duration,
     ) {
-        LAUNCH(launchBoundsAnimationDef, /* alphaDurationMs= */ 200L),
-        UNMINIMIZE(unminimizeBoundsAnimationDef, /* alphaDurationMs= */ 100L),
+        LAUNCH(launchBoundsAnimationDef, alphaDuration = Duration.ofMillis(200)),
+        UNMINIMIZE(unminimizeBoundsAnimationDef, alphaDuration = Duration.ofMillis(100L)),
     }
 
     override fun startAnimation(
