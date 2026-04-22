@@ -45,8 +45,8 @@ import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.Until;
 
+import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.Background;
-import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.TestHelpers;
@@ -395,7 +395,7 @@ public abstract class BaseLauncherTaplTest {
     protected HomeAppIcon createShortcutIfNotExist(String name, int cellX, int cellY) {
         HomeAppIcon homeAppIcon = mLauncher.getWorkspace().tryGetWorkspaceAppIcon(name);
         if (homeAppIcon == null) {
-            HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
+            AllApps allApps = mLauncher.getWorkspace().switchToAllApps();
             allApps.freeze();
             try {
                 allApps.getAppIcon(name).dragToWorkspace(cellX, cellY);
