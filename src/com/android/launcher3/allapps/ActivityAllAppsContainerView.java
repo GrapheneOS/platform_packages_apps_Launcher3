@@ -364,11 +364,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     /**
      * Sets results list for search
+     *
+     * @param shouldScrollToTopOnChange {@code true} to scroll the search results list to the top
+     *                                  if the provided results are different to the currently
+     *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results) {
+    public void setSearchResults(ArrayList<AdapterItem> results,
+            boolean shouldScrollToTopOnChange) {
         getMainAdapterProvider().clearHighlightedItem();
+
         if (getSearchResultList().setSearchResults(results)) {
-            getSearchRecyclerView().onSearchResultsChanged();
+            if (shouldScrollToTopOnChange) {
+                getSearchRecyclerView().scrollToTop();
+            }
         }
         if (results != null) {
             animateToSearchState(true);
@@ -378,15 +386,33 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * Sets results list for search.
      *
-     * @param searchResultCode indicates if the result is final or intermediate for a given query
-     *                         since we can get search results from multiple sources.
+     * @param searchResultCode          indicates if the result is final or intermediate for a given
+     *                                  query since we can get search results
+     *                                  from multiple sources.
+     * @param shouldScrollToTopOnChange {@code true} to scroll the search results list to the top
+     *                                  if the provided results are different to the currently
+     *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results, int searchResultCode) {
-        setSearchResults(results);
+    public void setSearchResults(ArrayList<AdapterItem> results,
+            int searchResultCode, boolean shouldScrollToTopOnChange) {
+        setSearchResults(results, shouldScrollToTopOnChange);
         mSearchUiDelegate.onSearchResultsChanged(results, searchResultCode);
     }
 
-    private void animateToSearchState(boolean goingToSearch) {
+    /**
+     * Sets results list for search
+     */
+    public void setSearchResults(ArrayList<AdapterItem> results) {
+        setSearchResults(results, /* shouldScrollToTopOnChange */  true);
+    }
+
+    /**
+     * Animates the All Apps UI into or out of the search state.
+     *
+     * @param goingToSearch {@code true} to transition into the search state, {@code false} to
+     *                      transition back to the A-Z apps list.
+     */
+    @VisibleForTesting public void animateToSearchState(boolean goingToSearch) {
         animateToSearchState(goingToSearch, DEFAULT_SEARCH_TRANSITION_DURATION_MS);
     }
 
@@ -558,7 +584,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     /**
      * @return {@code true} if back gesture should exit search rather than change launcher state.
-      */
+     */
     public boolean shouldBackExitSearch() {
         return isSearching();
     }
@@ -583,7 +609,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mWorkManager.onActivePageChanged(currentActivePage);
     }
 
-    protected void rebindAdapters() {
+    /**
+     * Rebinds the adapters to the RecyclerView.
+     */
+    @VisibleForTesting
+    public void rebindAdapters() {
         rebindAdapters(false /* force */);
     }
 
@@ -663,7 +693,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     (LayoutParams) mFastScroller.getLayoutParams();
             scrollerLayoutParams.bottomMargin = mSearchContainer.getHeight()
                     + getResources().getDimensionPixelSize(
-                            R.dimen.fastscroll_bottom_margin_floating_search);
+                    R.dimen.fastscroll_bottom_margin_floating_search);
         }
 
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.MAIN).mRecyclerView);
