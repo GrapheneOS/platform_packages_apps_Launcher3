@@ -108,6 +108,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeStatus
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.split.SplitBounds
+import com.android.wm.shell.shared.split.SplitLaunchRequest
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition
 import com.android.wm.shell.splitscreen.ISplitScreen
 import com.android.wm.shell.splitscreen.ISplitScreenListener
@@ -811,6 +812,20 @@ constructor(
                 options2,
                 splitPosition,
                 snapPosition,
+                remoteTransition,
+                instanceId,
+            )
+        }
+
+    /** Start a split group. */
+    fun startSplitGroup(
+        request: SplitLaunchRequest,
+        remoteTransition: RemoteTransition?,
+        instanceId: InstanceId?,
+    ) =
+        executeWithErrorLog({ "Failed call startSplitGroup" }) {
+            splitScreen?.startSplitGroup(
+                request,
                 remoteTransition,
                 instanceId,
             )

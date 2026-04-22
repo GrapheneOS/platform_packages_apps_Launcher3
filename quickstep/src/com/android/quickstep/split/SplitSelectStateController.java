@@ -39,6 +39,7 @@ import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_SINGLE_TAS
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_PENDINGINTENT;
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_SHORTCUT;
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_TASK;
+import static com.android.wm.shell.shared.split.SplitLaunchRequest.Builder.ORIENTATION_HORIZONTAL;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.KEY_EXTRA_WIDGET_INTENT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 
@@ -128,6 +129,7 @@ import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.wm.shell.Flags;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
 import com.android.wm.shell.splitscreen.ISplitSelectListener;
 
@@ -624,32 +626,38 @@ public class SplitSelectStateController {
                     );
         }
         switch (launchData.getSplitLaunchType()) {
-            case SPLIT_TASK_TASK ->
+            case SPLIT_TASK_TASK -> {
+                if (Flags.enable2x1Split() && Flags.enableShellModes()) {
+                    // TODO For testing hardcoded to 50/50 apps
+                    SplitLaunchRequest request =
+                            new SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
+                                    .addLeafByTaskId(0.5f, firstTaskId)
+                                    .addLeafByTaskId(0.5f, secondTaskId)
+                                    .build();
+                    mSystemUiProxy.startSplitGroup(request, remoteTransition, shellInstanceId);
+                } else {
                     mSystemUiProxy.startTasks(firstTaskId, optionsBundle, secondTaskId,
                             null /* options2 */, initialStagePosition, snapPosition,
                             remoteTransition, shellInstanceId);
-
+                }
+            }
             case SPLIT_TASK_PENDINGINTENT ->
                     mSystemUiProxy.startIntentAndTask(secondPI, secondUserId, optionsBundle,
                             firstTaskId, extrasBundle, initialStagePosition, snapPosition,
                             remoteTransition, shellInstanceId);
-
             case SPLIT_TASK_SHORTCUT ->
                     mSystemUiProxy.startShortcutAndTask(secondShortcut, optionsBundle,
                             firstTaskId, null /*options2*/, initialStagePosition, snapPosition,
                             remoteTransition, shellInstanceId);
-
             case SPLIT_PENDINGINTENT_TASK ->
                     mSystemUiProxy.startIntentAndTask(firstPI, firstUserId, optionsBundle,
                             secondTaskId, null /*options2*/, initialStagePosition, snapPosition,
                             remoteTransition, shellInstanceId);
-
             case SPLIT_PENDINGINTENT_PENDINGINTENT ->
                     mSystemUiProxy.startIntents(firstPI, firstUserId, firstShortcut,
                             optionsBundle, secondPI, secondUserId, secondShortcut, extrasBundle,
                             initialStagePosition, snapPosition, remoteTransition,
                             shellInstanceId);
-
             case SPLIT_SHORTCUT_TASK ->
                     mSystemUiProxy.startShortcutAndTask(firstShortcut, optionsBundle,
                             secondTaskId, null /*options2*/, initialStagePosition, snapPosition,
