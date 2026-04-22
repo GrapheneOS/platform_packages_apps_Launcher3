@@ -2340,10 +2340,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         final Task nonDesktopTask =
                 mControllers.taskbarRecentAppsController.getNonDesktopTask(info);
         if (DisplayController.getInfo(this).isInDesktopFirstMode && nonDesktopTask != null) {
-            if (!DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue()) {
-                // Keep the fullscreen mode in desktop-first mode.
-                return false;
-            }
             final LauncherDisplayInfo currentDisplayInfo = DisplayController.INSTANCE.get(this)
                     .getInfoForDisplay(nonDesktopTask.getKey().displayId);
             if (currentDisplayInfo != null && currentDisplayInfo.isInDesktopFirstMode) {
