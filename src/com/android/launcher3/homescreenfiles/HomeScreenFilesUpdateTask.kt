@@ -22,7 +22,6 @@ import android.os.UserHandle
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
-import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
@@ -81,7 +80,6 @@ data class HomeScreenFilesUpdate(
         // NOTE: We use the builder pattern because [Extras] are predominantly created from Java
         // which does not benefit from kotlin's support for default arguments. Using @JvmOverloads
         // would be onerous as the number of possible extras continues to grow.
-        // TODO(b/449912243): Create extra for forcing page change animation when adding new items.
         class Builder {
             var findSpaceStartingFrom: WorkspaceItemCoordinates =
                 WorkspaceItemCoordinates(screenId = Workspace.FIRST_SCREEN_ID, cellX = 0, cellY = 0)
@@ -164,7 +162,7 @@ constructor(
 
                     // NOTE: The presence of a file item in an update implies that the file system
                     // is ready so the associated shortcut no longer needs to be disabled.
-                    itemInfo.applyCommonProperties(file)
+                    itemInfo.apply(file, forceIconUpdate = true)
                     itemInfo.removeDisabledFileSystemNotReadyFlag()
 
                     return@updateAndCollectWorkspaceItemInfos true
@@ -202,24 +200,22 @@ constructor(
         val knownItems = ArrayList<ItemInfo>()
         addedItems
             .map { file ->
-                WorkspaceItemInfo()
-                    .apply { applyCommonProperties(file) }
-                    .also { itemInfo ->
-                        workspaceItemSpaceFinder
-                            .findSpaceForItem(
-                                knownItems,
-                                itemInfo.spanX,
-                                itemInfo.spanY,
-                                /* excludedScreens= */ IntSet(),
-                                extras.findSpaceStartingFrom,
-                            )
-                            .also { coords ->
-                                itemInfo.screenId = coords.screenId
-                                itemInfo.cellX = coords.cellX
-                                itemInfo.cellY = coords.cellY
-                                knownItems.add(itemInfo)
-                            }
-                    }
+                // NOTE: The icon will be updated when the workspace item is bound to the view
+                // hierarchy so we don't need to forcibly update it here.
+                WorkspaceItemInfo().apply(file, forceIconUpdate = false).also { itemInfo ->
+                    workspaceItemSpaceFinder
+                        .findSpaceForItem(
+                            knownItems,
+                            itemInfo.spanX,
+                            itemInfo.spanY,
+                            /* excludedScreens= */ IntSet(),
+                            extras.findSpaceStartingFrom,
+                        )
+                        .also { coords ->
+                            coords.applyTo(itemInfo)
+                            knownItems.add(itemInfo)
+                        }
+                }
             }
             .toList()
             .run {
@@ -247,18 +243,23 @@ constructor(
         }
     }
 
-    private fun WorkspaceItemInfo.applyCommonProperties(file: HomeScreenFile) {
-        container = CONTAINER_DESKTOP
+    private fun WorkspaceItemInfo.apply(file: HomeScreenFile, forceIconUpdate: Boolean) = apply {
         intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
         itemType = HomeScreenFilesUtils.buildItemType(file)
         title = file.displayName
         user = file.user
-        iconCache.addIconToDBAndMemCache(
-            file,
-            HomeScreenFilesCachingLogic,
-            iconCache.getSerialNumberForUser(file.user),
-        )
-        iconCache.getTitleAndIcon(this, matchingLookupFlag)
+
+        if (forceIconUpdate) {
+            // Update icon in cache.
+            iconCache.addIconToDBAndMemCache(
+                file,
+                HomeScreenFilesCachingLogic,
+                iconCache.getSerialNumberForUser(file.user),
+            )
+
+            // Apply icon from cache.
+            iconCache.getTitleAndIcon(this, matchingLookupFlag)
+        }
     }
 
     private fun WorkspaceItemInfo.hasDisabledFileSystemNotReadyFlag(): Boolean =

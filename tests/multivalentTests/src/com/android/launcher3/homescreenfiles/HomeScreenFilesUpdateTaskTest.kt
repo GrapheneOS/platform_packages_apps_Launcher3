@@ -202,7 +202,7 @@ class HomeScreenFilesUpdateTaskTest {
                 verify(modelWriter).updateItemInDatabase(this)
             }
             with(get(2) as WorkspaceItemInfo) {
-                assertThat(bitmap).isEqualTo(iconsByUri[itemToAdd.intent?.data])
+                assertThat(bitmap).isEqualTo(BitmapInfo.LOW_RES_INFO)
                 assertThat(cellX).isEqualTo(itemToAdd.cellX)
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
@@ -277,7 +277,7 @@ class HomeScreenFilesUpdateTaskTest {
             assertThat(size).isEqualTo(2)
             assertThat(get(0)).isEqualTo(itemToIgnore)
             with(get(1) as WorkspaceItemInfo) {
-                assertThat(bitmap).isEqualTo(iconsByUri[itemToAdd.intent?.data])
+                assertThat(bitmap).isEqualTo(BitmapInfo.LOW_RES_INFO)
                 assertThat(cellX).isEqualTo(itemToAdd.cellX)
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
