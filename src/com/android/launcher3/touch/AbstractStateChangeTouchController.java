@@ -23,9 +23,7 @@ import static com.android.launcher3.LauncherAnimUtils.newCancelListener;
 import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.OVERVIEW;
-import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadScroll;
-import static com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAPPS;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
@@ -36,7 +34,6 @@ import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFram
 
 import android.animation.Animator.AnimatorListener;
 import android.animation.ValueAnimator;
-import android.view.InputDevice;
 import android.view.MotionEvent;
 
 import com.android.launcher3.InvariantDeviceProfile;
@@ -84,9 +81,15 @@ public abstract class AbstractStateChangeTouchController
     private boolean mCanBlockFling;
     private boolean mAllAppsOvershootStarted;
 
-    public AbstractStateChangeTouchController(Launcher l, SingleAxisSwipeDetector.Direction dir) {
+    public AbstractStateChangeTouchController(
+            Launcher l, SingleAxisSwipeDetector.Direction dir) {
+        this(l, dir, /* ignoreMouseDrag= */ false);
+    }
+
+    public AbstractStateChangeTouchController(
+            Launcher l, SingleAxisSwipeDetector.Direction dir, boolean ignoreMouseDrag) {
         mLauncher = l;
-        mDetector = new SingleAxisSwipeDetector(l, this, dir);
+        mDetector = new SingleAxisSwipeDetector(l, this, dir, ignoreMouseDrag);
         mSwipeDirection = dir;
         mIsDesktop = InvariantDeviceProfile.INSTANCE.get(mLauncher).deviceType
                 == TYPE_DESKTOP;
@@ -117,11 +120,7 @@ public abstract class AbstractStateChangeTouchController
                 directionsToDetectScroll = getSwipeDirection();
                 boolean ignoreWhenShownBehindDesktop = !mLauncher.isTopResumedActivity()
                         && mLauncher.shouldShowHomeBehindDesktop();
-                boolean ignoreMouseScroll = ev.getSource() == InputDevice.SOURCE_MOUSE
-                        && !isTrackpadScroll(ev) && !isTrackpadMultiFingerSwipe(ev)
-                        && shouldEnableMouseInteractionChanges(
-                        mLauncher.getWorkspace().getContext());
-                if (directionsToDetectScroll == 0 || ignoreMouseScroll
+                if (directionsToDetectScroll == 0
                         || ignoreWhenShownBehindDesktop) {
                     mNoIntercept = true;
                     return false;
