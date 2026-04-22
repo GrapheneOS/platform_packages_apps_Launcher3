@@ -15,17 +15,17 @@
  */
 package com.android.launcher3.util.rule;
 
-import static androidx.test.InstrumentationRegistry.getInstrumentation;
+import static android.platform.uiautomatorhelpers.DeviceHelpers.getUiDevice;
 
 import static org.junit.Assume.assumeTrue;
 
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemProperties;
+import android.platform.uiautomatorhelpers.DeviceHelpers;
 import android.util.Log;
 
-import androidx.test.InstrumentationRegistry;
-import androidx.test.uiautomator.UiDevice;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
@@ -59,7 +59,7 @@ public class TestStabilityRule implements TestRule {
 
     private static final boolean sIsDesktop = SystemProperties
             .get("ro.build.characteristics").contains("desktop");
-    private static int sRunFlavor;
+    private static final int sRunFlavor = getRunFlavor();
 
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.METHOD)
@@ -138,18 +138,16 @@ public class TestStabilityRule implements TestRule {
 
         final String launcherVersion;
         try {
-            final String launcherPackageName = UiDevice.getInstance(getInstrumentation())
-                    .getLauncherPackageName();
+            final String launcherPackageName = getUiDevice().getLauncherPackageName();
             Log.d(TAG, "Launcher package: " + launcherPackageName);
 
-            launcherVersion = getInstrumentation().
-                    getContext().
-                    getPackageManager().
-                    getPackageInfo(launcherPackageName, 0)
-                    .versionName;
-            if (launcherVersion == null) {
-                return LOCAL;
-            }
+            launcherVersion =
+                    DeviceHelpers.getContext()
+                            .getPackageManager()
+                            .getPackageInfo(launcherPackageName, 0)
+                            .versionName;
+
+            if (launcherVersion == null) return LOCAL;
         } catch (PackageManager.NameNotFoundException e) {
             throw new RuntimeException(e);
         }
@@ -172,28 +170,26 @@ public class TestStabilityRule implements TestRule {
                 platformBuildMatcher.group("commandLine") != null ||
                         platformBuildMatcher.group("postsubmit") != null)) {
             Log.d(TAG, "LOCAL RUN");
-            sRunFlavor = LOCAL;
+            return LOCAL;
         } else if (launcherBuildMatcher.group("platform") != null
                 && platformBuildMatcher.group("presubmit") != null) {
             Log.d(TAG, "PLATFORM PRESUBMIT");
-            sRunFlavor = PLATFORM_PRESUBMIT;
+            return PLATFORM_PRESUBMIT;
         } else if (launcherBuildMatcher.group("platform") != null
                 && (platformBuildMatcher.group("postsubmit") != null
                 || platformBuildMatcher.group("commandLine") != null)) {
             Log.d(TAG, "PLATFORM POSTSUBMIT");
-            sRunFlavor = PLATFORM_POSTSUBMIT;
+            return PLATFORM_POSTSUBMIT;
         } else {
             throw new AssertionError("Unrecognized run flavor");
         }
-
-        return sRunFlavor;
     }
 
     public static boolean isPresubmit() {
         return getRunFlavor() == PLATFORM_PRESUBMIT;
     }
 
-    public static boolean isRobolectricTest() {
+    private static boolean isRobolectricTest() {
         return Build.FINGERPRINT.contains("robolectric");
     }
 }

@@ -16,7 +16,7 @@
 
 package com.android.launcher3.tapl;
 
-import static com.android.launcher3.tapl.BaseOverview.TASK_SELECTOR;
+import static com.android.launcher3.tapl.BaseOverview.getTaskSelector;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 
@@ -119,10 +119,10 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                         // non-tablet overview, snapshots can be on either side of the swiped
                         // task, but we still check that they become visible after swiping and
                         // pausing.
-                        mLauncher.waitForObjectBySelector(TASK_SELECTOR);
+                        mLauncher.waitForObjectBySelector(getTaskSelector());
                         if (mLauncher.isLargeScreen()) {
                             List<UiObject2> tasks = mLauncher.getDevice().findObjects(
-                                    TASK_SELECTOR);
+                                    getTaskSelector());
 
                             final int centerX = mLauncher.getDevice().getDisplayWidth() / 2;
                             UiObject2 centerTask = tasks.stream()

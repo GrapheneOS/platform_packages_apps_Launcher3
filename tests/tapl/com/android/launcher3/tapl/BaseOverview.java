@@ -47,7 +47,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -56,12 +55,6 @@ import java.util.stream.Collectors;
  */
 public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     private static final String TAG = "BaseOverview";
-    protected static final BySelector TASK_SELECTOR = By.res(Pattern.compile(
-            getOverviewPackageName()
-                    + ":id/(task_view_single|task_view_grouped|task_view_desktop)"));
-    protected static final BySelector NON_DESKTOP_TASK_SELECTOR = By.res(Pattern.compile(
-            getOverviewPackageName()
-                    + ":id/(task_view_single|task_view_grouped)"));
     private static final Pattern EVENT_ALT_ESC_UP = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ESCAPE.*?metaState=0");
     private static final Pattern EVENT_ENTER_DOWN = Pattern.compile(
@@ -96,6 +89,18 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     @Override
     protected LauncherInstrumentation.ContainerType getContainerType() {
         return LauncherInstrumentation.ContainerType.FALLBACK_OVERVIEW;
+    }
+
+    protected static BySelector getTaskSelector() {
+        return By.res(Pattern.compile(
+                getOverviewPackageName()
+                        + ":id/(task_view_single|task_view_grouped|task_view_desktop)"));
+    }
+
+    protected static BySelector getNonDesktopTaskSelector() {
+        return By.res(Pattern.compile(
+                getOverviewPackageName()
+                        + ":id/(task_view_single|task_view_grouped)"));
     }
 
     /**
@@ -436,6 +441,35 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     /**
+     * Returns an overview task that contains the specified task.
+     *
+     * @param name the name of the app that the task represents
+     */
+    public OverviewTask getVisibleTaskByName(String name) {
+        return getVisibleTasksByNames(Collections.singleton(name));
+    }
+
+    /**
+     * Returns an overview task that contains the specified tasks. Asserts the task exists.
+     *
+     * @param names the name of the app that the task represents
+     */
+    @NonNull
+    public OverviewTask getVisibleTasksByNames(Collection<String> names) {
+        BySelector combinedSelector = getTaskSelector();
+
+        for (String name : names) {
+            // TODO(b/239452415): Use equals instead of descEndsWith
+            combinedSelector = combinedSelector.hasDescendant(By.descEndsWith(name));
+        }
+
+        UiObject2 task = mLauncher.getDevice().findObject(combinedSelector);
+        mLauncher.assertNotNull("Unable to find a task with test activities " + names
+                + " from the task list", task);
+        return new OverviewTask(mLauncher, task, this);
+    }
+
+    /**
      * Returns an overview task that contains the specified test activity in its thumbnails.
      *
      * @param activityIndex index of TestActivity to match against
@@ -452,19 +486,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     @NonNull
     public OverviewTask getTestActivityTask(Collection<Integer> activityNumbers) {
-        final List<UiObject2> taskViews = getTasks();
-        mLauncher.assertNotEquals("Unable to find a task", 0, taskViews.size());
-
-        Optional<UiObject2> task = taskViews.stream().filter(
-                taskView -> activityNumbers.stream().allMatch(activityNumber ->
-                    // TODO(b/239452415): Use equals instead of descEndsWith
-                    taskView.hasObject(By.descEndsWith("TestActivity" + activityNumber))
-                )).findFirst();
-
-        mLauncher.assertTrue("Unable to find a task with test activities " + activityNumbers
-                + " from the task list", task.isPresent());
-
-        return new OverviewTask(mLauncher, task.get(), this);
+        return getVisibleTasksByNames(
+                activityNumbers.stream().map(activityNumber ->
+                        "TestActivity" + activityNumber).toList());
     }
 
     /**
@@ -486,7 +510,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to get overview tasks")) {
             verifyActiveContainer();
-            return mLauncher.getDevice().findObjects(TASK_SELECTOR);
+            return mLauncher.getDevice().findObjects(getTaskSelector());
         }
     }
 
@@ -495,7 +519,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to get overview non-desktop tasks")) {
             verifyActiveContainer();
-            return mLauncher.getDevice().findObjects(NON_DESKTOP_TASK_SELECTOR);
+            return mLauncher.getDevice().findObjects(getNonDesktopTaskSelector());
         }
     }
 

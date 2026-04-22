@@ -15,374 +15,122 @@
  */
 package com.android.quickstep.recents;
 
-import static android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS;
-import static android.view.Display.DEFAULT_DISPLAY;
-
-import static androidx.test.InstrumentationRegistry.getInstrumentation;
-
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
-import static com.android.launcher3.tapl.TestHelpers.getHomeIntentInPackage;
-import static com.android.launcher3.tapl.TestHelpers.getLauncherInMyProcess;
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
-import static com.android.launcher3.util.rule.ShellCommandRule.disableHeadsUpNotification;
-import static com.android.launcher3.util.rule.ShellCommandRule.getLauncherCommand;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
-import static com.android.launcher3.util.ui.AbstractLauncherUiTest.DEFAULT_BROADCAST_TIMEOUT_SECS;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
-import static com.android.launcher3.util.ui.ActivityStartUtils.startAppFast;
-import static com.android.launcher3.util.ui.ActivityStartUtils.startTestActivity;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Instrumentation;
-import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
-import android.os.Process;
-import android.os.RemoteException;
-import android.platform.test.rule.ExtendedLongPressTimeoutRule;
+import android.platform.test.rule.ChangeLauncherRule;
 
-import androidx.annotation.Nullable;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
-import androidx.test.runner.AndroidJUnit4;
 import androidx.test.uiautomator.By;
-import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.Until;
 
-import com.android.launcher3.Utilities;
 import com.android.launcher3.tapl.BaseOverview;
-import com.android.launcher3.tapl.LauncherInstrumentation;
+import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.OverviewTask;
-import com.android.launcher3.tapl.TestHelpers;
-import com.android.launcher3.testcomponent.TestCommandReceiver;
 import com.android.launcher3.util.TestUtil;
-import com.android.launcher3.util.rule.FailureWatcher;
-import com.android.launcher3.util.rule.SamplerRule;
-import com.android.launcher3.util.rule.ScreenRecordRule;
-import com.android.launcher3.util.rule.SkipAfterTimeOutRule;
-import com.android.launcher3.util.rule.TestIsolationRule;
-import com.android.launcher3.util.rule.TestStabilityRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
-import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.quickstep.AbstractQuickStepTest;
-import com.android.quickstep.NavigationModeSwitchRule;
-import com.android.quickstep.OverviewComponentObserver;
-import com.android.quickstep.OverviewComponentObserver.OverviewChangeListener;
-import com.android.quickstep.RecentsActivity;
-import com.android.quickstep.views.RecentsView;
-import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowFlags;
-import com.android.quickstep.window.RecentsWindowManager;
-import com.android.quickstep.window.RecentsWindowTracker;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.RuleChain;
 import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
-import org.junit.runners.model.Statement;
-
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
-public class TaplOverviewFallbackTest {
+public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
-    private static final String FALLBACK_LAUNCHER_TITLE = "Test launcher";
-    private static final Pattern COMPONENT_INFO_REGEX = Pattern.compile("ComponentInfo\\{(.*)\\}");
+    private static final String FAKE_LAUNCHER_TITLE = "Fake3PLauncher";
 
-    private final UiDevice mDevice;
-    private final LauncherInstrumentation mLauncher;
-    private final ActivityInfo mOtherLauncherActivity;
+    private static final String FAKE_3P_LAUNCHER_APK_PATH =
+            "/data/local/tmp/launcher/test/apps/Fake3PLauncher.apk";
+    private static final String FAKE_3P_LAUNCHER_PACKAGE_NAME =
+            "com.android.launcher3.testcomponent.launcher_3p";
 
-    @Rule
-    public final TestRule mDisableHeadsUpNotification = disableHeadsUpNotification();
-
-    @Rule
-    public final TestRule mOrderSensitiveRules;
-
-    @Rule
-    public ScreenRecordRule mScreenRecordRule = new ScreenRecordRule();
+    private static final ComponentName FAKE_3P_LAUNCHER_COMPONENT_NAME = new ComponentName(
+            FAKE_3P_LAUNCHER_PACKAGE_NAME,
+            FAKE_3P_LAUNCHER_PACKAGE_NAME + ".Fake3PLauncher"
+    );
 
     @Rule
-    public ExtendedLongPressTimeoutRule mLongPressTimeoutRule = new ExtendedLongPressTimeoutRule();
-
-    @Rule(order = -1000) // This should be the outermost rule
-    public SkipAfterTimeOutRule mSkipAfterTimeOutRule = new SkipAfterTimeOutRule();
-
-    private int mDisplayId = DEFAULT_DISPLAY;
-
-    public TaplOverviewFallbackTest() throws RemoteException {
-        Instrumentation instrumentation = getInstrumentation();
-        Context context = instrumentation.getContext();
-        mDevice = UiDevice.getInstance(instrumentation);
-        mDevice.setOrientationNatural();
-        mLauncher = AbstractLauncherUiTest.createLauncherInstrumentation();
-        mLauncher.enableDebugTracing();
-
-        if (TestHelpers.isInLauncherProcess()) {
-            Utilities.enableRunningInTestHarnessForTests();
-        }
-
-        final TestRule setLauncherCommand = (base, desc) -> new Statement() {
-            @Override
-            public void evaluate() throws Throwable {
-                TestCommandReceiver.callCommand(TestCommandReceiver.ENABLE_TEST_LAUNCHER);
-                OverviewUpdateHandler updateHandler =
-                        MAIN_EXECUTOR.submit(OverviewUpdateHandler::new).get();
-                UiDevice.getInstance(getInstrumentation()).executeShellCommand(
-                        getLauncherCommand(mOtherLauncherActivity));
-                updateHandler.mChangeCounter
-                        .await(DEFAULT_BROADCAST_TIMEOUT_SECS, TimeUnit.SECONDS);
-                mLauncher.setTestLauncherPackage(mOtherLauncherActivity.packageName);
-                try {
-                    base.evaluate();
-                } finally {
-                    MAIN_EXECUTOR.submit(updateHandler::destroy).get();
-                    TestCommandReceiver.callCommand(TestCommandReceiver.DISABLE_TEST_LAUNCHER);
-                    UiDevice.getInstance(getInstrumentation()).executeShellCommand(
-                            getLauncherCommand(getLauncherInMyProcess()));
-                    mLauncher.setTestLauncherPackage(null);
-                    pressHomeAndWaitForOverviewClose();
-                }
-            }
-        };
-
-        mOrderSensitiveRules = RuleChain
-                .outerRule(new SamplerRule())
-                .around(new TestStabilityRule())
-                .around(new NavigationModeSwitchRule(mLauncher))
-                .around(new FailureWatcher(mLauncher))
-                .around(new TestIsolationRule(mLauncher, false))
-                .around(setLauncherCommand);
-
-        mOtherLauncherActivity = context.getPackageManager().queryIntentActivities(
-                getHomeIntentInPackage(context),
-                MATCH_DISABLED_COMPONENTS).get(0).activityInfo;
-
-        if (TestHelpers.isInLauncherProcess()) {
-            mLauncher.setSystemHealthSupplier(startTime -> TestCommandReceiver.callCommand(
-                    TestCommandReceiver.GET_SYSTEM_HEALTH_MESSAGE, startTime.toString()).getString(
-                    "result"));
-        }
-    }
+    public final TestRule changeLauncherRule = new ChangeLauncherRule(
+            FAKE_3P_LAUNCHER_COMPONENT_NAME, FAKE_3P_LAUNCHER_APK_PATH);
 
     @Before
-    public void setUp() {
-        mLauncher.onTestStart();
-        AbstractLauncherUiTest.onTestStart();
-    }
-
-    @After
-    public void tearDown() {
-        try {
-            // Limits UI tests affecting tests running after them.
-            AbstractQuickStepTest.checkDetectedLeaks(mLauncher);
-        } finally {
-            mLauncher.onTestFinish();
-        }
+    public void setUp() throws Exception {
+        super.setUp();
+        clearAllRecentTasks();
     }
 
     @Test
     @DesktopStability(flavors = LOCAL, bug = 486280556)
     public void goToOverviewFromHome() {
-        mDevice.pressHome();
-        assertTrue("Fallback Launcher not visible", mDevice.wait(Until.hasObject(By.pkg(
-                mOtherLauncherActivity.packageName).text(FALLBACK_LAUNCHER_TITLE)), WAIT_TIME_MS));
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
+        LaunchedAppState home3p = mLauncher.goHomeFor3PLauncher();
+        assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
+                By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
+                WAIT_TIME_MS));
 
-        mLauncher.getLaunchedAppState().switchToOverview();
+        home3p.switchToOverview();
     }
 
     //@NavigationModeSwitch
     @Test
     @DesktopStability(flavors = LOCAL, bug = 486280556)
     public void goToOverviewFromApp() {
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR));
-        waitForRecentsClosed();
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
 
         mLauncher.getLaunchedAppState().switchToOverview();
-    }
-
-    protected void executeOnRecents(Consumer<RecentsViewContainer> f) {
-        getFromRecents(r -> {
-            f.accept(r);
-            return true;
-        });
-    }
-
-    @Nullable
-    private RecentsWindowManager getRecentsWindowManager() {
-        RecentsWindowTracker recentsWindowTracker = RecentsWindowTracker.REPOSITORY_INSTANCE
-                .get(getInstrumentation().getTargetContext()).get(mDisplayId);
-        return recentsWindowTracker == null ? null : recentsWindowTracker.getCreatedContext();
-    }
-
-    protected <T> T getFromRecents(Function<RecentsViewContainer, T> f) {
-        if (!TestHelpers.isInLauncherProcess()) return null;
-        Object[] result = new Object[1];
-        mLauncher.waitForCondition(
-                "Failed to get from recents",
-                TestUtil.DEFAULT_UI_TIMEOUT,
-                () -> MAIN_EXECUTOR.submit(() -> {
-                    RecentsViewContainer recentsViewContainer =
-                            RecentsWindowFlags.enableFallbackOverviewInWindow.isTrue()
-                                    ? getRecentsWindowManager()
-                                    : RecentsActivity.ACTIVITY_TRACKER.getCreatedContext();
-                    if (recentsViewContainer == null) {
-                        return false;
-                    }
-                    result[0] = f.apply(recentsViewContainer);
-                    return true;
-                }).get());
-        return (T) result[0];
-    }
-
-    private BaseOverview pressHomeAndGoToOverview() {
-        pressHomeAndWaitForOverviewClose();
-        return mLauncher.getLaunchedAppState().switchToOverview();
-    }
-
-    private void pressHomeAndWaitForOverviewClose() {
-        mDevice.pressHome();
-        waitForRecentsClosed();
-    }
-
-    private void waitForRecentsClosed() {
-        try {
-            final boolean isRecentsContainerNUll = MAIN_EXECUTOR.submit(() -> {
-                RecentsViewContainer recentsViewContainer =
-                        RecentsWindowFlags.enableFallbackOverviewInWindow.isTrue()
-                                ? getRecentsWindowManager()
-                                : RecentsActivity.ACTIVITY_TRACKER.getCreatedContext();
-
-                return recentsViewContainer == null;
-            }).get();
-            if (isRecentsContainerNUll) {
-                // Null activity counts as a "stopped" one.
-                return;
-            }
-        } catch (ExecutionException e) {
-            throw new RuntimeException(e);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-
-        mLauncher.waitForCondition("Recents view container didn't close",
-                TestUtil.DEFAULT_UI_TIMEOUT, () -> getFromRecents(recents -> !recents.isStarted()));
     }
 
     @Test
     @DesktopStability(flavors = LOCAL, bug = 486280556)
     public void testOverview() throws Exception {
-        startAppFast(getAppPackageName());
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR));
-        startTestActivity(2);
-        waitForRecentsClosed();
-        mLauncher.waitForCondition("Expected three apps in the task list",
-                TestUtil.DEFAULT_UI_TIMEOUT, () -> mLauncher.getRecentTasks().size() >= 3);
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
+        startTestActivity(9, /* forceFullScreen= */ true);
+        startTestActivity(2, /* forceFullScreen= */ true);
+        assertEquals("Expected 3 apps in the task list", 3, getRecentTaskCount());
 
-        checkTestLauncher();
-        BaseOverview overview = mLauncher.getLaunchedAppState().switchToOverview();
-        checkTestLauncher();
-
-        executeOnRecents(recents -> {
-            assertTrue("Don't have at least 3 tasks", getTaskCount(recents) >= 3);
-        });
+        BaseOverview overview = mLauncher.goHomeFor3PLauncher().switchToOverview();
 
         // Test flinging forward and backward.
         overview.flingForward();
-        final Integer currentTaskAfterFlingForward = getFromRecents(this::getCurrentOverviewPage);
-        executeOnRecents(recents -> assertTrue("Current task in Overview is still 0",
-                currentTaskAfterFlingForward > 0));
+        overview.getVisibleTaskByName("Calculator");
 
         overview.flingBackward();
-        executeOnRecents(recents -> assertTrue("Flinging back in Overview did nothing",
-                getCurrentOverviewPage(recents) < currentTaskAfterFlingForward));
+        overview.getVisibleTaskByName("TestActivity2");
 
         // Test opening a task.
-        overview = pressHomeAndGoToOverview();
-
-        OverviewTask task = overview.getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null (1)", task);
-        assertNotNull("OverviewTask.open returned null", task.open());
-        assertTrue("Test activity didn't open from Overview", TestHelpers.wait(Until.hasObject(
+        overview.getCurrentTask().open();
+        assertTrue("Test activity didn't open from Overview", mDevice.wait(Until.hasObject(
                 By.pkg(getAppPackageName()).text("TestActivity2")),
                 TestUtil.DEFAULT_UI_TIMEOUT));
 
-
         // Test dismissing a task.
-        overview = pressHomeAndGoToOverview();
-        final Integer numTasks = getFromRecents(this::getTaskCount);
-        task = overview.getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null (2)", task);
+        final int numTasks = getRecentTaskCount();
+        assertEquals("Expected 3 apps in the task list", 3, numTasks);
+        overview = mLauncher.goHomeFor3PLauncher().switchToOverview();
+        OverviewTask task = overview.getCurrentTask();
+        assertNotNull("overview.getCurrentTask() returned null", task);
         task.dismiss();
-        executeOnRecents(
-                recents -> assertEquals("Dismissing a task didn't remove 1 task from Overview",
-                        numTasks - 1, getTaskCount(recents)));
+
+        assertEquals("Dismissing a task didn't remove 1 task from Overview",
+                numTasks - 1, getRecentTaskCount());
 
         // Test dismissing all tasks.
-        pressHomeAndGoToOverview().dismissAllTasks();
-        assertTrue("Fallback Launcher not visible", TestHelpers.wait(Until.hasObject(By.pkg(
-                mOtherLauncherActivity.packageName).text(FALLBACK_LAUNCHER_TITLE)), WAIT_TIME_MS));
-    }
-
-    private void checkTestLauncher() throws Exception {
-        String launcherCmdForMainUser = String.format("cmd shortcut get-default-launcher --user %d",
-                Process.myUserHandle().getIdentifier());
-        final Matcher matcher = COMPONENT_INFO_REGEX.matcher(
-                mDevice.executeShellCommand(launcherCmdForMainUser));
-        assertTrue("Incorrect output from get-default-launcher", matcher.find());
-        assertEquals("Current Launcher activity is incorrect",
-                "com.google.android.apps.nexuslauncher.tests/com.android"
-                        + ".launcher3.testcomponent.TestLauncherActivity",
-                matcher.group(1)
-        );
-    }
-
-    private int getCurrentOverviewPage(RecentsViewContainer recentsViewContainer) {
-        return recentsViewContainer.<RecentsView>getOverviewPanel().getCurrentPage();
-    }
-
-    private int getTaskCount(RecentsViewContainer recentsViewContainer) {
-        return recentsViewContainer.<RecentsView>getOverviewPanel().getTaskViewCount();
-    }
-
-    private class OverviewUpdateHandler implements OverviewChangeListener {
-
-        final OverviewComponentObserver mObserver;
-        final CountDownLatch mChangeCounter;
-
-        OverviewUpdateHandler() {
-            Context ctx = getInstrumentation().getTargetContext();
-            mObserver = OverviewComponentObserver.INSTANCE.get(ctx);
-            mChangeCounter = new CountDownLatch(1);
-            if (mObserver.getHomeIntent(mDisplayId).getComponent()
-                    .getPackageName().equals(mOtherLauncherActivity.packageName)) {
-                // Home already same
-                mChangeCounter.countDown();
-            } else {
-                mObserver.addOverviewChangeListener(this);
-            }
-        }
-
-        @Override
-        public void onOverviewTargetChange(boolean isHomeAndOverviewSame) {
-            mChangeCounter.countDown();
-        }
-
-        void destroy() {
-            mObserver.removeOverviewChangeListener(this);
-        }
+        overview.dismissAllTasks();
+        assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
+                By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
+                WAIT_TIME_MS));
     }
 }

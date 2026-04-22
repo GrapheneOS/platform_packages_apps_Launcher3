@@ -21,13 +21,13 @@ import android.app.WindowConfiguration
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.platform.uiautomatorhelpers.DeviceHelpers.uiDevice
+import android.platform.uiautomatorhelpers.WaitUtils.ensureThat
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Until
-import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.launcher3.tapl.TestHelpers
 import com.android.launcher3.util.TestUtil.DEFAULT_UI_TIMEOUT
 import com.google.common.truth.Truth.assertWithMessage
@@ -152,41 +152,23 @@ object ActivityStartUtils {
         }
 
         val options =
-            ActivityOptions.makeBasic().apply {
-                if (displayId != DEFAULT_DISPLAY) {
-                    setLaunchDisplayId(displayId)
+            ActivityOptions.makeBasic()
+                .apply {
+                    if (displayId != DEFAULT_DISPLAY) {
+                        setLaunchDisplayId(displayId)
+                    }
+                    if (forceFullScreen) {
+                        launchWindowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+                    }
                 }
-                if (forceFullScreen) {
-                    launchWindowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN
-                }
-            }.toBundle()
+                .toBundle()
 
         getInstrumentation().targetContext.startActivity(intent, options)
         assertWithMessage("App didn't start: $selector")
             .that(TestHelpers.wait(Until.hasObject(selector), DEFAULT_UI_TIMEOUT))
             .isTrue()
 
-        // Wait for the Launcher to stop.
-        if (displayId == DEFAULT_DISPLAY) {
-            val launcherInstrumentation = LauncherInstrumentation(displayId, true)
-            if (!launcherInstrumentation.shouldShowHomeBehindDesktop()) {
-                launcherInstrumentation.waitForCondition(
-                    "Launcher activity didn't stop",
-                    DEFAULT_ACTIVITY_TIMEOUT,
-                ) {
-                    !launcherInstrumentation.isLauncherActivityStarted
-                }
-            } else {
-                // On desktop, the launcher activity might still be considered "started"
-                // even if another app is on top. We skip this check for desktop devices.
-                val idp = InvariantDeviceProfile.INSTANCE.get(getInstrumentation().targetContext)
-                if (idp.deviceType != InvariantDeviceProfile.TYPE_DESKTOP) {
-                    assertWithMessage("Launcher activity not started when it should be")
-                        .that(launcherInstrumentation.isLauncherActivityStarted)
-                        .isTrue()
-                }
-            }
-        }
+        ensureThat { uiDevice.currentPackageName == intent.`package` }
     }
 
     @JvmStatic

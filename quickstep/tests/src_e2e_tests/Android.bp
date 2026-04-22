@@ -19,7 +19,6 @@ filegroup {
         "com/android/quickstep/TaplTestsPersistentTaskbar.java",
         "com/android/quickstep/TaplTestsTaskbar.java",
         "com/android/quickstep/recents/TaplOverviewDesktopTest.kt",
-        "com/android/quickstep/recents/TaplOverviewFallbackTest.java",
     ],
 }
 
@@ -60,6 +59,7 @@ filegroup {
         "com/android/quickstep/recents/TaplOverviewKeyboardTest.java",
         "com/android/quickstep/recents/TaplOverviewTest.java",
         "com/android/quickstep/recents/TaplOverviewExternalDisplayTest.kt",
+        "com/android/quickstep/recents/TaplOverviewFallbackTest.java",
     ],
 }
 
