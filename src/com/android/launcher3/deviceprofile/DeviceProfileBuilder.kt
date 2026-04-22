@@ -22,7 +22,6 @@ import com.android.launcher3.DeviceProfile
 import com.android.launcher3.DeviceProfile.Companion.DEFAULT_SCALE
 import com.android.launcher3.DeviceProfile.ViewScaleProvider
 import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.deviceprofile.AllAppsProfile.Factory.createAllAppsWithResponsive
 import com.android.launcher3.deviceprofile.BottomSheetProfile.Factory.createBottomSheetProfile
@@ -72,6 +71,8 @@ class DeviceProfileBuilder(
     private lateinit var responsiveFolderHeightSpec: CalculatedResponsiveSpec
     private lateinit var responsiveWorkspaceCellSpec: CalculatedCellSpec
     private lateinit var iconSizeSteps: IconSizeSteps
+
+    var showQsbInHotseat = true
 
     fun setExternalDisplay(isExternalDisplay: Boolean) = apply {
         this.isExternalDisplay = isExternalDisplay
@@ -215,7 +216,6 @@ class DeviceProfileBuilder(
             )
         responsiveWorkspaceCellSpec =
             workspaceCellSpecs.getCalculatedSpec(responsiveAspectRatio, deviceProperties.heightPx)
-        val qsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
         val hotseatProfileInitialValues =
             createHotseatProfileInitialValues(
                 /*deviceProperties*/
@@ -227,7 +227,7 @@ class DeviceProfileBuilder(
                 typeIndex, /*isVerticalBarLayout*/
                 isVerticalBarLayout, /*responsiveWorkspaceCellSpec*/
                 responsiveWorkspaceCellSpec,
-                qsbHeight,
+                showQsbInHotseat,
             )
         var allAppsTopPadding = deviceProperties.insets.top
         val numFolderRows = inv.numFolderRows[typeIndex]

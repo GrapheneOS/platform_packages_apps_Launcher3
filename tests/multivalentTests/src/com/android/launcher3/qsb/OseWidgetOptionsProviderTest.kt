@@ -16,12 +16,22 @@
 
 package com.android.launcher3.qsb
 
+import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo
 import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
 import android.content.ComponentName
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import androidx.preference.Preference
+import com.android.launcher3.Flags
+import com.android.launcher3.InMemoryLauncherPrefs
+import com.android.launcher3.LauncherPrefs.Companion.SHOW_QSB_ON_HOMESCREEN
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.WidgetUtils
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -34,6 +44,9 @@ import org.mockito.Mock
 import org.mockito.Mockito.spy
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.reset
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(LauncherMultivalentJUnit::class)
@@ -41,24 +54,26 @@ class OseWidgetOptionsProviderTest {
 
     @get:Rule val sandboxContext = SandboxApplication()
     @get:Rule val mockitoRule = MockitoJUnit.rule()
+    @get:Rule val flags = SetFlagsRule()
+
     @Mock private lateinit var oseWidgetManager: OseWidgetManager
+    @Mock lateinit var activity: Activity
+    private val prefs = InMemoryLauncherPrefs(sandboxContext)
 
     private lateinit var underTest: OseWidgetOptionsProvider
 
-    val infoWithoutConfig = WidgetUtils.findWidgetProvider(false).apply { configure = null }
-    private val testProviderInfo = MutableListenableRef<AppWidgetProviderInfo>(infoWithoutConfig)
+    private val testProviderInfo =
+        MutableListenableRef<AppWidgetProviderInfo?>(WidgetUtils.findWidgetProvider(false))
 
     @Before
     fun setup() {
         doReturn(testProviderInfo).whenever(oseWidgetManager).providerInfo
-        underTest = spy(OseWidgetOptionsProvider(oseWidgetManager))
+        underTest = spy(OseWidgetOptionsProvider(oseWidgetManager, prefs))
     }
 
     @Test
     fun `appWidgetSupportsReconfigure returns false when providerInfo value is null`() {
-        val nullValueProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(null)
-        doReturn(nullValueProviderInfo).whenever(oseWidgetManager).providerInfo
-
+        testProviderInfo.dispatchValue(null)
         assertNull(underTest.getWidgetReconfigureAction())
     }
 
@@ -71,45 +86,78 @@ class OseWidgetOptionsProviderTest {
 
     @Test
     fun `appWidgetSupportsReconfigure returns false when not reconfigurable`() {
-        val infoNotReconfigurableConfig =
-            WidgetUtils.findWidgetProvider(true).apply {
-                configure = ComponentName("test", "test")
-                widgetFeatures = 0 // Not reconfigurable
-            }
-        testProviderInfo.dispatchValue(infoNotReconfigurableConfig)
-
+        // Not reconfigurable
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(0))
         assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
     fun `appWidgetSupportsReconfigure returns true when reconfigurable and configure is not null`() {
-        val infoWithReconfigurableConfig =
-            WidgetUtils.findWidgetProvider(true).apply {
-                configure = ComponentName("test", "test")
-                widgetFeatures = WIDGET_FEATURE_RECONFIGURABLE
-            }
-        testProviderInfo.dispatchValue(infoWithReconfigurableConfig)
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(WIDGET_FEATURE_RECONFIGURABLE))
 
         assertNotNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
     fun `appWidgetSupportsReconfigure handles other widget features correctly`() {
-        val infoWithoutReconfigurableConfig =
-            WidgetUtils.findWidgetProvider(true).apply {
-                configure = ComponentName("test", "test")
-                // Other features present, but not reconfigurable
-                widgetFeatures = 2 // Some other feature flag
-            }
-        testProviderInfo.dispatchValue(infoWithoutReconfigurableConfig)
+        // Other features present, but not reconfigurable
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(2))
 
         assertNull(underTest.getWidgetReconfigureAction())
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_FIXED_QSB_AT_BOTTOM)
     fun `getOptionItems returns empty list when reconfigure is NOT supported`() {
         doReturn(null).`when`(underTest).getWidgetReconfigureAction()
 
         assertTrue(underTest.getOptionItems().isEmpty())
     }
+
+    @Test
+    fun bindWidgetReconfigureOption_updates_visibility_on_provider_change() {
+        doReturn(MAIN_EXECUTOR).whenever(activity).mainExecutor
+
+        val preference: Preference = mock()
+        underTest.bindWidgetReconfigureOption(activity, preference)
+
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        verify(preference).isVisible = false
+
+        // Visibility updated when providerInfo changes
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(WIDGET_FEATURE_RECONFIGURABLE))
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        verify(preference).isVisible = true
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FIXED_QSB_AT_BOTTOM)
+    fun bindWidgetReconfigureOption_updates_visibility_on_pref_change() {
+        doReturn(MAIN_EXECUTOR).whenever(activity).mainExecutor
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(WIDGET_FEATURE_RECONFIGURABLE))
+
+        val preference: Preference = mock()
+        underTest.bindWidgetReconfigureOption(activity, preference)
+
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        verify(preference).isVisible = true
+
+        // Visibility updated when preference changes
+        reset(preference)
+        prefs.putSync(SHOW_QSB_ON_HOMESCREEN to false)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        verify(preference).isVisible = false
+
+        // Visibility updated when preference changes
+        reset(preference)
+        prefs.putSync(SHOW_QSB_ON_HOMESCREEN to true)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        verify(preference).isVisible = true
+    }
+
+    private fun getProviderInfoWithFeatures(features: Int = 0) =
+        WidgetUtils.findWidgetProvider(true).apply {
+            configure = ComponentName("test", "test")
+            widgetFeatures = features
+        }
 }
