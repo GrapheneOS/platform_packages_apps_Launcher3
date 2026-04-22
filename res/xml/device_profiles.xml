@@ -27,15 +27,6 @@
         launcher:dbFile="launcher_3_by_3.db"
         launcher:defaultLayoutId="@xml/default_workspace_3x3"
         launcher:deviceCategory="phone"
-
-
-        launcher:workspaceSpecsId="@xml/spec_handheld_workspace_3_row"
-        launcher:allAppsSpecsId="@xml/spec_handheld_all_apps_3_row"
-        launcher:folderSpecsId="@xml/spec_handheld_folder_3_row"
-        launcher:hotseatSpecsId="@xml/spec_handheld_hotseat_3_row"
-        launcher:workspaceCellSpecsId="@xml/spec_handheld_workspace_cell_3_row"
-        launcher:allAppsCellSpecsId="@xml/spec_all_apps_cell_match_workspace"
-
         >
 
         <display-option
@@ -66,14 +57,7 @@
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
         launcher:defaultLayoutId="@xml/default_workspace_4x4"
         launcher:deviceCategory="phone|multi_display"
-
         launcher:numAllAppsRowsForCellHeightCalculation="6"
-        launcher:workspaceSpecsId="@xml/spec_fallback_workspace"
-        launcher:allAppsSpecsId="@xml/spec_fallback_all_apps"
-        launcher:folderSpecsId="@xml/spec_fallback_folder"
-        launcher:hotseatSpecsId="@xml/spec_fallback_hotseat"
-        launcher:workspaceCellSpecsId="@xml/spec_fallback_workspace_cell"
-        launcher:allAppsCellSpecsId="@xml/spec_fallback_all_apps_cell"
         >
 
         <display-option
@@ -125,16 +109,7 @@
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
         launcher:defaultLayoutId="@xml/default_workspace_5x5"
         launcher:deviceCategory="phone|multi_display"
-
-
         launcher:numAllAppsRowsForCellHeightCalculation="7"
-        launcher:workspaceSpecsId="@xml/spec_handheld_workspace_3_row"
-        launcher:allAppsSpecsId="@xml/spec_handheld_all_apps_3_row"
-        launcher:folderSpecsId="@xml/spec_handheld_folder_3_row"
-        launcher:hotseatSpecsId="@xml/spec_handheld_hotseat_3_row"
-        launcher:workspaceCellSpecsId="@xml/spec_handheld_workspace_cell_3_row"
-        launcher:allAppsCellSpecsId="@xml/spec_all_apps_cell_match_workspace"
-
         >
 
         <display-option
