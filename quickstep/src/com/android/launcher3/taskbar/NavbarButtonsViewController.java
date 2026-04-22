@@ -353,6 +353,10 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             mPropertyHolders.add(new StatePropertyHolder(mImeSwitcherButton,
                     flags -> (flags & FLAG_IME_SWITCHER_BUTTON_VISIBLE) != 0
                             && !(isPhoneMode && (flags & FLAG_A11Y_VISIBLE) != 0)));
+        } else {
+            mPropertyHolders.add(new StatePropertyHolder(
+                    mControllers.taskbarDragLayerController.getImeBgTaskbar(),
+                    flags -> (flags & FLAG_IME_VISIBLE) == 0));
         }
 
         mPropertyHolders.add(new StatePropertyHolder(
