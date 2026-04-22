@@ -41,6 +41,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_D
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_SCREEN_PINNING;
+import static com.android.window.flags.Flags.enableDesktopTaskbarAutohideOnHomescreen;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.animation.Animator;
@@ -1615,7 +1616,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     private boolean allowAutoStashOnHome() {
-        return enableDesktopTaskbarInFullscreenMode() && mActivity.isTaskbarShowingDesktopTasks();
+        return enableDesktopTaskbarInFullscreenMode() && enableDesktopTaskbarAutohideOnHomescreen()
+                && mActivity.isTaskbarShowingDesktopTasks();
     }
 
     private void notifyStashChange(boolean visible, boolean stashed) {
