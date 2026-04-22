@@ -23,6 +23,7 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.SystemUiProxy
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionCallback
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
+import java.util.concurrent.Executor
 
 /** Provides a utility to locate the positions of Taskbar icons for given tasks. */
 class TaskbarIconPositionLocator(
@@ -31,8 +32,31 @@ class TaskbarIconPositionLocator(
 ) {
 
     /** Returns the [TaskbarActivityContext] for a given display. */
-    interface TaskbarProvider {
+    fun interface TaskbarProvider {
         fun getTaskbarForDisplay(displayId: Int): TaskbarActivityContext?
+    }
+
+    /** Locates taskbar icons. */
+    fun interface TaskbarIconLocator {
+        /**
+         * Uses the given [callback] to return the taskbar icon position for the given task if that
+         * task is currently minimized.
+         *
+         * If the icon isn't found or if the task isn't minimized, [callback] with a [null]
+         * position.
+         */
+        fun getIconCenterPositionIfTaskMinimized(
+            displayId: Int,
+            taskId: Int,
+            callbackExecutor: Executor,
+            callback: TaskbarIconPositionCallback,
+        )
+    }
+
+    /** Callback returning the position of a taskbar icon. */
+    fun interface TaskbarIconPositionCallback {
+        /** Provides the position of a taskbar icon, or null if none was found. */
+        fun onIconPositionResult(iconCentrePoint: PointF?)
     }
 
     /**

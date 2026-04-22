@@ -44,14 +44,8 @@ class TaskbarIconPositionLocatorTest : TaskbarBaseTestCase() {
 
     private val sysUiProxy = mock<SystemUiProxy>()
     private val taskbarGetter =
-        object : TaskbarIconPositionLocator.TaskbarProvider {
-            override fun getTaskbarForDisplay(displayId: Int): TaskbarActivityContext =
-                taskbarActivityContext
-        }
-    private val nullTaskbarGetter =
-        object : TaskbarIconPositionLocator.TaskbarProvider {
-            override fun getTaskbarForDisplay(displayId: Int): TaskbarActivityContext? = null
-        }
+        TaskbarIconPositionLocator.TaskbarProvider { taskbarActivityContext }
+    private val nullTaskbarGetter = TaskbarIconPositionLocator.TaskbarProvider { null }
     private val iconPositionCallback = mock<ITaskbarIconPositionCallback>()
 
     private val iconPositionLocator = TaskbarIconPositionLocator(sysUiProxy, taskbarGetter)
