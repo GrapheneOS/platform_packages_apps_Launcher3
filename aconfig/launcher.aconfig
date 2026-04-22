@@ -699,3 +699,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_focus_rings"
+  namespace: "launcher"
+  description: "Enables consistent usage of non-highlight focus indicators"
+  bug: "503057428"
+}
