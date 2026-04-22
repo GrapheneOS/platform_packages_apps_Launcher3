@@ -1392,7 +1392,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(long duration) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " mState=" + getStateString(mState), new Throwable());
+                    + " mState=" + getStateString(mState) + " " + TestProtocol.getStackTrace());
         }
         applyState(duration, /* postApplyAction = */ null);
     }
@@ -1400,8 +1400,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     private void applyState(long duration, @Nullable Runnable postApplyAction) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState),
-                    new Throwable());
+                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState)
+                    + " " + TestProtocol.getStackTrace());
         }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
@@ -1419,8 +1419,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void applyState(long duration, long startDelay) {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " startDelay=" + startDelay + " mState=" + getStateString(mState),
-                    new Throwable());
+                    + " startDelay=" + startDelay + " mState=" + getStateString(mState)
+                    + " " + TestProtocol.getStackTrace());
         }
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
@@ -1566,7 +1566,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     + getStateString(flag) + " enabled=" + enabled + " newState="
                     + getStateString(mState);
             if (flag == FLAG_IN_APP || flag == FLAG_STASHED_IN_APP_AUTO) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message, new Throwable());
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                        message + " " + TestProtocol.getStackTrace());
             } else {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
             }
