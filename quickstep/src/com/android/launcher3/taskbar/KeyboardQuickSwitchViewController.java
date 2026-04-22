@@ -341,7 +341,9 @@ public class KeyboardQuickSwitchViewController {
                         DisplayController.INSTANCE.get(mControllers.taskbarActivityContext),
                         UNMINIMIZE,
                         Cuj.CUJ_DESKTOP_MODE_KEYBOARD_QUICK_SWITCH_APP_LAUNCH,
-                        getTaskbarUiThread()
+                        getTaskbarUiThread(),
+                        TaskbarIconPositionLocator.Companion.createTaskbarIconLocator(
+                                mControllers.taskbarActivityContext.getTaskbarProvider())
                 ),
                 "DesktopKeyboardQuickSwitchUnminimize");
     }

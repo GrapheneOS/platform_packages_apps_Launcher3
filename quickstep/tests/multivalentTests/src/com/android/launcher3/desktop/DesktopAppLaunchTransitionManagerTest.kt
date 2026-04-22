@@ -31,6 +31,7 @@ import android.window.TransitionFilter.CONTAINER_ORDER_ANY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.display.DisplayController
+import com.android.launcher3.taskbar.TaskbarIconPositionLocator
 import com.android.quickstep.SystemUiProxy
 import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus
@@ -56,6 +57,7 @@ class DesktopAppLaunchTransitionManagerTest {
     private val resources = mock<Resources>()
     private val systemUiProxy = mock<SystemUiProxy>()
     private val displayController = mock<DisplayController>()
+    private val taskbarIconLocator = mock<TaskbarIconPositionLocator.TaskbarIconLocator>()
     private lateinit var transitionManager: DesktopAppLaunchTransitionManager
 
     @Before
@@ -66,7 +68,12 @@ class DesktopAppLaunchTransitionManagerTest {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(42)
         whenever(DesktopModeStatus.canEnterDesktopMode(context)).thenReturn(true)
         transitionManager =
-            DesktopAppLaunchTransitionManager(context, systemUiProxy, displayController)
+            DesktopAppLaunchTransitionManager(
+                context,
+                systemUiProxy,
+                displayController,
+                taskbarIconLocator,
+            )
     }
 
     @Test

@@ -82,6 +82,8 @@ interface TaskbarManager {
 
     fun getTaskbarForDisplay(displayId: Int): TaskbarActivityContext?
 
+    fun getWeakTaskbarProvider(): TaskbarIconPositionLocator.TaskbarProvider?
+
     fun updateStashControllerLauncherStateFlag(displayId: Int, isVisible: Boolean)
 
     @VisibleForTesting fun <T : Any?> getFromImplSync(provider: (TaskbarManagerImpl) -> T): T

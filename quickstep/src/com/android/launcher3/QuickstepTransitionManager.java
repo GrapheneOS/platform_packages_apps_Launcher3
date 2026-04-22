@@ -551,7 +551,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                                 mLauncher.getApplicationContext(),
                                 AppLaunchType.LAUNCH,
                                 Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_INTENT,
-                                onEndCallback);
+                                onEndCallback,
+                                /* taskbarIconLocator= */ null);
                     } else {
                         return defaultAppLaunchTransition;
                     }
