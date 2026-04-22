@@ -25,6 +25,7 @@ import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTe
 import com.android.quickstep.AbstractQuickStepTest
 import com.android.quickstep.util.MultiDisplayTest
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,5 +70,16 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     fun testDismissAllTasksFromOverview() {
         baseContainer.switchToOverview().dismissAllTasks()
         assertThat(mLauncher.recentTasks).isEmpty()
+    }
+
+    /**
+     * This is a workaround to avoid memory leak causing our test to fail.
+     *
+     * TODO(b/492105996): Remove this after this bug is fixed.
+     */
+    @After
+    fun tearDown() {
+        clearAllRecentTasks()
+        startTestActivity(2)
     }
 }
