@@ -229,11 +229,11 @@ android_library {
         "launcher-tapl-build-config-lib",
     ],
     srcs: [
-        "tests/tapl/**/*.java",
-        "tests/tapl/**/*.kt",
+        "tests/src_tapl/**/*.java",
+        "tests/src_tapl/**/*.kt",
     ],
     resource_dirs: [],
-    manifest: "tests/tapl/AndroidManifest.xml",
+    manifest: "tests/src_tapl/AndroidManifest.xml",
     platform_apis: true,
 }
 
