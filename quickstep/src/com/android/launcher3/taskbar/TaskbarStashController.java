@@ -327,11 +327,25 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             boolean stashedInOverview = hasAnyFlag(flags, FLAGS_STASHED_IN_OVERVIEW);
             boolean forceStashed = hasAnyFlag(flags, FLAGS_FORCE_STASHED);
 
-            return (inApp && stashedInApp)
+            boolean result = (inApp && stashedInApp)
                     || (!inApp && stashedLauncherState)
                     || (isOnHome() && allowAutoStashOnHome() && autoStashInApp)
                     || (inOverview && stashedInOverview)
                     || forceStashed;
+
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "mStashCondition: result=" + result
+                        + " inApp=" + inApp
+                        + " stashedInApp=" + stashedInApp
+                        + " autoStashInApp=" + autoStashInApp
+                        + " stashedLauncherState=" + stashedLauncherState
+                        + " inOverview=" + inOverview
+                        + " stashedInOverview=" + stashedInOverview
+                        + " forceStashed=" + forceStashed
+                        + " flags=" + getStateString(flags));
+            }
+
+            return result;
         });
 
         mTaskbarBackgroundDuration = activity.getResources().getInteger(
@@ -692,8 +706,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateAndAnimateTransientTaskbar: stash="
                     + stash + " shouldBubblesFollow=" + shouldBubblesFollow
-                    + " delayTaskbarBackground=" + delayTaskbarBackground + " "
-                    + TestProtocol.getStackTrace());
+                    + " delayTaskbarBackground=" + delayTaskbarBackground
+                    + " isTransientTaskbarStashingSuspended="
+                    + mControllers.taskbarAutohideSuspendController
+                            .isTransientTaskbarStashingSuspended()
+                    + " " + TestProtocol.getStackTrace());
         }
         if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
             return;
@@ -704,6 +721,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 .isSuspendedForTransientTaskbarInLauncher()
                 && mControllers.taskbarAutohideSuspendController
                 .isTransientTaskbarStashingSuspended()) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
+                        "updateAndAnimateTransientTaskbar: returning early because stashing is "
+                                + "suspended");
+            }
             // Avoid stashing if autohide is currently suspended.
             return;
         }
@@ -1685,6 +1707,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Cancels a timeout if any exists.
      */
     public void cancelTimeoutIfExists() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "cancelTimeoutIfExists "
+                    + TestProtocol.getStackTrace());
+        }
         if (mTimeoutAlarm.alarmPending()) {
             mTimeoutAlarm.cancelAlarm();
         }
@@ -1709,6 +1735,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      *                  recommended timeout
      */
     public void updateTaskbarTimeout(boolean isAutohideSuspended, boolean immediate) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateTaskbarTimeout: isAutohideSuspended="
+                    + isAutohideSuspended + " immediate=" + immediate + " "
+                    + TestProtocol.getStackTrace());
+        }
         if (!shouldAllowTaskbarToAutoStash()) {
             return;
         }

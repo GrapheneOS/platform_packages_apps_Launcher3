@@ -1147,13 +1147,26 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public void onDragEnd() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext.onDragEnd");
+        }
         // Reverts Taskbar window to its original size
         Runnable resetTaskbarFullscreen = () -> {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
+                        + "resetTaskbarFullscreen runnable executing");
+            }
             setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_FULLSCREEN_DRAG);
         };
         mControllers.bubbleControllers.ifPresentOrElse(
-                bc -> bc.dragToBubbleController.runAfterDropTargetsHidden(
-                        resetTaskbarFullscreen), resetTaskbarFullscreen);
+                bc -> {
+                    if (TestProtocol.sDebugTracing) {
+                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
+                                + "calling runAfterDropTargetsHidden");
+                    }
+                    bc.dragToBubbleController.runAfterDropTargetsHidden(
+                            resetTaskbarFullscreen);
+                }, resetTaskbarFullscreen);
 
         setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING,
                 mControllers.taskbarDragController.isSystemDragInProgress());
