@@ -96,6 +96,7 @@ object PerDisplayRepositoriesModule {
         instanceFactory: PerDisplayComponent.Factory,
         @DisplaysWithDecorations
         displaysWithDecorationsLifecycleManager: DisplayInstanceLifecycleManager,
+        @DisplayLibBackground bgApplicationScope: CoroutineScope,
     ): PerDisplayRepository<PerDisplayComponent> {
         val instanceProvider =
             object : PerDisplayInstanceProviderWithTeardown<PerDisplayComponent> {
@@ -109,6 +110,7 @@ object PerDisplayRepositoriesModule {
             "PerDisplayComponentRepo",
             instanceProvider,
             displaysWithDecorationsLifecycleManager,
+            bgApplicationScope,
         )
     }
 
