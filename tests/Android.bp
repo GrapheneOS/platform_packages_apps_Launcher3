@@ -45,6 +45,14 @@ filegroup {
     ],
 }
 
+filegroup {
+    name: "launcher3-screenshot-tests-src",
+    path: "multivalentScreenshotTests",
+    srcs: [
+        "multivalentScreenshotTests/src/**/*.kt",
+    ],
+}
+
 // Source code used for non-quickstep tests
 filegroup {
     name: "launcher-non-quickstep-tests-src",
