@@ -106,7 +106,6 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 489811260)
     fun testLaunchAppInSplitscreen_transient() {
         testLaunchAppInSplitscreen()
     }
