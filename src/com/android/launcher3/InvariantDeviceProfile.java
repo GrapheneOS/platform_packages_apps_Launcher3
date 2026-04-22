@@ -392,24 +392,6 @@ public class InvariantDeviceProfile {
                     Math.max(defaultWallpaperSize.x, Math.round(parallaxFactor * displayWidth));
         }
         supportedProfiles = Collections.unmodifiableList(localSupportedProfiles);
-
-        int numMinShownHotseatIconsForTablet = supportedProfiles
-                .stream()
-                .filter(deviceProfile -> deviceProfile.getDeviceProperties().isLargeScreen())
-                .mapToInt(
-                        deviceProfile -> deviceProfile.getHotseatProfile().getNumShownIcons()
-                )
-                .min()
-                .orElse(0);
-
-        supportedProfiles
-                .stream()
-                .filter(deviceProfile -> deviceProfile.getDeviceProperties().isLargeScreen())
-                .forEach(deviceProfile ->
-                    deviceProfile.recalculateHotseatWidthAndBorderSpace(
-                            numMinShownHotseatIconsForTablet
-                    )
-                );
     }
 
     DeviceProfileBuilder newDPBuilder(LauncherDisplayInfo info) {
