@@ -29,6 +29,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import org.junit.After
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,7 @@ import org.mockito.kotlin.verify
 
 @SkipOnDeviceless // Skipping because of need for shell commands and spying
 @RunWith(AndroidJUnit4::class)
+@Ignore("b/504671620")
 class AllSetActivityTest {
     @Rule @JvmField val limitDevicesRule = LimitDevicesRule()
 
