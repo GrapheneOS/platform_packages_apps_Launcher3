@@ -24,7 +24,11 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceRepository
 import com.android.launcher3.workspacefunctions.testing.FakeWorkspaceTransactionFactory
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.future.await
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,8 +40,14 @@ class WorkspaceMutationManagerTest {
     private val fakeRepository = FakeWorkspaceRepository()
     private val fakeTransactionFactory = FakeWorkspaceTransactionFactory()
     private val fakeLogbook = mock<AppFunctionLogbook>()
+    private val mockWorkspaceReloader = mock<WorkspaceReloader>()
     private val mutationManager =
-        WorkspaceMutationManager(fakeRepository, fakeTransactionFactory, fakeLogbook)
+        WorkspaceMutationManager(
+            fakeRepository,
+            fakeTransactionFactory,
+            fakeLogbook,
+            mockWorkspaceReloader,
+        )
 
     @Test
     fun removeItem_validRequest_callsTransactionAndReturnsSuccess(): Unit = runBlocking {
@@ -59,6 +69,43 @@ class WorkspaceMutationManagerTest {
 
         assertThat(fakeTransactionFactory.lastRemoveItemParams).isEqualTo(params)
         assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun removeItem_awaitsReloadIfActive(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens =
+                    listOf(WorkspaceScreenSpec(items = listOf(WorkspaceItemSpec(x = 1, y = 1)))),
+                hotseat = HotseatSpec(emptyList()),
+                rows = null,
+                columns = null,
+            )
+
+        val params = RemoveItemParamsSpec(item = createSelector(screenIndex = 0, x = 1, y = 1))
+
+        val fakeReloader = FakeWorkspaceReloader()
+        val testMutationManager =
+            WorkspaceMutationManager(
+                fakeRepository,
+                fakeTransactionFactory,
+                fakeLogbook,
+                fakeReloader,
+            )
+
+        var mutationCompleted = false
+        val job = launch {
+            testMutationManager.removeItem(params)
+            mutationCompleted = true
+        }
+
+        yield()
+        assertThat(fakeReloader.reloadCalled).isTrue()
+        assertThat(mutationCompleted).isFalse()
+
+        fakeReloader.proceedReload.complete(Unit)
+        job.join()
+        assertThat(mutationCompleted).isTrue()
     }
 
     @Test
@@ -278,4 +325,14 @@ class WorkspaceMutationManagerTest {
             packageName = packageName,
             className = className,
         )
+}
+
+class FakeWorkspaceReloader : WorkspaceReloader {
+    var reloadCalled = false
+    val proceedReload = CompletableFuture<Unit>()
+
+    override suspend fun reload() {
+        reloadCalled = true
+        proceedReload.await()
+    }
 }

@@ -17,6 +17,7 @@ package com.android.launcher3.workspacefunctions
 
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.HotseatSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceReloader
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.UnplacedAppSpec
@@ -42,6 +43,11 @@ class NoOpWorkspaceFunctionsModule {
             NoOpWorkspaceRepository(),
             NoOpWorkspaceTransactionFactory(),
             NoOpAppFunctionLogbook(),
+            object : WorkspaceReloader {
+                override suspend fun reload() {
+                    // Do nothing
+                }
+            }
         )
     }
 
