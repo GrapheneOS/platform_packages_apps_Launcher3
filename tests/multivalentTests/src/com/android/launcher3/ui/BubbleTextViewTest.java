@@ -51,8 +51,6 @@ import android.graphics.Bitmap.Config;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.SpannedString;
 import android.text.style.ImageSpan;
@@ -64,7 +62,6 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.BubbleTextView;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -169,8 +166,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testEmptyString_flagOn() {
+    public void testEmptyString() {
         mItemInfoWithIcon.title = EMPTY_STRING;
         mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -183,22 +179,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testEmptyString_flagOff() {
-        mItemInfoWithIcon.title = EMPTY_STRING;
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testStringWithSpaceLongerThanCharLimit_flagOn() {
+    public void testStringWithSpaceLongerThanCharLimit() {
         // test string: "Battery Stats"
         mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -212,23 +193,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testStringWithSpaceLongerThanCharLimit_flagOff() {
-        // test string: "Battery Stats"
-        mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringNoSpaceLongerThanCharLimit_flagOn() {
+    public void testLongStringNoSpaceLongerThanCharLimit() {
         // test string: "flutterappflorafy"
         mItemInfoWithIcon.title = TEST_LONG_STRING_NO_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -242,23 +207,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringNoSpaceLongerThanCharLimit_flagOff() {
-        // test string: "flutterappflorafy"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_NO_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringWithSpaceLongerThanCharLimit_flagOn() {
+    public void testLongStringWithSpaceLongerThanCharLimit() {
         // test string: "System UWB Field Test"
         mItemInfoWithIcon.title = TEST_LONG_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -272,23 +221,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringWithSpaceLongerThanCharLimit_flagOff() {
-        // test string: "System UWB Field Test"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringSymbolLongerThanCharLimit_flagOn() {
+    public void testLongStringSymbolLongerThanCharLimit() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -301,20 +234,7 @@ public class BubbleTextViewTest {
         assertEquals(TWO_LINE, mBubbleTextView.getLineCount());
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringSymbolLongerThanCharLimit_flagOff() {
-        // test string: "LEGO®Builder"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
 
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
 
     @Test
     public void modifyTitleToSupportMultiLine_TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT() {
@@ -373,7 +293,6 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
     public void testEnsurePredictionRowIsTwoLine() {
         // test string: "Battery Stats"
         mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
@@ -388,7 +307,6 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
     public void modifyTitleToSupportMultiLine_whenLimitedHeight_shouldBeOneLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
@@ -402,7 +320,6 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
     public void modifyTitleToSupportMultiLine_whenUnlimitedHeight_shouldBeTwoLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;

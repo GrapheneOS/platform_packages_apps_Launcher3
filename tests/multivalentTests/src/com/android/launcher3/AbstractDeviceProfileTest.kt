@@ -43,7 +43,6 @@ import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.util.TaskbarModeUtil
 import com.android.launcher3.util.WindowBounds
 import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.launcher3.util.rule.setFlags
 import com.android.launcher3.util.window.CachedDisplayInfo
 import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.tools.dagger.mutation.annotations.BindValue
@@ -325,7 +324,6 @@ abstract class AbstractDeviceProfileTest {
         isDesktopFormFactor: Boolean = false,
         gridName: String? = GRID_NAME.defaultValue,
     ) {
-        setFlagsRule.setFlags(true, Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
         val windowsBounds = perDisplayBoundsCache[displayInfo]!!
         val realBounds = windowsBounds[rotation]
         whenever(mTaskbarModeUtil.isTransient(any())).thenReturn(isGestureMode)
