@@ -18,6 +18,7 @@ package com.android.quickstep.cuebar.ui.viewmodel
 
 import android.app.ActivityTaskManager
 import android.os.SystemClock
+import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -127,6 +128,10 @@ constructor(
         disableFirstTimeHint()
         ambientCueLogger.setClickedCloseButtonStatus()
         ambientCueInteractor.reportCloseEvent()
+    }
+
+    fun onInsightEgressed(insight: ContextInsight) {
+        ambientCueInteractor.onInsightEgressed(insight)
     }
 
     private val listeners = mutableListOf<SafeCloseable>()

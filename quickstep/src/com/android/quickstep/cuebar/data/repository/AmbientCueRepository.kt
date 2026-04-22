@@ -43,6 +43,7 @@ import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.PublishedContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.util.Log
+import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.R
@@ -57,6 +58,7 @@ import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.is
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
+import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.cuebar.data.ActionModel
@@ -125,6 +127,8 @@ interface AmbientCueRepository {
 
     fun reportCloseEvent()
 
+    fun onInsightEgressed(insight: ContextInsight)
+
     /** Triggers a dummy insight for TAPL/Scenario testing. */
     @VisibleForTesting fun injectTestInsightForCueBar()
 }
@@ -190,6 +194,11 @@ constructor(
     // The timestamp of the current hint is generated. If an insight has an original
     // hint with a timestamp earlier than this, it should be ignored.
     private var currentHintGenerationTimestamp: Instant? = null
+
+    /** Cached [ActivityId] from the active conversation context, used for autofill. */
+    private var currentActivityId: ActivityId? = null
+    /** Cached [AutofillId] from the active conversation context, used for autofill. */
+    private var currentAutofillId: AutofillId? = null
 
     private val focusListener = AmbientCueFocusListener(WeakReference(this), bgExecutor)
 
@@ -295,13 +304,24 @@ constructor(
                     .map { it.contextHint }
                     .firstOrNull { hintEligibleForCueBar(it) }
 
-            eligibleHint?.let {
+            eligibleHint?.let { hint ->
                 currentHintGenerationTimestamp =
-                    when (it) {
+                    when (hint) {
                         is ContentCaptureConversationHint ->
-                            it.conversationEvent.clientEventTimestamp
+                            hint.conversationEvent
+                                .also { event ->
+                                    if (event is ConversationUpdateEvent) {
+                                        currentActivityId = event.conversationData?.activityId
+                                        currentAutofillId =
+                                            event.conversationData?.inputBoxAutofillId
+                                    } else if (event is ConversationExitEvent) {
+                                        currentActivityId = null
+                                        currentAutofillId = null
+                                    }
+                                }
+                                .clientEventTimestamp
                         is BundleHint ->
-                            it.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
+                            hint.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
                                 Instant.ofEpochMilli(it)
                             }
                         else -> null
@@ -521,6 +541,7 @@ constructor(
                 return emptyList()
             }
         }
+
         val attribution = display.subtitle?.toString()
         val iconDrawable =
             try {
@@ -562,6 +583,55 @@ constructor(
 
     override fun reportCloseEvent() {
         ambientCueAceLogger.reportCloseEvent()
+    }
+
+    /**
+     * Handles egressed insights from Delegated UI hosted for Rich Cards.
+     *
+     * @param insight The [ContextInsight] that was egressed.
+     */
+    override fun onInsightEgressed(insight: ContextInsight) {
+        val textToPaste =
+            when {
+                insight is DisplayInsight -> insight.details.title.toString()
+                insight.isPrototypeInsight<ClientActionInsight>() -> {
+                    val clientActionInsight = insight.toPrototypeInsight<ClientActionInsight>()
+                    val params = clientActionInsight?.clientActionParams
+                    if (params !is TextPasteParams) {
+                        Log.w(
+                            TAG,
+                            "Cannot perform autofill: clientActionParams is not TextPasteParams",
+                        )
+                        return
+                    }
+                    params.text
+                }
+                else -> {
+                    Log.w(TAG, "Received unknown egressed Insight: ${insight.javaClass.simpleName}")
+                    return
+                }
+            }
+
+        if (textToPaste.isEmpty()) {
+            Log.w(TAG, "Cannot perform autofill: text to paste is empty")
+            return
+        }
+
+        val activityToken = currentActivityId?.token
+        val taskId = currentActivityId?.taskId
+        val autofillId = currentAutofillId
+
+        if (activityToken == null || taskId == null || autofillId == null) {
+            Log.w(
+                TAG,
+                "Cannot perform autofill: Missing cached autofill parameters. " +
+                    "activityToken=$activityToken, taskId=$taskId, autofillId=$autofillId",
+            )
+            return
+        }
+
+        autofillManager?.autofillRemoteApp(autofillId, textToPaste, activityToken, taskId)
+            ?: Log.w(TAG, "Cannot perform autofill: autofillManager is null")
     }
 
     override fun connectToAce() {

@@ -17,9 +17,11 @@
 package com.android.launcher3.taskbar
 
 import android.app.PendingIntent
+import android.app.assist.ActivityId
 import android.content.ComponentName
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.IBinder
 import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.RenderToken
 import android.service.personalcontext.hint.AutofillInlineRequestHint
@@ -39,6 +41,7 @@ import android.service.personalcontext.insight.InsightCollection
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.PublishedContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
+import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
@@ -46,6 +49,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
+import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
 import com.android.quickstep.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
@@ -518,7 +522,7 @@ class AmbientCueRepositoryTest {
         val newerTimestamp = Instant.now()
 
         // 1. Send the newer insight first to set currentHintGenerationTimestamp
-        val newerHint = createConversationHint(newerTimestamp)
+        val newerHint = createConversationHint(timestamp = newerTimestamp)
         val newerInsight = mockActionableInsight()
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
         val newerHintWithSignature =
@@ -535,7 +539,7 @@ class AmbientCueRepositoryTest {
         assertThat(actionsAfterNewer).isNotEmpty()
 
         // 2. Send the older insight
-        val olderHint = createConversationHint(olderTimestamp)
+        val olderHint = createConversationHint(timestamp = olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
         val olderHintWithSignature =
@@ -557,7 +561,7 @@ class AmbientCueRepositoryTest {
         val newerTimestamp = Instant.now()
 
         // 1. Send the older insight first to set currentHintGenerationTimestamp
-        val olderHint = createConversationHint(olderTimestamp)
+        val olderHint = createConversationHint(timestamp = olderTimestamp)
         val olderInsight = mockActionableInsight()
         val publishedOlderInsight = mock(PublishedContextInsight::class.java)
         val olderHintWithSignature =
@@ -574,7 +578,7 @@ class AmbientCueRepositoryTest {
         assertThat(actionsAfterOlder).isNotEmpty()
 
         // 2. Send the newer insight
-        val newerHint = createConversationHint(newerTimestamp)
+        val newerHint = createConversationHint(timestamp = newerTimestamp)
         val newerInsight = mockDisplayInsight() // Use a different insight type to differentiate
         val publishedNewerInsight = mock(PublishedContextInsight::class.java)
         val newerHintWithSignature =
@@ -712,7 +716,7 @@ class AmbientCueRepositoryTest {
         val clientSessionId = "test_session_id"
         val cardIds = listOf("card_1", "card_2")
         val insight = mockClientActionInsight(clientSessionId, cardIds)
-        val conversationHint = createConversationHint()
+        val conversationHint = createConversationHint(mockConversationDataForEgress(null, null))
 
         val result = repository.mapContextInsightToAction(insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
@@ -721,10 +725,114 @@ class AmbientCueRepositoryTest {
         assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
     }
 
-    private fun createConversationHint(
-        timestamp: Instant = Instant.now()
-    ): ContentCaptureConversationHint {
-        val conversationData =
+    @Test
+    fun onInsightEgressed_clientActionInsight_textPasteParams_autofillsText() {
+        val text = "paste this text"
+        val activityId = mock(ActivityId::class.java)
+        val token = mock(IBinder::class.java)
+        `when`(activityId.token).thenReturn(token)
+        `when`(activityId.taskId).thenReturn(123)
+        val autofillId = mock(AutofillId::class.java)
+
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        val conversationHint =
+            createConversationHint(mockConversationDataForEgress(activityId, autofillId))
+        val renderHintWithSignature = mockPublishedContextHint(conversationHint)
+        val mockInsight = mock(ContextInsight::class.java)
+        `when`(mockInsight.originHints).thenReturn(setOf(renderHintWithSignature))
+        `when`(publishedInsight.insight).thenReturn(mockInsight)
+        repository.onInsightReceived(publishedInsight, mock(RenderToken::class.java))
+
+        val textPasteParams = mock(TextPasteParams::class.java)
+        `when`(textPasteParams.text).thenReturn(text)
+
+        val displayDetails = mockInsightDisplayDetails()
+        val clientActionInsight =
+            ClientActionInsight(
+                clientActionParams = textPasteParams,
+                insightDisplayDetails = displayDetails,
+                originHints = emptySet(),
+            )
+        val insight = clientActionInsight.toContextInsight()
+
+        repository.onInsightEgressed(insight)
+
+        verify(mockAutofillManager).autofillRemoteApp(autofillId, text, token, 123)
+    }
+
+    @Test
+    fun onInsightEgressed_clientActionInsight_textPasteParams_emptyText_noAutofill() {
+        val textPasteParams = mock(TextPasteParams::class.java)
+        `when`(textPasteParams.text).thenReturn("")
+        val displayDetails = mockInsightDisplayDetails()
+        val clientActionInsight =
+            ClientActionInsight(
+                clientActionParams = textPasteParams,
+                insightDisplayDetails = displayDetails,
+                originHints = emptySet(),
+            )
+        val insight = clientActionInsight.toContextInsight()
+
+        repository.onInsightEgressed(insight)
+
+        verify(mockAutofillManager, never()).autofillRemoteApp(any(), any(), any(), anyInt())
+    }
+
+    @Test
+    fun onInsightEgressed_clientActionInsight_otherParams_noAutofill() {
+        val showCardsParams =
+            ShowCardsParams(
+                clientSessionId = "session_123",
+                selectedCardIds = emptyList(),
+                liveDataQueryIntent = null,
+            )
+        val displayDetails = mockInsightDisplayDetails()
+        val clientActionInsight =
+            ClientActionInsight(
+                clientActionParams = showCardsParams,
+                insightDisplayDetails = displayDetails,
+                originHints = emptySet(),
+            )
+        val insight = clientActionInsight.toContextInsight()
+
+        repository.onInsightEgressed(insight)
+
+        verify(mockAutofillManager, never()).autofillRemoteApp(any(), any(), any(), anyInt())
+    }
+
+    @Test
+    fun onInsightEgressed_displayInsight_autofillsTitle() {
+        val titleText = "insight title"
+        val activityId = mock(ActivityId::class.java)
+        val token = mock(IBinder::class.java)
+        `when`(activityId.token).thenReturn(token)
+        `when`(activityId.taskId).thenReturn(123)
+        val autofillId = mock(AutofillId::class.java)
+
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        val conversationHint =
+            createConversationHint(mockConversationDataForEgress(activityId, autofillId))
+        val renderHintWithSignature = mockPublishedContextHint(conversationHint)
+
+        val displayDetails = mock(InsightDisplayDetails::class.java)
+        `when`(displayDetails.title).thenReturn(titleText)
+        val mockInsight = mock(DisplayInsight::class.java)
+        `when`(mockInsight.details).thenReturn(displayDetails)
+
+        `when`(mockInsight.originHints).thenReturn(setOf(renderHintWithSignature))
+        `when`(publishedInsight.insight).thenReturn(mockInsight)
+        repository.onInsightReceived(publishedInsight, mock(RenderToken::class.java))
+
+        repository.onInsightEgressed(mockInsight)
+
+        verify(mockAutofillManager).autofillRemoteApp(autofillId, titleText, token, 123)
+    }
+
+    private fun mockConversationDataForEgress(
+        activityId: ActivityId? = null,
+        autofillId: AutofillId? = null,
+    ): ConversationData {
+        val builder =
             ConversationData.Builder()
                 .setKeyboardShown(false)
                 .setLastMessageFromTheUser(false)
@@ -735,7 +843,23 @@ class AmbientCueRepositoryTest {
                 .setInputBoxText("")
                 .setConversationTitle("")
                 .setChatMessages(emptyList())
-                .build()
+
+        if (activityId != null) builder.setActivityId(activityId)
+        if (autofillId != null) builder.setInputBoxAutofillId(autofillId)
+
+        return builder.build()
+    }
+
+    private fun mockPublishedContextHint(contextHint: ContextHint): PublishedContextHint {
+        val publishedHint = mock(PublishedContextHint::class.java)
+        `when`(publishedHint.contextHint).thenReturn(contextHint)
+        return publishedHint
+    }
+
+    private fun createConversationHint(
+        conversationData: ConversationData = mockConversationDataForEgress(null, null),
+        timestamp: Instant = Instant.now(),
+    ): ContentCaptureConversationHint {
         val updateEvent =
             ConversationUpdateEvent("sessionId", timestamp, timestamp, conversationData)
         return ContentCaptureConversationHint.Builder(updateEvent).build()
