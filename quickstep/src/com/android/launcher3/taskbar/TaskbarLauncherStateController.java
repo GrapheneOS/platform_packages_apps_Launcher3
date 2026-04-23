@@ -642,12 +642,6 @@ public class TaskbarLauncherStateController {
                 playStateTransitionAnim(animatorSet, duration, launcherTransitionCompleted);
             }
 
-            if (launcherTransitionCompleted
-                    && mLauncherState == LauncherState.QUICK_SWITCH_FROM_HOME) {
-                // We're about to be paused, set immediately to ensure seamless handoff.
-                updateStateForFlag(FLAG_VISIBLE, false);
-                applyState(0 /* duration */);
-            }
             if (mLauncherState == LauncherState.NORMAL) {
                 // We're changing state to home, should close open popups e.g. Taskbar AllApps
                 handleOpenFloatingViews = true;

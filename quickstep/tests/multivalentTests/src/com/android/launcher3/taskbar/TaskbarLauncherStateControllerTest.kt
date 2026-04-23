@@ -45,9 +45,12 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -125,8 +128,43 @@ class TaskbarLauncherStateControllerTest {
         assertThat(bubbleBarViewController.isExpanded).isTrue()
     }
 
+    @Test
+    fun stateTransitionToQuickSwitchFromHome_isInAppBecomesTrue() {
+        val launcherInteractor = initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE)
+
+        val listenerCaptor = argumentCaptor<StateManager.StateListener<LauncherState>>()
+        verify(launcherInteractor).addStateListener(listenerCaptor.capture(), any())
+        val stateListener = listenerCaptor.firstValue
+
+        runOnTaskbarUiThreadSync {
+            // Ensure we are in a known state where the launcher is visible
+            taskbarLauncherStateController.updateStateForFlag(
+                TaskbarLauncherStateController.FLAG_VISIBLE,
+                true,
+            )
+            taskbarLauncherStateController.applyState()
+        }
+
+        runOnTaskbarUiThreadSync {
+            stateListener.onStateTransitionStart(LauncherState.QUICK_SWITCH_FROM_HOME)
+            stateListener.onStateTransitionComplete(LauncherState.QUICK_SWITCH_FROM_HOME)
+        }
+
+        runOnTaskbarUiThreadSync {
+            taskbarLauncherStateController.updateStateForFlag(
+                TaskbarLauncherStateController.FLAG_VISIBLE,
+                false,
+            )
+            taskbarLauncherStateController.applyState()
+        }
+
+        assertThat(taskbarStashController.isInApp).isTrue()
+    }
+
     /** Initializes the controller for a wake transition with a transit taskbar and bubbles. */
-    private fun initForWakeTransitionWithBubbles(@SystemUiStateFlags sysUiStateFlags: Long) {
+    private fun initForWakeTransitionWithBubbles(
+        @SystemUiStateFlags sysUiStateFlags: Long
+    ): LauncherInteractor {
         val launcherStateManager =
             mock<StateManager<LauncherState, Launcher>> {
                 on { state } doReturn LauncherState.NORMAL
@@ -136,15 +174,27 @@ class TaskbarLauncherStateControllerTest {
             mock<SplitScreenUiState> { on { isSplitSelectActive } doReturn false }
         val mockedLauncherUiState =
             mock<LauncherUiState> {
-                on { deviceProfileRef } doReturn MutableListenableRef(null)
+                on { deviceProfileRef } doReturn MutableListenableRef(dp)
                 on { splitScreenUiState } doReturn mockedSplitScreenUiState
                 on { launcherState } doReturn LauncherState.NORMAL
                 on { taskbarAlignmentChannelAlpha } doReturn 0f
             }
+        val mockView = mock<android.view.View>()
+        val mockProperty = mock<android.util.FloatProperty<android.view.View>>()
+        val factory =
+            com.android.launcher3.util.MultiPropertyFactory(
+                mockView,
+                mockProperty,
+                1,
+                { a, b -> a + b },
+            )
+        val realMultiProperty = factory.get(0)
+        val mockHotseat =
+            mock<Hotseat> { on { getIconsTranslationX(any()) } doReturn realMultiProperty }
         val quickstepLauncher =
             mock<QuickstepLauncher> {
                 on { deviceProfile } doReturn dp
-                on { hotseat } doReturn mock<Hotseat>()
+                on { hotseat } doReturn mockHotseat
                 on { stateManager } doReturn launcherStateManager
                 on { launcherUiState } doReturn mockedLauncherUiState
             }
@@ -164,5 +214,6 @@ class TaskbarLauncherStateControllerTest {
             taskbarStashController.toggleTaskbarStash() // Un-stashing the taskbar.
             bubbleBarViewController.setHiddenForBubbles(false) // Show the bubble bar.
         }
+        return launcherInteractor
     }
 }
