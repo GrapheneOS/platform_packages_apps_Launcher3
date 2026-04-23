@@ -264,12 +264,27 @@ public final class TestProtocol {
     public static String getStackTrace() {
         StringBuilder sb = new StringBuilder();
         StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
-        int startIndex = 2; // Skip Thread.getStackTrace and this method.
+        int startIndex = 0;
+        for (int i = 0; i < stackTraceElements.length; i++) {
+            StackTraceElement s = stackTraceElements[i];
+            if (s.getClassName().equals(TestProtocol.class.getName())
+                    && s.getMethodName().equals("getStackTrace")) {
+                startIndex = i + 1;
+                break;
+            }
+        }
+        if (startIndex == 0) {
+            startIndex = 2; // Fallback if not found.
+        }
         int endIndex = Math.min(stackTraceElements.length, startIndex + 20); // max 20 entries.
         sb.append("[");
         for (int i = startIndex; i < endIndex; i++) {
             StackTraceElement s = stackTraceElements[i];
-            sb.append(s.getMethodName())
+            String fullClassName = s.getClassName();
+            String simpleClassName = fullClassName.substring(fullClassName.lastIndexOf('.') + 1);
+            sb.append(simpleClassName)
+                    .append(".")
+                    .append(s.getMethodName())
                     .append("(")
                     .append(s.getFileName())
                     .append(":")
