@@ -238,6 +238,7 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"Widget resize frame for <xliff:g id="STRING">%1$s</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Close"</string>
     <string name="action_copy" msgid="891203006154511812">"Copy"</string>
+    <string name="action_paste" msgid="6815421913849632534">"Paste"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Dismiss"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Close"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Personal"</string>

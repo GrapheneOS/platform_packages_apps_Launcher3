@@ -238,6 +238,7 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> ਲਈ, ਵਿਜੇਟ ਦਾ ਆਕਾਰ ਬਦਲਣ ਵਾਲਾ ਫ੍ਰੇਮ"</string>
     <string name="action_close" msgid="1077760267194136901">"ਬੰਦ ਕਰੋ"</string>
     <string name="action_copy" msgid="891203006154511812">"ਕਾਪੀ ਕਰੋ"</string>
+    <string name="action_paste" msgid="6815421913849632534">"ਪੇਸਟ ਕਰੋ"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"ਖਾਰਜ ਕਰੋ"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"ਬੰਦ ਕਰੋ"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"ਨਿੱਜੀ"</string>
