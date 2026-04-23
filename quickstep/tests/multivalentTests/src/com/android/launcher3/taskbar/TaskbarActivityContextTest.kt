@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar
 
 import android.app.ActivityOptions
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.content.ComponentName
 import android.content.Context
@@ -46,6 +47,7 @@ import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SlideInRemoteTransition
+import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.system.ActivityManagerWrapper
@@ -53,6 +55,7 @@ import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Assert
 import org.junit.Assert.assertSame
 import org.junit.Before
@@ -62,6 +65,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -94,18 +98,16 @@ class TaskbarActivityContextTest {
 
     private val activityContext by taskbarUnitTestRule::activityContext
     private val mockRecentsViewInteractor: RecentsViewInteractor = mock()
+    private val uiController: TaskbarUIController = mock {
+        on { recentsViewInteractor } doReturn mockRecentsViewInteractor
+    }
     private lateinit var spiedActivityContext: Context
     private lateinit var launcherAppsService: LauncherApps
 
     @Before
     fun setUp() {
-        activityContext.setUIController(
-            object : TaskbarUIController() {
-                override fun getRecentsViewInteractor(): RecentsViewInteractor {
-                    return mockRecentsViewInteractor
-                }
-            }
-        )
+        activityContext.setUIController(uiController)
+
         spiedActivityContext =
             checkNotNull(
                     taskbarUnitTestRule.taskbarManager.getPerDisplayResourceForTest(
@@ -231,6 +233,67 @@ class TaskbarActivityContextTest {
         verify(systemUiProxy).moveToFullscreen(taskIdCaptor.capture(), any(), anyOrNull())
         verify(activityManagerWrapper, never())
             .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClickedOnDesktopModeTaskbar_forRunningSplitTask_startsSplitScreen() {
+        val leftTask = createTask("splitTaskLeft", WINDOWING_MODE_FULLSCREEN)
+        val rightTask = createTask("splitTaskRight", WINDOWING_MODE_FULLSCREEN)
+
+        val splitTask = SplitTask(leftTask, rightTask, null)
+        val icon = View(context).apply { tag = SingleTask(leftTask) }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(splitTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+
+        val taskCaptor = argumentCaptor<SplitTask>()
+        verify(uiController).launchSplitTasks(taskCaptor.capture(), anyOrNull())
+        assertThat(taskCaptor.lastValue).isEqualTo(splitTask)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClickedOnDesktopModeTaskbar_pinnedItemWithSplitTask_startsSplitScreen() {
+        val leftTask = createTask("splitTaskLeft", WINDOWING_MODE_FULLSCREEN)
+        val rightTask = createTask("splitTaskRight", WINDOWING_MODE_FULLSCREEN)
+
+        val splitTask = SplitTask(leftTask, rightTask, null)
+
+        val workspaceItemInfo = WorkspaceItemInfo().apply { intent = rightTask.key.baseIntent }
+        val taskItemInfo = TaskItemInfo(rightTask.key.id, workspaceItemInfo)
+        val icon = View(context).apply { tag = taskItemInfo }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(splitTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+
+        val taskCaptor = argumentCaptor<SplitTask>()
+        verify(uiController).launchSplitTasks(taskCaptor.capture(), anyOrNull())
+        assertThat(taskCaptor.lastValue).isEqualTo(splitTask)
     }
 
     @Test

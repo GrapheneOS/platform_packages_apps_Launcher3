@@ -342,6 +342,8 @@
     <string name="taskbar_pinned_overflow_a11y_title">Other apps</string>
     <!-- Title of the tooltip that appears when the user drags an item to the unpin area of the taskbar. [CHAR LIMIT=NONE]-->
     <string name="taskbar_drag_to_unpin_title">Remove</string>
+    <!-- Toast message shown to the user if they try to add an app pair icon to split screen from taskbar. [CHAR_LIMIT=NONE]-->
+    <string name="taskbar_app_pair_split_selection_error_toast">Unable to split with an app pair. Select another app.</string>
 
     <!-- Label for moving drop target to the top or left side of the screen, depending on orientation (from the Taskbar only). -->
     <string name="move_drop_target_top_or_left">Move to top&#47;left</string>

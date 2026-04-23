@@ -53,8 +53,7 @@ internal class AllRunningTasksFilter(private val desktopModeCompatPolicy: Deskto
                     listOf(groupTask)
                 }
                 is SplitTask -> {
-                    // TODO(b/432489023): return listOf(groupTask)
-                    emptyList()
+                    groupTask.tasks.map { task -> SingleTask(task) }
                 }
                 else -> emptyList()
             }

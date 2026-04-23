@@ -293,9 +293,8 @@ public class KeyboardQuickSwitchViewController {
         }
 
         RemoteTransition remoteTransition = slideInTransition;
-        boolean canUnminimizeDesktopTask = task instanceof SingleTask singleTask
-                && mControllers.taskbarActivityContext.canUnminimizeDesktopTask(
-                        singleTask.getTask().key.id);
+        boolean canUnminimizeDesktopTask =
+                mControllers.taskbarActivityContext.canUnminimizeDesktopTask(task);
         if (mOnDesktop && canUnminimizeDesktopTask) {
             // This app is being unminimized - use our own transition runner.
             remoteTransition = getUnminimizeTransition();
