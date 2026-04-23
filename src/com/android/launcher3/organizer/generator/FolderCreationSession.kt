@@ -17,7 +17,9 @@
 package com.android.launcher3.organizer.generator
 
 import android.Manifest
+import android.content.Context
 import androidx.annotation.RequiresPermission
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -37,6 +39,7 @@ import javax.inject.Inject
 class FolderCreationSession
 @Inject
 constructor(
+    @ApplicationContext private val context: Context,
     private val appsListRepository: AppsListRepository,
     private val classifier: ItemInfoClassifier,
     private val topicProvider: TopicProvider,
@@ -46,23 +49,24 @@ constructor(
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     override suspend fun startClassification(): List<TopicClassifiedItem> {
         val apps = appsListRepository.appsListStateRef.value.apps.toList()
-        val topics = topicProvider.getTopics()
-        topicClassifiedItems = classifier.classify(apps, topics)
+        val availableTopics = topicProvider.getTopics()
+        topicClassifiedItems = classifier.classify(apps, availableTopics)
         return topicClassifiedItems
     }
 
     override suspend fun startGeneration(
-        selectedTopics: List<String>
+        selectedTopics: List<Topic>
     ): CreationSession.GenerationResult {
+        val selectedTopicSet = selectedTopics.toSet()
         val folders =
             topicClassifiedItems
                 .asSequence()
-                .filter { selectedTopics.contains(it.topic) && it.score >= 0.8f }
+                .filter { selectedTopicSet.contains(it.topic) && it.score >= 0.8f }
                 .groupBy { it.topic }
                 .filter { (_, items) -> items.size >= 2 }
                 .map { (topic, items) ->
                     val folderInfo = FolderInfo()
-                    folderInfo.title = topic
+                    folderInfo.title = context.getString(topic.labelRes)
                     items.forEachIndexed { index, topicItem ->
                         val item = topicItem.itemInfo
                         val workspaceItem =

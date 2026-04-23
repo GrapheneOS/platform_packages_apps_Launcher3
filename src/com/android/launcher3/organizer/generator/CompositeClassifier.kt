@@ -25,7 +25,7 @@ class CompositeClassifier(private val classifiers: List<ItemInfoClassifier>) : I
 
     override suspend fun classify(
         items: List<ItemInfo>,
-        topics: List<String>,
+        topics: List<Topic>,
     ): List<TopicClassifiedItem> {
         return classifiers.flatMap { it.classify(items, topics) }
     }

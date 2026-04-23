@@ -16,26 +16,26 @@
 
 package com.android.launcher3.organizer.generator
 
-import android.content.Context
+import androidx.annotation.StringRes
 import com.android.launcher3.R
-import com.android.launcher3.dagger.ApplicationContext
 import javax.inject.Inject
 
 /** Provides the default set of topics for classification. */
-class DefaultTopicProvider @Inject constructor(@ApplicationContext private val context: Context) :
-    TopicProvider {
-    override suspend fun getTopics(): List<String> {
-        return listOf(
-            context.getString(R.string.topic_category_games),
-            context.getString(R.string.topic_category_audio),
-            context.getString(R.string.topic_category_video),
-            context.getString(R.string.topic_category_image),
-            context.getString(R.string.topic_category_social),
-            context.getString(R.string.topic_category_news),
-            context.getString(R.string.topic_category_maps),
-            context.getString(R.string.topic_category_productivity),
-            context.getString(R.string.topic_category_accessibility),
-            context.getString(R.string.topic_category_most_used),
-        )
+class DefaultTopicProvider @Inject constructor() : TopicProvider {
+    override suspend fun getTopics(): List<Topic> {
+        return DefaultTopic.entries.map { Topic(it.name, it.labelRes) }
+    }
+
+    private enum class DefaultTopic(@StringRes val labelRes: Int) {
+        GAMES(R.string.topic_category_games),
+        AUDIO(R.string.topic_category_audio),
+        VIDEO(R.string.topic_category_video),
+        IMAGE(R.string.topic_category_image),
+        SOCIAL(R.string.topic_category_social),
+        NEWS(R.string.topic_category_news),
+        MAPS(R.string.topic_category_maps),
+        PRODUCTIVITY(R.string.topic_category_productivity),
+        ACCESSIBILITY(R.string.topic_category_accessibility),
+        MOST_USED(R.string.topic_category_most_used),
     }
 }

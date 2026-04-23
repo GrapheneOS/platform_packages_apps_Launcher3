@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.generator
 
+import android.content.Context
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -29,8 +30,10 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
  * It iterates through the provided templates and attempts to fill each template slot with a
  * compatible item from the available items list. Items can be reused across different screens but
  * are only placed once per screen.
+ *
+ * @param context The application context used to resolve localized strings.
  */
-class HeuristicScreenPlacer : Placer {
+class HeuristicScreenPlacer(private val context: Context) : Placer {
     /**
      * Orchestrates the placement of [classifiedItems] into containers defined by [templates].
      *
@@ -67,7 +70,7 @@ class HeuristicScreenPlacer : Placer {
                 }
             // Use LinkedHashSet to preserve sorted order and allow O(1) removal by value
             val availableApps = LinkedHashSet(apps)
-            val appsByTopic: MutableMap<String, MutableSet<TopicClassifiedItem>> =
+            val appsByTopic: MutableMap<Topic, MutableSet<TopicClassifiedItem>> =
                 apps.groupBy { it.topic }.mapValues { LinkedHashSet(it.value) }.toMutableMap()
 
             val availableWidgets =
@@ -126,7 +129,7 @@ class HeuristicScreenPlacer : Placer {
 
     private fun tryCreateFolder(
         availableApps: MutableSet<TopicClassifiedItem>,
-        appsByTopic: MutableMap<String, MutableSet<TopicClassifiedItem>>,
+        appsByTopic: MutableMap<Topic, MutableSet<TopicClassifiedItem>>,
         templateItem: TemplateItem,
         screenIndex: Int,
     ): FolderInfo? {
@@ -141,7 +144,7 @@ class HeuristicScreenPlacer : Placer {
                 this.cellX = templateItem.cellAndSpan.cellX
                 this.cellY = templateItem.cellAndSpan.cellY
                 this.screenId = screenIndex
-                this.title = topic
+                this.title = context.getString(topic.labelRes)
             }
         appsForFolder.forEachIndexed { index, topicItem ->
             val item = topicItem.itemInfo

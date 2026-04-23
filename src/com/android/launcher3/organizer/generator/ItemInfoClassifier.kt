@@ -22,10 +22,10 @@ import com.android.launcher3.model.data.ItemInfo
  * Data class representing an [ItemInfo] that has been classified under a specific topic.
  *
  * @property itemInfo information about the item without placement resolved.
- * @property topic The primary topic this item belongs to.
+ * @property topic The primary [Topic] this item belongs to.
  * @property score A confidence score [0.0 to 1.0] indicating how well the item matches the topic.
  */
-data class TopicClassifiedItem(val itemInfo: ItemInfo, val topic: String, val score: Float)
+data class TopicClassifiedItem(val itemInfo: ItemInfo, val topic: Topic, val score: Float)
 
 /**
  * Interface for a strategy that analyzes [ItemInfo] objects to determine their best-matching topic.
@@ -35,8 +35,8 @@ interface ItemInfoClassifier {
      * Executes classification on [items].
      *
      * @param items The items to be classified.
-     * @param topics The topics on which to classify items.
+     * @param topics The [Topic] objects on which to classify items.
      * @return A list of [TopicClassifiedItem]s.
      */
-    suspend fun classify(items: List<ItemInfo>, topics: List<String>): List<TopicClassifiedItem>
+    suspend fun classify(items: List<ItemInfo>, topics: List<Topic>): List<TopicClassifiedItem>
 }

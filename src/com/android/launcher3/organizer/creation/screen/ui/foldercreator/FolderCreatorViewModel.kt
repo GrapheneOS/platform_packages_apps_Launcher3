@@ -27,6 +27,8 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.generator.CreationSession
+import com.android.launcher3.organizer.generator.Topic
+import com.android.launcher3.organizer.generator.TopicProvider
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,7 @@ constructor(
     private val lightweightBackgroundContext: CoroutineContext,
     private val modelWriter: IModelWriter,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
+    private val topicProvider: TopicProvider,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FolderCreatorState())
@@ -52,16 +55,16 @@ constructor(
 
     init {
         viewModelScope.launch(lightweightBackgroundContext) {
+            val availableTopics = topicProvider.getTopics()
             val classifiedItems = folderCreationSession.startClassification()
-            val topics = classifiedItems.map { it.topic }.distinct()
             val topicIcons =
                 classifiedItems
                     .filter { it.itemInfo is AppInfo }
                     .groupBy({ it.topic }, { (it.itemInfo as AppInfo).bitmap.icon })
 
             val topicDataList =
-                topics
-                    .map { FolderTopicData(it, topicIcons[it] ?: emptyList()) }
+                availableTopics
+                    .map { topic -> FolderTopicData(topic, topicIcons[topic] ?: emptyList()) }
                     .filter { it.icons.size >= 2 }
                     .sortedByDescending { it.icons.size }
                     .take(6)
@@ -83,7 +86,7 @@ constructor(
      *
      * @param topic The topic to toggle.
      */
-    fun toggleSelection(topic: String) {
+    fun toggleSelection(topic: Topic) {
         val currentSelected = _state.value.selectedTopics
         val newSelected =
             if (currentSelected.contains(topic)) {
@@ -104,7 +107,7 @@ constructor(
      *
      * @param selectedTopics The list of topics selected by the user.
      */
-    fun generateFolders(selectedTopics: List<String>) {
+    fun generateFolders(selectedTopics: List<Topic>) {
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = folderCreationSession.startGeneration(selectedTopics)
             _state.value = _state.value.copy(generatedFolders = result)

@@ -35,6 +35,8 @@ import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselay
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.organizer.dagger.OrganizerScope
 import com.android.launcher3.organizer.generator.CreationSession
+import com.android.launcher3.organizer.generator.Topic
+import com.android.launcher3.organizer.generator.TopicProvider
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
@@ -55,6 +57,7 @@ constructor(
     private val lightweightBackgroundContext: CoroutineContext,
     private val modelWriter: IModelWriter,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
+    private val topicProvider: TopicProvider,
 ) : ViewModel() {
     var chooseLayoutState: ChooseLayoutState by mutableStateOf(ChooseLayoutState())
         private set
@@ -72,14 +75,27 @@ constructor(
         viewModelScope.launch(lightweightBackgroundContext) {
             updateGridSize(ChooseLayoutGridSize(idp.numColumns, idp.numRows))
             loadingClassification = true
+            val availableTopics = topicProvider.getTopics()
             val allClassifiedItems = screenCreationSession.startClassification()
-            val topics = allClassifiedItems.map { it.topic }.distinct()
             val topicIcons =
                 allClassifiedItems
                     .filter { it.itemInfo is AppInfo }
                     .groupBy({ it.topic }, { (it.itemInfo as AppInfo).bitmap.icon })
 
-            val topicDataList = topics.map { TopicData(it, topicIcons[it] ?: emptyList()) }
+            val appsCountByTopic =
+                allClassifiedItems
+                    .filter { it.itemInfo is AppInfo }
+                    .groupingBy { it.topic }
+                    .eachCount()
+            val topicDataList =
+                availableTopics.mapNotNull { topic ->
+                    val count = appsCountByTopic[topic] ?: 0
+                    if (count >= MIN_APPS_PER_TOPIC) {
+                        TopicData(topic, topicIcons[topic] ?: emptyList())
+                    } else {
+                        null
+                    }
+                }
             updateState(topicDataList)
             loadingClassification = false
         }
@@ -99,7 +115,7 @@ constructor(
      *
      * @param topic The selected topic.
      */
-    fun prepareLayoutsForTopic(topic: String) {
+    fun prepareLayoutsForTopic(topic: Topic) {
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = screenCreationSession.startGeneration(listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
@@ -153,5 +169,6 @@ constructor(
 
     companion object {
         private const val TAG = "SpaceCreatorViewModel"
+        private const val MIN_APPS_PER_TOPIC = 3
     }
 }

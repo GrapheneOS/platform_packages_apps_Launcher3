@@ -187,7 +187,7 @@ private fun FolderPreview(
             FolderItem(topicData)
         }
         Text(
-            text = topicData.topic,
+            text = stringResource(topicData.topic.labelRes),
             color = colorResource(R.color.materialColorOnSurface),
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,

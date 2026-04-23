@@ -17,14 +17,15 @@
 package com.android.launcher3.organizer.creation.screen.ui.spacecreator
 
 import android.graphics.Bitmap
+import com.android.launcher3.organizer.generator.Topic
 
 /**
  * Data class for topic information.
  *
- * @param topic the name of the topic.
+ * @param topic the [Topic] object.
  * @param icons list of icons associated with the topic.
  */
-data class TopicData(val topic: String, val icons: List<Bitmap> = emptyList())
+data class TopicData(val topic: Topic, val icons: List<Bitmap> = emptyList())
 
 /**
  * State for [CreateScreen] and all it's composables.

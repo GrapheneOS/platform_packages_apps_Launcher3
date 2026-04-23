@@ -57,6 +57,7 @@ class FolderCreationTest {
 
     private lateinit var context: Context
     private val appsList = mutableListOf<AppInfo>()
+    private lateinit var topicProvider: TopicProvider
 
     @Before
     fun setup() {
@@ -92,10 +93,15 @@ class FolderCreationTest {
 
         whenever(appsListRepository.appsListStateRef).thenReturn(appsListStateRef)
         whenever(appsListStateRef.value).thenAnswer { AppsListData(appsList.toTypedArray(), 0) }
+
+        topicProvider = DefaultTopicProvider()
     }
 
     @Test
     fun testFolderCreationFlow() = runBlocking {
+        val topics = topicProvider.getTopics()
+        val gamesTopic = topics.find { it.id == "GAMES" }!!
+
         // Setup items: need at least 3 for a folder as per FolderCreationSession logic
         val item1 = createAppInfo(1, "Game 1", "pkg.game1")
         val item2 = createAppInfo(2, "Game 2", "pkg.game2")
@@ -116,8 +122,7 @@ class FolderCreationTest {
                     MostUsedItemInfoClassifier(context),
                 )
             )
-        val session =
-            FolderCreationSession(appsListRepository, classifier, DefaultTopicProvider(context))
+        val session = FolderCreationSession(context, appsListRepository, classifier, topicProvider)
 
         // 1. Classification
         val classifiedItems = session.startClassification()
@@ -126,7 +131,7 @@ class FolderCreationTest {
         // 2. Generation
         // FolderCreationSession filters score > 0.8 and size >= 3
         // PackageManagerClassifier returns score 1.0f
-        val result = session.startGeneration(listOf("Games"))
+        val result = session.startGeneration(listOf(gamesTopic))
         val folders = (result as CreationSession.GenerationResult.Folders).folders
 
         assertEquals(1, folders.size)
@@ -138,6 +143,10 @@ class FolderCreationTest {
 
     @Test
     fun testFolderCreationMultipleTopics() = runBlocking {
+        val topics = topicProvider.getTopics()
+        val gamesTopic = topics.find { it.id == "GAMES" }!!
+        val socialTopic = topics.find { it.id == "SOCIAL" }!!
+
         // Setup items: need at least 3 for a folder per topic
         val items =
             listOf(
@@ -167,14 +176,13 @@ class FolderCreationTest {
                     MostUsedItemInfoClassifier(context),
                 )
             )
-        val session =
-            FolderCreationSession(appsListRepository, classifier, DefaultTopicProvider(context))
+        val session = FolderCreationSession(context, appsListRepository, classifier, topicProvider)
 
         // 1. Classification
         session.startClassification()
 
         // 2. Generation for multiple topics
-        val result = session.startGeneration(listOf("Games", "Social"))
+        val result = session.startGeneration(listOf(gamesTopic, socialTopic))
         val folders = (result as CreationSession.GenerationResult.Folders).folders
 
         assertEquals(2, folders.size)

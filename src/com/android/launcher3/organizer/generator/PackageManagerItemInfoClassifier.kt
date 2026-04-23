@@ -19,7 +19,6 @@ package com.android.launcher3.organizer.generator
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
-import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -29,14 +28,13 @@ import javax.inject.Inject
  * A [ItemInfoClassifier] that uses Android's package manager (via [LauncherApps]) to classify apps
  * based on their system-defined categories.
  *
- * It maps system constants (e.g., [ApplicationInfo.CATEGORY_GAME]) to user-friendly topic names.
+ * It maps system constants (e.g., [ApplicationInfo.CATEGORY_GAME]) to [Topic] IDs.
  */
 class PackageManagerItemInfoClassifier
 @Inject
 constructor(@ApplicationContext private val context: Context) : ItemInfoClassifier {
 
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
-    private val otherTopic = context.getString(R.string.topic_category_other)
 
     /**
      * Resolves the [ApplicationInfo] for each item's intent and extracts its category.
@@ -45,7 +43,7 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
      */
     override suspend fun classify(
         items: List<ItemInfo>,
-        topics: List<String>,
+        topics: List<Topic>,
     ): List<TopicClassifiedItem> {
         val appItems = items.filter { it.intent != null }
         val widgetItems = items.filterIsInstance<LauncherAppWidgetInfo>()
@@ -56,12 +54,11 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
                         launcherApps?.resolveActivity(it, item.user)?.applicationInfo
                     } ?: return@mapNotNull null
 
-                val categoryTopic = getCategoryTopic(appInfo.category, topics)
-                if (topics.contains(categoryTopic)) {
-                    TopicClassifiedItem(item, categoryTopic, 1.0f)
-                } else {
-                    null
-                }
+                val targetId = getTopicIdForCategory(appInfo.category)
+                val categoryTopic =
+                    topics.find { it.id == targetId } ?: topics.find { it.id == "OTHER" }
+
+                categoryTopic?.let { TopicClassifiedItem(item, it, 1.0f) }
             }
         val componentNameToTopicMap =
             classifiedAppItems.associateBy { it.itemInfo.targetComponent?.packageName }
@@ -76,22 +73,18 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
         return classifiedAppItems + classifiedWidgetItems
     }
 
-    private fun getCategoryTopic(category: Int, topics: List<String>): String {
-        val categoryString =
-            when (category) {
-                ApplicationInfo.CATEGORY_GAME -> context.getString(R.string.topic_category_games)
-                ApplicationInfo.CATEGORY_AUDIO -> context.getString(R.string.topic_category_audio)
-                ApplicationInfo.CATEGORY_VIDEO -> context.getString(R.string.topic_category_video)
-                ApplicationInfo.CATEGORY_IMAGE -> context.getString(R.string.topic_category_image)
-                ApplicationInfo.CATEGORY_SOCIAL -> context.getString(R.string.topic_category_social)
-                ApplicationInfo.CATEGORY_NEWS -> context.getString(R.string.topic_category_news)
-                ApplicationInfo.CATEGORY_MAPS -> context.getString(R.string.topic_category_maps)
-                ApplicationInfo.CATEGORY_PRODUCTIVITY ->
-                    context.getString(R.string.topic_category_productivity)
-                ApplicationInfo.CATEGORY_ACCESSIBILITY ->
-                    context.getString(R.string.topic_category_accessibility)
-                else -> null
-            }
-        return topics.find { it == categoryString } ?: otherTopic
+    private fun getTopicIdForCategory(category: Int): String {
+        return when (category) {
+            ApplicationInfo.CATEGORY_GAME -> "GAMES"
+            ApplicationInfo.CATEGORY_AUDIO -> "AUDIO"
+            ApplicationInfo.CATEGORY_VIDEO -> "VIDEO"
+            ApplicationInfo.CATEGORY_IMAGE -> "IMAGE"
+            ApplicationInfo.CATEGORY_SOCIAL -> "SOCIAL"
+            ApplicationInfo.CATEGORY_NEWS -> "NEWS"
+            ApplicationInfo.CATEGORY_MAPS -> "MAPS"
+            ApplicationInfo.CATEGORY_PRODUCTIVITY -> "PRODUCTIVITY"
+            ApplicationInfo.CATEGORY_ACCESSIBILITY -> "ACCESSIBILITY"
+            else -> "OTHER"
+        }
     }
 }
