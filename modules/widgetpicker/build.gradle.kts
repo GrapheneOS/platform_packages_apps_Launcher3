@@ -39,9 +39,23 @@ android {
     }
     sourceSets {
         named("main") {
-            java.setSrcDirs(listOf("$widgetPickerDir/src"))
+            java.setSrcDirs(
+                listOf(
+                    "$widgetPickerDir/annotations/src",
+                    "$widgetPickerDir/component/src",
+                    "$widgetPickerDir/cui_reporter/src",
+                    "$widgetPickerDir/data/src",
+                    "$widgetPickerDir/domain/src",
+                    "$widgetPickerDir/event_listeners/src",
+                    "$widgetPickerDir/shared/src",
+                    "$widgetPickerDir/ui/src",
+                    "$widgetPickerDir/ui_components/src",
+                    "$widgetPickerDir/ui_data_types/src",
+                    "$widgetPickerDir/ui_theme/src",
+                )
+            )
             manifest.srcFile("$widgetPickerDir/AndroidManifest.xml")
-            res.setSrcDirs(listOf("$widgetPickerDir/res"))
+            res.setSrcDirs(listOf("$widgetPickerDir/ui_components/res"))
         }
         named("androidTest") {
             java.setSrcDirs(
@@ -50,10 +64,7 @@ android {
                     "$widgetPickerDir/tests/multivalentTestsForDevice/src",
                 )
             )
-            res.setSrcDirs(listOf(
-                "$widgetPickerDir/tests/multivalentScreenshotTests/res",
-                "$widgetPickerDir/res"
-            ))
+            res.setSrcDirs(listOf("$widgetPickerDir/tests/multivalentScreenshotTests/res"))
             manifest.srcFile("$widgetPickerDir/tests/AndroidManifest.xml")
         }
         named("test") {
@@ -72,11 +83,7 @@ android {
         }
     }
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-        }
-    }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     // Exclude META-INF for running test with android studio
     packagingOptions.resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
 }
@@ -141,6 +148,6 @@ dependencies {
 }
 
 // Work around for kotlin bug with symlinked source: http://b/316363701
-tasks.matching { it.name.matches(Regex("widgetpicker.*compile.*TestKotlin")) }.configureEach {
-    inputs.dir("$widgetPickerDir/tests/multivalentTests/src")
-}
+tasks
+    .matching { it.name.matches(Regex("widgetpicker.*compile.*TestKotlin")) }
+    .configureEach { inputs.dir("$widgetPickerDir/tests/multivalentTests/src") }
