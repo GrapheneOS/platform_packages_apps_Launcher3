@@ -53,14 +53,18 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.TaskItemInfo
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarRecentAppsController.TaskState
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createItemInfo
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSingleTask
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSplitTask
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createTask
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.packageNames
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.ListenableStream
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SafeCloseable
-import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.RecentsModel.RecentTasksChangedListener
 import com.android.quickstep.TaskIconCache
@@ -1249,9 +1253,9 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
 
         val tasks =
             listOf(
-                createSplitTask(id1 = 10, pairPackage3, id2 = 11, pairPackage4),
-                createSplitTask(id1 = 20, pairPackage1, id2 = 21, pairPackage2),
-                createSplitTask(id1 = 30, pairPackage1, id2 = 31, pairPackage2),
+                createSplitTask(id1 = 10, pkg1 = pairPackage3, id2 = 11, pkg2 = pairPackage4),
+                createSplitTask(id1 = 20, pkg1 = pairPackage1, id2 = 21, pkg2 = pairPackage2),
+                createSplitTask(id1 = 30, pkg1 = pairPackage1, id2 = 31, pkg2 = pairPackage2),
                 createSingleTask(id = 40, RECENT_PACKAGE_1),
             )
         updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = tasks)
@@ -2349,84 +2353,12 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         }
     }
 
-    /** Creates a [SingleTask] (usually fullscreen) for testing. */
-    private fun createSingleTask(
-        id: Int,
-        packageName: String,
-        windowingMode: Int = WINDOWING_MODE_FULLSCREEN,
-        isVisible: Boolean = true,
-        isMinimized: Boolean = false,
-    ) = SingleTask(createTask(id, packageName, windowingMode, isVisible, isMinimized = isMinimized))
-
-    /** Creates a [DesktopTask] (freeform group) for testing. */
-    private fun createDesktopTask(
-        deskId: Int = 0,
-        displayId: Int = DEFAULT_DISPLAY,
-        tasks: List<Task>,
-    ) = DesktopTask(deskId, displayId, ArrayList(tasks))
-
-    /** Creates a [SplitTask] (dual app pair) with appropriate [SplitBounds] for testing. */
-    private fun createSplitTask(
-        id1: Int,
-        pkg1: String,
-        id2: Int,
-        pkg2: String,
-        isVisible: Boolean = true,
-    ) =
-        SplitTask(
-            createTask(id1, pkg1, WINDOWING_MODE_FULLSCREEN, isVisible),
-            createTask(id2, pkg2, WINDOWING_MODE_FULLSCREEN, isVisible),
-            SplitBounds(
-                /* leftTopBounds = */ Rect(),
-                /* rightBottomBounds = */ Rect(),
-                /* leftTopTaskId = */ id1,
-                /* rightBottomTaskId = */ id2,
-                /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50,
-            ),
-        )
-
-    private fun createTask(
-        id: Int,
-        packageName: String,
-        windowingMode: Int = WINDOWING_MODE_FREEFORM,
-        isVisible: Boolean = true,
-        localUserHandle: UserHandle? = null,
-        isMinimized: Boolean = false,
-    ): Task {
-        return Task(
-                TaskKeyUtil.createTaskKey(
-                    taskId = id,
-                    windowingMode = windowingMode,
-                    intent = Intent().apply { `package` = packageName },
-                    sourceComponent = ComponentName(packageName, "TestActivity"),
-                    userId = localUserHandle?.identifier ?: myUserHandle.identifier,
-                )
-            )
-            .apply {
-                this.isVisible = isVisible
-                this.isMinimized = isMinimized
-            }
-    }
-
     private fun setInDesktopMode(inDesktopMode: Boolean) {
         whenever(taskbarControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar())
             .thenReturn(inDesktopMode)
         whenever(taskbarControllers.taskbarDesktopModeController.isInDesktopMode(DEFAULT_DISPLAY))
             .thenReturn(inDesktopMode)
     }
-
-    private fun createItemInfo(
-        packageName: String,
-        userHandle: UserHandle = myUserHandle,
-    ): ItemInfo {
-        val appInfo = AppInfo()
-        appInfo.intent = Intent().setComponent(ComponentName(packageName, "className"))
-        appInfo.user = userHandle
-        return WorkspaceItemInfo(appInfo)
-    }
-
-    private val GroupTask.packageNames: List<String>
-        get() = tasks.map { task -> task.key.packageName }
 
     private fun waitForTaskbarUiThreadSync() {
         if (enableTaskbarUiThread()) {
