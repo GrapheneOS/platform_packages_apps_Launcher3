@@ -21,6 +21,7 @@ import com.android.launcher3.R
 import com.android.launcher3.appprediction.AppsDividerView
 import com.android.launcher3.appprediction.AppsDividerView.DividerType
 import com.android.launcher3.appprediction.PredictionRowView
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO
@@ -35,6 +36,8 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.google.common.truth.Truth.assertThat
+import org.mockito.Mockito.reset
+import org.mockito.junit.MockitoJUnit
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -47,9 +50,12 @@ class TaskbarAllAppsViewControllerTest {
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 1) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
 
     private val overlayController by taskbarUnitTestRule.delegate { it.taskbarOverlayController }
     private val stashController by taskbarUnitTestRule.delegate { it.taskbarStashController }
+    private val desktopVisibilityController: DesktopVisibilityController
+        get() = DesktopVisibilityController.INSTANCE[context]
 
     private var allAppsVisitedCount by ALL_APPS_VISITED_COUNT.prefItem.asProperty(context)
     lateinit private var searchSessionController: TaskbarSearchSessionController
@@ -64,6 +70,7 @@ class TaskbarAllAppsViewControllerTest {
     @After
     fun cleanUpSearchSessionController() {
         runOnTaskbarUiThreadSync { searchSessionController.onDestroy() }
+        reset(desktopVisibilityController)
     }
 
     @Test

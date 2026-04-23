@@ -138,11 +138,11 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
         // Filter out DEFAULT_DISPLAY in case code accesses displays property. The primary
         // virtual display has a different ID.
         val dm = base.spyService(DisplayManager::class.java)
-        whenever(dm.displays).thenAnswer { i ->
+        doAnswer { i ->
             @Suppress("UNCHECKED_CAST")
             val displays = i.callRealMethod() as? Array<Display> ?: emptyArray<Display>()
             displays.filter { it.displayId != DEFAULT_DISPLAY }.toTypedArray()
-        }
+        }.whenever(dm).displays
 
         windowManagerSpy = base.spyService(WindowManager::class.java)
         if (!DesktopExperienceFlags.ENABLE_SYS_DECORS_CALLBACKS_VIA_WM.isTrue) {
