@@ -142,8 +142,6 @@ constructor(
     // Repository should not hold strong ref to TaskbarActivityContext to avoid leak.
     private val appContext = taskbarActivityContext.applicationContext
     private val weakTaskbarActivityContext = WeakReference(taskbarActivityContext)
-    private val insightHandler: InsightHandler =
-        LauncherComponentProvider.get(taskbarActivityContext).getInsightHandler()
 
     private val backgroundScope = CoroutineScope(bgExecutor.asCoroutineDispatcher())
     private val autofillManager: AutofillManager? =
@@ -451,25 +449,18 @@ constructor(
 
                 onPerformAction = {
                     reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP)
-                    if (
-                        contextHint is BundleHint &&
-                            contextHint.dataBundle.getBoolean(NEEDS_DATA_EGRESS, false)
-                    ) {
-                        insightHandler.egress(insight)
-                    } else {
-                        when {
-                            // 1. Remote Action Send
-                            action.hasActionType(
-                                InsightActionDetails.ACTION_TYPE_REMOTE_ACTION
-                            ) -> {
-                                action.remoteAction?.actionIntent?.let { launchPendingIntent(it) }
-                            }
-                            // 2. Start Activity Intent
-                            action.hasActionType(
-                                InsightActionDetails.ACTION_TYPE_PENDING_INTENT
-                            ) -> {
-                                actionPendingIntent?.let { launchPendingIntent(it) }
-                            }
+                    when {
+                        // 1. Remote Action Send
+                        action.hasActionType(
+                            InsightActionDetails.ACTION_TYPE_REMOTE_ACTION
+                        ) -> {
+                            action.remoteAction?.actionIntent?.let { launchPendingIntent(it) }
+                        }
+                        // 2. Start Activity Intent
+                        action.hasActionType(
+                            InsightActionDetails.ACTION_TYPE_PENDING_INTENT
+                        ) -> {
+                            actionPendingIntent?.let { launchPendingIntent(it) }
                         }
                     }
                     ambientCueLogger.setFulfilledWithMaStatus()
@@ -619,7 +610,6 @@ constructor(
         @VisibleForTesting const val EXTRA_ENABLED_WITH_IME_VISIBLE = "enabledWithImeVisible"
         const val RENDER_IN_CUE_BAR = "renderInCueBar"
         const val TIMESTAMP_MILLIS_KEY = "timestampMillis"
-        const val NEEDS_DATA_EGRESS = "needsDataEgress"
 
         // Key to identify the specific BundleHint for IME visibility
         @VisibleForTesting const val IME_VISIBILITY_HINT_TYPE = "imeVisibilityHint"
