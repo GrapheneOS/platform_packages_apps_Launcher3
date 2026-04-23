@@ -49,4 +49,12 @@ interface WorkspaceTransactionFactory {
      * @return A [WorkspaceTransaction] instance.
      */
     fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction
+
+    /**
+     * Creates a new [WorkspaceTransaction] for creating a folder.
+     *
+     * @param params Parameters for the create folder operation.
+     * @return A [WorkspaceTransaction] instance.
+     */
+    fun createCreateFolderTransaction(params: CreateFolderParamsSpec): WorkspaceTransaction
 }
