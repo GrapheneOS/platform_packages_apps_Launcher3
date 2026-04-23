@@ -34,10 +34,12 @@ data class FolderTopicData(val topic: Topic, val icons: List<Bitmap> = emptyList
  * @property topics list of topic data.
  * @property selectedTopics list of topics that the user selected
  * @property generatedFolders list of folders, each being a list of [ItemInfo].
+ * @property isLoading whether the session is currently loading.
  */
 data class FolderCreatorState(
     val topics: List<FolderTopicData> = emptyList(),
     val selectedTopics: Set<Topic> = emptySet(),
     val generatedFolders: CreationSession.GenerationResult? = null,
     val removeDuplicates: Boolean = false,
+    val isLoading: Boolean = false,
 )

@@ -55,6 +55,7 @@ constructor(
 
     init {
         viewModelScope.launch(lightweightBackgroundContext) {
+            _state.value = _state.value.copy(isLoading = true)
             val availableTopics = topicProvider.getTopics()
             val classifiedItems = folderCreationSession.startClassification()
             val topicIcons =
@@ -78,7 +79,7 @@ constructor(
      * @param topics The new list of topics.
      */
     private fun updateState(topics: List<FolderTopicData>) {
-        _state.value = _state.value.copy(topics = topics)
+        _state.value = _state.value.copy(topics = topics, isLoading = false)
     }
 
     /**
@@ -110,7 +111,6 @@ constructor(
     fun generateFolders(selectedTopics: List<Topic>) {
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = folderCreationSession.startGeneration(selectedTopics)
-            _state.value = _state.value.copy(generatedFolders = result)
 
             if (result is CreationSession.GenerationResult.Folders) {
                 persistAndBindFolders(result.folders)

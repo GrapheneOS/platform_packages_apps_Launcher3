@@ -38,6 +38,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -56,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 
 /** Composable that displays a modal bottom sheet for folder creation. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FolderCreator(viewModel: FolderCreatorViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
@@ -69,9 +71,13 @@ fun FolderCreator(viewModel: FolderCreatorViewModel, onDismiss: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             TitleSection()
-            FolderList(state, viewModel)
-            DuplicatesOption(state, viewModel)
-            BottomActions(state, viewModel, onDismiss)
+            if (state.isLoading) {
+                FolderLoadingRow()
+            } else {
+                FolderList(state, viewModel)
+                DuplicatesOption(state, viewModel)
+                BottomActions(state, viewModel, onDismiss)
+            }
         }
     }
 }
@@ -148,6 +154,28 @@ private fun FolderList(state: FolderCreatorState, viewModel: FolderCreatorViewMo
                 onFolderClick = { viewModel.toggleSelection(topicData.topic) },
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FolderLoadingRow() {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = FolderCreatorDimens.ListHorizontalPadding,
+                    end = FolderCreatorDimens.ListHorizontalPadding,
+                    top = FolderCreatorDimens.ListTopPadding,
+                    bottom = FolderCreatorDimens.ListBottomPadding,
+                )
+                .height(FolderCreatorDimens.CombinedLoadingHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingIndicator(
+            modifier = Modifier.size(FolderCreatorDimens.LoadingIndicatorSize),
+            color = colorResource(R.color.materialColorPrimary),
+        )
     }
 }
 
@@ -270,7 +298,7 @@ private fun AddButton(
             viewModel.generateFolders(state.selectedTopics.toList())
             onDismiss.invoke()
         },
-        enabled = state.selectedTopics.isNotEmpty(),
+        enabled = !state.isLoading && state.selectedTopics.isNotEmpty(),
         contentPadding =
             PaddingValues(
                 horizontal = FolderCreatorDimens.ButtonHorizontalPadding,
@@ -296,6 +324,8 @@ private object FolderCreatorDimens {
     val ListTopPadding = 16.dp
     val ListBottomPadding = 0.dp
     val ListHorizontalPadding = 24.dp
+    val LoadingIndicatorSize = 80.dp
+    val CombinedLoadingHeight = 170.dp
 
     // Folder preview
     val PreviewHeight = 114.dp
