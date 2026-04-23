@@ -23,6 +23,7 @@ import com.android.launcher3.appfunctions.workspace.ItemSelectorSpec
 import com.android.launcher3.appfunctions.workspace.LocationSelectorSpec
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTypeTranslator
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
@@ -57,7 +58,7 @@ class MoveItemTransactionTest {
         object : ModelWriterFactory {
             override fun create(
                 verifyChanges: Boolean,
-                cellPosMapper: com.android.launcher3.celllayout.CellPosMapper,
+                cellPosMapper: CellPosMapper,
                 modificationSource: BgDataModel.ModificationSource,
                 owner: BgDataModel.Callbacks?,
                 modelExecutor: java.util.concurrent.Executor,
@@ -341,7 +342,7 @@ class MoveItemTransactionTest {
             MoveItemParamsSpec(
                 source =
                     ItemSelectorSpec(
-                        label = "App 2",
+                        label = "App 1",
                         screenIndex = 0,
                         x = 0,
                         y = 0,

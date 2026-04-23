@@ -307,6 +307,71 @@ class WorkspaceMutationManagerTest {
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
     }
 
+    @Test
+    fun addItem_validRequest_callsTransactionAndReturnsSuccess(): Unit = runBlocking {
+        fakeRepository.workspace =
+            WorkspaceSpec(
+                screens = listOf(WorkspaceScreenSpec(items = emptyList())),
+                hotseat = HotseatSpec(emptyList()),
+                rows = 5,
+                columns = 5,
+            )
+        fakeRepository.installedApps =
+            listOf(
+                UnplacedAppSpec(
+                    packageName = "com.new.app",
+                    className = "com.new.app.MainActivity",
+                    label = "NewApp",
+                )
+            )
+
+        val params =
+            AddItemParamsSpec(
+                item = UnplacedItemSpec(appLabel = "NewApp", packageName = "com.new.app"),
+                location =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 1,
+                        y = 1,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+        val result = mutationManager.addItem(params)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.message).isEqualTo("Item added")
+        assertThat(result.proof).isEqualTo(Proof.ADD_ITEM_PROOF)
+
+        assertThat(fakeTransactionFactory.lastAddItemParams).isEqualTo(params)
+        assertThat(fakeTransactionFactory.lastCreatedTransaction?.executeCalled).isTrue()
+    }
+
+    @Test
+    fun addItem_invalidItem_throwsException(): Unit = runBlocking {
+        val params =
+            AddItemParamsSpec(
+                item = UnplacedItemSpec(appLabel = "", packageName = ""),
+                location =
+                    LocationSelectorSpec(
+                        screenIndex = 0,
+                        x = 1,
+                        y = 1,
+                        rank = null,
+                        firstAvailableScreenIndex = null,
+                        searchFrom = null,
+                    ),
+            )
+
+        val exception =
+            assertThrows(AppFunctionInvalidArgumentException::class.java) {
+                runBlocking { mutationManager.addItem(params) }
+            }
+        assertThat(exception.errorMessage).isEqualTo("[INVALID_PARAMETERS] Invalid unplaced item")
+        assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
+    }
+
     private fun createSelector(
         label: String? = null,
         screenIndex: Int? = null,

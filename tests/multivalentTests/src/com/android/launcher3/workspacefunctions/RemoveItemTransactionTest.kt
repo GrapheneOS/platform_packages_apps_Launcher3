@@ -23,6 +23,7 @@ import com.android.launcher3.appfunctions.workspace.ItemSelectorSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTypeTranslator
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
@@ -56,7 +57,7 @@ class RemoveItemTransactionTest {
         object : ModelWriterFactory {
             override fun create(
                 verifyChanges: Boolean,
-                cellPosMapper: com.android.launcher3.celllayout.CellPosMapper,
+                cellPosMapper: CellPosMapper,
                 modificationSource: BgDataModel.ModificationSource,
                 owner: BgDataModel.Callbacks?,
                 modelExecutor: java.util.concurrent.Executor,

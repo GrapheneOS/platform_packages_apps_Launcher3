@@ -210,6 +210,47 @@ class ItemSelectorValidatorTest {
         assertThat(item?.label).isEqualTo("App1")
     }
 
+    @Test
+    fun findItem_byCoordinatesAndComponent_findsOnlyWhenBothMatch(): Unit = runBlocking {
+        val workspace =
+            createWorkspace(
+                screens =
+                    listOf(
+                        WorkspaceScreenSpec(
+                            items =
+                                listOf(
+                                    WorkspaceItemSpec(
+                                        x = 0,
+                                        y = 0,
+                                        packageName = "com.pkg",
+                                        className = "com.cls",
+                                    )
+                                )
+                        )
+                    )
+            )
+
+        val selectorValid =
+            createSelector(
+                screenIndex = 0,
+                x = 0,
+                y = 0,
+                packageName = "com.pkg",
+                className = "com.cls",
+            )
+        assertThat(selectorValid.findItem(workspace)).isNotNull()
+
+        val selectorInvalid =
+            createSelector(
+                screenIndex = 0,
+                x = 0,
+                y = 0,
+                packageName = "com.wrong",
+                className = "com.cls",
+            )
+        assertThat(selectorInvalid.findItem(workspace)).isNull()
+    }
+
     private fun createSelector(
         label: String? = null,
         screenIndex: Int? = null,

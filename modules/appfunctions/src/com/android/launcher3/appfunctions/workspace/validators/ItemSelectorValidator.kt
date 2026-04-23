@@ -100,21 +100,26 @@ fun ItemSelectorSpec.matchesItemSpec(
     isInHotseat: Boolean = false,
     isInDesktop: Boolean = false,
 ): Boolean {
-    return when {
-        this.hotseatRank != null -> {
-            isInHotseat && this.hotseatRank == hotseatRank
-        }
-        this.screenIndex != null && this.x != null && this.y != null -> {
-            isInDesktop && this.screenIndex == screenIndex && this.x == x && this.y == y
-        }
-        this.label != null -> {
-            labels.any { it?.toString()?.equals(this.label, ignoreCase = true) == true }
-        }
-        this.packageName != null && this.className != null -> {
-            this.packageName == packageName && this.className == className
-        }
-        else -> false
+    if (this.hotseatRank != null) {
+        if (!isInHotseat || this.hotseatRank != hotseatRank) return false
     }
+    if (this.screenIndex != null && this.x != null && this.y != null) {
+        if (!isInDesktop || this.screenIndex != screenIndex || this.x != x || this.y != y) {
+            return false
+        }
+    }
+    if (this.packageName != null) {
+        if (this.packageName != packageName) return false
+    }
+    if (this.className != null) {
+        if (this.className != className) return false
+    }
+    if (this.label != null) {
+        if (!labels.any { it?.toString()?.equals(this.label, ignoreCase = true) == true }) {
+            return false
+        }
+    }
+    return true
 }
 
 /** Finds an item in the [WorkspaceSpec] matching the [ItemSelectorSpec]. */

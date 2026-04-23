@@ -18,6 +18,7 @@ package com.android.launcher3.appfunctions.workspace
 
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
+import com.android.launcher3.appfunctions.workspace.validators.AddItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.MoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveScreenValidator
@@ -50,6 +51,12 @@ class WorkspaceMutationManager(
         )
     }
 
+    /**
+     * Executes a move item operation after validation.
+     *
+     * @param params Parameters for the move operation.
+     * @return [WorkspaceUpdateResult] indicating success or failure.
+     */
     suspend fun moveItem(params: MoveItemParamsSpec): WorkspaceUpdateResult {
         logbook.log(TAG, "Executing moveItem with params: $params")
         return executeMutation(
@@ -58,6 +65,23 @@ class WorkspaceMutationManager(
             successMessage = "Item moved",
             successChanges = "Moved item ${params.source} to ${params.destination}",
             proof = Proof.MOVE_ITEM_PROOF,
+        )
+    }
+
+    /**
+     * Executes an add item operation after validation.
+     *
+     * @param params Parameters for the add operation.
+     * @return [WorkspaceUpdateResult] indicating success or failure.
+     */
+    suspend fun addItem(params: AddItemParamsSpec): WorkspaceUpdateResult {
+        logbook.log(TAG, "Executing addItem with params: $params")
+        return executeMutation(
+            validator = AddItemValidator(params, repository),
+            executeTransaction = { transactionFactory.createAddItemTransaction(params).execute() },
+            successMessage = "Item added",
+            successChanges = "Added item ${params.item} to ${params.location}",
+            proof = Proof.ADD_ITEM_PROOF,
         )
     }
 

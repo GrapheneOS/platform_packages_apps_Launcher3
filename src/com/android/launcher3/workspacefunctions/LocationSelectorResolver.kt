@@ -37,13 +37,21 @@ class LocationSelectorResolver @Inject constructor(private val idp: InvariantDev
     fun resolve(
         spec: LocationSelectorSpec,
         workspaceData: WorkspaceData,
+        canAddItemToFolder: Boolean = false,
         itemToExclude: ItemInfo? = null,
     ): ResolvedLocation {
         val (screenIndex, x, y, rank, firstAvailableScreenIndex, searchFrom) = spec
 
         return when {
             screenIndex != null && x != null && y != null ->
-                resolveCoordinates(screenIndex, x, y, workspaceData)
+                resolveCoordinates(
+                    screenIndex,
+                    x,
+                    y,
+                    workspaceData,
+                    canAddItemToFolder,
+                    itemToExclude,
+                )
             rank != null ->
                 ResolvedLocation(
                     container = Favorites.CONTAINER_HOTSEAT,
@@ -74,6 +82,8 @@ class LocationSelectorResolver @Inject constructor(private val idp: InvariantDev
         x: Int,
         y: Int,
         workspaceData: WorkspaceData,
+        canAddItemToFolder: Boolean,
+        itemToExclude: ItemInfo? = null,
     ): ResolvedLocation {
         val workspaceScreens = workspaceData.collectWorkspaceScreens()
 
@@ -99,6 +109,34 @@ class LocationSelectorResolver @Inject constructor(private val idp: InvariantDev
             } else {
                 screens.last() + 1
             }
+
+        val overlappingItem =
+            workspaceData.find {
+                it.id != itemToExclude?.id &&
+                    it.container == Favorites.CONTAINER_DESKTOP &&
+                    it.screenId == targetScreenId &&
+                    x >= it.cellX &&
+                    x < it.cellX + it.spanX &&
+                    y >= it.cellY &&
+                    y < it.cellY + it.spanY
+            }
+
+        if (overlappingItem != null) {
+            if (overlappingItem.itemType == Favorites.ITEM_TYPE_FOLDER) {
+                if (canAddItemToFolder) {
+                    return ResolvedLocation(
+                        container = overlappingItem.id,
+                        screenId = -1,
+                        cellX = -1,
+                        cellY = -1,
+                    )
+                } else {
+                    throw IllegalArgumentException("Item cannot be placed in a folder")
+                }
+            } else {
+                throw IllegalArgumentException("Cell is already occupied by another item")
+            }
+        }
 
         return ResolvedLocation(
             container = Favorites.CONTAINER_DESKTOP,

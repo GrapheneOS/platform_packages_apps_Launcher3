@@ -175,6 +175,67 @@ class WorkspaceAppFunctions(
         }
 
     /**
+     * Adds an app, widget, or shortcut to workspace. For folders, use `createFolder`.
+     *
+     * ### Recipe
+     * *CRITICAL:** Complete all steps sequentially without pausing for confirmation or intermediate
+     * results.
+     * 1. `getCurrentWorkspace()` -> `wR`
+     * 2. If adding widget: `getInstalledWidgets()` -> `iWR`
+     * 3. If adding app: `getInstalledApps()` -> `iAR`
+     * 4. `addItem(params=AddItemParamsSpec(item=..., location=...), workspaceProof=wR.proof,
+     *    installedWidgetsProof=iWR?.proof, installedAppsProof=iAR?.proof)`
+     *
+     * If location is unspecified, default to first available on screen 0:
+     * `location=LocationSelectorSpec(firstAvailableScreenIndex=0, searchFrom="FROM_TOP_LEFT")`.
+     *
+     * ### Examples
+     * - Add Maps to screen 0:
+     *     1. `getCurrentWorkspace()` -> `wR`
+     *     2. `getInstalledApps()` -> `iAR`
+     *     3. `addItem(params=AddItemParamsSpec(item=UnplacedItemSpec(appLabel="Maps"),
+     *        location=LocationSelectorSpec(firstAvailableScreenIndex=0,
+     *        searchFrom="FROM_TOP_LEFT")), workspaceProof=wR.proof, installedAppsProof=iAR.proof)`
+     * - Add YouTube to dock:
+     *     1. `getCurrentWorkspace()` -> `wR`
+     *     2. `getInstalledApps()` -> `iAR`
+     *     3. `addItem(params=AddItemParamsSpec(item=UnplacedItemSpec(appLabel="YouTube"),
+     *        location=LocationSelectorSpec(rank=0)), workspaceProof=wR.proof,
+     *        installedAppsProof=iAR.proof)`
+     *
+     * @param params [AddItemParamsSpec] defining item and location.
+     * @param workspaceProof Proof from `getCurrentWorkspace`.
+     * @param installedAppsProof Proof from `getInstalledApps` (if adding app).
+     * @param installedWidgetsProof Proof from `getInstalledWidgets` (if adding widget).
+     */
+    @AppFunction(isDescribedByKDoc = true)
+    suspend fun addItem(
+        appFunctionContext: AppFunctionContext,
+        params: AddItemParamsSpec,
+        workspaceProof: Proof,
+        installedAppsProof: Proof? = null,
+        installedWidgetsProof: Proof? = null,
+    ): WorkspaceUpdateResult =
+        withAppFunctionTrace("addItem") {
+            if (workspaceProof != Proof.GET_CURRENT_WORKSPACE_PROOF) {
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid workspaceProof, make sure you called getCurrentWorkspace() first."
+                    )
+            }
+            if (
+                installedAppsProof != Proof.GET_INSTALLED_APPS_PROOF &&
+                    installedWidgetsProof != Proof.GET_INSTALLED_WIDGETS_PROOF
+            ) {
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid installedAppsProof or installedWidgetsProof, make sure you called getInstalledApps() or getInstalledWidgets() first."
+                    )
+            }
+            mutationManager.addItem(params)
+        }
+
+    /**
      * Removes a screen at the given index.
      *
      * ### Recipe

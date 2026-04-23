@@ -41,4 +41,12 @@ interface WorkspaceTransactionFactory {
      * @return A [WorkspaceTransaction] instance.
      */
     fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction
+
+    /**
+     * Creates a new [WorkspaceTransaction] for adding an item.
+     *
+     * @param params Parameters for the add operation.
+     * @return A [WorkspaceTransaction] instance.
+     */
+    fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction
 }

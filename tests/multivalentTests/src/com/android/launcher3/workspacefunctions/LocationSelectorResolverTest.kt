@@ -295,6 +295,113 @@ class LocationSelectorResolverTest {
         assertThat(resolved.screenId).isNotEqualTo(0)
     }
 
+    @Test
+    fun resolve_coordinates_occupiedByApp_throwsException() = runTest {
+        // Given
+        val occupiedItem = createItem(id = 1, screenId = 0, x = 2, y = 2)
+        val workspaceData = createWorkspaceData(occupiedItem)
+        val spec =
+            LocationSelectorSpec(
+                screenIndex = 0,
+                x = 2,
+                y = 2,
+                rank = null,
+                firstAvailableScreenIndex = null,
+                searchFrom = null,
+            )
+
+        // When/Then
+        try {
+            resolver.resolve(spec, workspaceData)
+            assert(false) { "Expected IllegalArgumentException was not thrown" }
+        } catch (e: IllegalArgumentException) {
+            assertThat(e.message).isEqualTo("Cell is already occupied by another item")
+        }
+    }
+
+    @Test
+    fun resolve_coordinates_occupiedByWidget_throwsException() = runTest {
+        // Given
+        val widget =
+            createItem(id = 1, screenId = 0, x = 1, y = 1).apply {
+                spanX = 2
+                spanY = 2
+            }
+        val workspaceData = createWorkspaceData(widget)
+        val spec =
+            LocationSelectorSpec(
+                screenIndex = 0,
+                x = 2,
+                y = 2,
+                rank = null,
+                firstAvailableScreenIndex = null,
+                searchFrom = null,
+            )
+
+        // When/Then
+        try {
+            resolver.resolve(spec, workspaceData)
+            assert(false) { "Expected IllegalArgumentException was not thrown" }
+        } catch (e: IllegalArgumentException) {
+            assertThat(e.message).isEqualTo("Cell is already occupied by another item")
+        }
+    }
+
+    @Test
+    fun resolve_coordinates_targetIsFolder_itemAllowedInFolder_returnsFolderContainer() = runTest {
+        // Given
+        val folder =
+            createItem(id = 1, screenId = 0, x = 2, y = 2).apply {
+                itemType = Favorites.ITEM_TYPE_FOLDER
+            }
+        val workspaceData = createWorkspaceData(folder)
+        val spec =
+            LocationSelectorSpec(
+                screenIndex = 0,
+                x = 2,
+                y = 2,
+                rank = null,
+                firstAvailableScreenIndex = null,
+                searchFrom = null,
+            )
+
+        // When
+        val resolved = resolver.resolve(spec, workspaceData, canAddItemToFolder = true)
+
+        // Then
+        assertThat(resolved.container).isEqualTo(folder.id)
+        assertThat(resolved.screenId).isEqualTo(-1)
+        assertThat(resolved.cellX).isEqualTo(-1)
+        assertThat(resolved.cellY).isEqualTo(-1)
+    }
+
+    @Test
+    fun resolve_coordinates_targetIsFolder_itemNotAllowedInFolder_throwsException() = runTest {
+        // Given
+        val folder =
+            createItem(id = 1, screenId = 0, x = 2, y = 2).apply {
+                itemType = Favorites.ITEM_TYPE_FOLDER
+            }
+        val workspaceData = createWorkspaceData(folder)
+        val spec =
+            LocationSelectorSpec(
+                screenIndex = 0,
+                x = 2,
+                y = 2,
+                rank = null,
+                firstAvailableScreenIndex = null,
+                searchFrom = null,
+            )
+
+        // When/Then
+        try {
+            resolver.resolve(spec, workspaceData, canAddItemToFolder = false)
+            assert(false) { "Expected IllegalArgumentException was not thrown" }
+        } catch (e: IllegalArgumentException) {
+            assertThat(e.message).isEqualTo("Item cannot be placed in a folder")
+        }
+    }
+
     private fun createItem(
         id: Int,
         container: Int = Favorites.CONTAINER_DESKTOP,
