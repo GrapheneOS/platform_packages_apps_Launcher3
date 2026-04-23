@@ -59,6 +59,7 @@ import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.deviceprofile.TaskbarConfiguration;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
+import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.TaskbarManager;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
@@ -138,6 +139,7 @@ public class InputConsumerUtilsTest {
     @NonNull @Mock private RotationTouchHelper mRotationTouchHelper;
     @NonNull @Mock private AbsSwipeUpHandler.Factory mSwipeUpHandlerFactory;
     @NonNull @Mock private TaskbarManager mTaskbarManager;
+    @NonNull @Mock private TaskbarControllers mTaskbarControllers;
     @NonNull @Mock private OverviewCommandHelper mOverviewCommandHelper;
     @NonNull @Mock private GestureState mPreviousGestureState;
     @NonNull @Mock private GestureState mCurrentGestureState;
@@ -463,6 +465,17 @@ public class InputConsumerUtilsTest {
 
         assertCorrectInputConsumer(this::createBaseInputConsumer, OtherActivityInputConsumer.class,
                 InputConsumer.TYPE_OTHER_ACTIVITY);
+    }
+
+    @Test
+    public void testNewBaseConsumer_cueBarVisible_returnsOtherActivityInputConsumerDeferredDown() {
+        when(mTaskbarActivityContext.isCueBarVisible()).thenReturn(true);
+
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).isDeferredDownTarget()).isTrue();
+        });
     }
 
     @Test

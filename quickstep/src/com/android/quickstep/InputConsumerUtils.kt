@@ -651,6 +651,7 @@ object InputConsumerUtils {
                 event,
                 runningTask.isHomeTask,
                 rotationTouchHelper,
+                taskbarManager,
             )
         }
     }
@@ -816,11 +817,13 @@ object InputConsumerUtils {
         event: MotionEvent,
         isHomeTask: Boolean,
         rotationTouchHelper: RotationTouchHelper,
+        taskbarManager: TaskbarManager,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         val containerInterface = gestureState.getContainerInterface<S, T>()
         val shouldDefer =
             (!overviewComponentObserver.isHomeAndOverviewSame ||
-                containerInterface.deferStartingActivity(deviceState, event))
+                containerInterface.deferStartingActivity(deviceState, event) ||
+                (taskbarManager.getTaskbarForDisplay(event.displayId)?.isCueBarVisible == true))
         val disableHorizontalSwipe =
             deviceState.isInExclusionRegion(event) &&
                 (containerInterface.getCreatedContainer() !is RecentsWindowManager || !isHomeTask)

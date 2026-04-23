@@ -41,6 +41,7 @@ import android.view.VelocityTracker;
 import android.window.TransitionInfo;
 
 import androidx.annotation.UiThread;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -188,6 +189,11 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
     @Override
     public boolean isConsumerDetachedFromGesture() {
         return true;
+    }
+
+    @VisibleForTesting
+    public boolean isDeferredDownTarget() {
+        return mIsDeferredDownTarget;
     }
 
     private void forceCancelGesture(MotionEvent ev) {
