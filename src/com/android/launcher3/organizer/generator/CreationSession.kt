@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.generator
 
+import androidx.annotation.WorkerThread
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import javax.inject.Inject
@@ -28,7 +29,7 @@ interface CreationSession {
      *
      * @return a list of [TopicClassifiedItem].
      */
-    suspend fun startClassification(): List<TopicClassifiedItem>
+    @WorkerThread suspend fun startClassification(): List<TopicClassifiedItem>
 
     /**
      * Starts generation of screens or folders.

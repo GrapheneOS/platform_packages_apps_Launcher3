@@ -54,20 +54,33 @@ constructor(
     /**
      * Categorizes apps using both usage statistics and system categories.
      *
+     * This method includes a blocking call to fetch available widgets.
+     *
      * Classification results are stored internally for use in [startGeneration].
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     override suspend fun startClassification(): List<TopicClassifiedItem> {
         val apps = appsListRepository.appsListStateRef.value.apps.toList()
         val topics = topicProvider.getTopics()
+
+        val classifiedApps = classifier.classify(items = apps, topics = topics)
+        val packageToTopic =
+            classifiedApps.associateBy({ it.itemInfo.targetComponent?.packageName }, { it.topic })
         val widgets =
-            widgetPreviewRepository.getAvailableWidgets().map { widgetInfo ->
-                LauncherAppWidgetInfo(/* appWidgetId= */ -1, /* providerInfo= */ widgetInfo).apply {
-                    spanX = widgetInfo.spanX
-                    spanY = widgetInfo.spanY
-                }
+            widgetPreviewRepository.getAvailableWidgets().mapNotNull { widgetInfo ->
+                val pkg = widgetInfo.provider.packageName
+                val topic = packageToTopic[pkg] ?: return@mapNotNull null
+
+                val widgetItem =
+                    LauncherAppWidgetInfo(/* appWidgetId= */ -1, /* providerInfo= */ widgetInfo)
+                        .apply {
+                            spanX = widgetInfo.spanX
+                            spanY = widgetInfo.spanY
+                        }
+                TopicClassifiedItem(widgetItem, topic)
             }
-        topicClassifiedItems = classifier.classify(items = apps + widgets, topics = topics)
+
+        topicClassifiedItems = classifiedApps + widgets
         return topicClassifiedItems
     }
 
