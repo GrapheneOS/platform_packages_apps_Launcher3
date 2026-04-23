@@ -337,6 +337,29 @@ class AmbientCueViewModelTest {
         assertThat(viewModel.pillStyle).isEqualTo(PillStyleViewModel.DesktopPillStyle)
     }
 
+    @Test
+    fun onLongClick_richCardAction_invokesOnPerformLongClick() = runTest {
+        setupViewModel()
+        var longClicked = false
+        val richCardAction =
+            ActionModel(
+                icon = mockIconModel,
+                label = "Rich Card",
+                onPerformAction = {},
+                onPerformSecondaryAction = { longClicked = true },
+                taskId = TASK_ID,
+                actionType = "richcard",
+                isEnabledWithImeVisible = false,
+                attribution = null,
+            )
+        updateActions(listOf(richCardAction))
+
+        viewModel.onLongClick()
+        testScheduler.advanceUntilIdle()
+
+        assertThat(longClicked).isTrue()
+    }
+
     companion object {
         private const val TASK_ID = 123
         private const val OTHER_TASK_ID = 456

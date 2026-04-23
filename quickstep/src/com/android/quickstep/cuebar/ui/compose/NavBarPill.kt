@@ -33,6 +33,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,6 +108,7 @@ fun NavBarPill(
     showEducation: Boolean = false,
     onInteractiveBoundsMeasured: (Rect) -> Unit,
     onClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
     onCloseEducation: () -> Unit = {},
     onAnimationStateChange: (Int, AmbientCueAnimationState) -> Unit = { _, _ -> },
@@ -307,7 +310,7 @@ fun NavBarPill(
                             .then(
                                 if (expanded) Modifier
                                 else
-                                    Modifier.clickable(
+                                    Modifier.combinedClickable(
                                         // Set expand action when the action is not one-tap action.
                                         onClickLabel =
                                             if (
@@ -317,10 +320,10 @@ fun NavBarPill(
                                                     filteredActions[0].oneTapEnabled
                                             )
                                                 null
-                                            else expandActionLabel
-                                    ) {
-                                        onClick()
-                                    }
+                                            else expandActionLabel,
+                                        onClick = onClick,
+                                        onLongClick = onLongClick,
+                                    )
                             )
                             .padding(2.dp)
                             .onGloballyPositioned { expandedSize = it.size },
