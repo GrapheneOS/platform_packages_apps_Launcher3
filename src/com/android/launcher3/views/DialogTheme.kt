@@ -17,6 +17,9 @@
 package com.android.launcher3.views
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuDropdownProvider
+import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuDataProvider
+import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuProvider
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.LocalRippleThemeConfiguration
@@ -49,6 +52,18 @@ fun DialogTheme(content: @Composable () -> Unit) {
                         outerStrokeColor = DialogTheme.colorScheme.secondary,
                     )
                 ),
+            // TODO(b/505422435): Re-enable drop-down context menus once we can prevent them from
+            //  closing the dialog. This requires APIs which are currently private to be made
+            //  public which should be addressed as part of b/455589857#comment22. Those APIs will
+            //  allow us to ignore window focus change events while a drop-down context menu is
+            //  showing. Note that disabling drop-down context menus does not disable the analogous
+            //  touch-based toolbar context menus which do not result in window focus change events.
+            LocalTextContextMenuDropdownProvider provides
+                object : TextContextMenuProvider {
+                    override suspend fun showTextContextMenu(
+                        dataProvider: TextContextMenuDataProvider
+                    ) {}
+                },
         ) {
             content()
         }
