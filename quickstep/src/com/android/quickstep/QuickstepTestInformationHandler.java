@@ -214,6 +214,9 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                 return response;
 
             case TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT:
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_DISABLE_BLOCK_TIMEOUT");
+                }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(false));
                 return response;
 
