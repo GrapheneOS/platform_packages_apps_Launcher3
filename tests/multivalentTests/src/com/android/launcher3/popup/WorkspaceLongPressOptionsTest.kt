@@ -17,14 +17,16 @@
 package com.android.launcher3.popup
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Environment
+import android.net.Uri
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
-import android.util.Log
 import android.view.DragAndDropPermissions
 import android.view.DragEvent
 import android.view.LayoutInflater
@@ -33,52 +35,75 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Launcher
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.LauncherState
-import com.android.launcher3.homescreenfiles.HomeScreenFilesNoOpProvider
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.integration.util.events.ActivityTestEvents.createStateWaiter
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.model.data.WorkspaceItemCoordinates
+import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.Executors
+import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertWithMessage
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
-import org.mockito.Mockito.any
+import org.mockito.Mock
 import org.mockito.Mockito.doNothing
-import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when` as whenever
+import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SkipOnDeviceless
 @MediumTest
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = LauncherAppComponent::class)
 class WorkspaceLongPressOptionsTest {
 
     companion object {
         const val APPS_OPTION_LABEL = "Apps list"
         const val CREATE_NEW_FOLDER_OPTION_LABEL = "New folder"
+        const val PASTE_OPTION_LABEL = "Paste"
         const val TAG = "WorkspaceLongPressOptionsTest"
     }
 
-    @Rule @JvmField val limitDevicesRule = LimitDevicesRule()
+    @get:Rule val limitDevicesRule = LimitDevicesRule()
+    @get:Rule val mockito = MockitoJUnit.rule()
+    @get:Rule val app = SandboxApplication().withModelDependency()
+    @get:Rule val appOverride = overrideApplicationInActivity(app, mockito)
+    @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
+
+    @BindValue @Mock lateinit var apiWrapper: ApiWrapper
+    @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
     var targetContext: Context = getInstrumentation().targetContext
 
-    var launcherActivity = LauncherActivityScenarioRule<Launcher>()
+    @Before
+    fun setUp() {
+        whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
+        app.initDaggerComponent(mutatedComponentBuilder())
+    }
 
     @Test
-    fun `test long press Apps option`() {
+    fun testLongPressAppsOption() {
         val allAppsStateWaiter = launcherActivity.createStateWaiter(LauncherState.ALL_APPS)
         launcherActivity.executeOnLauncher {
             val appsOption = findOption(it, APPS_OPTION_LABEL)
@@ -89,12 +114,33 @@ class WorkspaceLongPressOptionsTest {
     }
 
     @Test
-    fun `test long press create new folder option`() {
-        val expectCreateNewFolderOption =
-            isHomeScreenFilesEnabled() && isExternalStorageDirectoryMounted()
+    fun testLongPressCreateNewFolderOptionWhenProviderCannotCreateNewFolder() {
+        testLongPressCreateNewFolderOption(
+            providerCanCreateNewFolder = false,
+            expectCreateNewFolderOption = false,
+        )
+    }
 
-        // Verify option (in-)existence and long press if applicable.
-        val currentScreenId = launcherActivity.getFromLauncher { launcher ->
+    @Test
+    fun testLongPressCreateNewFolderOptionWhenProviderCanCreateNewFolder() {
+        testLongPressCreateNewFolderOption(
+            providerCanCreateNewFolder = true,
+            expectCreateNewFolderOption = true,
+        )
+    }
+
+    private fun testLongPressCreateNewFolderOption(
+        providerCanCreateNewFolder: Boolean,
+        expectCreateNewFolderOption: Boolean,
+    ) {
+        launcherActivity.executeOnLauncher { launcher ->
+            // Mock provider.
+            with(homeScreenFilesProvider) {
+                whenever(canCreateNewFolder()).thenReturn(providerCanCreateNewFolder)
+                whenever(createNewFolder(any())).thenReturn(CompletableFuture())
+            }
+
+            // Verify option (in-)existence and invoke if applicable.
             val createNewFolderOption = findOption(launcher, CREATE_NEW_FOLDER_OPTION_LABEL)
             when (expectCreateNewFolderOption) {
                 false -> {
@@ -110,32 +156,110 @@ class WorkspaceLongPressOptionsTest {
                     createNewFolderOption!!
                         .popupAction
                         .invoke(launcher, ItemInfo(), launcher.rootView)
+
+                    val screenId = launcher.workspace.run { getScreenIdForPageIndex(currentPage) }
+
+                    verify(homeScreenFilesProvider)
+                        .createNewFolder(
+                            HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(WorkspaceItemCoordinates(screenId))
+                                .build()
+                        )
                 }
             }
-            launcher.workspace.run { getScreenIdForPageIndex(currentPage) }
         }
+    }
 
-        // If the option does not exist, there's nothing left to verify.
-        if (!expectCreateNewFolderOption) {
-            return
-        }
+    @Test
+    fun testLongPressPasteOptionWhenClipboardContainsContentUri() {
+        testLongPressPasteOption(
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = true,
+            expectPasteOption = true,
+        )
+        testLongPressPasteOption(
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
+            expectPasteOption = false,
+        )
+    }
 
-        // Verify new folder creation.
-        val view =
-            launcherActivity.getOnceNotNull("No new folder created") { launcher ->
-                launcher.workspace.mapOverItems { itemInfo, _ ->
-                    itemInfo?.itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER &&
-                        itemInfo.screenId == currentScreenId &&
-                        itemInfo.title?.matches(Regex("^(New folder)( \\(\\d+\\))?$")) == true
+    @Test
+    fun testLongPressPasteOptionWhenClipboardDoesNotContainContentUri() {
+        testLongPressPasteOption(
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = true,
+            expectPasteOption = false,
+        )
+        testLongPressPasteOption(
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = false,
+            expectPasteOption = false,
+        )
+    }
+
+    private fun testLongPressPasteOption(
+        clipboardContainsContentUri: Boolean,
+        providerCanCopyToHomeScreen: Boolean,
+        expectPasteOption: Boolean,
+    ) {
+        launcherActivity.executeOnLauncher { launcher ->
+            val uriList = buildList {
+                if (clipboardContainsContentUri) {
+                    add(Uri.parse("content://foo/1"))
+                    add(Uri.parse("content://foo/2"))
                 }
-            }!!
+                add(Uri.parse("foo://bar/3"))
+                add(Uri.parse("https://foo.com/4"))
+            }
 
-        // Clean up newly created folder on a best-effort basis.
-        try {
-            val itemInfo = view.tag as WorkspaceItemInfo
-            targetContext.contentResolver.delete(itemInfo.intent.data!!, null)
-        } catch (e: Exception) {
-            Log.e(TAG, "Unable to delete new folder", e)
+            // Initialize clipboard.
+            launcher
+                .getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(
+                    ClipData.newPlainText("label", "text").apply {
+                        uriList.map(ClipData::Item).forEach(::addItem)
+                    }
+                )
+
+            // Mock API wrapper.
+            whenever(apiWrapper.clipboardContainsContentUri(any()))
+                .thenReturn(clipboardContainsContentUri)
+
+            // Mock provider.
+            with(homeScreenFilesProvider) {
+                whenever(canCopyToHomeScreen()).thenReturn(providerCanCopyToHomeScreen)
+                whenever(copyToHomeScreen(any(), any(), anyOrNull())).thenAnswer {
+                    val size = it.getArgument<List<Uri>>(0).size
+                    List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
+                }
+            }
+
+            // Verify option (in-)existence and invoke if applicable.
+            val pasteOption = findOption(launcher, PASTE_OPTION_LABEL)
+            when (expectPasteOption) {
+                false -> {
+                    assertWithMessage("Option for paste found").that(pasteOption).isNull()
+                }
+                true -> {
+                    assertWithMessage("No option for paste found").that(pasteOption).isNotNull()
+
+                    pasteOption!!.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+
+                    val screenId = launcher.workspace.run { getScreenIdForPageIndex(currentPage) }
+
+                    verify(homeScreenFilesProvider)
+                        .copyToHomeScreen(
+                            uriList =
+                                uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
+                            extras =
+                                HomeScreenFilesUpdate.Extras.builder()
+                                    .findSpaceStartingFrom(WorkspaceItemCoordinates(screenId))
+                                    .build(),
+                            relativeFolderPath = null,
+                        )
+                }
+            }
         }
     }
 
@@ -143,7 +267,7 @@ class WorkspaceLongPressOptionsTest {
     fun openWidgetPicker_safeMode_returnsFalse() {
         val mockContext = spy(targetContext)
 
-        val pm = mock(PackageManager::class.java)
+        val pm = mock<PackageManager>()
         whenever(pm.isSafeMode()).thenReturn(true)
         whenever(mockContext.getPackageManager()).thenReturn(pm)
 
@@ -160,7 +284,7 @@ class WorkspaceLongPressOptionsTest {
     fun openWidgetPicker_notSafeMode_notActivity_startsHomeIntentWithExtra() {
         val mockContext = spy(targetContext)
 
-        val pm = mock(PackageManager::class.java)
+        val pm = mock<PackageManager>()
         whenever(pm.isSafeMode()).thenReturn(false)
         whenever(mockContext.getPackageManager()).thenReturn(pm)
         whenever(mockContext.getPackageName()).thenReturn("com.test")
@@ -193,9 +317,9 @@ class WorkspaceLongPressOptionsTest {
             override fun requestDragAndDropPermissions(event: DragEvent?): DragAndDropPermissions? =
                 super<Activity>.requestDragAndDropPermissions(event)
         }
-        val mockActivity = mock(MockActivity::class.java)
+        val mockActivity = mock<MockActivity>()
 
-        val pm = mock(PackageManager::class.java)
+        val pm = mock<PackageManager>()
         whenever(pm.isSafeMode()).thenReturn(false)
         whenever(mockActivity.getPackageManager()).thenReturn(pm)
         whenever(mockActivity.getPackageName()).thenReturn("com.test")
@@ -215,11 +339,4 @@ class WorkspaceLongPressOptionsTest {
         WorkspaceLongPressOptions.getAll(launcher).find {
             launcher.getString(it.labelResId) == label
         }
-
-    private fun isExternalStorageDirectoryMounted(): Boolean =
-        Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
-            Environment.MEDIA_MOUNTED
-
-    private fun isHomeScreenFilesEnabled(): Boolean =
-        HomeScreenFilesProvider.INSTANCE[targetContext] !is HomeScreenFilesNoOpProvider
 }

@@ -274,9 +274,6 @@ constructor(
     private fun canCopyOrMoveToHomeScreen(uri: Uri) =
         canCopyToHomeScreen(uri) || canMoveToHomeScreen(uri)
 
-    private fun canCopyToHomeScreen(uri: Uri): Boolean =
-        enableHomeScreenFilesCopyPaste() && isContentUri(uri)
-
     /** NOTE: Currently only URIs which can be resolved by the media store are supported. */
     private fun canMoveToHomeScreen(uri: Uri): Boolean =
         isExternalStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
@@ -300,6 +297,10 @@ constructor(
                 executorService,
             )
         }
+
+    override fun canCopyToHomeScreen(): Boolean = enableHomeScreenFilesCopyPaste()
+
+    private fun canCopyToHomeScreen(uri: Uri): Boolean = canCopyToHomeScreen() && isContentUri(uri)
 
     override fun copyToHomeScreen(
         uriList: List<Uri>,

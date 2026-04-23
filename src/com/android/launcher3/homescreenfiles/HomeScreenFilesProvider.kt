@@ -74,6 +74,9 @@ interface HomeScreenFilesProvider {
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>>
 
+    /** Returns whether this provider supports copying files to the home screen. */
+    fun canCopyToHomeScreen(): Boolean
+
     /**
      * Attempts to asynchronously copy all URIs in the specified list to the home screen.
      *

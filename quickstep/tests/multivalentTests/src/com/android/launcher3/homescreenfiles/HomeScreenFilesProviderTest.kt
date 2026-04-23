@@ -559,6 +559,22 @@ class HomeScreenFilesProviderTest {
 
     @Test
     @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCanCopyToHomeScreenWithCopyPasteDisabled() {
+        testCanCopyToHomeScreen(expectCanCopyToHomeScreen = false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCanCopyToHomeScreenWithCopyPasteEnabled() {
+        testCanCopyToHomeScreen(expectCanCopyToHomeScreen = true)
+    }
+
+    private fun testCanCopyToHomeScreen(expectCanCopyToHomeScreen: Boolean) {
+        assertThat(provider.canCopyToHomeScreen()).isEqualTo(expectCanCopyToHomeScreen)
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyToHomeScreenWithCopyPasteDisabled() {
         testCopyToHomeScreen(relativeFolderPath = null)
         testCopyToHomeScreen(relativeFolderPath = "relativePath")

@@ -31,10 +31,11 @@ import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.config.FeatureFlags
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
-import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Extras.Companion.builder
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_CREATE_NEW_FOLDER_BUTTON_TAP_OR_LONGPRESS
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PASTE_BUTTON_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SETTINGS_BUTTON_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WIDGETSTRAY_BUTTON_TAP_OR_LONGPRESS
 import com.android.launcher3.model.data.ItemInfo
@@ -45,6 +46,8 @@ import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCr
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
+import com.android.launcher3.util.ClipboardUtil
+import com.android.launcher3.util.runOnFirstFailure
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 
@@ -156,17 +159,36 @@ object WorkspaceLongPressOptions {
             }
         )
 
-        if (HomeScreenFilesProvider.INSTANCE[ctx].canCreateNewFolder()) {
-            add(
-                PopupData(
-                    R.drawable.ic_create_new_folder,
-                    R.string.create_new_folder_button_text,
-                    SYSTEM_SHORTCUT,
-                    LAUNCHER_CREATE_NEW_FOLDER_BUTTON_TAP_OR_LONGPRESS,
-                ) { ac, _, _ ->
-                    createNewFolder(ac)
-                }
-            )
+        HomeScreenFilesProvider.INSTANCE[ctx].run {
+            if (ctx !is Launcher) {
+                return@run
+            }
+
+            if (canCreateNewFolder()) {
+                add(
+                    PopupData(
+                        R.drawable.ic_create_new_folder,
+                        R.string.create_new_folder_button_text,
+                        SYSTEM_SHORTCUT,
+                        LAUNCHER_CREATE_NEW_FOLDER_BUTTON_TAP_OR_LONGPRESS,
+                    ) { activityContext, _, _ ->
+                        createNewFolder(activityContext)
+                    }
+                )
+            }
+
+            if (canCopyToHomeScreen() && ClipboardUtil.clipboardContainsContentUri(ctx) == true) {
+                add(
+                    PopupData(
+                        R.drawable.ic_paste,
+                        R.string.settings_paste_button_text,
+                        SYSTEM_SHORTCUT,
+                        LAUNCHER_PASTE_BUTTON_TAP_OR_LONGPRESS,
+                    ) { activityContext, _, _ ->
+                        paste(activityContext)
+                    }
+                )
+            }
         }
     }
 
@@ -212,20 +234,16 @@ object WorkspaceLongPressOptions {
         )
     }
 
-    private fun createNewFolder(ac: ActivityContext) {
-        val launcher = ac as? Launcher ?: return
-        val workspace = launcher.workspace
-        val currentScreenId = workspace.getScreenIdForPageIndex(workspace.currentPage)
+    private fun createNewFolder(activityContext: ActivityContext) {
+        val launcher = activityContext as? Launcher ?: return
 
         // NOTE: This causes the launcher to auto-scroll to the new file system folder once created
         // provided that no further touch interaction occurs during the async operation.
         launcher.resetLastTouchUpTime()
 
         HomeScreenFilesProvider.INSTANCE[launcher].createNewFolder(
-                builder()
-                    .findSpaceStartingFrom(
-                        WorkspaceItemCoordinates(currentScreenId, /* cellX= */ 0, /* cellY= */ 0)
-                    )
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
                     .build()
             )
             .whenComplete { result: Boolean?, throwable: Throwable? ->
@@ -234,6 +252,33 @@ object WorkspaceLongPressOptions {
                         Toast.makeText(launcher, R.string.something_went_wrong, Toast.LENGTH_SHORT)
                             .show()
                     }
+                }
+            }
+    }
+
+    private fun paste(activityContext: ActivityContext) {
+        val launcher = activityContext as? Launcher ?: return
+
+        val contentUriList = ClipboardUtil.getContentUriListFromClipboard(launcher)
+        if (contentUriList.isNullOrEmpty()) {
+            return
+        }
+
+        // NOTE: This causes the launcher to auto-scroll to the new file once created provided that
+        // no further touch interaction occurs during the async operation.
+        launcher.resetLastTouchUpTime()
+
+        HomeScreenFilesProvider.INSTANCE[launcher].copyToHomeScreen(
+                contentUriList,
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
+                    .build(),
+                relativeFolderPath = null,
+            )
+            .runOnFirstFailure {
+                launcher.uiExecutor.post {
+                    Toast.makeText(launcher, R.string.something_went_wrong, Toast.LENGTH_SHORT)
+                        .show()
                 }
             }
     }
@@ -249,16 +294,21 @@ object WorkspaceLongPressOptions {
             intent.setPackage(ctx.packageName)
             ctx.startActivity(intent)
         } else {
-            val intent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                setPackage(ctx.packageName)
-                putExtra(Launcher.EXTRA_OPEN_WIDGET_PICKER, true)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            }
+            val intent =
+                Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_HOME)
+                    setPackage(ctx.packageName)
+                    putExtra(Launcher.EXTRA_OPEN_WIDGET_PICKER, true)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
             ctx.startActivity(intent)
         }
         return true
     }
+
+    /** Returns the ID of the currently displayed screen. */
+    private val Launcher.currentScreenId
+        get() = workspace.run { getScreenIdForPageIndex(currentPage) }
 
     // An intent extra to indicate the horizontal scroll of the wallpaper.
     private const val EXTRA_WALLPAPER_OFFSET = "com.android.launcher3.WALLPAPER_OFFSET"
