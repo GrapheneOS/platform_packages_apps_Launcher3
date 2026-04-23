@@ -298,6 +298,7 @@ constructor(
             )
         }
 
+    // TODO(b/468079600): Also check file manager feature flag once available.
     override fun canCopyToHomeScreen(): Boolean = enableHomeScreenFilesCopyPaste()
 
     private fun canCopyToHomeScreen(uri: Uri): Boolean = canCopyToHomeScreen() && isContentUri(uri)

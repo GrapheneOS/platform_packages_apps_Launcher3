@@ -26,14 +26,11 @@ import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.DropTargetHandler
-import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.Flags.enableHomeScreenFilesRenaming
 import com.android.launcher3.LauncherConstants
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.R
 import com.android.launcher3.SecondaryDropTarget
@@ -47,6 +44,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
 import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
+import com.android.launcher3.homescreenfiles.isFileSystemItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -217,25 +215,18 @@ constructor(
         }
     }
 
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
-        return if (
-            itemInfo.itemType != ITEM_TYPE_FILE_SYSTEM_FILE &&
-                itemInfo.itemType != ITEM_TYPE_FILE_SYSTEM_FOLDER
-        )
-            null
-        else
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
+        if (itemInfo.isFileSystemItem()) {
             buildList {
                 add(openHomeScreenFile)
-                if (enableHomeScreenFilesCopyPaste()) {
-                    val isFolder = itemInfo.isFileSystemFolderItem()
-
-                    if (isFolder) add(copyFileSystemFolderItem) else add(copyFileSystemItem)
-
-                    if (isFolder) {
-                        val canPaste = ClipboardUtil.clipboardContainsContentUri(context)
-                        if (canPaste == true) {
+                if (HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen()) {
+                    if (itemInfo.isFileSystemFolderItem()) {
+                        add(copyFileSystemFolderItem)
+                        if (ClipboardUtil.clipboardContainsContentUri(context) == true) {
                             add(pasteFileSystemItem)
                         }
+                    } else {
+                        add(copyFileSystemItem)
                     }
                 }
                 if (enableHomeScreenFilesRenaming()) {
@@ -243,7 +234,9 @@ constructor(
                 }
                 add(deleteFileSystemItem)
             }
-    }
+        } else {
+            null
+        }
 }
 
 object CustomWidgetSystemShortcuts : PopupDataMapper {

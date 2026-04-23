@@ -5,7 +5,6 @@ import static android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBIL
 import static android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME;
-import static com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste;
 import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.accessibility.WidgetResizePopupDataSource.decreaseHeightAction;
 import static com.android.launcher3.accessibility.WidgetResizePopupDataSource.decreaseWidthAction;
@@ -173,7 +172,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             out.add(mActions.get(ADD_TO_WORKSPACE));
         }
 
-        if (enableHomeScreenFilesCopyPaste()) {
+        if (HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
             if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
                 out.add(mActions.get(COPY));
             }
@@ -278,14 +277,15 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                         TYPE_WIDGET_RESIZE_FRAME);
             }
         } else if (action == COPY) {
-            if (!enableHomeScreenFilesCopyPaste()) {
+            if (!HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
                 return false;
             }
 
             final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
             return file != null && HomeScreenFilesUtils.copyToClipboard(mContext, file);
         } else if (action == PASTE) {
-            if (!enableHomeScreenFilesCopyPaste()) {
+            final HomeScreenFilesProvider provider = HomeScreenFilesProvider.INSTANCE.get(mContext);
+            if (!provider.canCopyToHomeScreen()) {
                 return false;
             }
 
@@ -300,7 +300,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             }
 
             FutureUtilKt.runOnFirstFailure(
-                    HomeScreenFilesProvider.INSTANCE.get(mContext).copyToHomeScreen(
+                    provider.copyToHomeScreen(
                         /* uriList= */ contentUriList,
                         /* extras= */ HomeScreenFilesUpdate.Extras.builder().build(),
                         /* relativeFolderPath= */ file.getDisplayName()
