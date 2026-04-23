@@ -19,7 +19,6 @@ package com.android.launcher3.popup
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -27,15 +26,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
-import android.view.DragAndDropPermissions
-import android.view.DragEvent
-import android.view.LayoutInflater
-import android.view.Window
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
+import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -69,7 +65,10 @@ import org.mockito.Mockito.verify
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.whenever
 
 @SkipOnDeviceless
@@ -133,40 +132,44 @@ class WorkspaceLongPressOptionsTest {
         providerCanCreateNewFolder: Boolean,
         expectCreateNewFolderOption: Boolean,
     ) {
-        launcherActivity.executeOnLauncher { launcher ->
-            // Mock provider.
-            with(homeScreenFilesProvider) {
-                whenever(canCreateNewFolder()).thenReturn(providerCanCreateNewFolder)
-                whenever(createNewFolder(any())).thenReturn(CompletableFuture())
+        // Mock home screen files provider.
+        stubbing(homeScreenFilesProvider) {
+            on { canCreateNewFolder() } doReturn providerCanCreateNewFolder
+            on { createNewFolder(any()) } doReturn CompletableFuture()
+        }
+
+        // Mock workspace.
+        val workspace =
+            mock<Workspace<*>> {
+                on { currentPage } doReturn 1
+                on { getScreenIdForPageIndex(any()) } doAnswer { it.getArgument<Int>(0) }
             }
 
-            // Verify option (in-)existence and invoke if applicable.
-            val createNewFolderOption = findOption(launcher, CREATE_NEW_FOLDER_OPTION_LABEL)
-            when (expectCreateNewFolderOption) {
-                false -> {
-                    assertWithMessage("Option for create new folder found")
-                        .that(createNewFolderOption)
-                        .isNull()
-                }
-                true -> {
-                    assertWithMessage("No option for create new folder found")
-                        .that(createNewFolderOption)
-                        .isNotNull()
-
-                    createNewFolderOption!!
-                        .popupAction
-                        .invoke(launcher, ItemInfo(), launcher.rootView)
-
-                    val screenId = launcher.workspace.run { getScreenIdForPageIndex(currentPage) }
-
-                    verify(homeScreenFilesProvider)
-                        .createNewFolder(
-                            HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(WorkspaceItemCoordinates(screenId))
-                                .build()
-                        )
-                }
+        // Mock launcher.
+        val launcher =
+            mock<Launcher> {
+                on { it.applicationContext } doReturn app
+                on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
+                on { it.workspace } doReturn workspace
             }
+
+        // Verify option (in-)existence and invoke if applicable.
+        val createNewFolderOption = findOption(launcher, CREATE_NEW_FOLDER_OPTION_LABEL)
+        if (!expectCreateNewFolderOption) {
+            assertWithMessage("Option for create new folder found")
+                .that(createNewFolderOption)
+                .isNull()
+        } else {
+            assertWithMessage("No option for create new folder found")
+                .that(createNewFolderOption)
+                .isNotNull()
+            createNewFolderOption!!.popupAction.invoke(launcher, ItemInfo(), mock())
+            verify(homeScreenFilesProvider)
+                .createNewFolder(
+                    HomeScreenFilesUpdate.Extras.builder()
+                        .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
+                        .build()
+                )
         }
     }
 
@@ -203,63 +206,70 @@ class WorkspaceLongPressOptionsTest {
         providerCanCopyToHomeScreen: Boolean,
         expectPasteOption: Boolean,
     ) {
-        launcherActivity.executeOnLauncher { launcher ->
-            val uriList = buildList {
-                if (clipboardContainsContentUri) {
-                    add(Uri.parse("content://foo/1"))
-                    add(Uri.parse("content://foo/2"))
-                }
-                add(Uri.parse("foo://bar/3"))
-                add(Uri.parse("https://foo.com/4"))
-            }
+        // Mock API wrapper.
+        stubbing(apiWrapper) {
+            on { clipboardContainsContentUri(any()) } doReturn clipboardContainsContentUri
+        }
 
-            // Initialize clipboard.
-            launcher
-                .getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(
+        val uriList = buildList {
+            if (clipboardContainsContentUri) {
+                add(Uri.parse("content://foo/1"))
+                add(Uri.parse("content://foo/2"))
+            }
+            add(Uri.parse("foo://bar/3"))
+            add(Uri.parse("https://foo.com/4"))
+        }
+
+        // Mock clipboard.
+        val clipboard =
+            mock<ClipboardManager> {
+                on { primaryClip } doReturn
                     ClipData.newPlainText("label", "text").apply {
                         uriList.map(ClipData::Item).forEach(::addItem)
                     }
-                )
+            }
 
-            // Mock API wrapper.
-            whenever(apiWrapper.clipboardContainsContentUri(any()))
-                .thenReturn(clipboardContainsContentUri)
-
-            // Mock provider.
-            with(homeScreenFilesProvider) {
-                whenever(canCopyToHomeScreen()).thenReturn(providerCanCopyToHomeScreen)
-                whenever(copyToHomeScreen(any(), any(), anyOrNull())).thenAnswer {
+        // Mock home screen files provider.
+        stubbing(homeScreenFilesProvider) {
+            on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
+            on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
+                {
                     val size = it.getArgument<List<Uri>>(0).size
-                    List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
+                    List(size) { CompletableFuture() }
                 }
+        }
+
+        // Mock workspace.
+        val workspace =
+            mock<Workspace<*>> {
+                on { currentPage } doReturn 1
+                on { getScreenIdForPageIndex(any()) } doAnswer { it.getArgument<Int>(0) }
             }
 
-            // Verify option (in-)existence and invoke if applicable.
-            val pasteOption = findOption(launcher, PASTE_OPTION_LABEL)
-            when (expectPasteOption) {
-                false -> {
-                    assertWithMessage("Option for paste found").that(pasteOption).isNull()
-                }
-                true -> {
-                    assertWithMessage("No option for paste found").that(pasteOption).isNotNull()
-
-                    pasteOption!!.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
-
-                    val screenId = launcher.workspace.run { getScreenIdForPageIndex(currentPage) }
-
-                    verify(homeScreenFilesProvider)
-                        .copyToHomeScreen(
-                            uriList =
-                                uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
-                            extras =
-                                HomeScreenFilesUpdate.Extras.builder()
-                                    .findSpaceStartingFrom(WorkspaceItemCoordinates(screenId))
-                                    .build(),
-                            relativeFolderPath = null,
-                        )
-                }
+        // Mock launcher.
+        val launcher =
+            mock<Launcher> {
+                on { it.applicationContext } doReturn app
+                on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
+                on { it.getSystemService(ClipboardManager::class.java) } doReturn clipboard
+                on { it.workspace } doReturn workspace
             }
+
+        // Verify option (in-)existence and invoke if applicable.
+        val pasteOption = findOption(launcher, PASTE_OPTION_LABEL)
+        if (!expectPasteOption) {
+            assertWithMessage("Option for paste found").that(pasteOption).isNull()
+        } else {
+            assertWithMessage("No option for paste found").that(pasteOption).isNotNull()
+            pasteOption!!.popupAction.invoke(launcher, ItemInfo(), mock())
+            verify(homeScreenFilesProvider)
+                .copyToHomeScreen(
+                    uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
+                    HomeScreenFilesUpdate.Extras.builder()
+                        .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
+                        .build(),
+                    relativeFolderPath = null,
+                )
         }
     }
 
@@ -307,17 +317,7 @@ class WorkspaceLongPressOptionsTest {
 
     @Test
     fun openWidgetPicker_notSafeMode_isActivity_startsActivityWithoutNewTaskFlag() {
-        abstract class MockActivity : Activity() {
-            override fun getWindow(): Window? = super<Activity>.getWindow()
-
-            override fun getLayoutInflater(): LayoutInflater = super<Activity>.getLayoutInflater()
-
-            override fun getComponentName(): ComponentName? = super<Activity>.getComponentName()
-
-            override fun requestDragAndDropPermissions(event: DragEvent?): DragAndDropPermissions? =
-                super<Activity>.requestDragAndDropPermissions(event)
-        }
-        val mockActivity = mock<MockActivity>()
+        val mockActivity = mock<Activity>()
 
         val pm = mock<PackageManager>()
         whenever(pm.isSafeMode()).thenReturn(false)
@@ -339,4 +339,7 @@ class WorkspaceLongPressOptionsTest {
         WorkspaceLongPressOptions.getAll(launcher).find {
             launcher.getString(it.labelResId) == label
         }
+
+    private val Launcher.currentScreenId
+        get() = workspace.run { getScreenIdForPageIndex(currentPage) }
 }
