@@ -173,7 +173,8 @@ sh_binary_host {
     src: "tools/buildconfig.sh",
 }
 
-// Default build config for Launcher3
+// Default build config for Launcher3.
+// Keep it sync with sonata/overrides/launcher-build-config-lib/build.gradle.kts
 genrule {
     name: "launcher-build-config",
     tools: [
@@ -181,6 +182,13 @@ genrule {
     ],
     cmd: " $(location launcher-build-config-tool) > $(out)",
     out: ["BuildConfig.java"],
+}
+
+java_library {
+    name: "launcher-build-config-lib",
+    srcs: [":launcher-build-config"],
+    sdk_version: "current",
+    min_sdk_version: min_launcher3_sdk_version,
 }
 
 // Proguard files for Launcher3
@@ -194,6 +202,7 @@ soong_config_bool_variable {
 }
 
 // Build config for tapl library
+// Keep it sync with sonata/overrides/launcher-tapl-build-config-lib/build.gradle.kts
 genrule {
     name: "launcher-tapl-build-config",
     tools: [
@@ -368,12 +377,12 @@ android_app {
         "Launcher3ResLib",
         // Compose dep
         "androidx.compose.runtime_runtime",
+        "launcher-build-config-lib",
     ],
     srcs: [
         ":launcher-src",
         ":launcher-src_no_quickstep",
         ":launcher-common-dagger",
-        ":launcher-build-config",
     ],
 
     optimize: {
@@ -453,7 +462,8 @@ android_library {
     ],
 }
 
-// Build config for Launcher3 Go
+// Build config for Launcher3 Go.
+// Keep it sync with sonata/overrides/launcher-go-build-config-lib/build.gradle.kts.
 genrule {
     name: "launcher-go-build-config",
     tools: [
@@ -461,6 +471,13 @@ genrule {
     ],
     cmd: " $(location launcher-build-config-tool) -d WIDGETS_ENABLED -d NOTIFICATION_DOTS_ENABLED > $(out)",
     out: ["BuildConfig.java"],
+}
+
+java_library {
+    name: "launcher-go-build-config-lib",
+    srcs: [":launcher-go-build-config"],
+    sdk_version: "current",
+    min_sdk_version: min_launcher3_sdk_version,
 }
 
 // Library with all the source code and dependencies for building Launcher Go
@@ -471,7 +488,6 @@ android_library {
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
         ":launcher-common-dagger",
-        ":launcher-go-build-config",
         "go/quickstep/src/**/*.java",
         "go/quickstep/src/**/*.kt",
     ],
@@ -487,6 +503,7 @@ android_library {
         "androidx.room_room-runtime",
         // Compose dep
         "androidx.compose.runtime_runtime",
+        "launcher-go-build-config-lib",
     ],
     plugins: [
         "androidx.room_room-compiler-plugin",
@@ -516,7 +533,6 @@ android_library {
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
         ":launcher-common-dagger",
-        ":launcher-build-config",
     ],
     resource_dirs: [],
     libs: [
@@ -531,6 +547,7 @@ android_library {
         "QuickstepResLib",
         // Compose dep
         "androidx.compose.runtime_runtime",
+        "launcher-build-config-lib",
     ],
     manifest: "quickstep/AndroidManifest.xml",
     platform_apis: true,
