@@ -49,6 +49,7 @@ import com.android.launcher3.deviceprofile.TaskbarConfiguration
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.IconShape
+import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -60,6 +61,7 @@ import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSingleTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSplitTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.packageNames
+import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.ListenableStream
@@ -89,6 +91,7 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
@@ -126,6 +129,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Mock private lateinit var mockDeviceProperties: DeviceProperties
     @Mock private lateinit var mockDeviceTaskbarConfiguration: TaskbarConfiguration
     @Mock private lateinit var mockDesktopModeCompatPolicy: DesktopModeCompatPolicy
+    @Mock private lateinit var mockIconFactory: LauncherIcons
     private lateinit var runningTasksFilterFactory: TaskbarRunningTasksFilterFactory
 
     private var taskListChangeId: Int = 1
@@ -190,12 +194,16 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         whenever(mockThemeManager.iconShapeData).thenReturn(iconShapeData)
         whenever(taskbarDesktopModeController.isLauncherAnimationRunning).thenReturn(false)
         runningTasksFilterFactory = TaskbarRunningTasksFilterFactory(mockDesktopModeCompatPolicy)
+        whenever(mockIconFactory.createBadgedIconBitmap(anyOrNull(), any()))
+            .thenReturn(BITMAP_INFO_1)
+
         recentAppsController =
             TaskbarRecentAppsController(
                 mockContext,
                 mockRecentsModel,
                 mockThemeManager,
                 runningTasksFilterFactory,
+                iconFactoryProvider = { mockIconFactory },
             )
         recentAppsController.canShowRunningApps = canShowRunningAndRecentAppsAtInit
         recentAppsController.canShowRecentApps = canShowRunningAndRecentAppsAtInit
@@ -1802,6 +1810,46 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    fun onRecentTasksChanged_notInDesktopMode_multipleDesktopTasks_showsLastActiveDesktopTask() {
+        setInDesktopMode(false)
+        val dt1 =
+            createDesktopTask(
+                deskId = 1,
+                tasks = listOf(createTask(id = 1, RECENT_PACKAGE_1, lastActiveTime = 1)),
+            )
+        val dt2 =
+            createDesktopTask(
+                deskId = 2,
+                tasks = listOf(createTask(id = 2, RECENT_PACKAGE_2, lastActiveTime = 2)),
+            )
+        val currentTask = SingleTask(createTask(id = 3, RECENT_PACKAGE_3, lastActiveTime = 3))
+
+        updateRecentTasksInternal(
+            runningTasks = emptyList(),
+            recentTasks = listOf(dt2, dt1, currentTask),
+        )
+        assertThat(recentAppsController.shownTasks).containsExactly(dt2)
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_desktopTaskActiveBetweenSingleTasks_oldestTaskNotShown() {
+        setInDesktopMode(false)
+        val t1 = SingleTask(createTask(id = 1, RECENT_PACKAGE_1, lastActiveTime = 1))
+        val dt =
+            createDesktopTask(
+                tasks = listOf(createTask(id = 2, RECENT_PACKAGE_2, lastActiveTime = 2))
+            )
+        val t2 = SingleTask(createTask(id = 3, RECENT_PACKAGE_3, lastActiveTime = 3))
+        val currentTask = SingleTask(createTask(id = 4, "current", lastActiveTime = 4))
+
+        updateRecentTasksInternal(
+            runningTasks = emptyList(),
+            recentTasks = listOf(dt, t1, t2, currentTask),
+        )
+        assertThat(recentAppsController.shownTasks).containsExactly(dt, t2).inOrder()
+    }
+
+    @Test
     fun getAssociatedTaskIds_singleTask_returnsTask() {
         val task = createTask(id = 1, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
         prepareHotseatAndRunningAndRecentApps(
@@ -2263,6 +2311,37 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         waitForTaskbarUiThreadSync()
         // Icon not updated for actual user.
         verify(taskbarViewController, times(1)).onTaskUpdated(eq(task), any())
+    }
+
+    @Test
+    fun fetchIcons_desktopTask_loadsIconInBackground() {
+        setInDesktopMode(false)
+        val dt = createDesktopTask(tasks = listOf(createTask(id = 1, RECENT_PACKAGE_1)))
+        updateRecentTasksInternal(
+            runningTasks = emptyList(),
+            recentTasks = listOf(dt, createSingleTask(id = 2, RECENT_PACKAGE_2)),
+        )
+
+        UI_HELPER_EXECUTOR.submit {}.get()
+        waitForTaskbarUiThreadSync()
+        assertThat(dt.icon).isEqualTo(BITMAP_INFO_1)
+    }
+
+    @Test
+    fun fetchIcons_desktopTask_usesCachedIcon() {
+        setInDesktopMode(false)
+        val st = createSingleTask(id = 2, RECENT_PACKAGE_2)
+        val dt1 = createDesktopTask(tasks = listOf(createTask(id = 1, RECENT_PACKAGE_1)))
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = listOf(dt1, st))
+
+        UI_HELPER_EXECUTOR.submit {}.get()
+        waitForTaskbarUiThreadSync()
+        assertThat(dt1.icon).isEqualTo(BITMAP_INFO_1)
+
+        val dt2 = createDesktopTask(tasks = listOf(createTask(id = 3, RECENT_PACKAGE_3)))
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = listOf(dt2, st))
+        assertThat(dt2.icon).isEqualTo(BITMAP_INFO_1)
+        verify(mockIconFactory, times(1)).createBadgedIconBitmap(anyOrNull(), any())
     }
 
     // TODO(b/432489023): Unify these two helpers into a single GroupTask-based implementation once

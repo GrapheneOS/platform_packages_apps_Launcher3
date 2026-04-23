@@ -15,6 +15,7 @@
  */
 package com.android.quickstep.util
 
+import com.android.launcher3.icons.BitmapInfo
 import com.android.quickstep.views.TaskViewType
 import com.android.systemui.shared.recents.model.Task
 import java.util.Objects
@@ -26,6 +27,9 @@ import java.util.Objects
  */
 class DesktopTask(val deskId: Int, desktopDisplayId: Int, tasks: List<Task>) :
     GroupTask(tasks, desktopDisplayId, TaskViewType.DESKTOP) {
+
+    /** Icon that represents `this` task. */
+    var icon: BitmapInfo? = null
 
     override fun copy() = DesktopTask(deskId, displayId, tasks)
 

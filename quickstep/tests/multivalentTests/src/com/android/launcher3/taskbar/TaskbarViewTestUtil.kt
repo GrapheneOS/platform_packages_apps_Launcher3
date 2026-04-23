@@ -135,8 +135,11 @@ object TaskbarViewTestUtil {
     ) = SingleTask(createTask(id, packageName, windowingMode, isVisible, isMinimized = isMinimized))
 
     /** Creates a [DesktopTask] (freeform group) for testing. */
-    fun createDesktopTask(deskId: Int = 0, displayId: Int = DEFAULT_DISPLAY, tasks: List<Task>) =
-        DesktopTask(deskId, displayId, ArrayList(tasks))
+    fun createDesktopTask(
+        deskId: Int = 0,
+        displayId: Int = DEFAULT_DISPLAY,
+        tasks: List<Task> = emptyList(),
+    ) = DesktopTask(deskId, displayId, ArrayList(tasks))
 
     /** Creates a [SplitTask] for testing. */
     fun createSplitTask(
@@ -196,6 +199,7 @@ object TaskbarViewTestUtil {
         localUserHandle: UserHandle? = null,
         isMinimized: Boolean = false,
         componentName: ComponentName? = null,
+        lastActiveTime: Long = System.currentTimeMillis(),
     ): Task {
         val cn = componentName ?: ComponentName(packageName ?: TEST_PACKAGE, "Activity $id")
         return Task(
@@ -205,7 +209,7 @@ object TaskbarViewTestUtil {
                     intent = Intent().setComponent(cn),
                     sourceComponent = cn,
                     userId = localUserHandle?.identifier ?: Process.myUserHandle().identifier,
-                    lastActiveTime = System.currentTimeMillis(),
+                    lastActiveTime = lastActiveTime,
                 )
             )
             .apply {

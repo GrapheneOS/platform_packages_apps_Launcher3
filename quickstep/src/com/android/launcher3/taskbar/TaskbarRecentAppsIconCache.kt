@@ -15,16 +15,28 @@
  */
 package com.android.launcher3.taskbar
 
+import android.content.Context
+import com.android.launcher3.R
+import com.android.launcher3.icons.BaseIconFactory.IconOptions
+import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.util.CancellableTask
+import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.TaskIconCache
+import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
 
 /**
  * Handles loading and caching of icons for the Taskbar Recent Apps section. Delegating to
- * [TaskIconCache] for task icons.
+ * [TaskIconCache] for task icons, and managing the desktop icon cache.
  */
-class TaskbarRecentAppsIconCache(private val taskIconCache: TaskIconCache) {
+class TaskbarRecentAppsIconCache(
+    private val context: Context,
+    private val taskIconCache: TaskIconCache,
+    private val iconFactoryProvider: (Context) -> LauncherIcons = { LauncherIcons.obtain(it) },
+) {
+    private var desktopTaskIcon: BitmapInfo? = null
     private val iconLoadRequests: MutableSet<CancellableTask<*>> = HashSet()
 
     /** Fetches the icon for a specific task within a [GroupTask]. */
@@ -53,6 +65,48 @@ class TaskbarRecentAppsIconCache(private val taskIconCache: TaskIconCache) {
         if (cancellableTask != null) {
             iconLoadRequests.add(cancellableTask)
         }
+    }
+
+    /** Fetches the desktop icon for a [DesktopTask]. */
+    fun fetchDesktopIcon(
+        desktopTask: DesktopTask,
+        forceUpdate: Boolean = false,
+        onDesktopTaskUpdated: (DesktopTask) -> Unit,
+    ) {
+        if (forceUpdate) {
+            desktopTaskIcon = null
+        }
+        if (desktopTaskIcon != null) {
+            desktopTask.icon = desktopTaskIcon
+            onDesktopTaskUpdated(desktopTask)
+            return
+        }
+
+        val request =
+            CancellableTask(
+                {
+                    iconFactoryProvider(context).use { li ->
+                        val icon = context.getDrawable(R.drawable.ic_desktop_task)?.mutate()
+                        icon?.setTint(context.getColor(R.color.materialColorOnSecondaryContainer))
+                        li.createBadgedIconBitmap(
+                            icon,
+                            IconOptions()
+                                .setWrapperBackgroundColor(
+                                    context.getColor(R.color.materialColorSecondaryContainer)
+                                ),
+                        )
+                    }
+                },
+                getTaskbarUiThread(),
+                { bi ->
+                    desktopTaskIcon = bi
+                    desktopTask.icon = bi
+                    onDesktopTaskUpdated(desktopTask)
+                },
+            )
+
+        iconLoadRequests.add(request)
+        UI_HELPER_EXECUTOR.execute(request)
     }
 
     /** Cancels all pending icon load requests. */

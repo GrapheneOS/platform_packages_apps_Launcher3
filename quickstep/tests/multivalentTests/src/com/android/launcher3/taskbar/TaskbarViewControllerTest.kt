@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.graphics.Bitmap
 import android.view.View
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.BubbleTextView.RunningAppState
@@ -23,8 +24,11 @@ import com.android.launcher3.BubbleTextView.RunningAppState.MINIMIZED
 import com.android.launcher3.BubbleTextView.RunningAppState.NOT_RUNNING
 import com.android.launcher3.BubbleTextView.RunningAppState.RUNNING
 import com.android.launcher3.R
+import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarViewController.DIVIDER_VIEW_POSITION_OFFSET
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -326,6 +330,25 @@ class TaskbarViewControllerTest(deviceName: String) {
     @Test
     fun getAppIconBounds_invalidTask_returnsNull() {
         assertThat(taskbarViewController.getAppIconBounds(-1)).isNull()
+    }
+
+    @Test
+    fun testOnDesktopTaskUpdated_updatesView() {
+        val taskbarView =
+            taskbarUnitTestRule.activityContext.dragLayer.findViewById<TaskbarView>(
+                R.id.taskbar_view
+            )
+        val desktopTask = createDesktopTask()
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), listOf(desktopTask), emptyList())
+        }
+
+        val btv = taskbarViewController.iconViews.last() as BubbleTextView
+        assertThat(btv.compoundDrawables[1]).isNull()
+
+        desktopTask.icon = BitmapInfo.fromBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        runOnTaskbarUiThreadSync { taskbarViewController.onDesktopTaskUpdated(desktopTask) }
+        assertThat(btv.compoundDrawables[1]).isNotNull()
     }
 
     private fun createTestBtv(tag: Any, runningAppState: RunningAppState): BubbleTextView {

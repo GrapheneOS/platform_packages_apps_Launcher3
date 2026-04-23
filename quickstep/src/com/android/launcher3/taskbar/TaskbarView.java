@@ -96,6 +96,7 @@ import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.PredictedAppIcon;
+import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
@@ -691,7 +692,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 .filter(Objects::nonNull)
                 .toArray(ItemInfo[]::new);
         recentTasks = recentTasks.stream()
-                .filter(it -> it instanceof SingleTask || it instanceof SplitTask)
+                .filter(it -> it instanceof SingleTask
+                        || it instanceof SplitTask
+                        || it instanceof DesktopTask)
                 .toList();
 
         mNumbersOfTaskbarIconsOverflowing = Math.min(
@@ -1100,7 +1103,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             boolean isCollection = false;
             if (!(task instanceof SingleTask)) {
                 if (task.taskViewType == TaskViewType.DESKTOP) {
-                    expectedLayoutResId = -1;
+                    expectedLayoutResId = R.layout.taskbar_app_icon;
                 } else {
                     expectedLayoutResId = R.layout.app_pair_icon;
                 }
@@ -1153,6 +1156,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                             this, st.toAppPairInfo(), DISPLAY_TASKBAR);
                     ((AppPairIcon) recentIcon).getTitleTextView().setContainerTextVisibility(false);
                     recentIcon.setTag(task);
+                } else if (task instanceof DesktopTask) {
+                    recentIcon = inflate(expectedLayoutResId);
                 }
                 LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
                 recentIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
@@ -1171,7 +1176,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                             recentIcon, (SingleTask) task, indexOfIconInOverfow);
                     indexOfIconInOverfow = 0;
                 }
-                applyGroupTaskToBubbleTextView(btv, task);
+                if (task instanceof SingleTask st) {
+                    applySingleTaskToBubbleTextView(btv, st);
+                } else if (task instanceof DesktopTask dt) {
+                    applyDesktopTaskToBubbleTextView(btv, dt);
+                }
             }
             setClickAndLongClickListenersForIcon(recentIcon);
             setHoverListenerForIcon(recentIcon);
@@ -1263,7 +1272,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         BubbleTextView ghostIcon = createGhostIcon(
-                (GroupTask) icon.getTag(), icon.getX(), icon.getY(), 1.0f);
+                (SingleTask) icon.getTag(), icon.getX(), icon.getY(), 1.0f);
 
         // Add a PreDrawListener to the target view to ensure the animation will not run
         // until the overflow view layout is ready.
@@ -1340,11 +1349,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 });
     }
 
-    private BubbleTextView createGhostIcon(GroupTask task, float x, float y, float scale) {
+    private BubbleTextView createGhostIcon(SingleTask task, float x, float y, float scale) {
         BubbleTextView ghostIcon = (BubbleTextView) inflate(R.layout.taskbar_app_icon);
         ghostIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
                 mItemPadding.bottom);
-        applyGroupTaskToBubbleTextView(ghostIcon, task);
+        applySingleTaskToBubbleTextView(ghostIcon, task);
         ghostIcon.measure(
                 MeasureSpec.makeMeasureSpec(mIconTouchSize, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(mIconTouchSize, MeasureSpec.EXACTLY));
@@ -1401,16 +1410,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     /** Binds the SingleTask to the BubbleTextView to be ready to present to the user. */
-    public void applyGroupTaskToBubbleTextView(BubbleTextView btv, GroupTask groupTask) {
-        if (!(groupTask instanceof SingleTask singleTask)) {
-            return;
-        }
-        traceBegin(TRACE_TAG_APP, "TaskbarView#applyGroupTaskToBubbleTextView");
-
+    public void applySingleTaskToBubbleTextView(BubbleTextView btv, SingleTask singleTask) {
+        traceBegin(TRACE_TAG_APP, "TaskbarView#applySingleTaskToBubbleTextView");
         Task task = singleTask.getTask();
         // TODO(b/344038728): use FastBitmapDrawable instead of Drawable, to get disabled state
         //  while dragging.
-        BitmapInfo bitmapInfo = groupTask.getBitmapInfos().get(0);
+        BitmapInfo bitmapInfo = singleTask.getBitmapInfos().get(0);
         ThemeManager themeManager = ThemeManager.INSTANCE.get(mActivityContext);
         @DrawableCreationFlags int creationFlags =
                 themeManager.isIconThemeEnabled() ? FLAG_THEMED : 0;
@@ -1422,6 +1427,25 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         btv.applyIconAndLabel(taskIcon, task.title, task.titleDescription);
         btv.setTag(singleTask);
+        traceEnd(TRACE_TAG_APP);
+    }
+
+    /** Binds the DesktopTask to the BubbleTextView to be ready to present to the user. */
+    public void applyDesktopTaskToBubbleTextView(BubbleTextView btv, DesktopTask desktopTask) {
+        traceBegin(TRACE_TAG_APP, "TaskbarView#applyDesktopTaskToBubbleTextView");
+        ThemeManager themeManager = ThemeManager.INSTANCE.get(mActivityContext);
+        final Drawable taskIcon = Optional.ofNullable(desktopTask.getIcon())
+                .map(bi -> bi.newIcon(
+                        mActivityContext,
+                        /* creationFlags= */ 0,
+                        enableLauncherIconShapes()
+                                ? themeManager.getIconShapeData().getValue()
+                                : null))
+                .orElse(null);
+
+        String label = mActivityContext.getString(R.string.recent_task_desktop);
+        btv.applyIconAndLabel(taskIcon, label, label);
+        btv.setTag(desktopTask);
         traceEnd(TRACE_TAG_APP);
     }
 
