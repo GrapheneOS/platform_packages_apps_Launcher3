@@ -19,6 +19,7 @@ package com.android.launcher3.appfunctions.workspace
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions.Proof
 import com.android.launcher3.appfunctions.workspace.validators.AddItemValidator
+import com.android.launcher3.appfunctions.workspace.validators.CreateFolderValidator
 import com.android.launcher3.appfunctions.workspace.validators.MoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveItemValidator
 import com.android.launcher3.appfunctions.workspace.validators.RemoveScreenValidator
@@ -101,6 +102,25 @@ class WorkspaceMutationManager(
             successMessage = "Screen removed",
             successChanges = "Removed screen $screenIndex",
             proof = Proof.REMOVE_SCREEN_PROOF,
+        )
+    }
+
+    /**
+     * Executes a create folder operation after validation.
+     *
+     * @param params Parameters for the create folder operation.
+     * @return [WorkspaceUpdateResult] indicating success or failure.
+     */
+    suspend fun createFolder(params: CreateFolderParamsSpec): WorkspaceUpdateResult {
+        logbook.log(TAG, "Executing createFolder with params: $params")
+        return executeMutation(
+            validator = CreateFolderValidator(params, repository),
+            executeTransaction = {
+                transactionFactory.createCreateFolderTransaction(params).execute()
+            },
+            successMessage = "Folder created",
+            successChanges = "Created folder ${params.title}",
+            proof = Proof.CREATE_FOLDER_PROOF,
         )
     }
 
