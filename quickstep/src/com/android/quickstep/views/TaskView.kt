@@ -516,8 +516,10 @@ constructor(
             field = value
             // Set the animation correctly in case it misses the hover/focus event during state
             // transition
-            hoverBorderAnimator.setBorderVisibility(visible = field && isHovered, animated = true)
-            focusBorderAnimator.setBorderVisibility(visible = field && isFocused, animated = true)
+            hoverBorderAnimator.setBorderVisibility(visible = field && isHovered, animated = false)
+            focusBorderAnimator.setBorderVisibility(visible = field && isFocused, animated = false)
+
+            taskContentViews.forEach { taskContentView -> taskContentView.borderEnabled = value }
         }
 
     /**

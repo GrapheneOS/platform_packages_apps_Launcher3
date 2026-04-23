@@ -115,6 +115,20 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
             activeHoverAnimator = animateBorder(hoverBorderAnimator, value)
         }
 
+    var borderEnabled = false
+        set(value) {
+            if (field == value) {
+                return
+            }
+
+            field = value
+
+            activeHoverAnimator?.cancel()
+            activeHoverAnimator = animateBorder(hoverBorderAnimator, value && isHovered)
+            activeFocusAnimator?.cancel()
+            activeFocusAnimator = animateBorder(focusBorderAnimator, value && isFocused)
+        }
+
     var isHoverable: Boolean = false
 
     var cornerRadius: Float = 0f
@@ -209,10 +223,10 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
-        if (isFocusable) {
+        if (borderEnabled && isFocusable) {
             focusBorderAnimator.drawBorder(canvas)
         }
-        if (isHoverable) {
+        if (borderEnabled && isHoverable) {
             hoverBorderAnimator.drawBorder(canvas)
         }
     }
@@ -224,12 +238,14 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
     ) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
 
+        if (!borderEnabled) return
+
         activeFocusAnimator?.cancel()
         activeFocusAnimator = animateBorder(focusBorderAnimator, gainFocus)
     }
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
-        if (!isHoverable) return false
+        if (!isHoverable || !borderEnabled) return false
         when (event.action) {
             MotionEvent.ACTION_HOVER_ENTER -> {
                 hoverBorderVisible = true

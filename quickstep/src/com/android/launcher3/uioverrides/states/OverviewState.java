@@ -53,7 +53,8 @@ public class OverviewState extends LauncherState {
             | FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE
             | FLAG_RECENTS_VIEW_VISIBLE
             | FLAG_WORKSPACE_INACCESSIBLE
-            | FLAG_CLOSE_POPUPS;
+            | FLAG_CLOSE_POPUPS
+            | FLAG_TASK_BORDER_ENABLED;
 
     protected OverviewState(int id) {
         this(id, STATE_FLAGS);

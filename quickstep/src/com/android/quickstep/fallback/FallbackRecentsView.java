@@ -291,7 +291,7 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
             setOverviewSelectEnabled(false);
         }
 
-        if (finalState.isRecentsViewVisible() && finalState != MODAL_TASK) {
+        if (finalState.isTaskBorderEnabled()) {
             setTaskBorderEnabled(true);
         }
 

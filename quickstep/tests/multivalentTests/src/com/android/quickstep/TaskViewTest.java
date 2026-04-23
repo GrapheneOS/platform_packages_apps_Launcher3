@@ -19,8 +19,11 @@ package com.android.quickstep;
 import static com.android.quickstep.TaskViewTestDIHelpers.mockRecentsModel;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -32,6 +35,7 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.launcher3.util.SandboxContext;
+import com.android.quickstep.task.thumbnail.TaskContentView;
 import com.android.quickstep.util.BorderAnimator;
 import com.android.quickstep.views.TaskView;
 
@@ -55,13 +59,17 @@ public class TaskViewTest {
     private BorderAnimator mHoverAnimator;
     @Mock
     private BorderAnimator mFocusAnimator;
+    @Mock
+    private TaskContentView mTaskContentView;
+
     private TaskView mTaskView;
 
     @Before
     public void setup() {
         mApp.initDaggerComponent(
                 DaggerTaskViewTestComponent.builder().bindRecentsModel(mockRecentsModel()));
-        mTaskView = new TaskView(mApp, null, 0, 0, mFocusAnimator, mHoverAnimator);
+        mTaskView = spy(new TaskView(mApp, null, 0, 0, mFocusAnimator, mHoverAnimator));
+        doReturn(new TaskContentView[]{mTaskContentView}).when(mTaskView).getTaskContentViews();
     }
 
     @Test
@@ -71,11 +79,13 @@ public class TaskViewTest {
         MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_ENTER, 0.0f, 0.0f, 0);
         mTaskView.onHoverEvent(MotionEvent.obtain(event));
         verify(mHoverAnimator, never()).setBorderVisibility(/* visible= */ true, /* animated= */
-                true);
+                false);
 
         mTaskView.onFocusChanged(false, 0, new Rect());
         verify(mFocusAnimator, never()).setBorderVisibility(/* visible= */ true, /* animated= */
-                true);
+                false);
+
+        verify(mTaskContentView).setBorderEnabled(eq(false));
     }
 
     @Test
@@ -83,9 +93,11 @@ public class TaskViewTest {
         presetBorderStatus(/* enabled= */ false);
         mTaskView.setBorderEnabled(/* enabled= */ true);
         verify(mHoverAnimator, times(1)).setBorderVisibility(/* visible= */ true, /* animated= */
-                true);
+                false);
         verify(mFocusAnimator, times(1)).setBorderVisibility(/* visible= */ true, /* animated= */
-                true);
+                false);
+
+        verify(mTaskContentView).setBorderEnabled(eq(true));
     }
 
     @Test
@@ -93,9 +105,9 @@ public class TaskViewTest {
         presetBorderStatus(/* enabled= */ true);
         mTaskView.setBorderEnabled(/* enabled= */ false);
         verify(mHoverAnimator, times(1)).setBorderVisibility(/* visible= */ false, /* animated= */
-                true);
+                false);
         verify(mFocusAnimator, times(1)).setBorderVisibility(/* visible= */ false, /* animated= */
-                true);
+                false);
     }
 
     @Test
