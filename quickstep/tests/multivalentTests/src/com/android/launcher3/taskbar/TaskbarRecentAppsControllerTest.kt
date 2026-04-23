@@ -42,6 +42,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.launcher3.deviceprofile.TaskbarConfiguration
 import com.android.launcher3.graphics.ThemeManager
@@ -1087,6 +1088,78 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    fun onRecentTasksChanged_notInDesktopMode_multiInstance_shownTasksHasLatestInstance() {
+        setInDesktopMode(false)
+        val tasks =
+            listOf(
+                createSingleTask(id = 1, RECENT_PACKAGE_2),
+                createSingleTask(id = 2, RECENT_PACKAGE_1),
+                createSingleTask(id = 3, RECENT_PACKAGE_1),
+                createSingleTask(id = 4, RECENT_PACKAGE_3),
+            )
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = tasks)
+
+        assertThat(recentAppsController.shownTaskIds).containsExactly(1, 3).inOrder()
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_multiInstanceCurrentTask_allInstancesDropped() {
+        setInDesktopMode(false)
+        val tasks =
+            listOf(
+                createSingleTask(id = 1, RECENT_PACKAGE_2),
+                createSingleTask(id = 2, RECENT_PACKAGE_1),
+                createSingleTask(id = 3, RECENT_PACKAGE_1),
+            )
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = tasks)
+
+        assertThat(recentAppsController.shownTaskIds).containsExactly(1)
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_multiInstanceAndHotseatOverlap_dedupesBoth() {
+        setInDesktopMode(false)
+        val hotseatItems =
+            createHotseatItemsFromPackageUsers(listOf(PackageUser(RECENT_PACKAGE_1, myUserHandle)))
+        recentAppsController.updateHotseatItemInfos(hotseatItems.toTypedArray())
+
+        val tasks =
+            listOf(
+                createSingleTask(id = 1, RECENT_PACKAGE_2),
+                createSingleTask(id = 2, RECENT_PACKAGE_1),
+                createSingleTask(id = 3, RECENT_PACKAGE_2),
+                createSingleTask(id = 4, RECENT_PACKAGE_3),
+            )
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = tasks)
+
+        assertThat(recentAppsController.shownTaskIds).containsExactly(3)
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_multiInstanceSplitTasks_shownTasksHasLatestInstance() {
+        setInDesktopMode(false)
+        val pairPackage1 = "split1"
+        val pairPackage2 = "split2"
+        val pairPackage3 = "split3"
+        val pairPackage4 = "split4"
+
+        val tasks =
+            listOf(
+                createSplitTask(id1 = 10, pairPackage3, id2 = 11, pairPackage4),
+                createSplitTask(id1 = 20, pairPackage1, id2 = 21, pairPackage2),
+                createSplitTask(id1 = 30, pairPackage1, id2 = 31, pairPackage2),
+                createSingleTask(id = 40, RECENT_PACKAGE_1),
+            )
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = tasks)
+
+        val shownTasks = recentAppsController.shownTasks
+        assertThat(shownTasks).hasSize(2)
+        assertThat(shownTasks[0].containsTask(10)).isTrue()
+        assertThat(shownTasks[1].containsTask(30)).isTrue()
+        assertThat(shownTasks[1].containsTask(31)).isTrue()
+    }
+
+    @Test
     fun onRecentTasksChanged_notInDesktopMode_shownTasks_maintainsRecency() {
         setInDesktopMode(false)
         prepareHotseatAndRunningAndRecentApps(
@@ -1588,6 +1661,39 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    fun onRecentTasksChanged_inDesktopMode_hotseatShortcut_notDeduped() {
+        setInDesktopMode(true)
+
+        val shortcutInfo = createItemInfo(HOTSEAT_PACKAGE_1)
+        shortcutInfo.itemType = ITEM_TYPE_DEEP_SHORTCUT
+        val hotseatItems = arrayOf<ItemInfo?>(shortcutInfo)
+        recentAppsController.updateHotseatItemInfos(hotseatItems)
+
+        val runningTask = createTask(id = 1, HOTSEAT_PACKAGE_1)
+        updateRecentTasks(listOf(createDesktopTask(tasks = listOf(runningTask))), emptyList())
+
+        assertThat(recentShownTasks).containsExactly(runningTask)
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_hotseatShortcut_notDeduped() {
+        setInDesktopMode(false)
+
+        val shortcutInfo = createItemInfo(RECENT_PACKAGE_1)
+        shortcutInfo.itemType = ITEM_TYPE_DEEP_SHORTCUT
+        val hotseatItems = arrayOf<ItemInfo?>(shortcutInfo)
+        recentAppsController.updateHotseatItemInfos(hotseatItems)
+
+        updateRecentTasks(
+            runningTasks = emptyList(),
+            recentTaskPackages = listOf(RECENT_PACKAGE_1, RECENT_PACKAGE_2),
+        )
+
+        val shownPackages = recentAppsController.shownTasks.flatMap { it.packageNames }
+        assertThat(shownPackages).containsExactly(RECENT_PACKAGE_1)
+    }
+
+    @Test
     fun hasSingleTask_noTargetPackage_returnsFalse() {
         prepareHotseatAndRunningAndRecentApps(
             hotseatPackages = emptyList(),
@@ -2044,7 +2150,16 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     private fun updateRecentTasks(runningTasks: List<GroupTask>, recentTaskPackages: List<String>) {
-        val recentTasks = createRecentTasksFromPackageNames(recentTaskPackages)
+        updateRecentTasksInternal(
+            runningTasks,
+            createRecentTasksFromPackageNames(recentTaskPackages),
+        )
+    }
+
+    private fun updateRecentTasksInternal(
+        runningTasks: List<GroupTask>,
+        recentTasks: List<GroupTask>,
+    ) {
         val allTasks =
             ArrayList<GroupTask>().apply {
                 addAll(runningTasks)
