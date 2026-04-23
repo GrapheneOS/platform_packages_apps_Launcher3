@@ -173,7 +173,6 @@ class HeuristicScreenPlacerTest {
 
     @Test
     fun placeFolder_withMultipleTopics_picksFirstTopicWithEnoughItems() {
-        // We use scores to ensure order.
         val newsTopic = Topic("NEWS", 1)
         val gamesTopic = Topic("GAMES", 2)
         val socialTopic = Topic("SOCIAL", 3)
@@ -188,7 +187,6 @@ class HeuristicScreenPlacerTest {
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
                     topic = newsTopic,
-                    score = 0.9f,
                 )
             }
         val gamesItems =
@@ -197,7 +195,6 @@ class HeuristicScreenPlacerTest {
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
                     topic = gamesTopic,
-                    score = 0.8f,
                 )
             }
         val socialItems =
@@ -206,10 +203,10 @@ class HeuristicScreenPlacerTest {
                     6,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
                     topic = socialTopic,
-                    score = 0.7f,
                 )
             )
 
+        // The order in the list determines the grouping order in HeuristicScreenPlacer.
         val itemsToPlace = newsItems + gamesItems + socialItems
 
         val templateItems =
@@ -301,85 +298,12 @@ class HeuristicScreenPlacerTest {
 
         assertEquals("Folder should max out at 4 items", 4, folder?.getContents()?.size)
 
-        // Items 1, 2, 3, 4 should be in the folder (picked first as they have same score 1.0)
+        // Items 1, 2, 3, 4 should be in the folder
         val folderIds = folder?.getContents()?.map { it.id }?.toSet()
         assertEquals(setOf(1, 2, 3, 4), folderIds)
 
         // Item 5 should be placed in the standalone app slot (it was the next available one)
         assertEquals(5, standaloneApp?.id)
-    }
-
-    @Test
-    fun placeFolder_withMultipleTopics_picksTopicWithHighestScoreItems() {
-        // Setup: 3 News apps (low score), 2 Games apps (high score)
-        // Both meet MIN_FOLDER_ITEMS (2). Games should be picked if its items are higher in the
-        // sorted list.
-        val newsTopic = Topic("NEWS", 1)
-        val gamesTopic = Topic("GAMES", 2)
-
-        whenever(context.getString(1)).thenReturn("News")
-        whenever(context.getString(2)).thenReturn("Games")
-
-        val newsItems =
-            (1..3).map {
-                createClassifiedItem(
-                    it,
-                    LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = newsTopic,
-                    score = 0.1f,
-                )
-            }
-        val gamesItems =
-            (4..5).map {
-                createClassifiedItem(
-                    it,
-                    LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = gamesTopic,
-                    score = 0.9f,
-                )
-            }
-
-        val itemsToPlace = newsItems + gamesItems
-
-        val templateItems =
-            listOf(
-                TemplateItem(CellAndSpan(0, 0, 1, 1), LauncherSettings.Favorites.ITEM_TYPE_FOLDER)
-            )
-        val templates = listOf(Template(templateItems))
-
-        val result = placer.place(itemsToPlace, templates)
-
-        assertEquals(1, result.size)
-        val screen = result[0]
-        assertEquals(1, screen.size)
-
-        val folder = screen[0] as FolderInfo
-        assertEquals("Games", folder.title)
-    }
-
-    @Test
-    fun prioritizeHighestScoreItems() {
-        val lowScoreItem =
-            createClassifiedItem(1, LauncherSettings.Favorites.ITEM_TYPE_APPLICATION, score = 0.1f)
-        val highScoreItem =
-            createClassifiedItem(2, LauncherSettings.Favorites.ITEM_TYPE_APPLICATION, score = 0.9f)
-        val items = listOf(lowScoreItem, highScoreItem)
-
-        val template =
-            Template(
-                listOf(
-                    TemplateItem(
-                        CellAndSpan(0, 0, 1, 1),
-                        LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    )
-                )
-            )
-
-        val screens = placer.place(items, listOf(template))
-
-        assertEquals(1, screens.size)
-        assertEquals(1, screens[0].size)
-        assertEquals(2, screens[0][0].id) // Item with ID 2 has higher score
     }
 
     private fun createClassifiedItem(
@@ -388,7 +312,6 @@ class HeuristicScreenPlacerTest {
         spanX: Int = 1,
         spanY: Int = 1,
         topic: Topic = Topic("TEST", 0),
-        score: Float = 1.0f,
     ): TopicClassifiedItem {
         val info =
             if (type == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
@@ -411,6 +334,6 @@ class HeuristicScreenPlacerTest {
                     this.spanY = spanY
                 }
             }
-        return TopicClassifiedItem(info, topic, score)
+        return TopicClassifiedItem(info, topic)
     }
 }

@@ -48,13 +48,12 @@ class FolderPlacerTest {
     private fun createClassifiedItem(
         id: Int,
         topic: Topic = Topic("TEST", 0),
-        score: Float = 1.0f,
     ): TopicClassifiedItem {
         val info =
             ItemInfo().apply {
                 this.id = id
                 this.itemType = LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
             }
-        return TopicClassifiedItem(info, topic, score)
+        return TopicClassifiedItem(info, topic)
     }
 }

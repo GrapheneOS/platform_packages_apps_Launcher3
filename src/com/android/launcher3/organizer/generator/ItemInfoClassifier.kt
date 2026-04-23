@@ -23,9 +23,8 @@ import com.android.launcher3.model.data.ItemInfo
  *
  * @property itemInfo information about the item without placement resolved.
  * @property topic The primary [Topic] this item belongs to.
- * @property score A confidence score [0.0 to 1.0] indicating how well the item matches the topic.
  */
-data class TopicClassifiedItem(val itemInfo: ItemInfo, val topic: Topic, val score: Float)
+data class TopicClassifiedItem(val itemInfo: ItemInfo, val topic: Topic)
 
 /**
  * Interface for a strategy that analyzes [ItemInfo] objects to determine their best-matching topic.

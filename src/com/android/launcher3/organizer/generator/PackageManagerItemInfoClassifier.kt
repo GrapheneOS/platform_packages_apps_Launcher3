@@ -58,7 +58,7 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
                 val categoryTopic =
                     topics.find { it.id == targetId } ?: topics.find { it.id == "OTHER" }
 
-                categoryTopic?.let { TopicClassifiedItem(item, it, 1.0f) }
+                categoryTopic?.let { TopicClassifiedItem(item, it) }
             }
         val componentNameToTopicMap =
             classifiedAppItems.associateBy { it.itemInfo.targetComponent?.packageName }
@@ -68,7 +68,7 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
                 val classifiedItem =
                     componentNameToTopicMap[widget.targetComponent?.packageName]
                         ?: return@mapNotNull null
-                TopicClassifiedItem(widget, classifiedItem.topic, classifiedItem.score)
+                TopicClassifiedItem(widget, classifiedItem.topic)
             }
         return classifiedAppItems + classifiedWidgetItems
     }

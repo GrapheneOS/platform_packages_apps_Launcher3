@@ -129,8 +129,7 @@ class FolderCreationTest {
         assertEquals(3, classifiedItems.size)
 
         // 2. Generation
-        // FolderCreationSession filters score > 0.8 and size >= 3
-        // PackageManagerClassifier returns score 1.0f
+        // FolderCreationSession filters items by selected topics and ensures size >= 3
         val result = session.startGeneration(listOf(gamesTopic))
         val folders = (result as CreationSession.GenerationResult.Folders).folders
 

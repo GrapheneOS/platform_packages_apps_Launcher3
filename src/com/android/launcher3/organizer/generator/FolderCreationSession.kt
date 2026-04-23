@@ -61,9 +61,9 @@ constructor(
         val folders =
             topicClassifiedItems
                 .asSequence()
-                .filter { selectedTopicSet.contains(it.topic) && it.score >= 0.8f }
+                .filter { selectedTopicSet.contains(it.topic) }
                 .groupBy { it.topic }
-                .filter { (_, items) -> items.size >= 2 }
+                .filterValues { it.size >= 3 }
                 .map { (topic, items) ->
                     val folderInfo = FolderInfo()
                     folderInfo.title = context.getString(topic.labelRes)

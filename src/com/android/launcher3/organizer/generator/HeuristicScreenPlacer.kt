@@ -62,10 +62,8 @@ class HeuristicScreenPlacer(private val context: Context) : Placer {
             val currentTemplate = templates[screenIndex]
             val screenItems = mutableListOf<ItemInfo>()
 
-            val sortedItems = classifiedItems.sortedByDescending { it.score }
-
             val apps =
-                sortedItems.filter {
+                classifiedItems.filter {
                     it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
                 }
             // Use LinkedHashSet to preserve sorted order and allow O(1) removal by value
@@ -74,7 +72,7 @@ class HeuristicScreenPlacer(private val context: Context) : Placer {
                 apps.groupBy { it.topic }.mapValues { LinkedHashSet(it.value) }.toMutableMap()
 
             val availableWidgets =
-                sortedItems
+                classifiedItems
                     .filter {
                         it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
                     }

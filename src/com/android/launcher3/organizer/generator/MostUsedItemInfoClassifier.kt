@@ -44,20 +44,14 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
             usageStatsManager?.queryAndAggregateUsageStats(beginTime, endTime) ?: return emptyList()
 
         // This algorithm filters out all apps that have usage stats of less than
-        // HIGH_CONFIDENCE_THRESHOLD_MS (1 minute) in foreground. We get the highest usage app
-        // which gets a score of 1, and normalize all other scores within the [0.8, 1] range based
-        // off of that app's usage. If no items meet the minimum usage, we return an empty list.
-        // The idea with this is to
-        var highestValue = 0L
+        // HIGH_CONFIDENCE_THRESHOLD_MS (1 minute) in foreground. We take the top 20 most used apps.
+        // If no items meet the minimum usage, we return an empty list.
         val usedItems =
             items.mapNotNull { item ->
                 val packageName = item.targetPackage
                 val stats = usageStatsMap[packageName]
                 val usageTime = stats?.totalTimeInForeground ?: 0L
                 if (usageTime >= HIGH_CONFIDENCE_THRESHOLD_MS) {
-                    if (usageTime > highestValue) {
-                        highestValue = usageTime
-                    }
                     item to usageTime
                 } else {
                     null
@@ -68,18 +62,15 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
             return emptyList()
         }
 
-        return usedItems.map { (item, usageTime) ->
-            // We just normalize score based off of the most used app.
-            val normalized = usageTime / highestValue
-            val score = HIGH_CONFIDENCE_SCORE + (normalized * (MAX_SCORE - HIGH_CONFIDENCE_SCORE))
-            TopicClassifiedItem(item, mostUsedTopic, score)
-        }
+        return usedItems
+            .sortedByDescending { it.second }
+            .take(MAX_MOST_USED_ITEMS)
+            .map { (item, _) -> TopicClassifiedItem(item, mostUsedTopic) }
     }
 
     companion object {
         private const val USAGE_STATS_PERIOD = 1000L * 60 * 60 * 24 // 24 hours
         private const val HIGH_CONFIDENCE_THRESHOLD_MS = 60 * 1000L // 1 minute
-        private const val HIGH_CONFIDENCE_SCORE = 0.8f
-        private const val MAX_SCORE = 1.0f
+        private const val MAX_MOST_USED_ITEMS = 20
     }
 }
