@@ -83,14 +83,6 @@ data class DeviceProfile(
                 ))
                 .toInt()
 
-    /**
-     * Calculates the width of the hotseat, changing spaces between the icons and removing icons if
-     * necessary.
-     */
-    fun recalculateHotseatWidthAndBorderSpace(hotseatIcons: Int) {
-        hotseatProfile.recalculateHotseatWidthAndBorderSpace(inv, this, hotseatIcons)
-    }
-
     /** Creates a builder with the current properties filled in */
     fun toBuilder(): DeviceProfileBuilder {
         val bounds = deviceProperties.createWindowBounds()
