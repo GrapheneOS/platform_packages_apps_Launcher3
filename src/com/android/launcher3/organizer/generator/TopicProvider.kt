@@ -19,12 +19,13 @@ package com.android.launcher3.organizer.generator
 import androidx.annotation.StringRes
 
 /**
- * Data class representing a topic with a stable ID and a localized label resource.
+ * Data class representing a topic with a stable ID, a localized label resource, and a description.
  *
  * @param id the stable, language-independent ID of the topic.
  * @param labelRes the localized string resource for the topic's display name.
+ * @param description a description of the topic.
  */
-data class Topic(val id: String, @StringRes val labelRes: Int)
+data class Topic(val id: String, @StringRes val labelRes: Int, val description: String = "")
 
 /** Provides topics for the classifier to use. */
 interface TopicProvider {
