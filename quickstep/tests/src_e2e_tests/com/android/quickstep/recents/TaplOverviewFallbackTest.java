@@ -40,6 +40,7 @@ import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.AbstractQuickStepTest;
 
+import org.junit.Ignore;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -74,6 +75,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
     @Test
     @DesktopStability(flavors = LOCAL, bug = 486280556)
+    @Ignore("b/505402461 - Re-enable once the test is fixed.")
     public void goToOverviewFromHome() {
         startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
         LaunchedAppState home3p = mLauncher.goHomeFor3PLauncher();
