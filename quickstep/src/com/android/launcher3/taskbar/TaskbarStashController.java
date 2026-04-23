@@ -67,6 +67,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
@@ -608,9 +609,17 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     public int getContentHeightToReportToApps() {
         boolean isTransient = mActivity.isTransientTaskbar();
-        if (mActivity.isUserSetupComplete() && (mActivity.isPhoneGestureNavMode() || isTransient)) {
-            return getStashedHeight();
+        if (mActivity.isUserSetupComplete()) {
+            if (mActivity.isPhoneGestureNavMode() || isTransient) {
+                return getStashedHeight();
+            }
+
+            if (Flags.enableAutohiddenDesktopTaskbarInsetsFix()
+                    && shouldAllowTaskbarToAutoStash()) {
+                return 0;
+            }
         }
+
 
         if (supportsVisualStashing() && hasAnyFlag(FLAGS_REPORT_STASHED_INSETS_TO_APP)) {
             DeviceProfile dp = mActivity.getDeviceProfile();
@@ -823,6 +832,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (!mActivity.isTaskbarShowingDesktopTasks()) return;
 
         updateAndAnimatePinnedTaskbar(shouldAllowTaskbarToAutoStash());
+        mControllers.taskbarInsetsController.onTaskbarOrBubblebarWindowHeightOrInsetsChanged();
     }
 
     /** Toggles the Taskbar's stash state. */

@@ -655,7 +655,7 @@ public class TaskbarLauncherStateController {
             if (mLauncherState == LauncherState.OVERVIEW
                     && !mControllers.taskbarActivityContext.isPhoneMode()) {
                 // Calling to update the insets in TaskbarInsetController#updateInsetsTouchability
-                mControllers.taskbarActivityContext.notifyUpdateLayoutParams();
+                mControllers.taskbarActivityContext.notifyUpdateLayoutParams(false);
             }
         }
 

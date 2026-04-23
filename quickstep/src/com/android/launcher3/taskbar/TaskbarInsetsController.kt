@@ -184,20 +184,42 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 defaultTouchableRegion.addBoundsToRegion(Rect(/* left= */ 0, top, right, bottom))
             }
 
+            val contentHeight = controllers.taskbarStashController.contentHeightToReportToApps
+
             // Pre-calculate insets for different providers across different rotations for this
             // gravity
             for (rotation in Surface.ROTATION_0..Surface.ROTATION_270) {
                 // Add insets for navbar rotated params
                 val layoutParams = windowLayoutParams.paramsForRotation[rotation]
                 for (provider in layoutParams.providedInsets) {
-                    setProviderInsets(provider, layoutParams.gravity, rotation)
+                    setProviderInsets(
+                        provider,
+                        contentHeight,
+                        tappableHeight,
+                        layoutParams.gravity,
+                        rotation,
+                    )
                 }
             }
             // Also set the parent providers (i.e. not in paramsForRotation).
             for (provider in windowLayoutParams.providedInsets) {
-                setProviderInsets(provider, windowLayoutParams.gravity, context.display.rotation)
+                setProviderInsets(
+                    provider,
+                    contentHeight,
+                    tappableHeight,
+                    windowLayoutParams.gravity,
+                    context.display.rotation,
+                )
             }
-            context.notifyUpdateLayoutParams()
+
+            val sharedState = controllers.sharedState
+            val reportedInsetsChanged =
+                (sharedState?.lastTappableHeightReportedToApps != tappableHeight) or
+                    (sharedState?.lastContentHeightReportedToApps != contentHeight)
+            sharedState?.lastTappableHeightReportedToApps = tappableHeight
+            sharedState?.lastContentHeightReportedToApps = contentHeight
+
+            context.notifyUpdateLayoutParams(reportedInsetsChanged)
         }
 
     /**
@@ -246,9 +268,13 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
         )
     }
 
-    private fun setProviderInsets(provider: InsetsFrameProvider, gravity: Int, endRotation: Int) {
-        val contentHeight = controllers.taskbarStashController.contentHeightToReportToApps
-        val tappableHeight = controllers.taskbarStashController.tappableHeightToReportToApps
+    private fun setProviderInsets(
+        provider: InsetsFrameProvider,
+        contentHeight: Int,
+        tappableHeight: Int,
+        gravity: Int,
+        endRotation: Int,
+    ) {
         val res = context.resources
         if (provider.type == navigationBars()) {
             provider.insetsSize = getInsetsForGravityWithCutout(contentHeight, gravity, endRotation)

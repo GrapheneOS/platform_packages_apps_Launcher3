@@ -16,14 +16,17 @@
 
 package com.android.launcher3.taskbar
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.launcher3.Flags.FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_DESKTOP_MODE
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.QuickstepTransitionManager.PINNED_TASKBAR_TRANSITION_DURATION
@@ -54,6 +57,7 @@ import com.android.launcher3.taskbar.TaskbarStashController.TRANSIENT_TASKBAR_ST
 import com.android.launcher3.taskbar.TaskbarViewController.ALPHA_INDEX_STASH
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.THREE_BUTTONS
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
@@ -81,7 +85,10 @@ import org.mockito.Mockito.reset
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -982,6 +989,229 @@ class TaskbarStashControllerTest {
             .updateViewLayout(any(), wmLayoutParamsCaptor.capture())
         assertThat(isNavBarForciblyShown(wmLayoutParamsCaptor.lastValue.forciblyShownTypes))
             .isFalse()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX)
+    @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testGetContentHeightToReportToApps_desktopModeUnpinned_onHome_returnsZeroHeight() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testGetContentHeight_desktopTaskbarInFullscreen_autohiddenOnHome_returnsZeroHeight() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testGetContentHeight_desktopTaskbarInFullscreenFeature_onHome_returnsZeroHeight() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.contentHeightToReportToApps)
+            .isEqualTo(activityContext.deviceProfile.taskbarProfile.height)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testGetContentHeightToReportToApps_desktopModeUnpinned_inApp_returnsZero() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testGetContentHeightToReportToApps_desktopModeUnpinned_onHome_inFullscreen_returnsZero() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX)
+    fun testStateChange_inOverviewChanged_noWindowLayoutUpdate() {
+        runOnTaskbarUiThreadSync { stashController.applyState(0) }
+        clearInvocations(windowManagerSpy)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, true)
+            stashController.applyState(0)
+        }
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.applyState(0)
+        }
+
+        verify(windowManagerSpy, never()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testStateChange_inOverviewChanged_desktopTaskbarInFullscreenFeature_noWindowLayout() {
+        runOnTaskbarUiThreadSync { stashController.applyState(0) }
+        clearInvocations(windowManagerSpy)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, true)
+            stashController.applyState(0)
+        }
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.applyState(0)
+        }
+
+        verify(windowManagerSpy, never()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testStateChange_stashPrefValueChange_windowLayoutUpdated() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.applyState(0)
+        }
+        clearInvocations(windowManagerSpy)
+
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
+        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
+
+        verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testStateChange_desktopModeChange_windowLayoutUpdated() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE, false)
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
+        var testDesktopMode = true
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
+            testDesktopMode
+        }
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.applyState(0)
+        }
+        clearInvocations(windowManagerSpy)
+
+        runOnTaskbarUiThreadSync {
+            testDesktopMode = false
+            stashController.updateStashStateForDesktopTaskbar()
+        }
+
+        verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
+    )
+    fun testStateChange_desktopModeChange_noContentSizeChange_noWindowLayoutUpdate() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE, true)
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
+        var testDesktopMode = true
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
+            testDesktopMode
+        }
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.applyState(0)
+        }
+        clearInvocations(windowManagerSpy)
+
+        runOnTaskbarUiThreadSync {
+            testDesktopMode = false
+            stashController.updateStashStateForDesktopTaskbar()
+        }
+
+        runOnTaskbarUiThreadSync {
+            testDesktopMode = true
+            stashController.updateStashStateForDesktopTaskbar()
+        }
+
+        verify(windowManagerSpy, never()).updateViewLayout(any(), any())
     }
 
     @Test
