@@ -130,6 +130,7 @@ class Dialog<T : DialogViewModel<T>>(
     }
 
     private fun onDismiss() {
+        viewModel.onDismiss?.invoke()
         listener = listener?.run(activityContext.dragLayer::removeView).let { null }
         content = content?.setViewCompositionStrategy(DestroyNow).let { null }
         dialog = null
