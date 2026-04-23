@@ -135,7 +135,7 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
                 state.showExplodedDesktopView() ? 1f : 0f,
                 getOverviewInterpolator(state));
 
-        setter.setScrimColors(mRecentsViewContainer.getScrimView(),
+        setter.setViewBackgroundColor(mRecentsViewContainer.getScrimView(),
                 state.getScrimColor(mRecentsViewContainer.asContext()),
                 config.getInterpolator(ANIM_SCRIM_FADE, LINEAR));
         if (isSplitSelectionState(state)) {

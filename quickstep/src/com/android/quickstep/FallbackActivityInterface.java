@@ -40,7 +40,6 @@ import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.JoinedAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
-import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.GestureState.GestureEndTarget;
 import com.android.quickstep.dagger.QuickstepBaseAppComponent;
 import com.android.quickstep.fallback.RecentsState;
@@ -225,8 +224,7 @@ public final class FallbackActivityInterface extends
     }
 
     @Override
-    protected ScrimColors getOverviewScrimColorForState(RecentsActivity activity,
-            RecentsState state) {
+    protected int getOverviewScrimColorForState(RecentsActivity activity, RecentsState state) {
         return state.getScrimColor(activity);
     }
 }

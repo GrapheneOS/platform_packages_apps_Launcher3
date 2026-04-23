@@ -52,7 +52,6 @@ import com.android.launcher3.uioverrides.states.AllAppsState;
 import com.android.launcher3.uioverrides.states.HintState;
 import com.android.launcher3.uioverrides.states.OverviewState;
 import com.android.launcher3.views.ActivityContext;
-import com.android.launcher3.views.ScrimColors;
 
 import java.util.Arrays;
 
@@ -349,9 +348,8 @@ public abstract class LauncherState implements BaseState<LauncherState> {
      * What color should the workspace scrim be in when at rest in this state.
      * Return {@link Color#TRANSPARENT} for no scrim.
      */
-    public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        return new ScrimColors(/* backgroundColor */ Color.TRANSPARENT,
-                /* foregroundColor */ Color.TRANSPARENT);
+    public int getWorkspaceScrimColor(Launcher launcher) {
+        return Color.TRANSPARENT;
     }
 
     /**
