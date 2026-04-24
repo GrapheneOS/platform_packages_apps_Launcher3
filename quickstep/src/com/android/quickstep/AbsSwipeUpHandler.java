@@ -173,6 +173,7 @@ import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskContainer;
 import com.android.quickstep.views.TaskView;
 import com.android.quickstep.views.TaskViewType;
+import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.contextualeducation.GestureType;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
@@ -1012,7 +1013,10 @@ public abstract class AbsSwipeUpHandler<
     }
 
     public Intent getLaunchIntent() {
-        return mGestureState.getLaunchIntent();
+        // todo differentiate intent based on if we are on home or in app for overview in window
+        boolean useHomeIntentForWindow =
+                mContainerInterface.getCreatedContainer() instanceof RecentsWindowManager;
+        return useHomeIntentForWindow ? getHomeIntent() : mGestureState.getOverviewIntent();
     }
 
     private void finishMagneticEffect() {

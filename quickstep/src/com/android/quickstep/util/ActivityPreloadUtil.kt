@@ -19,60 +19,43 @@ package com.android.quickstep.util
 import android.content.Context
 import android.content.Intent
 import android.os.Trace
-import com.android.app.displaylib.PerDisplayRepository
-import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.concurrent.annotations.Ui
-import com.android.launcher3.dagger.LauncherAppComponent
-import com.android.launcher3.dagger.LauncherAppSingleton
-import com.android.launcher3.display.DisplayController
+import android.view.Display.DEFAULT_DISPLAY
 import com.android.launcher3.provider.RestoreDbTask
-import com.android.launcher3.util.DaggerSingletonObject
+import com.android.launcher3.util.Executors
 import com.android.launcher3.util.LockedUserState
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.systemui.shared.system.ActivityManagerWrapper
-import java.util.concurrent.Executor
-import javax.inject.Inject
 
 /** Utility class for preloading overview */
-@LauncherAppSingleton
-class ActivityPreloadUtil
-@Inject
-constructor(
-    private val lockedUserState: LockedUserState,
-    private val deviceStateRepo: PerDisplayRepository<RecentsAnimationDeviceState>,
-    private val overviewComponentObserver: OverviewComponentObserver,
-    private val displayController: DisplayController,
-    @Ui private val uiExecutor: Executor,
-    private val activityManagerWrapper: ActivityManagerWrapper,
-    private val launcherPrefs: LauncherPrefs,
-) {
-    fun preloadOverviewForSUWAllSet(context: Context) {
-        preloadOverview(context, fromInit = false, forSUWAllSet = true)
+object ActivityPreloadUtil {
+
+    @JvmStatic
+    fun preloadOverviewForSUWAllSet(ctx: Context) {
+        preloadOverview(ctx, fromInit = false, forSUWAllSet = true)
     }
 
-    fun preloadOverviewForTIS(context: Context, fromInit: Boolean) {
-        preloadOverview(context, fromInit = fromInit, forSUWAllSet = false)
+    @JvmStatic
+    fun preloadOverviewForTIS(ctx: Context, fromInit: Boolean) {
+        preloadOverview(ctx, fromInit = fromInit, forSUWAllSet = false)
     }
 
-    private fun preloadOverview(context: Context, fromInit: Boolean, forSUWAllSet: Boolean) {
+    private fun preloadOverview(ctx: Context, fromInit: Boolean, forSUWAllSet: Boolean) {
         Trace.beginSection("preloadOverview(fromInit=$fromInit, forSUWAllSet=$forSUWAllSet)")
 
         try {
-            if (!lockedUserState.isUserUnlocked) return
+            if (!LockedUserState.get(ctx).isUserUnlocked) return
 
-            val deviceState = deviceStateRepo[context.displayId] ?: return
+            val deviceState =
+                RecentsAnimationDeviceState.REPOSITORY_INSTANCE.get(ctx)[ctx.displayId] ?: return
+            val overviewCompObserver = OverviewComponentObserver.INSTANCE[ctx]
 
             // Prevent the overview from being started before the real home on first boot
-            if (deviceState.isButtonNavMode && !overviewComponentObserver.isHomeAndOverviewSame)
-                return
+            if (deviceState.isButtonNavMode && !overviewCompObserver.isHomeAndOverviewSame) return
 
             // Preloading while a restore is pending may cause launcher to start the restore too
             // early
-            if (
-                (RestoreDbTask.isPending(launcherPrefs) && !forSUWAllSet) ||
-                    !deviceState.isUserSetupComplete
-            )
+            if ((RestoreDbTask.isPending(ctx) && !forSUWAllSet) || !deviceState.isUserSetupComplete)
                 return
 
             // The activity has been created before the initialization of overview service. It is
@@ -80,32 +63,18 @@ constructor(
             // have the latest state.
             if (
                 fromInit &&
-                    overviewComponentObserver
-                        .getContainerInterface(context.displayId)
-                        ?.createdContainer != null
+                    overviewCompObserver.getContainerInterface(DEFAULT_DISPLAY)?.createdContainer !=
+                        null
             )
                 return
 
-            if (
-                displayController.getInfoForDisplay(context.displayId)?.isInDesktopFirstMode ==
-                    true && !overviewComponentObserver.isHomeAndOverviewSame
-            ) {
-                // TODO(b/505433044): Re-enable preloading of  RecentsActivity in desktop-first mode
-                // once WM side is fixed.
-                return
-            }
-
-            val overviewIntent = Intent(overviewComponentObserver.overviewIntentIgnoreSysUiState)
-            uiExecutor.execute {
-                ActiveGestureProtoLogProxy.logPreloadRecentsAnimation()
-                activityManagerWrapper.preloadRecentsActivity(overviewIntent)
+            ActiveGestureProtoLogProxy.logPreloadRecentsAnimation()
+            val overviewIntent = Intent(overviewCompObserver.overviewIntentIgnoreSysUiState)
+            Executors.UI_HELPER_EXECUTOR.execute {
+                ActivityManagerWrapper.getInstance().preloadRecentsActivity(overviewIntent)
             }
         } finally {
             Trace.endSection()
         }
-    }
-
-    companion object {
-        @JvmField val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getActivityPreloadUtil)
     }
 }

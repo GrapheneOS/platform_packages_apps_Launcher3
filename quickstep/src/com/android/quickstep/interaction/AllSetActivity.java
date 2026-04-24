@@ -210,7 +210,7 @@ public class AllSetActivity extends Activity {
         getIDP().addOnChangeListener(mOnIDPChangeListener);
         OverviewComponentObserver.INSTANCE.get(this)
                 .addOverviewChangeListener(mOverviewChangeListener);
-        ActivityPreloadUtil.INSTANCE.get(this).preloadOverviewForSUWAllSet(this);
+        ActivityPreloadUtil.preloadOverviewForSUWAllSet(this);
     }
 
     private void configureSystemUI(boolean isDarkTheme) {
@@ -582,7 +582,7 @@ public class AllSetActivity extends Activity {
     }
 
     private void onOverviewTargetChange(boolean isHomeAndOverviewSame) {
-        ActivityPreloadUtil.INSTANCE.get(this).preloadOverviewForSUWAllSet(this);
+        ActivityPreloadUtil.preloadOverviewForSUWAllSet(this);
     }
 
     @Override

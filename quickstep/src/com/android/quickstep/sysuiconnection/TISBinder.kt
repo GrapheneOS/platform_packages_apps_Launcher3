@@ -50,7 +50,7 @@ import com.android.quickstep.actioncorner.ActionCornerHandler
 import com.android.quickstep.dagger.CONNECTION_CLEANER
 import com.android.quickstep.dagger.SysUIConnectionSingleton
 import com.android.quickstep.input.QuickstepKeyGestureEventsManager
-import com.android.quickstep.util.ActivityPreloadUtil
+import com.android.quickstep.util.ActivityPreloadUtil.preloadOverviewForTIS
 import com.android.quickstep.util.ContextualSearchInvoker
 import com.android.systemui.shared.recents.ILauncherProxy.Stub
 import com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode
@@ -90,7 +90,7 @@ internal constructor(
             withState {
                 sysUIProxy.setInitializationParams(bundle)
                 handler.initInputMonitor("TISBinder#onInitialize()")
-                activityPreloadUtil.preloadOverviewForTIS(context, fromInit = true)
+                preloadOverviewForTIS(context, fromInit = true)
             }
         }
 
@@ -347,7 +347,6 @@ internal constructor(
         overviewCommandHelper: PostUnlockObject<OverviewCommandHelper>,
         overviewComponentObserver: PostUnlockObject<OverviewComponentObserver>,
         actionCornerHandler: PostUnlockObject<ActionCornerHandler>,
-        val activityPreloadUtil: ActivityPreloadUtil,
     ) {
         val overviewCommandHelper: OverviewCommandHelper? by overviewCommandHelper
         val overviewComponentObserver: OverviewComponentObserver? by overviewComponentObserver

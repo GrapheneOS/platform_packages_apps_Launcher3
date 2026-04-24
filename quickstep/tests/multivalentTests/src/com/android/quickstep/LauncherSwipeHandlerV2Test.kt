@@ -39,6 +39,7 @@ import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.util.SandboxApplication
 import com.android.systemui.contextualeducation.GestureType
 import com.android.systemui.shared.system.InputConsumerController
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import dagger.BindsInstance
 import dagger.Component
 import java.util.concurrent.ExecutionException
@@ -108,6 +109,8 @@ class LauncherSwipeHandlerV2Test {
                     OverviewComponentObserver.INSTANCE.get(sandboxContext),
                     DEFAULT_DISPLAY,
                     0,
+                    FakeDesktopState(),
+                    DesktopVisibilityController.INSTANCE[sandboxContext],
                 )
             )
         try {
