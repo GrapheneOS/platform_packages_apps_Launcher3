@@ -87,11 +87,11 @@ import org.mockito.kotlin.whenever
 @MutatedComponent(target = LauncherAppComponent::class)
 class WorkspaceTest {
 
-    @get:Rule val flags = SetFlagsRule()
-    @get:Rule val mockito = MockitoJUnit.rule()
-    @get:Rule val app = SandboxApplication().withModelDependency()
-    @get:Rule val appOverride = overrideApplicationInActivity(app, mockito)
-    @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
+    @get:Rule(order = 1) val flags = SetFlagsRule()
+    @get:Rule(order = 2) val app = SandboxApplication().withModelDependency()
+    @get:Rule(order = 3) val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 4) val appOverride = overrideApplicationInActivity(app, mockito)
+    @get:Rule(order = 5) val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
