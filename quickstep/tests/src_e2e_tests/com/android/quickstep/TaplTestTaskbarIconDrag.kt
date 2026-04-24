@@ -54,7 +54,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
                 .atHotseat(0)
                 .putApp(
                     "com.google.android.apps.nexuslauncher.out_of_proc_tests",
-                    "com.android.launcher3.testcomponent.TestLauncherActivity",
+                    "com.android.launcher3.testcomponent.BaseTestingActivity",
                 )
         launcherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder)
         performInitialization()
