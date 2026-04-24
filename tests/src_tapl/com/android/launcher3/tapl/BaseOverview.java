@@ -133,6 +133,22 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         return this;
     }
 
+    /**
+     * Scrolls to the first fullscreen task, skipping any desktop tasks if present.
+     */
+    @NonNull
+    public OverviewTask scrollAndGetFirstFullscreenTask() {
+        OverviewTask currentTask = getCurrentTask();
+        while (currentTask.isDesktop()) {
+            OverviewTask previousTask = currentTask;
+            scrollForwardByOneTask();
+            currentTask = getCurrentTask();
+            mLauncher.assertTrue("Unable to find a non-desktop fullscreen task",
+                    !currentTask.isDesktop() || !currentTask.equals(previousTask));
+        }
+        return currentTask;
+    }
+
     private void flingForwardImpl() {
         try (LauncherInstrumentation.Closable c =
                      mLauncher.addContextLayer("want to fling forward in overview")) {
