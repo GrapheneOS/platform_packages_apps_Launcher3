@@ -1083,7 +1083,8 @@ public class TaskbarLauncherStateController {
 
                 @Override
                 public void onAnimationStart(Animator animation) {
-                    float hotseatIconsAlpha = mLauncherUiState.getTaskbarAlignmentChannelAlpha();
+                    float hotseatIconsAlpha =
+                            mLauncherUiState.getTaskbarAlignmentChannelAlphaRef().getValue();
                     if (hotseatIconsAlpha > 0) {
                         updateIconAlphaForHome(hotseatIconsAlpha, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
                     }

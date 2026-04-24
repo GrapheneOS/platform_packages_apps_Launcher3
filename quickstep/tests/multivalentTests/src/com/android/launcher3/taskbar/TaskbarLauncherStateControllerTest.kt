@@ -177,7 +177,7 @@ class TaskbarLauncherStateControllerTest {
                 on { deviceProfileRef } doReturn MutableListenableRef(dp)
                 on { splitScreenUiState } doReturn mockedSplitScreenUiState
                 on { launcherState } doReturn LauncherState.NORMAL
-                on { taskbarAlignmentChannelAlpha } doReturn 0f
+                on { taskbarAlignmentChannelAlphaRef } doReturn MutableListenableRef(0f)
             }
         val mockView = mock<android.view.View>()
         val mockProperty = mock<android.util.FloatProperty<android.view.View>>()
