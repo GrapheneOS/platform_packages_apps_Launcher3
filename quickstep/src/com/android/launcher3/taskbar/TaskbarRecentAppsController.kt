@@ -262,7 +262,12 @@ class TaskbarRecentAppsController(
                     for (groupTask in shownTasks) {
                         for ((i, task) in groupTask.tasks.withIndex()) {
                             if (task.key.packageName == pkg && task.key.userId == user.identifier) {
-                                fetchIconForTask(groupTask, i, forceUpdate = true)
+                                iconCache.fetchIconForTask(groupTask, i, forceUpdate = true) {
+                                    controllers.taskbarViewController.onTaskUpdated(
+                                        groupTask.tasks[i],
+                                        groupTask,
+                                    )
+                                }
                             }
                         }
                     }
@@ -270,7 +275,7 @@ class TaskbarRecentAppsController(
             }
         }
 
-    private val iconLoadRequests: MutableSet<CancellableTask<*>> = HashSet()
+    private val iconCache = TaskbarRecentAppsIconCache(recentsModel.iconCache)
 
     private var recentTasksChangedListenerClosable: SafeCloseable? = null
 
@@ -347,14 +352,9 @@ class TaskbarRecentAppsController(
         } else {
             recentsModel.unregisterRecentTasksChangedListener(recentTasksChangedListener)
         }
-        cancelIconLoadRequests()
+        iconCache.cancelIconLoadRequests()
         iconShapeDataCloseable?.close()
         themeChangeListener?.let { themeManager.removeChangeListener(it) }
-    }
-
-    private fun cancelIconLoadRequests() {
-        for (it in iconLoadRequests) it.cancel()
-        iconLoadRequests.clear()
     }
 
     /** Called to update hotseatItems, in order to de-dupe them from Recent/Running tasks later. */
@@ -485,36 +485,15 @@ class TaskbarRecentAppsController(
     private fun fetchIcons(forceUpdate: Boolean = false) {
         Preconditions.assertTaskbarUiThread()
         if (enableRecentsInTaskbar()) {
-            cancelIconLoadRequests() // Cancel any previous requests.
+            iconCache.cancelIconLoadRequests() // Cancel any previous requests.
         }
 
         for (groupTask in shownTasks) {
             for (i in groupTask.tasks.indices) {
-                fetchIconForTask(groupTask, i, forceUpdate)
-            }
-        }
-    }
-
-    private fun fetchIconForTask(groupTask: GroupTask, index: Int, forceUpdate: Boolean = false) {
-        val task = groupTask.tasks[index]
-        val cancellableTask =
-            recentsModel.iconCache.getBitmapInfoInBackground(task, getTaskbarUiThread()) { bi, d, t
-                ->
-                if (
-                    !forceUpdate &&
-                        bi === groupTask.bitmapInfos[index] &&
-                        d == task.titleDescription &&
-                        t == task.title
-                ) {
-                    return@getBitmapInfoInBackground
+                iconCache.fetchIconForTask(groupTask, i, forceUpdate) {
+                    controllers.taskbarViewController.onTaskUpdated(groupTask.tasks[i], groupTask)
                 }
-                groupTask.bitmapInfos[index] = bi
-                task.titleDescription = d
-                task.title = t
-                controllers.taskbarViewController.onTaskUpdated(task, groupTask)
             }
-        if (cancellableTask != null) {
-            iconLoadRequests.add(cancellableTask)
         }
     }
 
