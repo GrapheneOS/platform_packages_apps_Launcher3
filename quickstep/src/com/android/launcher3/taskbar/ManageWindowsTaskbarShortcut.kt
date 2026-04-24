@@ -123,22 +123,20 @@ class ManageWindowsTaskbarShortcut<T>(
      */
     private fun createAndPositionTaskbarShortcut(taskList: ArrayList<Pair<Int, Bitmap?>>) {
         val onIconClickListener =
-            ({ taskId: Int? ->
+            { taskId: Int ->
                 taskbarShortcutAllWindowsView.animateClose()
-                if (taskId != null) {
-                    val task = controllers.taskbarRecentAppsController.getRunningTaskWithId(taskId)
-                    if (task != null) {
-                        controllers.taskbarActivityContext.handleGroupTaskLaunch(
-                            SingleTask(task),
-                            /* remoteTransition= */ null,
-                            controllers.taskbarActivityContext.isTaskbarShowingDesktopTasks,
-                            DesktopTaskToFrontReason.TASKBAR_MANAGE_WINDOW,
-                            originalView,
-                            DesktopModeTransitionSource.TASKBAR,
-                        )
-                    }
+                val task = controllers.taskbarRecentAppsController.getRunningTaskWithId(taskId)
+                if (task != null) {
+                    controllers.taskbarActivityContext.handleGroupTaskLaunch(
+                        SingleTask(task),
+                        /* remoteTransition= */ null,
+                        controllers.taskbarActivityContext.isTaskbarShowingDesktopTasks,
+                        DesktopTaskToFrontReason.TASKBAR_MANAGE_WINDOW,
+                        originalView,
+                        DesktopModeTransitionSource.TASKBAR,
+                    )
                 }
-            })
+            }
 
         val onOutsideClickListener = { taskbarShortcutAllWindowsView.animateClose() }
 
