@@ -44,7 +44,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import com.android.app.animation.Interpolators;
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.display.DisplayController;
@@ -474,11 +473,9 @@ public class BubbleBarView extends FrameLayout {
         mRelativePivotX = onLeft ? 0f : 1f;
         LayoutParams lp = (LayoutParams) getLayoutParams();
         lp.gravity = Gravity.BOTTOM | (onLeft ? Gravity.LEFT : Gravity.RIGHT);
-        if (Flags.avoidDisplayCutoutBubbleBar()) {
-            WindowMetrics windowMetrics = mWindowManager.getCurrentWindowMetrics();
-            lp.leftMargin = computeMargin(lp.leftMargin, windowMetrics, /* isLeftSide */ true);
-            lp.rightMargin = computeMargin(lp.rightMargin, windowMetrics, /* isLeftSide */ false);
-        }
+        WindowMetrics windowMetrics = mWindowManager.getCurrentWindowMetrics();
+        lp.leftMargin = computeMargin(lp.leftMargin, windowMetrics, /* isLeftSide */ true);
+        lp.rightMargin = computeMargin(lp.rightMargin, windowMetrics, /* isLeftSide */ false);
         setLayoutParams(lp); // triggers a relayout
         updateBubbleAccessibilityStates();
         if (mController != null) {
@@ -1075,11 +1072,9 @@ public class BubbleBarView extends FrameLayout {
         lp.height = (int) getBubbleBarExpandedHeight();
         lp.width = (int) (mIsBarExpanded ? expandedWidth() : collapsedWidth());
 
-        if (Flags.avoidDisplayCutoutBubbleBar()) {
-            WindowMetrics windowMetrics = mWindowManager.getCurrentWindowMetrics();
-            lp.leftMargin = computeMargin(lp.leftMargin, windowMetrics, /* isLeftSide */ true);
-            lp.rightMargin = computeMargin(lp.rightMargin, windowMetrics, /* isLeftSide */ false);
-        }
+        WindowMetrics windowMetrics = mWindowManager.getCurrentWindowMetrics();
+        lp.leftMargin = computeMargin(lp.leftMargin, windowMetrics, /* isLeftSide */ true);
+        lp.rightMargin = computeMargin(lp.rightMargin, windowMetrics, /* isLeftSide */ false);
 
         setLayoutParams(lp);
         if (mController != null) {
