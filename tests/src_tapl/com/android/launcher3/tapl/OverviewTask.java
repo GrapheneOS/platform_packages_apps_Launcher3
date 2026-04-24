@@ -310,7 +310,7 @@ public final class OverviewTask {
         }
     }
 
-    private boolean hasDesktopTasks() {
+    boolean hasDesktopTasks() {
         if (!isDesktop()) {
             return false;
         }

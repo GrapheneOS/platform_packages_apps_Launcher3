@@ -40,7 +40,7 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
     }
 
     override fun tearDown() {
-        mLauncher.goHome().switchToOverview().dismissAllTasks()
+        clearAllRecentTasks()
         mLauncher.clearLauncherData()
         super.tearDown()
     }

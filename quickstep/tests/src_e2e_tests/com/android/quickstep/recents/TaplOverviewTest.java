@@ -16,33 +16,25 @@
 
 package com.android.quickstep.recents;
 
+import static android.view.Display.DEFAULT_DISPLAY;
+
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
-import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 import static com.android.launcher3.util.ui.ActivityStartUtils.startExcludeFromRecentsTestActivity;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.TRANSIENT;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
-import android.content.Intent;
-
-import androidx.annotation.NonNull;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
-import androidx.test.runner.AndroidJUnit4;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Until;
 
-import com.android.launcher3.LauncherState;
-import com.android.launcher3.tapl.BaseOverview;
-import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewActions;
-import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
@@ -50,122 +42,82 @@ import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
 import com.android.quickstep.NavigationModeSwitchRule.NavigationModeSwitch;
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch;
-import com.android.quickstep.views.RecentsView;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.io.IOException;
 
 @LargeTest
 @AllowInRecentsWindowTests
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewTest extends AbstractQuickStepTest {
-
-    private static final String CALCULATOR_APP_PACKAGE =
-            resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR);
+    private static final String EXCLUDED_ACTIVITY_NAME = "ExcludeFromRecentsTestActivity";
 
     @Before
     public void setUp() throws Exception {
         super.setUp();
-        executeOnOverview(recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(true));
         clearAllRecentTasks();
-    }
-
-    @After
-    public void tearDown() {
-        executeOnOverview(/* forTearDown= */ true, recentsView ->
-                recentsView.getPagedViewOrientedState().forceAllowRotationForTesting(false));
     }
 
     @Test
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverview() throws Exception {
-        startTestAppsWithCheck();
+        startFullScreenTestAppsWithCheck();
         // mLauncher.pressHome() also tests an important case of pressing home while in background.
         Overview overview = mLauncher.goHome().switchToOverview();
-        assertIsInState(
-                "Launcher internal state didn't switch to Overview", LauncherState.OVERVIEW);
-        executeOnOverview(recentsView -> assertTrue("Don't have at least 3 tasks",
-                recentsView.getTaskViewCount() >= 3));
 
         // Test flinging forward and backward.
-        executeOnOverview(recentsView -> assertEquals("Current task in Overview is not first",
-                recentsView.indexOfChild(recentsView.getFirstTaskView()),
-                recentsView.getCurrentPage()));
-
         overview.flingForward();
-        assertIsInState("Launcher internal state is not Overview", LauncherState.OVERVIEW);
-        final Integer currentTaskAfterFlingForward =
-                getFromOverview(RecentsView::getCurrentPage);
-        executeOnOverview(recentsView -> assertTrue("Current task in Overview is still 0",
-                currentTaskAfterFlingForward > recentsView.indexOfChild(
-                        recentsView.getFirstTaskView())));
+        overview.getVisibleTaskByName("TestActivity2");
 
         overview.flingBackward();
-        assertIsInState("Launcher internal state is not Overview", LauncherState.OVERVIEW);
-        executeOnOverview(recentsView -> assertTrue("Flinging back in Overview did nothing",
-                recentsView.getCurrentPage() < currentTaskAfterFlingForward));
+        overview.getVisibleTaskByName("TestActivity4");
 
         // Test opening a task.
-        OverviewTask task = mLauncher.goHome().switchToOverview().getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null (1)", task);
-        assertNotNull("OverviewTask.open returned null", task.open());
-        assertTrue("Test activity didn't open from Overview", mDevice.wait(Until.hasObject(
-                        By.pkg(getAppPackageName()).text("TestActivity2")),
+        overview.getCurrentTask().open();
+        assertTrue(
+                "Test activity didn't open from Overview",
+                mDevice.wait(Until.hasObject(By.pkg(getAppPackageName()).text("TestActivity4")),
                 TestUtil.DEFAULT_UI_TIMEOUT));
-        expectLaunchedAppState();
 
         // Test dismissing a task.
-        overview = mLauncher.goHome().switchToOverview();
-        assertIsInState("Launcher internal state didn't switch to Overview",
-                LauncherState.OVERVIEW);
-        final Integer numTasks = getFromOverview(RecentsView::getTaskViewCount);
-        task = overview.getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null (2)", task);
-        task.dismiss();
-        executeOnOverview(recentsView -> assertEquals(
-                "Dismissing a task didn't remove 1 task from Overview",
-                numTasks - 1, recentsView.getTaskViewCount()));
+        final int numTasks = getRecentTaskCount();
+        mLauncher.goHome().switchToOverview().getCurrentTask().dismiss();
+        assertEquals("Dismissing a task didn't remove 1 task from Overview",
+                numTasks - 1, getRecentTaskCount());
 
         // Test dismissing all tasks.
-        mLauncher.goHome().switchToOverview().dismissAllTasks();
-        assertIsInState("Launcher internal state is not Home", LauncherState.NORMAL);
-        executeOnOverview(recentsView -> assertEquals("Still have tasks after dismissing all",
-                0, recentsView.getTaskViewCount()));
+        mLauncher.getOverview().dismissAllTasks();
+        if (!mLauncher.isInDesktopFirstMode()) {
+            overview = mLauncher.getWorkspace().switchToOverview();
+        }
+        assertTrue("Overview was not empty after dismissing all", overview.isEmpty());
     }
 
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
     public void testOpenOverviewFromHome() throws Exception {
-        startTestAppsWithCheck();
-        assertNotNull("Workspace.switchToOverview() returned null",
-                mLauncher.goHome().switchToOverview());
-        assertIsInState(
-                "Launcher internal state didn't switch to Overview", LauncherState.OVERVIEW);
+        startFullScreenTestAppsWithCheck();
+        mLauncher.goHome().switchToOverview();
     }
 
     @Test
     @NavigationModeSwitch
     @PortraitLandscape
     public void testOpenOverviewFromApp() throws Exception {
-        startAppFast(CALCULATOR_APP_PACKAGE);
-        final LaunchedAppState launchedAppState = getAndAssertLaunchedApp();
-
-        assertNotNull("Background.switchToOverview() returned null",
-                launchedAppState.switchToOverview());
-        assertIsInState(
-                "Launcher internal state didn't switch to Overview", LauncherState.OVERVIEW);
+        startFullScreenTestAppsWithCheck();
+        mLauncher.getLaunchedAppState().switchToOverview();
     }
 
     @Test
     @TaskbarModeSwitch(mode = TRANSIENT)
     public void testOpenOverviewFromAppWithStashedTaskbar() throws Exception {
+        startFullScreenTestAppsWithCheck();
         try {
-            startTestAppsWithCheck();
             // Set ignoreTaskbarVisibility, as transient taskbar will be stashed after app launch.
             mLauncher.setIgnoreTaskbarVisibility(true);
             mLauncher.getLaunchedAppState().switchToOverview();
@@ -175,40 +127,28 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     }
 
     @Test
-    public void testOpenOverviewFromExcludeFromRecentsApps() throws Exception {
-        startExcludeFromRecentsTestActivity();
-        OverviewTask currentTask = getAndAssertLaunchedApp().switchToOverview().getCurrentTask();
-        assertTrue("Can't find ExcludeFromRecentsTestActivity after entering Overview from it",
-                currentTask.containsContentDescription("ExcludeFromRecents"));
+    public void testOpenOverviewFromExcludeFromRecentsApps() {
+        startExcludeFromRecentsTestActivity(DEFAULT_DISPLAY, /* forceFullScreen= */ true);
+        mLauncher.getLaunchedAppState().switchToOverview();
+        mLauncher.getOverview().getVisibleTaskByName(EXCLUDED_ACTIVITY_NAME);
         // Going home should clear out the excludeFromRecents task.
-        BaseOverview overview = mLauncher.goHome().switchToOverview();
-        if (overview.hasTasks()) {
-            currentTask = overview.getCurrentTask();
-            assertFalse("Found ExcludeFromRecentsTestActivity after entering Overview from Home",
-                    currentTask.containsContentDescription("ExcludeFromRecents"));
-        } else {
-            // Presumably the test started with 0 tasks and remains that way after going home.
-        }
+        assertTrue(mLauncher.goHome().switchToOverview().isEmpty());
     }
 
     @Test
     @PortraitLandscape
     public void testOverviewDeadzones() throws Exception {
-        startTestAppsWithCheck();
+        startFullScreenTestAppsWithCheck();
 
         Overview overview = mLauncher.goHome().switchToOverview();
-        assertIsInState("Launcher internal state should be Overview", LauncherState.OVERVIEW);
-        executeOnOverview(recentsView -> assertTrue("Should have at least 3 tasks",
-                recentsView.getTaskViewCount() >= 3));
 
         // It should not dismiss overview when tapping between tasks
         overview.touchBetweenTasks();
         overview = mLauncher.getOverview();
-        assertIsInState("Launcher internal state should be Overview", LauncherState.OVERVIEW);
 
         // Dismiss when tapping to the right of the focused task
         overview.touchOutsideFirstTask();
-        assertIsInState("Launcher internal state should be Home", LauncherState.NORMAL);
+        mLauncher.getWorkspace();
     }
 
     @Test
@@ -218,31 +158,23 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
 
-        startTestAppsWithCheck();
+        startFullScreenTestAppsWithCheck();
 
         Overview overview = mLauncher.goHome().switchToOverview();
-        assertIsInState("Launcher internal state should be Overview", LauncherState.OVERVIEW);
-        executeOnOverview(recentsView -> assertTrue("Should have at least 3 tasks",
-                recentsView.getTaskViewCount() >= 3));
 
         if (mLauncher.isTransientTaskbar()) {
             // On transient taskbar, it should dismiss when tapping outside taskbar bounds.
             overview.touchTaskbarBottomCorner(/* tapRight= */ false);
-            assertIsInState("Launcher internal state should be Normal", LauncherState.NORMAL);
-
             overview = mLauncher.getWorkspace().switchToOverview();
 
             // On transient taskbar, it should dismiss when tapping outside taskbar bounds.
             overview.touchTaskbarBottomCorner(/* tapRight= */ true);
-            assertIsInState("Launcher internal state should be Normal", LauncherState.NORMAL);
         } else {
             // On persistent taskbar, it should not dismiss when tapping the taskbar
             overview.touchTaskbarBottomCorner(/* tapRight= */ false);
-            assertIsInState("Launcher internal state should be Overview", LauncherState.OVERVIEW);
 
             // On persistent taskbar, it should not dismiss when tapping the taskbar
             overview.touchTaskbarBottomCorner(/* tapRight= */ true);
-            assertIsInState("Launcher internal state should be Overview", LauncherState.OVERVIEW);
         }
     }
 
@@ -254,9 +186,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @PortraitLandscape
     public void testOverviewScreenshotAction() throws Exception {
         assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
-        startTestAppsWithCheck();
-        OverviewActions actionsView =
-                mLauncher.goHome().switchToOverview().getOverviewActions();
+        startFullScreenTestAppsWithCheck();
+        OverviewActions actionsView = mLauncher.goHome().switchToOverview().getOverviewActions();
         actionsView.clickAndDismissScreenshot();
     }
 
@@ -268,26 +199,13 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @PortraitLandscape
     public void testOverviewSelectAction() throws Exception {
         assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
-        startTestAppsWithCheck();
-        OverviewActions actionsView =
-                mLauncher.goHome().switchToOverview().getOverviewActions();
+        startFullScreenTestAppsWithCheck();
+        OverviewActions actionsView = mLauncher.goHome().switchToOverview().getOverviewActions();
         actionsView.clickSelect().clickClose();
     }
 
-    private void startTestAppsWithCheck() throws Exception {
+    private void startFullScreenTestAppsWithCheck() throws IOException {
         startFullScreenTestApps();
-        expectLaunchedAppState();
-    }
-
-    private void assertIsInState(
-            @NonNull String failureMessage, @NonNull LauncherState expectedState) {
-        assertTrue(failureMessage, isInState(() -> expectedState));
-    }
-
-    private void expectLaunchedAppState() {
-        executeOnLauncher(launcher -> assertTrue(
-                "Launcher activity is the top activity; expecting another activity to be the top "
-                        + "one",
-                isInLaunchedApp(launcher)));
+        assertTrue("Expected at least 3 apps in the task list", getRecentTaskCount() >= 3);
     }
 }

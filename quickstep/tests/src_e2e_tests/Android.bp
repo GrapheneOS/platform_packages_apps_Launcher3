@@ -18,7 +18,6 @@ filegroup {
         "com/android/quickstep/TaplTestsKeyboardQuickSwitch.java",
         "com/android/quickstep/TaplTestsPersistentTaskbar.java",
         "com/android/quickstep/TaplTestsTaskbar.java",
-        "com/android/quickstep/recents/TaplOverviewDesktopTest.kt",
     ],
 }
 
@@ -29,7 +28,6 @@ filegroup {
         "com/android/quickstep/AbstractTaplTestsTaskbar.java",
         "com/android/quickstep/TaskbarModeSwitchRule.java",
         "com/android/quickstep/NavigationModeSwitchRule.java",
-        "com/android/launcher3/testcomponent/ExcludeFromRecentsTestActivity.java",
         ":launcher3-quickstep-e2e-test-shared-utils",
     ],
 }
@@ -58,6 +56,7 @@ filegroup {
         "com/android/quickstep/recents/TaplOverviewIconTest.java",
         "com/android/quickstep/recents/TaplOverviewKeyboardTest.java",
         "com/android/quickstep/recents/TaplOverviewTest.java",
+        "com/android/quickstep/recents/TaplOverviewDesktopTest.kt",
         "com/android/quickstep/recents/TaplOverviewExternalDisplayTest.kt",
         "com/android/quickstep/recents/TaplOverviewFallbackTest.java",
     ],
@@ -69,6 +68,7 @@ filegroup {
         "com/android/quickstep/util/SplitScreenTestUtils.kt",
         "com/android/quickstep/util/OOPDisplayWindowingModeRule.kt",
         ":launcher3-quickstep-e2e-test-shared-utils",
+        "com/android/launcher3/testcomponent/ExcludeFromRecentsTestActivity.java",
     ],
 }
 

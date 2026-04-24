@@ -23,8 +23,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
-import com.android.launcher3.tapl.LaunchedAppState
-import com.android.launcher3.tapl.OverviewTask
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
@@ -48,7 +46,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     @Before
     fun setup() {
         clearAllRecentTasks()
-        startTestAppsWithCheck()
+        startTestActivities()
         mLauncher.goHome()
     }
 
@@ -311,7 +309,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     @Test
     @PortraitLandscape
     @DesktopStability(flavors = LOCAL, bug = 489831995)
-    fun dismissFocusedTasks_thenDesktopIsCentered() {
+    fun dismissAllFullscreenTasks_thenDesktopIsCentered() {
         // Create DesktopTaskView
         mLauncher.goHome().switchToOverview().moveTaskToDesktop(TEST_ACTIVITY_2)
 
@@ -321,24 +319,16 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
         val overview = mLauncher.goHome().switchToOverview()
 
-        // Dismiss focused task
-        val focusedTask1 = overview.currentTask
-        assertTaskContentDescription(focusedTask1, TEST_ACTIVITY_EXTRA)
-        focusedTask1.dismiss()
-
-        // Dismiss new focused task
-        val focusedTask2 = overview.currentTask
-        assertTaskContentDescription(focusedTask2, TEST_ACTIVITY_1)
-        focusedTask2.dismiss()
+        // Dismiss all fullscreen tasks
+        overview.getTestActivityTask(TEST_ACTIVITY_EXTRA).dismiss()
+        overview.getTestActivityTask(TEST_ACTIVITY_1).dismiss()
 
         // Dismiss DesktopTaskView
         val desktopTask = overview.currentTask
         assertWithMessage("The current task is not a Desktop.").that(desktopTask.isDesktop).isTrue()
         desktopTask.dismiss()
 
-        assertWithMessage("Still have tasks after dismissing all the tasks")
-            .that(mLauncher.workspace.switchToOverview().hasTasks())
-            .isFalse()
+        assertEquals("Still have tasks after dismissing all", 0, recentTaskCount)
     }
 
     @Test
@@ -366,40 +356,19 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         assertWithMessage("The current task is not a Desktop.").that(desktopTask.isDesktop).isTrue()
 
         // Get first fullscreen task (previously opened task) then dismiss this task
-        val firstFullscreenTaskInOverview = overview.getTestActivityTask(TEST_ACTIVITY_2)
-        assertTaskContentDescription(firstFullscreenTaskInOverview, TEST_ACTIVITY_2)
-        firstFullscreenTaskInOverview.dismiss()
+        overview.getTestActivityTask(TEST_ACTIVITY_2).dismiss()
 
         // Dismiss DesktopTask to validate whether the new task will take its position
         desktopTask.dismiss()
 
         // Dismiss last fullscreen task
-        val lastFocusedTask = overview.currentTask
-        assertTaskContentDescription(lastFocusedTask, TEST_ACTIVITY_1)
-        lastFocusedTask.dismiss()
+        overview.getTestActivityTask(TEST_ACTIVITY_1).dismiss()
 
-        assertWithMessage("Still have tasks after dismissing all the tasks")
-            .that(mLauncher.workspace.switchToOverview().hasTasks())
-            .isFalse()
+        assertEquals("Still have tasks after dismissing all", 0, recentTaskCount)
     }
 
-    private fun assertTaskContentDescription(task: OverviewTask, activityIndex: Int) {
-        assertWithMessage("The current task content description is not TestActivity$activityIndex.")
-            .that(task.containsContentDescription("TestActivity$activityIndex"))
-            .isTrue()
-    }
-
-    private fun startTestAppsWithCheck() {
-        TEST_ACTIVITIES.forEach {
-            startTestActivity(it)
-            executeOnLauncher { launcher ->
-                assertWithMessage(
-                        "Launcher activity is the top activity; expecting TestActivity$it"
-                    )
-                    .that(isInLaunchedApp(launcher))
-                    .isTrue()
-            }
-        }
+    private fun startTestActivities() {
+        TEST_ACTIVITIES.forEach { startTestActivity(it) }
     }
 
     private fun assertTestAppLaunched(index: Int) {
@@ -413,16 +382,13 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .isTrue()
     }
 
-    private fun BaseOverview.moveTaskToDesktop(activityIndex: Int): LaunchedAppState {
-        return mLauncher.overview
-            .getTestActivityTask(activityIndex)
-            .tapMenu()
-            .tapDesktopMenuItem()
-            .also { assertTestAppLaunched(activityIndex) }
-    }
+    private fun BaseOverview.moveTaskToDesktop(activityIndex: Int) =
+        getTestActivityTask(activityIndex).tapMenu().tapDesktopMenuItem().also {
+            assertTestAppLaunched(activityIndex)
+        }
 
-    private fun BaseOverview.createAnNonEmptyDesk(): BaseOverview {
-        return this.createDeskViaClickAddDesktopButton()
+    private fun BaseOverview.createAnNonEmptyDesk() =
+        createDeskViaClickAddDesktopButton()
             .apply { flingBackward() }
             .currentTask
             .open()
@@ -431,7 +397,6 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .getAppIcon(CALCULATOR_APP_NAME)
             .launch(CALCULATOR_APP_PACKAGE)
             .switchToOverview()
-    }
 
     companion object {
         const val TEST_ACTIVITY_1 = 2

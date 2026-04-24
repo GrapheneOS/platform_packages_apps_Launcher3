@@ -29,6 +29,8 @@ import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.testLogD;
 
+import static org.junit.Assert.assertEquals;
+
 import android.graphics.Rect;
 import android.view.KeyEvent;
 
@@ -450,6 +452,28 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     /**
+     * @return true if a task with the specified name is visible in Overview
+     */
+    public boolean isTaskVisibleByName(String name) {
+        // TODO(b/239452415): Use equals instead of descContains
+        return mLauncher.getDevice()
+                .findObject(getTaskSelector().hasDescendant(By.descContains(name))) != null;
+    }
+
+    /**
+     * @return true if there are no tasks present or just an empty desk
+     */
+    public boolean isEmpty() {
+        if (mLauncher.isInDesktopFirstMode()) {
+            assertEquals(1, getTaskCount());
+            OverviewTask task = getCurrentTask();
+            return task.isDesktop() && !task.hasDesktopTasks();
+        } else {
+            return isEmptyRecentsVisible();
+        }
+    }
+
+    /**
      * Returns an overview task that contains the specified tasks. Asserts the task exists.
      *
      * @param names the name of the app that the task represents
@@ -459,8 +483,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         BySelector combinedSelector = getTaskSelector();
 
         for (String name : names) {
-            // TODO(b/239452415): Use equals instead of descEndsWith
-            combinedSelector = combinedSelector.hasDescendant(By.descEndsWith(name));
+            // TODO(b/239452415): Use equals instead of descContains
+            combinedSelector = combinedSelector.hasDescendant(By.descContains(name));
         }
 
         UiObject2 task = mLauncher.getDevice().findObject(combinedSelector);
@@ -582,8 +606,14 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      * Returns if clear all button is visible.
      */
     public boolean isClearAllVisible() {
-        return verifyActiveContainer().hasObject(
-                mLauncher.getOverviewObjectSelector("clear_all"));
+        return mLauncher.hasSystemLauncherObject("clear_all");
+    }
+
+    /**
+     * Returns if empty recents is visible.
+     */
+    public boolean isEmptyRecentsVisible() {
+        return mLauncher.hasSystemLauncherObject("empty_recents_message_view");
     }
 
     /**
