@@ -317,15 +317,6 @@ flag {
     bug: "416664984"
 }
 
-flag {
-    namespace: "multitasking"
-    name: "avoid_display_cutout_bubble_bar"
-    description: "Use the DisplayCutout insets to avoid intersecting with the bubble bar."
-    bug: "329903073"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
   name: "enable_taskbar_drag_and_drop"
