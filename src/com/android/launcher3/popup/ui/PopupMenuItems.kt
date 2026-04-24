@@ -49,6 +49,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -63,7 +65,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -107,6 +108,7 @@ fun PopupMenuItem(
     val isRowFocused by rowInteractionSource.collectIsFocusedAsState()
 
     var layoutCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lastTouchOffset by remember { mutableStateOf(Offset.Zero) }
 
     Surface(
         modifier = modifier.size(popupMenuItemWidth, popupMenuItemHeight),
@@ -128,6 +130,17 @@ fun PopupMenuItem(
                         .fillMaxHeight()
                         .onGloballyPositioned { layoutCoordinates = it }
                         .hoverable(rowInteractionSource)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.firstOrNull()
+                                    if (change != null && change.pressed) {
+                                        lastTouchOffset = change.position
+                                    }
+                                }
+                            }
+                        }
                         .combinedClickable(
                             interactionSource = rowInteractionSource,
                             indication = null,
@@ -137,10 +150,7 @@ fun PopupMenuItem(
                                     {
                                         val position =
                                             layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                        val size = layoutCoordinates?.size ?: IntSize.Zero
-                                        onLongClick.invoke(
-                                            position + Offset(size.width / 2f, size.height / 2f)
-                                        )
+                                        onLongClick.invoke(position + lastTouchOffset)
                                     }
                                 },
                         )
