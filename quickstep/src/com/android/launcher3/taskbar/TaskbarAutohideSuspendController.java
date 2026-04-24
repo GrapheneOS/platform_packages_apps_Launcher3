@@ -106,7 +106,8 @@ public class TaskbarAutohideSuspendController implements
                     TestProtocol.TASKBAR_STASH_FAILURE,
                     "TaskbarAutohideSuspendController.updateFlag: flag=" + getStateString(flag)
                             + " enabled=" + enabled + " currentFlags="
-                            + getStateString(mAutohideSuspendFlags));
+                            + getStateString(mAutohideSuspendFlags) + " "
+                            + TestProtocol.getStackTrace());
         }
         int flagsBefore = mAutohideSuspendFlags;
         if (enabled) {

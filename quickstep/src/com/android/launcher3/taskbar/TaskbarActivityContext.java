@@ -1570,6 +1570,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * Updates the TaskbarContainer to MATCH_PARENT vs original Taskbar size.
      */
     public void setTaskbarWindowFullscreen(boolean fullscreen, int flags) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen: "
+                    + "fullscreen=" + fullscreen + " flags=" + flags
+                    + " currentTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
+                    + " " + TestProtocol.getStackTrace());
+        }
         boolean wasFullscreen = isTaskbarWindowFullscreen();
         if (fullscreen) {
             mTaskbarFullscreenFlags |= flags;

@@ -88,6 +88,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
@@ -1611,6 +1612,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         @Override
         public void startTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
+                        + ".startTransition: view=" + view + " type=" + type);
+            }
             if (mActivity.isTaskbarWindowFullscreen()) {
                 mActivity.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICONS_TRANSITION);
             }
@@ -1620,6 +1625,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         @Override
         public void endTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
+                        + ".endTransition: view=" + view + " type=" + type);
+            }
             mRunningTransitionsCount--;
             if (mRunningTransitionsCount == 0) {
                 // Reset the taskbar window size to default after all animations are done so
