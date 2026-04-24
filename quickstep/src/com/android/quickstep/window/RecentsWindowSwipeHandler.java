@@ -38,7 +38,6 @@ import android.app.TaskInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Matrix;
-import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Bundle;
@@ -60,7 +59,6 @@ import android.window.TransitionInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.UiThread;
 
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
@@ -172,29 +170,6 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
                         RecentsWindowSwipeHandler.this::updateHomeActivityTransformDuringSwipeUp));
     }
 
-    @UiThread
-    @Override
-    protected void animateGestureEnd(
-            float startShift,
-            float endShift,
-            long duration,
-            @NonNull Interpolator interpolator,
-            @NonNull GestureState.GestureEndTarget endTarget,
-            @NonNull PointF velocityPxPerMs) {
-        boolean fromHomeToHome = mRunningOverHome
-                && endTarget == GestureState.GestureEndTarget.HOME;
-        if (fromHomeToHome) {
-            mRecentsWindowManager.startHomeWithRemoteAnimation(/* finishRecentsAnimation= */ false);
-        }
-        super.animateGestureEnd(
-                startShift,
-                endShift,
-                fromHomeToHome ? 0 : duration,
-                interpolator,
-                endTarget,
-                velocityPxPerMs);
-    }
-
     private void updateHomeActivityTransformDuringSwipeUp(
             SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
         if (mActiveAnimationFactory != null) {
@@ -301,8 +276,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
         if (mAppCanEnterPip) {
             // Make sure Launcher is resumed after auto-enter-pip transition to actually trigger
             // the PiP task appearing.
-            recentsCallback = () -> mRecentsWindowManager.startHomeWithRemoteAnimation(
-                    /* finishRecentsAnimation= */ true, /* onHomeAnimationComplete= */ callback);
+            recentsCallback = () -> mRecentsWindowManager.startHome(/* animated= */ true, callback);
         } else {
             recentsCallback = callback;
         }
