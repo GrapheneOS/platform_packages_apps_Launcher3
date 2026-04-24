@@ -21,6 +21,7 @@ import android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK
 import android.os.VibrationEffect.Composition.PRIMITIVE_THUD
 import android.os.VibrationEffect.Composition.PRIMITIVE_TICK
 import android.os.Vibrator
+import android.service.personalcontext.insight.ContextInsight
 import android.view.Surface.ROTATION_270
 import android.view.Surface.ROTATION_90
 import androidx.compose.animation.AnimatedVisibility
@@ -110,6 +111,7 @@ fun ActionList(
     visible: Boolean,
     expanded: Boolean,
     onDismiss: () -> Unit,
+    onInsightEgressed: (ContextInsight) -> Unit = {},
     showEducation: Boolean = false,
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(0.dp),
@@ -506,6 +508,7 @@ fun ActionList(
                 columnSpacingPx = columnSpacingPx,
                 childHeights = childHeights,
                 onRadiusChanged = { radius = max(radius, it) },
+                onInsightEgressed = onInsightEgressed,
                 scaleStiffnessMultiplier = scaleStiffnessMultiplier,
                 scaleDampingRatio = scaleDampingRatio,
                 translateStiffnessMultiplier = translateStiffnessMultiplier,
@@ -529,6 +532,7 @@ private fun ActionListItem(
     columnSpacingPx: Float,
     childHeights: SnapshotStateList<Int>,
     onRadiusChanged: (Float) -> Unit,
+    onInsightEgressed: (ContextInsight) -> Unit,
     scaleStiffnessMultiplier: Int,
     scaleDampingRatio: Float,
     translateStiffnessMultiplier: Int,
@@ -566,6 +570,7 @@ private fun ActionListItem(
             RichCard(
                 richCardHint = richCardHint,
                 aceRichCardState = aceRichCardState,
+                onInsightEgressed = onInsightEgressed,
                 modifier =
                     Modifier.fillMaxWidth()
                         .graphicsLayer {
@@ -663,8 +668,12 @@ private fun EducationTooltip(horizontalAlignment: Alignment.Horizontal) {
 private fun RichCard(
     richCardHint: RichCardHint,
     aceRichCardState: AceRichCardState,
+    onInsightEgressed: (ContextInsight) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(Unit) {
+        aceRichCardState.sessionState.insightFlow.collect { insight -> onInsightEgressed(insight) }
+    }
     AceEmbeddedSurfaceView(
         sessionState = aceRichCardState.sessionState,
         overlapState = aceRichCardState.overlapState,

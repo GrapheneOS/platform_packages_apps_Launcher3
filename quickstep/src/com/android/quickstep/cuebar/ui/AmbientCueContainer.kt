@@ -188,6 +188,7 @@ private fun TaskBarAnd3ButtonAmbientCue(
         horizontalAlignment =
             if (!portrait && rotation == ROTATION_270) Alignment.Start else Alignment.End,
         onDismiss = { viewModel.collapse() },
+        onInsightEgressed = viewModel::onInsightEgressed,
         showEducation = viewModel.showLongPressEducation,
         modifier =
             modifier.graphicsLayer {
@@ -304,6 +305,7 @@ private fun NavBarAmbientCue(
         visible = visible,
         expanded = expanded,
         onDismiss = { viewModel.collapse() },
+        onInsightEgressed = viewModel::onInsightEgressed,
         showEducation = viewModel.showLongPressEducation,
         modifier = modifier,
         padding =
@@ -369,6 +371,7 @@ private fun DesktopAmbientCue(
             visible = visible,
             expanded = expanded,
             onDismiss = { viewModel.collapse() },
+            onInsightEgressed = viewModel::onInsightEgressed,
             showEducation = viewModel.showLongPressEducation,
             modifier = modifier,
             padding =

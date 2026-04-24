@@ -17,6 +17,7 @@
 package com.android.quickstep.cuebar.domain.interactor
 
 import android.graphics.Rect
+import android.service.personalcontext.insight.ContextInsight
 import com.android.launcher3.util.ListenableRef
 import com.android.quickstep.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepository
@@ -76,5 +77,9 @@ constructor(
 
     fun reportCloseEvent() {
         ambientCueRepository.reportCloseEvent()
+    }
+
+    fun onInsightEgressed(insight: ContextInsight) {
+        ambientCueRepository.onInsightEgressed(insight)
     }
 }
