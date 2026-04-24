@@ -256,14 +256,6 @@ public class ImageActionUtils {
      * Gets the intent used to share image with custom actions.
      */
     @WorkerThread
-    private static Intent[] getShareIntentForImageUri(Uri uri, Intent intent) {
-        return getShareIntentForImageUri(uri, intent, /* customActions= */ null);
-    }
-
-    /**
-     * Gets the intent used to share image with custom actions.
-     */
-    @WorkerThread
     private static Intent[] getShareIntentForImageUri(Uri uri, Intent intent,
             @Nullable ChooserAction[] customActions) {
         if (intent == null) {

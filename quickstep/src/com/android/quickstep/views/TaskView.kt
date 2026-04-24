@@ -1733,17 +1733,6 @@ constructor(
         settledProgressGesture = if (isVisible) 1f else 0f
     }
 
-    /** Set a color tint on the snapshot and supporting views. */
-    open fun setColorTint(amount: Float, tintColor: Int) {
-        // RecentsView's COLOR_TINT animates between 0 and 0.5f, we want to hide the app chip menu.
-        val colorTintAlpha = Utilities.mapToRange(amount, 0f, 0.5f, 1f, 0f, Interpolators.LINEAR)
-        getTaskIcons().forEach { (icon, _) -> icon.colorTintAlpha = colorTintAlpha }
-        taskContainers.forEach {
-            it.updateTintAmount(amount)
-            it.digitalWellBeingToast?.setColorTint(tintColor, amount)
-        }
-    }
-
     /**
      * Sets visibility for the thumbnail and associated elements (DWB banners and action chips).
      * IconView is unaffected.
@@ -1886,7 +1875,6 @@ constructor(
         translationZ = 0f
         setIconVisibleForGesture(true)
         settledProgressDismiss = 1f
-        setColorTint(0f, 0)
         animateToIconAlpha = 1f
         animateToIconScale = 1f
         animateToIconTranslationX = 0f

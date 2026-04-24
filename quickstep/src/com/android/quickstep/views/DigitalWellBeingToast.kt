@@ -23,7 +23,6 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.AppUsageLimit
 import android.graphics.Outline
-import android.graphics.Paint
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.AttributeSet
@@ -313,16 +312,6 @@ constructor(
     private fun updateTranslationY() {
         translationY = bannerOffsetPercentage * bannerHeight + splitOffsetTranslationY
         invalidateOutline()
-    }
-
-    fun setColorTint(color: Int, amount: Float) {
-        if (amount == 0f) {
-            setLayerType(View.LAYER_TYPE_NONE, null)
-        }
-        val layerPaint = Paint()
-        layerPaint.setColorFilter(Utilities.makeColorTintingColorFilter(color, amount))
-        setLayerType(View.LAYER_TYPE_HARDWARE, layerPaint)
-        setLayerPaint(layerPaint)
     }
 
     private fun getAccessibilityActionId(): Int =
