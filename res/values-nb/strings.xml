@@ -172,6 +172,8 @@
     <string name="settings_button_text" msgid="8873672322605444408">"Valg for startskjerm"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"Administratoren har slått av funksjonen"</string>
     <string name="settings_home_organizer" msgid="5184766349407080054">"Hjemmeorganisering"</string>
+    <!-- no translation found for settings_paste_button_text (6263003086681640143) -->
+    <skip />
     <string name="allow_rotation_desc" msgid="8662546029078692509">"Når telefonen roteres"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
     <string name="enable_composition_tracing_title" msgid="8989606591739368424">"Slå på komposisjonssporing"</string>
@@ -185,6 +187,14 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Slå på appvarsler for <xliff:g id="NAME">%1$s</xliff:g> for å vise varselsprikker"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Endre innstillingene"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Vis varselsprikker"</string>
+    <!-- no translation found for search_bar_settings (1566929945994276459) -->
+    <skip />
+    <!-- no translation found for search_bar_customize (2012819771443648692) -->
+    <skip />
+    <!-- no translation found for title_show_search_bar (742968698681995986) -->
+    <skip />
+    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
+    <skip />
     <string name="search_provider_title" msgid="8171139293335758722">"Søkemotor"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Utvikleralternativer"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Legg til appikoner på startskjermen"</string>
@@ -238,8 +248,7 @@
     <string name="widget_frame_name" msgid="8782828448471444270">"Modul – endre størrelse på rammen for <xliff:g id="STRING">%1$s</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Lukk"</string>
     <string name="action_copy" msgid="891203006154511812">"Kopiér"</string>
-    <!-- no translation found for action_paste (6815421913849632534) -->
-    <skip />
+    <string name="action_paste" msgid="6815421913849632534">"Lim inn"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Avvis"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Lukk"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Personlig"</string>

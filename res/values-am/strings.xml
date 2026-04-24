@@ -172,6 +172,8 @@
     <string name="settings_button_text" msgid="8873672322605444408">"የመነሻ ቅንብሮች"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"በእርስዎ አስተዳዳሪ የተሰናከለ"</string>
     <string name="settings_home_organizer" msgid="5184766349407080054">"የቤት አስተባባሪ"</string>
+    <!-- no translation found for settings_paste_button_text (6263003086681640143) -->
+    <skip />
     <string name="allow_rotation_desc" msgid="8662546029078692509">"ስልኩ ሲዞር"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
     <string name="enable_composition_tracing_title" msgid="8989606591739368424">"የሙዚቃ ቅንብር መከታተያን ያንቁ"</string>
@@ -185,6 +187,14 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"የማሳወቂያ ነጥቦችን ለማሳየት የመተግብሪያ ማሳወቂያዎችን ለ<xliff:g id="NAME">%1$s</xliff:g> ያብሩ"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"ቅንብሮችን ቀይር"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"የማሳወቂያ ነጥቦችን አሳይ"</string>
+    <!-- no translation found for search_bar_settings (1566929945994276459) -->
+    <skip />
+    <!-- no translation found for search_bar_customize (2012819771443648692) -->
+    <skip />
+    <!-- no translation found for title_show_search_bar (742968698681995986) -->
+    <skip />
+    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
+    <skip />
     <string name="search_provider_title" msgid="8171139293335758722">"የፍለጋ ፕሮግራም"</string>
     <string name="developer_options_title" msgid="700788437593726194">"የገንቢ አማራጮች"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"የመተግበሪያ አዶዎችን ወደ መነሻ ገጹ ያክሉ"</string>
