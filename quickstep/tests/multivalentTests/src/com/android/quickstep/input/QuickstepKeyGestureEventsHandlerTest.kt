@@ -207,6 +207,9 @@ class QuickstepKeyGestureEventsHandlerTest {
     @Test
     @EnableFlags(Flags.FLAG_GRANT_MANAGE_KEY_GESTURES_TO_RECENTS)
     fun unregisterAllAppsHandler_flagEnabled_unregisterHandler() {
+        keyGestureEventsManager.registerAllAppsKeyGestureEvent(allAppsPendingIntent)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
         keyGestureEventsManager.unregisterAllAppsKeyGestureEvent()
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
 
@@ -217,6 +220,9 @@ class QuickstepKeyGestureEventsHandlerTest {
     @Test
     @DisableFlags(Flags.FLAG_GRANT_MANAGE_KEY_GESTURES_TO_RECENTS)
     fun unregisterAllAppsHandler_flagDisabled_noUnregister() {
+        keyGestureEventsManager.registerAllAppsKeyGestureEvent(allAppsPendingIntent)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
         keyGestureEventsManager.unregisterAllAppsKeyGestureEvent()
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
 
@@ -238,6 +244,9 @@ class QuickstepKeyGestureEventsHandlerTest {
     @EnableFlags(Flags.FLAG_GRANT_MANAGE_KEY_GESTURES_TO_RECENTS)
     fun unregisterOverviewHandler_flagEnabled_unregisterHandler() {
         sysUIConnectionTracker.setActiveComponent(sysUIComponent)
+        keyGestureEventsManager
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
         keyGestureEventsManager.onDestroy()
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
 
@@ -249,6 +258,9 @@ class QuickstepKeyGestureEventsHandlerTest {
     @DisableFlags(Flags.FLAG_GRANT_MANAGE_KEY_GESTURES_TO_RECENTS)
     fun unregisterOverviewHandler_flagDisabled_noUnregister() {
         sysUIConnectionTracker.setActiveComponent(sysUIComponent)
+        keyGestureEventsManager
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
         keyGestureEventsManager.onDestroy()
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
 
