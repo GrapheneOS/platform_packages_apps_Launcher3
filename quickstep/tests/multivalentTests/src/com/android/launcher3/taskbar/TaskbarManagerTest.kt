@@ -35,6 +35,10 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.After
+import org.mockito.Mockito.reset
+import org.mockito.junit.MockitoJUnit
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarManagerTest {
@@ -42,11 +46,19 @@ class TaskbarManagerTest {
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 1) val mockUsers = lazyRule { MockUsersRule(context.base) }
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
 
     private val mockerUserRule: MockUsersRule by mockUsers
 
     private val taskbarManager by taskbarUnitTestRule::taskbarManager
     private val activityContext by taskbarUnitTestRule::activityContext
+    private val desktopVisibilityController: DesktopVisibilityController
+        get() = DesktopVisibilityController.INSTANCE[context]
+
+    @After
+    fun cleanUp() {
+        reset(desktopVisibilityController)
+    }
 
     @Test
     fun addDisplay_externalActivityContextInitialized() {

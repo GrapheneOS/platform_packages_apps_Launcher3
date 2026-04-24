@@ -82,6 +82,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.reset
+import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
@@ -98,6 +99,7 @@ class TaskbarStashControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
     @get:Rule(order = 4) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 5) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
@@ -131,7 +133,10 @@ class TaskbarStashControllerTest {
             )
     }
 
-    @After fun cancelTimeoutIfExists() = stashController.cancelTimeoutIfExists()
+    @After fun tearDown() {
+        stashController.cancelTimeoutIfExists()
+        reset(desktopVisibilityController)
+    }
 
     @Test
     @TaskbarMode(TRANSIENT)
