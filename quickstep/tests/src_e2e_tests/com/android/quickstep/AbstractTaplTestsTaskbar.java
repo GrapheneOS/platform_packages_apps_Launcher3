@@ -26,6 +26,7 @@ import android.content.Intent;
 
 import androidx.test.uiautomator.UiDeviceExt;
 
+import com.android.launcher3.tapl.LauncherProcessInfo;
 import com.android.launcher3.tapl.Taskbar;
 import com.android.launcher3.tapl.TestHelpers;
 import com.android.launcher3.util.LauncherLayoutBuilder;
@@ -96,11 +97,19 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
             return taskbar;
         }
 
-        List<String> taskbarIconNames = taskbar.getIconNames();
-        List<String> hotseatIconNames = mLauncher.getLauncherProcessInfo().getHotseatIconNames();
+        LauncherProcessInfo launcherProcessInfo = mLauncher.getLauncherProcessInfo();
+        if (enableRecentsInTaskbar()) {
+            List<String> taskbarPinnedIcons = launcherProcessInfo.getTaskbarPinnedIconNames();
+            List<String> hotseatPinnedIcons = launcherProcessInfo.getHotseatPinnedIconNames();
 
-        // TODO(b/343522351): Re-enable asserts when recents are on home screen too.
-        if (!enableRecentsInTaskbar()) {
+            assertEquals("Taskbar and hotseat pinned icon counts do not match",
+                    taskbarPinnedIcons.size(), hotseatPinnedIcons.size());
+            assertEquals("Taskbar and Hotseat pinned icons do not match",
+                    taskbarPinnedIcons, hotseatPinnedIcons);
+        } else {
+            List<String> taskbarIconNames = taskbar.getIconNames();
+            List<String> hotseatIconNames = launcherProcessInfo.getHotseatIconNames();
+
             assertEquals("Taskbar and hotseat icon counts do not match",
                     taskbarIconNames.size(), hotseatIconNames.size());
 

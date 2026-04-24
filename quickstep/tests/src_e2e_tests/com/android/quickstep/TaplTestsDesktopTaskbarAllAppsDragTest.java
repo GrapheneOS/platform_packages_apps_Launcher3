@@ -19,6 +19,7 @@ import static androidx.test.InstrumentationRegistry.getTargetContext;
 
 import static com.android.launcher3.util.TestConstants.AppNames.TEST_APP_NAME;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.PERSISTENT;
+import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
 import static com.android.wm.shell.shared.desktopmode.DesktopModeStatus.ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -70,7 +71,7 @@ public class TaplTestsDesktopTaskbarAllAppsDragTest extends AbstractTaplTestsTas
 
     @Override
     protected boolean expectTaskbarIconsMatchHotseat() {
-        return false;
+        return enableRecentsInTaskbar();
     }
 
     @Test
