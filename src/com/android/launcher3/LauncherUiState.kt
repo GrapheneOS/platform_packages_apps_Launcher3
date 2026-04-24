@@ -24,19 +24,19 @@ class LauncherUiState {
     private val _deviceProfileRef = MutableListenableRef<DeviceProfile?>(null)
     private val _isTopResumedActivityRef = MutableListenableRef(false)
     private val _isResumedActivityRef = MutableListenableRef(false)
+    private val _taskbarAlignmentChannelAlphaRef = MutableListenableRef(0f)
 
     @Volatile private var _activityFlags = 0
 
     @Volatile var launcherState: LauncherState = LauncherState.NORMAL
     @Volatile var isOverlayShown = false
-    @Volatile var taskbarAlignmentChannelAlpha = 0f
     @Volatile var isTaskbarStashedInApp = false
 
     val splitScreenUiState = SplitScreenUiState()
     val deviceProfileRef = _deviceProfileRef.asListenable()
     val isTopResumedActivityRef = _isTopResumedActivityRef.asListenable()
-
     val isResumedActivityRef = _isResumedActivityRef.asListenable()
+    val taskbarAlignmentChannelAlphaRef = _taskbarAlignmentChannelAlphaRef.asListenable()
 
     val isResumed: Boolean
         get() = (_activityFlags and BaseActivity.ACTIVITY_STATE_RESUMED) != 0
@@ -55,6 +55,10 @@ class LauncherUiState {
 
     fun setIsResumedActivity(isResumedActivity: Boolean) {
         _isResumedActivityRef.diffAndDispatch(isResumedActivity)
+    }
+
+    fun setTaskbarAlignmentChannelAlpha(alpha: Float) {
+        _taskbarAlignmentChannelAlphaRef.diffAndDispatch(alpha)
     }
 
     private fun <T> MutableListenableRef<T>.diffAndDispatch(newValue: T) {

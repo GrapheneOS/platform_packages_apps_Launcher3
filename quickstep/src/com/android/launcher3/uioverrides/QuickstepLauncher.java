@@ -383,6 +383,14 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 .getTaskbarUiState(getDisplayId());
 
         mBubbleFeatureConfig = new BubbleFeatureConfigImpl(this, getDesktopState(this));
+
+        closeOnDestroy(getLauncherUiState().getTaskbarAlignmentChannelAlphaRef().forEach(
+                getUiExecutor(), alpha -> {
+                    if (alpha == 0.0f || alpha == 1.0f) {
+                        updateKeepClearAreaHeight(KeepClearAreaUpdateReason.TASKBAR_VISIBILITY);
+                    }
+                    return Unit.INSTANCE;
+                }));
     }
 
     @Override
@@ -454,7 +462,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        onStateOrResumeChanging(false /* inTransition */);
+        updateKeepClearAreaHeight(KeepClearAreaUpdateReason.CONFIG_CHANGE);
     }
 
     @Override
@@ -490,7 +498,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         super.onActivityFlagsChanged(changeBits);
         if ((changeBits & (ACTIVITY_STATE_DEFERRED_RESUMED | ACTIVITY_STATE_STARTED
                 | ACTIVITY_STATE_USER_ACTIVE | ACTIVITY_STATE_TRANSITION_ACTIVE)) != 0) {
-            onStateOrResumeChanging((getActivityFlags() & ACTIVITY_STATE_TRANSITION_ACTIVE) == 0);
+            updateKeepClearAreaHeight(KeepClearAreaUpdateReason.STATE_OR_RESUME);
         }
         mLauncherUiState.setActivityFlag(getActivityFlags());
     }
@@ -592,18 +600,42 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         return splitShortcuts;
     }
 
+    private enum KeepClearAreaUpdateReason {
+        STATE_OR_RESUME,
+        CONFIG_CHANGE,
+        TASKBAR_VISIBILITY
+    }
+
     /**
-     * Recents logic that triggers when launcher state changes or launcher activity stops/resumes.
+     * Updates the keep clear area height for the hotseat.
      */
-    private void onStateOrResumeChanging(boolean inTransition) {
+    private void updateKeepClearAreaHeight(KeepClearAreaUpdateReason reason) {
         LauncherState state = getStateManager().getState();
         boolean started = ((getActivityFlags() & ACTIVITY_STATE_STARTED)) != 0;
         DeviceProfile profile = getDeviceProfile();
-        boolean visible = state.areElementsVisible(getLauncherUiState(), HOTSEAT_ICONS)
+
+        boolean visibilityFromLauncherState = state.areElementsVisible(
+                getLauncherUiState(), HOTSEAT_ICONS)
                 && started
                 && isUserActive()
                 && !profile.isVerticalBarLayout()
                 && !mIsOverlayVisible;
+        boolean isHotseatHiddenForTaskbar =
+                getLauncherUiState().getTaskbarAlignmentChannelAlphaRef().getValue() == 0f;
+
+        if (reason == KeepClearAreaUpdateReason.TASKBAR_VISIBILITY
+                && !visibilityFromLauncherState) {
+            return;
+        }
+        if (reason == KeepClearAreaUpdateReason.STATE_OR_RESUME && isHotseatHiddenForTaskbar) {
+            return;
+        }
+
+        boolean visible = visibilityFromLauncherState && !isHotseatHiddenForTaskbar;
+        if (reason == KeepClearAreaUpdateReason.CONFIG_CHANGE && !visible) {
+            return;
+        }
+
         SystemUiProxy.INSTANCE.get(this)
                 .setLauncherKeepClearAreaHeight(visible,
                         profile.getHotseatProfile().getBarSizePx());
