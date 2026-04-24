@@ -81,6 +81,7 @@ class ManageWindowsTaskbarShortcutTest {
                     snapshotList,
                     {},
                     {},
+                    {},
                     controllers,
                 )
         }
