@@ -49,7 +49,6 @@ import com.android.quickstep.input.QuickstepKeyGestureEventsManager;
 import com.android.quickstep.inputconsumers.NavHandleLongPressHandler;
 import com.android.quickstep.logging.SettingsChangeLogger;
 import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
-import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.AsyncClockEventDelegate;
 import com.android.quickstep.util.ContextualSearchHapticManager;
 import com.android.quickstep.util.ContextualSearchStateManager;
@@ -144,6 +143,4 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     SysUIConnectionComponent.Builder getSysUIConnectionComponentBuilder();
     /** Tracker for active SysUI connection */
     SysUIConnectionTracker getSysUIConnectionTracker();
-    /** Utility class for preloading overview */
-    ActivityPreloadUtil getActivityPreloadUtil();
 }
