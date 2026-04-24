@@ -51,6 +51,7 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
 import static com.android.launcher3.util.VibratorWrapper.OVERVIEW_HAPTIC;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
+import static com.android.mechanics.haptics.SpringTensionHapticPlayerKt.springTensionHapticPlayer;
 import static com.android.quickstep.BaseContainerInterface.AnimationFactory;
 import static com.android.quickstep.GestureState.GestureEndTarget.HOME;
 import static com.android.quickstep.GestureState.GestureEndTarget.LAST_TASK;
@@ -110,6 +111,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 
@@ -144,6 +146,7 @@ import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.TraceHelper;
 import com.android.launcher3.util.VibratorWrapper;
 import com.android.mechanics.MotionValue;
+import com.android.mechanics.haptics.HapticsExperimentalApi;
 import com.android.mechanics.spec.InputDirection;
 import com.android.mechanics.spec.MotionSpec;
 import com.android.mechanics.view.DistanceGestureContext;
@@ -420,11 +423,11 @@ public abstract class AbsSwipeUpHandler<
 
     private final DistanceGestureContext mDistanceGestureContext;
     private final ViewMotionValue mMagneticEffectDisplacement;
-    private final MotionSpec mMagneticEffectSpec;
 
     private float mMagneticEffectShiftValue;
     protected final DesktopVisibilityController mDesktopVisibilityController;
 
+    @OptIn(markerClass = HapticsExperimentalApi.class)
     public AbsSwipeUpHandler(Context context,
             TaskAnimationManager taskAnimationManager,
             RecentsAnimationDeviceState deviceState,
@@ -496,14 +499,13 @@ public abstract class AbsSwipeUpHandler<
             mMagneticEffectDisplacement = new ViewMotionValue(
                     /* initialInput= */ 0f,
                     mDistanceGestureContext,
-                    GestureMotionSpecUtils.generateMotionSpec(context.getResources()),
+                    GestureMotionSpecUtils.generateMagneticDetachSpec(context.getResources()),
                     /* label= */ null,
-                    /* stableThreshold= */ MotionValue.StableThresholdEffect);
-            mMagneticEffectSpec = mMagneticEffectDisplacement.getSpec();
+                    /* stableThreshold= */ MotionValue.StableThresholdEffect,
+                    springTensionHapticPlayer(context));
         } else {
             mDistanceGestureContext = null;
             mMagneticEffectDisplacement = null;
-            mMagneticEffectSpec = null;
         }
         mDesktopVisibilityController = desktopVisibilityController;
     }
@@ -829,16 +831,14 @@ public abstract class AbsSwipeUpHandler<
                 maybeUpdateRecentsAttachedState(true/* animate */, true/* moveRunningTask */);
                 Optional.ofNullable(mContainerInterface.getTaskbarInteractor())
                         .ifPresent(TaskbarInteractor::startTranslationSpring);
-                performHapticFeedback();
+                if (!enableSwipeUpMagneticDetach()) {
+                    performHapticFeedback();
+                }
             }
 
             @Override
             public void onMotionPauseChanged(boolean isPaused) {
                 mIsMotionPaused = isPaused;
-                if (enableSwipeUpMagneticDetach()) {
-                    mMagneticEffectDisplacement.setSpec(
-                            isPaused ? IDENTITY_MOTION_SPEC : mMagneticEffectSpec);
-                }
             }
         };
     }
@@ -1028,11 +1028,7 @@ public abstract class AbsSwipeUpHandler<
 
     @Override
     protected float getCurrentShiftValue() {
-        boolean shouldUseMagneticEffectShift = enableSwipeUpMagneticDetach()
-                && isGestureOngoing()
-                && (!mIsMotionPaused || !mMagneticEffectDisplacement.isStable());
-
-        return shouldUseMagneticEffectShift
+        return enableSwipeUpMagneticDetach() && isGestureOngoing()
                 ? mMagneticEffectShiftValue : super.getCurrentShiftValue();
     }
 
@@ -1588,6 +1584,15 @@ public abstract class AbsSwipeUpHandler<
             // checks y-velocity).
             return NEW_TASK;
         } else if (mIsMotionPaused) {
+            if (enableSwipeUpMagneticDetach()) {
+                GestureEndTarget magneticEffectEndTarget =
+                        mMagneticEffectDisplacement.get(
+                                GestureMotionSpecUtils.getMagneticDetachStateKey());
+                reasonString.append(", magneticEffectEndTarget = " + magneticEffectEndTarget);
+                if (magneticEffectEndTarget != null) {
+                    return magneticEffectEndTarget;
+                }
+            }
             return RECENTS;
         } else if (isScrollingToNewTask) {
             return NEW_TASK;
