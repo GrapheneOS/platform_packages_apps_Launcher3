@@ -40,7 +40,6 @@ import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.JoinedAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
-import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.GestureState.GestureEndTarget;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
@@ -54,7 +53,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import javax.inject.Inject;
-
 
 /**
  * {@link BaseWindowInterface} for recents when the default launcher is different than the
@@ -179,7 +177,7 @@ public final class FallbackWindowInterface extends BaseWindowInterface {
     }
 
     @Override
-    protected ScrimColors getOverviewScrimColorForState(RecentsWindowManager container,
+    protected int getOverviewScrimColorForState(RecentsWindowManager container,
             RecentsState state) {
         return state.getScrimColor(container.asContext());
     }

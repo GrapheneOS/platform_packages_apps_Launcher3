@@ -19,7 +19,6 @@ import static com.android.app.animation.Interpolators.DECELERATE_2;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
 import static com.android.launcher3.util.OverviewReleaseFlags.enablePredictiveBackInOverview;
 
-import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.SystemProperties;
 
@@ -33,7 +32,6 @@ import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
-import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.views.RecentsView;
@@ -166,10 +164,8 @@ public class OverviewState extends LauncherState {
     }
 
     @Override
-    public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        return new ScrimColors(
-                /* backgroundColor= */ Themes.getAttrColor(launcher, R.attr.overviewScrimColor),
-                /* foregroundColor= */ Color.TRANSPARENT);
+    public int getWorkspaceScrimColor(Launcher launcher) {
+        return Themes.getAttrColor(launcher, R.attr.overviewScrimColor);
     }
 
     @Override

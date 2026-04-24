@@ -52,7 +52,6 @@ import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.JoinedAnimator;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.ThreadedAnimator;
-import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.GestureState.GestureEndTarget;
 import com.android.quickstep.dagger.QuickstepBaseAppComponent;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
@@ -343,8 +342,7 @@ public final class LauncherActivityInterface extends
     }
 
     @Override
-    protected ScrimColors getOverviewScrimColorForState(QuickstepLauncher activity,
-            LauncherState state) {
+    protected int getOverviewScrimColorForState(QuickstepLauncher activity, LauncherState state) {
         return state.getWorkspaceScrimColor(activity);
     }
 

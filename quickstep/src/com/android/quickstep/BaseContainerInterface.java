@@ -18,7 +18,7 @@ package com.android.quickstep;
 import static com.android.app.animation.Interpolators.ACCELERATE_2;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
-import static com.android.launcher3.LauncherAnimUtils.SCRIM_COLORS;
+import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.quickstep.AbsSwipeUpHandler.RECENTS_ATTACH_DURATION;
@@ -61,8 +61,6 @@ import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
-import com.android.launcher3.views.ScrimColors;
-import com.android.launcher3.views.ScrimColorsEvaluator;
 import com.android.launcher3.views.ScrimView;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
@@ -141,7 +139,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
      * Returns the color of the scrim behind overview when at rest in this state.
      * Return {@link Color#TRANSPARENT} for no scrim.
      */
-    protected abstract ScrimColors getOverviewScrimColorForState(CONTAINER_TYPE container,
+    protected abstract int getOverviewScrimColorForState(CONTAINER_TYPE container,
             STATE_TYPE state);
 
     public abstract int getSwipeUpDestinationAndLength(
@@ -313,13 +311,12 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             RecentsView recentsView = container.getOverviewPanel();
             STATE_TYPE state = stateFromGestureEndTarget(endTarget);
             ScrimView scrimView = container.getScrimView();
-            ObjectAnimator animScrim = ObjectAnimator.ofObject(scrimView, SCRIM_COLORS,
-                    ScrimColorsEvaluator.INSTANCE, getOverviewScrimColorForState(container, state));
+            ObjectAnimator animScrim = ObjectAnimator.ofArgb(scrimView, VIEW_BACKGROUND_COLOR,
+                    getOverviewScrimColorForState(container, state));
             animScrim.setDuration(duration);
             animScrim.setInterpolator(
                     recentsView == null || !recentsView.isKeyboardTaskFocusPending()
                             ? LINEAR : INSTANT);
-
             return new ImmediateAnimator(animScrim);
         }
         return null;
