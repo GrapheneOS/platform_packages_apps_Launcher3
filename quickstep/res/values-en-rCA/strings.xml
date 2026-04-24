@@ -151,6 +151,7 @@
     <string name="taskbar_recents_overflow_a11y_title" msgid="8005941062446304304">"Other recent apps"</string>
     <string name="taskbar_pinned_overflow_a11y_title" msgid="2314810718333302626">"Other apps"</string>
     <string name="taskbar_drag_to_unpin_title" msgid="7652941692376783721">"Remove"</string>
+    <string name="taskbar_app_pair_split_selection_error_toast" msgid="4798342802006531737">"Unable to split with an app pair. Select another app."</string>
     <string name="move_drop_target_top_or_left" msgid="2988702185049595807">"Move to top/left"</string>
     <string name="move_drop_target_bottom_or_right" msgid="5431393418797620162">"Move to bottom/right"</string>
     <string name="open_app_as_a_bubble" msgid="6642626287247807473">"Open app as a bubble"</string>

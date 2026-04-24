@@ -94,7 +94,7 @@
     <string name="allset_subtitle_expressive" msgid="419688197551192358">"Disfruta tu nuevo <xliff:g id="DEVICE">%1$s</xliff:g>."</string>
     <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"Desliza hacia arriba para comenzar a usar tu <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"Presiona para comenzar con tu <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
-    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Elige cómo navegar"</annotation></string>
+    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Elegir cómo navegar"</annotation></string>
     <string name="allset_hint_expressive" msgid="756856423510976261">"Deslizar el dedo hacia arriba"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Presionar el botón de inicio"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablet"</string>
@@ -151,6 +151,8 @@
     <string name="taskbar_recents_overflow_a11y_title" msgid="8005941062446304304">"Otras apps recientes"</string>
     <string name="taskbar_pinned_overflow_a11y_title" msgid="2314810718333302626">"Otras apps"</string>
     <string name="taskbar_drag_to_unpin_title" msgid="7652941692376783721">"Quitar"</string>
+    <!-- no translation found for taskbar_app_pair_split_selection_error_toast (4798342802006531737) -->
+    <skip />
     <string name="move_drop_target_top_or_left" msgid="2988702185049595807">"Mover a la parte superior o izquierda"</string>
     <string name="move_drop_target_bottom_or_right" msgid="5431393418797620162">"Mover a la parte inferior o derecha"</string>
     <string name="open_app_as_a_bubble" msgid="6642626287247807473">"Abrir app como burbuja"</string>
