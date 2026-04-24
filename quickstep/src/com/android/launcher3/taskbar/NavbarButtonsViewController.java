@@ -356,7 +356,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         } else {
             mPropertyHolders.add(new StatePropertyHolder(
                     mControllers.taskbarDragLayerController.getImeBgTaskbar(),
-                    flags -> (flags & FLAG_IME_VISIBLE) == 0));
+                    flags -> (flags & FLAG_IME_VISIBLE) == 0 || !mContext.isImeDocked()));
         }
 
         mPropertyHolders.add(new StatePropertyHolder(
