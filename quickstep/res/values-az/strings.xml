@@ -151,6 +151,8 @@
     <string name="taskbar_recents_overflow_a11y_title" msgid="8005941062446304304">"Digər sonuncu tətbiqlər"</string>
     <string name="taskbar_pinned_overflow_a11y_title" msgid="2314810718333302626">"Digər tətbiqlər"</string>
     <string name="taskbar_drag_to_unpin_title" msgid="7652941692376783721">"Silin"</string>
+    <!-- no translation found for taskbar_app_pair_split_selection_error_toast (4798342802006531737) -->
+    <skip />
     <string name="move_drop_target_top_or_left" msgid="2988702185049595807">"Yuxarı/sola köçürün"</string>
     <string name="move_drop_target_bottom_or_right" msgid="5431393418797620162">"Aşağı/sağa köçürün"</string>
     <string name="open_app_as_a_bubble" msgid="6642626287247807473">"Tətbiqi yumrucuq kimi açın"</string>
