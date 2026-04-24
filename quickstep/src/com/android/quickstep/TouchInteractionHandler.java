@@ -286,7 +286,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         resetHomeBounceSeenOnQuickstepEnabledFirstTime();
     }
     private void onNightModeChanged() {
-        ActivityPreloadUtil.preloadOverviewForTIS(this, false /* fromInit */);
+        ActivityPreloadUtil.INSTANCE.get(this).preloadOverviewForTIS(this, false /* fromInit */);
     }
 
     @UiThread
@@ -693,8 +693,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         if (taskAnimationManager != null && taskAnimationManager.isRecentsAnimationRunning()) {
             gestureState = new GestureState(
                     mOverviewComponentObserver.get(), displayId,
-                    ActiveGestureLog.INSTANCE.getLogId(), mDesktopState,
-                    DesktopVisibilityController.INSTANCE.get(this));
+                    ActiveGestureLog.INSTANCE.getLogId());
             TopTaskTracker.CachedTaskInfo previousTaskInfo = previousGestureState.getRunningTask();
             // previousTaskInfo can be null iff previousGestureState == GestureState.DEFAULT_STATE
             taskInfo = previousTaskInfo != null
@@ -710,9 +709,7 @@ public class TouchInteractionHandler extends ContextWrapper {
             gestureState = new GestureState(
                     mOverviewComponentObserver.get(),
                     displayId,
-                    ActiveGestureLog.INSTANCE.incrementLogId(),
-                    mDesktopState,
-                    DesktopVisibilityController.INSTANCE.get(this)
+                    ActiveGestureLog.INSTANCE.incrementLogId()
             );
             taskInfo = TopTaskTracker.INSTANCE.get(this).getCachedTopTask(false, displayId);
             gestureState.updateRunningTask(taskInfo);
@@ -807,7 +804,7 @@ public class TouchInteractionHandler extends ContextWrapper {
             return;
         }
 
-        ActivityPreloadUtil.preloadOverviewForTIS(this, false /* fromInit */);
+        ActivityPreloadUtil.INSTANCE.get(this).preloadOverviewForTIS(this, false /* fromInit */);
     }
 
     private static boolean isTablet(Configuration config) {
