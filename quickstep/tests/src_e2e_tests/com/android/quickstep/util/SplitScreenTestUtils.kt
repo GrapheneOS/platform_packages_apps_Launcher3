@@ -16,6 +16,7 @@
 
 package com.android.quickstep.util
 
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.uiautomator.By
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.launcher3.tapl.Overview
@@ -28,22 +29,28 @@ object SplitScreenTestUtils {
     /** Creates 2 tasks and makes a split mode pair. Also asserts the accessibility labels. */
     @JvmStatic
     fun createAndLaunchASplitPairInOverview(launcher: LauncherInstrumentation): Overview {
-        startTestActivity(2)
-        startTestActivity(3)
+        startTestActivity(2, DEFAULT_DISPLAY, /* forceFullScreen= */ true)
+        startTestActivity(3, DEFAULT_DISPLAY, /* forceFullScreen= */ true)
 
-        val overView = launcher.goHome().switchToOverview()
-        overView.currentTask.tapMenu().tapSplitMenuItem().currentTask.open()
+        launcher
+            .goHome()
+            .switchToOverview()
+            .scrollAndGetFirstFullscreenTask()
+            .tapMenu()
+            .tapSplitMenuItem()
+            .currentTask
+            .open()
 
-        val overviewWithSplitPair = launcher.goHome().switchToOverview()
-        val currentTask = overviewWithSplitPair.currentTask
-        currentTask.containsContentDescription(
-            By.pkg(getAppPackageName()).text("TestActivity3").toString(),
-            OverviewTask.OverviewTaskContainer.SPLIT_TOP_OR_LEFT,
-        )
-        currentTask.containsContentDescription(
-            By.pkg(getAppPackageName()).text("TestActivity2").toString(),
-            OverviewTask.OverviewTaskContainer.SPLIT_BOTTOM_OR_RIGHT,
-        )
-        return overviewWithSplitPair
+        with(launcher.goHome().switchToOverview().scrollAndGetFirstFullscreenTask()) {
+            containsContentDescription(
+                By.pkg(getAppPackageName()).text("TestActivity3").toString(),
+                OverviewTask.OverviewTaskContainer.SPLIT_TOP_OR_LEFT,
+            )
+            containsContentDescription(
+                By.pkg(getAppPackageName()).text("TestActivity2").toString(),
+                OverviewTask.OverviewTaskContainer.SPLIT_BOTTOM_OR_RIGHT,
+            )
+        }
+        return launcher.overview
     }
 }

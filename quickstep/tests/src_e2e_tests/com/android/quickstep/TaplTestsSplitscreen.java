@@ -83,7 +83,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
                 .getAppIcon(CALCULATOR_APP_NAME)
                 .dragToHotseat(0);
 
-        startAppFast(CALCULATOR_APP_PACKAGE);
+        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
 
         mLauncher.goHome()
                 .switchToAllApps()
@@ -99,7 +99,6 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testSaveAppPairMenuItemOrActionExistsOnSplitPair() {
         clearAllRecentTasks();
         Overview overview = SplitScreenTestUtils.createAndLaunchASplitPairInOverview(mLauncher);
@@ -111,26 +110,23 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testSaveAppPairMenuItemDoesNotExistOnSingleTask() {
-        startAppFast(CALCULATOR_APP_PACKAGE);
+        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+
 
         assertFalse("Save app pair menu item is erroneously appearing on single task",
-                mLauncher.goHome()
-                        .switchToOverview()
-                        .getCurrentTask()
+                mLauncher.goHome().switchToOverview().scrollAndGetFirstFullscreenTask()
                         .tapMenu()
                         .hasMenuItem("Save app pair"));
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testSplitSingleTaskFromTaskbar() {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.isLargeScreen());
 
         clearAllRecentTasks();
-        startAppFast(CALCULATOR_APP_PACKAGE);
+        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
 
         SplitScreenSelect overview =
                 mLauncher.getLaunchedAppState()

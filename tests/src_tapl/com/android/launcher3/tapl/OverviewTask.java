@@ -37,6 +37,7 @@ import androidx.test.uiautomator.UiObject2;
 import com.android.launcher3.testing.shared.TestProtocol;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -529,6 +530,19 @@ public final class OverviewTask {
         return mLauncher.getTestInfo(
                 TestProtocol.REQUEST_GET_DESK_ID, null, extras).getInt(
                 TestProtocol.TEST_INFO_RESPONSE_FIELD);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        OverviewTask that = (OverviewTask) o;
+        return Objects.equals(mTask, that.mTask);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mTask);
     }
 
     /**

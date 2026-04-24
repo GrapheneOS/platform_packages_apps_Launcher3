@@ -59,12 +59,9 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
 
-        if (overview.getCurrentTask().isDesktop()) {
-            overview.scrollForwardByOneTask();
-        }
+        OverviewTask task = overview.scrollAndGetFirstFullscreenTask();
 
         final int numTasks = overview.getTaskCount();
-        OverviewTask task = overview.getCurrentTask();
         assertWithMessage("overview.getCurrentTask() returned null (2)").that(task).isNotNull();
 
         task.dismissCancel();
@@ -87,9 +84,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
 
-        if (overview.getCurrentTask().isDesktop()) {
-            overview.scrollForwardByOneTask();
-        }
+        overview.scrollAndGetFirstFullscreenTask();
 
         final int numTasks = overview.getTaskCount();
         Optional<OverviewTask> bottomTask = overview.getCurrentTasksForLargeScreen().stream().max(
@@ -150,9 +145,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         }
         Overview overview = mLauncher.goHome().switchToOverview();
 
-        if (overview.getCurrentTask().isDesktop()) {
-            overview.scrollForwardByOneTask();
-        }
+        OverviewTask task = overview.scrollAndGetFirstFullscreenTask();
 
         assertThat(overview.getTopRowTaskCount()).isAtLeast(2);
         assertThat(overview.getBottomRowTaskCount()).isAtLeast(2);
@@ -160,7 +153,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         // Dismiss 2 tasks from the top row.
         assertIsInState(
                 "Launcher internal state didn't remain in Overview", LauncherState.OVERVIEW);
-        overview.getCurrentTask().dismiss();
+        task.dismiss();
         assertIsInState(
                 "Launcher internal state didn't remain in Overview", LauncherState.OVERVIEW);
         overview.getCurrentTask().dismiss();
@@ -187,9 +180,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         }
         Overview overview = mLauncher.goHome().switchToOverview();
 
-        if (overview.getCurrentTask().isDesktop()) {
-            overview.scrollForwardByOneTask();
-        }
+        OverviewTask task = overview.scrollAndGetFirstFullscreenTask();
 
         assertThat(overview.getTopRowTaskCount()).isAtLeast(2);
         assertThat(overview.getBottomRowTaskCount()).isAtLeast(2);
@@ -200,7 +191,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         // Dismiss 2 tasks from the top row.
         assertIsInState("Launcher internal state didn't remain in Overview",
                 LauncherState.OVERVIEW);
-        overview.getCurrentTask().dismiss();
+        task.dismiss();
 
         assertIsInState("Launcher internal state didn't remain in Overview",
                 LauncherState.OVERVIEW);
