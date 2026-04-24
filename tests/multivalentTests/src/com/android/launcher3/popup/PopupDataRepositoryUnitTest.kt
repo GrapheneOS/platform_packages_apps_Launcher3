@@ -43,7 +43,6 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
-import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -162,7 +161,6 @@ class PopupDataRepositoryUnitTest {
 
     @Test
     @DisableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
@@ -177,7 +175,6 @@ class PopupDataRepositoryUnitTest {
 
     @Test
     @EnableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
@@ -191,7 +188,6 @@ class PopupDataRepositoryUnitTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     @DisableFlags(
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
@@ -208,7 +204,6 @@ class PopupDataRepositoryUnitTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING)
     @DisableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
@@ -225,10 +220,7 @@ class PopupDataRepositoryUnitTest {
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
-    @DisableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
-        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
-    )
+    @DisableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING)
     fun getPopupDataForFileSystemItemsWhenTrashingEnabled() {
         testPopupDataForFileSystemItems(
             supportsCopyPaste = false,
@@ -286,6 +278,7 @@ class PopupDataRepositoryUnitTest {
             }
 
         whenever(apiWrapper.clipboardContainsContentUri(any())).thenReturn(true)
+        whenever(homeScreenFilesProvider.canCopyToHomeScreen()).thenReturn(supportsCopyPaste)
 
         val popupData = popupDataMapper.getAllSupportedPopupActions(item)
         var popupDataIndex = 0
@@ -309,11 +302,11 @@ class PopupDataRepositoryUnitTest {
         if (supportsCopyPaste) {
             with(popupData[popupDataIndex++]) {
                 assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
-                if (item.isFileSystemFolderItem()) {
-                    assert(iconResId == R.drawable.ic_home_screen_files_context_menu_copy_folder)
-                } else {
-                    assert(iconResId == R.drawable.ic_home_screen_files_context_menu_copy_file)
-                }
+                assertEquals(
+                    if (file.isDirectory) R.drawable.ic_home_screen_files_context_menu_copy_folder
+                    else R.drawable.ic_home_screen_files_context_menu_copy_file,
+                    iconResId,
+                )
                 assert(labelResId == R.string.home_screen_files_context_menu_copy_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU)
 

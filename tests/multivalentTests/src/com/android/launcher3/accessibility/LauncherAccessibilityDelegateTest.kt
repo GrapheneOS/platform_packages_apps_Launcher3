@@ -21,14 +21,11 @@ import android.content.ClipDescription.MIMETYPE_UNKNOWN
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.net.Uri
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.launcher3.DropTargetBar
-import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.PendingAddItemInfo
@@ -151,30 +148,46 @@ class LauncherAccessibilityDelegateTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithFileSystemFileAndFlagDisabled() {
-        testSupportsCopyWithFileSystemItem(isFolder = false, expectSupport = false)
+    fun testSupportsCopyWithFileSystemFileWhenProviderCannotCopyToHomeScreen() {
+        testSupportsCopyWithFileSystemItem(
+            isFolder = false,
+            providerCanCopyToHomeScreen = false,
+            expectSupport = false,
+        )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithFileSystemFileAndFlagEnabled() {
-        testSupportsCopyWithFileSystemItem(isFolder = false, expectSupport = true)
+    fun testSupportsCopyWithFileSystemFileWhenProviderCanCopyToHomeScreen() {
+        testSupportsCopyWithFileSystemItem(
+            isFolder = false,
+            providerCanCopyToHomeScreen = true,
+            expectSupport = true,
+        )
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithFileSystemFolderAndFlagDisabled() {
-        testSupportsCopyWithFileSystemItem(isFolder = true, expectSupport = false)
+    fun testSupportsCopyWithFileSystemFolderWhenProviderCannotCopyToHomeScreen() {
+        testSupportsCopyWithFileSystemItem(
+            isFolder = true,
+            providerCanCopyToHomeScreen = false,
+            expectSupport = false,
+        )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithFileSystemFolderAndFlagEnabled() {
-        testSupportsCopyWithFileSystemItem(isFolder = true, expectSupport = true)
+    fun testSupportsCopyWithFileSystemFolderWhenProviderCanCopyToHomeScreen() {
+        testSupportsCopyWithFileSystemItem(
+            isFolder = true,
+            providerCanCopyToHomeScreen = true,
+            expectSupport = true,
+        )
     }
 
-    private fun testSupportsCopyWithFileSystemItem(isFolder: Boolean, expectSupport: Boolean) {
+    private fun testSupportsCopyWithFileSystemItem(
+        isFolder: Boolean,
+        providerCanCopyToHomeScreen: Boolean,
+        expectSupport: Boolean,
+    ) {
         val file =
             HomeScreenFile(
                 displayName = if (isFolder) "Folder" else "File",
@@ -190,23 +203,38 @@ class LauncherAccessibilityDelegateTest {
                     itemType = HomeScreenFilesUtils.buildItemType(file)
                     intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
                 },
+            providerCanCopyToHomeScreen = providerCanCopyToHomeScreen,
             expectSupport = expectSupport,
         )
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithNonFileSystemItemAndFlagDisabled() {
-        testSupportsCopy(itemInfo = ItemInfo(), expectSupport = false)
+    fun testSupportsCopyWithNonFileSystemItemWhenProviderCannotCopyToHomeScreen() {
+        testSupportsCopy(
+            itemInfo = ItemInfo(),
+            providerCanCopyToHomeScreen = false,
+            expectSupport = false,
+        )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsCopyWithNonFileSystemItemAndFlagEnabled() {
-        testSupportsCopy(itemInfo = ItemInfo(), expectSupport = false)
+    fun testSupportsCopyWithNonFileSystemItemWhenProviderCanCopyToHomeScreen() {
+        testSupportsCopy(
+            itemInfo = ItemInfo(),
+            providerCanCopyToHomeScreen = true,
+            expectSupport = false,
+        )
     }
 
-    private fun testSupportsCopy(itemInfo: ItemInfo, expectSupport: Boolean) {
+    private fun testSupportsCopy(
+        itemInfo: ItemInfo,
+        providerCanCopyToHomeScreen: Boolean,
+        expectSupport: Boolean,
+    ) {
+        // Mock provider.
+        whenever(homeScreenFilesProvider.canCopyToHomeScreen())
+            .thenReturn(providerCanCopyToHomeScreen)
+
         // Verify action support.
         val actions = mutableListOf<BaseAccessibilityDelegate<Launcher>.LauncherAction>()
         delegate.getSupportedActions(host, itemInfo, actions)
@@ -241,68 +269,73 @@ class LauncherAccessibilityDelegateTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithFileSystemFileAndFlagDisabled() {
+    fun testSupportsPasteWithFileSystemFileWhenProviderCannotCopyToHomeScreen() {
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = true,
             isFolder = false,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = false,
             isFolder = false,
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithFileSystemFileAndFlagEnabled() {
+    fun testSupportsPasteWithFileSystemFileWhenProviderCanCopyToHomeScreen() {
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = true,
             isFolder = false,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = false,
             isFolder = false,
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithFileSystemFolderAndFlagDisabled() {
+    fun testSupportsPasteWithFileSystemFolderWhenProviderCannotCopyToHomeScreen() {
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = true,
             isFolder = true,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = false,
             isFolder = true,
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithFileSystemFolderAndFlagEnabled() {
+    fun testSupportsPasteWithFileSystemFolderWhenProviderCanCopyToHomeScreen() {
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = true,
             isFolder = true,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = true,
             expectSupport = true,
         )
         testSupportsPasteWithFileSystemItem(
-            clipboardContainsContentUri = false,
             isFolder = true,
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
     }
 
     private fun testSupportsPasteWithFileSystemItem(
-        clipboardContainsContentUri: Boolean,
         isFolder: Boolean,
+        clipboardContainsContentUri: Boolean,
+        providerCanCopyToHomeScreen: Boolean,
         expectSupport: Boolean,
     ) {
         val file =
@@ -321,48 +354,56 @@ class LauncherAccessibilityDelegateTest {
                     intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
                 },
             clipboardContainsContentUri = clipboardContainsContentUri,
+            providerCanCopyToHomeScreen = providerCanCopyToHomeScreen,
             expectSupport = expectSupport,
         )
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithNonFileSystemItemAndFlagDisabled() {
+    fun testSupportsPasteWithNonFileSystemItemWhenProviderCannotCopyToHomeScreen() {
         testSupportsPaste(
-            clipboardContainsContentUri = true,
             itemInfo = ItemInfo(),
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
         testSupportsPaste(
-            clipboardContainsContentUri = false,
             itemInfo = ItemInfo(),
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testSupportsPasteWithNonFileSystemItemAndFlagEnabled() {
+    fun testSupportsPasteWithNonFileSystemItemWhenProviderCanCopyToHomeScreen() {
         testSupportsPaste(
-            clipboardContainsContentUri = true,
             itemInfo = ItemInfo(),
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
         testSupportsPaste(
-            clipboardContainsContentUri = false,
             itemInfo = ItemInfo(),
+            clipboardContainsContentUri = false,
+            providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
     }
 
     private fun testSupportsPaste(
-        clipboardContainsContentUri: Boolean,
         itemInfo: ItemInfo,
+        clipboardContainsContentUri: Boolean,
+        providerCanCopyToHomeScreen: Boolean,
         expectSupport: Boolean,
     ) {
         // Mock API wrapper.
         whenever(apiWrapper.clipboardContainsContentUri(any()))
             .thenReturn(clipboardContainsContentUri)
+
+        // Mock provider.
+        whenever(homeScreenFilesProvider.canCopyToHomeScreen())
+            .thenReturn(providerCanCopyToHomeScreen)
 
         // Verify action support.
         val actions = mutableListOf<BaseAccessibilityDelegate<Launcher>.LauncherAction>()
