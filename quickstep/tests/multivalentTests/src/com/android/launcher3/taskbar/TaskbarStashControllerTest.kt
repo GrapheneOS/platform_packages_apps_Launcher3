@@ -1147,8 +1147,10 @@ class TaskbarStashControllerTest {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
             stashController.updateStateForFlag(FLAG_IN_APP, true)
             stashController.applyState(0)
+            animatorTestRule.advanceTimeBy(0)
         }
         clearInvocations(windowManagerSpy)
 
@@ -1171,17 +1173,16 @@ class TaskbarStashControllerTest {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
             testDesktopMode
         }
-
         runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
             stashController.updateStateForFlag(FLAG_IN_APP, true)
             stashController.applyState(0)
+            animatorTestRule.advanceTimeBy(0)
         }
         clearInvocations(windowManagerSpy)
 
-        runOnTaskbarUiThreadSync {
-            testDesktopMode = false
-            stashController.updateStashStateForDesktopTaskbar()
-        }
+        testDesktopMode = false
+        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
 
         verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
     }
@@ -1201,20 +1202,18 @@ class TaskbarStashControllerTest {
         }
 
         runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
             stashController.updateStateForFlag(FLAG_IN_APP, true)
             stashController.applyState(0)
+            animatorTestRule.advanceTimeBy(0)
         }
         clearInvocations(windowManagerSpy)
 
-        runOnTaskbarUiThreadSync {
-            testDesktopMode = false
-            stashController.updateStashStateForDesktopTaskbar()
-        }
+        testDesktopMode = false
+        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
 
-        runOnTaskbarUiThreadSync {
-            testDesktopMode = true
-            stashController.updateStashStateForDesktopTaskbar()
-        }
+        testDesktopMode = true
+        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
 
         verify(windowManagerSpy, never()).updateViewLayout(any(), any())
     }
