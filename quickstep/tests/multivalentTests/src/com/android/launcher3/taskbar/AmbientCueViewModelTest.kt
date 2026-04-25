@@ -48,7 +48,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
-import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -354,10 +353,80 @@ class AmbientCueViewModelTest {
             )
         updateActions(listOf(richCardAction))
 
-        viewModel.onLongClick()
+        viewModel.onPillLongClick()
         testScheduler.advanceUntilIdle()
 
         assertThat(longClicked).isTrue()
+    }
+
+    @Test
+    fun onPillClicked_oneTapEnabledAndSingleAction_invokesOnPerformActionWithDelay() = runTest {
+        setupViewModel()
+        var actionPerformed = false
+        val action =
+            ActionModel(
+                icon = mockIconModel,
+                label = "Action",
+                onPerformAction = { actionPerformed = true },
+                onPerformSecondaryAction = {},
+                taskId = TASK_ID,
+                actionType = "ma",
+                isEnabledWithImeVisible = false,
+                attribution = null,
+                oneTapEnabled = true,
+                oneTapDelayMs = 100L,
+            )
+        updateActions(listOf(action))
+
+        viewModel.onPillClicked(oneTapEnabled = true)
+
+        // Before delay, action not performed
+        assertThat(actionPerformed).isFalse()
+        assertThat(viewModel.isExpanded).isFalse()
+
+        testScheduler.advanceTimeBy(100L)
+        testScheduler.advanceUntilIdle()
+
+        assertThat(actionPerformed).isTrue()
+        assertThat(viewModel.isExpanded).isFalse() // Should not expand
+    }
+
+    @Test
+    fun onPillClicked_richCardActionPresent_invokesOnTriggerAndExpands() = runTest {
+        setupViewModel()
+        var triggerPerformed = false
+        val richCardAction =
+            ActionModel(
+                icon = mockIconModel,
+                label = "Rich Card",
+                onPerformAction = { triggerPerformed = true }, // onTrigger calls onPerformAction
+                onPerformSecondaryAction = {},
+                taskId = TASK_ID,
+                actionType = "richcard",
+                isEnabledWithImeVisible = false,
+                attribution = null,
+                oneTapDelayMs = 200L,
+            )
+        updateActions(listOf(richCardAction))
+
+        viewModel.onPillClicked(oneTapEnabled = false)
+
+        assertThat(viewModel.isExpanded).isTrue()
+
+        testScheduler.advanceUntilIdle()
+
+        assertThat(triggerPerformed).isTrue()
+    }
+
+    @Test
+    fun onPillClicked_defaultBehavior_expands() = runTest {
+        setupViewModel()
+        val action = createMockAction("Action")
+        updateActions(listOf(action))
+
+        viewModel.onPillClicked(oneTapEnabled = false)
+
+        assertThat(viewModel.isExpanded).isTrue()
     }
 
     companion object {

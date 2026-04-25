@@ -27,11 +27,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +58,6 @@ import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.quickstep.cuebar.ui.utils.boundsInWindow
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.PillStyleViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun AmbientCueContainer(
@@ -82,6 +80,8 @@ fun AmbientCueContainer(
             viewModel.delayAndDeactivateCueBar()
         }
     }
+
+    DisposableEffect(viewModel) { onDispose { viewModel.cancelClick() } }
 
     Box(
         modifier.clickable(enabled = expanded, indication = null, interactionSource = null) {
@@ -266,8 +266,8 @@ private fun TaskBarAnd3ButtonAmbientCue(
                         }
                     }
             },
-        onClick = { viewModel.expand() },
-        onLongClick = { viewModel.onLongClick() },
+        onClick = { viewModel.onPillClicked() },
+        onLongClick = { viewModel.onPillLongClick() },
         onCloseClick = { viewModel.hide() },
         onAnimationStateChange = onAnimationStateChange,
     )
@@ -294,7 +294,6 @@ private fun NavBarAmbientCue(
             NAV_BAR_PILL_WIDTH_DP.dp
         }
 
-    val scope = rememberCoroutineScope()
     var touchableRegion by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(expanded, touchableRegion) {
         onShouldInterceptTouches(true, if (expanded) null else touchableRegion)
@@ -324,17 +323,8 @@ private fun NavBarAmbientCue(
         showEducation = viewModel.showFirstTimeEducation,
         modifier = modifier,
         onInteractiveBoundsMeasured = { bounds -> touchableRegion = bounds },
-        onClick = {
-            if (actions.size == 1 && actions[0].oneTapEnabled) {
-                scope.launch {
-                    delay(actions[0].oneTapDelayMs)
-                    actions[0].onPerformAction()
-                }
-            } else {
-                viewModel.expand()
-            }
-        },
-        onLongClick = { viewModel.onLongClick() },
+        onClick = { viewModel.onPillClicked(oneTapEnabled = true) },
+        onLongClick = { viewModel.onPillLongClick() },
         onCloseClick = { viewModel.hide() },
         onCloseEducation = { viewModel.disableFirstTimeHint() },
         onAnimationStateChange = onAnimationStateChange,
