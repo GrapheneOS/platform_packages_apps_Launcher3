@@ -20,7 +20,6 @@ import android.Manifest
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import androidx.annotation.RequiresPermission
-import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.ItemInfo
 import javax.inject.Inject
@@ -35,12 +34,9 @@ constructor(@ApplicationContext private val context: Context) : ItemInfoClassifi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     override suspend fun classify(
         items: List<ItemInfo>,
-        topics: List<String>,
+        topics: List<Topic>,
     ): List<TopicClassifiedItem> {
-        val mostUsedTopic = context.getString(R.string.topic_category_most_used)
-        if (!topics.contains(mostUsedTopic)) {
-            return emptyList()
-        }
+        val mostUsedTopic = topics.find { it.id == "MOST_USED" } ?: return emptyList()
 
         val endTime = System.currentTimeMillis()
         val beginTime = endTime - USAGE_STATS_PERIOD

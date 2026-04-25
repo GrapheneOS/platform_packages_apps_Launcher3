@@ -17,6 +17,7 @@
 package com.android.launcher3.organizer.generator
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.Point
 import android.os.Process
@@ -29,14 +30,24 @@ import com.android.launcher3.util.CellAndSpan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class HeuristicScreenPlacerTest {
 
+    private val context: Context = mock()
     private val gridSize = Point(4, 5)
-    private val placer = HeuristicScreenPlacer()
+    private lateinit var placer: HeuristicScreenPlacer
+
+    @Before
+    fun setup() {
+        placer = HeuristicScreenPlacer(context)
+    }
 
     @Test
     fun placeItemsIntoMatchingSlots() {
@@ -162,14 +173,21 @@ class HeuristicScreenPlacerTest {
 
     @Test
     fun placeFolder_withMultipleTopics_picksFirstTopicWithEnoughItems() {
-        // Setup: 1 Social app, 2 Games apps, 3 News apps
         // We use scores to ensure order.
+        val newsTopic = Topic("NEWS", 1)
+        val gamesTopic = Topic("GAMES", 2)
+        val socialTopic = Topic("SOCIAL", 3)
+
+        whenever(context.getString(1)).thenReturn("News")
+        whenever(context.getString(2)).thenReturn("Games")
+        whenever(context.getString(3)).thenReturn("Social")
+
         val newsItems =
             (1..3).map {
                 createClassifiedItem(
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "News",
+                    topic = newsTopic,
                     score = 0.9f,
                 )
             }
@@ -178,7 +196,7 @@ class HeuristicScreenPlacerTest {
                 createClassifiedItem(
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Games",
+                    topic = gamesTopic,
                     score = 0.8f,
                 )
             }
@@ -187,7 +205,7 @@ class HeuristicScreenPlacerTest {
                 createClassifiedItem(
                     6,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Social",
+                    topic = socialTopic,
                     score = 0.7f,
                 )
             )
@@ -220,12 +238,12 @@ class HeuristicScreenPlacerTest {
                 createClassifiedItem(
                     1,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Social",
+                    topic = Topic("SOCIAL", 0),
                 ),
                 createClassifiedItem(
                     2,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Games",
+                    topic = Topic("GAMES", 0),
                 ),
             )
 
@@ -247,12 +265,15 @@ class HeuristicScreenPlacerTest {
         // Setup: 6 Games apps. Folder should take 4.
         // Template has 1 folder slot and 1 app slot.
         // The remaining 2 games apps should be available for the app slot.
+        val gamesTopic = Topic("GAMES", 1)
+        whenever(context.getString(1)).thenReturn("Games")
+
         val gamesItems =
             (1..6).map {
                 createClassifiedItem(
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Games",
+                    topic = gamesTopic,
                 )
             }
 
@@ -293,12 +314,18 @@ class HeuristicScreenPlacerTest {
         // Setup: 3 News apps (low score), 2 Games apps (high score)
         // Both meet MIN_FOLDER_ITEMS (2). Games should be picked if its items are higher in the
         // sorted list.
+        val newsTopic = Topic("NEWS", 1)
+        val gamesTopic = Topic("GAMES", 2)
+
+        whenever(context.getString(1)).thenReturn("News")
+        whenever(context.getString(2)).thenReturn("Games")
+
         val newsItems =
             (1..3).map {
                 createClassifiedItem(
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "News",
+                    topic = newsTopic,
                     score = 0.1f,
                 )
             }
@@ -307,7 +334,7 @@ class HeuristicScreenPlacerTest {
                 createClassifiedItem(
                     it,
                     LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
-                    topic = "Games",
+                    topic = gamesTopic,
                     score = 0.9f,
                 )
             }
@@ -360,12 +387,17 @@ class HeuristicScreenPlacerTest {
         type: Int,
         spanX: Int = 1,
         spanY: Int = 1,
-        topic: String = "Test",
+        topic: Topic = Topic("TEST", 0),
         score: Float = 1.0f,
     ): TopicClassifiedItem {
         val info =
             if (type == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
-                AppInfo(ComponentName("pkg", "class$id"), topic, Process.myUserHandle(), Intent())
+                AppInfo(
+                        ComponentName("pkg", "class$id"),
+                        topic.id,
+                        Process.myUserHandle(),
+                        Intent(),
+                    )
                     .apply {
                         this.id = id
                         this.spanX = spanX

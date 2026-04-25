@@ -49,15 +49,15 @@ class PackageManagerItemInfoClassifierTest {
     private lateinit var classifier: PackageManagerItemInfoClassifier
     private val testTopics =
         listOf(
-            "Games",
-            "Audio",
-            "Video",
-            "Image",
-            "Social",
-            "News",
-            "Maps",
-            "Productivity",
-            "Accessibility",
+            Topic("GAMES", R.string.topic_category_games),
+            Topic("AUDIO", R.string.topic_category_audio),
+            Topic("VIDEO", R.string.topic_category_video),
+            Topic("IMAGE", R.string.topic_category_image),
+            Topic("SOCIAL", R.string.topic_category_social),
+            Topic("NEWS", R.string.topic_category_news),
+            Topic("MAPS", R.string.topic_category_maps),
+            Topic("PRODUCTIVITY", R.string.topic_category_productivity),
+            Topic("ACCESSIBILITY", R.string.topic_category_accessibility),
         )
 
     @Before
@@ -66,19 +66,6 @@ class PackageManagerItemInfoClassifierTest {
             val intent = invocation.arguments[0] as Intent
             activityInfoMap[intent.component]
         }
-
-        // Mock string resources to match our testTopics
-        whenever(context.getString(R.string.topic_category_games)).thenReturn("Games")
-        whenever(context.getString(R.string.topic_category_audio)).thenReturn("Audio")
-        whenever(context.getString(R.string.topic_category_video)).thenReturn("Video")
-        whenever(context.getString(R.string.topic_category_image)).thenReturn("Image")
-        whenever(context.getString(R.string.topic_category_social)).thenReturn("Social")
-        whenever(context.getString(R.string.topic_category_news)).thenReturn("News")
-        whenever(context.getString(R.string.topic_category_maps)).thenReturn("Maps")
-        whenever(context.getString(R.string.topic_category_productivity)).thenReturn("Productivity")
-        whenever(context.getString(R.string.topic_category_accessibility))
-            .thenReturn("Accessibility")
-        whenever(context.getString(R.string.topic_category_other)).thenReturn("Other")
 
         classifier = PackageManagerItemInfoClassifier(context)
     }
@@ -96,9 +83,9 @@ class PackageManagerItemInfoClassifierTest {
         val result = classifier.classify(listOf(item1, item2, item3), testTopics)
 
         assertEquals(3, result.size)
-        assertEquals("Games", result.find { it.itemInfo.id == 1 }?.topic)
-        assertEquals("Social", result.find { it.itemInfo.id == 2 }?.topic)
-        assertEquals("Productivity", result.find { it.itemInfo.id == 3 }?.topic)
+        assertEquals("GAMES", result.find { it.itemInfo.id == 1 }?.topic?.id)
+        assertEquals("SOCIAL", result.find { it.itemInfo.id == 2 }?.topic?.id)
+        assertEquals("PRODUCTIVITY", result.find { it.itemInfo.id == 3 }?.topic?.id)
     }
 
     @Test
@@ -106,13 +93,15 @@ class PackageManagerItemInfoClassifierTest {
         val item = createItem(1, "pkg1")
         mockAppCategory(item, ApplicationInfo.CATEGORY_GAME)
 
-        // Pass a list that doesn't include "Games"
-        val result = classifier.classify(listOf(item), listOf("Social", "News"))
+        // Pass a list that doesn't include "GAMES"
+        val topics =
+            listOf(
+                Topic("SOCIAL", R.string.topic_category_social),
+                Topic("NEWS", R.string.topic_category_news),
+            )
+        val result = classifier.classify(listOf(item), topics)
 
-        assertTrue(
-            "Should be empty because 'Games' topic is not in the provided list",
-            result.isEmpty(),
-        )
+        assertTrue("Result should be empty if matching topic is not in the list", result.isEmpty())
     }
 
     @Test
@@ -126,13 +115,13 @@ class PackageManagerItemInfoClassifierTest {
     }
 
     @Test
-    fun filterOutItemsWithUnmappedCategory() = runBlocking {
+    fun filterOutItemsWithUnmappedCategoryIfOtherNotInList() = runBlocking {
         val item = createItem(1, "pkg1")
         mockAppCategory(item, ApplicationInfo.CATEGORY_UNDEFINED)
 
         val result = classifier.classify(listOf(item), testTopics)
 
-        assertTrue("Items with unmapped categories should be ignored", result.isEmpty())
+        assertTrue("Result should be empty if 'OTHER' is not in the topics list", result.isEmpty())
     }
 
     @Test

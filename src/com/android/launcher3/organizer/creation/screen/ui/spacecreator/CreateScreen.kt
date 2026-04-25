@@ -51,13 +51,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.R
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
+import com.android.launcher3.organizer.generator.Topic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateScreen(
     onArrowBack: () -> Unit,
     viewModel: SpaceCreatorViewModel,
-    onNavigateToChooser: (topic: String) -> Unit,
+    onNavigateToChooser: (topic: Topic) -> Unit,
 ) {
     val state by viewModel.createScreenState.collectAsStateWithLifecycle()
     Scaffold(
@@ -93,7 +94,7 @@ fun CreateScreen(
 fun CreateScreenContent(
     padding: PaddingValues,
     topics: List<TopicData>,
-    onTopicClick: (topic: String) -> Unit,
+    onTopicClick: (topic: Topic) -> Unit,
 ) {
     if (topics.isEmpty()) return
     val mainTopicData = topics[0]
@@ -125,7 +126,6 @@ fun CreateScreenContent(
         ) {
             item(span = { GridItemSpan(this.maxLineSpan) }) {
                 TopicPreview(
-                    previewTitle = mainTopicData.topic,
                     topic = mainTopicData.topic,
                     icons = mainTopicData.icons,
                     onTopicClick = onTopicClick,
@@ -136,7 +136,6 @@ fun CreateScreenContent(
             items(otherTopicsData.size) { i ->
                 val topicData = otherTopicsData[i]
                 TopicPreview(
-                    previewTitle = topicData.topic,
                     topic = topicData.topic,
                     icons = topicData.icons,
                     onTopicClick = onTopicClick,
@@ -148,10 +147,9 @@ fun CreateScreenContent(
 
 @Composable
 fun TopicPreview(
-    previewTitle: String,
-    topic: String,
+    topic: Topic,
     icons: List<Bitmap>,
-    onTopicClick: (topic: String) -> Unit,
+    onTopicClick: (topic: Topic) -> Unit,
     modifier: Modifier = Modifier,
     numberOfIconsToShow: Int = 3,
 ) {
@@ -187,7 +185,7 @@ fun TopicPreview(
                 }
             }
         }
-        Text(text = previewTitle, color = CreateScreenDimens.textColor)
+        Text(text = stringResource(topic.labelRes), color = CreateScreenDimens.textColor)
     }
 }
 

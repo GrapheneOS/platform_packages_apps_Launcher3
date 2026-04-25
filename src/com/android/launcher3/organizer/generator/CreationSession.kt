@@ -36,7 +36,7 @@ interface CreationSession {
      * @param selectedTopics A list of topics that were selected for generation.
      * @return a [GenerationResult] containing screens or folders.
      */
-    suspend fun startGeneration(selectedTopics: List<String>): GenerationResult
+    suspend fun startGeneration(selectedTopics: List<Topic>): GenerationResult
 
     /** Result of the generation process. */
     sealed class GenerationResult {

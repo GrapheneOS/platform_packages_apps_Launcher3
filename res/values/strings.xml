@@ -714,7 +714,7 @@
     <!-- Displayed when an error occurs but exact causality cannot be determined/communicated. -->
     <string name="something_went_wrong">Something went wrong</string>
 
-    <!-- Categories for home screen topics -->
+    <!-- Package manager categories for condo planner-->
     <string name="topic_category_games" translatable="false">Games</string>
     <string name="topic_category_audio" translatable="false">Audio</string>
     <string name="topic_category_video" translatable="false">Video</string>
@@ -724,8 +724,45 @@
     <string name="topic_category_maps" translatable="false">Maps</string>
     <string name="topic_category_productivity" translatable="false">Productivity</string>
     <string name="topic_category_accessibility" translatable="false">Accessibility</string>
-    <string name="topic_category_most_used" translatable="false">Most Used</string>
     <string name="topic_category_other" translatable="false">Other</string>
+
+    <!-- Most used category topic for condo planner-->
+    <string name="topic_category_most_used" translatable="false">Most Used</string>
+
+    <!-- Static categories for condo planner -->
+    <string name="topic_static_category_art_and_design" translatable="false">Art &amp; Design</string>
+    <string name="topic_static_category_auto_and_vehicles" translatable="false">Auto &amp; Vehicles</string>
+    <string name="topic_static_category_beauty" translatable="false">Beauty</string>
+    <string name="topic_static_category_books_and_reference" translatable="false">Books &amp; Reference</string>
+    <string name="topic_static_category_business" translatable="false">Business</string>
+    <string name="topic_static_category_comics" translatable="false">Comics</string>
+    <string name="topic_static_category_communication" translatable="false">Communication</string>
+    <string name="topic_static_category_dating" translatable="false">Dating</string>
+    <string name="topic_static_category_education" translatable="false">Education</string>
+    <string name="topic_static_category_entertainment" translatable="false">Entertainment</string>
+    <string name="topic_static_category_events" translatable="false">Events</string>
+    <string name="topic_static_category_finance" translatable="false">Finance</string>
+    <string name="topic_static_category_food_and_drink" translatable="false">Food &amp; Drink</string>
+    <string name="topic_static_category_health_and_fitness" translatable="false">Health &amp; Fitness</string>
+    <string name="topic_static_category_house_and_home" translatable="false">House &amp; Home</string>
+    <string name="topic_static_category_libraries_and_demo" translatable="false">Libraries &amp; Demo</string>
+    <string name="topic_static_category_lifestyle" translatable="false">Lifestyle</string>
+    <string name="topic_static_category_maps_and_navigation" translatable="false">Maps &amp; Navigation</string>
+    <string name="topic_static_category_medical" translatable="false">Medical</string>
+    <string name="topic_static_category_music_and_audio" translatable="false">Music &amp; Audio</string>
+    <string name="topic_static_category_news_and_magazines" translatable="false">News &amp; Magazines</string>
+    <string name="topic_static_category_parenting" translatable="false">Parenting</string>
+    <string name="topic_static_category_personalization" translatable="false">Personalization</string>
+    <string name="topic_static_category_photography" translatable="false">Photography</string>
+    <string name="topic_static_category_productivity" translatable="false">Productivity</string>
+    <string name="topic_static_category_social" translatable="false">Social</string>
+    <string name="topic_static_category_shopping" translatable="false">Shopping</string>
+    <string name="topic_static_category_sports" translatable="false">Sports</string>
+    <string name="topic_static_category_tools" translatable="false">Tools</string>
+    <string name="topic_static_category_travel_and_local" translatable="false">Travel &amp; Local</string>
+    <string name="topic_static_category_video_players" translatable="false">Video Players</string>
+    <string name="topic_static_category_weather" translatable="false">Weather</string>
+    <string name="topic_static_category_games" translatable="false">Games</string>
 
     <!-- Screen Creation -->
     <!-- Title for the screen to create new workspace screens using the organizer. [CHAR_LIMIT=300] -->

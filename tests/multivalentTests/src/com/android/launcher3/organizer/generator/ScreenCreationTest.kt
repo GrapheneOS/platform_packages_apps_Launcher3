@@ -68,6 +68,7 @@ class ScreenCreationTest {
     // LauncherAppWidgetProviderInfo or mock all the getters of LauncherAppWidgetProviderInfo for
     // what we need.
     private val widgetList = mutableListOf<LauncherAppWidgetProviderInfo>()
+    private lateinit var topicProvider: TopicProvider
 
     @Before
     fun setup() {
@@ -110,10 +111,15 @@ class ScreenCreationTest {
 
         idp.numColumns = 4
         idp.numRows = 5
+
+        topicProvider = DefaultTopicProvider()
     }
 
     @Test
     fun testScreenCreationFlow() = runBlocking {
+        val topics = topicProvider.getTopics()
+        val gamesTopic = topics.find { it.id == "GAMES" }!!
+
         // Setup items
         val item1 = createAppInfo(1, "Game 1", "pkg.game1")
         val item2 = createAppInfo(2, "Social 1", "pkg.social1")
@@ -134,11 +140,12 @@ class ScreenCreationTest {
             )
         val session =
             ScreenCreationSession(
+                context,
                 appsListRepository,
                 widgetPreviewRepository,
                 idp,
                 classifier,
-                DefaultTopicProvider(context),
+                topicProvider,
             )
 
         // 1. Classification
@@ -146,7 +153,7 @@ class ScreenCreationTest {
         assertEquals(2, classifiedItems.size)
 
         // 2. Generation
-        val result = session.startGeneration(listOf("Games"))
+        val result = session.startGeneration(listOf(gamesTopic))
         val screens = (result as CreationSession.GenerationResult.Screens).pages
 
         // PresetTemplateGenerator generates 3 templates.
@@ -158,13 +165,17 @@ class ScreenCreationTest {
         val hasGame = allPlacedItems.any { it.getTargetPackage() == "pkg.game1" }
         assertTrue("Game 1 should be placed", hasGame)
 
-        // Verify that social app is NOT placed if only "Games" topic is selected
+        // Verify that social app is NOT placed if only "GAMES" topic is selected
         val hasSocial = allPlacedItems.any { it.getTargetPackage() == "pkg.social1" }
         assertTrue("Social 1 should NOT be placed", !hasSocial)
     }
 
     @Test
     fun testScreenCreationMultipleTopics() = runBlocking {
+        val topics = topicProvider.getTopics()
+        val gamesTopic = topics.find { it.id == "GAMES" }!!
+        val socialTopic = topics.find { it.id == "SOCIAL" }!!
+
         // Setup items
         val item1 = createAppInfo(1, "Game 1", "pkg.game1")
         val item2 = createAppInfo(2, "Social 1", "pkg.social1")
@@ -185,16 +196,17 @@ class ScreenCreationTest {
             )
         val session =
             ScreenCreationSession(
+                context,
                 appsListRepository,
                 widgetPreviewRepository,
                 idp,
                 classifier,
-                DefaultTopicProvider(context),
+                topicProvider,
             )
         session.startClassification()
 
         // Generate for both
-        val result = session.startGeneration(listOf("Games", "Social"))
+        val result = session.startGeneration(listOf(gamesTopic, socialTopic))
         val screens = (result as CreationSession.GenerationResult.Screens).pages
         val allPlacedItems = screens.flatten()
         assertTrue(

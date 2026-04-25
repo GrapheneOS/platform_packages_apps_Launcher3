@@ -17,16 +17,16 @@
 package com.android.launcher3.organizer.creation.screen.ui.foldercreator
 
 import android.graphics.Bitmap
-import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.organizer.generator.CreationSession
+import com.android.launcher3.organizer.generator.Topic
 
 /**
  * Data class for topic information.
  *
- * @property topic the name of the topic.
+ * @property topic the [Topic] object.
  * @property icons list of icons associated with the topic.
  */
-data class FolderTopicData(val topic: String, val icons: List<Bitmap> = emptyList())
+data class FolderTopicData(val topic: Topic, val icons: List<Bitmap> = emptyList())
 
 /**
  * State for [FolderCreator].
@@ -37,7 +37,7 @@ data class FolderTopicData(val topic: String, val icons: List<Bitmap> = emptyLis
  */
 data class FolderCreatorState(
     val topics: List<FolderTopicData> = emptyList(),
-    val selectedTopics: Set<String> = emptySet(),
+    val selectedTopics: Set<Topic> = emptySet(),
     val generatedFolders: CreationSession.GenerationResult? = null,
     val removeDuplicates: Boolean = false,
 )

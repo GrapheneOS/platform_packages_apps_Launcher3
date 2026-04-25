@@ -17,9 +17,11 @@
 package com.android.launcher3.organizer.generator
 
 import android.Manifest
+import android.content.Context
 import android.graphics.Point
 import androidx.annotation.RequiresPermission
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.repository.AppsListRepository
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
@@ -31,6 +33,7 @@ import javax.inject.Inject
  * This session uses a combination of classifiers to categorize apps into topics and then uses a
  * template-based approach to arrange items on new screens.
  *
+ * @param context The application context.
  * @param appsListRepository Repository for retrieving the list of installed applications.
  * @param idp The invariant device profile used to get screen layout.
  * @param classifier Classifier that categorizes apps into topics.
@@ -39,6 +42,7 @@ import javax.inject.Inject
 class ScreenCreationSession
 @Inject
 constructor(
+    @ApplicationContext private val context: Context,
     private val appsListRepository: AppsListRepository,
     private val widgetPreviewRepository: WidgetPreviewRepository,
     private val idp: InvariantDeviceProfile,
@@ -73,10 +77,10 @@ constructor(
      * It uses [PresetTemplateGenerator] to create layout templates and [HeuristicScreenPlacer] to
      * fill those templates with the classified items.
      *
-     * @param selectedTopics The list of topic names selected by the user for generation.
+     * @param selectedTopics The list of topic objects selected by the user for generation.
      */
     override suspend fun startGeneration(
-        selectedTopics: List<String>
+        selectedTopics: List<Topic>
     ): CreationSession.GenerationResult {
         val templateGenerator = PresetTemplateGenerator()
         val templates =
@@ -84,10 +88,11 @@ constructor(
                 NUM_PAGES_TO_GENERATE,
                 Point(idp.numColumns, idp.numRows),
             )
-        val placer = HeuristicScreenPlacer()
+        val placer = HeuristicScreenPlacer(context)
+        val selectedTopicSet = selectedTopics.toSet()
         val pages =
             placer.place(
-                topicClassifiedItems.filter { selectedTopics.contains(it.topic) },
+                topicClassifiedItems.filter { selectedTopicSet.contains(it.topic) },
                 templates,
             )
         return CreationSession.GenerationResult.Screens(pages)

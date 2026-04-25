@@ -47,7 +47,7 @@ class FolderPlacerTest {
 
     private fun createClassifiedItem(
         id: Int,
-        topic: String = "Test",
+        topic: Topic = Topic("TEST", 0),
         score: Float = 1.0f,
     ): TopicClassifiedItem {
         val info =
