@@ -1612,24 +1612,26 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         @Override
         public void startTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
+            mRunningTransitionsCount++;
             if (TestProtocol.sDebugTracing) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
-                        + ".startTransition: view=" + view + " type=" + type);
+                        + ".startTransition: view=" + view + " type=" + type
+                        + " mRunningTransitionsCount=" + mRunningTransitionsCount);
             }
             if (mActivity.isTaskbarWindowFullscreen()) {
                 mActivity.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICONS_TRANSITION);
             }
-            mRunningTransitionsCount++;
         }
 
         @Override
         public void endTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
+            mRunningTransitionsCount--;
             if (TestProtocol.sDebugTracing) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
-                        + ".endTransition: view=" + view + " type=" + type);
+                        + ".endTransition: view=" + view + " type=" + type
+                        + " mRunningTransitionsCount=" + mRunningTransitionsCount);
             }
-            mRunningTransitionsCount--;
             if (mRunningTransitionsCount == 0) {
                 // Reset the taskbar window size to default after all animations are done so
                 // there won't be janky animation with window resize.

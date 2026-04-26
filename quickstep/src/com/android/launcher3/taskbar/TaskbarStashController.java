@@ -734,7 +734,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             if (TestProtocol.sDebugTracing) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                         "updateAndAnimateTransientTaskbar: returning early because stashing is "
-                                + "suspended");
+                                + "suspended. Flags: "
+                                + mControllers.taskbarAutohideSuspendController.getFlagsString()
+                                + " " + TestProtocol.getStackTrace());
             }
             // Avoid stashing if autohide is currently suspended.
             return;
