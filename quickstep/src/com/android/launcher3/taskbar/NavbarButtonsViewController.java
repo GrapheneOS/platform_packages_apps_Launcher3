@@ -476,6 +476,26 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             }
         };
         mSeparateWindowParent.recreateControllers();
+
+        mSeparateWindowParent.addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                mSeparateWindowParent.getViewTreeObserver().addOnComputeInternalInsetsListener(
+                        mSeparateWindowInsetsComputer);
+                ViewRootSync.synchronizeNextDraw(mContext.getDragLayer(), mSeparateWindowParent,
+                        () -> { });
+                mContext.getDragLayer().removeView(mNavButtonsView);
+                mSeparateWindowParent.addView(mNavButtonsView);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                mSeparateWindowParent.removeOnAttachStateChangeListener(this);
+                mSeparateWindowParent.getViewTreeObserver().removeOnComputeInternalInsetsListener(
+                        mSeparateWindowInsetsComputer);
+                mSeparateWindowParent = null;
+            }
+        });
     }
 
     private void initButtons(ViewGroup navContainer, ViewGroup endContainer,
@@ -1280,25 +1300,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
 
         initSeparateWindowParent();
 
-        mSeparateWindowParent.addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View view) {
-                mSeparateWindowParent.getViewTreeObserver().addOnComputeInternalInsetsListener(
-                        mSeparateWindowInsetsComputer);
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View view) {
-                mSeparateWindowParent.removeOnAttachStateChangeListener(this);
-                mSeparateWindowParent.getViewTreeObserver().removeOnComputeInternalInsetsListener(
-                        mSeparateWindowInsetsComputer);
-                mSeparateWindowParent = null;
-            }
-        });
-
         mAreNavButtonsInSeparateWindow = true;
-        mContext.getDragLayer().removeView(mNavButtonsView);
-        mSeparateWindowParent.addView(mNavButtonsView);
         WindowManager.LayoutParams windowLayoutParams = mContext.createDefaultWindowLayoutParams(
                 TYPE_NAVIGATION_BAR_PANEL, NAV_BUTTONS_SEPARATE_WINDOW_TITLE);
         mSeparateWindowManager.addView(mSeparateWindowParent, windowLayoutParams);
@@ -1313,11 +1315,14 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         }
 
         mAreNavButtonsInSeparateWindow = false;
+        ViewRootSync.synchronizeNextDraw(mContext.getDragLayer(), mSeparateWindowParent, () -> {
+            if (mSeparateWindowManager != null) {
+                mSeparateWindowManager.removeViewImmediate(mSeparateWindowParent);
+            }
+        });
         mSeparateWindowParent.removeView(mNavButtonsView);
         mContext.getDragLayer().addView(mNavButtonsView);
-        if (mSeparateWindowManager != null) {
-            mSeparateWindowManager.removeViewImmediate(mSeparateWindowParent);
-        }
+
     }
 
     private void onComputeInsetsForSeparateWindow(ViewTreeObserver.InternalInsetsInfo insetsInfo) {
