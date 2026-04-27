@@ -266,8 +266,6 @@ constructor(
         LAUNCHER_OVERVIEW_ACTIONS_SCREENSHOT(580),
         @UiEvent(doc = "User tapped on the select button on overview)")
         LAUNCHER_OVERVIEW_ACTIONS_SELECT(581),
-        @UiEvent(doc = "User tapped on the share button on overview")
-        LAUNCHER_OVERVIEW_ACTIONS_SHARE(582),
         @UiEvent(doc = "User tapped on the split screen button on overview")
         LAUNCHER_OVERVIEW_ACTIONS_SPLIT(895),
         @UiEvent(doc = "User tapped on the close button in select mode")
@@ -388,18 +386,10 @@ constructor(
         LAUNCHER_OVERVIEW_SHARING_IMAGE_LONG_PRESS(768),
         @UiEvent(doc = "User drags a URL in Overview") LAUNCHER_OVERVIEW_SHARING_URL_DRAG(769),
         @UiEvent(doc = "User drags an image in Overview") LAUNCHER_OVERVIEW_SHARING_IMAGE_DRAG(770),
-        @UiEvent(doc = "User drops URL to a direct share target")
-        LAUNCHER_OVERVIEW_SHARING_DROP_URL_TO_TARGET(771),
-        @UiEvent(doc = "User drops an image to a direct share target")
-        LAUNCHER_OVERVIEW_SHARING_DROP_IMAGE_TO_TARGET(772),
         @UiEvent(doc = "User drops URL to the More button")
         LAUNCHER_OVERVIEW_SHARING_DROP_URL_TO_MORE(773),
         @UiEvent(doc = "User drops an image to the More button")
         LAUNCHER_OVERVIEW_SHARING_DROP_IMAGE_TO_MORE(774),
-        @UiEvent(doc = "User taps a share target to share URL")
-        LAUNCHER_OVERVIEW_SHARING_TAP_TARGET_TO_SHARE_URL(775),
-        @UiEvent(doc = "User taps a share target to share an image")
-        LAUNCHER_OVERVIEW_SHARING_TAP_TARGET_TO_SHARE_IMAGE(776),
         @UiEvent(doc = "User taps the More button to share URL")
         LAUNCHER_OVERVIEW_SHARING_TAP_MORE_TO_SHARE_URL(777),
         @UiEvent(doc = "User taps the More button to share an image")

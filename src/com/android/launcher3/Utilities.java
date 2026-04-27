@@ -33,9 +33,6 @@ import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.LightingColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -65,7 +62,6 @@ import androidx.annotation.ChecksSdkIntAtLeast;
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.graphics.ThemeManager;
@@ -712,23 +708,6 @@ public final class Utilities {
                 inOutBounds.top = origLeft;
                 return;
         }
-    }
-
-    /**
-     * Make a color filter that blends a color into the destination based on a scalable amout.
-     *
-     * @param color to blend in.
-     * @param tintAmount [0-1] 0 no tinting, 1 full color.
-     * @return ColorFilter for tinting, or {@code null} if no filter is needed.
-     */
-    public static ColorFilter makeColorTintingColorFilter(int color, float tintAmount) {
-        if (tintAmount == 0f) {
-            return null;
-        }
-        return new LightingColorFilter(
-                // This isn't blending in white, its making a multiplication mask for the base color
-                ColorUtils.blendARGB(Color.WHITE, 0, tintAmount),
-                ColorUtils.blendARGB(0, color, tintAmount));
     }
 
     public static Rect getViewBounds(@NonNull View v) {

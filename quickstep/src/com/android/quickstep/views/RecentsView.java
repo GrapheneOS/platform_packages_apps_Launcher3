@@ -86,7 +86,6 @@ import android.content.Intent;
 import android.content.LocusId;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
@@ -133,7 +132,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewKt;
 import androidx.dynamicanimation.animation.SpringAnimation;
 
@@ -347,23 +345,6 @@ public abstract class RecentsView<
     public static final int UNBOUND_TASK_VIEW_ID = -1;
 
     /**
-     * Can be used to tint the color of the RecentsView to simulate a scrim that can views
-     * excluded from. Really should be a proper scrim.
-     */
-    private static final FloatProperty<RecentsView<?, ?>> COLOR_TINT =
-            new FloatProperty<>("colorTint") {
-                @Override
-                public void setValue(RecentsView recentsView, float v) {
-                    recentsView.setColorTint(v);
-                }
-
-                @Override
-                public Float get(RecentsView recentsView) {
-                    return recentsView.getColorTint();
-                }
-            };
-
-    /**
      * Even though {@link TaskView} has distinct offsetTranslationX/Y and resistance property, they
      * are currently both used to apply secondary translation. Should their use cases change to be
      * more specific, we'd want to create a similar FloatProperty just for a TaskView's
@@ -495,8 +476,6 @@ public abstract class RecentsView<
 
     private static final float SIGNIFICANT_MOVE_SCREEN_WIDTH_PERCENTAGE = 0.15f;
 
-    private static final float FOREGROUND_SCRIM_TINT = 0.32f;
-
     protected final BaseContainerInterface<STATE_TYPE, ?> mContainerInterface;
     @Nullable
     protected RecentsAnimationController mRecentsAnimationController;
@@ -586,12 +565,6 @@ public abstract class RecentsView<
     // The GestureEndTarget that is still in progress.
     @Nullable
     protected GestureState.GestureEndTarget mCurrentGestureEndTarget;
-
-    private float mColorTint;
-    private final int mTintingColor;
-    @Nullable
-    private ObjectAnimator mTintingAnimator;
-
     private int mOverScrollShift = 0;
     private long mScrollLastHapticTimestamp;
 
@@ -938,7 +911,6 @@ public abstract class RecentsView<
         // Initialize quickstep specific cache params here, as this is constructed only once
         mContainer.getViewCache().setCacheSize(R.layout.digital_wellbeing_toast, 5);
 
-        mTintingColor = getForegroundScrimDimColor(context);
     }
 
     @Override
@@ -2123,7 +2095,6 @@ public abstract class RecentsView<
         // Update the set of visible task's data
         loadVisibleTaskData();
         setTaskModalness(0);
-        setColorTint(0);
     }
 
     public void setFullscreenProgress(float fullscreenProgress) {
@@ -5611,49 +5582,6 @@ public abstract class RecentsView<
 
     public RecentsViewContainer getContainer() {
         return mContainer;
-    }
-
-    /**
-     * Set all the task views to color tint scrim mode, dimming or tinting them all. Allows the
-     * tasks to be dimmed while other elements in the recents view are left alone.
-     */
-    public void showForegroundScrim(boolean show) {
-        if (!show && mColorTint == 0) {
-            if (mTintingAnimator != null) {
-                mTintingAnimator.cancel();
-                mTintingAnimator = null;
-            }
-            return;
-        }
-
-        mTintingAnimator = ObjectAnimator.ofFloat(this, COLOR_TINT,
-                show ? FOREGROUND_SCRIM_TINT : 0f);
-        mTintingAnimator.setAutoCancel(true);
-        mTintingAnimator.start();
-    }
-
-    /** Tint the RecentsView and TaskViews in to simulate a scrim. */
-    private void setColorTint(float tintAmount) {
-        mColorTint = tintAmount;
-
-        for (TaskView taskView : getTaskViews()) {
-            taskView.setColorTint(mColorTint, mTintingColor);
-        }
-
-        Drawable scrimBg = mContainer.getScrimView().getBackground();
-        if (scrimBg != null) {
-            if (tintAmount == 0f) {
-                scrimBg.setTintList(null);
-            } else {
-                scrimBg.setTintBlendMode(BlendMode.SRC_OVER);
-                scrimBg.setTint(
-                        ColorUtils.setAlphaComponent(mTintingColor, (int) (255 * tintAmount)));
-            }
-        }
-    }
-
-    private float getColorTint() {
-        return mColorTint;
     }
 
     /** Returns {@code true} if the overview tasks are displayed as a grid. */
