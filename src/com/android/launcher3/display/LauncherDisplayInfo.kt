@@ -82,7 +82,7 @@ constructor(
         ArrayMap<CachedDisplayInfo, List<WindowBounds>>().apply { putAll(perDisplayBoundsCache) }
 
     /** Returns whether the display is in desktop-first mode. */
-    @JvmField val isInDesktopFirstMode: Boolean = wmProxy.isDisplayDesktopFirst(context)
+    val isInDesktopFirstMode: Boolean = wmProxy.isDisplayDesktopFirst(context)
 
     /** Returns whether the taskbar is forced to be pinned when home is visible. */
     private val mIsDesktopFormFactor: Boolean = isDesktopFormFactor
