@@ -131,7 +131,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
         // Test dismissing all tasks.
         overview.dismissAllTasks();
-        if (!mLauncher.isInDesktopFirstMode()) {
+        if (!mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
             assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
                             By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
                     WAIT_TIME_MS));

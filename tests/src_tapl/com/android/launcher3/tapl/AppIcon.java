@@ -104,7 +104,7 @@ public abstract class AppIcon extends Launchable {
      */
     public AppIconMenu openDeepShortcutMenu() {
         final Function<String, UiObject2> getPopupContainer = (String resName) ->
-                mLauncher.isDesktop()
+                mLauncher.getLauncherProcessInfo().isDesktop()
                         ? mLauncher.rightClickAndGet(mObject, resName, getRightClickEvent())
                         : mLauncher.clickAndGet(mObject, resName, getLongClickEvent());
 

@@ -65,7 +65,8 @@ public class WidgetResizeFrame {
             Point targetStart = bottomResizeHandle.getVisibleCenter();
             Point targetDest = bottomResizeHandle.getVisibleCenter();
             targetDest.offset(0,
-                    frameSize.height() + mLauncher.getCellLayoutBoarderHeight());
+                    frameSize.height()
+                            + mLauncher.getLauncherProcessInfo().getCellLayoutBoarderHeight());
 
             mLauncher.getDevice().drag(targetStart.x, targetStart.y, targetDest.x, targetDest.y,
                     DEFAULT_DRAG_STEPS);

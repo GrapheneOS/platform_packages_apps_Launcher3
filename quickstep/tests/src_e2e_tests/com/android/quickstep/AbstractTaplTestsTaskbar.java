@@ -49,7 +49,7 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
     @Override
     public void setUp() throws Exception {
         Assume.assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         super.setUp();
 
         String packageName =
@@ -68,15 +68,15 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
             // Let app open animation to settle
             UiDeviceExt.waitForAppToBeVisible(mDevice, CALCULATOR_APP_PACKAGE);
         }
-        mLauncher.enableBlockTimeout(true);
-        if (mLauncher.showTaskbarIfHidden()) {
+        mLauncher.getLauncherProcessInfo().enableBlockTimeout(true);
+        if (mLauncher.getLauncherProcessInfo().showTaskbarIfHidden()) {
             mLauncher.waitForTaskbarToShow();
         }
     }
 
     @After
     public void tearDown() throws Exception {
-        mLauncher.enableBlockTimeout(false);
+        mLauncher.getLauncherProcessInfo().enableBlockTimeout(false);
         if (mLauncherLayout != null) {
             mLauncherLayout.close();
         }
@@ -97,7 +97,7 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
         }
 
         List<String> taskbarIconNames = taskbar.getIconNames();
-        List<String> hotseatIconNames = mLauncher.getHotseatIconNames();
+        List<String> hotseatIconNames = mLauncher.getLauncherProcessInfo().getHotseatIconNames();
 
         // TODO(b/343522351): Re-enable asserts when recents are on home screen too.
         if (!enableRecentsInTaskbar()) {

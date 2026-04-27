@@ -25,7 +25,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.os.Bundle;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -71,8 +70,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
         // Wait for the recycler to populate.
         mLauncher.waitForObjectInContainer(appListRecycler, By.clazz(TextView.class));
         verifyNotFrozen("All apps freeze flags upon opening all apps");
-        mIconHeight = mLauncher.getTestInfo(TestProtocol.REQUEST_ICON_HEIGHT)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        mIconHeight = mLauncher.getLauncherProcessInfo().getIconHeight();
     }
 
     @Override
@@ -149,7 +147,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
             final UiObject2 allAppsContainer = verifyActiveContainer();
             final UiObject2 appListRecycler = getAppListRecycler(allAppsContainer);
 
-            int deviceHeight = mLauncher.getRealDisplaySize().y;
+            int deviceHeight = mLauncher.getLauncherProcessInfo().getRealDisplaySize().y;
             int bottomGestureStartOnScreen = mLauncher.getBottomGestureStartOnScreen();
             final BySelector appIconSelector = AppIcon.getAppIconSelector(appName, mLauncher);
             if (!hasClickableIcon(allAppsContainer, appListRecycler, appIconSelector,
@@ -166,7 +164,8 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                                 mLauncher.getVisibleBounds(appListRecycler).top
                                         + getAppsListRecyclerTopPadding()
                                         - mLauncher.getVisibleBounds(allAppsContainer).top,
-                                getAppsListRecyclerBottomPadding());
+                                mLauncher.getLauncherProcessInfo()
+                                        .getAppsListRecyclerBottomPadding());
                         verifyActiveContainer();
                         final int newScroll = getAllAppsScroll();
                         LauncherInstrumentation.log(
@@ -245,11 +244,6 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
 
     protected abstract int getAppsListRecyclerTopPadding();
 
-    protected int getAppsListRecyclerBottomPadding() {
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_ALL_APPS_BOTTOM_PADDING)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
     private void scrollBackToBeginning() {
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to scroll back in all apps")) {
@@ -261,7 +255,8 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                     /* left= */ 0,
                     mHeight / 2,
                     /* right= */ 0,
-                    /* bottom= */ getAppsListRecyclerBottomPadding());
+                    /* bottom= */ mLauncher.getLauncherProcessInfo()
+                    .getAppsListRecyclerBottomPadding());
 
             for (int scroll = getAllAppsScroll();
                     scroll != 0;
@@ -342,25 +337,21 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
      * Freezes updating app list upon app install/uninstall/update.
      */
     public void freeze() {
-        mLauncher.getTestInfo(TestProtocol.REQUEST_FREEZE_APP_LIST);
+        mLauncher.getLauncherProcessInfo().freezeAppList();
     }
 
     /**
      * Resumes updating app list upon app install/uninstall/update.
      */
     public void unfreeze() {
-        mLauncher.getTestInfo(TestProtocol.REQUEST_UNFREEZE_APP_LIST);
+        mLauncher.getLauncherProcessInfo().unfreezeAppList();
     }
 
     private void verifyNotFrozen(String message) {
-        mLauncher.assertEquals(message, 0, getFreezeFlags() & DEFER_UPDATES_TEST);
-        mLauncher.assertTrue(message, mLauncher.waitAndGet(() -> getFreezeFlags() == 0,
+        int freezeAppsListFlags = mLauncher.getLauncherProcessInfo().getFreezeAppsListFlags();
+        mLauncher.assertEquals(message, 0, freezeAppsListFlags & DEFER_UPDATES_TEST);
+        mLauncher.assertTrue(message, mLauncher.waitAndGet(() -> freezeAppsListFlags == 0,
                 WAIT_TIME_MS, DEFAULT_POLL_INTERVAL));
-    }
-
-    private int getFreezeFlags() {
-        final Bundle testInfo = mLauncher.getTestInfo(TestProtocol.REQUEST_APP_LIST_FREEZE_FLAGS);
-        return testInfo == null ? 0 : testInfo.getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
     /**
@@ -369,7 +360,9 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
      * @param tapRight Tap on the right of bottom sheet if true, or left otherwise.
      */
     public void dismissByTappingOutsideForLargeScreen(boolean tapRight) {
-        mLauncher.assertTrue("Device must have a large screen", mLauncher.isLargeScreen());
+        mLauncher.assertTrue(
+                "Device must have a large screen",
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "want to tap outside AllApps bottom sheet on the "

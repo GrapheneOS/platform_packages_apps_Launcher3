@@ -80,7 +80,7 @@ public class NavigationModeSwitchRule implements TestRule {
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
-                mLauncher.enableDebugTracing();
+                mLauncher.getLauncherProcessInfo().enableDebugTracing();
                 final String prevOverlayPkg = getCurrentOverlayPackage(
                         LauncherInstrumentation.getCurrentInteractionMode(
                                 getInstrumentation().getContext()

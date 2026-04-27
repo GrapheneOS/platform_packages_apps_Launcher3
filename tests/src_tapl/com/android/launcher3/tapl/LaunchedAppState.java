@@ -20,12 +20,6 @@ import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_IN
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_SHELL_DRAG_READY;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_STASHED_TASKBAR_SCALE;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_TASKBAR_FROM_NAV_THRESHOLD;
-import static com.android.launcher3.testing.shared.TestProtocol.TEST_INFO_RESPONSE_FIELD;
 
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -44,7 +38,6 @@ import androidx.test.uiautomator.UiObject2;
 
 import com.android.launcher3.tapl.Taskbar.TaskbarLocation;
 import com.android.launcher3.testing.shared.ResourceUtils;
-import com.android.launcher3.testing.shared.TestProtocol;
 
 /**
  * Background state operations specific to when an app has been launched.
@@ -62,13 +55,12 @@ public final class LaunchedAppState extends Background {
     private static final String DESKTOP_WINDOW_SPECIFIC_VIEW_RES_ID = "close_window";
 
     private final Condition<UiDevice, Boolean> mStashedTaskbarHintScaleCondition =
-            device -> Math.abs(mLauncher.getTestInfo(REQUEST_STASHED_TASKBAR_SCALE).getFloat(
-                    TestProtocol.TEST_INFO_RESPONSE_FIELD) - UNSTASHED_TASKBAR_HANDLE_HINT_SCALE)
-                    < 0.00001f;
+            device -> Math.abs(mLauncher.getLauncherProcessInfo().getStashedTaskbarScale()
+                    - UNSTASHED_TASKBAR_HANDLE_HINT_SCALE) < 0.00001f;
 
     private final Condition<UiDevice, Boolean> mStashedTaskbarDefaultScaleCondition =
-            device -> Math.abs(mLauncher.getTestInfo(REQUEST_STASHED_TASKBAR_SCALE).getFloat(
-                    TestProtocol.TEST_INFO_RESPONSE_FIELD) - 1f) < 0.00001f;
+            device -> Math.abs(mLauncher.getLauncherProcessInfo().getStashedTaskbarScale()
+                    - 1f) < 0.00001f;
 
     LaunchedAppState(LauncherInstrumentation launcher) {
         this(launcher, /* inDesktopMode= */ false);
@@ -78,7 +70,7 @@ public final class LaunchedAppState extends Background {
         super(launcher);
         if (inDesktopMode) {
             mLauncher.assertTrue("Taskbar should be persistent in desktop mode",
-                    !mLauncher.isTransientTaskbar());
+                    !mLauncher.getLauncherProcessInfo().isTransientTaskbar());
         }
     }
 
@@ -155,19 +147,19 @@ public final class LaunchedAppState extends Background {
      */
     public Taskbar swipeUpToUnstashTaskbar() {
         mLauncher.assertTrue("Taskbar is not transient, swipe up not supported",
-                mLauncher.isTransientTaskbar());
+                mLauncher.getLauncherProcessInfo().isTransientTaskbar());
 
-        mLauncher.getTestInfo(REQUEST_ENABLE_BLOCK_TIMEOUT);
+        mLauncher.getLauncherProcessInfo().enableBlockTimeout(true);
 
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
                      "want to swipe up to unstash the taskbar")) {
             mLauncher.waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
 
-            int taskbarFromNavThreshold = mLauncher.getTestInfo(REQUEST_TASKBAR_FROM_NAV_THRESHOLD)
-                    .getInt(TEST_INFO_RESPONSE_FIELD);
-            int startX = mLauncher.getRealDisplaySize().x / 2;
-            int startY = mLauncher.getRealDisplaySize().y - 1;
+            int taskbarFromNavThreshold =
+                    mLauncher.getLauncherProcessInfo().getTaskbarFromNavThreshold();
+            int startX = mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2;
+            int startY = mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1;
             int endX = startX;
             int endY = startY - taskbarFromNavThreshold;
 
@@ -180,7 +172,7 @@ public final class LaunchedAppState extends Background {
 
             return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
         } finally {
-            mLauncher.getTestInfo(REQUEST_DISABLE_BLOCK_TIMEOUT);
+            mLauncher.getLauncherProcessInfo().enableBlockTimeout(false);
         }
     }
 
@@ -247,7 +239,7 @@ public final class LaunchedAppState extends Background {
             String expectedExistingPackageName) {
         try (LauncherInstrumentation.Closable c1 = launcher.addContextLayer(
                 "want to drag taskbar item to splitscreen")) {
-            final Point displaySize = launcher.getRealDisplaySize();
+            final Point displaySize = launcher.getLauncherProcessInfo().getRealDisplaySize();
             // Drag to the center of the top-left quadrant of the screen, this point will work in
             // both portrait and landscape.
             final Point endPoint = new Point(displaySize.x / 4, displaySize.y / 4);
@@ -267,8 +259,7 @@ public final class LaunchedAppState extends Background {
                     "started item drag")) {
                 launcher.assertTrue("Shell drag not marked as ready", launcher.waitAndGet(() -> {
                     LauncherInstrumentation.log("Checking shell drag ready");
-                    return launcher.getTestInfo(REQUEST_SHELL_DRAG_READY)
-                            .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD, false);
+                    return launcher.getLauncherProcessInfo().isShellDragReady();
                 }, WAIT_TIME_MS, DEFAULT_POLL_INTERVAL));
 
                 launcher.movePointer(
@@ -311,8 +302,8 @@ public final class LaunchedAppState extends Background {
      */
     public Taskbar hoverScreenBottomEdgeToUnstashTaskbar() {
         return hoverScreenBottomEdgeToTryUnstashTaskbar(/* leftEdge= */
-                (mLauncher.getRealDisplaySize().x - mLauncher.getTaskbarUnstashInputArea()) / 2
-                        - 1);
+                (mLauncher.getLauncherProcessInfo().getRealDisplaySize().x
+                        - mLauncher.getLauncherProcessInfo().getTaskbarUnstashInputArea()) / 2 - 1);
     }
 
     /**
@@ -342,7 +333,9 @@ public final class LaunchedAppState extends Background {
                     ViewConfiguration.DEFAULT_LONG_PRESS_TIMEOUT);
 
             long downTime = SystemClock.uptimeMillis();
-            Point taskbarUnstashArea = new Point(leftEdge, mLauncher.getRealDisplaySize().y - 1);
+            Point taskbarUnstashArea =
+                    new Point(leftEdge,
+                            mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1);
             mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_ENTER,
                     new Point(taskbarUnstashArea.x, taskbarUnstashArea.y), null,
                     InputDevice.SOURCE_MOUSE);
@@ -371,8 +364,9 @@ public final class LaunchedAppState extends Background {
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "cursor hover entering stashed taskbar")) {
             long downTime = SystemClock.uptimeMillis();
-            Point stashedTaskbarHintArea = new Point(mLauncher.getRealDisplaySize().x / 2,
-                    mLauncher.getRealDisplaySize().y - 1);
+            Point stashedTaskbarHintArea =
+                    new Point(mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1);
             mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_ENTER,
                     new Point(stashedTaskbarHintArea.x, stashedTaskbarHintArea.y), null,
                     InputDevice.SOURCE_MOUSE);
@@ -383,8 +377,9 @@ public final class LaunchedAppState extends Background {
             try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
                          "cursor hover enter below taskbar to unstash")) {
                 downTime = SystemClock.uptimeMillis();
-                Point taskbarUnstashArea = new Point(mLauncher.getRealDisplaySize().x / 2,
-                        mLauncher.getRealDisplaySize().y - 1);
+                Point taskbarUnstashArea =
+                        new Point(mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
+                        mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1);
                 mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_EXIT,
                         new Point(taskbarUnstashArea.x, taskbarUnstashArea.y), null,
                         InputDevice.SOURCE_MOUSE);
@@ -403,8 +398,9 @@ public final class LaunchedAppState extends Background {
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "cursor hover entering stashed taskbar")) {
             long downTime = SystemClock.uptimeMillis();
-            Point stashedTaskbarHintArea = new Point(mLauncher.getRealDisplaySize().x / 2,
-                    mLauncher.getRealDisplaySize().y - 1);
+            Point stashedTaskbarHintArea =
+                    new Point(mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1);
             mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_ENTER,
                     new Point(stashedTaskbarHintArea.x, stashedTaskbarHintArea.y), null,
                     InputDevice.SOURCE_MOUSE);
@@ -415,8 +411,8 @@ public final class LaunchedAppState extends Background {
             try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
                          "cursor hover exiting stashed taskbar")) {
                 Point outsideStashedTaskbarHintArea = new Point(
-                        mLauncher.getRealDisplaySize().x / 2,
-                        mLauncher.getRealDisplaySize().y - 500);
+                        mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
+                        mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 500);
                 mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_EXIT,
                         new Point(outsideStashedTaskbarHintArea.x, outsideStashedTaskbarHintArea.y),
                         null, InputDevice.SOURCE_MOUSE);
@@ -437,8 +433,10 @@ public final class LaunchedAppState extends Background {
             long downTime = SystemClock.uptimeMillis();
             int stashedTaskbarBottomEdge = ResourceUtils.pxFromDp(STASHED_TASKBAR_BOTTOM_EDGE_DP,
                     mLauncher.getResources().getDisplayMetrics());
-            Point stashedTaskbarHintArea = new Point(mLauncher.getRealDisplaySize().x / 2,
-                    mLauncher.getRealDisplaySize().y - stashedTaskbarBottomEdge - 1);
+            Point stashedTaskbarHintArea =
+                    new Point(mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().y
+                            - stashedTaskbarBottomEdge - 1);
             mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_ENTER,
                     new Point(stashedTaskbarHintArea.x, stashedTaskbarHintArea.y), null,
                     InputDevice.SOURCE_MOUSE);

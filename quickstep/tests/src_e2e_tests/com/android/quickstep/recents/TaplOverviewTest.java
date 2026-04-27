@@ -73,7 +73,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         overview.getVisibleTaskByName("TestActivity2");
 
         overview.flingBackward();
-        if (mLauncher.isInDesktopFirstMode()) {
+        if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
             // If in desktop first mode, the rightmost task is desktop.
             assertTrue("Rightmost task is not desktop", overview.getCurrentTask().isDesktop());
             overview.scrollForwardByOneTask();
@@ -95,7 +95,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
         // Test dismissing all tasks.
         mLauncher.getOverview().dismissAllTasks();
-        if (!mLauncher.isInDesktopFirstMode()) {
+        if (!mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
             overview = mLauncher.getWorkspace().switchToOverview();
         } else {
             overview = mLauncher.getOverview();
@@ -162,13 +162,13 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @TaskbarModeSwitch
     public void testTaskbarDeadzonesForTablet() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
 
         startFullScreenTestAppsWithCheck();
 
         Overview overview = mLauncher.goHome().switchToOverview();
 
-        if (mLauncher.isTransientTaskbar()) {
+        if (mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
             // On transient taskbar, it should dismiss when tapping outside taskbar bounds.
             overview.touchTaskbarBottomCorner(/* tapRight= */ false);
             overview = mLauncher.getWorkspace().switchToOverview();
@@ -191,7 +191,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @PortraitLandscape
     public void testOverviewScreenshotAction() throws Exception {
-        assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
+        assumeFalse("Ignoring test because device has a large screen",
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         startFullScreenTestAppsWithCheck();
         OverviewActions actionsView = mLauncher.goHome().switchToOverview().getOverviewActions();
         actionsView.clickAndDismissScreenshot();
@@ -204,7 +205,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @PortraitLandscape
     public void testOverviewSelectAction() throws Exception {
-        assumeFalse("Ignoring test because device has a large screen", mLauncher.isLargeScreen());
+        assumeFalse("Ignoring test because device has a large screen",
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         startFullScreenTestAppsWithCheck();
         OverviewActions actionsView = mLauncher.goHome().switchToOverview().getOverviewActions();
         actionsView.clickSelect().clickClose();

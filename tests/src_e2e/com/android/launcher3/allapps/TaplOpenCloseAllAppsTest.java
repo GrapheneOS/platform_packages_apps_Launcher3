@@ -108,7 +108,7 @@ public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, V
     @PortraitLandscape
     public void testAllAppsDeadzoneForLargeScreen() {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
 
         mLauncher.getWorkspace().switchToAllApps().dismissByTappingOutsideForLargeScreen(
                 true /* tapRight */);

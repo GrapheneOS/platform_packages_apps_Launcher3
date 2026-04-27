@@ -20,7 +20,6 @@ import static com.android.launcher3.tapl.BubbleBar.RES_ID_EXPANDED_VIEW;
 import static com.android.launcher3.tapl.LaunchedAppState.DEFAULT_DRAG_STEPS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_SHELL_DRAG_READY;
 
 import android.annotation.Nullable;
 import android.graphics.Point;
@@ -29,7 +28,6 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 
 import com.android.launcher3.tapl.Taskbar.TaskbarLocation;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.wm.shell.Flags;
 
 /** {@link Launchable} that can serve as a source for dragging and dropping to the bubble bar. */
@@ -45,8 +43,9 @@ public interface BubbleBarDragSource {
     default @Nullable BubbleBar dragToBubbleBarLocation(boolean isBubbleBarLeftDropTarget) {
         Launchable launchable = getLaunchable();
         LauncherInstrumentation launcher = launchable.mLauncher;
-        int bubbleBarDropTargetHalfSize = launcher.getBubbleBarDropTargetSize() / 2;
-        final Point displaySize = launcher.getRealDisplaySize();
+        int bubbleBarDropTargetHalfSize =
+                launcher.getLauncherProcessInfo().getBubbleBarDropTargetSize() / 2;
+        final Point displaySize = launcher.getLauncherProcessInfo().getRealDisplaySize();
         int endX = isBubbleBarLeftDropTarget ? bubbleBarDropTargetHalfSize
                 : displaySize.x - bubbleBarDropTargetHalfSize;
         final Point endPoint = new Point(endX, displaySize.y - bubbleBarDropTargetHalfSize);
@@ -80,9 +79,7 @@ public interface BubbleBarDragSource {
                         launcher.assertTrue("Shell drag not marked as ready",
                                 launcher.waitAndGet(() -> {
                                     LauncherInstrumentation.log("Checking shell drag ready");
-                                    return launcher.getTestInfo(REQUEST_SHELL_DRAG_READY)
-                                            .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
-                                                    false);
+                                    return launcher.getLauncherProcessInfo().isShellDragReady();
                                 }, WAIT_TIME_MS, DEFAULT_POLL_INTERVAL));
                     }
                     launcher.movePointer(
@@ -107,7 +104,7 @@ public interface BubbleBarDragSource {
                         try (LauncherInstrumentation.Closable c4 = launcher.addContextLayer(
                                     "Try to find the expanded bubble bar, if it exists")) {
                             if (Flags.disableBubbleAnythingDesktopWindowing()
-                                    && launcher.isDesktopModeSupported()) {
+                                    && launcher.getLauncherProcessInfo().isDesktopModeSupported()) {
                                 // TODO(b/479182156) Drag to bubble bar currently not supported when
                                 //  Desktop Windowing is enabled on this display.
                                 launcher.waitUntilSystemUiObjectGone(RES_ID_EXPANDED_VIEW);

@@ -40,7 +40,7 @@ public class TaplTestsTaskbar extends AbstractTaplTestsTaskbar {
         // We are using parameterized test runner to share code between different test cases with
         // taskbar variants. But, sometimes we only need to assert things for particular Taskbar
         // variants.
-        if (mLauncher.isTransientTaskbar()) {
+        if (mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
             mLauncher.getLaunchedAppState().assertTaskbarHidden();
         }
     }

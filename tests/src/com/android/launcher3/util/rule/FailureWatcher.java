@@ -64,12 +64,12 @@ public class FailureWatcher extends TestWatcher {
             @Override
             public void evaluate() throws Throwable {
                 try {
-                    mLauncher.setEnableRegisterEventNotFromTest(true);
+                    mLauncher.getLauncherProcessInfo().setEnableRegisterEventNotFromTest(true);
                     FailureWatcher.super.apply(base, description).evaluate();
                 } finally {
-                    mLauncher.setEnableRegisterEventNotFromTest(false);
+                    mLauncher.getLauncherProcessInfo().setEnableRegisterEventNotFromTest(false);
                     // Detect touch events coming from physical screen.
-                    if (mLauncher.hadNontestEvents()) {
+                    if (mLauncher.getLauncherProcessInfo().hadNontestEvents()) {
                         throw new AssertionError(
                                 "Launcher received events not sent by the test. This may mean "
                                         + "that the touch screen of the lab device has sent false"

@@ -115,7 +115,7 @@ public abstract class Launchable {
     Point startDrag(long downTime, Runnable expectLongClickEvents, boolean runToSpringLoadedState) {
         final Point iconCenter = getObject().getVisibleCenter();
         final Point dragStartCenter = new Point(iconCenter.x,
-                iconCenter.y - getStartDragThreshold());
+                iconCenter.y - mLauncher.getLauncherProcessInfo().getStartDragThreshold());
 
         if (runToSpringLoadedState) {
             mLauncher.runToState(() -> movePointerForStartDrag(
@@ -173,11 +173,6 @@ public abstract class Launchable {
                 downTime,
                 /* slowDown= */ true,
                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
-    }
-
-    private int getStartDragThreshold() {
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_START_DRAG_THRESHOLD).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
     protected abstract void addExpectedEventsForLongClick();

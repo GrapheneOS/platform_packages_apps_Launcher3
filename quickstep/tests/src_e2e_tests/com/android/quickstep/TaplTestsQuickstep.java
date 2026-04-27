@@ -107,7 +107,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @TaskbarModeSwitch
     public void testQuickSwitchToPreviousAppForLargeScreen() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         startTestActivity(2, true /* forceFullScreen */);
         startImeTestActivity(mDisplayId, true /* forceFullScreen */);
 
@@ -116,10 +116,11 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
 
 
         try {
-            boolean isTransientTaskbar = mLauncher.isTransientTaskbar();
+            boolean isTransientTaskbar = mLauncher.getLauncherProcessInfo().isTransientTaskbar();
             // Expect task bar invisible when the launched app was the IME activity.
             LaunchedAppState launchedAppState = getAndAssertLaunchedApp();
-            if (!isTransientTaskbar && isHardwareKeyboard() && !mLauncher.isImeDocked()) {
+            if (!isTransientTaskbar && isHardwareKeyboard()
+                    && !mLauncher.getLauncherProcessInfo().isImeDocked()) {
                 launchedAppState.assertTaskbarVisible();
             } else {
                 launchedAppState.assertTaskbarHidden();
@@ -174,10 +175,10 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @Test
     public void testDisableRotationCheckForPhone() throws Exception {
         assumeFalse("Ignoring test because device is not a phone",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         try {
             mLauncher.setExpectedRotationCheckEnabled(false);
-            mLauncher.setEnableRotation(false);
+            mLauncher.getLauncherProcessInfo().setEnableRotation(false);
             mLauncher.getDevice().setOrientationLeft();
             startTestActivity(7);
             mLauncher.waitForCondition("Device should not be in natural orientation",
@@ -185,7 +186,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
             mLauncher.goHome();
         } finally {
             mLauncher.setExpectedRotationCheckEnabled(true);
-            mLauncher.setEnableRotation(true);
+            mLauncher.getLauncherProcessInfo().setEnableRotation(true);
             mLauncher.getDevice().setOrientationNatural();
         }
     }

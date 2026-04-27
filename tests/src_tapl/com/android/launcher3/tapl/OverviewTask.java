@@ -25,7 +25,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 
@@ -157,9 +156,10 @@ public final class OverviewTask {
                 return;
             }
 
-            boolean taskWasFocused = mLauncher.isLargeScreen()
+            boolean taskWasFocused = mLauncher.getLauncherProcessInfo().isLargeScreen()
                     && !isDesktop()
-                    && getVisibleHeight() == mLauncher.getOverviewTaskSize().height();
+                    && getVisibleHeight()
+                        == mLauncher.getLauncherProcessInfo().getOverviewTaskSize().height();
             List<Integer> originalTasksCenterX =
                     getCurrentTasksCenterXList().stream().sorted().toList();
             boolean isClearAllVisibleBeforeDismiss = mOverview.isClearAllVisible();
@@ -209,7 +209,7 @@ public final class OverviewTask {
         final int centerY = taskBounds.centerY();
         // Magnetic detach interpolates during the attached region with y = 0.3x. We must account
         // for this in the dismiss length to ensure the task is dragged far enough to dismiss.
-        int magneticDetachLength = mLauncher.getMagneticDetachThreshold();
+        int magneticDetachLength = mLauncher.getLauncherProcessInfo().getMagneticDetachThreshold();
         int lengthTaskWillTravel =
                 (int) ((magneticDetachLength * 0.3f) + (centerY - magneticDetachLength));
         int minimumDismissLength = taskBounds.bottom / 2;
@@ -221,7 +221,7 @@ public final class OverviewTask {
     }
 
     private List<Integer> getCurrentTasksCenterXList() {
-        return mLauncher.isLargeScreen()
+        return mLauncher.getLauncherProcessInfo().isLargeScreen()
                 ? mOverview.getCurrentTasksForLargeScreen().stream()
                 .map(OverviewTask::getTaskCenterX)
                 .collect(Collectors.toList())
@@ -300,7 +300,8 @@ public final class OverviewTask {
                             // For an empty desk, wait for the persistent taskbar to appear.
                             mLauncher.assertTrue("Timed out waiting for persistent taskbar",
                                     mLauncher.waitAndGet(
-                                        () -> !mLauncher.isTransientTaskbar(),
+                                        () -> !mLauncher
+                                                .getLauncherProcessInfo().isTransientTaskbar(),
                                         LauncherInstrumentation.WAIT_TIME_MS,
                                         LauncherInstrumentation.DEFAULT_POLL_INTERVAL));
                         }
@@ -525,11 +526,7 @@ public final class OverviewTask {
      */
     public int getDeskId() {
         mLauncher.assertTrue("Current task is not a desktop task.", isDesktop());
-        Bundle extras = new Bundle();
-        extras.putParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD, mTask.getVisibleBounds());
-        return mLauncher.getTestInfo(
-                TestProtocol.REQUEST_GET_DESK_ID, null, extras).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return mLauncher.getLauncherProcessInfo().getDeskId(mTask.getVisibleBounds());
     }
 
     @Override

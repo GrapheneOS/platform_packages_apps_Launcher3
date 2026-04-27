@@ -46,7 +46,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     override fun setUp() {
         Assume.assumeTrue(
             "Ignoring test because device does not have a large screen",
-            mLauncher.isLargeScreen,
+            mLauncher.launcherProcessInfo.isLargeScreen,
         )
         super.setUp()
         val layoutBuilder =
@@ -58,20 +58,20 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
                 )
         launcherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder)
         performInitialization()
-        mLauncher.enableBlockTimeout(true)
+        mLauncher.launcherProcessInfo.enableBlockTimeout(true)
     }
 
     @After
     fun tearDown() {
-        mLauncher.removeAllBubbles()
-        mLauncher.enableBlockTimeout(false)
+        mLauncher.launcherProcessInfo.removeAllBubbles()
+        mLauncher.launcherProcessInfo.enableBlockTimeout(false)
         launcherLayout?.close()
     }
 
     @Test
     fun testAppIconDragOnOverviewFromTaskBarToBubbleBar() {
         val overview = mLauncher.workspace.switchToOverview()
-        mLauncher.showTaskbarIfHidden()
+        mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test left drop target
         overview.taskbar!!
             .getAppIcon(TEST_APP_NAME)
@@ -83,7 +83,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     fun testAppIconDragInRunningAppFromTaskBarToBubbleBar() {
         startAppFast(AbstractTaplTestsTaskbar.CALCULATOR_APP_PACKAGE)
         val launchedAppState = mLauncher.launchedAppState
-        mLauncher.showTaskbarIfHidden()
+        mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test right drop target
         launchedAppState.taskbar
             .getAppIcon(TEST_APP_NAME)
@@ -94,7 +94,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     @ScreenRecord
     fun testAppIconDragOnOverviewFromTaskBarAllAppsToBubbleBar() {
         val overview = mLauncher.workspace.switchToOverview()
-        mLauncher.showTaskbarIfHidden()
+        mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test right drop target
         overview.taskbar!!
             .openAllApps()
@@ -107,7 +107,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     fun testAppIconDragInRunningAppFromTaskBarAllAppsToBubbleBar() {
         startAppFast(AbstractTaplTestsTaskbar.CALCULATOR_APP_PACKAGE)
         val launchedAppState = mLauncher.launchedAppState
-        mLauncher.showTaskbarIfHidden()
+        mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test left drop target
         launchedAppState.taskbar
             .openAllApps()

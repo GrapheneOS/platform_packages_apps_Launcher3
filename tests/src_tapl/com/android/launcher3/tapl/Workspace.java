@@ -30,7 +30,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_O
 import static junit.framework.TestCase.assertNotNull;
 import static junit.framework.TestCase.assertTrue;
 
-import android.content.Intent;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.SystemClock;
@@ -92,9 +91,8 @@ public final class Workspace extends Home {
             final int bottomGestureMargin = mLauncher.getBottomGestureSize();
             final int windowCornerRadius = (int) Math.ceil(mLauncher.getWindowCornerRadius());
             final int startY = deviceHeight - Math.max(bottomGestureMargin, windowCornerRadius) - 1;
-            final int swipeHeight = mLauncher.getTestInfo(
-                            TestProtocol.REQUEST_HOME_TO_ALL_APPS_SWIPE_HEIGHT)
-                    .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+            final int swipeHeight =
+                    mLauncher.getLauncherProcessInfo().getHomeToAllAppsSwipeHeight();
             LauncherInstrumentation.log(
                     "switchToAllApps: deviceHeight = " + deviceHeight + ", startY = " + startY
                             + ", swipeHeight = " + swipeHeight + ", slop = "
@@ -102,7 +100,9 @@ public final class Workspace extends Home {
 
             final int xPosition;
             if (shouldEscapeBubbleBar()) {
-                xPosition = mLauncher.getRealDisplaySize().x - windowCornerRadius;
+                xPosition =
+                        mLauncher.getLauncherProcessInfo().getRealDisplaySize().x
+                                - windowCornerRadius;
             } else {
                 xPosition = windowCornerRadius;
             }
@@ -131,7 +131,8 @@ public final class Workspace extends Home {
             return false;
         }
         // Only need to escape bubble bar if it shows at left.
-        return bubbleBarView.getVisibleCenter().x < mLauncher.getRealDisplaySize().x / 2;
+        return bubbleBarView.getVisibleCenter().x
+                < mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2;
     }
 
     /** Opens the Launcher all apps page with the meta keyboard shortcut. */
@@ -284,7 +285,7 @@ public final class Workspace extends Home {
      * Returns the number of pages that are visible on the screen simultaneously.
      */
     public int pagesPerScreen() {
-        return mLauncher.isTwoPanels() ? 2 : 1;
+        return mLauncher.getLauncherProcessInfo().isTwoPanels() ? 2 : 1;
     }
 
     /**
@@ -330,7 +331,8 @@ public final class Workspace extends Home {
     }
 
     private boolean isWorkspaceScrollable(UiObject2 workspace) {
-        return workspace.getChildCount() > (mLauncher.isTwoPanels() ? 2 : 1);
+        return workspace.getChildCount()
+                > (mLauncher.getLauncherProcessInfo().isTwoPanels() ? 2 : 1);
     }
 
     @NonNull
@@ -515,9 +517,7 @@ public final class Workspace extends Home {
      * Y directions respectively, not the values in pixels.
      */
     public Point getIconGridDimensions() {
-        int[] countXY = mLauncher.getTestInfo(
-                TestProtocol.REQUEST_WORKSPACE_CELL_LAYOUT_SIZE).getIntArray(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        int[] countXY = mLauncher.getLauncherProcessInfo().getWorkspaceCellLayoutSize();
         return new Point(countXY[0], countXY[1]);
     }
 
@@ -527,35 +527,26 @@ public final class Workspace extends Home {
 
     static Point getCellCenter(LauncherInstrumentation launcher, int cellX, int cellY, int spanX,
             int spanY) {
-        return launcher.getTestInfo(
-                new Intent(TestProtocol.REQUEST_WORKSPACE_CELL_CENTER)
-                        .putExtra(TestProtocol.TEST_INFO_PARAM_CELL_SPAN,
-                                new Rect(cellX, cellY, cellX + spanX, cellY + spanY)))
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return launcher.getLauncherProcessInfo().getWorkspaceCellCenter(cellX, cellY, spanX, spanY);
     }
 
     static Point getHotseatCellCenter(LauncherInstrumentation launcher, int cellIndex) {
-        return launcher.getTestInfo(
-                new Intent(TestProtocol.REQUEST_HOTSEAT_CELL_CENTER)
-                        .putExtra(TestProtocol.TEST_INFO_PARAM_INDEX, cellIndex))
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return launcher.getLauncherProcessInfo().getHotseatCellCenter(cellIndex);
     }
 
     /** Returns the number of rows and columns in the workspace */
     public Point getRowsAndCols() {
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_WORKSPACE_COLUMNS_ROWS).getParcelable(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return mLauncher.getLauncherProcessInfo().getWorkspaceColumnRows();
     }
 
     /** Returns the index of the current page */
     public int getCurrentPage() {
-        return getCurrentPage(mLauncher);
+        return mLauncher.getLauncherProcessInfo().getWorkspaceCurrentPageIndex();
     }
 
     /** Returns the index of the current page */
     private static int getCurrentPage(LauncherInstrumentation launcher) {
-        return launcher.getTestInfo(TestProtocol.REQUEST_WORKSPACE_CURRENT_PAGE_INDEX).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return launcher.getLauncherProcessInfo().getWorkspaceCurrentPageIndex();
     }
 
     /**
@@ -669,7 +660,7 @@ public final class Workspace extends Home {
                     expectLongClickEvents,
                     /* runToSpringLoadedState= */ true);
             Point targetDest = dest.get();
-            int displayX = launcher.getRealDisplaySize().x;
+            int displayX = launcher.getLauncherProcessInfo().getRealDisplaySize().x;
 
             // Since the destination can be on another page, we need to drag to the edge first
             // until we reach the target page
@@ -759,8 +750,8 @@ public final class Workspace extends Home {
     private static Point dragToGivenWorkspace(LauncherInstrumentation launcher,
             Point currentPosition, int destinationWorkspaceIndex, int y) {
         final long downTime = SystemClock.uptimeMillis();
-        int displayX = launcher.getRealDisplaySize().x;
-        int currentPage = Workspace.getCurrentPage(launcher);
+        int displayX = launcher.getLauncherProcessInfo().getRealDisplaySize().x;
+        int currentPage = getCurrentPage(launcher);
         int counter = 0;
         while (currentPage != destinationWorkspaceIndex) {
             counter++;
@@ -779,7 +770,7 @@ public final class Workspace extends Home {
                     () -> launcher.movePointer(finalDragStart, screenEdge, DEFAULT_DRAG_STEPS,
                             true, downTime, downTime, true,
                             LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER));
-            currentPage = Workspace.getCurrentPage(launcher);
+            currentPage = getCurrentPage(launcher);
             currentPosition = screenEdge;
         }
         return currentPosition;
@@ -863,15 +854,8 @@ public final class Workspace extends Home {
     }
 
     @Override
-    protected String getSwipeHeightRequestName() {
-        return mLauncher.isRecentsWindowEnabled()
-                ? super.getSwipeHeightRequestName()
-                : TestProtocol.REQUEST_SWIPE_TO_OVERVIEW_HEIGHT;
-    }
-
-    @Override
     protected int getSwipeStartY() {
-        return mLauncher.getRealDisplaySize().y - 1;
+        return mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1;
     }
 
     @Nullable

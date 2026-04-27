@@ -75,7 +75,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     @PortraitLandscape
     public void testDismissBottomRow() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 4 fullscreen tasks.
         startTestAppsWithCheck();
         startTestActivity(3, /* forceFullScreen= */ true);
@@ -101,7 +101,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     @PortraitLandscape
     public void testDismissLastGridRow() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 5 fullscreen tasks.
         startTestAppsWithCheck();
         startTestActivity(3, /* forceFullScreen= */ true);
@@ -137,7 +137,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     // themselves evenly across both top and bottom rows.
     public void gridRebalancesOffScreenAfterDismissingMultipleApps() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 11 fullscreen tasks.
         // Launch enough apps so some are offscreen.
         for (int i = 2; i <= 12; i++) {
@@ -171,7 +171,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
     // across the bottom row.
     public void gridDoesNotRebalanceOnScreenAfterDismissingMultipleApps() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
-                mLauncher.isLargeScreen());
+                mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 6 fullscreen tasks.
         // Launch 6 apps so 3 are in each row.
         int appsInBothRowsCount = 6;

@@ -176,7 +176,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     @ScreenRecord // b/505870828
     public void testPrivateSpaceLockingBehaviour() throws IOException {
         assumeFalse("Ignoring test because device has a large screen",
-                mLauncher.isLargeScreen()); // b/367258373
+                mLauncher.getLauncherProcessInfo().isLargeScreen()); // b/367258373
         // Scroll to the bottom of All Apps
         executeOnLauncher(launcher -> launcher.getAppsView().resetAndScrollToPrivateSpaceHeader());
         HomeAllApps homeAllApps = mLauncher.getAllApps();
@@ -265,7 +265,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     private void waitForLauncherUIUpdate() {
         // Wait for model thread completion as it may be processing
         // the install event from the SystemService
-        mLauncher.waitForModelQueueCleared();
+        mLauncher.getLauncherProcessInfo().waitForModelQueueCleared();
         // Wait for Launcher UI thread completion, as it may be processing updating the UI in
         // response to the model update. Not that `waitForLauncherInitialized` is just a proxy
         // method, we can use any method which touches Launcher UI thread,

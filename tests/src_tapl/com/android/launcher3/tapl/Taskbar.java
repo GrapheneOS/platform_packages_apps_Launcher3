@@ -65,9 +65,10 @@ public final class Taskbar {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
         }
 
-        if (!mLauncher.isTransientTaskbar()) {
+        if (!mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
             Assert.assertEquals("Persistent taskbar should fill screen width",
-                    mLauncher.getRealDisplaySize().x, getVisibleBounds().width());
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().x,
+                    getVisibleBounds().width());
         }
     }
 
@@ -106,7 +107,7 @@ public final class Taskbar {
      */
     public void swipeDownToStash() {
         mLauncher.assertTrue("Taskbar is not transient, swipe down not supported",
-                mLauncher.isTransientTaskbar());
+                mLauncher.getLauncherProcessInfo().isTransientTaskbar());
 
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to hide the taskbar");
@@ -117,7 +118,7 @@ public final class Taskbar {
             int startX = taskbarBounds.centerX();
             int startY = taskbarBounds.centerY();
             int endX = startX;
-            int endY = mLauncher.getRealDisplaySize().y - 1;
+            int endY = mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1;
 
             mLauncher.linearGesture(startX, startY, endX, endY, 10, false,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
@@ -152,7 +153,7 @@ public final class Taskbar {
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to open taskbar divider menu and toggle always show taskbar option");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
-            mLauncher.showTaskbarIfHidden();
+            mLauncher.getLauncherProcessInfo().showTaskbarIfHidden();
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
 
             // Retrieve the focusable layout and click on the switch.
@@ -213,10 +214,13 @@ public final class Taskbar {
             UiObject2 task = overflownApps.get(overflownApps.size() - 1 - index);
 
             boolean isLaunchingInFreeForm =
-                    mLauncher.getActiveDeskId() != -1 || mLauncher.isInDesktopFirstMode();
+                    mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1
+                            || mLauncher.getLauncherProcessInfo().isInDesktopFirstMode();
             boolean willLauncherBeStopped =
-                    !isLaunchingInFreeForm || !mLauncher.shouldShowHomeBehindDesktop();
-            if (mLauncher.isLauncherActivityStarted() && willLauncherBeStopped) {
+                    !isLaunchingInFreeForm
+                            || !mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop();
+            if (mLauncher.getLauncherProcessInfo().isLauncherActivityStarted()
+                    && willLauncherBeStopped) {
                 mLauncher.executeAndWaitForLauncherStop(task::click, "clicking a task in overflow");
             } else {
                 // When switching to a desktop task (closing quick switch) and Home is being shown
@@ -285,11 +289,11 @@ public final class Taskbar {
                     tapRight
                             ?
                             getVisibleBounds().right
-                                    - mLauncher.getTargetInsets().right
+                                    - mLauncher.getLauncherProcessInfo().getTargetInsets().right
                                     - 1
                             : getVisibleBounds().left
                                     + 1,
-                    mLauncher.getRealDisplaySize().y - 1);
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1);
 
             mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_DOWN, tapTarget,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);

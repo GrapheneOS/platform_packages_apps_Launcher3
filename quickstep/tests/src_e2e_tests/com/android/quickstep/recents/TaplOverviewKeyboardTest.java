@@ -51,7 +51,7 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
     public void setUp() throws Exception {
         super.setUp();
         clearAllRecentTasks();
-        mLauncher.markOverviewSelectTipSeen();
+        mLauncher.getLauncherProcessInfo().markOverviewSelectTipSeen();
     }
 
     @Test

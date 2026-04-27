@@ -47,7 +47,7 @@ interface WorkspaceDragSource {
         Launchable launchable = getLaunchable();
         LauncherInstrumentation launcher = launchable.mLauncher;
         final Point launchableCenter = launchable.getObject().getVisibleCenter();
-        final Point displaySize = launcher.getRealDisplaySize();
+        final Point displaySize = launcher.getLauncherProcessInfo().getRealDisplaySize();
         final int width = displaySize.x / 2;
         Workspace.dragIconToWorkspace(
                 launcher,
