@@ -79,7 +79,16 @@ class SettingsChangeLoggerTest {
     fun loggingPrefs_correctDefaultValue() {
         val systemUnderTest = SettingsChangeLogger.INSTANCE.get(context)
 
-        assertThat(systemUnderTest.loggingPrefs[ADD_ICON_PREFERENCE_KEY]!!.defaultValue).isTrue()
+        val resId =
+            context.resources.getIdentifier(
+                "pref_add_icon_to_home_default",
+                "bool",
+                context.packageName,
+            )
+        val expectedAddIconToHome = if (resId != 0) context.resources.getBoolean(resId) else true
+
+        assertThat(systemUnderTest.loggingPrefs[ADD_ICON_PREFERENCE_KEY]!!.defaultValue)
+            .isEqualTo(expectedAddIconToHome)
         assertThat(systemUnderTest.loggingPrefs[OVERVIEW_SUGGESTED_ACTIONS]!!.defaultValue).isTrue()
         assertThat(systemUnderTest.loggingPrefs[KEY_ENABLE_MINUS_ONE]!!.defaultValue).isTrue()
     }
