@@ -21,6 +21,7 @@ import static android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BA
 import static com.android.launcher3.EncryptionType.ENCRYPTED;
 import static com.android.launcher3.LauncherPrefs.nonRestorableItem;
 import static com.android.launcher3.taskbar.Utilities.getShapedTaskbarRadius;
+import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAV_BAR_HIDDEN;
 
 import android.animation.Animator;
@@ -196,7 +197,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
             mTaskStackChangeListener = new TaskStackChangeListener() {
                 @Override
                 public void onTaskStackChanged() {
-                    updateHandleColorOnConnectedDisplay();
+                    getTaskbarUiThread().execute(() -> updateHandleColorOnConnectedDisplay());
                 }
             };
             TaskStackChangeListeners.getInstance().registerTaskStackListener(
