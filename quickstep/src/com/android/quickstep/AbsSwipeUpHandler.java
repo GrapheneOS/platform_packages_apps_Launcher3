@@ -102,7 +102,6 @@ import android.view.ViewTreeObserver.OnScrollChangedListener;
 import android.view.WindowInsets;
 import android.view.animation.Interpolator;
 import android.widget.Toast;
-import android.window.DesktopModeFlags;
 import android.window.PictureInPictureSurfaceTransaction;
 import android.window.TransitionInfo;
 import android.window.WindowAnimationState;
@@ -1471,23 +1470,6 @@ public abstract class AbsSwipeUpHandler<
         TaskView currentPageTaskView = mRecentsView != null
                 ? mRecentsView.getCurrentPageTaskView() : null;
 
-        if (DesktopModeStatus.canEnterDesktopMode(mContext)
-                && !DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()) {
-            if ((nextPageTaskView instanceof DesktopTaskView
-                    || currentPageTaskView instanceof DesktopTaskView)
-                    && endTarget == NEW_TASK) {
-                reasonString.append("LAST_TASK", "Desktop mode checks passed and ")
-                        .append((nextPageTaskView instanceof DesktopTaskView)
-                                ? "nextPageTaskView instanceof DesktopTaskView"
-                                : "currentPageTaskView instanceof DesktopTaskView")
-                        .append(" and endTarget == NEW_TASK [")
-                        .append(potentialReason)
-                        .append("]");
-                ActiveGestureProtoLogProxy.logCalculateEndTargetResultAndReason(
-                        "LAST_TASK", reasonString);
-                return LAST_TASK;
-            }
-        }
         ActiveGestureProtoLogProxy.logCalculateEndTargetResultAndReason(
                 endTarget.toString(), potentialReason);
         return endTarget;
@@ -1753,25 +1735,13 @@ public abstract class AbsSwipeUpHandler<
             setClampScrollOffset(false);
         };
 
-        if (DesktopModeStatus.canEnterDesktopMode(mContext)
-                && !DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()) {
-            if (mRecentsView != null && (mRecentsView.getCurrentPageTaskView() != null
-                    && !(mRecentsView.getCurrentPageTaskView() instanceof DesktopTaskView))) {
-                ActiveGestureLog.INSTANCE.trackEvent(ActiveGestureErrorDetector.GestureEvent
-                        .SET_ON_PAGE_TRANSITION_END_CALLBACK);
-                mRecentsView.setOnPageTransitionEndCallback(onPageTransitionEnd);
-            } else {
-                onPageTransitionEnd.run();
-            }
+        if (mRecentsView != null) {
+            ActiveGestureLog.INSTANCE.trackEvent(
+                    ActiveGestureErrorDetector
+                            .GestureEvent.SET_ON_PAGE_TRANSITION_END_CALLBACK);
+            mRecentsView.setOnPageTransitionEndCallback(onPageTransitionEnd);
         } else {
-            if (mRecentsView != null) {
-                ActiveGestureLog.INSTANCE.trackEvent(
-                        ActiveGestureErrorDetector
-                                .GestureEvent.SET_ON_PAGE_TRANSITION_END_CALLBACK);
-                mRecentsView.setOnPageTransitionEndCallback(onPageTransitionEnd);
-            } else {
-                onPageTransitionEnd.run();
-            }
+            onPageTransitionEnd.run();
         }
         long finalDuration = duration;
         Interpolator finalInterpolator = interpolator;
@@ -2789,15 +2759,6 @@ public abstract class AbsSwipeUpHandler<
                 mRecentsView.setRecentsAnimationTargets(
                         mRecentsAnimationController, mRecentsAnimationTargets);
             });
-        }
-
-        if (DesktopModeStatus.canEnterDesktopMode(mContext)
-                && !DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()) {
-            if (mRecentsView.getNextPageTaskView() instanceof DesktopTaskView
-                    || mRecentsView.getCurrentPageTaskView() instanceof DesktopTaskView) {
-                mRecentsViewScrollLinked = false;
-                return;
-            }
         }
 
         // Disable scrolling in RecentsView for trackpad 3-finger swipe up gesture.
