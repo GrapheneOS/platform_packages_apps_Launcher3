@@ -20,6 +20,7 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.doReturn;
 
 import android.content.ComponentName;
@@ -28,11 +29,15 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
 
+import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
+import com.android.launcher3.allapps.AlphabeticalAppsList;
+import com.android.launcher3.allapps.SearchRecyclerView;
 import com.android.launcher3.allapps.WorkProfileManager;
+import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.pm.UserCache;
@@ -48,9 +53,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+
+import java.util.ArrayList;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -116,10 +122,57 @@ public class ActivityAllAppsContainerViewTest {
 
         /* Assertion */
         awaitTasksCompleted();
-        Mockito.verify(userManager).requestQuietModeEnabled(false, mWorkHandle);
+        verify(userManager).requestQuietModeEnabled(false, mWorkHandle);
+    }
+
+    @Test
+    @UiThreadTest
+    public void testSetSearchResults_whenShouldScrollToTopIsFalse_doesNotScrollToTop() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ false);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+    }
+
+    @Test
+    @UiThreadTest
+    public void testSetSearchResults_whenShouldScrollToTopIsTrue_scrollToTop() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(2)).scrollToTop();
     }
 
     private static void awaitTasksCompleted() throws Exception {
         UI_HELPER_EXECUTOR.submit(() -> null).get();
+    }
+
+    private ActivityAllAppsContainerView<?> setupMocksForSearchTest() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy =
+                spy(mActivityAllAppsContainerView);
+
+        SearchRecyclerView searchRecyclerViewMock = mock(SearchRecyclerView.class);
+        doReturn(searchRecyclerViewMock).when(appsContainerViewSpy).getSearchRecyclerView();
+
+        SearchAdapterProvider<?> searchAdapterProviderMock =
+                mock(SearchAdapterProvider.class);
+        doReturn(searchAdapterProviderMock).when(appsContainerViewSpy).getMainAdapterProvider();
+
+        AlphabeticalAppsList searchResultListMock = mock(AlphabeticalAppsList.class);
+        doReturn(searchResultListMock).when(appsContainerViewSpy).getSearchResultList();
+        doReturn(true).when(searchResultListMock).setSearchResults(any());
+        doNothing().when(appsContainerViewSpy).animateToSearchState(anyBoolean());
+
+        return appsContainerViewSpy;
     }
 }
