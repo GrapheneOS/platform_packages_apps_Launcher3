@@ -83,7 +83,6 @@ class DesktopAppLaunchTransitionManager(
         @JvmStatic
         fun isDesktopAppLaunch(context: Context, info: TransitionInfo): Boolean =
             DesktopModeStatus.canEnterDesktopMode(context) &&
-                Flags.desktopHomescreenIconsApplaunchTransitions() &&
                 (DesktopAppLaunchTransition.getDesktopLaunchChange(info) != null)
 
         /** Returns an [IRemoteTransition] to animate a Desktop app launch. */
