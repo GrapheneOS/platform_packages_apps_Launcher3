@@ -18,6 +18,7 @@ package com.android.launcher3.desktop
 
 import android.animation.Animator
 import android.content.Context
+import android.graphics.PointF
 import android.os.IBinder
 import android.util.Log
 import android.view.SurfaceControl.Transaction
@@ -30,7 +31,9 @@ import androidx.core.util.Supplier
 import com.android.app.animation.Interpolators
 import com.android.internal.jank.Cuj
 import com.android.launcher3.display.DisplayController
+import com.android.launcher3.taskbar.TaskbarIconPositionLocator
 import com.android.quickstep.RemoteRunnable
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.animation.WindowAnimator
 import java.time.Duration
 import java.util.concurrent.Executor
@@ -48,11 +51,12 @@ constructor(
     // If context needs to become a property, it has to be application context to avoid memory leak.
     context: Context,
     displayController: DisplayController,
-    private val launchType: AppLaunchType,
+    private val originalLaunchType: AppLaunchType,
     @Cuj.CujType private val cujType: Int,
     private val uiExecutor: Executor,
     transactionSupplier: Supplier<Transaction> = Supplier { Transaction() },
     private val onEndCallback: Runnable? = null,
+    private val taskbarIconLocator: TaskbarIconPositionLocator.TaskbarIconLocator? = null,
 ) : RemoteTransitionStub() {
 
     private val animatorHelper: DesktopAppLaunchAnimatorHelper =
@@ -60,17 +64,18 @@ constructor(
             // We need to pass application to avoid leak of activity.
             context.applicationContext,
             displayController,
-            launchType,
             cujType,
             transactionSupplier,
         )
 
     enum class AppLaunchType(
         val boundsAnimationParams: WindowAnimator.BoundsAnimationParams,
-        val alphaDuration: Duration,
+        val alphaDuration: Duration?,
     ) {
         LAUNCH(launchBoundsAnimationDef, alphaDuration = Duration.ofMillis(200)),
         UNMINIMIZE(unminimizeBoundsAnimationDef, alphaDuration = Duration.ofMillis(100L)),
+        FULL_OPACITY_LAUNCH(fullOpacityLaunchBoundsAnimationDef, alphaDuration = null),
+        FULL_OPACITY_UNMINIMIZE(fullOpacityUnminimizeBoundsAnimationDef, alphaDuration = null),
     }
 
     override fun startAnimation(
@@ -79,21 +84,36 @@ constructor(
         transaction: Transaction,
         transitionFinishedCallback: IRemoteTransitionFinishedCallback,
     ) {
-        Log.v(TAG, "startAnimation: launchType=$launchType, cujType=$cujType")
+        Log.v(TAG, "startAnimation: originalLaunchType=$originalLaunchType, cujType=$cujType")
         val safeTransitionFinishedCallback = RemoteRunnable {
             onEndCallback?.run()
             transitionFinishedCallback.onTransitionFinished(/* wct= */ null, /* sct= */ null)
         }
         uiExecutor.execute {
-            getDesktopLaunchChange(info)?.let { launchChange ->
-                transaction.reparent(launchChange.leash, info.rootLeash)
-            }
+            val launchChange = getDesktopLaunchChange(info)
+            val taskInfo = launchChange?.taskInfo
+            launchChange?.let { transaction.reparent(it.leash, info.rootLeash) }
             transaction.apply()
-            runAnimators(info, safeTransitionFinishedCallback)
+            if (taskbarIconLocator == null || taskInfo == null) {
+                runAnimators(info, safeTransitionFinishedCallback, launchIconPos = null)
+            } else {
+                taskbarIconLocator.getIconCenterPositionIfTaskMinimized(
+                    taskInfo.displayId,
+                    taskInfo.taskId,
+                    uiExecutor,
+                    TaskbarIconPositionLocator.TaskbarIconPositionCallback { iconCentrePoint ->
+                        runAnimators(info, safeTransitionFinishedCallback, iconCentrePoint)
+                    },
+                )
+            }
         }
     }
 
-    private fun runAnimators(info: TransitionInfo, finishedCallback: RemoteRunnable) {
+    private fun runAnimators(
+        info: TransitionInfo,
+        finishedCallback: RemoteRunnable,
+        launchIconPos: PointF?,
+    ) {
         val animators = mutableListOf<Animator>()
         val animatorFinishedCallback: (Animator) -> Unit = { animator ->
             animators -= animator
@@ -104,12 +124,29 @@ constructor(
                 RemoteRunnable.executeSafely(finishedCallback)
             }
         }
-        animators += animatorHelper.createAnimators(info, animatorFinishedCallback)
+        animators +=
+            animatorHelper.createAnimators(
+                info,
+                animatorFinishedCallback,
+                getLaunchType(launchIconPos),
+                launchIconPos,
+            )
         if (animators.isEmpty()) {
             RemoteRunnable.executeSafely(finishedCallback)
             return
         }
         animators.forEach { it.start() }
+    }
+
+    private fun getLaunchType(launchIconPos: PointF?): AppLaunchType {
+        if (!Flags.newAppWindowAnimationsFullOpacity()) {
+            return originalLaunchType
+        }
+        return if (launchIconPos != null) {
+            AppLaunchType.FULL_OPACITY_UNMINIMIZE
+        } else {
+            AppLaunchType.FULL_OPACITY_LAUNCH
+        }
     }
 
     companion object {
@@ -137,6 +174,21 @@ constructor(
                 targetOffsetYDp = 12f,
                 targetScale = 0.97f,
                 interpolator = Interpolators.STANDARD_DECELERATE,
+            )
+
+        private val fullOpacityUnminimizeBoundsAnimationDef =
+            WindowAnimator.BoundsAnimationParams(
+                durationMs = 300,
+                targetOffsetYDp = -50f,
+                targetScale = 0.2f,
+                interpolator = Interpolators.EMPHASIZED_DECELERATE,
+            )
+
+        private val fullOpacityLaunchBoundsAnimationDef =
+            WindowAnimator.BoundsAnimationParams(
+                durationMs = 100,
+                targetScale = 0.75f,
+                interpolator = Interpolators.EMPHASIZED,
             )
     }
 }

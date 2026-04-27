@@ -78,7 +78,6 @@ class DesktopAppLaunchAnimatorHelperTest {
             DesktopAppLaunchAnimatorHelper(
                 context = context,
                 displayController = displayController,
-                launchType = AppLaunchType.LAUNCH,
                 cujType = Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_INTENT,
                 transactionSupplier = transactionSupplier,
             )
@@ -95,10 +94,48 @@ class DesktopAppLaunchAnimatorHelperTest {
     fun launchTransition_returnsLaunchAnimator() = runOnUiThread {
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
 
-        val actual = helper.createAnimators(transitionInfo, finishCallback = {})
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         assertThat(actual).hasSize(1)
         assertLaunchAnimator(actual[0])
+    }
+
+    @Test
+    fun fullOpacityLaunchTransition_returnsOnlyBoundsAnimator() = runOnUiThread {
+        val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
+
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.FULL_OPACITY_LAUNCH,
+                launchIconPos = null,
+            )
+
+        assertThat(actual).hasSize(1)
+        assertOnlyBoundsAnimator(AppLaunchType.FULL_OPACITY_LAUNCH, actual[0])
+    }
+
+    @Test
+    fun fullOpacityUnminimizeTransition_returnsOnlyBoundsAnimator() = runOnUiThread {
+        val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
+
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.FULL_OPACITY_UNMINIMIZE,
+                launchIconPos = null,
+            )
+
+        assertThat(actual).hasSize(1)
+        assertOnlyBoundsAnimator(AppLaunchType.FULL_OPACITY_UNMINIMIZE, actual[0])
     }
 
     @Test
@@ -106,7 +143,13 @@ class DesktopAppLaunchAnimatorHelperTest {
         val finishCallback = mock<Function1<Animator, Unit>>()
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
 
-        val animators = helper.createAnimators(transitionInfo, finishCallback = finishCallback)
+        val animators =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback,
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         animators.forEach { animator ->
             animator.start()
@@ -124,7 +167,13 @@ class DesktopAppLaunchAnimatorHelperTest {
             }
         val transitionInfo = createTransitionInfo(listOf(pipChange))
 
-        val actual = helper.createAnimators(transitionInfo, finishCallback = {})
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         assertThat(actual).hasSize(0)
     }
@@ -133,7 +182,13 @@ class DesktopAppLaunchAnimatorHelperTest {
     fun minimizeTransition_returnsLaunchAndMinimizeAnimator() = runOnUiThread {
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE, MINIMIZE_CHANGE))
 
-        val actual = helper.createAnimators(transitionInfo, finishCallback = {})
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         assertThat(actual).hasSize(2)
         assertLaunchAnimator(actual[0])
@@ -145,7 +200,13 @@ class DesktopAppLaunchAnimatorHelperTest {
         val finishCallback = mock<Function1<Animator, Unit>>()
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE, MINIMIZE_CHANGE))
 
-        val animators = helper.createAnimators(transitionInfo, finishCallback = finishCallback)
+        val animators =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = finishCallback,
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         animators.forEach { animator ->
             animator.start()
@@ -155,10 +216,16 @@ class DesktopAppLaunchAnimatorHelperTest {
     }
 
     @Test
-    fun trampolineTransition_flagEnabled_returnsLaunchAndCloseAnimator() = runOnUiThread {
+    fun trampolineTransition_returnsLaunchAndCloseAnimator() = runOnUiThread {
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE, CLOSE_CHANGE))
 
-        val actual = helper.createAnimators(transitionInfo, finishCallback = {})
+        val actual =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = {},
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         assertThat(actual).hasSize(2)
         assertTrampolineLaunchAnimator(actual[0])
@@ -166,11 +233,17 @@ class DesktopAppLaunchAnimatorHelperTest {
     }
 
     @Test
-    fun trampolineTransition_flagEnabled_callsAnimationEndListener() = runOnUiThread {
+    fun trampolineTransition_callsAnimationEndListener() = runOnUiThread {
         val finishCallback = mock<Function1<Animator, Unit>>()
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE, CLOSE_CHANGE))
 
-        val animators = helper.createAnimators(transitionInfo, finishCallback = finishCallback)
+        val animators =
+            helper.createAnimators(
+                transitionInfo,
+                finishCallback = finishCallback,
+                AppLaunchType.LAUNCH,
+                launchIconPos = null,
+            )
 
         animators.forEach { animator ->
             animator.start()
@@ -180,12 +253,18 @@ class DesktopAppLaunchAnimatorHelperTest {
     }
 
     @Test
-    fun trampolineTransition_flagEnabled_hitDesktopWindowLimit_returnsLaunchMinimizeCloseAnimator() =
+    fun trampolineTransition_hitDesktopWindowLimit_returnsLaunchMinimizeCloseAnimator() =
         runOnUiThread {
             val transitionInfo =
                 createTransitionInfo(listOf(OPEN_CHANGE, MINIMIZE_CHANGE, CLOSE_CHANGE))
 
-            val actual = helper.createAnimators(transitionInfo, finishCallback = {})
+            val actual =
+                helper.createAnimators(
+                    transitionInfo,
+                    finishCallback = {},
+                    AppLaunchType.LAUNCH,
+                    launchIconPos = null,
+                )
 
             assertThat(actual).hasSize(3)
             assertTrampolineLaunchAnimator(actual[0])
@@ -199,7 +278,12 @@ class DesktopAppLaunchAnimatorHelperTest {
             .thenReturn(displayInfo)
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
 
-        helper.createAnimators(transitionInfo, finishCallback = {})
+        helper.createAnimators(
+            transitionInfo,
+            finishCallback = {},
+            AppLaunchType.LAUNCH,
+            launchIconPos = null,
+        )
 
         verify(transaction)
             .setCornerRadius(OPEN_CHANGE.leash, DISPLAY_CONTEXT_CORNER_RADIUS.toFloat())
@@ -210,7 +294,12 @@ class DesktopAppLaunchAnimatorHelperTest {
         whenever(displayController.getInfoForDisplay(OPEN_CHANGE.endDisplayId)).thenReturn(null)
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))
 
-        helper.createAnimators(transitionInfo, finishCallback = {})
+        helper.createAnimators(
+            transitionInfo,
+            finishCallback = {},
+            AppLaunchType.LAUNCH,
+            launchIconPos = null,
+        )
 
         verify(transaction).setCornerRadius(OPEN_CHANGE.leash, CONTEXT_CORNER_RADIUS.toFloat())
     }
@@ -226,7 +315,17 @@ class DesktopAppLaunchAnimatorHelperTest {
         assertThat(animator.childAnimations[1]).isInstanceOf(ValueAnimator::class.java)
         assertThat(animator.childAnimations[1].interpolator).isEqualTo(Interpolators.LINEAR)
         assertThat(animator.childAnimations[1].duration)
-            .isEqualTo(AppLaunchType.LAUNCH.alphaDuration.toMillis())
+            .isEqualTo(AppLaunchType.LAUNCH.alphaDuration!!.toMillis())
+    }
+
+    private fun assertOnlyBoundsAnimator(expectedLaunchType: AppLaunchType, animator: Animator) {
+        assertThat(animator).isInstanceOf(AnimatorSet::class.java)
+        assertThat((animator as AnimatorSet).childAnimations.size).isEqualTo(1)
+        assertThat(animator.childAnimations[0]).isInstanceOf(ValueAnimator::class.java)
+        assertThat(animator.childAnimations[0].interpolator)
+            .isEqualTo(expectedLaunchType.boundsAnimationParams.interpolator)
+        assertThat(animator.childAnimations[0].duration)
+            .isEqualTo(expectedLaunchType.boundsAnimationParams.durationMs)
     }
 
     private fun assertTrampolineLaunchAnimator(animator: Animator) {
