@@ -19,8 +19,6 @@ package com.android.launcher3.config;
 import static com.android.launcher3.config.FeatureFlags.BooleanFlag.DISABLED;
 import static com.android.launcher3.config.FeatureFlags.BooleanFlag.ENABLED;
 
-import androidx.annotation.VisibleForTesting;
-
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 
@@ -128,18 +126,6 @@ public final class FeatureFlags {
     public static final BooleanFlag USE_SEARCH_REQUEST_TIMEOUT_OVERRIDES = getDebugFlag(270395010,
             "USE_SEARCH_REQUEST_TIMEOUT_OVERRIDES", DISABLED,
             "Use local overrides for search request timeout");
-
-    // TODO(Block 31): Clean up flags
-
-    // TODO(Block 32): Clean up flags
-    // Aconfig migration complete for ENABLE_RESPONSIVE_WORKSPACE.
-    @VisibleForTesting
-    public static final BooleanFlag ENABLE_RESPONSIVE_WORKSPACE = getDebugFlag(241386436,
-            "ENABLE_RESPONSIVE_WORKSPACE", DISABLED,
-            "Enables new workspace grid calculations method.");
-    public static boolean enableResponsiveWorkspace() {
-        return ENABLE_RESPONSIVE_WORKSPACE.get() || Flags.enableResponsiveWorkspace();
-    }
 
     public static BooleanFlag getDebugFlag(
             int bugId, String key, BooleanFlag flagState, String description) {
