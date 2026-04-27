@@ -42,21 +42,20 @@ public class RecentsWindowProtoLogProxy {
     private static final boolean IS_RECENTS_WINDOW_PROTOLOG_ENABLED =
             new DesktopExperienceFlags.DesktopExperienceFlag(Flags::enableRecentsWindowProtoLog,
                     false, Flags.FLAG_ENABLE_RECENTS_WINDOW_PROTO_LOG).isTrue();
-    private static final QuickstepProtoLogGroup PROTO_LOG_GROUP = RECENTS_WINDOW;
 
     private static boolean willProtoLog() {
         return IS_RECENTS_WINDOW_PROTOLOG_ENABLED && isProtoLogInitialized();
     }
 
     private static void logToLogcatIfNeeded(String message, Object... args) {
-        if (!willProtoLog() || !PROTO_LOG_GROUP.isLogToLogcat()) {
-            Log.d(PROTO_LOG_GROUP.getTag(), String.format(message, args));
+        if (!willProtoLog() || !RECENTS_WINDOW.isLogToLogcat()) {
+            Log.d(RECENTS_WINDOW.getTag(), String.format(message, args));
         }
     }
 
     public static void logOnStateSetStart(int displayId, @NonNull String stateName) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onStateSetStart: displayId=%d, state=%s",
                     displayId,
                     stateName);
@@ -66,7 +65,7 @@ public class RecentsWindowProtoLogProxy {
 
     public static void logOnStateSetEnd(int displayId, @NonNull String stateName) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onStateSetEnd: displayId=%d, state=%s",
                     displayId,
                     stateName);
@@ -76,7 +75,7 @@ public class RecentsWindowProtoLogProxy {
 
     public static void logOnRepeatStateSetAborted(int displayId, @NonNull String stateName) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onRepeatStateSetAborted: displayId=%d, state=%s",
                     displayId,
                     stateName);
@@ -89,7 +88,7 @@ public class RecentsWindowProtoLogProxy {
     public static void logStartRecentsWindow(
             int displayId, boolean isShowing, boolean windowViewIsNull) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "Starting recents window: displayId=%d, isShowing=%b, windowViewIsNull=%b",
                     displayId,
                     isShowing,
@@ -104,7 +103,7 @@ public class RecentsWindowProtoLogProxy {
 
     public static void logCleanup(int displayId, boolean isShowing) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "Cleaning up recents window: displayId=%d, isShowing=%b",
                     displayId,
                     isShowing);
@@ -116,7 +115,7 @@ public class RecentsWindowProtoLogProxy {
 
     public static void logOnOverviewOverlayLeashInvalidated(int displayId) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onOverviewOverlayLeashInvalidated: displayId=%d",
                     displayId);
         }
@@ -125,7 +124,7 @@ public class RecentsWindowProtoLogProxy {
 
     public static void logCleanUpSurfaceControlViewHostInternal(int displayId) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "cleanUpSurfaceControlViewHostInternal: displayId=%d",
                     displayId);
         }
@@ -135,7 +134,7 @@ public class RecentsWindowProtoLogProxy {
     public static void logOnActivityRestartAttempt(
             int displayId, @NonNull ActivityManager.RunningTaskInfo taskInfo) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onActivityRestartAttempt: displayId=%d, taskInfo=%s",
                     displayId,
                     taskInfo.toString());
@@ -148,7 +147,7 @@ public class RecentsWindowProtoLogProxy {
     public static void logOnTaskMovedToFront(
             int displayId, @NonNull ActivityManager.RunningTaskInfo taskInfo) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(RECENTS_WINDOW,
                     "onTaskMovedToFront: displayId=%d, taskInfo=%s",
                     displayId,
                     taskInfo.toString());

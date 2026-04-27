@@ -26,7 +26,6 @@ import androidx.annotation.NonNull;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.Flags;
-import com.android.quickstep.util.QuickstepProtoLogGroup;
 
 /**
  * Proxy class used for StateManager ProtoLog support.
@@ -35,22 +34,20 @@ public class StateManagerProtoLogProxy {
     private static final boolean IS_STATE_MANAGER_PROTOLOG_ENABLED = new DesktopModeFlag(
             Flags::enableStateManagerProtoLog, true).isTrue();
 
-    private static final QuickstepProtoLogGroup PROTO_LOG_GROUP = LAUNCHER_STATE_MANAGER;
-
     private static boolean willProtoLog() {
         return IS_STATE_MANAGER_PROTOLOG_ENABLED && isProtoLogInitialized();
     }
 
     private static void logToLogcatIfNeeded(String message, Object... args) {
-        if (!willProtoLog() || !PROTO_LOG_GROUP.isLogToLogcat()) {
-            Log.d(PROTO_LOG_GROUP.getTag(), String.format(message, args));
+        if (!willProtoLog() || !LAUNCHER_STATE_MANAGER.isLogToLogcat()) {
+            Log.d(LAUNCHER_STATE_MANAGER.getTag(), String.format(message, args));
         }
     }
 
     public static void logGoToState(@NonNull Object fromState, @NonNull Object toState,
             @NonNull String trace) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(LAUNCHER_STATE_MANAGER,
                     "StateManager.goToState: fromState: %s, toState: %s, partial trace:\n%s",
                     fromState, toState, trace);
         }
@@ -62,7 +59,7 @@ public class StateManagerProtoLogProxy {
     public static void logCreateAtomicAnimation(@NonNull Object fromState, @NonNull Object toState,
             @NonNull String trace) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "StateManager.createAtomicAnimation: "
+            ProtoLog.d(LAUNCHER_STATE_MANAGER, "StateManager.createAtomicAnimation: "
                     + "fromState: %s, toState: %s, partial trace:\n%s", fromState, toState, trace);
         }
         logToLogcatIfNeeded("StateManager.createAtomicAnimation: "
@@ -71,28 +68,31 @@ public class StateManagerProtoLogProxy {
 
     public static void logOnStateTransitionStart(@NonNull Object state) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "StateManager.onStateTransitionStart: state: %s", state);
+            ProtoLog.d(LAUNCHER_STATE_MANAGER, "StateManager.onStateTransitionStart: state: %s",
+                    state);
         }
         logToLogcatIfNeeded("StateManager.onStateTransitionStart: state: %s", state);
     }
 
     public static void logOnStateTransitionEnd(@NonNull Object state) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "StateManager.onStateTransitionEnd: state: %s", state);
+            ProtoLog.d(LAUNCHER_STATE_MANAGER, "StateManager.onStateTransitionEnd: state: %s",
+                    state);
         }
         logToLogcatIfNeeded("StateManager.onStateTransitionEnd: state: %s", state);
     }
 
     public static void logOnRepeatStateSetAborted(@NonNull Object state) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "StateManager.onRepeatStateSetAborted: state: %s", state);
+            ProtoLog.d(LAUNCHER_STATE_MANAGER, "StateManager.onRepeatStateSetAborted: state: %s",
+                    state);
         }
         logToLogcatIfNeeded("StateManager.onRepeatStateSetAborted: state: %s", state);
     }
 
     public static void logCancelAnimation(boolean animationOngoing, @NonNull String trace) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(LAUNCHER_STATE_MANAGER,
                     "StateManager.cancelAnimation: animation ongoing: %b, partial trace:\n%s",
                     animationOngoing, trace);
         }
