@@ -399,10 +399,7 @@ public class Hotseat extends CellLayout implements Insettable {
     @Nullable
     @Override
     public View mapOverItems(ItemOperator op) {
-        if (Flags.enableQsbOnHotseat()
-                && mQsb != null
-                && mQsb.getTag() instanceof ItemInfo info
-                && op.evaluate(info, mQsb)) {
+        if (mQsb != null && mQsb.getTag() instanceof ItemInfo info && op.evaluate(info, mQsb)) {
             return mQsb;
         }
         return super.mapOverItems(op);
