@@ -17,7 +17,6 @@ package com.android.launcher3.taskbar;
 
 import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
-import static com.android.launcher3.Flags.enableKqsForceTakeRunningTaskThumbnail;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsFlatenning;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
@@ -501,7 +500,7 @@ public final class KeyboardQuickSwitchController implements
                         callback.accept(thumbnailData);
                     });
             MAIN_EXECUTOR.execute(() -> {
-                if (!enableKqsForceTakeRunningTaskThumbnail() || !isTaskRunning) {
+                if (!isTaskRunning) {
                     mModel.getThumbnailCache().getThumbnailInBackground(task, wrappedCallback);
                     return;
                 }

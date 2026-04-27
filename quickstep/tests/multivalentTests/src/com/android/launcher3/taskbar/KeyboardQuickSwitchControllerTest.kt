@@ -27,7 +27,6 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING
-import com.android.launcher3.Flags.FLAG_ENABLE_KQS_FORCE_TAKE_RUNNING_TASK_THUMBNAIL
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnMainSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
@@ -313,18 +312,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_KQS_FORCE_TAKE_RUNNING_TASK_THUMBNAIL)
-    fun openQuickSwitchView_withFlagOff_getsRunningTaskCachedThumbnail() {
-        val task = createTask(RUNNING_TASK_ID)
-        updateThumbnailInBackground(task)
-
-        verify(recentsModel.thumbnailCache, times(1)).getThumbnailInBackground(eq(task), any())
-        verifyNoMoreInteractions(recentsModel.thumbnailCache)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_KQS_FORCE_TAKE_RUNNING_TASK_THUMBNAIL)
-    fun openQuickSwitchView_withFlagOn_updatesRunningTaskThumbnail() {
+    fun openQuickSwitchView_updatesRunningTaskThumbnail() {
         updateThumbnailInBackground(createTask(RUNNING_TASK_ID))
 
         verify(recentsModel.thumbnailCache, times(1)).updateTaskSnapShot(eq(RUNNING_TASK_ID), any())
@@ -332,18 +320,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_KQS_FORCE_TAKE_RUNNING_TASK_THUMBNAIL)
-    fun openQuickSwitchView_withFlagOff_getsPreviousTaskCachedThumbnail() {
-        val task = createTask(PREVIOUS_TASK_ID)
-        updateThumbnailInBackground(task)
-
-        verify(recentsModel.thumbnailCache, times(1)).getThumbnailInBackground(eq(task), any())
-        verifyNoMoreInteractions(recentsModel.thumbnailCache)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_KQS_FORCE_TAKE_RUNNING_TASK_THUMBNAIL)
-    fun openQuickSwitchView_withFlagOn_getsPreviousTaskCachedThumbnail() {
+    fun openQuickSwitchView_getsPreviousTaskCachedThumbnail() {
         val task = createTask(PREVIOUS_TASK_ID)
         updateThumbnailInBackground(task)
 
