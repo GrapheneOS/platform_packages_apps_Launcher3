@@ -55,6 +55,7 @@ import com.android.launcher3.taskbar.TaskbarStashController.TASKBAR_STASH_DURATI
 import com.android.launcher3.taskbar.TaskbarStashController.TRANSIENT_TASKBAR_STASH_ALPHA_DURATION
 import com.android.launcher3.taskbar.TaskbarStashController.TRANSIENT_TASKBAR_STASH_DURATION
 import com.android.launcher3.taskbar.TaskbarViewController.ALPHA_INDEX_STASH
+import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
@@ -65,6 +66,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule.UserSetupMode
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.systemui.shared.Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH
@@ -72,12 +74,12 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_STASH_TASKBAR
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,9 +97,17 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+@MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
 class TaskbarStashControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
-    @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
+    @get:Rule(order = 1)
+    val context =
+        TaskbarWindowSandboxContext.create(
+            params =
+                SandboxParams(builderBase = mutatedComponentBuilder()) {
+                    windowManagerSpy = it.windowManagerSpy
+                }
+        )
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
     @get:Rule(order = 4) val animatorTestRule = TaskbarAnimatorTestRule(this)
@@ -122,18 +132,8 @@ class TaskbarStashControllerTest {
     private val activityContext by taskbarUnitTestRule::activityContext
     private lateinit var windowManagerSpy: WindowManager
 
-    @Before
-    fun setUp() {
-        windowManagerSpy =
-            checkNotNull(
-                taskbarUnitTestRule.taskbarManager
-                    .getPerDisplayResourceForTest(context.displayId)
-                    ?.windowContext
-                    ?.getSystemService(WindowManager::class.java)
-            )
-    }
-
-    @After fun tearDown() {
+    @After
+    fun tearDown() {
         stashController.cancelTimeoutIfExists()
         reset(desktopVisibilityController)
     }
@@ -1179,9 +1179,11 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(0)
         }
+
         clearInvocations(windowManagerSpy)
 
         testDesktopMode = false
+        assertThat(stashController.shouldAllowTaskbarToAutoStash()).isTrue()
         runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
 
         verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
