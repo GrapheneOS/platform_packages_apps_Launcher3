@@ -188,6 +188,11 @@ class TaskbarRecentAppsController(
         }
     }
 
+    /** Returns all taskIds related to [itemInfo], including multi-instance tasks. */
+    fun getAssociatedTaskIds(itemInfo: ItemInfo?): List<Int> =
+        getMultiInstanceTasks(allRecentTasks, itemInfo?.targetPackage, itemInfo?.user?.identifier)
+            .map { it.key.id }
+
     /** Returns the single task (i.e., fullscreen) represented by the given [itemInfo]. */
     fun getSingleTask(itemInfo: ItemInfo?): SingleTask? {
         val packageName = itemInfo?.targetPackage ?: return null
@@ -693,9 +698,28 @@ class TaskbarRecentAppsController(
     private val GroupTask.packageNames: List<String>
         get() = tasks.map { task -> task.key.packageName }
 
-    private companion object {
+    companion object {
         private val TAG = "TaskbarRecentAppsController"
 
-        const val MAX_RECENT_TASKS = 2
+        private const val MAX_RECENT_TASKS = 2
+
+        /** Returns all tasks to show in a multi-instance menu for the given [targetPackage]. */
+        fun getMultiInstanceTasks(
+            recentTasks: List<GroupTask>,
+            targetPackage: String?,
+            targetUserId: Int?,
+        ): List<Task> {
+            val isTargetPackageTask: (Task) -> Boolean = { task ->
+                task.key?.packageName == targetPackage && task.key.userId == targetUserId
+            }
+            val desktopTask = recentTasks.filterIsInstance<DesktopTask>().firstOrNull()
+            val packageDesktopTasks =
+                (desktopTask?.tasks ?: emptyList()).filter(isTargetPackageTask)
+            val nonDesktopPackageTasks =
+                recentTasks.flatMap { it.tasks }.filter { isTargetPackageTask(it) }
+
+            // Add tasks from the fetched tasks, deduplicating by task ID
+            return (packageDesktopTasks + nonDesktopPackageTasks).distinctBy { it.key.id }
+        }
     }
 }
