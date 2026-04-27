@@ -96,7 +96,6 @@ import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 
-import com.android.internal.R;
 import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.systemui.shared.system.QuickStepContract;
@@ -2929,14 +2928,6 @@ public final class LauncherInstrumentation {
         return Math.max(topRadius, bottomRadius) + tmpBuffer;
     }
 
-    /** Whether creating new desks is allowed. */
-    boolean canCreateDesks() {
-        final int deskLimit = getResources().getInteger(R.integer.config_maxDesktopWindowingDesks);
-        final int deskCount = getTestInfo(TestProtocol.REQUEST_GET_DESK_COUNT, null, null)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-        return deskCount < deskLimit;
-    }
-
     private Context getLauncherContext(Context baseContext)
             throws PackageManager.NameNotFoundException {
         // Workaround, use constructed context because both the instrumentation context and the
@@ -3048,7 +3039,6 @@ public final class LauncherInstrumentation {
     public void markOverviewSelectTipSeen() {
         getTestInfo(TestProtocol.REQUEST_MARK_OVERVIEW_SELECT_TIP_SEEN);
     }
-
 
     /**
      * Waits for the provided condition to be true, otherwise fails with the provided message

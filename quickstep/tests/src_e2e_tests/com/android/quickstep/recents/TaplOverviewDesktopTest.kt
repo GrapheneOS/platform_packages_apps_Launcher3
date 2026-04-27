@@ -21,6 +21,7 @@ import android.platform.test.rule.DeviceProduct
 import android.platform.test.rule.IgnoreLimit
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import com.android.internal.R
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.util.TestUtil
@@ -136,10 +137,15 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testCreateMultiDesktopsViaAddDesktopButton() {
         // Tap add desk button to create a desk.
-        val overview = mLauncher.workspace.switchToOverview().createDeskViaClickAddDesktopButton()
+        var overview = mLauncher.workspace.switchToOverview().ensureOneDesk()
 
-        // Fling and tap add desk button again to create one more desk.
-        overview.createDeskViaClickAddDesktopButton()
+        val deskLimit = mLauncher.resources.getInteger(R.integer.config_maxDesktopWindowingDesks)
+
+        // Fling and tap add desk button again to create more desks until limit is reached
+        repeat(deskLimit - 1) { overview = overview.createDeskViaClickAddDesktopButton() }
+
+        // Button should disappear after desk limit is reached
+        overview.flingToFirstTask().verifyAddDesktopButtonVisibility(/* isVisible= */ false)
     }
 
     @Test
@@ -397,6 +403,10 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .getAppIcon(CALCULATOR_APP_NAME)
             .launch(CALCULATOR_APP_PACKAGE)
             .switchToOverview()
+
+    // Ensures there is at least one desktop task. Creates one if there are none.
+    private fun BaseOverview.ensureOneDesk(): BaseOverview =
+        if (desktopTasksCount > 0) this else createDeskViaClickAddDesktopButton()
 
     companion object {
         const val TEST_ACTIVITY_1 = 2

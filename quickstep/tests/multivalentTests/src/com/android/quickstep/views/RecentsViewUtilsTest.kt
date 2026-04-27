@@ -22,6 +22,8 @@ import android.content.Intent
 import android.os.Process
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.View.INVISIBLE
+import android.view.View.VISIBLE
 import android.widget.OverScroller
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
@@ -53,6 +55,7 @@ import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.Task
 import com.android.window.flags.Flags
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
 import org.junit.Before
@@ -84,6 +87,7 @@ class RecentsViewUtilsTest {
         mock(defaultAnswer = Mockito.RETURNS_DEEP_STUBS)
     private val abstractFloatingViewHelper = mock<AbstractFloatingViewHelper>()
     private val recentsViewContainer = mock<RecentsViewContainer>()
+    private val desktopState = FakeDesktopState()
 
     private lateinit var utils: RecentsViewUtils
 
@@ -105,6 +109,7 @@ class RecentsViewUtilsTest {
                 automationRepository,
                 uiExecutor,
                 abstractFloatingViewHelper,
+                desktopState,
             )
     }
 
@@ -388,6 +393,24 @@ class RecentsViewUtilsTest {
         whenever(recentsView.isGestureActive).thenReturn(false)
 
         assertThat(utils.isInteractive()).isFalse()
+    }
+
+    @Test
+    fun canCreateDesksChanged_toFalse_addDesktopButton_isInvisible() {
+        val addDesktopButton = mock<AddDesktopButton>()
+        whenever(recentsView.addDeskButton).thenReturn(addDesktopButton)
+
+        utils.onCanCreateDesksChanged(false)
+        verify(addDesktopButton).setVisibility(INVISIBLE)
+    }
+
+    @Test
+    fun canCreateDesksChanged_toTrue_addDesktopButton_isVisible() {
+        val addDesktopButton = mock<AddDesktopButton>()
+        whenever(recentsView.addDeskButton).thenReturn(addDesktopButton)
+
+        utils.onCanCreateDesksChanged(true)
+        verify(addDesktopButton).setVisibility(VISIBLE)
     }
 
     private fun createTaskView(id: Int, packageName: String, @UserIdInt userId: Int): TaskView {

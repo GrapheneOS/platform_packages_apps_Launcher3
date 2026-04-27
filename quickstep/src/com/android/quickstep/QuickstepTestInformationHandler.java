@@ -327,14 +327,6 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                         },
                         this::getRecentsViewContainer);
             }
-            case TestProtocol.REQUEST_GET_DESK_COUNT: {
-                return getUIProperty(Bundle::putInt,
-                        recentsViewContainer -> {
-                            final RecentsView recentsView = recentsViewContainer.getOverviewPanel();
-                            return recentsView.getDesktopTaskViewCount();
-                        },
-                        this::getRecentsViewContainer);
-            }
             case TestProtocol.REQUEST_MARK_OVERVIEW_SELECT_TIP_SEEN: {
                 LauncherPrefs.get(mContext).put(SELECT_TIP_SEEN, true);
                 return response;
