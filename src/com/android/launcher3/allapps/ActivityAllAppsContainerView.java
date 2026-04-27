@@ -1222,11 +1222,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         setLayoutParams(mlp);
 
-        if (!grid.isVerticalBarLayout() || FeatureFlags.enableResponsiveWorkspace()) {
-            int topPadding = grid.getAllAppsProfile().getPadding().top;
-            setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
-                    grid.getAllAppsProfile().getLeftRightMargin(), 0);
-        }
+        int topPadding = grid.getAllAppsProfile().getPadding().top;
+        setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
+                grid.getAllAppsProfile().getLeftRightMargin(), 0);
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
 
