@@ -19,7 +19,6 @@ package com.android.launcher3.taskbar.bubbles.stashing
 import android.animation.AnimatorSet
 import android.content.Context
 import android.content.Intent
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import android.view.accessibility.AccessibilityManager
@@ -43,7 +42,6 @@ import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.Bubb
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.util.MultiValueAlpha
 import com.android.quickstep.util.SystemActionConstants.SYSTEM_ACTION_ID_BUBBLE_BAR
-import com.android.wm.shell.Flags
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
@@ -732,7 +730,6 @@ class TransientBubbleStashControllerTest {
         verify(bubbleBarViewController, atLeastOnce()).onStashStateChanging()
     }
 
-    @EnableFlags(Flags.FLAG_FIX_BUBBLES_STASHING_ON_HOME)
     @Test
     fun unlockAnimationInterrupted_unstashesBubbleBar() {
         // We have bubbles
