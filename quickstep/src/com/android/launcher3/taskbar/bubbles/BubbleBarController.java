@@ -114,6 +114,7 @@ public class BubbleBarController {
             | SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED;
 
     private final Context mContext;
+    private final Context mAppContext;
     private final BubbleBarView mBarView;
     private final ArrayMap<String, BubbleBarBubble> mBubbles = new ArrayMap<>();
     private final ArrayMap<String, BubbleBarBubble> mSuppressedBubbles = new ArrayMap<>();
@@ -181,11 +182,13 @@ public class BubbleBarController {
         }
     }
 
-    public BubbleBarController(Context context, BubbleBarView bubbleView) {
+    public BubbleBarController(Context context, SystemUiProxy systemUiProxy,
+            BubbleBarView bubbleView) {
         mContext = context;
+        mAppContext = context.getApplicationContext();
         mBarView = bubbleView; // Need the view for inflating bubble views.
 
-        mSystemUiProxy = SystemUiProxy.INSTANCE.get(context);
+        mSystemUiProxy = systemUiProxy;
         BubbleLog.addLogger(new BubbleProtoLog());
     }
 
@@ -195,10 +198,12 @@ public class BubbleBarController {
     }
 
     public void onDestroy() {
-        if (mListenerCleanup != null) {
-            mListenerCleanup.close();
-            mListenerCleanup = null;
-        }
+        mAppContext.getMainExecutor().execute(() -> {
+            if (mListenerCleanup != null) {
+                mListenerCleanup.close();
+                mListenerCleanup = null;
+            }
+        });
 
         // Saves bubble bar state
         mSharedState.bubbleBarExpanded = mBubbleBarViewController.isExpanded();
@@ -239,13 +244,34 @@ public class BubbleBarController {
             mBubbleBarViewController.setBoundsChangeListener(this::onBubbleBarBoundsChanged);
             mBubbleBarLocationListener.onBubbleBarLocationUpdated(
                     mBubbleBarViewController.getBubbleBarLocation());
-            if (sBubbleBarEnabled) {
-                if (mListenerCleanup != null) mListenerCleanup.close();
-                mListenerCleanup = mSystemUiProxy.getBubblesListeners()
-                        .register(new BubbleBarListener(this));
-                mSystemUiProxy.setHasBubbleBar(true);
+            setupSystemUiProxy();
+        });
+    }
+
+    private void setupSystemUiProxy() {
+        if (!sBubbleBarEnabled) {
+            return;
+        }
+        mAppContext.getMainExecutor().execute(() -> {
+            if (mSystemUiProxy.isActive()) {
+                registerBubbleBarListener();
+            } else {
+                mSystemUiProxy.addOnStateChangeListener(new Runnable() {
+                    @Override
+                    public void run() {
+                        mSystemUiProxy.removeOnStateChangeListener(this);
+                        registerBubbleBarListener();
+                    }
+                });
             }
         });
+    }
+
+    private void registerBubbleBarListener() {
+        final BubbleBarListener bubbleBarListener = new BubbleBarListener(this);
+        if (mListenerCleanup != null) mListenerCleanup.close();
+        mListenerCleanup = mSystemUiProxy.getBubblesListeners().register(bubbleBarListener);
+        mSystemUiProxy.setHasBubbleBar(true);
     }
 
     /**
