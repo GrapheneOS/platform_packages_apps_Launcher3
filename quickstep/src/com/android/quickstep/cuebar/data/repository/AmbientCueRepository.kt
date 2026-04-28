@@ -513,12 +513,16 @@ constructor(
                 }
             }
             insight.isPrototypeInsight<ClientActionInsight>() -> {
-                (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
-                        as? ShowCardsParams)
-                    ?.run {
-                        clientSessionId = this.clientSessionId
-                        cardIds = this.selectedCardIds
-                    }
+                try {
+                    (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
+                            as? ShowCardsParams)
+                        ?.run {
+                            clientSessionId = this.clientSessionId
+                            cardIds = this.selectedCardIds
+                        }
+                } catch (e: RuntimeException) {
+                    Log.e(TAG, "Failed to parse ClientActionInsight", e)
+                }
 
                 if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
                     Log.w(TAG, "ClientActionInsight is missing clientSessionId or cardIds.")
