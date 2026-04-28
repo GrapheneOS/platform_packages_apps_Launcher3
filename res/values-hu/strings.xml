@@ -187,14 +187,10 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Az értesítési pöttyök megjelenítéséhez kapcsolja be a(z) <xliff:g id="NAME">%1$s</xliff:g> alkalmazás értesítéseit"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Beállítások módosítása"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Értesítési pöttyök megjelenítése"</string>
-    <!-- no translation found for search_bar_settings (1566929945994276459) -->
-    <skip />
-    <!-- no translation found for search_bar_customize (2012819771443648692) -->
-    <skip />
-    <!-- no translation found for title_show_search_bar (742968698681995986) -->
-    <skip />
-    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
-    <skip />
+    <string name="search_bar_settings" msgid="1566929945994276459">"Keresősáv beállításai"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"Keresősáv személyre szabása"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"Keresősáv megjelenítése"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"A kezdőképernyő alján"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Keresőmotor"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Fejlesztői beállítások"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Alkalmazásikonok hozzáadása a kezdőképernyőhöz"</string>

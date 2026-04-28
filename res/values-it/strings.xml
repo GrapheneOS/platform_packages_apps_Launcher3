@@ -187,14 +187,10 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Per mostrare gli indicatori di notifica, attiva le notifiche per l\'app <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Modifica impostazioni"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Mostra indicatori di notifica"</string>
-    <!-- no translation found for search_bar_settings (1566929945994276459) -->
-    <skip />
-    <!-- no translation found for search_bar_customize (2012819771443648692) -->
-    <skip />
-    <!-- no translation found for title_show_search_bar (742968698681995986) -->
-    <skip />
-    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
-    <skip />
+    <string name="search_bar_settings" msgid="1566929945994276459">"Impostazioni della barra di ricerca"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"Personalizza barra di ricerca"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"Mostra barra di ricerca"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Nella parte inferiore della schermata Home"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Motore di ricerca"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opzioni sviluppatore"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Aggiungi icone delle app alla schermata Home"</string>

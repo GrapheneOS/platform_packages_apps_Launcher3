@@ -187,14 +187,10 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"বিজ্ঞপ্তির ডটগুলি দেখানোর জন্য, <xliff:g id="NAME">%1$s</xliff:g> এর অ্যাপ বিজ্ঞপ্তি চালু করুন"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"সেটিংস পরিবর্তন করুন"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"বিজ্ঞপ্তির ডট দেখুন"</string>
-    <!-- no translation found for search_bar_settings (1566929945994276459) -->
-    <skip />
-    <!-- no translation found for search_bar_customize (2012819771443648692) -->
-    <skip />
-    <!-- no translation found for title_show_search_bar (742968698681995986) -->
-    <skip />
-    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
-    <skip />
+    <string name="search_bar_settings" msgid="1566929945994276459">"সার্চ বার সেটিংস"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"সার্চ বার কাস্টমাইজ করুন"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"সার্চ বার দেখুন"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"আপনার হোম স্ক্রিনের একেবারে নিচে"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"সার্চ ইঞ্জিন"</string>
     <string name="developer_options_title" msgid="700788437593726194">"ডেভেলপার বিকল্প"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"হোম স্ক্রিনে অ্যাপের আইকন যোগ করুন"</string>
