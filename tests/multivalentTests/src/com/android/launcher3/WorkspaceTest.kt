@@ -38,6 +38,7 @@ import com.android.launcher3.Flags.FLAG_ENABLE_DRAG_START_END_MULTI_DISPATCH
 import com.android.launcher3.Flags.FLAG_ENABLE_FILE_SYSTEM_FOLDERS_AS_DROP_TARGETS
 import com.android.launcher3.Flags.enableDragStartEndMultiDispatch
 import com.android.launcher3.Flags.enableFileSystemFoldersAsDropTargets
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
@@ -45,6 +46,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.LauncherState.DESKTOP_DRAG_MODE
 import com.android.launcher3.LauncherState.NORMAL
 import com.android.launcher3.LauncherState.SPRING_LOADED
+import com.android.launcher3.celllayout.CellInfo
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dragndrop.DragOptions
@@ -59,6 +61,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
+import com.android.launcher3.util.ReflectionHelpers
 import com.android.launcher3.util.SandboxApplication
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
@@ -247,7 +250,10 @@ class WorkspaceTest {
             var dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE, uri)
             dragController.mDragObject = dragObject
             clearInvocations(homeScreenFilesProvider)
-            assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, false))
+            assertEquals(
+                expected,
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false),
+            )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
                     listOf(uri),
@@ -269,7 +275,10 @@ class WorkspaceTest {
             dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER, uri)
             dragController.mDragObject = dragObject
             clearInvocations(homeScreenFilesProvider)
-            assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, false))
+            assertEquals(
+                expected,
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false),
+            )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
                     listOf(uri),
@@ -291,7 +300,10 @@ class WorkspaceTest {
             dragObject = createDragObject(launcher, ITEM_TYPE_SYSTEM_DRAG, uri)
             dragController.mDragObject = dragObject
             clearInvocations(homeScreenFilesProvider)
-            assertEquals(expected, workspace.addToExistingFolder(dropOverView, dragObject, true))
+            assertEquals(
+                expected,
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, true),
+            )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
                     listOf(uri),
@@ -312,7 +324,9 @@ class WorkspaceTest {
             dragObject = createDragObject(launcher, ITEM_TYPE_APPLICATION)
             dragController.mDragObject = dragObject
             clearInvocations(homeScreenFilesProvider)
-            assertFalse(workspace.addToExistingFolder(dropOverView, dragObject, false))
+            assertFalse(
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
+            )
             verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any(), any())
         }
     }
@@ -368,6 +382,47 @@ class WorkspaceTest {
                     dropOverView,
                 )
             )
+        }
+    }
+
+    @Test
+    fun testAddToExistingFolder_withDragInfoClearedDuringDrop() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val workspace = launcher.workspace
+            val targetCellLayout =
+                (0 until workspace.childCount)
+                    .map { workspace.getChildAt(it) }
+                    .filterIsInstance<CellLayout>()
+                    .first()
+
+            val viewToDrag = View(launcher)
+            val lp = CellLayoutLayoutParams(0, 0, 1, 1)
+            targetCellLayout.shortcutsAndWidgets.addView(viewToDrag, lp)
+
+            // Mock a folder to accept drops and simulate the race condition.
+            val dropOverView =
+                mock<com.android.launcher3.folder.FolderIcon>().apply {
+                    whenever(acceptDrop(any())).thenReturn(true)
+                    whenever(onDrop(any(), any())).thenAnswer {
+                        // This simulates a condition where an ending deferred drag session
+                        // animation gets finalized in response to a new drag session drop event.
+                        workspace.onDragSessionEnd()
+                        null
+                    }
+                }
+
+            // Set up initial drag state via reflection to bypass startDrag dependencies.
+            val cellInfo = CellInfo(viewToDrag, 0, CONTAINER_DESKTOP, 0, 0, 1, 1)
+            ReflectionHelpers.setField(workspace, "mDragInfo", cellInfo)
+
+            val dragObject = createDragObject(launcher, ITEM_TYPE_APPLICATION)
+
+            // Call addToExistingFolder directly. This will trigger dropOverView.onDrop(),
+            // which in turn fires the mid-drop cleanup event.
+            val result = workspace.addToExistingFolder(dropOverView, viewToDrag, dragObject, false)
+
+            assertThat(result).isTrue()
+            assertThat(targetCellLayout.shortcutsAndWidgets.indexOfChild(viewToDrag)).isEqualTo(-1)
         }
     }
 
