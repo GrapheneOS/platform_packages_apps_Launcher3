@@ -53,17 +53,36 @@ public class TestStabilityRule implements TestRule {
                     + "(?<postsubmit>[0-9]+)"
                     + ")$");
 
+    /**
+     * Enables the test to run locally, such as in Android Studio or via atest.
+     */
     public static final int LOCAL = 0x1;
+
+    /**
+     * Enables the test to run in presubmit.
+     */
     public static final int PLATFORM_PRESUBMIT = 0x8;
+
+    /**
+     * Enables the test to run in postsubmit.
+     */
     public static final int PLATFORM_POSTSUBMIT = 0x10;
 
     private static final boolean sIsDesktop = SystemProperties
             .get("ro.build.characteristics").contains("desktop");
     private static final int sRunFlavor = getRunFlavor();
 
+    /**
+     * Annotation for filtering tests based on specific run flavors.
+     */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.METHOD)
     public @interface Stability {
+        /**
+         * Bitmask of allowed run flavors ({@link TestStabilityRule#LOCAL},
+         * {@link TestStabilityRule#PLATFORM_PRESUBMIT},
+         * {@link TestStabilityRule#PLATFORM_POSTSUBMIT}).
+         */
         int flavors();
     }
 
