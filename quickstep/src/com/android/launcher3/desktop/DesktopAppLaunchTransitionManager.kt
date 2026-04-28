@@ -26,6 +26,7 @@ import android.window.TransitionInfo
 import com.android.internal.jank.Cuj
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType
 import com.android.launcher3.display.DisplayController
+import com.android.launcher3.taskbar.TaskbarIconPositionLocator
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.quickstep.SystemUiProxy
 import com.android.window.flags.Flags
@@ -36,6 +37,7 @@ class DesktopAppLaunchTransitionManager(
     private val context: Context,
     private val systemUiProxy: SystemUiProxy,
     private val displayController: DisplayController,
+    private val taskbarIconLocator: TaskbarIconPositionLocator.TaskbarIconLocator,
 ) {
     private var remoteWindowLimitUnminimizeTransition: RemoteTransition? = null
 
@@ -55,6 +57,7 @@ class DesktopAppLaunchTransitionManager(
                     AppLaunchType.UNMINIMIZE,
                     Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_INTENT,
                     MAIN_EXECUTOR,
+                    taskbarIconLocator = taskbarIconLocator,
                 ),
                 null /* appThread */,
                 "DesktopWindowLimitUnminimize",
@@ -92,6 +95,7 @@ class DesktopAppLaunchTransitionManager(
             launchType: AppLaunchType,
             cujType: Int,
             onEndCallback: Runnable? = null,
+            taskbarIconLocator: TaskbarIconPositionLocator.TaskbarIconLocator?,
         ): IRemoteTransition =
             DesktopAppLaunchTransition(
                 context,
@@ -100,6 +104,7 @@ class DesktopAppLaunchTransitionManager(
                 cujType,
                 MAIN_EXECUTOR,
                 onEndCallback = onEndCallback,
+                taskbarIconLocator = taskbarIconLocator,
             )
 
         private fun buildAppLaunchFilter(): TransitionFilter {

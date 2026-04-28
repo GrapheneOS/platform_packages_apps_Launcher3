@@ -279,6 +279,9 @@ public class TaskbarManagerImpl {
         }
     };
 
+    private final WeakTaskbarProvider mWeakTaskbarProvider =
+            new WeakTaskbarProvider(new WeakReference<>(this));
+
     /**
      * This constructor will be called on TaskbarUI thread via TaskbarManagerImplWrapper.
      * Callers should not inject it directly, and instead inject TaskbarManager.
@@ -1124,12 +1127,38 @@ public class TaskbarManagerImpl {
                     new TaskbarActivityContext(displayId, windowContext, navigationBarPanelContext,
                             dp, resource.getNavButtonController(), mUnfoldProgressProvider,
                             !resource.isExternalDisplay(), getPrimaryDisplayId(),
-                            mSystemUiProxy, mActivityManagerWrapper, mDesktopState);
+                            mSystemUiProxy, mActivityManagerWrapper, mDesktopState,
+                            mWeakTaskbarProvider);
             mAmbientCueRepository = taskbarActivityContext.getControllers().cueBarController
                     .getAmbientCueRepository();
             return taskbarActivityContext;
         } finally {
             Trace.endSection();
+        }
+    }
+
+    /**
+     * Returns a {TaskbarIconPositionLocator.TaskbarProvider} based on a weak-reference to this
+     * TaskbarManager, allowing usage from long-living operations such as remote transitions.
+     */
+    public TaskbarIconPositionLocator.TaskbarProvider getWeakTaskbarProvider() {
+        return mWeakTaskbarProvider;
+    }
+
+    /** Provides access to TaskbarActivityContexts through a weak-linked TaskbarManager. */
+    private static class WeakTaskbarProvider implements TaskbarIconPositionLocator.TaskbarProvider {
+        private final WeakReference<TaskbarManagerImpl> mTaskbarManager;
+
+        private WeakTaskbarProvider(WeakReference<TaskbarManagerImpl> taskbarManager) {
+            mTaskbarManager = taskbarManager;
+        }
+
+        @Nullable
+        @Override
+        public TaskbarActivityContext getTaskbarForDisplay(int displayId) {
+            TaskbarManagerImpl taskbarManager = mTaskbarManager.get();
+            if (taskbarManager == null) return null;
+            return taskbarManager.getTaskbarForDisplay(displayId);
         }
     }
 

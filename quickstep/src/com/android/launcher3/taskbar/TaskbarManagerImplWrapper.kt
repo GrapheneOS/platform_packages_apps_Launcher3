@@ -168,6 +168,13 @@ class TaskbarManagerImplWrapper @Inject constructor(implProvider: Provider<Taskb
         }
     }
 
+    override fun getWeakTaskbarProvider(): TaskbarIconPositionLocator.TaskbarProvider? =
+        if (::impl.isInitialized) {
+            impl.weakTaskbarProvider
+        } else {
+            null
+        }
+
     override fun updateStashControllerLauncherStateFlag(displayId: Int, isVisible: Boolean) {
         getTaskbarUiThread().execute {
             getTaskbarForDisplay(displayId)?.updateStashControllerLauncherStateFlag(isVisible)

@@ -40,6 +40,7 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_FULLSCREEN;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
+import static com.android.launcher3.taskbar.TaskbarIconPositionLocator.createTaskbarIconLocator;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_SECONDARY_LAUNCHER_ON_CD;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO;
 import static com.android.launcher3.taskbar.TaskbarStashController.SHOULD_BUBBLES_FOLLOW_DEFAULT_VALUE;
@@ -317,6 +318,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private final TaskbarFeatureEvaluator mTaskbarFeatureEvaluator;
 
     private final TaskbarSpecsEvaluator mTaskbarSpecsEvaluator;
+    private final TaskbarIconPositionLocator.TaskbarProvider mTaskbarProvider;
 
     // Snapshot is used to temporarily draw taskbar behind the shade.
     private @Nullable View mTaskbarSnapshotView;
@@ -338,7 +340,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             TaskbarNavButtonController buttonController,
             ScopedUnfoldTransitionProgressProvider unfoldTransitionProgressProvider,
             boolean isPrimaryDisplay, int primaryDisplayId, SystemUiProxy sysUiProxy,
-            ActivityManagerWrapper activityManagerWrapper, DesktopState desktopState) {
+            ActivityManagerWrapper activityManagerWrapper, DesktopState desktopState,
+            TaskbarIconPositionLocator.TaskbarProvider taskbarProvider) {
         super(windowContext, displayId, isPrimaryDisplay);
         mTaskbarFeatureEvaluator = getActivityComponent().getTaskbarFeatureEvaluator();
         mIsTransient = mTaskbarFeatureEvaluator.isTransient();
@@ -370,6 +373,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 mTaskbarFeatureEvaluator,
                 mDeviceProfile.inv.numRows,
                 mDeviceProfile.inv.numColumns);
+        mTaskbarProvider = taskbarProvider;
 
         mImeDrawsImeNavBar = getBoolByName(IME_DRAWS_IME_NAV_BAR_RES_NAME, getResources(), false)
                 && isPrimaryDisplay();
@@ -498,6 +502,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     public TaskbarUiState getTaskbarUiState() {
         return mTaskbarUiState;
+    }
+
+    public TaskbarIconPositionLocator.TaskbarProvider getTaskbarProvider() {
+        return mTaskbarProvider;
     }
 
     @Override
@@ -2219,7 +2227,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                         DisplayController.INSTANCE.get(this),
                         appLaunchType,
                         cujType,
-                        getTaskbarUiThread()
+                        getTaskbarUiThread(),
+                        createTaskbarIconLocator(mTaskbarProvider)
                 ),
                 "TaskbarDesktopAppLaunch");
     }
