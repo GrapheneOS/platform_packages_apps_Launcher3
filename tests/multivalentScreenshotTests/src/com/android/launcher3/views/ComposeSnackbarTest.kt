@@ -17,18 +17,19 @@
 package com.android.launcher3.views
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.R
 import kotlin.time.Duration.Companion.milliseconds
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +50,15 @@ class ComposeSnackbarTest {
                 onDismissed = null,
             )
 
-        composeTestRule.setContent { SnackbarView(request = request) }
+        composeTestRule.setContent {
+            SnackbarView(
+                request = request,
+                visible = true,
+                onHoverChanged = {},
+                onActionClicked = {},
+                onDismissAnimationFinished = {},
+            )
+        }
 
         composeTestRule.onNodeWithTag("snackbar_surface").assertIsDisplayed()
         composeTestRule.onNodeWithText("Undo item removal").assertIsDisplayed()
@@ -68,78 +77,83 @@ class ComposeSnackbarTest {
                 onDismissed = { dismissed = true },
             )
 
-        composeTestRule.setContent { SnackbarView(request = request) }
+        composeTestRule.setContent {
+            SnackbarView(
+                request = request,
+                visible = true,
+                onHoverChanged = {},
+                onActionClicked = { request.onActionClicked?.run() },
+                onDismissAnimationFinished = {},
+            )
+        }
 
-        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.undo)).performClick()
+        composeTestRule
+            .onNodeWithText(composeTestRule.activity.getString(R.string.undo))
+            .performClick()
 
         assertTrue(actionClicked)
         assertFalse(dismissed)
     }
 
     @Test
-    fun testSnackbar_autoDismiss_invokesCallback() {
-        composeTestRule.mainClock.autoAdvance = false
-        var dismissed = false
+    fun testSnackbar_noAction_hidesButton() {
         val request =
             SnackbarRequest(
-                dismissTimeout = 100.milliseconds,
+                dismissTimeout = 3000.milliseconds,
                 labelString = "Item removed",
                 actionStringResId = 0,
                 onActionClicked = null,
-                onDismissed = { dismissed = true },
-            )
-
-        composeTestRule.setContent { SnackbarView(request = request) }
-
-        composeTestRule.waitForIdle()
-        composeTestRule.mainClock.advanceTimeBy(200)
-
-        assertTrue(dismissed)
-    }
-
-    @Test
-    fun testSnackbar_hover_resetsTimer() {
-        composeTestRule.mainClock.autoAdvance = false
-        var dismissed = false
-        val request =
-            SnackbarRequest(
-                dismissTimeout = 300.milliseconds,
-                labelString = "Item removed",
-                actionStringResId = 0,
-                onActionClicked = null,
-                onDismissed = { dismissed = true },
+                onDismissed = null,
             )
 
         composeTestRule.setContent {
-            SnackbarView(request = request)
+            SnackbarView(
+                request = request,
+                visible = true,
+                onHoverChanged = {},
+                onActionClicked = {},
+                onDismissAnimationFinished = {},
+            )
+        }
+
+        composeTestRule.onNodeWithTag("snackbar_action_button").assertDoesNotExist()
+    }
+
+    @Test
+    fun testSnackbar_hoverGesture_reportsStateChange() {
+        val hoverStatesReceived = mutableListOf<Boolean>()
+        val request =
+            SnackbarRequest(
+                dismissTimeout = 3000.milliseconds,
+                labelString = "Item removed",
+                actionStringResId = 0,
+                onActionClicked = null,
+                onDismissed = null,
+            )
+
+        composeTestRule.setContent {
+            SnackbarView(
+                request = request,
+                visible = true,
+                onHoverChanged = { hoverStatesReceived.add(it) },
+                onActionClicked = {},
+                onDismissAnimationFinished = {},
+            )
         }
 
         composeTestRule.waitForIdle()
+        assertEquals(listOf(false), hoverStatesReceived)
 
-        // Advance time by half the timeout
-        composeTestRule.mainClock.advanceTimeBy(150)
-        assertFalse(dismissed)
+        // Force mouse enter boundary
+        composeTestRule.onNodeWithTag("snackbar_surface").performMouseInput { enter(center) }
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(false, true), hoverStatesReceived)
 
-        // Force the UI into Hover state
-        composeTestRule.onNodeWithTag("snackbar_surface").performMouseInput {
-            enter(center)
-        }
-
-        // Advance time by more than the remaining timeout
-        composeTestRule.mainClock.advanceTimeBy(200)
-        assertFalse(dismissed) // Should be paused!
-
-        // Force Exit by moving mouse pointer completely outside node bounds
+        // Force mouse exit boundary completely outside node coordinates
         composeTestRule.onNodeWithTag("snackbar_surface").performMouseInput {
             moveTo(Offset(-1f, -1f))
         }
-
-        // Advance time by less than full timeout
-        composeTestRule.mainClock.advanceTimeBy(150)
-        assertFalse(dismissed) // Should NOT be dismissed yet (timer reset!)
-
-        // Advance time by remaining full timeout to be safe
-        composeTestRule.mainClock.advanceTimeBy(300)
-        assertTrue(dismissed) // Should be dismissed now!
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(false, true, false), hoverStatesReceived)
     }
 }
