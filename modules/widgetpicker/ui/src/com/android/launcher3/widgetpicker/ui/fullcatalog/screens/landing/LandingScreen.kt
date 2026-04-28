@@ -16,6 +16,7 @@
 
 package com.android.launcher3.widgetpicker.ui.fullcatalog.screens.landing
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -115,7 +116,7 @@ private fun TopSearchRow(
                         onEnterSearchMode()
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().animateContentSize(),
             )
         }
         widget?.let {

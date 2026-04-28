@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -152,6 +153,7 @@ fun WidgetsSearchBar(
     BasicTextField(
         modifier =
             modifier
+                .padding(vertical = WidgetsSearchBarDimens.verticalPadding)
                 .heightIn(min = WidgetsSearchBarDimens.minHeight)
                 .onFocusChanged { isFocused = it.isFocused }
                 .then(focusRingModifier)
@@ -321,6 +323,8 @@ private object WidgetsSearchBarDimens {
     val paddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     val minHeight = 52.dp
     val focusOutlineStrokeWidth = 2.dp
+
+    val verticalPadding = 12.dp
 }
 
 private object WidgetsSearchBarDefaults {
