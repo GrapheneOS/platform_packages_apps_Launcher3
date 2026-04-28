@@ -151,8 +151,7 @@
     <string name="taskbar_recents_overflow_a11y_title" msgid="8005941062446304304">"Iba pang kamakailang app"</string>
     <string name="taskbar_pinned_overflow_a11y_title" msgid="2314810718333302626">"Iba pang app"</string>
     <string name="taskbar_drag_to_unpin_title" msgid="7652941692376783721">"Alisin"</string>
-    <!-- no translation found for taskbar_app_pair_split_selection_error_toast (4798342802006531737) -->
-    <skip />
+    <string name="taskbar_app_pair_split_selection_error_toast" msgid="4798342802006531737">"Hindi ma-split sa isang pares ng app. Pumili ng isa pang app."</string>
     <string name="move_drop_target_top_or_left" msgid="2988702185049595807">"Ilipat sa itaas/kaliwa"</string>
     <string name="move_drop_target_bottom_or_right" msgid="5431393418797620162">"Ilipat sa ibaba/kanan"</string>
     <string name="open_app_as_a_bubble" msgid="6642626287247807473">"Buksan ang app bilang bubble"</string>
