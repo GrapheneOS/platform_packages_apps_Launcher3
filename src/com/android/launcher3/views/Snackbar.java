@@ -128,6 +128,12 @@ public class Snackbar extends AbstractFloatingView {
     /** Show a snackbar with a label and action. */
     public static void show(ActivityContext activity, CharSequence labelString,
             int actionStringResId, Runnable onDismissed, @Nullable Runnable onActionClicked) {
+        if (com.android.launcher3.Flags.snackbarInCompose()
+                && activity.shouldShowHomeBehindDesktop()) {
+            ComposeSnackbar.show(activity, labelString, actionStringResId, onDismissed,
+                    onActionClicked);
+            return;
+        }
         closeOpenViews(activity, true, TYPE_SNACKBAR);
         Snackbar snackbar = new Snackbar((Context) activity, null);
         // Set some properties here since inflated xml only contains the children.
@@ -279,7 +285,6 @@ public class Snackbar extends AbstractFloatingView {
      * @param activity the activity context used to access resources and device properties
      * @return the recommended timeout in milliseconds
      */
-    @VisibleForTesting
     static long getDismissTimeout(ActivityContext activity) {
         DeviceProfile deviceProfile = activity.getDeviceProfile();
         return AccessibilityManagerCompat.getRecommendedTimeoutMillis(

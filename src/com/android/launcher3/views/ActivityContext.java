@@ -147,6 +147,13 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     }
 
     /**
+     * @return true when home screen should be shown behind desktop mode.
+     */
+    default boolean shouldShowHomeBehindDesktop() {
+        return false;
+    }
+
+    /**
      * Returns a LayoutInflater that is cloned in this Context, so that Views inflated by it will
      * have the same Context. (i.e. {@link #lookupContext(Context)} will find this ActivityContext.)
      */

@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
+import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
 import android.annotation.SuppressLint;
@@ -145,6 +146,11 @@ public abstract class BaseTaskbarContext extends BaseContext
      * the display because the display is a freeform display.
      */
     public abstract  boolean showDesktopTaskbarForFreeformDisplay();
+
+    @Override
+    public boolean shouldShowHomeBehindDesktop() {
+        return getDesktopState(this).getShouldShowHomeBehindDesktop();
+    }
 
     /**
      * Returns screen size.

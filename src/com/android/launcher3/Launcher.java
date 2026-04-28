@@ -2587,6 +2587,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     /**
      * @return true when home screen should be shown behind desktop mode.
      */
+    @Override
     public boolean shouldShowHomeBehindDesktop() {
         return false; // Base launcher does not show behind desktop mode.
     }
