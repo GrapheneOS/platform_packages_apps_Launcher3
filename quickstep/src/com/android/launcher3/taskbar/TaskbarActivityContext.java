@@ -1872,14 +1872,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private Runnable createToggleTaskRunnable(int taskId,
             @Nullable RemoteTransition remoteTransition,
             DesktopTaskToFrontReason toFrontReason,
-            DesktopModeTransitionSource transitionSource) {
+            DesktopModeTransitionSource transitionSource,
+            boolean allowMinimize) {
         Task task = mControllers.taskbarRecentAppsController.getRunningTaskWithId(taskId);
         if (task == null) {
             return () -> {};
         }
 
         if (task.key.windowingMode == WINDOWING_MODE_FREEFORM) {
-            boolean shouldMinimize = Flags.enableTaskbarIconDesktopClicks()
+            boolean shouldMinimize = allowMinimize
+                    && Flags.enableTaskbarIconDesktopClicks()
                     && mControllers.taskbarDesktopModeController.isTopTask(taskId)
                     && mControllers.taskbarRecentAppsController.getRunningAppState(taskId)
                             == BubbleTextView.RunningAppState.RUNNING;
@@ -2108,7 +2110,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             if (onDesktop) {
                 return Pair.create(UI_HELPER_EXECUTOR,
                         createToggleTaskRunnable(singleTask.getTask().key.id, remoteTransition,
-                                toFrontReason, transitionSource));
+                                toFrontReason, transitionSource, true /* allowMinimize */));
             }
 
             return Pair.create(UI_HELPER_EXECUTOR,
@@ -2434,7 +2436,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             UI_HELPER_EXECUTOR.execute(
                     createToggleTaskRunnable(taskState.getTaskId(),
                             remoteTransition, DesktopTaskToFrontReason.TASKBAR_TAP,
-                            DesktopModeTransitionSource.TASKBAR));
+                            DesktopModeTransitionSource.TASKBAR, !info.isInAllApps()));
             return;
         }
         // There is no task associated with this launch - launch a new task through an intent
