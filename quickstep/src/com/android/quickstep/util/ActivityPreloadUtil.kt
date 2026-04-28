@@ -20,12 +20,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Trace
 import com.android.app.displaylib.PerDisplayRepository
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.display.DisplayController
-import com.android.launcher3.provider.RestoreDbTask
+import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.PostUnlockObject
@@ -46,7 +45,7 @@ constructor(
     private val displayController: DisplayController,
     @Ui private val uiExecutor: Executor,
     private val activityManagerWrapper: ActivityManagerWrapper,
-    private val launcherPrefs: LauncherPrefs,
+    private val restoreStateManager: RestoreStateManager,
 ) {
     fun preloadOverviewForSUWAllSet(context: Context) {
         preloadOverview(context, fromInit = false, forSUWAllSet = true)
@@ -71,7 +70,7 @@ constructor(
             // Preloading while a restore is pending may cause launcher to start the restore too
             // early
             if (
-                (RestoreDbTask.isPending(launcherPrefs) && !forSUWAllSet) ||
+                (restoreStateManager.isPending() && !forSUWAllSet) ||
                     !deviceState.isUserSetupComplete
             )
                 return

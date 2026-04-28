@@ -27,9 +27,7 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import com.android.launcher3.BuildConfig
-import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.*
 import com.android.launcher3.Utilities
@@ -37,7 +35,6 @@ import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
-import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.LoaderTask
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.AppInfo
@@ -49,7 +46,6 @@ import com.android.launcher3.provider.LauncherDbUtils.asSequence
 import com.android.launcher3.provider.LauncherDbUtils.dropTable
 import com.android.launcher3.provider.LauncherDbUtils.queryIntArray
 import com.android.launcher3.util.ApiWrapper
-import com.android.launcher3.util.IntArray as LIntArray
 import com.android.launcher3.util.LogConfig
 import com.android.launcher3.util.SQLiteTable
 import dagger.assisted.Assisted
@@ -70,6 +66,7 @@ class RestoreDbTask
 constructor(
     @ApplicationContext private val context: Context,
     private val restoreEventLogger: LauncherRestoreEventLogger,
+    private val restoreStateManager: RestoreStateManager,
     @Assisted private val backupManager: BackupManager,
     @Assisted private val restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
     @Assisted private val controller: ModelDbController,
@@ -183,10 +180,7 @@ constructor(
         }
 
         // If restored from a single display backup, remove gaps between screenIds
-        if (
-            LauncherPrefs.get(context).get(LauncherPrefs.RESTORE_DEVICE) !=
-                InvariantDeviceProfile.TYPE_MULTI_DISPLAY
-        ) {
+        if (!restoreStateManager.isRestoredDeviceMultiDisplay()) {
             removeScreenIdGaps(db)
         }
 
@@ -272,18 +266,17 @@ constructor(
 
     @WorkerThread
     fun restoreAppWidgetIdsIfExists(hostSupplier: Supplier<AppWidgetHost>) {
-        val lp = LauncherPrefs.get(context)
-        if (lp.has(LauncherPrefs.APP_WIDGET_IDS, LauncherPrefs.OLD_APP_WIDGET_IDS)) {
+        if (restoreStateManager.hasPendingAppWidgetIdMapping()) {
             restoreAppWidgetIds(
-                LIntArray.fromConcatString(lp.get(LauncherPrefs.OLD_APP_WIDGET_IDS)).toArray(),
-                LIntArray.fromConcatString(lp.get(LauncherPrefs.APP_WIDGET_IDS)).toArray(),
+                restoreStateManager.getOldAppWidgetIds(),
+                restoreStateManager.getAppWidgetIds(),
                 hostSupplier.get(),
             )
         } else {
             FileLog.d(TAG, "Did not receive new app widget id map during Launcher restore")
         }
 
-        lp.remove(LauncherPrefs.APP_WIDGET_IDS, LauncherPrefs.OLD_APP_WIDGET_IDS)
+        restoreStateManager.removeAppWidgetIdMapping()
     }
 
     /** Updates the app widgets whose id has changed during the restore process. */
@@ -303,7 +296,7 @@ constructor(
             )
             return
         }
-        if (!RestoreDbTask.isPending(context)) {
+        if (!restoreStateManager.isPending()) {
             // Someone has already gone through our DB once, probably LoaderTask. Skip any further
             // modifications of the DB.
             FileLog.e(TAG, "Skipping widget ID remap as DB already in use")
@@ -422,28 +415,6 @@ constructor(
                 "appWidgetId",
                 "restored",
             )
-
-        @JvmStatic
-        fun isPending(context: Context): Boolean {
-            return isPending(LauncherPrefs.get(context))
-        }
-
-        @JvmStatic
-        fun isPending(prefs: LauncherPrefs): Boolean {
-            return prefs.has(LauncherPrefs.RESTORE_DEVICE)
-        }
-
-        /** Marks the DB state as pending restoration */
-        @JvmStatic
-        fun setPending(context: Context) {
-            val deviceGridState = DeviceGridState(context)
-            FileLog.d(TAG, "restore initiated from backup: DeviceGridState=$deviceGridState")
-            LauncherPrefs.get(context)
-                .putSync(
-                    LauncherPrefs.RESTORE_DEVICE.to(deviceGridState.deviceType),
-                    LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE.to(true),
-                )
-        }
 
         private fun logDatabaseWidgetInfo(controller: ModelDbController) {
             try {

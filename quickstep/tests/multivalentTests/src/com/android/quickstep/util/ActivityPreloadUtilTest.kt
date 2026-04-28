@@ -21,10 +21,9 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.displaylib.PerDisplayRepository
-import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.RESTORE_DEVICE
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
+import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.PostUnlockObject
 import com.android.quickstep.FallbackWindowInterface
@@ -56,7 +55,7 @@ class ActivityPreloadUtilTest {
     private val displayController = mock<DisplayController>()
     private val uiExecutor = Executor { it.run() }
     private val activityManagerWrapper = mock<ActivityManagerWrapper>()
-    private val launcherPrefs = mock<LauncherPrefs>()
+    private val restoreStateManager = mock<RestoreStateManager>()
 
     private lateinit var sut: ActivityPreloadUtil
 
@@ -81,7 +80,7 @@ class ActivityPreloadUtilTest {
                 displayController,
                 uiExecutor,
                 activityManagerWrapper,
-                launcherPrefs,
+                restoreStateManager,
             )
     }
 
@@ -117,7 +116,7 @@ class ActivityPreloadUtilTest {
 
     @Test
     fun skipPreloadWhenRestoreDbTaskPending() {
-        whenever(launcherPrefs.has(RESTORE_DEVICE)).thenReturn(true)
+        whenever(restoreStateManager.isPending()).thenReturn(true)
         sut.preloadOverviewForTIS(context, fromInit = false)
         verify(activityManagerWrapper, never()).preloadRecentsActivity(any())
     }
@@ -153,7 +152,7 @@ class ActivityPreloadUtilTest {
 
     @Test
     fun executePreloadForSUWAllSetWhenRestoreDbTaskPending() {
-        whenever(launcherPrefs.has(RESTORE_DEVICE)).thenReturn(true)
+        whenever(restoreStateManager.isPending()).thenReturn(true)
         sut.preloadOverviewForSUWAllSet(context)
         verify(activityManagerWrapper)
             .preloadRecentsActivity(argThat { action == OVERVIEW_INTENT_ACTION })
