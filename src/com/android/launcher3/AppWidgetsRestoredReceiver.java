@@ -10,7 +10,7 @@ import android.content.Intent;
 import android.util.Log;
 
 import com.android.launcher3.logging.FileLog;
-import com.android.launcher3.provider.RestoreDbTask;
+import com.android.launcher3.provider.RestoreStateManager;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.widget.LauncherWidgetHolder;
 
@@ -41,7 +41,7 @@ public class AppWidgetsRestoredReceiver extends BroadcastReceiver {
                 FileLog.d(TAG, "onReceive: Valid Widget IDs received."
                         + " old IDs=" + Arrays.toString(oldIds)
                         + ", new IDs=" + Arrays.toString(newIds));
-                if (!RestoreDbTask.isPending(context)) {
+                if (!RestoreStateManager.isPending(context)) {
                     FileLog.w(TAG, "onReceive: Restored App Widget Ids received but Launcher"
                             + " restore is not pending. New widget Ids might not get restored.");
                 }

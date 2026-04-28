@@ -9,8 +9,6 @@ import android.content.pm.LauncherActivityInfo
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.os.Process
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -45,7 +43,7 @@ import com.android.launcher3.model.data.AppsListData.Companion.FLAG_WORK_PROFILE
 import com.android.launcher3.model.data.IconRequestInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
-import com.android.launcher3.provider.RestoreDbTask
+import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.AllModulesForTest
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
@@ -381,7 +379,7 @@ class LoaderTaskTest {
             .whenever(broadcastHelper)
             .createModelsForFirstScreenBroadcast(any(), any(), any(), any())
 
-        RestoreDbTask.setPending(context)
+        RestoreStateManager.setPending(context)
 
         // When
         testComponent
@@ -448,7 +446,7 @@ class LoaderTaskTest {
         doReturn(listOf(expectedBroadcastModel))
             .whenever(broadcastHelper)
             .createModelsForFirstScreenBroadcast(any(), any(), any(), any())
-        RestoreDbTask.setPending(context)
+        RestoreStateManager.setPending(context)
 
         // When
         testComponent
