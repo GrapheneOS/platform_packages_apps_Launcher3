@@ -104,9 +104,10 @@ public class OverviewTaskMenu {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                      "before tapping the app info menu item")) {
-            mLauncher.executeAndWaitForLauncherStop(
+            mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("App info")).click(),
-                    "tapped app info menu item");
+                    "tapped app info menu item",
+                    /* isSwitchingToDesk= */ mLauncher.isInDesktopFirstMode());
 
             try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
                     "tapped app info menu item")) {
