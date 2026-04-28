@@ -171,7 +171,17 @@ public class TaskbarAutohideSuspendController implements
         pw.println(prefix + "\tmAutohideSuspendFlags=" + getStateString(mAutohideSuspendFlags));
     }
 
-    private static String getStateString(int flags) {
+    /**
+     * Returns a string representation of the current flags.
+     */
+    public String getFlagsString() {
+        return getStateString(mAutohideSuspendFlags);
+    }
+
+    /**
+     * Returns a string representation of the given flags.
+     */
+    public static String getStateString(int flags) {
         StringJoiner str = new StringJoiner("|");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
                 "FLAG_AUTOHIDE_SUSPEND_FULLSCREEN");

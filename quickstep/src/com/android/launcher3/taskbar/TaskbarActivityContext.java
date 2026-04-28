@@ -1583,6 +1583,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             mTaskbarFullscreenFlags &= ~flags;
         }
         boolean newIsFullscreen = mTaskbarFullscreenFlags != 0;
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen (post update): "
+                    + "new mTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
+                    + " wasFullscreen=" + wasFullscreen + " newIsFullscreen=" + newIsFullscreen);
+        }
         if (wasFullscreen == newIsFullscreen) {
             return;
         }
