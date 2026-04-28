@@ -24,6 +24,7 @@ import androidx.annotation.AnyThread
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherState
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.taskbar.TaskbarIconPositionLocator.Companion.createTaskbarIconLocator
 import com.android.launcher3.util.AsyncView
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
@@ -245,4 +246,11 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
 
     @AnyThread
     fun shouldAllowTaskbarToAutoStash() = taskbarUIController.shouldAllowTaskbarToAutoStash()
+
+    /**
+     * Returns an instance of TaskbarIconLocator - allowing users to access Taskbar icon positions.
+     */
+    @AnyThread
+    fun getTaskbarIconLocator(): TaskbarIconPositionLocator.TaskbarIconLocator =
+        createTaskbarIconLocator(taskbarUIController.taskbarProvider)
 }

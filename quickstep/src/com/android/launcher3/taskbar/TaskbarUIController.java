@@ -191,6 +191,10 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         return mControllers.taskbarActivityContext.shouldAllowTaskbarToAutoStash();
     }
 
+    public TaskbarIconPositionLocator.TaskbarProvider getTaskbarProvider() {
+        return mControllers.taskbarActivityContext.getTaskbarProvider();
+    }
+
     public TaskbarFeatureEvaluator getTaskbarFeatureEvaluator() {
         return mControllers.taskbarActivityContext.getTaskbarFeatureEvaluator();
     }

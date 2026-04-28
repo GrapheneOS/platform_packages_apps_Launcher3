@@ -547,12 +547,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         return crossDisplayMoveTransition;
                     } else if (isDesktopAppLaunch(mLauncher.getApplicationContext(), info)) {
                         Log.d(TAG, "Handling launch as a Desktop app launch transition");
+                        TaskbarInteractor taskbarInteractor = mLauncher.getTaskbarInteractor();
                         return createDesktopAppLaunchRemoteTransition(
                                 mLauncher.getApplicationContext(),
                                 AppLaunchType.LAUNCH,
                                 Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_INTENT,
                                 onEndCallback,
-                                /* taskbarIconLocator= */ null);
+                                taskbarInteractor == null
+                                        ? null : taskbarInteractor.getTaskbarIconLocator());
                     } else {
                         return defaultAppLaunchTransition;
                     }
