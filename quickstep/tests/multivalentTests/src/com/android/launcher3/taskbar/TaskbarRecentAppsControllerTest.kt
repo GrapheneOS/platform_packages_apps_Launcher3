@@ -1832,6 +1832,29 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    fun onRecentTasksChanged_notInDesktopMode_desktopWithCachedLastActiveTime_moreRecentThanTaskOnOtherDesk_showsLastActiveDesktop() {
+        setInDesktopMode(false)
+        val dt1 =
+            createDesktopTask(
+                deskId = 1,
+                tasks = listOf(createTask(id = 1, RECENT_PACKAGE_1, lastActiveTime = 2)),
+            )
+        val dt2 =
+            createDesktopTask(
+                deskId = 2,
+                tasks = listOf(createTask(id = 2, RECENT_PACKAGE_2, lastActiveTime = 1)),
+                deskLastActiveTime = 3,
+            )
+        val currentTask = SingleTask(createTask(id = 3, RECENT_PACKAGE_3, lastActiveTime = 4))
+
+        updateRecentTasksInternal(
+            runningTasks = emptyList(),
+            recentTasks = listOf(dt1, dt2, currentTask),
+        )
+        assertThat(recentAppsController.shownTasks).containsExactly(dt2)
+    }
+
+    @Test
     fun onRecentTasksChanged_notInDesktopMode_desktopTaskActiveBetweenSingleTasks_oldestTaskNotShown() {
         setInDesktopMode(false)
         val t1 = SingleTask(createTask(id = 1, RECENT_PACKAGE_1, lastActiveTime = 1))

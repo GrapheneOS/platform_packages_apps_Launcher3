@@ -598,8 +598,7 @@ constructor(
         nextShownTasks = dedupeHotseatTasks(nextShownTasks, shownHotseatItems)
 
         // Desktop tasks are always at the beginning of list, so sort to integrate them.
-        nextShownTasks =
-            nextShownTasks.sortedBy { it.tasks.maxOfOrNull { t -> t.key.lastActiveTime } ?: 0L }
+        nextShownTasks = nextShownTasks.sortedBy { it.lastActiveTime }
 
         // Take only the most recent desktop task.
         val desktops = nextShownTasks.filter { it.taskViewType == DESKTOP }

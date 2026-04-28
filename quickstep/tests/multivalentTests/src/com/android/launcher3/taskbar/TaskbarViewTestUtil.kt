@@ -139,7 +139,8 @@ object TaskbarViewTestUtil {
         deskId: Int = 0,
         displayId: Int = DEFAULT_DISPLAY,
         tasks: List<Task> = emptyList(),
-    ) = DesktopTask(deskId, displayId, ArrayList(tasks))
+        deskLastActiveTime: Long = 0L,
+    ) = DesktopTask(deskId, displayId, ArrayList(tasks), deskLastActiveTime)
 
     /** Creates a [SplitTask] for testing. */
     fun createSplitTask(

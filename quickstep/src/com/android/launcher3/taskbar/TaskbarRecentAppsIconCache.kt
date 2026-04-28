@@ -87,12 +87,12 @@ class TaskbarRecentAppsIconCache(
                 {
                     iconFactoryProvider(context).use { li ->
                         val icon = context.getDrawable(R.drawable.ic_desktop_task)?.mutate()
-                        icon?.setTint(context.getColor(R.color.materialColorOnSecondaryContainer))
+                        icon?.setTint(context.getColor(R.color.materialColorOnSurfaceVariant))
                         li.createBadgedIconBitmap(
                             icon,
                             IconOptions()
                                 .setWrapperBackgroundColor(
-                                    context.getColor(R.color.materialColorSecondaryContainer)
+                                    context.getColor(R.color.materialColorSurfaceContainerHighest)
                                 ),
                         )
                     }
