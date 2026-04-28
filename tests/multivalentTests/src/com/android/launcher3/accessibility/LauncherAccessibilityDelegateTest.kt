@@ -29,6 +29,7 @@ import com.android.launcher3.DropTargetBar
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.PendingAddItemInfo
+import com.android.launcher3.Workspace
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.ADD_TO_WORKSPACE
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.COPY
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.PASTE
@@ -42,6 +43,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE
+import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.LauncherMultivalentJUnit
@@ -58,8 +60,12 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
@@ -80,6 +86,7 @@ class LauncherAccessibilityDelegateTest {
     @Mock private lateinit var dropTargetBar: DropTargetBar
     @Mock private lateinit var host: View
     @Mock private lateinit var launcher: Launcher
+    @Mock private lateinit var workspace: Workspace<*>
 
     private lateinit var delegate: LauncherAccessibilityDelegate
 
@@ -88,6 +95,7 @@ class LauncherAccessibilityDelegateTest {
         whenever(dropTargetBar.dropTargets).thenReturn(emptyArray())
         whenever(launcher.dropTargetBar).thenReturn(dropTargetBar)
         whenever(launcher.applicationContext).thenReturn(app)
+        whenever(launcher.workspace).thenReturn(workspace)
         app.initDaggerComponent(mutatedComponentBuilder())
         delegate = LauncherAccessibilityDelegate(launcher)
     }
@@ -269,6 +277,26 @@ class LauncherAccessibilityDelegateTest {
     }
 
     @Test
+    fun testSupportsPasteWhenProviderCannotCopyToHomeScreen() {
+        testSupportsPaste(
+            itemInfo = null,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
+            expectSupport = false,
+        )
+    }
+
+    @Test
+    fun testSupportsPasteWhenProviderCanCopyToHomeScreen() {
+        testSupportsPaste(
+            itemInfo = null,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = false,
+            expectSupport = false,
+        )
+    }
+
+    @Test
     fun testSupportsPasteWithFileSystemFileWhenProviderCannotCopyToHomeScreen() {
         testSupportsPasteWithFileSystemItem(
             isFolder = false,
@@ -392,22 +420,29 @@ class LauncherAccessibilityDelegateTest {
     }
 
     private fun testSupportsPaste(
-        itemInfo: ItemInfo,
+        itemInfo: ItemInfo?,
         clipboardContainsContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
         expectSupport: Boolean,
     ) {
         // Mock API wrapper.
-        whenever(apiWrapper.clipboardContainsContentUri(any()))
-            .thenReturn(clipboardContainsContentUri)
+        stubbing(apiWrapper) {
+            on { clipboardContainsContentUri(any()) } doReturn clipboardContainsContentUri
+        }
 
-        // Mock provider.
-        whenever(homeScreenFilesProvider.canCopyToHomeScreen())
-            .thenReturn(providerCanCopyToHomeScreen)
+        // Mock home screen files provider.
+        stubbing(homeScreenFilesProvider) {
+            on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
+            on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
+                {
+                    val size = it.getArgument<List<Uri>>(0).size
+                    List(size) { CompletableFuture<Boolean>() }
+                }
+        }
 
         // Verify action support.
         val actions = mutableListOf<BaseAccessibilityDelegate<Launcher>.LauncherAction>()
-        delegate.getSupportedActions(host, itemInfo, actions)
+        delegate.getSupportedActions(if (itemInfo != null) host else null, itemInfo, actions)
         assertEquals(
             expectSupport,
             actions.any { action -> action.accessibilityAction.id == PASTE },
@@ -416,11 +451,6 @@ class LauncherAccessibilityDelegateTest {
         if (!expectSupport) {
             return
         }
-
-        // Mock clipboard.
-        val clipboardManager = mock<ClipboardManager>()
-        whenever(launcher.getSystemService(ClipboardManager::class.java))
-            .thenReturn(clipboardManager)
 
         val uriList = buildList {
             if (clipboardContainsContentUri) {
@@ -431,29 +461,36 @@ class LauncherAccessibilityDelegateTest {
             add(Uri.parse("https://foo.com/4"))
         }
 
-        whenever(clipboardManager.primaryClip)
-            .thenReturn(
-                ClipData.newPlainText("label", "text").apply {
-                    uriList.map(ClipData::Item).forEach(::addItem)
-                }
-            )
+        // Mock clipboard.
+        val clipboard =
+            mock<ClipboardManager> {
+                on { primaryClip } doReturn
+                    ClipData.newPlainText("label", "text").apply {
+                        uriList.map(ClipData::Item).forEach(::addItem)
+                    }
+            }
 
-        // Mock home screen provider.
-        whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any(), any())).thenAnswer {
-            val size = it.getArgument<List<Uri>>(0).size
-            List(size) { CompletableFuture<Boolean>() }
+        // Mock launcher.
+        stubbing(launcher) {
+            on { getSystemService(ClipboardManager::class.java) } doReturn clipboard
+        }
+
+        // Mock workspace.
+        val currentScreen = WorkspaceItemCoordinates(1)
+        stubbing(workspace) {
+            on { currentPage } doAnswer { currentScreen.screenId }
+            on { getScreenIdForPageIndex(any()) } doAnswer { it.getArgument<Int>(0) }
         }
 
         // Verify action performance.
         assertTrue(delegate.performAction(host, itemInfo, PASTE, /* fromKeyboard= */ true))
 
         // Verify home screen provider interactions.
-        val file = itemInfo.homeScreenFile!!
         verify(homeScreenFilesProvider)
             .copyToHomeScreen(
                 uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
-                HomeScreenFilesUpdate.Extras.builder().build(),
-                file.displayName,
+                HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(currentScreen).build(),
+                relativeFolderPath = itemInfo?.homeScreenFile!!.displayName,
             )
     }
 }

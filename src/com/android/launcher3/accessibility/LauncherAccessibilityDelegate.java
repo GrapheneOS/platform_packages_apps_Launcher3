@@ -60,6 +60,7 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
+import com.android.launcher3.model.data.WorkspaceItemCoordinates;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.Popup;
@@ -135,7 +136,21 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     }
 
     @Override
-    protected void getSupportedActions(View host, ItemInfo item, List<LauncherAction> out) {
+    protected void getSupportedActions(
+            @Nullable View host, @Nullable ItemInfo item, List<LauncherAction> out) {
+        if (host == null && item == null) {
+            if (HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
+                final Boolean canPaste = ClipboardUtil.clipboardContainsContentUri(mContext);
+                if (canPaste != null && canPaste) {
+                    out.add(mActions.get(PASTE));
+                }
+            }
+        }
+
+        if (host == null || item == null) {
+            return;
+        }
+
         // If the request came from keyboard, do not add custom shortcuts as that is already
         // exposed as a direct shortcut
         if (isNotInShortcutMenu(host) && ShortcutUtil.supportsShortcuts(item)) {
@@ -201,20 +216,22 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
      * Returns all the accessibility actions that can be handled by the host.
      */
     public static List<LauncherAction> getSupportedActions(Launcher launcher, View host) {
-        if (host == null || !(host.getTag() instanceof  ItemInfo)) {
-            return Collections.emptyList();
-        }
+        final @Nullable ItemInfo item =
+                host != null && host.getTag() instanceof ItemInfo info
+                        ? info : null;
+
         PopupContainer<?> container = PopupContainer.getOpen(launcher);
         LauncherAccessibilityDelegate delegate = container != null
                 ? (LauncherAccessibilityDelegate) container.getAccessibilityDelegate()
                 : launcher.getAccessibilityDelegate();
         List<LauncherAction> result = new ArrayList<>();
-        delegate.getSupportedActions(host, (ItemInfo) host.getTag(), result);
+        delegate.getSupportedActions(host, item, result);
         return result;
     }
 
     @Override
-    protected boolean performAction(final View host, final ItemInfo item, int action,
+    protected boolean performAction(
+            final @Nullable View host, final @Nullable ItemInfo item, int action,
             boolean fromKeyboard) {
         if (action == ACTION_LONG_CLICK) {
             PopupController<Launcher> popupController = null;
@@ -289,9 +306,14 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 return false;
             }
 
-            HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
-            if (file == null) {
-                return false;
+            String relativeFolderPath = null;
+
+            if (item != null) {
+                HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
+                if (file == null || !file.isDirectory()) {
+                    return false;
+                }
+                relativeFolderPath = file.getDisplayName();
             }
 
             List<Uri> contentUriList = ClipboardUtil.getContentUriListFromClipboard(mContext);
@@ -299,18 +321,29 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 return false;
             }
 
+            // NOTE: This causes the launcher to auto-scroll to the new file once created provided
+            // that no further touch interaction occurs during the async operation.
+            mContext.resetLastTouchUpTime();
+
+            Workspace<?> workspace = mContext.getWorkspace();
+            int currentPageIndex = workspace.getCurrentPage();
+            int currentScreenId = workspace.getScreenIdForPageIndex(currentPageIndex);
+            WorkspaceItemCoordinates currentScreen = new WorkspaceItemCoordinates(currentScreenId);
+
             FutureUtilKt.runOnFirstFailure(
                     provider.copyToHomeScreen(
-                        /* uriList= */ contentUriList,
-                        /* extras= */ HomeScreenFilesUpdate.Extras.builder().build(),
-                        /* relativeFolderPath= */ file.getDisplayName()
+                        contentUriList,
+                        HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(currentScreen)
+                                .build(),
+                        relativeFolderPath
                     ),
                     () -> mContext.getUiExecutor().post(() ->
                         Toast.makeText(mContext, R.string.something_went_wrong, Toast.LENGTH_SHORT)
                                 .show()));
 
             return true;
-        } else {
+        } else if (host != null && item != null) {
             for (ButtonDropTarget dropTarget : mContext.getDropTargetBar().getDropTargets()) {
                 int dropTargetAction = dropTarget.getSupportedAccessibilityAction(item, host);
                 if (action == dropTargetAction) {

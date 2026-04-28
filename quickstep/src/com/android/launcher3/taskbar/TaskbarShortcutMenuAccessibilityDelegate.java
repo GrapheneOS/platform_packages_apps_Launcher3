@@ -30,6 +30,8 @@ import android.util.Pair;
 import android.view.KeyEvent;
 import android.view.View;
 
+import androidx.annotation.Nullable;
+
 import com.android.internal.logging.InstanceId;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.LauncherSettings;
@@ -94,10 +96,16 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     }
 
     @Override
-    protected void getSupportedActions(View host, ItemInfo item, List<LauncherAction> out) {
+    protected void getSupportedActions(
+            @Nullable View host, @Nullable ItemInfo item, List<LauncherAction> out) {
+        if (host == null || item == null) {
+            return;
+        }
+
         if (ShortcutUtil.supportsShortcuts(item)) {
             out.add(mActions.get(DEEP_SHORTCUTS));
         }
+
         TaskbarControllers controllers = mContext.getControllers();
         if (controllers.taskbarPopupController.canShowSplitScreenOptions()) {
             boolean supportsSplitScreen = true;
@@ -142,7 +150,8 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     }
 
     @Override
-    protected boolean performAction(View host, ItemInfo item, int action, boolean fromKeyboard) {
+    protected boolean performAction(
+            @Nullable View host, @Nullable ItemInfo item, int action, boolean fromKeyboard) {
         if (action == ACTION_LONG_CLICK) {
             return performLongClick(host);
         } else if (action == DEEP_SHORTCUTS) {
