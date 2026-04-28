@@ -26,6 +26,7 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
+import android.util.Log;
 import android.view.MotionEvent;
 
 import androidx.annotation.NonNull;
@@ -62,6 +63,8 @@ import java.util.stream.Stream;
  */
 public final class KeyboardQuickSwitchController implements
         TaskbarControllers.LoggableTaskbarController, TouchController {
+
+    private static final String TAG = "KeyboardQuickSwitchController";
 
     @VisibleForTesting
     public static final int MAX_TASKS = 6;
@@ -153,6 +156,8 @@ public final class KeyboardQuickSwitchController implements
     private void openQuickSwitchView(int currentFocusedIndex,
             @NonNull Set<Integer> taskIdsToExclude,
             boolean wasOpenedFromTaskbar) {
+        Log.d(TAG, "openQuickSwitchView: currentFocusedIndex=" + currentFocusedIndex
+                + ", wasOpenedFromTaskbar=" + wasOpenedFromTaskbar);
         final boolean shouldShowDesktopTasks =
                 mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar();
         if (mQuickSwitchViewController != null) {
@@ -397,6 +402,7 @@ public final class KeyboardQuickSwitchController implements
     }
 
     void closeQuickSwitchView(boolean animate) {
+        Log.d(TAG, "closeQuickSwitchView: animate=" + animate);
         if (mQuickSwitchViewController == null) {
             return;
         }
