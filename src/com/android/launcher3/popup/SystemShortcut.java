@@ -3,6 +3,7 @@ package com.android.launcher3.popup;
 import static com.android.launcher3.AbstractFloatingView.TYPE_FOLDER;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_UNINSTALL_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DISMISS_PREDICTION_UNDO;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_INSTALL_SYSTEM_SHORTCUT_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP;
@@ -452,40 +453,62 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
+    public static final Factory<ActivityContext> UNINSTALL_PRIVATE_APP =
+            new UninstallAppFactory<>(/* privateSpaceOnly= */ true);
     public static final Factory<ActivityContext> UNINSTALL_APP =
-            (activityContext, itemInfo, originalView) -> {
-                if (originalView == null) {
-                    return null;
-                }
+            new UninstallAppFactory<>(/* privateSpaceOnly= */ false);
+
+    public static class UninstallAppFactory<T extends ActivityContext> implements Factory<T> {
+        private final boolean mPrivateSpaceOnly;
+
+        public UninstallAppFactory(boolean privateSpaceOnly) {
+            mPrivateSpaceOnly = privateSpaceOnly;
+        }
+
+        @Override
+        @Nullable
+        public SystemShortcut<T> getShortcut(T context, ItemInfo itemInfo,
+                @NonNull View originalView) {
+            if (originalView == null) {
+                return null;
+            }
+
+            if (mPrivateSpaceOnly) {
                 if (!Flags.enablePrivateSpace()) {
                     return null;
                 }
                 if (!UserCache.INSTANCE.get(originalView.getContext()).getUserInfo(
                         itemInfo.user).isPrivate()) {
-                    // If app is not Private Space app.
                     return null;
                 }
-                ComponentName cn = SecondaryDropTarget.getUninstallTarget(originalView.getContext(),
-                        itemInfo);
-                if (cn == null) {
-                    // If component name is null, don't show uninstall shortcut.
-                    // System apps will have component name as null.
-                    return null;
-                }
-                return new UninstallApp(activityContext, itemInfo, originalView, cn);
-            };
+            }
+
+            ComponentName cn =
+                    SecondaryDropTarget.getUninstallTarget(originalView.getContext(), itemInfo);
+            if (cn == null) {
+                // If component name is null, don't show uninstall shortcut.
+                // System apps will have component name as null.
+                return null;
+            }
+
+            return new UninstallApp<>(context, itemInfo, originalView, cn, mPrivateSpaceOnly);
+        }
+    }
 
     private static class UninstallApp<T extends ActivityContext> extends SystemShortcut<T> {
         @NonNull
         ComponentName mComponentName;
+        private final boolean mPrivateSpaceOnly;
 
         UninstallApp(T target, ItemInfo itemInfo, @NonNull View originalView,
-                @NonNull ComponentName cn) {
+                @NonNull ComponentName cn, boolean privateSpaceOnly) {
             super(R.drawable.ic_uninstall_no_shadow,
-                    R.string.uninstall_private_system_shortcut_label, target,
-                    itemInfo, originalView);
+                    privateSpaceOnly
+                        ? R.string.uninstall_private_system_shortcut_label
+                        : R.string.uninstall_drop_target_label,
+                    target, itemInfo, originalView);
             mComponentName = cn;
-
+            mPrivateSpaceOnly = privateSpaceOnly;
         }
 
         @Override
@@ -495,7 +518,9 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             mTarget.getStatsLogManager()
                     .logger()
                     .withItemInfo(mItemInfo)
-                    .log(LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP);
+                    .log(mPrivateSpaceOnly
+                            ? LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP
+                            : LAUNCHER_ALLAPPS_UNINSTALL_TAP);
         }
     }
 

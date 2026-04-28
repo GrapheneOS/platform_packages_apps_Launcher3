@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
@@ -43,6 +44,7 @@ import com.android.internal.logging.InstanceId;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.allapps.AllAppsStore;
@@ -94,6 +96,9 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     private static final SystemShortcut.Factory<BaseTaskbarContext>
             BUBBLE = SystemShortcut.BubbleShortcut::new;
 
+    private static final SystemShortcut.Factory<BaseTaskbarContext>
+            UNINSTALL_APP = new SystemShortcut.UninstallAppFactory<>(/* privateSpaceOnly= */ false);
+
     private final TaskbarActivityContext mContext;
 
     // Initialized in init.
@@ -141,6 +146,17 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         // here will reflect in the popup
         ArrayList<SystemShortcut.Factory<BaseTaskbarContext>> shortcuts = new ArrayList<>();
         shortcuts.add(APP_INFO);
+        if (Flags.enableDesktopAllAppsUninstall()) {
+            shortcuts.add((context, itemInfo, originalView) -> {
+                if (itemInfo.container != CONTAINER_ALL_APPS) {
+                    return null;
+                }
+                if (InvariantDeviceProfile.INSTANCE.get(context).deviceType != TYPE_DESKTOP) {
+                    return null;
+                }
+                return UNINSTALL_APP.getShortcut(context, itemInfo, originalView);
+            });
+        }
         if (canShowSplitScreenOptions()) {
             shortcuts.addAll(mControllers.uiController.getSplitMenuOptions().toList());
         }

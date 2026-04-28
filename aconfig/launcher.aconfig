@@ -700,3 +700,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_desktop_all_apps_uninstall"
+  namespace: "launcher"
+  description: "Enables the app uninstall option in the all apps context menu on desktop."
+  bug: "355687996"
+}
