@@ -29,7 +29,7 @@ class HomeQsb extends Qsb {
     }
 
     @Override
-    protected void clickQsb() {
+    public void clickQsb() {
         // Clicking Qsb will switch to All Apps state.
         mLauncher.runToState(
                 () -> super.clickQsb(),

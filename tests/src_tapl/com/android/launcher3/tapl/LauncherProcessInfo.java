@@ -357,7 +357,7 @@ public final class LauncherProcessInfo {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_TWO_PANELS);
     }
 
-    boolean isDesktop() {
+    public boolean isDesktop() {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_DESKTOP);
     }
 
