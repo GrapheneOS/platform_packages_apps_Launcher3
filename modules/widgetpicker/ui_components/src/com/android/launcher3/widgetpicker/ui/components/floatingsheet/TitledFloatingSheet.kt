@@ -39,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +49,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -105,7 +105,6 @@ fun TitledFloatingSheet(
     val animSpec: AnimationSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
     val sheetState = remember { SheetDismissState(expandCollapseAnimationSpec = animSpec) }
-    var scrimAlpha by remember { mutableFloatStateOf(0f) }
 
     WidgetPickerHostStateEffect(LocalWidgetPickerHostStateProvider.current) { hasWindowFocus ->
         if (!hasWindowFocus) {
@@ -141,7 +140,15 @@ fun TitledFloatingSheet(
         Box( // scrim
             modifier =
                 Modifier.fillMaxSize()
-                    .alpha(scrimAlpha)
+                    .graphicsLayer {
+                        val offset = sheetState.anchoredDraggableState.offset
+                        if (!offset.isNaN() && sheetHeight != 0f) {
+                            val progress = Math.abs(offset - sheetHeight) / sheetHeight
+                            alpha = progress.coerceIn(0f, 1f)
+                        } else {
+                            alpha = 0f
+                        }
+                    }
                     .background(WidgetPickerTheme.colors.sheetBackgroundScrim)
         )
 
@@ -155,10 +162,7 @@ fun TitledFloatingSheet(
                     .dismissibleSheet(
                         sheetState = sheetState,
                         onSheetOpen = onSheetOpen,
-                        onSheetProgress = { progress ->
-                            onSheetProgress(progress)
-                            scrimAlpha = progress
-                        },
+                        onSheetProgress = onSheetProgress,
                         onDismissSheet = onDismissSheet,
                         maxHeight = sheetHeight,
                         enableNestedScrolling = !accessibilityState.isEnabled,
