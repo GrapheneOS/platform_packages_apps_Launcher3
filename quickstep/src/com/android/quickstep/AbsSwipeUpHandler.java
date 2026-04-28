@@ -48,6 +48,7 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
+import static com.android.launcher3.util.OverviewReleaseFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
 import static com.android.launcher3.util.VibratorWrapper.OVERVIEW_HAPTIC;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
@@ -1169,7 +1170,7 @@ public abstract class AbsSwipeUpHandler<
         // Defer clearing the controller and the targets until after we've updated the state
         mRecentsAnimationController = null;
         mRecentsAnimationTargets = null;
-        if (mRecentsView != null && !Flags.delayHandoffRecentsTargets()) {
+        if (mRecentsView != null && !delayHandoffRecentsTargets()) {
             mRecentsView.setRecentsAnimationTargets(null, null);
         }
         if (!mGestureState.useSyntheticRecentsTransition()) {
@@ -2753,7 +2754,7 @@ public abstract class AbsSwipeUpHandler<
 
         mRecentsView.addOnScrollChangedListener(mOnRecentsScrollListener);
 
-        if (!Flags.delayHandoffRecentsTargets()) {
+        if (!delayHandoffRecentsTargets()) {
             runOnRecentsAnimationStart(() -> {
                 if (mRecentsView == null) {
                     return;
@@ -2808,7 +2809,7 @@ public abstract class AbsSwipeUpHandler<
                     container.getTask().key.id,
                     container.getTask().key.getPackageName());
         }
-        mGestureState.updateLastStartedTaskIds(taskIds);
+        mGestureState.setLastStartedTasks(taskToLaunch.getGroupTask());
         boolean hasTaskPreviouslyAppeared = Arrays.stream(taskIds).anyMatch(
                         taskId -> mGestureState.getPreviouslyAppearedTaskIds()
                                 .contains(taskId));
@@ -2863,14 +2864,13 @@ public abstract class AbsSwipeUpHandler<
     public void onRecentsAnimationFinished(@NonNull RecentsAnimationController controller) {
         mRecentsAnimationController = null;
         mRecentsAnimationTargets = null;
-        if (mRecentsView != null && !Flags.delayHandoffRecentsTargets()) {
+        if (mRecentsView != null && !delayHandoffRecentsTargets()) {
             mRecentsView.setRecentsAnimationTargets(null, null);
         }
     }
 
     private boolean hasStartedTaskBefore(@NonNull RemoteAnimationTarget[] appearedTaskTargets) {
-        return Arrays.stream(appearedTaskTargets)
-                .anyMatch(mGestureState.getLastStartedTaskIdPredicate());
+        return Arrays.stream(appearedTaskTargets).anyMatch(mGestureState::isTargetLastStarted);
     }
 
     @Override
@@ -2926,7 +2926,7 @@ public abstract class AbsSwipeUpHandler<
         }
         reset();
         RemoteAnimationTarget[] taskTargets = Arrays.stream(appearedTaskTargets)
-                .filter(mGestureState.getLastStartedTaskIdPredicate())
+                .filter(mGestureState::isTargetLastStarted)
                 .toArray(RemoteAnimationTarget[]::new);
         if (taskTargets.length == 0) {
             forceFinishReason.append("No appeared task matching started task id");
@@ -3053,7 +3053,7 @@ public abstract class AbsSwipeUpHandler<
      * but before that task appeared.
      */
     protected boolean hasStartedNewTask() {
-        return mGestureState.getLastStartedTaskIds()[0] != -1;
+        return mGestureState.getLastStartedTasks() != null;
     }
 
     /**

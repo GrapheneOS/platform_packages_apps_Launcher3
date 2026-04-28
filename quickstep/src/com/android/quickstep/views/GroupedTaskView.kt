@@ -293,7 +293,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             )
             Log.d(
                 TAG,
-                "launchTaskInternal - launchExistingSplitPair: ${taskIds.contentToString()}, launchingExistingTaskView: $launchingExistingTaskView",
+                "launchTaskInternal - launchExistingSplitPair: $groupTask, launchingExistingTaskView: $launchingExistingTaskView",
             )
         }
     }

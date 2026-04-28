@@ -43,4 +43,8 @@ object OverviewReleaseFlags {
     @JvmStatic fun enableLauncherOverviewInWindow() = Flags.enableLauncherOverviewInWindow()
 
     @JvmStatic fun enableFallbackOverviewInWindow() = Flags.enableFallbackOverviewInWindow()
+
+    @JvmStatic fun delayHandoffRecentsTargets() = Flags.delayHandoffRecentsTargets()
+
+    @JvmStatic fun refactorEmptyDeskLaunch() = Flags.refactorEmptyDeskLaunch()
 }

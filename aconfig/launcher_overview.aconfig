@@ -100,3 +100,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "refactor_empty_desk_launch"
+    namespace: "launcher_overview"
+    description: "Simplify empty desk launch"
+    bug: "507890196"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -669,6 +669,7 @@ public final class TaskViewUtils {
             Log.w(TAG, "composeRecentsLaunchAnimator - no TaskView to launch");
             return;
         }
+        Log.d(TAG, "composeRecentsLaunchAnimator: " + taskView.getGroupTask());
         PendingAnimation pa = new PendingAnimation(RECENTS_LAUNCH_DURATION);
 
         if (appTargets != null && wallpaperTargets != null && nonAppTargets != null) {

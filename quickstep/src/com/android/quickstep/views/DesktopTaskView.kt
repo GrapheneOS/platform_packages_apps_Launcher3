@@ -43,6 +43,7 @@ import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.KFloatProperty
+import com.android.launcher3.util.OverviewReleaseFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.ViewPool
@@ -76,7 +77,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         type = TaskViewType.DESKTOP,
         thumbnailFullscreenParams = DesktopFullscreenDrawParams(context),
     ) {
-    private val desktopTask: DesktopTask?
+    val desktopTask: DesktopTask?
         get() = groupTask as? DesktopTask
 
     val deskId
@@ -160,6 +161,8 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 )
             }
     }
+
+    fun areAllTasksMinimized() = desktopTask?.tasks?.all { it.isMinimized } == true
 
     private fun positionTaskWindows(updateLayout: Boolean = false) {
         if (taskContainers.isEmpty()) {
@@ -457,7 +460,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 endCallback.executeAllAndDestroy()
             }
         }
-        if (desktopTask?.tasks?.none { !it.isMinimized } == true) {
+        if (!refactorEmptyDeskLaunch() && areAllTasksMinimized()) {
             recentsView.switchToScreenshot {
                 recentsView.finishRecentsAnimation(
                     /* toHome= */ true,
@@ -468,10 +471,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         } else {
             launchDesktopFromRecents()
         }
-        Log.d(
-            TAG,
-            "launchTaskWithDesktopController: ${taskIds.contentToString()}, withRemoteTransition: $animated",
-        )
+        Log.d(TAG, "launchTaskWithDesktopController: $desktopTask, withRemoteTransition: $animated")
 
         // Callbacks get run from recentsView for case when recents animation already running
         recentsView.addSideTaskLaunchCallback(endCallback)

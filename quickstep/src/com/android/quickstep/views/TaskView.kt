@@ -532,10 +532,7 @@ constructor(
                 return
             }
             field = value
-            Log.d(
-                TAG,
-                "${taskIds.contentToString()} - setting border animator visibility to: $field",
-            )
+            Log.d(TAG, "$groupTask} - setting border animator visibility to: $field")
             hoverBorderAnimator.setBorderVisibility(visible = field, animated = true)
         }
 
@@ -1285,16 +1282,13 @@ constructor(
         if (confirmSecondSplitSelectApp()) {
             Log.d(
                 TAG,
-                "${taskIds.contentToString()} - onClick - ignoring click: " +
+                "$groupTask - onClick - ignoring click: " +
                     "this task click selected the second app in split selection",
             )
             return
         }
         if (recentsView?.isInteractive != true) {
-            Log.d(
-                TAG,
-                "${taskIds.contentToString()} - onClick - ignoring click: RecentsView is not interactive.",
-            )
+            Log.d(TAG, "$groupTask} - onClick - ignoring click: RecentsView is not interactive.")
             return
         }
         launchWithAnimation()
@@ -1308,7 +1302,7 @@ constructor(
     fun launchWithAnimation(): RunnableList? {
         Log.d(
             TAG,
-            "${taskIds.contentToString()} - launchWithAnimation - initiating launch, " +
+            "$groupTask - launchWithAnimation - initiating launch, " +
                 "partial trace: ${getTrimmedStackTrace("TaskView.launchWithAnimation")}",
         )
         return if (isRunningTask && recentsView?.remoteTargetHandles != null) {
@@ -1324,10 +1318,7 @@ constructor(
                 recentsView?.setLaunchingTaskView(this)
                 it.add {
                     InteractionJankMonitorWrapper.end(CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS)
-                    Log.d(
-                        TAG,
-                        "${taskIds.contentToString()} - launchWithAnimation - launchCompleted",
-                    )
+                    Log.d(TAG, "$groupTask - launchWithAnimation - launchCompleted")
                     recentsView?.setLaunchingTaskView(null)
                 }
             }
@@ -1338,7 +1329,7 @@ constructor(
         if (!isClickableAsLiveTile) {
             Log.e(
                 TAG,
-                "launchAsLiveTile - TaskView is not clickable as a live tile; returning to home: ${taskIds.contentToString()}",
+                "launchAsLiveTile - TaskView is not clickable as a live tile; returning to home: $groupTask",
             )
             return null
         }
@@ -1373,7 +1364,7 @@ constructor(
             if (runnableList == null) {
                 Log.e(
                     TAG,
-                    "launchAsLiveTile - Recents animation cancelled and cannot launch task as non-live tile; returning to home: ${taskIds.contentToString()}",
+                    "launchAsLiveTile - Recents animation cancelled and cannot launch task as non-live tile; returning to home: $groupTask}",
                 )
             }
             isClickableAsLiveTile = true
@@ -1420,7 +1411,7 @@ constructor(
             )
             start()
         }
-        Log.d(TAG, "launchAsLiveTile - composeRecentsLaunchAnimator: ${taskIds.contentToString()}")
+        Log.d(TAG, "launchAsLiveTile - composeRecentsLaunchAnimator: $groupTask}")
         recentsView.onTaskLaunchedInLiveTileMode()
         return runnableList
     }
@@ -1446,10 +1437,7 @@ constructor(
             ActivityManagerWrapper.getInstance()
                 .startActivityFromRecents(firstTaskContainer.task.key, opts.options)
         ) {
-            Log.d(
-                TAG,
-                "launchAsStaticTile - startActivityFromRecents: ${taskIds.contentToString()}",
-            )
+            Log.d(TAG, "launchAsStaticTile - startActivityFromRecents: $groupTask}")
             ActiveGestureLog.INSTANCE.trackEvent(
                 ActiveGestureErrorDetector.GestureEvent.EXPECTING_TASK_APPEARED
             )
@@ -1544,7 +1532,7 @@ constructor(
                 Log.d(
                     TAG,
                     "launchWithoutAnimation(isQuickSwitch: $isQuickSwitch) - " +
-                        "startActivityFromRecents: ${taskIds.contentToString()}",
+                        "startActivityFromRecents: $groupTask}",
                 )
                 recentsView?.setLaunchingTaskView(this)
             } else {
@@ -1561,8 +1549,7 @@ constructor(
     }
 
     private fun notifyTaskLaunchFailed(launchMethod: String) {
-        val sb =
-            StringBuilder("$launchMethod - Failed to launch task: ${taskIds.contentToString()}\n")
+        val sb = StringBuilder("$launchMethod - Failed to launch task: $groupTask}\n")
         taskContainers.forEach {
             sb.append("(task=${it.task.key.baseIntent} userId=${it.task.key.userId})\n")
         }

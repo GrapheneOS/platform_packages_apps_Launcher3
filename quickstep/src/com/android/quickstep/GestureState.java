@@ -25,6 +25,7 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_BACKG
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_UNCHANGED;
+import static com.android.launcher3.util.OverviewReleaseFlags.refactorEmptyDeskLaunch;
 import static com.android.quickstep.MultiStateCallback.DEBUG_STATES;
 import static com.android.quickstep.fallback.RecentsState.BACKGROUND_APP;
 import static com.android.quickstep.fallback.RecentsState.DEFAULT;
@@ -33,6 +34,7 @@ import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.SET_END_TARGET_ALL_APPS;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.SET_END_TARGET_HOME;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.SET_END_TARGET_NEW_TASK;
+import static com.android.quickstep.util.DesksUtils.isDesktopWallpaperTask;
 
 import android.content.ComponentName;
 import android.content.Intent;
@@ -52,6 +54,8 @@ import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureErrorDetector;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
+import com.android.quickstep.util.DesktopTask;
+import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
@@ -64,25 +68,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Predicate;
 
 /**
  * Manages the state for an active system gesture, listens for events from the system and Launcher,
  * and fires events when the states change.
  */
 public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationListener {
-
-    private final Predicate<RemoteAnimationTarget> mLastStartedTaskIdPredicate = new Predicate<>() {
-        @Override
-        public boolean test(RemoteAnimationTarget targetCompat) {
-            for (int taskId : mLastStartedTaskId) {
-                if (targetCompat.taskId == taskId) {
-                    return true;
-                }
-            }
-            return false;
-        }
-    };
 
     /**
      * Defines the end targets of a gesture and the associated state.
@@ -207,7 +198,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
     private GestureEndTarget mEndTarget;
     private RemoteAnimationTarget[] mLastAppearedTaskTargets;
     private Set<Integer> mPreviouslyAppearedTaskIds = new HashSet<>();
-    private int[] mLastStartedTaskId = new int[]{INVALID_TASK_ID, INVALID_TASK_ID};
+    @Nullable
+    private GroupTask mLastStartedTasks = null;
     private HashMap<Integer, ThumbnailData> mRecentsAnimationCanceledSnapshots;
 
     /** The time when the swipe up gesture is triggered. */
@@ -239,7 +231,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         mEndTarget = other.mEndTarget;
         mLastAppearedTaskTargets = other.mLastAppearedTaskTargets;
         mPreviouslyAppearedTaskIds = other.mPreviouslyAppearedTaskIds;
-        mLastStartedTaskId = other.mLastStartedTaskId;
+        mLastStartedTasks = other.mLastStartedTasks;
         mIsTaskbarAlreadyOpen = other.mIsTaskbarAlreadyOpen;
         mIsTaskbarAllAppsOpen = other.mIsTaskbarAllAppsOpen;
     }
@@ -480,16 +472,17 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
     /**
      * Updates the last task that we started via startActivityFromRecents() during this gesture.
      */
-    public void updateLastStartedTaskIds(int[] lastStartedTaskId) {
-        mLastStartedTaskId = lastStartedTaskId;
+    public void setLastStartedTasks(@Nullable GroupTask lastStartedTasks) {
+        mLastStartedTasks = lastStartedTasks;
     }
 
     /**
-     * @return The id of the task that was most recently started during this gesture, or -1 if
+     * @return The task that was most recently started during this gesture, or -1 if
      * no task has been started yet (i.e. we haven't settled on a new task).
      */
-    public int[] getLastStartedTaskIds() {
-        return mLastStartedTaskId;
+    @Nullable
+    public GroupTask getLastStartedTasks() {
+        return mLastStartedTasks;
     }
 
     /**
@@ -638,8 +631,17 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         return null;
     }
 
-    Predicate<RemoteAnimationTarget> getLastStartedTaskIdPredicate() {
-        return mLastStartedTaskIdPredicate;
+    /** Returns if the target was part of the last started tasks */
+    public boolean isTargetLastStarted(RemoteAnimationTarget targetCompat) {
+        if (mLastStartedTasks == null) {
+            return false;
+        }
+        if (refactorEmptyDeskLaunch()
+                && mLastStartedTasks instanceof DesktopTask
+                && isDesktopWallpaperTask(targetCompat.taskInfo)) {
+            return true;
+        }
+        return mLastStartedTasks.containsTask(targetCompat.taskId);
     }
 
     long getSwipeUpStartTimeMs() {
@@ -654,7 +656,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         pw.println(prefix + "\tendTarget=" + mEndTarget);
         pw.println(prefix + "\tlastAppearedTaskTargetId="
                 + Arrays.toString(mLastAppearedTaskTargets));
-        pw.println(prefix + "\tlastStartedTaskId=" + Arrays.toString(mLastStartedTaskId));
+        pw.println(prefix + "\tlastStartedTasks=" + mLastStartedTasks);
         pw.println(prefix + "\tisRecentsAnimationRunning=" + isRecentsAnimationRunning());
     }
 }

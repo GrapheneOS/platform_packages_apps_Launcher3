@@ -34,6 +34,9 @@ import static junit.framework.TestCase.assertFalse;
 import static junit.framework.TestCase.assertNull;
 import static junit.framework.TestCase.assertTrue;
 
+import static kotlin.collections.CollectionsKt.map;
+import static kotlin.collections.CollectionsKt.toIntArray;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -86,6 +89,7 @@ import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.SystemUiController;
+import com.android.launcher3.util.TaskKeyUtil;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.rule.TestStabilityRule;
@@ -93,11 +97,14 @@ import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ContextInitListener;
+import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.MotionPauseDetector;
 import com.android.quickstep.util.RecentsOrientedState;
+import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
+import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InputConsumerController;
 import com.android.wm.shell.shared.split.SplitBounds;
 
@@ -202,8 +209,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
     protected RecentsAnimationTargets mRecentsAnimationTargets;
     protected TaskAnimationManager mTaskAnimationManager;
     protected StateManager<STATE_TYPE, RECENTS_CONTAINER> mStateManager;
-    protected int[] mCurrentPageTaskIds = new int[] { 0 };
-    protected int[] mNextPageTaskIds = new int[] { 1 };
+    protected GroupTask mCurrentPageTasks = new SingleTask(new Task(TaskKeyUtil.createTaskKey(0)));
+    protected GroupTask mNextPageTasks = new SingleTask(new Task(TaskKeyUtil.createTaskKey(1)));
 
     @Mock protected CONTAINER_INTERFACE mActivityInterface;
     @Mock protected ContextInitListener<?> mContextInitListener;
@@ -252,22 +259,24 @@ public abstract class AbsSwipeUpHandlerTestCase<
     public void setUpGestureState() {
         when(mGestureState.getRunningTask()).thenReturn(getTaskInfo());
         when(mGestureState.getLastAppearedTaskIds()).thenReturn(new int[0]);
-        when(mGestureState.getLastStartedTaskIds()).thenReturn(mNextPageTaskIds);
-        when(mGestureState.getRunningTaskIds(anyBoolean())).thenReturn(mCurrentPageTaskIds);
+        when(mGestureState.getLastStartedTasks()).thenReturn(mNextPageTasks);
+        when(mGestureState.getRunningTaskIds(anyBoolean())).thenReturn(
+                toTaskIds(mCurrentPageTasks));
         when(mGestureState.getHomeIntent()).thenReturn(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         doReturn(mActivityInterface).when(mGestureState).getContainerInterface();
         when(mGestureState.getDisplayId()).thenAnswer(invocation -> mDisplayId);
         when(mGestureState.getPreviouslyAppearedTaskIds()).thenReturn(Set.of(0));
-        when(mGestureState.getLastStartedTaskIdPredicate()).thenReturn(
-                appearedTarget -> appearedTarget.taskId == mRemoteAnimationTarget.taskId);
+        when(mGestureState.isTargetLastStarted(any())).then(
+                invocation -> invocation.getArgument(0, RemoteAnimationTarget.class).taskId
+                        == mRemoteAnimationTarget.taskId);
     }
 
     @Before
     public void setupTaskViews() {
-        when(mCurrentPageTaskView.getTaskIds()).thenReturn(mCurrentPageTaskIds);
-        when(mNextPageTaskView.getTaskIds()).thenReturn(mNextPageTaskIds);
+        when(mCurrentPageTaskView.getTaskIds()).thenReturn(toTaskIds(mCurrentPageTasks));
+        when(mNextPageTaskView.getTaskIds()).thenReturn(toTaskIds(mNextPageTasks));
     }
 
     @Before
@@ -960,6 +969,10 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     @NonNull
     protected abstract STATE_TYPE getOverviewState();
+
+    private int[] toTaskIds(GroupTask groupTask) {
+        return toIntArray(map(groupTask.getTasks(), task -> task.key.id));
+    }
 
     protected TopTaskTracker.CachedTaskInfo getTaskInfo() {
         return new TopTaskTracker.CachedTaskInfo(

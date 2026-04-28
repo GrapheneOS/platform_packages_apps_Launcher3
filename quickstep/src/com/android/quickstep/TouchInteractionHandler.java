@@ -707,7 +707,7 @@ public class TouchInteractionHandler extends ContextWrapper {
                     ? previousTaskInfo
                     : TopTaskTracker.INSTANCE.get(this).getCachedTopTask(false, displayId);
             gestureState.updateRunningTask(taskInfo);
-            gestureState.updateLastStartedTaskIds(previousGestureState.getLastStartedTaskIds());
+            gestureState.setLastStartedTasks(previousGestureState.getLastStartedTasks());
             gestureState.updatePreviouslyAppearedTaskIds(
                     previousGestureState.getPreviouslyAppearedTaskIds());
             gestureState.setTaskbarAlreadyOpen(previousGestureState.isTaskbarAlreadyOpen());

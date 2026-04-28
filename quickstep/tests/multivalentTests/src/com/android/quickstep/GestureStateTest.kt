@@ -18,14 +18,26 @@ package com.android.quickstep
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import android.view.Display.DEFAULT_DISPLAY
+import android.view.RemoteAnimationTarget
+import android.view.SurfaceControl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.Flags
 import com.android.launcher3.uioverrides.QuickstepLauncher
+import com.android.launcher3.util.TaskKeyUtil.createTaskKey
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo
-import com.android.quickstep.util.FakeTaskFactory
+import com.android.quickstep.util.DesktopTask
+import com.android.quickstep.util.FakeTaskFactory.newTaskInfo
+import com.android.quickstep.util.SingleTask
 import com.android.quickstep.window.RecentsWindowManager
+import com.android.systemui.shared.recents.model.Task
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -39,6 +51,8 @@ class GestureStateTest {
     private val containerInterface: BaseContainerInterface<*, *> = mock()
     private val runningTask: CachedTaskInfo = mock()
 
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     @Before
     fun setUp() {
         whenever(componentObserver.getContainerInterface(DISPLAY_ID)).thenReturn(containerInterface)
@@ -46,8 +60,7 @@ class GestureStateTest {
 
     @Test
     fun doNotUseSyntheticTransitionOverApps() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, APP_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, APP_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -62,8 +75,7 @@ class GestureStateTest {
 
     @Test
     fun useSyntheticTransitionOver1pHome() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, SYSTEM_HOME_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, SYSTEM_HOME_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -78,8 +90,7 @@ class GestureStateTest {
 
     @Test
     fun doNotUeSyntheticTransitionOver3pHome() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, THIRD_PARTY_HOME_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, THIRD_PARTY_HOME_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = THIRD_PARTY_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -94,8 +105,7 @@ class GestureStateTest {
 
     @Test
     fun doNotUseSyntheticTransitionOverAppsForRecentsWindow() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, APP_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, APP_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -110,8 +120,7 @@ class GestureStateTest {
 
     @Test
     fun useSyntheticTransitionOver1pHomeForRecentsWindow() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, SYSTEM_HOME_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, SYSTEM_HOME_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -126,8 +135,7 @@ class GestureStateTest {
 
     @Test
     fun useSyntheticTransitionOver3pHomeForRecentsWindow() {
-        whenever(runningTask.legacyBaseTask)
-            .thenReturn(FakeTaskFactory.newTaskInfo(1, THIRD_PARTY_HOME_COMPONENT))
+        whenever(runningTask.legacyBaseTask).thenReturn(newTaskInfo(1, THIRD_PARTY_HOME_COMPONENT))
         whenever(componentObserver.getHomeIntent(DISPLAY_ID))
             .thenReturn(Intent().apply { component = THIRD_PARTY_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
@@ -139,6 +147,82 @@ class GestureStateTest {
 
         assertThat(gestureState.useSyntheticRecentsTransition()).isTrue()
     }
+
+    @Test
+    fun getLastStartedTasksPredicate_nullLastStartedTasks() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.lastStartedTasks = null
+
+        assertThat(gestureState.isTargetLastStarted(getRemoteAnimationTarget(taskId = 1))).isFalse()
+    }
+
+    @Test
+    fun getLastStartedTasksPredicate_doNotMatchLastStartedTasks() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.lastStartedTasks = SingleTask(Task(createTaskKey(/* taskId= */ 1)))
+
+        assertThat(gestureState.isTargetLastStarted(getRemoteAnimationTarget(taskId = 2))).isFalse()
+    }
+
+    @Test
+    fun getLastStartedTasksPredicate_matchLastStartedTasks() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.lastStartedTasks = SingleTask(Task(createTaskKey(/* taskId= */ 1)))
+
+        assertThat(gestureState.isTargetLastStarted(getRemoteAnimationTarget(taskId = 1))).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
+    fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsSingle() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.lastStartedTasks = SingleTask(Task(createTaskKey(/* taskId= */ 1)))
+
+        assertThat(
+                gestureState.isTargetLastStarted(
+                    getRemoteAnimationTarget(taskId = 2, DESKTOP_WALLPAPER_ACTIVITY_COMPONENT)
+                )
+            )
+            .isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
+    fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsDesktop() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.lastStartedTasks =
+            DesktopTask(deskId = 5, DEFAULT_DISPLAY, listOf(Task(createTaskKey(/* taskId= */ 1))))
+
+        assertThat(
+                gestureState.isTargetLastStarted(
+                    getRemoteAnimationTarget(taskId = 2, DESKTOP_WALLPAPER_ACTIVITY_COMPONENT)
+                )
+            )
+            .isTrue()
+    }
+
+    private fun getRemoteAnimationTarget(
+        taskId: Int,
+        componentName: ComponentName = ComponentName("test", "test"),
+    ) =
+        RemoteAnimationTarget(
+            /* taskId= */ taskId,
+            /* mode= */ RemoteAnimationTarget.MODE_CLOSING,
+            /* leash= */ SurfaceControl(),
+            /* isTranslucent= */ false,
+            /* clipRect= */ null,
+            /* contentInsets= */ null,
+            /* prefixOrderIndex= */ 0,
+            /* position= */ null,
+            /* localBounds= */ null,
+            /* screenSpaceBounds= */ null,
+            Configuration().windowConfiguration,
+            /* isNotInRecents= */ false,
+            /* startLeash= */ null,
+            /* startBounds= */ null,
+            /* taskInfo= */ newTaskInfo(taskId, componentName),
+            /* allowEnterPip= */ false,
+        )
 
     private companion object {
         const val GESTURE_ID = 1
@@ -153,5 +237,10 @@ class GestureStateTest {
         val THIRD_PARTY_HOME_COMPONENT =
             ComponentName("com.example.launcher", "com.example.abc.LauncherActivity")
         val APP_COMPONENT = ComponentName("com.example.abc", "com.example.abc.WelcomeActivity")
+        val DESKTOP_WALLPAPER_ACTIVITY_COMPONENT =
+            ComponentName(
+                "com.android.systemui",
+                "com.android.wm.shell.desktopmode.DesktopWallpaperActivity",
+            )
     }
 }

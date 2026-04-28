@@ -54,6 +54,7 @@ import static com.android.launcher3.touch.PagedOrientationHandler.CANVAS_TRANSLA
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
+import static com.android.launcher3.util.OverviewReleaseFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.util.OverviewReleaseFlags.enableOverviewPagination;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
 import static com.android.quickstep.BaseContainerInterface.getTaskDimension;
@@ -138,7 +139,6 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.MotionEventsUtils;
 import com.android.launcher3.PagedView;
@@ -1274,6 +1274,7 @@ public abstract class RecentsView<
     public void launchSideTaskInLiveTileMode(int taskId, RemoteAnimationTarget[] apps,
             RemoteAnimationTarget[] wallpaper, RemoteAnimationTarget[] nonApps,
             @Nullable TransitionInfo transitionInfo) {
+        Log.d(TAG, "launchSideTaskInLiveTileMode - taskId: " + taskId);
         AnimatorSet anim = new AnimatorSet();
         TaskView taskView = getTaskViewByTaskId(taskId);
         if (taskView == null
@@ -1330,8 +1331,8 @@ public abstract class RecentsView<
             });
             if (mUtils.isTaskLaunchingInFreeFromWindow(taskId, apps)) {
                 Log.d(TAG,
-                        "launchSideTaskInLiveTileMode - return to desktop due to freeform task "
-                                + "launching");
+                        "launchSideTaskInLiveTileMode - taskId: " + taskId
+                                + " return to desktop due to freeform task launching");
                 returnToDesktop();
             }
         } else {
@@ -2733,7 +2734,7 @@ public abstract class RecentsView<
      */
     public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
             RecentsAnimationTargets recentsAnimationTargets) {
-        if (Flags.delayHandoffRecentsTargets()) {
+        if (delayHandoffRecentsTargets()) {
             setRecentsAnimationTargets(recentsAnimationController, recentsAnimationTargets);
         }
         setActiveGestureGroupedTaskInfo(null);

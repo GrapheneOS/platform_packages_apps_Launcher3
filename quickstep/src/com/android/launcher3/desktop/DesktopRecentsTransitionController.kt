@@ -28,11 +28,11 @@ import android.window.TransitionInfo
 import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.OverviewReleaseFlags.refactorEmptyDeskLaunch
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.TaskContainer
-import com.android.quickstep.views.TaskView
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import java.util.function.Consumer
 
@@ -102,7 +102,7 @@ class DesktopRecentsTransitionController(
     }
 
     private class RemoteDesktopLaunchTransitionRunner(
-        private val taskView: TaskView,
+        private val desktopTaskView: DesktopTaskView,
         private val animated: Boolean,
         private val stateManager: StateManager<*, *>,
         private val depthController: DepthController<*, *>?,
@@ -110,8 +110,20 @@ class DesktopRecentsTransitionController(
     ) : RemoteTransitionStub() {
 
         override fun onTransitionConsumed(transition: IBinder?, aborted: Boolean) {
-            Log.d(TAG, "onTransitionConsumed - aborted: $aborted - $this")
-            if (aborted) {
+            Log.d(
+                TAG,
+                "onTransitionConsumed: ${desktopTaskView.groupTask},  aborted: $aborted, runner: $this",
+            )
+            // When transition is consumed, we only need to run animation in case there are
+            // no RemoteAnimationTargets, otherwise it'll be animated via
+            // RecentsView.launchSideTaskInLiveTileMode called from onTasksAppeared.
+            val runLaunchAnimation =
+                if (refactorEmptyDeskLaunch()) desktopTaskView.areAllTasksMinimized() else aborted
+            if (runLaunchAnimation) {
+                Log.d(
+                    TAG,
+                    "onTransitionConsumed - runDeskLaunchAnimationOnMain: ${desktopTaskView.groupTask}, runner: $this",
+                )
                 // This transition can be consumed in the empty desk case when there are no windows
                 // to animate, which means the launcher won't animate to a NORMAL state. However in
                 // this case we still want to animate launcher back from OVERVIEW to NORMAL state.
@@ -121,6 +133,9 @@ class DesktopRecentsTransitionController(
                     finishCallback = null,
                 )
             } else {
+                // This can happen when we bring a task to front while the task a desk is in live
+                // tile. launchSideTaskInLiveTileMode will animate the task launching, so do nothing
+                // here.
                 successCallback?.accept(true)
             }
         }
@@ -131,7 +146,7 @@ class DesktopRecentsTransitionController(
             transaction: SurfaceControl.Transaction,
             finishCallback: IRemoteTransitionFinishedCallback,
         ) {
-            Log.d(TAG, "startAnimation - $this")
+            Log.d(TAG, "startAnimation: ${desktopTaskView.groupTask}, runner: $this")
             handleAnimationAfterReboot(transitionInfo)
             runDeskLaunchAnimationOnMain(transitionInfo, transaction, finishCallback)
         }
@@ -152,13 +167,13 @@ class DesktopRecentsTransitionController(
             MAIN_EXECUTOR.execute {
                 val animator =
                     TaskViewUtils.composeRecentsDesktopLaunchAnimator(
-                        taskView,
+                        desktopTaskView,
                         stateManager,
                         depthController,
                         transitionInfo,
                         transaction,
                     ) {
-                        Log.d(TAG, "finishedAnimation - $this")
+                        Log.d(TAG, "finishedAnimation: ${desktopTaskView.groupTask}, runner: $this")
                         errorHandlingFinishCallback.run()
                         successCallback?.accept(true)
                     }
