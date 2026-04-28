@@ -22,6 +22,9 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import androidx.annotation.MainThread
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,11 +37,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,8 +73,11 @@ data class SnackbarRequest(
 )
 
 @Composable
-fun SnackbarView(request: SnackbarRequest) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+fun SnackbarView(
+    request: SnackbarRequest,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val context = LocalContext.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
 
     // Dimensions from resources
@@ -87,10 +99,10 @@ fun SnackbarView(request: SnackbarRequest) {
 
     // Get colors from theme
     val accentColor =
-        androidx.compose.ui.graphics.Color(Themes.getAttrColor(context, android.R.attr.colorAccent))
+        Color(Themes.getAttrColor(context, android.R.attr.colorAccent))
     val labelColor = colorResource(R.color.materialColorOnSurface)
     val backgroundColor =
-        androidx.compose.ui.graphics.Color(
+        Color(
             Themes.getAttrColor(context, android.R.attr.colorPrimary)
         )
 
@@ -99,9 +111,13 @@ fun SnackbarView(request: SnackbarRequest) {
             context.getString(request.actionStringResId)
         } else null
 
-    LaunchedEffect(request) {
-        delay(request.dismissTimeout)
-        request.onDismissed?.run()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+
+    LaunchedEffect(request, isHovered) {
+        if (!isHovered) {
+            delay(request.dismissTimeout)
+            request.onDismissed?.run()
+        }
     }
 
     Surface(
@@ -109,12 +125,14 @@ fun SnackbarView(request: SnackbarRequest) {
         color = backgroundColor,
         shadowElevation = dimensionResource(R.dimen.snackbar_elevation),
         modifier =
-            Modifier.padding(horizontal = padding)
+            Modifier.testTag("snackbar_surface")
+                .padding(horizontal = padding)
                 .height(snackbarHeight)
                 .widthIn(
                     min = (screenWidth - 2 * maxMargin).coerceAtMost(absoluteMaxWidth),
                     max = (screenWidth - 2 * minMargin).coerceAtMost(absoluteMaxWidth),
-                ),
+                )
+                .hoverable(interactionSource = interactionSource),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),
@@ -138,7 +156,7 @@ fun SnackbarView(request: SnackbarRequest) {
                     Text(
                         text = actionText,
                         style = textStyle.copy(letterSpacing = 0.sp),
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontWeight = FontWeight.Bold,
                         color = accentColor,
                     )
                 }
