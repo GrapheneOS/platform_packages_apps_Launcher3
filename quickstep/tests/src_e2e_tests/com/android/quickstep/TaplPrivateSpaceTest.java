@@ -35,6 +35,7 @@ import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.PrivateSpaceContainer;
 import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord;
 
 import org.junit.After;
 import org.junit.Test;
@@ -104,6 +105,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     }
 
     @Test
+    @ScreenRecord // b/505870828
     public void testPrivateSpaceContainerIsPresent() {
         // Scroll to the bottom of All Apps
         executeOnLauncher(launcher -> launcher.getAppsView().resetAndScrollToPrivateSpaceHeader());
@@ -122,6 +124,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     }
 
     @Test
+    @ScreenRecord // b/505870828
     public void testUserInstalledAppIsShownAboveDivider() throws IOException {
         // Ensure that the App is not installed in main user otherwise, it may not be found in
         // PS container.
@@ -146,6 +149,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     }
 
     @Test
+    @ScreenRecord // b/505870828
     public void testPrivateSpaceAppLongPressUninstallMenu() throws IOException {
         // Ensure that the App is not installed in main user otherwise, it may not be found in
         // PS container.
@@ -169,6 +173,7 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     }
 
     @Test
+    @ScreenRecord // b/505870828
     public void testPrivateSpaceLockingBehaviour() throws IOException {
         assumeFalse("Ignoring test because device has a large screen",
                 mLauncher.isLargeScreen()); // b/367258373
