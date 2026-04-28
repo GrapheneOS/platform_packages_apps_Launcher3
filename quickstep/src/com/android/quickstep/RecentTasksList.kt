@@ -81,6 +81,8 @@ constructor(
     private val keyguardManager: KeyguardManager? = context.getSystemService()
     private val virtualDeviceManager: VirtualDeviceManager? = context.getSystemService()
 
+    private val desktopLastActiveTimes = mutableMapOf<Int, Long>()
+
     // The list change id, increments as the task list changes in the system
     private var changeId: Int = 1
 
@@ -404,7 +406,13 @@ constructor(
             recentTaskInfo.taskInfoList
                 .map { createTask(it, minimizedTaskIds) }
                 .filterNot { isTaskAutomated(it.key) }
-        return listOf(DesktopTask(deskId, displayId, tasks))
+
+        val currentMax = tasks.maxOfOrNull { it.key.lastActiveTime } ?: 0L
+        val prevMax = desktopLastActiveTimes[deskId] ?: 0L
+        val newMax = maxOf(prevMax, currentMax)
+        desktopLastActiveTimes[deskId] = newMax
+
+        return listOf(DesktopTask(deskId, displayId, tasks, newMax))
     }
 
     fun dump(prefix: String, writer: PrintWriter) {
