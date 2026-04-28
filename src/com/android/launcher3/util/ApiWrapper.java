@@ -38,7 +38,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.BaseActivity;
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dagger.ApplicationContext;
@@ -108,7 +107,7 @@ public class ApiWrapper {
                 : getAppMarketActivityIntent(packageName, user);
     }
 
-    private static Intent createMarketIntent(String packageName) {
+    private Intent createMarketIntent(String packageName) {
         return new Intent(Intent.ACTION_VIEW)
                 .setData(new Uri.Builder()
                         .scheme("market")
@@ -116,7 +115,7 @@ public class ApiWrapper {
                         .appendQueryParameter("id", packageName)
                         .build())
                 .putExtra(Intent.EXTRA_REFERRER, new Uri.Builder().scheme("android-app")
-                        .authority(BuildConfig.APPLICATION_ID).build());
+                        .authority(mContext.getPackageName()).build());
     }
 
     /**

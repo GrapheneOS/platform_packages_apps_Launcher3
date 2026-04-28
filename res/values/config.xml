@@ -16,6 +16,8 @@
 <resources>
     <!-- Miscellaneous -->
     <bool name="config_largeHeap">false</bool>
+    <bool name="config_widgets_enabled">true</bool>
+    <bool name="config_notification_dots_enabled">true</bool>
 
     <!-- A string pointer to the original app name string. This allows derived projects to
      easily override the app name without providing all translations -->

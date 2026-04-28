@@ -151,6 +151,7 @@ class WorkspaceLongPressOptionsTest {
                 on { it.applicationContext } doReturn app
                 on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
                 on { it.workspace } doReturn workspace
+                on { it.resources } doReturn app.resources
             }
 
         // Verify option (in-)existence and invoke if applicable.
@@ -253,6 +254,7 @@ class WorkspaceLongPressOptionsTest {
                 on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
                 on { it.getSystemService(ClipboardManager::class.java) } doReturn clipboard
                 on { it.workspace } doReturn workspace
+                on { it.resources } doReturn app.resources
             }
 
         // Verify option (in-)existence and invoke if applicable.

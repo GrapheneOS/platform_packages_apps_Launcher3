@@ -18,7 +18,6 @@ package com.android.launcher3;
 
 import static com.android.app.animation.Interpolators.SCROLL;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
-import static com.android.launcher3.RemoveAnimationSettingsTracker.WINDOW_ANIMATION_SCALE_URI;
 import static com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges;
 import static com.android.launcher3.compat.AccessibilityManagerCompat.isAccessibilityEnabled;
 import static com.android.launcher3.compat.AccessibilityManagerCompat.isObservedEventType;
@@ -56,7 +55,6 @@ import android.widget.ScrollView;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.compat.AccessibilityManagerCompat;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.touch.PagedOrientationHandler;
 import com.android.launcher3.touch.PagedOrientationHandler.ChildBounds;
@@ -1792,11 +1790,6 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         if (mFirstLayout) {
             setCurrentPage(whichPage);
             return false;
-        }
-
-        if (FeatureFlags.IS_STUDIO_BUILD && !Utilities.isRunningInTestHarness()) {
-            duration *= RemoveAnimationSettingsTracker.INSTANCE.get(getContext()).getValue(
-                    WINDOW_ANIMATION_SCALE_URI);
         }
 
         whichPage = validateNewPage(whichPage);

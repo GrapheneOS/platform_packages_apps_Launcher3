@@ -137,7 +137,6 @@ import com.android.launcher3.allapps.AllAppsRecyclerView;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.appprediction.PredictionRowView;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
 import com.android.launcher3.display.DisplayController;
@@ -202,8 +201,8 @@ import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskUtils;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
-import com.android.quickstep.split.SplitScreenAppResolver;
 import com.android.quickstep.split.SplitFromRunningTaskController;
+import com.android.quickstep.split.SplitScreenAppResolver;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.split.SplitToWorkspaceController;
 import com.android.quickstep.split.SplitWithKeyboardShortcutController;
@@ -1127,19 +1126,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
                     @Override
                     public void onBackProgressedCompat(@NonNull BackEvent backEvent) {
-                        if (!FeatureFlags.IS_STUDIO_BUILD
-                                && mActiveOnBackAnimationCallback == null) {
-                            return;
-                        }
+                        if (mActiveOnBackAnimationCallback == null) return;
                         mActiveOnBackAnimationCallback.onBackProgressed(backEvent);
                     }
 
                     @Override
                     public void onBackCancelledCompat() {
-                        if (!FeatureFlags.IS_STUDIO_BUILD
-                                && mActiveOnBackAnimationCallback == null) {
-                            return;
-                        }
+                        if (mActiveOnBackAnimationCallback == null) return;
                         mActiveOnBackAnimationCallback.onBackCancelled();
                         mActiveOnBackAnimationCallback = null;
                     }

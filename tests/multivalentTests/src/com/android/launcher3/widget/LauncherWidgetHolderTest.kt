@@ -18,7 +18,7 @@ package com.android.launcher3.widget
 import androidx.test.annotation.UiThreadTest
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
-import com.android.launcher3.BuildConfig.WIDGETS_ENABLED
+import com.android.launcher3.R
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.widget.LauncherWidgetHolder.APPWIDGET_HOST_ID
@@ -49,7 +49,7 @@ class LauncherWidgetHolderTest {
 
     @Before
     fun setUp() {
-        assertTrue(WIDGETS_ENABLED)
+        assertTrue(mContext.resources.getBoolean(R.bool.config_widgets_enabled))
         widgetHolder = LauncherWidgetHolder(mContext, APPWIDGET_HOST_ID)
     }
 

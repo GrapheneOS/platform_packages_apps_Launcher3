@@ -168,29 +168,6 @@ filegroup {
     ],
 }
 
-sh_binary_host {
-    name: "launcher-build-config-tool",
-    src: "tools/buildconfig.sh",
-}
-
-// Default build config for Launcher3.
-// Keep it sync with sonata/overrides/launcher-build-config-lib/build.gradle.kts
-genrule {
-    name: "launcher-build-config",
-    tools: [
-        "launcher-build-config-tool",
-    ],
-    cmd: " $(location launcher-build-config-tool) > $(out)",
-    out: ["BuildConfig.java"],
-}
-
-java_library {
-    name: "launcher-build-config-lib",
-    srcs: [":launcher-build-config"],
-    sdk_version: "current",
-    min_sdk_version: min_launcher3_sdk_version,
-}
-
 // Proguard files for Launcher3
 filegroup {
     name: "launcher-proguard-rules",
@@ -199,24 +176,6 @@ filegroup {
 
 soong_config_bool_variable {
     name: "release_enable_compose_in_launcher",
-}
-
-// Build config for tapl library
-// Keep it sync with sonata/overrides/launcher-tapl-build-config-lib/build.gradle.kts
-genrule {
-    name: "launcher-tapl-build-config",
-    tools: [
-        "launcher-build-config-tool",
-    ],
-    cmd: " $(location launcher-build-config-tool) --pkg com.android.launcher3.testing > $(out)",
-    out: ["BuildConfig.java"],
-}
-
-java_library {
-    name: "launcher-tapl-build-config-lib",
-    srcs: [":launcher-tapl-build-config"],
-    sdk_version: "current",
-    min_sdk_version: min_launcher3_sdk_version,
 }
 
 android_library {
@@ -235,7 +194,6 @@ android_library {
         "//frameworks/libs/systemui:contextualeducationlib",
         "launcher-testing-shared",
         "com_android_launcher3_flags_lib",
-        "launcher-tapl-build-config-lib",
     ],
     srcs: [
         "tests/src_tapl/**/*.java",
@@ -295,7 +253,10 @@ java_library {
 // Library with all the dependencies for building Launcher3
 android_library {
     name: "Launcher3ResLib",
-    srcs: [],
+    srcs: select(product_variable("debuggable"), {
+        true: ["src_build_config/debug/**/*.java"],
+        default: ["src_build_config/release/**/*.java"],
+    }),
     resource_dirs: ["res"],
     static_libs: [
         "dynamiccolors",
@@ -377,7 +338,6 @@ android_app {
         "Launcher3ResLib",
         // Compose dep
         "androidx.compose.runtime_runtime",
-        "launcher-build-config-lib",
     ],
     srcs: [
         ":launcher-src",
@@ -462,24 +422,6 @@ android_library {
     ],
 }
 
-// Build config for Launcher3 Go.
-// Keep it sync with sonata/overrides/launcher-go-build-config-lib/build.gradle.kts.
-genrule {
-    name: "launcher-go-build-config",
-    tools: [
-        "launcher-build-config-tool",
-    ],
-    cmd: " $(location launcher-build-config-tool) -d WIDGETS_ENABLED -d NOTIFICATION_DOTS_ENABLED > $(out)",
-    out: ["BuildConfig.java"],
-}
-
-java_library {
-    name: "launcher-go-build-config-lib",
-    srcs: [":launcher-go-build-config"],
-    sdk_version: "current",
-    min_sdk_version: min_launcher3_sdk_version,
-}
-
 // Library with all the source code and dependencies for building Launcher Go
 android_library {
     name: "Launcher3GoLib",
@@ -503,7 +445,6 @@ android_library {
         "androidx.room_room-runtime",
         // Compose dep
         "androidx.compose.runtime_runtime",
-        "launcher-go-build-config-lib",
     ],
     plugins: [
         "androidx.room_room-compiler-plugin",
@@ -547,7 +488,6 @@ android_library {
         "QuickstepResLib",
         // Compose dep
         "androidx.compose.runtime_runtime",
-        "launcher-build-config-lib",
     ],
     manifest: "quickstep/AndroidManifest.xml",
     platform_apis: true,

@@ -32,7 +32,6 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 
-import com.android.launcher3.BuildConfig;
 import com.android.quickstep.util.ImageActionUtils;
 import com.android.systemui.shared.recents.model.Task;
 
@@ -42,7 +41,8 @@ import java.util.function.Supplier;
  * Contains image selection functions necessary to complete overview action button functions.
  */
 public class ImageActionsApi {
-    private static final String TAG = BuildConfig.APPLICATION_ID + "ImageActionsApi";
+
+    private static final String TAG = "ImageActionsApi";
 
     protected final Context mContext;
     protected final Supplier<Bitmap> mBitmapSupplier;

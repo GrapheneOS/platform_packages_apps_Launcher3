@@ -137,7 +137,6 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
@@ -150,7 +149,6 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.anim.SpringProperty;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
 import com.android.launcher3.deviceprofile.OverviewProfile;
@@ -4762,10 +4760,6 @@ public abstract class RecentsView<
 
     public PendingAnimation createTaskLaunchAnimation(
             TaskView taskView, long duration, Interpolator interpolator) {
-        if (FeatureFlags.IS_STUDIO_BUILD && mPendingAnimation != null) {
-            throw new IllegalStateException("Another pending animation is still running");
-        }
-
         if (!hasTaskViews()) {
             return new PendingAnimation(duration);
         }
@@ -5621,12 +5615,7 @@ public abstract class RecentsView<
      */
     public void addOnScrollChangedListener(OnScrollChangedListener listener) {
         if (mScrollListeners.contains(listener)) {
-            if (BuildConfig.IS_STUDIO_BUILD) {
-                throw new IllegalStateException(
-                        "Should not add duplicated OnScrollChangedListener");
-            } else {
-                mScrollListeners.remove(listener);
-            }
+            mScrollListeners.remove(listener);
         }
         mScrollListeners.add(listener);
     }

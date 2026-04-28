@@ -88,7 +88,6 @@ import com.android.launcher3.model.repository.StringCacheRepository;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
 import com.android.launcher3.util.ItemInfoMatcher;
-import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.views.ActivityContext;
@@ -1441,10 +1440,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * animation of backing out of all apps search view to all apps view.
      */
     public void setAllAppsSearchBackAnimatorListener(Animator.AnimatorListener listener) {
-        Preconditions.assertNotNull(mAllAppsTransitionController);
-        if (mAllAppsTransitionController == null) {
-            return;
-        }
+        if (mAllAppsTransitionController == null) return;
         mAllAppsTransitionController.setAllAppsSearchBackAnimationListener(listener);
     }
 

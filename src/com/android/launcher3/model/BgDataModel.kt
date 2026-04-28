@@ -23,11 +23,9 @@ import android.os.UserHandle
 import android.util.Log
 import android.util.SparseArray
 import androidx.annotation.AnyThread
-import com.android.launcher3.BuildConfig
 import com.android.launcher3.Flags
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.logging.DumpManager
 import com.android.launcher3.logging.DumpManager.LauncherDumpable
@@ -131,25 +129,6 @@ constructor(
 
     @Synchronized
     fun removeItems(context: Context, items: List<ItemInfo>, owner: ModificationSource) {
-        if (BuildConfig.IS_STUDIO_BUILD) {
-            items
-                .asSequence()
-                .filter { it.itemType == ITEM_TYPE_FOLDER || it.itemType == ITEM_TYPE_APP_GROUP }
-                .forEach { item: ItemInfo ->
-
-                    // We are deleting a collection which still contains items that think they are
-                    // contained by that collection.
-                    itemsIdMap
-                        .filter { it.container == item.id && !items.contains(it) }
-                        .forEach { info: ItemInfo ->
-                            Log.e(
-                                TAG,
-                                "deleting a collection ($item) which still contains item ($info)",
-                            )
-                        }
-                }
-        }
-
         mutableWorkspaceData.modifyItems { items.forEach { remove(it.id) } }
 
         if (Flags.modelRepository()) {
@@ -248,7 +227,7 @@ constructor(
      */
     @Synchronized
     fun updateShortcutPinnedState(context: Context, user: UserHandle) {
-        if (!BuildConfig.WIDGETS_ENABLED) {
+        if (!context.resources.getBoolean(R.bool.config_widgets_enabled)) {
             return
         }
 

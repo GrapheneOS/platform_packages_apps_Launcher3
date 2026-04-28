@@ -44,7 +44,6 @@ import androidx.annotation.VisibleForTesting;
 import com.android.app.displaylib.PerDisplayRepository;
 import com.android.internal.util.ArrayUtils;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.DisplayId;
 import com.android.launcher3.dagger.PerDisplaySingleton;
@@ -174,11 +173,7 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
             String msg = String.format(Locale.ENGLISH,
                     "Constructor displayId %d does not equal gestureState display id %d",
                     mDisplayId, gestureState.getDisplayId());
-            if (FeatureFlags.IS_STUDIO_BUILD) {
-                throw new IllegalArgumentException(msg);
-            } else {
-                Log.e(TAG, msg, new Exception());
-            }
+            Log.e(TAG, msg, new Exception());
         }
 
         final BaseContainerInterface containerInterface = gestureState.getContainerInterface();
@@ -188,11 +183,7 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
         // Notify if recents animation is still running
         if (mController != null) {
             String msg = "New recents animation started before old animation completed";
-            if (FeatureFlags.IS_STUDIO_BUILD) {
-                throw new IllegalArgumentException(msg);
-            } else {
-                Log.e(TAG, msg, new Exception());
-            }
+            Log.e(TAG, msg, new Exception());
         }
 
         List<TaskAnimationManager> runningTaskAnimationManagers = new ArrayList<>();

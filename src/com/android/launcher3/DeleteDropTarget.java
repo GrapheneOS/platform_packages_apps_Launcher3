@@ -32,7 +32,6 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.util.Preconditions;
 
 public class DeleteDropTarget extends ButtonDropTarget {
 
@@ -161,7 +160,6 @@ public class DeleteDropTarget extends ButtonDropTarget {
      */
     @Override
     public void onAccessibilityDrop(View view, ItemInfo item, int action) {
-        Preconditions.assertTrue(action == getAccessibilityAction());
         // Remove the item from launcher and the db, we can ignore the containerInfo in this call
         // because we already remove the drag view from the folder (if the drag originated from
         // a folder) in Folder.beginDrag()
