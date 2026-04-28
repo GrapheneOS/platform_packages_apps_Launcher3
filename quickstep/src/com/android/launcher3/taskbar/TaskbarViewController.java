@@ -952,11 +952,13 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 location[1] + view.getHeight());
     }
 
-    private static boolean matchesTaskId(BubbleTextView btv, int taskId) {
+    private boolean matchesTaskId(BubbleTextView btv, int taskId) {
         // TODO: b/502859870 - support multi-instance app icons
         Object tag = btv.getTag();
         if (tag instanceof TaskItemInfo taskItem) {
-            return taskItem.getTaskId() == taskId;
+            return mControllers
+                .taskbarRecentAppsController
+                .getAssociatedTaskIds(taskItem).contains(taskId);
         } else if (tag instanceof SingleTask task) {
             return task.getTask().key.id == taskId;
         }

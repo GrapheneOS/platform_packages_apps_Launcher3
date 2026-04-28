@@ -33,7 +33,6 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.TouchController
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.RecentsModel
-import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
@@ -71,21 +70,14 @@ class ManageWindowsTaskbarShortcut<T>(
     fun activate() {
         val targetPackage = itemInfo?.getTargetPackage()
         val targetUserId = itemInfo?.user?.identifier
-        val isTargetPackageTask: (Task) -> Boolean = { task ->
-            task.key?.packageName == targetPackage && task.key.userId == targetUserId
-        }
 
         recentsModel.getTasks { tasks ->
-            val desktopTask = tasks.filterIsInstance<DesktopTask>().firstOrNull()
-            val packageDesktopTasks =
-                (desktopTask?.tasks ?: emptyList()).filter(isTargetPackageTask)
-            val nonDesktopPackageTasks =
-                tasks.flatMap { it.tasks }.filter { isTargetPackageTask(it) }
-
-            // Add tasks from the fetched tasks, deduplicating by task ID
             val packageTasks =
-                (packageDesktopTasks + nonDesktopPackageTasks).distinctBy { it.key.id }
-
+                TaskbarRecentAppsController.getMultiInstanceTasks(
+                    tasks,
+                    targetPackage,
+                    targetUserId,
+                )
             // Since fetching thumbnails is asynchronous, use `awaitedTaskIds` to gate until the
             // tasks are ready to display
             val awaitedTaskIds = packageTasks.map { it.key.id }.toMutableSet()

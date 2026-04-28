@@ -1798,6 +1798,38 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     @Test
+    fun getAssociatedTaskIds_singleTask_returnsTask() {
+        val task = createTask(id = 1, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
+        prepareHotseatAndRunningAndRecentApps(
+            hotseatPackages = emptyList(),
+            runningTasks = listOf(task),
+            recentTaskPackages = emptyList(),
+        )
+        val itemInfo = createItemInfo(RUNNING_APP_PACKAGE_1, USER_HANDLE_1)
+
+        val actualTaskIds = recentAppsController.getAssociatedTaskIds(itemInfo)
+
+        assertThat(actualTaskIds).isEqualTo(listOf(1))
+    }
+
+    @Test
+    fun getAssociatedTaskIds_multipleTasks_returnsTasks() {
+        setInDesktopMode(true)
+        val task1 = createTask(id = 1, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
+        val task2 = createTask(id = 2, RUNNING_APP_PACKAGE_1, localUserHandle = USER_HANDLE_1)
+        prepareHotseatAndRunningAndRecentApps(
+            hotseatPackages = emptyList(),
+            runningTasks = listOf(task1, task2),
+            recentTaskPackages = emptyList(),
+        )
+        val itemInfo = createItemInfo(RUNNING_APP_PACKAGE_1, USER_HANDLE_1)
+
+        val actualTaskIds = recentAppsController.getAssociatedTaskIds(itemInfo)
+
+        assertThat(actualTaskIds).isEqualTo(listOf(1, 2))
+    }
+
+    @Test
     fun hasSingleTask_noTargetPackage_returnsFalse() {
         prepareHotseatAndRunningAndRecentApps(
             hotseatPackages = emptyList(),
