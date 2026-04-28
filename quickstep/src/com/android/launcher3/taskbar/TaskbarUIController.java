@@ -367,40 +367,47 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
                 foundTasks -> {
                     @Nullable Task foundTask = foundTasks[0];
                     if (foundTask != null) {
+                        // Use AsyncView to find the TaskView on the main thread
                         AsyncView<TaskView> asyncTaskView =
                                 recents.getTaskViewByTaskId(foundTask.key.id);
-                        // TODO (b/266482558): This additional null check is needed because there
-                        // are times when our Tasks list doesn't match our TaskViews list (like when
-                        // a tile is removed during {@link RecentsView#applyLoadPlan()}. A clearer
-                        // state management system is in the works so that we don't need to rely on
-                        // null checks as much. See comments at ag/21152798.
-                        asyncTaskView.postCallback((foundTaskView) -> {
-                            // There is already a running app of this type, use that as second app.
-                            // Get index of task (0 or 1), in case it's a GroupedTaskView
-                            TaskContainer taskContainer =
-                                    foundTaskView.getTaskContainerById(foundTask.key.id);
-                            recents.confirmSplitSelect(
-                                    foundTaskView,
-                                    foundTask,
-                                    taskContainer.getIconView().getDrawable(),
-                                    taskContainer.getSnapshotView(),
-                                    taskContainer.getThumbnail(),
-                                    null /* intent */,
-                                    null /* user */,
-                                    info);
+                        asyncTaskView.postCallbackWithNull(foundTaskView -> {
+                            if (foundTaskView != null) {
+                                TaskContainer taskContainer =
+                                        foundTaskView.getTaskContainerById(foundTask.key.id);
+                                recents.confirmSplitSelect(
+                                        foundTaskView,
+                                        foundTask,
+                                        taskContainer.getIconView().getDrawable(),
+                                        taskContainer.getSnapshotView(),
+                                        taskContainer.getThumbnail(),
+                                        null /* intent */,
+                                        null /* user */,
+                                        info);
+                            } else {
+                                // Task is running but card is not in Recents. Use fallbacks.
+                                recents.confirmSplitSelect(
+                                        null /* containerTaskView */,
+                                        foundTask,
+                                        info.newIcon(mControllers.taskbarActivityContext),
+                                        startingView,
+                                        null /* thumbnail */,
+                                        null /* intent */,
+                                        null /* user */,
+                                        info);
+                            }
                         });
+                    } else {
+                        // No running app of that type, create a new instance as second app.
+                        recents.confirmSplitSelect(
+                                null /* containerTaskView */,
+                                null /* task */,
+                                info.newIcon(mControllers.taskbarActivityContext),
+                                startingView,
+                                null /* thumbnail */,
+                                intent,
+                                info.user,
+                                info);
                     }
-
-                    // No running app of that type, create a new instance as second app.
-                    recents.confirmSplitSelect(
-                            null /* containerTaskView */,
-                            null /* task */,
-                            info.newIcon(mControllers.taskbarActivityContext),
-                            startingView,
-                            null /* thumbnail */,
-                            intent,
-                            info.user,
-                            info);
                 }
         );
     }
