@@ -63,7 +63,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489810466)
     public void testOverview() throws Exception {
         startFullScreenTestAppsWithCheck();
         // mLauncher.pressHome() also tests an important case of pressing home while in background.
@@ -74,6 +73,11 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         overview.getVisibleTaskByName("TestActivity2");
 
         overview.flingBackward();
+        if (mLauncher.isInDesktopFirstMode()) {
+            // If in desktop first mode, the rightmost task is desktop.
+            assertTrue("Rightmost task is not desktop", overview.getCurrentTask().isDesktop());
+            overview.scrollForwardByOneTask();
+        }
         overview.getVisibleTaskByName("TestActivity4");
 
         // Test opening a task.
@@ -85,7 +89,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
         // Test dismissing a task.
         final int numTasks = getRecentTaskCount();
-        mLauncher.goHome().switchToOverview().getCurrentTask().dismiss();
+        mLauncher.goHome().switchToOverview().scrollAndGetFirstFullscreenTask().dismiss();
         assertEquals("Dismissing a task didn't remove 1 task from Overview",
                 numTasks - 1, getRecentTaskCount());
 
@@ -93,6 +97,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         mLauncher.getOverview().dismissAllTasks();
         if (!mLauncher.isInDesktopFirstMode()) {
             overview = mLauncher.getWorkspace().switchToOverview();
+        } else {
+            overview = mLauncher.getOverview();
         }
         assertTrue("Overview was not empty after dismissing all", overview.isEmpty());
     }
