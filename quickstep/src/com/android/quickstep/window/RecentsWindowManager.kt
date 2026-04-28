@@ -70,6 +70,7 @@ import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_DU
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_PRE_DELAY
 import com.android.launcher3.R
 import com.android.launcher3.SplitScreenUiState
+import com.android.launcher3.anim.AnimatorListeners
 import com.android.launcher3.anim.PendingAnimation
 import com.android.launcher3.compat.AccessibilityManagerCompat
 import com.android.launcher3.concurrent.annotations.Ui
@@ -113,7 +114,6 @@ import com.android.quickstep.RecentsAnimationCallbacks.RecentsAnimationListener
 import com.android.quickstep.RecentsAnimationController
 import com.android.quickstep.RecentsAnimationTargets
 import com.android.quickstep.RecentsModel
-import com.android.quickstep.RemoteAnimationTargets
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.dagger.QuickstepBaseAppComponent
@@ -719,29 +719,13 @@ constructor(
     }
 
     override fun startHome(animated: Boolean, onHomeAnimationComplete: Runnable?) {
-        startHomeWithRemoteAnimation(onHomeAnimationComplete = onHomeAnimationComplete)
-    }
-
-    @JvmOverloads
-    fun startHomeWithRemoteAnimation(
-        finishRecentsAnimation: Boolean = true,
-        onHomeAnimationComplete: Runnable? = null,
-    ) {
-        val recentsView: RecentsView<*, *>? = getOverviewPanel()
-        if (recentsView == null) {
-            onHomeAnimationComplete?.run()
-            return
-        }
-        recentsView.switchToScreenshot {
-            if (finishRecentsAnimation) {
-                recentsView.finishRecentsAnimation(
-                    /* toHome= */ true,
-                    { startHomeWithRemoteAnimationInternal(onHomeAnimationComplete) },
-                )
-            } else {
-                startHomeWithRemoteAnimationInternal(onHomeAnimationComplete)
-            }
-        }
+        // Home is already running underneath the recents surface, so we only need to hide the
+        // surface
+        stateManager.moveToRestState(
+            animated,
+            if (onHomeAnimationComplete == null) null
+            else AnimatorListeners.forEndCallback(onHomeAnimationComplete),
+        )
     }
 
     override fun getActivityLaunchOptions(view: View?, item: ItemInfo?): ActivityOptionsWrapper {
@@ -849,56 +833,6 @@ constructor(
         )
         animatorSet.play(pendingAnimation.buildAnim())
         return animatorSet
-    }
-
-    private fun startHomeWithRemoteAnimationInternal(onHomeAnimationComplete: Runnable?) {
-        val displayId = displayId
-        val animationToHomeFactory =
-            RemoteAnimationFactory {
-                _: Int,
-                appTargets: Array<RemoteAnimationTarget>?,
-                wallpaperTargets: Array<RemoteAnimationTarget>?,
-                nonAppTargets: Array<RemoteAnimationTarget>?,
-                result: LauncherAnimationRunner.AnimationResult? ->
-                result ?: return@RemoteAnimationFactory
-                val controller =
-                    getStateManager().createAnimationToNewWorkspace(HIDDEN, HOME_APPEAR_DURATION)
-                controller.dispatchOnStart()
-                val targets =
-                    RemoteAnimationTargets(
-                        appTargets,
-                        wallpaperTargets,
-                        nonAppTargets,
-                        RemoteAnimationTarget.MODE_OPENING,
-                    )
-                targets.apps.forEach { Transaction().setAlpha(it.leash, 1f).apply() }
-                val anim =
-                    AnimatorSet().apply {
-                        play(controller.animationPlayer)
-                        duration = HOME_APPEAR_DURATION
-                    }
-                result.setAnimation(
-                    anim,
-                    this@RecentsWindowManager,
-                    {
-                        getStateManager().moveToRestState(/* isAnimated= */ true)
-                        onHomeAnimationComplete?.run()
-                    },
-                    true, /* skipFirstFrame */
-                )
-            }
-        val runner = LauncherAnimationRunner(mainThreadHandler, animationToHomeFactory, true)
-        val options =
-            ActivityOptions.makeRemoteAnimation(
-                RemoteAnimationAdapter(runner, HOME_APPEAR_DURATION, 0),
-                RemoteTransition(
-                    runner.toRemoteTransition(),
-                    iApplicationThread,
-                    "StartHomeFromRecents",
-                ),
-            )
-        options.launchDisplayId = displayId
-        OverviewComponentObserver.startHomeIntentSafely(this, options.toBundle(), TAG, displayId)
     }
 
     private fun isShowing() = windowView?.parent != null && windowRootView.isVisible
@@ -1052,7 +986,7 @@ constructor(
     }
 
     override fun returnToHomescreenAfterFreeformShortcut() {
-        startHomeWithRemoteAnimation()
+        startHome(animated = true, onHomeAnimationComplete = null)
     }
 
     override fun isRecentsViewVisible() =

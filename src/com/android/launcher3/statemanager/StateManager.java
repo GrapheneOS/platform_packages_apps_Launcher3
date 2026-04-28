@@ -461,12 +461,16 @@ public class StateManager<S extends BaseState<S>, T extends StatefulContainer<S>
     }
 
     public void moveToRestState(boolean isAnimated) {
+        moveToRestState(isAnimated, null);
+    }
+
+    public void moveToRestState(boolean isAnimated, @Nullable AnimatorListener listener) {
         if (mConfig.currentAnimation != null && mConfig.isUserControlled()) {
             // The user is doing something. Lets not mess it up
             return;
         }
         if (mState.shouldDisableRestore()) {
-            goToState(getRestState(), isAnimated);
+            goToState(getRestState(), isAnimated, listener);
             // Reset history
             mLastStableState = mBaseState;
         }
