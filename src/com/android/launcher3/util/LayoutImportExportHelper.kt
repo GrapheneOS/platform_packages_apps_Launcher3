@@ -57,7 +57,6 @@ import java.util.concurrent.ExecutorService
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.future.await
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -157,7 +156,11 @@ constructor(
 
         modelWriter.scheduleTransactionSuspending { it.deleteAllItems() }
 
-        model.forceReload("importModelFromXml").await()
+        suspendCancellableCoroutine { continuation ->
+            model.forceReload("importModelFromXml").whenComplete { _, _ ->
+                continuation.resume(Unit)
+            }
+        }
 
         // Ensures that any pending UI tasks scheduled by forceReload are processed
         withContext(uiExecutor.asCoroutineDispatcher()) {}
