@@ -16,9 +16,13 @@
 
 package com.android.launcher3.taskbar
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.ViewGroup
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.Flags.FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.NavbarButtonsViewController.ALPHA_INDEX_KEYGUARD_OR_DISABLE
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
@@ -32,12 +36,22 @@ import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
 import com.android.users.UserType
+import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val ANIMATION_DURATION = 300L // Default from ValueAnimator.
+private const val NAV_BUTTON_LEFT = 100
+private const val NAV_BUTTON_WIDTH = 200
+private const val NAV_BUTTON_RIGHT = NAV_BUTTON_LEFT + NAV_BUTTON_WIDTH
+private const val CONTEXTUAL_LEFT = 10
+private const val CONTEXTUAL_WIDTH = 50
+private const val CONTEXTUAL_RIGHT = CONTEXTUAL_LEFT + CONTEXTUAL_WIDTH
+private const val CONTAINER_HEIGHT = 50
+private const val EXPECTED_TRANSLATION_X =
+    (NAV_BUTTON_LEFT + NAV_BUTTON_WIDTH - CONTEXTUAL_WIDTH - CONTEXTUAL_LEFT).toFloat()
 
 @RunWith(AndroidJUnit4::class)
 class NavbarButtonsViewControllerTest {
@@ -52,6 +66,9 @@ class NavbarButtonsViewControllerTest {
     private val navbarButtonsViewController by
         taskbarUnitTestRule.delegate { it.navbarButtonsViewController }
     private val dragLayer by taskbarUnitTestRule.delegate { it.taskbarActivityContext.dragLayer }
+
+    private val taskbarActivityContext by
+        taskbarUnitTestRule.delegate { it.taskbarActivityContext }
 
     @Test
     @TaskbarMode(THREE_BUTTONS)
@@ -115,6 +132,57 @@ class NavbarButtonsViewControllerTest {
         val alpha =
             navbarButtonsViewController.backButtonAlpha[ALPHA_INDEX_KEYGUARD_OR_DISABLE].value
         assertThat(alpha).isEqualTo(1)
+    }
+
+    private fun setupContainerBoundsAndGetStartContextualContainer(): ViewGroup {
+        val navButtonContainer =
+            requireNotNull(
+                taskbarActivityContext.dragLayer.findViewById<ViewGroup>(R.id.end_nav_buttons)
+            )
+        val startContextualContainer =
+            requireNotNull(
+                taskbarActivityContext.dragLayer.findViewById<ViewGroup>(
+                    R.id.start_contextual_buttons
+                )
+            )
+
+        navButtonContainer.layout(NAV_BUTTON_LEFT, 0, NAV_BUTTON_RIGHT, CONTAINER_HEIGHT)
+        startContextualContainer.layout(CONTEXTUAL_LEFT, 0, CONTEXTUAL_RIGHT, CONTAINER_HEIGHT)
+
+        return startContextualContainer
+    }
+
+    @Test
+    @TaskbarMode(THREE_BUTTONS)
+    @EnableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
+    fun bubbleBarLocationUpdated_bubbleOnRight_translatesImeSwitcherToRight() {
+        runOnTaskbarUiThreadSync {
+            val startContextualContainer = setupContainerBoundsAndGetStartContextualContainer()
+            navbarButtonsViewController.onBubbleBarLocationUpdated(BubbleBarLocation.RIGHT)
+            assertThat(startContextualContainer.translationX).isEqualTo(EXPECTED_TRANSLATION_X)
+        }
+    }
+
+    @Test
+    @TaskbarMode(THREE_BUTTONS)
+    @EnableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
+    fun bubbleBarLocationUpdated_bubbleOnLeft_doesNotTranslateImeSwitcher() {
+        runOnTaskbarUiThreadSync {
+            val startContextualContainer = setupContainerBoundsAndGetStartContextualContainer()
+            navbarButtonsViewController.onBubbleBarLocationUpdated(BubbleBarLocation.LEFT)
+            assertThat(startContextualContainer.translationX).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    @TaskbarMode(THREE_BUTTONS)
+    @DisableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
+    fun bubbleBarLocationUpdated_flagDisabled_doesNotTranslateImeSwitcher() {
+        runOnTaskbarUiThreadSync {
+            val startContextualContainer = setupContainerBoundsAndGetStartContextualContainer()
+            navbarButtonsViewController.onBubbleBarLocationUpdated(BubbleBarLocation.RIGHT)
+            assertThat(startContextualContainer.translationX).isEqualTo(0f)
+        }
     }
 
     @Test
