@@ -25,11 +25,11 @@ import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Rect
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.LayoutInflater
-import androidx.compose.foundation.layout.add
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.LauncherState
@@ -56,12 +56,11 @@ import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.Task
+import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_RESOLVE_TRAMPOLINE_DESTINATION_PACKAGES
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50
 import com.android.wm.shell.splitscreen.ISplitSelectListener
-import java.util.function.Consumer
-import java.util.function.Predicate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,6 +80,8 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.stubbing.Answer
+import java.util.function.Consumer
+import java.util.function.Predicate
 
 @RunWith(AndroidJUnit4::class)
 class SplitSelectStateControllerTest {
@@ -103,6 +104,7 @@ class SplitSelectStateControllerTest {
     private val recentsModel: RecentsModel = mock()
     private val pendingIntent: PendingIntent = mock()
     private val splitFromDesktopController: SplitFromDesktopController = mock()
+    private val splitFromRunningTaskController: SplitFromRunningTaskController = mock()
     private val recentsView: RecentsView<*, *> = mock()
     private val splitScreenUiState: SplitScreenUiState = SplitScreenUiState()
     private val mSplitScreenAppResolver: SplitScreenAppResolver = mock()
@@ -905,10 +907,23 @@ class SplitSelectStateControllerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SPLIT_KEYBOARD_SHORTCUT_CONTROLLERS)
+    fun splitSelectStateControllerDestroyed_SplitFromRunningTaskControllerAlsoDestroyed() {
+        // Initiate split from running task controller
+        splitSelectStateController
+            .initSplitFromRunningTaskController(splitFromRunningTaskController)
+        // Simulate default controller being destroyed
+        splitSelectStateController.onDestroy()
+
+        // Verify running task controller is also destroyed
+        verify(splitFromRunningTaskController).onDestroy()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONSOLIDATE_SPLIT_KEYBOARD_SHORTCUT_CONTROLLERS)
     fun splitSelectStateControllerDestroyed_SplitFromDesktopControllerAlsoDestroyed() {
         // Initiate split from desktop controller
         splitSelectStateController.initSplitFromDesktopController(splitFromDesktopController)
-
         // Simulate default controller being destroyed
         splitSelectStateController.onDestroy()
 

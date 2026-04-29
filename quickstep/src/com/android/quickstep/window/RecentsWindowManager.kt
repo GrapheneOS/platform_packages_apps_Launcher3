@@ -400,7 +400,6 @@ constructor(
                 desktopState.canEnterDesktopModeOrShowAppHandle
         ) {
             if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
-                splitSelectStateController.initSplitFromRunningTaskController(this)
                 splitFromRunningTaskController?.init(splitSelectStateController)
             } else {
                 splitSelectStateController.initSplitFromDesktopController(this)
