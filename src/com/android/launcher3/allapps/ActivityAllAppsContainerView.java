@@ -687,6 +687,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mActivityContext.getActivityComponent().getSharedAppsPool());
         setupHeader();
 
+        if (mUsingTabs) {
+            int currentPage = mViewPager.getNextPage();
+            if (mAH.get(currentPage).mRecyclerView != null) {
+                mAH.get(currentPage).mRecyclerView.bindFastScrollbar(
+                        mFastScroller, ALL_APPS_SCROLLER);
+            }
+        }
+
         if (isSearchBarFloating()) {
             // Keep the scroller above the search bar.
             RelativeLayout.LayoutParams scrollerLayoutParams =
