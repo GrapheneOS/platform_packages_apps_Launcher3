@@ -169,7 +169,6 @@ import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.SwipePipToHomeAnimator;
 import com.android.quickstep.util.TaskViewSimulator;
 import com.android.quickstep.util.TransformParams;
-import com.android.quickstep.views.DesktopTaskView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskContainer;
@@ -1222,9 +1221,12 @@ public abstract class AbsSwipeUpHandler<
                     /* toHome= */ false,
                     /* onFinishComplete= */ null,
                     /* reason= */ new ActiveGestureLog.CompoundString(
-                            "AbsSwipeUpHandler.onInvalidStateReached: endTarget=%s, state=%s",
+                            "AbsSwipeUpHandler.onInvalidStateReached: "
+                                    + "endTarget=%s, state=%s (%s), allowedStates=%s",
                             endTarget,
-                            state));
+                            state,
+                            RecentsStateUtilsKt.toRecentsState(state),
+                            endTarget.allowedStates.toString()));
         }
         reset();
     }

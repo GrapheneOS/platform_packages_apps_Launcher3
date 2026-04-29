@@ -88,7 +88,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      * Defines the end targets of a gesture and the associated state.
      */
     public enum GestureEndTarget {
-        HOME(true, LAUNCHER_STATE_HOME, false, BACKGROUND_APP, HIDDEN),
+        HOME(true, LAUNCHER_STATE_HOME, false, BACKGROUND_APP, HIDDEN, RecentsState.HOME),
 
         RECENTS(true, LAUNCHER_STATE_OVERVIEW, true, BACKGROUND_APP, DEFAULT),
 
@@ -96,7 +96,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
 
         LAST_TASK(false, LAUNCHER_STATE_BACKGROUND, true, BACKGROUND_APP, HIDDEN),
 
-        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false, HIDDEN),
+        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false, HIDDEN, RecentsState.HOME),
 
         REJECT_HOME(false, LAUNCHER_STATE_UNCHANGED, false, BACKGROUND_APP, HIDDEN);
 
