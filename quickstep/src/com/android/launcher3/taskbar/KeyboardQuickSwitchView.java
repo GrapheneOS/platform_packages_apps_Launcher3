@@ -36,7 +36,6 @@ import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
@@ -112,6 +111,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private static final int STROKE_ALPHA = 51;
     private static final int DARK_THEME_SHADOW_ALPHA = 51;
     private static final int LIGHT_THEME_SHADOW_ALPHA = 25;
+    private static final long KQS_OPEN_DELAY_MS = 100;
 
     private final AnimatedFloat mOutlineAnimationProgress = new AnimatedFloat(
             this::invalidateOutline);
@@ -637,7 +637,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
 
         if (useStartDelay) {
             // Use a start delay to make the quick alt-tab case smoother
-            mOpenAnimation.setStartDelay(ViewConfiguration.getLongPressTimeout());
+            mOpenAnimation.setStartDelay(KQS_OPEN_DELAY_MS);
         }
 
         Animator outlineAnimation = mOutlineAnimationProgress.animateToValue(1f);
