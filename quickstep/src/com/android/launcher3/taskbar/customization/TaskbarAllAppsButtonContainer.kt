@@ -18,8 +18,6 @@ package com.android.launcher3.taskbar.customization
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color.TRANSPARENT
 import android.graphics.Insets
 import android.util.AttributeSet
 import android.util.Size
@@ -29,7 +27,6 @@ import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
 import com.android.launcher3.R
-import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarViewCallbacks
 import com.android.launcher3.util.Executors.getTaskbarUiThread
@@ -59,15 +56,19 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
     override val taskbarIconViewSize: Size by lazy {
-        val size =
-            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconTouchSize, activityContext)
-        Size(size, size)
+        val width = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonWidth.toInt()
+        val height = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonHeight.toInt()
+        Size(width, height)
     }
 
     override val taskbarIconViewPadding: Insets by lazy {
-        val padding =
-            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
-        Insets.of(padding, padding, padding, padding)
+        val iconWidth =
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt()
+        val iconHeight =
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt()
+        val leftRight = (taskbarIconViewSize.width - iconWidth) / 2
+        val topDown = (taskbarIconViewSize.height - iconHeight) / 2
+        Insets.of(leftRight, topDown, leftRight, topDown)
     }
 
     init {
@@ -79,17 +80,28 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private fun setUpIcon() {
         val drawable =
             resources.getDrawable(
-                getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient)
+                getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient),
+                context.theme,
             )
-
-        backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
+        background =
+            resources.getDrawable(R.drawable.taskbar_all_apps_button_background, context.theme)
+        backgroundTintList =
+            resources.getColorStateList(R.color.taskbar_all_apps_button_background_tint)
+        setIconDrawable(drawable)
+        icon.setBounds(
+            0,
+            0,
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt(),
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt(),
+        )
+        // Call updateIcon to apply the icon's updated bounds.
+        updateIcon(icon)
         setPadding(
             taskbarIconViewPadding.left,
             taskbarIconViewPadding.top,
             taskbarIconViewPadding.right,
             taskbarIconViewPadding.bottom,
         )
-        setIconDrawable(drawable)
         width = taskbarIconViewSize.width
         height = taskbarIconViewSize.height
         setForegroundTint(activityContext.getColor(R.color.all_apps_button_color))
