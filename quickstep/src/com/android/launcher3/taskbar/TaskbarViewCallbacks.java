@@ -38,6 +38,7 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.BubbleTextView;
+import com.android.launcher3.Flags;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
@@ -330,6 +331,10 @@ public class TaskbarViewCallbacks {
 
         @Override
         public void onLongPress(@NonNull MotionEvent event) {
+            if (Flags.enableCursorDrivenWorkflows() && event.isFromSource(
+                    InputDevice.SOURCE_MOUSE)) {
+                return;
+            }
             if (maybeShowPinningView(event)) {
                 mTaskbarView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             }
