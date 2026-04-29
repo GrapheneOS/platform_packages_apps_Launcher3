@@ -17,7 +17,6 @@
 package com.android.launcher3.homescreenfiles
 
 import android.content.ClipDescription.MIMETYPE_UNKNOWN
-import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.content.ContentResolver.NOTIFY_INSERT
 import android.content.ContentResolver.NOTIFY_UPDATE
@@ -26,7 +25,7 @@ import android.content.ContentValues
 import android.database.ContentObserver
 import android.database.MatrixCursor
 import android.net.Uri
-import android.os.Bundle
+import android.os.Environment
 import android.os.Process
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -34,7 +33,6 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.provider.DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
-import android.provider.DocumentsContract.EXTRA_URI
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
 import android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME
@@ -44,13 +42,16 @@ import android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH
 import android.provider.MediaStore.Files.FileColumns._ID
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
+import com.android.launcher3.util.RoboApiWrapper.StaticMockRule
+import com.android.launcher3.util.RoboApiWrapper.staticMockHelper
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
@@ -60,11 +61,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -73,8 +76,6 @@ import org.mockito.Mock
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verifyNoMoreInteractions
-import org.mockito.junit.MockitoJUnit
-import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
@@ -89,21 +90,24 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(LauncherMultivalentJUnit::class)
 class HomeScreenFilesProviderTest {
+
+    private val environment = staticMockHelper<Environment>()
+    private val mediaStore = staticMockHelper<MediaStore>()
 
     @get:Rule val flagsRule = SetFlagsRule()
     @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
-    @get:Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
+    @get:Rule val mockitoRule = StaticMockRule(environment, mediaStore)
 
     private val context: SandboxApplication by contextSpy
     @Mock private lateinit var contentResolver: ContentResolver
-    @Mock private lateinit var contentProviderClient: ContentProviderClient
     @Mock private lateinit var executorService: ScheduledExecutorService
     @Mock private lateinit var fileFactory: (path: String) -> File
-    @Mock private lateinit var environmentWrapper: EnvironmentWrapper
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
 
+    private val externalStorageDirectory = File("/storage/emulated/0")
+    private val externalStorageDirectoryState = AtomicReference<String>(Environment.MEDIA_MOUNTED)
     private val orderedExecutorService = Executors.newSingleThreadExecutor()
     private lateinit var provider: HomeScreenFilesProvider
 
@@ -116,7 +120,7 @@ class HomeScreenFilesProviderTest {
     @Test
     fun testOnReadyWhenExternalStorageProviderIsMountedAfterCall() {
         // Unmount external storage directory.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(false)
+        externalStorageDirectoryState.set(Environment.MEDIA_UNMOUNTED)
 
         // Recreate [provider].
         clearInvocations(context)
@@ -128,7 +132,7 @@ class HomeScreenFilesProviderTest {
         assertFalse(onReady.isDone)
 
         // Mount external storage directory.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
+        externalStorageDirectoryState.set(Environment.MEDIA_MOUNTED)
 
         // Notify external storage directory mounted.
         captureContentObserver()
@@ -145,7 +149,7 @@ class HomeScreenFilesProviderTest {
     @Test
     fun testOnReadyWhenExternalStorageProviderIsMountedBeforeCall() {
         // Unmount external storage directory.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(false)
+        externalStorageDirectoryState.set(Environment.MEDIA_UNMOUNTED)
 
         // Recreate [provider].
         clearInvocations(context)
@@ -153,7 +157,7 @@ class HomeScreenFilesProviderTest {
         provider = createProvider()
 
         // Mount external storage directory.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
+        externalStorageDirectoryState.set(Environment.MEDIA_MOUNTED)
 
         // Notify external storage directory mounted.
         captureContentObserver()
@@ -170,7 +174,7 @@ class HomeScreenFilesProviderTest {
     @Test
     fun testOnReadyWhenExternalStorageProviderIsMountedBeforeInit() {
         // Mount external storage directory.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
+        externalStorageDirectoryState.set(Environment.MEDIA_MOUNTED)
 
         // Recreate [provider].
         clearInvocations(context)
@@ -252,7 +256,7 @@ class HomeScreenFilesProviderTest {
 
     @Test
     fun testCanCreateNewFolderWhenExternalStorageProviderIsUnmounted() {
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(false)
+        externalStorageDirectoryState.set(Environment.MEDIA_UNMOUNTED)
 
         clearInvocations(context)
         clearInvocations(contentResolver)
@@ -311,8 +315,10 @@ class HomeScreenFilesProviderTest {
         val uri = createExternalPrimaryMediaStoreUri(1L)
 
         // Mock external storage directory state.
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted())
-            .thenReturn(externalStorageDirectoryIsMounted)
+        externalStorageDirectoryState.set(
+            if (externalStorageDirectoryIsMounted) Environment.MEDIA_MOUNTED
+            else Environment.MEDIA_UNMOUNTED
+        )
 
         // Mock media store insertion success/failure.
         whenever(
@@ -320,7 +326,7 @@ class HomeScreenFilesProviderTest {
                     eq(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)),
                     argThat {
                         get(DISPLAY_NAME) == defaultNewFolderName &&
-                            get(MIME_TYPE) == DocumentsContract.Document.MIME_TYPE_DIR &&
+                            get(MIME_TYPE) == MIME_TYPE_DIR &&
                             get(RELATIVE_PATH) == HOME_SCREEN_FOLDER_RELATIVE_PATH
                     },
                 )
@@ -329,8 +335,7 @@ class HomeScreenFilesProviderTest {
 
         // Mock media store query success/failure.
         whenever(contentResolver.query(uri, arrayOf(DATA), null, null)).thenAnswer {
-            if (mediaStoreQuerySucceeds) MatrixCursor(arrayOf(DATA)).apply { addRow(arrayOf(data)) }
-            else null
+            if (mediaStoreQuerySucceeds) cursorOf(DATA).apply { addRow(arrayOf(data)) } else null
         }
 
         // Mock folder creation success/failure.
@@ -348,7 +353,7 @@ class HomeScreenFilesProviderTest {
         val updatesStream = provider.updates.forEach(Runnable::run, updates::add)
 
         // Invoke [#createNewFolder()].
-        val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
+        val extras = mock<HomeScreenFilesUpdate.Extras>()
         assertEquals(expectSuccess, provider.createNewFolder(extras).get())
 
         // Verify [extras] propagation.
@@ -431,35 +436,23 @@ class HomeScreenFilesProviderTest {
         val contentUri = createTestUri(scheme = "content", id = "4")
 
         // Mock attempts to resolve media store URIs.
-        whenever(contentProviderClient.call(eq(GET_MEDIA_URI_CALL), anyOrNull(), any()))
+        mediaStore
+            .whenever { MediaStore.getMediaUri(eq(context), any()) }
             .thenAnswer { invocation ->
-                Bundle().apply {
-                    putParcelable(
-                        EXTRA_URI,
-                        when (
-                            invocation
-                                .getArgument<Bundle>(2)
-                                .getParcelable(EXTRA_URI, Uri::class.java)
-                        ) {
-                            espUri -> mediaStoreUriResolvedFromEsp
-                            mediaStoreUri -> mediaStoreUri
-                            mediaStoreUriResolvedFromEsp -> mediaStoreUriResolvedFromEsp
-                            mediaStoreFolderUri -> mediaStoreFolderUri
-                            else -> null
-                        },
-                    )
+                when (invocation.getArgument<Uri>(1)) {
+                    espUri -> mediaStoreUriResolvedFromEsp
+                    mediaStoreUri -> mediaStoreUri
+                    mediaStoreUriResolvedFromEsp -> mediaStoreUriResolvedFromEsp
+                    mediaStoreFolderUri -> mediaStoreFolderUri
+                    else -> null
                 }
             }
-
-        // Associate media store content provider client with content resolver.
-        whenever(contentResolver.acquireContentProviderClient(MediaStore.AUTHORITY))
-            .thenReturn(contentProviderClient)
 
         // Mock attempts to resolve a media store URI.
         val path = "/storage/emulated/0/Download"
         whenever(contentResolver.query(any(), any(), isNull(), isNull(), isNull(), isNull()))
             .thenAnswer { invocation ->
-                val answer = MatrixCursor(arrayOf(DISPLAY_NAME, MIME_TYPE, DATA))
+                val answer = cursorOf(DISPLAY_NAME, MIME_TYPE, DATA)
                 val uri = invocation.getArgument<Uri>(0)
                 val id = ContentUris.parseId(uri)
                 when (uri) {
@@ -480,7 +473,7 @@ class HomeScreenFilesProviderTest {
         whenever(
                 contentResolver.update(
                     /*uri=*/ any(),
-                    /*contentValues=*/ any(),
+                    /*values=*/ any(),
                     /*where=*/ eq("$RELATIVE_PATH != ?"),
                     /*selectionArgs=*/ eq(arrayOf(relativePath)),
                 )
@@ -497,7 +490,7 @@ class HomeScreenFilesProviderTest {
                         assertThat(invocation.getArgument<ContentValues>(1))
                             .isEqualTo(
                                 ContentValues().apply {
-                                    put(MIME_TYPE, DocumentsContract.Document.MIME_TYPE_DIR)
+                                    put(MIME_TYPE, MIME_TYPE_DIR)
                                     put(RELATIVE_PATH, relativePath)
                                 }
                             )
@@ -611,205 +604,161 @@ class HomeScreenFilesProviderTest {
 
     @Test
     fun testMoveToTrash() {
-        whenever(environmentWrapper.getExternalStorageDirectory()).thenReturn(File("/test/"))
-        whenever(
-                contentProviderClient.call(
-                    eq(MediaStore.AUTHORITY),
-                    eq("mark_file_as_trashed"),
-                    anyOrNull(),
-                    argThat { x -> x.getString("file_path") == "/test/Home screen/file.png" },
-                )
-            )
-            .thenReturn(Bundle().apply { putString("file_path", "/new/path/in/trash") })
-        whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
-            .thenReturn(contentProviderClient)
-
-        val future = provider.moveToTrash("file.png")
-        assertThat(future.get()).isEqualTo("/new/path/in/trash")
+        testMoveToTrash(expectSuccess = true)
     }
 
     @Test
-    fun testMoveToTrashHandlesException() {
-        whenever(environmentWrapper.getExternalStorageDirectory()).thenReturn(File("/test/"))
-        whenever(
-                contentProviderClient.call(
-                    eq(MediaStore.AUTHORITY),
-                    eq("mark_file_as_trashed"),
-                    anyOrNull(),
-                    argThat { x -> x.getString("file_path") == "/test/Home screen/file.png" },
-                )
-            )
-            .thenThrow(UnsupportedOperationException())
-        whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
-            .thenReturn(contentProviderClient)
-
-        val future = provider.moveToTrash("file.png")
-        assertThat(future.get()).isNull()
+    fun testMoveToTrashWhenContentProviderThrowsException() {
+        testMoveToTrash(contentProviderThrowsException = true, expectSuccess = false)
     }
 
-    /**
-     * Mocks the content provider client to ensure [MediaStore.restoreFileFromTrash] will be
-     * successful and return the `trashPath` when the MediaStore method is called.
-     */
-    private fun mockMediaStoreRestoreFileFromTrash(trashPath: String) {
-        whenever(
-                contentProviderClient.call(
-                    eq(MediaStore.AUTHORITY),
-                    eq("mark_file_as_restored"),
-                    anyOrNull(),
-                    argThat { x -> x.getString("file_path") == trashPath },
-                )
-            )
-            .thenAnswer { invocation ->
-                Bundle().apply {
-                    putString("file_path", invocation.getArgument<Bundle>(3).getString("file_path"))
+    private fun testMoveToTrash(
+        expectSuccess: Boolean,
+        contentProviderThrowsException: Boolean = false,
+    ) {
+        val basePath = "${externalStorageDirectory.path}/Home screen"
+        val filename = "file.png"
+        val originalPath = "$basePath/$filename"
+        val trashPath = "$basePath/.trash/$filename"
+
+        // Mock attempts to move file to trash.
+        mediaStore
+            .whenever { MediaStore.trashFile(eq(contentResolver), eq(originalPath)) }
+            .apply {
+                when (contentProviderThrowsException) {
+                    true -> thenThrow(RuntimeException())
+                    false -> thenReturn(trashPath)
                 }
             }
-        whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
-            .thenReturn(contentProviderClient)
+
+        // Attempt to move file to trash.
+        assertThat(provider.moveToTrash(filename).get())
+            .isEqualTo(if (expectSuccess) trashPath else null)
     }
 
     @Test
     fun testRestoreFromTrash() {
-        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
+        testRestoreFromTrash(expectSuccess = true, expectExtrasPropagation = true)
+    }
 
-        // Mock the method which returns the Media URI given the path of the trashed file.
-        val projection = arrayOf(_ID)
+    @Test
+    fun testRestoreFromTrashWhenContentProviderThrowsException() {
+        testRestoreFromTrash(
+            contentProviderThrowsException = true,
+            expectSuccess = false,
+            expectExtrasPropagation = false,
+        )
+    }
+
+    @Test
+    fun testRestoreFromTrashWhenQueryThrowsException() {
+        testRestoreFromTrash(
+            queryThrowsException = true,
+            expectSuccess = true,
+            expectExtrasPropagation = false,
+        )
+    }
+
+    @Test
+    fun testRestoreFromTrashWhenQueryReturnsEmptyCursor() {
+        testRestoreFromTrash(
+            queryReturnsEmptyCursor = true,
+            expectSuccess = true,
+            expectExtrasPropagation = false,
+        )
+    }
+
+    @Test
+    fun testRestoreFromTrashWhenQueryReturnsNullCursor() {
+        testRestoreFromTrash(
+            queryReturnsNullCursor = true,
+            expectSuccess = true,
+            expectExtrasPropagation = false,
+        )
+    }
+
+    @Test
+    fun testRestoreFromTrashWhenQueryReturnsNullRow() {
+        testRestoreFromTrash(
+            queryReturnsNullRow = true,
+            expectSuccess = true,
+            expectExtrasPropagation = false,
+        )
+    }
+
+    private fun testRestoreFromTrash(
+        expectSuccess: Boolean,
+        expectExtrasPropagation: Boolean,
+        contentProviderThrowsException: Boolean = false,
+        queryThrowsException: Boolean = false,
+        queryReturnsEmptyCursor: Boolean = false,
+        queryReturnsNullCursor: Boolean = false,
+        queryReturnsNullRow: Boolean = false,
+    ) {
+        // TODO(b/424466366): Re-enable this test in robolectric after removing the ordered executor
+        //  service from [HomeScreenFilesMediaStoreProvider]. This test currently fails in
+        //  robolectric because static mocks do not work across threads.
+        assumeFalse("TODO(b/424466366): Re-enable in robolectric.", isRunningInRobolectric)
+
+        val basePath = "${externalStorageDirectory.path}/Home screen"
+        val filename = "file.png"
+        val id = 1
+        val originalPath = "$basePath/$filename"
+        val trashPath = "$basePath/.trash/$filename"
+        val uri = Uri.parse("content://media/external_primary/file/$id")
+
+        // Mock attempts to restore file from trash.
+        mediaStore
+            .whenever {
+                MediaStore.restoreFileFromTrash(eq(contentResolver), eq(trashPath), isNull())
+            }
+            .apply {
+                when (contentProviderThrowsException) {
+                    true -> thenThrow(RuntimeException())
+                    false -> thenReturn(originalPath)
+                }
+            }
+
+        // Mock attempts to resolve a media store URI.
         whenever(
                 contentResolver.query(
                     eq(Uri.parse("content://media/external_primary/file")),
-                    eq(projection),
-                    any(),
-                    any(),
+                    eq(arrayOf(_ID)),
+                    eq("$DATA = ?"),
+                    eq(arrayOf(originalPath)),
                     isNull(),
                 )
             )
-            .thenAnswer {
-                val answer = MatrixCursor(projection)
-                answer.addRow(arrayOf("1"))
-                return@thenAnswer answer
+            .apply {
+                when (queryThrowsException) {
+                    true -> thenThrow(RuntimeException())
+                    false ->
+                        thenReturn(
+                            when {
+                                queryReturnsEmptyCursor -> cursorOf(_ID)
+                                queryReturnsNullCursor -> null
+                                queryReturnsNullRow -> cursorOf(_ID).apply { addRow(arrayOf(null)) }
+                                else -> cursorOf(_ID).apply { addRow(arrayOf(id)) }
+                            }
+                        )
+                }
             }
 
-        val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
-        assertTrue(provider.restoreFromTrash("/path/in/trash", extras).get())
+        // Attempt to restore file from trash.
+        val extras = mock<HomeScreenFilesUpdate.Extras>()
+        assertEquals(expectSuccess, provider.restoreFromTrash(trashPath, extras).get())
 
         // Cache updates.
         val updates = mutableListOf<HomeScreenFilesUpdate>()
         provider.updates.forEach(Runnable::run, updates::add)
 
         // Verify extras propagation.
-        val uri = Uri.parse("content://media/external_primary/file/1")
-        captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
-        TestUtil.runOnExecutorSync(orderedExecutorService) {}
-        assertEquals(1, updates.size)
-        assertEquals(extras, updates[0].extras)
-    }
-
-    @Test
-    fun testRestoreFromTrashHandlesException() {
-        whenever(
-                contentProviderClient.call(
-                    eq(MediaStore.AUTHORITY),
-                    eq("mark_file_as_restored"),
-                    anyOrNull(),
-                    argThat { x -> x.getString("file_path") == "/path/in/trash" },
-                )
-            )
-            .thenThrow(UnsupportedOperationException())
-        whenever(contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY))
-            .thenReturn(contentProviderClient)
-
-        val future = provider.restoreFromTrash("/path/in/trash", mock())
-        assertFalse(future.get())
-    }
-
-    @Test
-    fun testRestoreFromTrashHandlesEmptyCursorWhenQueryingFilePath() {
-        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
-
-        // Mock empty cursor return.
-        val projection = arrayOf(_ID)
-        whenever(
-                contentResolver.query(
-                    eq(Uri.parse("content://media/external_primary/file")),
-                    eq(projection),
-                    eq("$DATA = ?"),
-                    any(),
-                    isNull(),
-                )
-            )
-            .thenAnswer {
-                val answer = MatrixCursor(projection)
-                return@thenAnswer answer
-            }
-
-        // Still a true return since the file will be restored.
-        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
-    }
-
-    @Test
-    fun testRestoreFromTrashHandlesNullRowCursorWhenQueryingFilePath() {
-        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
-
-        // Mock cursor returning only a null row.
-        val projection = arrayOf(_ID)
-        whenever(
-                contentResolver.query(
-                    eq(Uri.parse("content://media/external_primary/file")),
-                    eq(projection),
-                    any(),
-                    any(),
-                    isNull(),
-                )
-            )
-            .thenAnswer {
-                val answer = MatrixCursor(projection)
-                answer.addRow(arrayOf(null))
-                return@thenAnswer answer
-            }
-
-        // Still a true return since the file will be restored.
-        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
-    }
-
-    @Test
-    fun testRestoreFromTrashHandlesNullCursorWhenQueryingFilePath() {
-        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
-
-        // Mock null cursor return.
-        whenever(
-                contentResolver.query(
-                    eq(Uri.parse("content://media/external_primary/file")),
-                    eq(arrayOf(_ID)),
-                    eq("$DATA = ?"),
-                    eq(arrayOf("/path/in/trash")),
-                    anyOrNull(),
-                )
-            )
-            .thenReturn(null)
-
-        // Still a true return since the file will be restored.
-        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
-    }
-
-    @Test
-    fun testRestoreFromTrashHandlesExceptionWhenQueryingFilePath() {
-        mockMediaStoreRestoreFileFromTrash("/path/in/trash")
-
-        // Mock exception during query.
-        whenever(
-                contentResolver.query(
-                    eq(Uri.parse("content://media/external_primary/file")),
-                    eq(arrayOf(_ID)),
-                    eq("$DATA = ?"),
-                    eq(arrayOf("/path/in/trash")),
-                    anyOrNull(),
-                )
-            )
-            .thenThrow(RuntimeException("Test error during query"))
-
-        // Still a true return since the file will be restored.
-        assertTrue(provider.restoreFromTrash("/path/in/trash", mock()).get())
+        if (expectExtrasPropagation) {
+            captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
+            TestUtil.runOnExecutorSync(orderedExecutorService) {}
+            assertEquals(1, updates.size)
+            assertEquals(extras, updates[0].extras)
+        }
     }
 
     @Test
@@ -827,6 +776,7 @@ class HomeScreenFilesProviderTest {
 
     @Test
     fun testQuery() {
+        val basePath = "${externalStorageDirectory.path}/Home screen"
         val expectedUri = Uri.parse("content://media/external_primary/file")
         val expectedProjection = arrayOf(_ID, DISPLAY_NAME, MIME_TYPE, DATA)
 
@@ -841,14 +791,10 @@ class HomeScreenFilesProviderTest {
                 )
             )
             .thenAnswer {
-                val answer = MatrixCursor(expectedProjection)
-                answer.addRow(
-                    arrayOf("1", "test.png", "image/png", "/storage/emulated/0/Desktop/test.png")
-                )
-                answer.addRow(
-                    arrayOf("2", "subfolder", null, "/storage/emulated/0/Desktop/subfolder")
-                )
-                return@thenAnswer answer
+                MatrixCursor(expectedProjection).apply {
+                    addRow(arrayOf("1", "test.png", "image/png", "$basePath/test.png"))
+                    addRow(arrayOf("2", "subfolder", null, "$basePath/subfolder"))
+                }
             }
 
         val result = provider.query().get()
@@ -1132,7 +1078,7 @@ class HomeScreenFilesProviderTest {
                 )
             )
             .thenAnswer {
-                MatrixCursor(arrayOf(DISPLAY_NAME, MIME_TYPE, DATA)).apply {
+                cursorOf(DISPLAY_NAME, MIME_TYPE, DATA).apply {
                     if (usingBackingFile != null) {
                         val displayName = usingBackingFile.displayName
                         val mimeType = usingBackingFile.mimeType
@@ -1191,9 +1137,9 @@ class HomeScreenFilesProviderTest {
 
         whenever(contentResolver.query(eq(expectedUri), any(), any(), any(), isNull(), isNull()))
             .thenAnswer {
-                val answer = MatrixCursor(arrayOf(DISPLAY_NAME, MIME_TYPE, DATA))
-                answer.addRow(arrayOf(expectedDisplayName, expectedMimeType, expectedData))
-                return@thenAnswer answer
+                cursorOf(DISPLAY_NAME, MIME_TYPE, DATA).apply {
+                    addRow(arrayOf(expectedDisplayName, expectedMimeType, expectedData))
+                }
             }
 
         val callback = mock<(HomeScreenFilesUpdate) -> Unit>()
@@ -1250,6 +1196,8 @@ class HomeScreenFilesProviderTest {
             contentObserver.firstValue
         }
 
+    private fun cursorOf(vararg columnNames: String) = MatrixCursor(arrayOf(*columnNames))
+
     private fun createExternalPrimaryMediaStoreUri(id: Long) =
         MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, id)
 
@@ -1264,7 +1212,6 @@ class HomeScreenFilesProviderTest {
             context,
             executorService,
             fileFactory,
-            environmentWrapper,
             iconProvider,
             context.appComponent.daggerSingletonTracker,
             orderedExecutorService,
@@ -1276,8 +1223,8 @@ class HomeScreenFilesProviderTest {
     private fun initMocks() {
         doReturn(contentResolver).whenever(context).contentResolver
         whenever(fileFactory.invoke(any())).thenAnswer { File(it.getArgument<String>(0)) }
-        whenever(environmentWrapper.isExternalStorageDirectoryMounted()).thenReturn(true)
         initMockContentResolver()
+        initMockEnvironment()
         initMockExecutorService()
     }
 
@@ -1293,15 +1240,20 @@ class HomeScreenFilesProviderTest {
             .thenReturn(MatrixCursor(emptyArray()).apply { addRow(emptyArray()) })
     }
 
+    private fun initMockEnvironment() {
+        environment
+            .whenever { Environment.getExternalStorageDirectory() }
+            .thenReturn(externalStorageDirectory)
+        environment
+            .whenever { Environment.getExternalStorageState(eq(externalStorageDirectory)) }
+            .thenAnswer { externalStorageDirectoryState.get() }
+    }
+
     private fun initMockExecutorService() {
         whenever(executorService.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
         whenever(executorService.schedule(any(), any(), any())).thenAnswer {
             it.getArgument<Runnable>(0).run()
             mock<ScheduledFuture<*>>()
         }
-    }
-
-    companion object {
-        private const val GET_MEDIA_URI_CALL = "get_media_uri"
     }
 }

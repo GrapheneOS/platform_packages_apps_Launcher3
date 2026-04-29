@@ -24,6 +24,7 @@ import android.content.Context
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Environment
 import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
@@ -67,7 +68,6 @@ constructor(
     @ApplicationContext private val context: Context,
     @ThreadPool private val executorService: ScheduledExecutorService,
     @Assisted private val fileFactory: (path: String) -> File,
-    private val environmentWrapper: EnvironmentWrapper,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
     @Background private val orderedExecutorService: ExecutorService,
@@ -146,11 +146,7 @@ constructor(
     // ready to service requests. We attempt to ping the media provider a few times with exponential
     // backoff to confirm readiness.
     private fun maybeMarkReady(attempt: Int = 0) {
-        if (
-            attempt in 0..4 &&
-                !isReadyFuture.isDone &&
-                environmentWrapper.isExternalStorageDirectoryMounted()
-        ) {
+        if (attempt in 0..4 && !isReadyFuture.isDone && isExternalStorageDirectoryMounted()) {
             executorService.schedule(
                 {
                     val isReady =
@@ -423,8 +419,7 @@ constructor(
         return supplyAsync(
                 {
                     val path =
-                        environmentWrapper
-                            .getExternalStorageDirectory()
+                        Environment.getExternalStorageDirectory()
                             .resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
                             .resolve(name)
                             .absolutePath
@@ -689,6 +684,10 @@ constructor(
                 uri.authority == MediaStore.AUTHORITY &&
                 runCatching { MediaStore.getVolumeName(uri) == VOLUME_EXTERNAL_PRIMARY }
                     .getOrDefault(false)
+
+        private fun isExternalStorageDirectoryMounted() =
+            Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
+                Environment.MEDIA_MOUNTED
 
         private fun isExternalStorageProviderUri(uri: Uri?) =
             isContentUri(uri) &&
