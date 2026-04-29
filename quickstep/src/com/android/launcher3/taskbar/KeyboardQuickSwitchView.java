@@ -17,7 +17,6 @@ package com.android.launcher3.taskbar;
 
 import static androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
 
-import static com.android.launcher3.Flags.enableKqsForceTakeRunningTaskThumbnail;
 import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsFlatenning;
 
 import android.animation.Animator;
@@ -350,14 +349,12 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             } else {
                 continue;
             }
-            boolean forceTakeTaskThumbnail = viewCallbacks.isTaskRunning(groupTask)
-                    && enableKqsForceTakeRunningTaskThumbnail();
 
             currentTaskView.setPositionInformation(i, tasksToDisplay);
             currentTaskView.setThumbnailsForSplitTasks(
                     task1,
                     task2,
-                    updateTasks || forceTakeTaskThumbnail
+                    updateTasks || viewCallbacks.isTaskRunning(groupTask)
                             ? (task, callback) ->
                                     viewCallbacks.updateThumbnailInBackground(
                                             task, viewCallbacks.isTaskRunning(groupTask), callback)
