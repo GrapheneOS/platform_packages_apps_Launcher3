@@ -1440,8 +1440,6 @@ constructor(
         val opts =
             container.getActivityLaunchOptions(this, null).apply {
                 options.launchDisplayId = displayId
-                // On external displays the default windowing mode is not fullscreen. To make
-                // sure fullscreen apps remain fullscreen we set the windowing mode explicitly.
                 options.launchWindowingMode = WINDOWING_MODE_FULLSCREEN
             }
         if (
@@ -1530,7 +1528,8 @@ constructor(
                     recentsView?.setLaunchingTaskView(null)
                 }
                 .apply {
-                    launchDisplayId = display?.displayId ?: Display.DEFAULT_DISPLAY
+                    launchDisplayId = displayId
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
                     if (isQuickSwitch) {
                         setFreezeRecentTasksReordering()
                     }
