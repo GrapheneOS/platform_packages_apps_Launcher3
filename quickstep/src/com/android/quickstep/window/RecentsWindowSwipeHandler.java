@@ -170,6 +170,18 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
                         RecentsWindowSwipeHandler.this::updateHomeActivityTransformDuringSwipeUp));
     }
 
+    private float getHomeSwipeUpAlpha(float verticalShift) {
+        return mRunningOverHome
+                ? Utilities.mapBoundToRange(
+                        verticalShift,
+                        /* lowerBound= */ 0f,
+                        /* upperBound= */ mDragLengthFactor,
+                        /* toMin= */ 1f,
+                        /* toMax= */ HOME_SWIPE_UP_ALPHA,
+                        /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR)
+                : 0f;
+    }
+
     private void updateHomeActivityTransformDuringSwipeUp(
             SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
         if (mActiveAnimationFactory != null) {
@@ -181,15 +193,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
                 builder,
                 app,
                 currentShift,
-                mRunningOverHome
-                        ? Utilities.mapBoundToRange(
-                                currentShift,
-                                /* lowerBound= */ 0f,
-                                /* upperBound= */ mDragLengthFactor,
-                                /* toMin= */ 1f,
-                                /* toMax= */ HOME_SWIPE_UP_ALPHA,
-                                /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR)
-                        : 0f);
+                getHomeSwipeUpAlpha(currentShift));
     }
 
     private void setHomeScaleAndAlpha(
@@ -357,11 +361,10 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
             mDuration = duration;
             mTargetTaskView = targetTaskView;
 
-            if (mRunningOverHome) {
-                mVerticalShiftForScale.value = getCurrentShiftValue();
-            }
-            mRecentsAlpha.value = 1;
-            mHomeAlpha.value = 0;
+            float currentShift = getCurrentShiftValue();
+            mVerticalShiftForScale.value = currentShift;
+            mHomeAlpha.value = getHomeSwipeUpAlpha(currentShift);
+            mRecentsAlpha.value = mRunningOverHome ? 0 : 1;
 
             initTransformParams();
         }
@@ -438,7 +441,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
             mTransformParams.setTargetSet(mRecentsAnimationTargets);
         }
 
-        private void updateRecentsActivityTransformDuringHomeAnim(SurfaceProperties builder,
+        private void updateAppTransformDuringHomeAnim(SurfaceProperties builder,
                 RemoteAnimationTarget app, TransformParams params) {
             if (mRecentsAnimationTargets != null
                     && app.mode != mRecentsAnimationTargets.targetMode) {
@@ -450,7 +453,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
         private void updateAppTransforms() {
             mTransformParams.applySurfaceParams(
                     mTransformParams.createSurfaceParams(FallbackHomeAnimationFactory.this
-                            ::updateRecentsActivityTransformDuringHomeAnim));
+                            ::updateAppTransformDuringHomeAnim));
         }
 
         private void updateHomeActivityTransformDuringHomeAnim(SurfaceProperties builder,
