@@ -1,18 +1,12 @@
 filegroup {
     name: "launcher-tests-shared-utils",
-    srcs: [
-        "testcomponent/TestCommandReceiver.java",
-        "testcomponent/BaseTestingActivity.java",
-        "util/rule/ScreenRecordRule.java",
-    ],
+    srcs: ["src/**/*.java"],
 }
 
 android_test_helper_app {
     name: "Fake3PLauncher",
     manifest: "Fake3PLauncherManifest.xml",
-    srcs: [
-        "testcomponent/launcher_3p/Fake3PLauncher.kt",
-    ],
+    srcs: ["src_app/**/*.kt"],
     sdk_version: "test_current",
     min_sdk_version: "36",
     target_sdk_version: "36",
