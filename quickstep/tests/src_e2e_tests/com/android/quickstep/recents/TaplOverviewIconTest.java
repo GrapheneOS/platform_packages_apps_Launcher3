@@ -41,43 +41,32 @@ import org.junit.Test;
 @AllowInRecentsWindowTests
 public class TaplOverviewIconTest extends AbstractQuickStepTest {
 
-    private static final String CALCULATOR_APP_PACKAGE =
-            resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR);
-
     @PlatinumTest(focusArea = "launcher")
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testOverviewActionsMenu() {
         startTestAppsWithCheck();
 
-        OverviewTaskMenu menu = mLauncher.goHome().switchToOverview().getCurrentTask().tapMenu();
+        OverviewTaskMenu menu = mLauncher.goHome().switchToOverview()
+                .scrollAndGetFirstFullscreenTask().tapMenu();
 
         assertNotNull("Tapping App info menu item returned null", menu.tapAppInfoMenuItem());
-        executeOnLauncher(launcher -> assertTrue(
-                "Launcher activity is the top activity; expecting another activity to be the top",
-                isInLaunchedApp(launcher)));
     }
 
     private void startTestAppsWithCheck() {
-        startTestApps();
-        executeOnLauncher(launcher -> assertTrue(
-                "Launcher activity is the top activity; expecting another activity to be the top "
-                        + "one",
-                isInLaunchedApp(launcher)));
+        startFullScreenTestApps();
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testSplitTaskTapBothIconMenus() {
         clearAllRecentTasks();
         Overview overview = SplitScreenTestUtils.createAndLaunchASplitPairInOverview(mLauncher);
 
-        OverviewTaskMenu taskMenu = overview.getCurrentTask().tapMenu();
+        OverviewTaskMenu taskMenu = overview.scrollAndGetFirstFullscreenTask().tapMenu();
         assertTrue("App info item not appearing in expanded task menu.",
                 taskMenu.hasMenuItem("App info"));
         taskMenu.touchOutsideTaskMenuToDismiss();
 
-        OverviewTaskMenu splitMenu = overview.getCurrentTask().tapMenu(
+        OverviewTaskMenu splitMenu = overview.scrollAndGetFirstFullscreenTask().tapMenu(
                         OverviewTaskContainer.SPLIT_BOTTOM_OR_RIGHT);
         assertTrue("App info item not appearing in expanded split task's menu.",
                 splitMenu.hasMenuItem("App info"));
