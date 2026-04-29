@@ -92,7 +92,10 @@ constructor(
         uiExecutor.execute {
             val launchChange = getDesktopLaunchChange(info)
             val taskInfo = launchChange?.taskInfo
-            launchChange?.let { transaction.reparent(it.leash, info.rootLeash) }
+            launchChange?.let {
+                transaction.reparent(it.leash, info.rootLeash)
+                transaction.setAlpha(it.leash, 0f)
+            }
             transaction.apply()
             if (taskbarIconLocator == null || taskInfo == null) {
                 runAnimators(info, safeTransitionFinishedCallback, launchIconPos = null)
