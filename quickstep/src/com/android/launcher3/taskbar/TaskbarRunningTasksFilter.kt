@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -50,7 +51,9 @@ internal class AllRunningTasksFilter(private val desktopModeCompatPolicy: Deskto
                     }
                 }
                 is SingleTask -> {
-                    listOf(groupTask)
+                    listOf(groupTask).filter {
+                        it.task.key.windowingMode == WINDOWING_MODE_FULLSCREEN
+                    }
                 }
                 is SplitTask -> {
                     groupTask.tasks.map { task -> SingleTask(task) }
