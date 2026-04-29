@@ -187,14 +187,10 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"כדי להציג את סימני ההתראות,יש להפעיל התראות מהאפליקציה <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"שינוי ההגדרות"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"הצגת סימני ההתראות"</string>
-    <!-- no translation found for search_bar_settings (1566929945994276459) -->
-    <skip />
-    <!-- no translation found for search_bar_customize (2012819771443648692) -->
-    <skip />
-    <!-- no translation found for title_show_search_bar (742968698681995986) -->
-    <skip />
-    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
-    <skip />
+    <string name="search_bar_settings" msgid="1566929945994276459">"הגדרות סרגל החיפוש"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"התאמה אישית של סרגל החיפוש"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"הצגת סרגל החיפוש"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"בחלק התחתון של מסך הבית"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"מנוע חיפוש"</string>
     <string name="developer_options_title" msgid="700788437593726194">"אפשרויות למפתחים"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"הוספת סמלי אפליקציות למסך הבית"</string>

@@ -172,8 +172,7 @@
     <string name="settings_button_text" msgid="8873672322605444408">"홈 설정"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"관리자가 사용 중지함"</string>
     <string name="settings_home_organizer" msgid="5184766349407080054">"홈 정리 도구"</string>
-    <!-- no translation found for settings_paste_button_text (6263003086681640143) -->
-    <skip />
+    <string name="settings_paste_button_text" msgid="6263003086681640143">"붙여넣기"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"휴대전화 회전 시"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
     <string name="enable_composition_tracing_title" msgid="8989606591739368424">"구성 추적 사용 설정"</string>
@@ -187,14 +186,10 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"알림 표시점을 표시하려면 <xliff:g id="NAME">%1$s</xliff:g>의 앱 알림을 사용 설정하세요."</string>
     <string name="title_change_settings" msgid="1376365968844349552">"설정 변경"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"알림 표시 점 보기"</string>
-    <!-- no translation found for search_bar_settings (1566929945994276459) -->
-    <skip />
-    <!-- no translation found for search_bar_customize (2012819771443648692) -->
-    <skip />
-    <!-- no translation found for title_show_search_bar (742968698681995986) -->
-    <skip />
-    <!-- no translation found for subtitle_show_search_bar (4879536730195711936) -->
-    <skip />
+    <string name="search_bar_settings" msgid="1566929945994276459">"검색창 설정"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"검색창 맞춤설정"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"검색창 표시"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"홈 화면 하단"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"검색엔진"</string>
     <string name="developer_options_title" msgid="700788437593726194">"개발자 옵션"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"홈 화면에 앱 아이콘 추가"</string>
