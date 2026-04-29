@@ -39,9 +39,4 @@ public class SplitScreenSelect extends Overview {
         return false;
     }
 
-    @Override
-    protected boolean isAddDesktopButtonExpected() {
-        // We don't show addDesktopButton in split select state.
-        return false;
-    }
 }

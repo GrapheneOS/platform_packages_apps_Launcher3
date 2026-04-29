@@ -824,8 +824,6 @@ public abstract class RecentsView<
     protected final RecentsViewUtils mUtils;
     protected final RecentsDismissUtils mDismissUtils;
 
-    private final boolean mIsMultipleDesktopFrontendEnabled;
-
     private final Matrix mTmpMatrix = new Matrix();
 
     private int mTaskViewCount = 0;
@@ -862,9 +860,7 @@ public abstract class RecentsView<
                 .inflate(R.layout.overview_clear_all_button, this, false);
         mClearAllButton.setOnClickListener(this::dismissAllTasks);
 
-        mIsMultipleDesktopFrontendEnabled = mDesktopState.isDesktopModeSupportedOnDisplay(
-                mContainer.getDisplay());
-        if (mIsMultipleDesktopFrontendEnabled) {
+        if (mUtils.isDesktopModeSupported()) {
             mAddDesktopButton = (AddDesktopButton) LayoutInflater.from(context).inflate(
                     R.layout.overview_add_desktop_button, this, false);
             mAddDesktopButton.setOnClickListener(view -> {
@@ -1096,7 +1092,7 @@ public abstract class RecentsView<
         mOrientationState.initListeners();
         mTaskOverlayFactory.initListeners();
         mSplitSelectStateController.registerSplitListener(mSplitSelectionListener);
-        if (mIsMultipleDesktopFrontendEnabled) {
+        if (mUtils.isDesktopModeSupported()) {
             mDesktopVisibilityController.registerDesktopVisibilityListener(mUtils);
         }
     }
@@ -1120,7 +1116,7 @@ public abstract class RecentsView<
         mOrientationState.destroyListeners();
         mTaskOverlayFactory.removeListeners();
         mSplitSelectStateController.unregisterSplitListener(mSplitSelectionListener);
-        if (mIsMultipleDesktopFrontendEnabled) {
+        if (mUtils.isDesktopModeSupported()) {
             mDesktopVisibilityController.unregisterDesktopVisibilityListener(mUtils);
         }
         mTaskLaunchListener = null;

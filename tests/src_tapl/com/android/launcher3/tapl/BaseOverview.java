@@ -80,7 +80,6 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         super(launcher);
         verifyActiveContainer();
         verifyActionsViewVisibility();
-        verifyAddDesktopButtonVisibility();
         if (launchedFromApp) {
             mLiveTileTask = getCurrentTaskUnchecked();
         } else {
@@ -786,22 +785,16 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         }
     }
 
-    protected boolean isAddDesktopButtonExpected() {
-        UiObject2 rightMostTask = getRightMostTaskOnScreen();
-        return mLauncher.isDesktopModeSupported() && rightMostTask != null
-                && isFirstTask(rightMostTask) && mLauncher.canCreateDesks();
-    }
 
     /**
      * Verifies that the 'Add desktop' button is visible if it is expected.
      */
-    private void verifyAddDesktopButtonVisibility() {
-        final boolean expected = isAddDesktopButtonExpected();
+    public void verifyAddDesktopButtonVisibility(boolean isVisible) {
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                 "want to assert add desktop button visibility="
-                        + expected
+                        + isVisible
         )) {
-            if (expected) {
+            if (isVisible) {
                 mLauncher.waitForOverviewObject("add_desktop_button");
             } else {
                 mLauncher.waitUntilOverviewObjectGone("add_desktop_button");

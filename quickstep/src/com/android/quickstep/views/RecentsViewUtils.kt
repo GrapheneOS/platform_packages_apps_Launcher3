@@ -76,6 +76,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition
 import com.android.wm.shell.shared.GroupedTaskInfo
+import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -101,10 +102,13 @@ constructor(
     automationRepository: AutomationRepository,
     @Ui uiExecutor: Executor,
     private val abstractFloatingViewHelper: AbstractFloatingViewHelper,
+    desktopState: DesktopState,
 ) : DesktopVisibilityListener {
     val taskViews = TaskViewsIterable(recentsView)
 
     var keyboardFocusTask: KeyboardFocusTask = KeyboardFocusTask.Unfocused
+
+    val isDesktopModeSupported = desktopState.isDesktopModeSupportedOnDisplay(displayId)
 
     private var isInOverview: Boolean = false
 
