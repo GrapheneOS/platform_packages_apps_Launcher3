@@ -68,6 +68,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -235,22 +236,30 @@ class TaskbarActivityContextTest {
             .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
     }
 
+    /**
+     * Verifies that when two unpinned apps are in a split-pair, clicking either icon in the Recents
+     * section correctly launches the combined split-screen session.
+     */
     @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun onTaskbarIconClickedOnDesktopModeTaskbar_forRunningSplitTask_startsSplitScreen() {
         val leftTask = createTask("splitTaskLeft", WINDOWING_MODE_FULLSCREEN)
         val rightTask = createTask("splitTaskRight", WINDOWING_MODE_FULLSCREEN)
-
         val splitTask = SplitTask(leftTask, rightTask, null)
-        val icon = View(context).apply { tag = SingleTask(leftTask) }
+
+        val leftIcon = View(context).apply { tag = SingleTask(leftTask) }
+        val rightIcon = View(context).apply { tag = SingleTask(rightTask) }
 
         runOnTaskbarUiThreadSync {
             activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
             mockRecentsModelHelper.updateRecentTasks(listOf(splitTask))
             mockRecentsModelHelper.resolvePendingTaskRequests()
 
-            activityContext.onTaskbarIconClicked(icon)
+            activityContext.onTaskbarIconClicked(leftIcon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(rightIcon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
 
@@ -260,29 +269,37 @@ class TaskbarActivityContextTest {
             .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
 
         val taskCaptor = argumentCaptor<SplitTask>()
-        verify(uiController).launchSplitTasks(taskCaptor.capture(), anyOrNull())
-        assertThat(taskCaptor.lastValue).isEqualTo(splitTask)
+        verify(uiController, times(2)).launchSplitTasks(taskCaptor.capture(), anyOrNull())
+        assertThat(taskCaptor.firstValue).isEqualTo(splitTask)
+        assertThat(taskCaptor.secondValue).isEqualTo(splitTask)
     }
 
+    /**
+     * Verifies that when a pinned app (Hotseat) and an unpinned app are in a split-pair, clicking
+     * either the pinned or the unpinned icon correctly launches the combined split-screen session.
+     */
     @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun onTaskbarIconClickedOnDesktopModeTaskbar_pinnedItemWithSplitTask_startsSplitScreen() {
         val leftTask = createTask("splitTaskLeft", WINDOWING_MODE_FULLSCREEN)
         val rightTask = createTask("splitTaskRight", WINDOWING_MODE_FULLSCREEN)
-
         val splitTask = SplitTask(leftTask, rightTask, null)
 
+        val unpinnedIcon = View(context).apply { tag = SingleTask(leftTask) }
         val workspaceItemInfo = WorkspaceItemInfo().apply { intent = rightTask.key.baseIntent }
         val taskItemInfo = TaskItemInfo(rightTask.key.id, workspaceItemInfo)
-        val icon = View(context).apply { tag = taskItemInfo }
+        val pinnedIcon = View(context).apply { tag = taskItemInfo }
 
         runOnTaskbarUiThreadSync {
             activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
             mockRecentsModelHelper.updateRecentTasks(listOf(splitTask))
             mockRecentsModelHelper.resolvePendingTaskRequests()
 
-            activityContext.onTaskbarIconClicked(icon)
+            activityContext.onTaskbarIconClicked(unpinnedIcon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(pinnedIcon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
 
@@ -292,8 +309,52 @@ class TaskbarActivityContextTest {
             .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
 
         val taskCaptor = argumentCaptor<SplitTask>()
-        verify(uiController).launchSplitTasks(taskCaptor.capture(), anyOrNull())
-        assertThat(taskCaptor.lastValue).isEqualTo(splitTask)
+        verify(uiController, times(2)).launchSplitTasks(taskCaptor.capture(), anyOrNull())
+        assertThat(taskCaptor.firstValue).isEqualTo(splitTask)
+        assertThat(taskCaptor.secondValue).isEqualTo(splitTask)
+    }
+
+    /**
+     * Verifies that when both apps in a split-pair are pinned to the Hotseat, clicking either icon
+     * correctly launches the combined split-screen session.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun onTaskbarIconClicked_splitPinnedPinned_startsSplitScreen() {
+        val leftTask = createTask("splitLeft", WINDOWING_MODE_FULLSCREEN)
+        val rightTask = createTask("splitRight", WINDOWING_MODE_FULLSCREEN)
+        val splitTask = SplitTask(leftTask, rightTask, null)
+
+        val leftItem =
+            TaskItemInfo(
+                leftTask.key.id,
+                WorkspaceItemInfo().apply { intent = leftTask.key.baseIntent },
+            )
+        val rightItem =
+            TaskItemInfo(
+                rightTask.key.id,
+                WorkspaceItemInfo().apply { intent = rightTask.key.baseIntent },
+            )
+        val leftIcon = View(context).apply { tag = leftItem }
+        val rightIcon = View(context).apply { tag = rightItem }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(splitTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(leftIcon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(rightIcon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskCaptor = argumentCaptor<SplitTask>()
+        verify(uiController, times(2)).launchSplitTasks(taskCaptor.capture(), anyOrNull())
+        assertThat(taskCaptor.firstValue).isEqualTo(splitTask)
+        assertThat(taskCaptor.secondValue).isEqualTo(splitTask)
     }
 
     @Test
