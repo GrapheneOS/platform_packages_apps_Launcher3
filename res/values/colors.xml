@@ -113,7 +113,7 @@
 
     <!-- Home screen files -->
     <color name="home_screen_files_file_icon_bg_color">@color/materialColorSurfaceContainer</color>
-    <color name="home_screen_files_folder_icon_color">@color/materialColorPrimary</color>
+    <color name="home_screen_files_folder_icon_color">@color/materialColorPrimaryFixed</color>
 
     <!-- Widget Picker -->
 
