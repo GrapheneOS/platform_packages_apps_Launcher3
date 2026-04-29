@@ -404,3 +404,25 @@ data class MoveItemParamsSpec(val source: ItemSelectorSpec, val destination: Loc
  */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class AddItemParamsSpec(val item: UnplacedItemSpec, val location: LocationSelectorSpec)
+
+/**
+ * Params for `createFolder`.
+ *
+ * ### Examples
+ * - "Create 'Games' folder on home screen": `title="Games", items=[...],
+ *   location=LocationSelectorSpec(firstAvailableScreenIndex=0, searchFrom="FROM_TOP_LEFT")`
+ * - "Put Outlook/Teams into 'Microsoft' folder in dock": `title="Microsoft", items=[...],
+ *   location=LocationSelectorSpec(rank=null)`
+ *
+ * @property title Folder title.
+ * @property items Apps to include (at least one).
+ * @property location [LocationSelectorSpec] for placement. Default to first available on screen 0
+ *   if not specified in request: `LocationSelectorSpec(firstAvailableScreenIndex=0,
+ *   searchFrom="FROM_TOP_LEFT")`.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class CreateFolderParamsSpec(
+    val title: String,
+    val items: List<UnplacedAppSpec>,
+    val location: LocationSelectorSpec,
+)

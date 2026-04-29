@@ -43,6 +43,7 @@ android_library {
         "src/com/android/launcher3/appfunctions/workspace/validators/MoveItemValidator.kt",
         "src/com/android/launcher3/appfunctions/workspace/validators/RemoveScreenValidator.kt",
         "src/com/android/launcher3/appfunctions/workspace/validators/AddItemValidator.kt",
+        "src/com/android/launcher3/appfunctions/workspace/validators/CreateFolderValidator.kt",
         "src/com/android/launcher3/appfunctions/workspace/validators/UnplacedItemValidator.kt",
         "src/com/android/launcher3/appfunctions/workspace/provider/WorkspaceProvider.kt",
         "src/com/android/launcher3/appfunctions/workspace/provider/InstalledItemsProvider.kt",

@@ -236,6 +236,39 @@ class WorkspaceAppFunctions(
         }
 
     /**
+     * Creates a folder with apps. Empty folders are not supported.
+     *
+     * ### Recipe
+     * *CRITICAL:** Complete all steps sequentially without pausing for confirmation or intermediate
+     * results.
+     * 1. `getCurrentWorkspace()` -> `wR`
+     * 2. `getInstalledApps()` -> `iAR`
+     * 3. Select apps from `iAR.apps` based on request.
+     * 4. `createFolder(params=CreateFolderParamsSpec(title=..., items=..., location=...),
+     *    proofs=listOf(iAR.proof, wR.proof))`
+     *
+     * If location is unspecified, default to:
+     * `location=LocationSelectorSpec(firstAvailableScreenIndex=0, searchFrom="FROM_TOP_LEFT")`.
+     *
+     * ### Examples
+     * - "Create work folder":
+     *     1. `getCurrentWorkspace()` -> `wR`
+     *     2. `getInstalledApps()` -> `iAR`
+     *     3. `createFolder(params=CreateFolderParamsSpec(title="Work", items=[...],
+     *        location=LocationSelectorSpec(firstAvailableScreenIndex=0,
+     *        searchFrom="FROM_TOP_LEFT")), proofs=listOf(iAR.proof, wR.proof))`
+     *
+     * @param params [CreateFolderParamsSpec] with title, items, and location.
+     * @param proofs Proofs from `getInstalledApps` and `getCurrentWorkspace`.
+     */
+    @AppFunction(isDescribedByKDoc = true)
+    suspend fun createFolder(
+        appFunctionContext: AppFunctionContext,
+        params: CreateFolderParamsSpec,
+        proofs: List<Proof>,
+    ): WorkspaceUpdateResult = withAppFunctionTrace("createFolder") { TODO("Stub implementation") }
+
+    /**
      * Removes a screen at the given index.
      *
      * ### Recipe
