@@ -39,6 +39,7 @@ import com.android.launcher3.R
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.Companion.LAUNCH_CHANGE_MODES
 import com.android.launcher3.display.DisplayController
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.animation.MinimizeAnimator
 import com.android.wm.shell.shared.animation.WindowAnimator
 import java.time.Duration
@@ -166,7 +167,13 @@ class DesktopAppLaunchAnimatorHelper(
             )
         transaction.setCornerRadius(change.leash, taskCornerRadiusInPx)
         return AnimatorSet().apply {
-            interactionJankMonitor.begin(change.leash, context, context.mainThreadHandler, cujType)
+            interactionJankMonitor.begin(
+                change.leash,
+                context,
+                context.mainThreadHandler,
+                cujType,
+                getCujTag(isTrampoline, launchType),
+            )
             if (isTrampoline) {
                 play(createAlphaShowAnimator(change, transaction, trampolineAlphaDuration))
             } else if (launchType.alphaDuration == null) {
@@ -236,5 +243,27 @@ class DesktopAppLaunchAnimatorHelper(
         private const val TAG = "DesktopAppLaunchAnimatorHelper"
 
         val trampolineAlphaDuration = Duration.ofMillis(100)
+
+        private fun getCujTag(isTrampoline: Boolean, appLaunchType: AppLaunchType): String {
+            if (!Flags.newAppWindowAnimationsFullOpacity()) {
+                return ""
+            }
+            if (isTrampoline) return TRAMPOLINE_TAG
+            return when (appLaunchType) {
+                AppLaunchType.FULL_OPACITY_UNMINIMIZE -> {
+                    UNMINIMIZE_TAG
+                }
+                AppLaunchType.FULL_OPACITY_LAUNCH -> {
+                    LAUNCH_TAG
+                }
+                else -> {
+                    ""
+                }
+            }
+        }
+
+        private const val UNMINIMIZE_TAG = "unminimize"
+        private const val LAUNCH_TAG = "launch"
+        private const val TRAMPOLINE_TAG = "trampoline"
     }
 }
