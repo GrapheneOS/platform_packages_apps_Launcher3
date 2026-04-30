@@ -46,7 +46,8 @@ public class PredictionRow {
 
     /** Verify that prediction row apps count is same as launcher apps column count. */
     private void verifyPredictionRowAppsCount() {
-        mLauncher.assertEquals("PredictionRow app count mismatch", mLauncher.getNumAllAppsColumns(),
+        mLauncher.assertEquals("PredictionRow app count mismatch",
+                mLauncher.getLauncherProcessInfo().getNumAllAppsColumns(),
                 getPredictionRowAppsCount());
     }
 

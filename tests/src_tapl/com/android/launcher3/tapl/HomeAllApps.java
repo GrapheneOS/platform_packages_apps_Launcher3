@@ -20,8 +20,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 import androidx.annotation.NonNull;
 import androidx.test.uiautomator.UiObject2;
 
-import com.android.launcher3.testing.shared.TestProtocol;
-
 public class HomeAllApps extends AllApps {
 
     HomeAllApps(LauncherInstrumentation launcher) {
@@ -93,8 +91,7 @@ public class HomeAllApps extends AllApps {
 
     @Override
     protected int getAppsListRecyclerTopPadding() {
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_ALL_APPS_TOP_PADDING)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return mLauncher.getLauncherProcessInfo().getAppsListRecyclerTopPadding();
     }
 
     @NonNull
@@ -105,8 +102,7 @@ public class HomeAllApps extends AllApps {
 
     @Override
     protected int getAllAppsScroll() {
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_APPS_LIST_SCROLL_Y)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return mLauncher.getLauncherProcessInfo().getAllAppsScroll();
     }
 
     @Override

@@ -107,7 +107,8 @@ public class OverviewTaskMenu {
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("App info")).click(),
                     "tapped app info menu item",
-                    /* isSwitchingToDesk= */ mLauncher.isInDesktopFirstMode());
+                    /* isSwitchingToDesk= */
+                    mLauncher.getLauncherProcessInfo().isInDesktopFirstMode());
 
             try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
                     "tapped app info menu item")) {

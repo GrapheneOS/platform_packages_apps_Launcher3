@@ -78,7 +78,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
     private void waitForLauncherUIUpdate() {
         // Wait for model thread completion as it may be processing
         // the install event from the SystemService
-        mLauncher.waitForModelQueueCleared();
+        mLauncher.getLauncherProcessInfo().waitForModelQueueCleared();
         // Wait for Launcher UI thread completion, as it may be processing updating the UI in
         // response to the model update. Not that `waitForLauncherInitialized` is just a proxy
         // method, we can use any method which touches Launcher UI thread,
@@ -109,7 +109,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
     @PlatinumTest(focusArea = "launcher")
     public void testUninstallFromAllApps() throws Exception {
         // Ensure no existing app icons on the workspace cause scroll to all apps interruptions
-        mLauncher.clearLauncherData();
+        mLauncher.getLauncherProcessInfo().clearLauncherData();
 
         installDummyAppAndWaitForUIUpdate();
         try {

@@ -22,6 +22,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
+import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import static org.junit.Assert.assertEquals;
@@ -179,7 +180,7 @@ public abstract class BaseLauncherTaplTest {
         // Check whether activity leak detector has found leaked activities.
         launcher.waitForCondition(() -> getUiSurfaceLeakErrorMessage(launcher),
                 DEFAULT_UI_TIMEOUT, () -> {
-                    launcher.forceGc();
+                    launcher.getLauncherProcessInfo().forceGc();
                     return MAIN_EXECUTOR.submit(
                             () -> launcher.noLeakedUiSurfaces()).get();
                 }, /* checkForAnomaly= */ false);
@@ -346,7 +347,7 @@ public abstract class BaseLauncherTaplTest {
         } catch (RemoteException e) {
             throw new RuntimeException(e);
         }
-        mLauncher.enableDebugTracing();
+        mLauncher.getLauncherProcessInfo().enableDebugTracing();
         // Avoid double-reporting of Launcher crashes.
         mLauncher.setOnLauncherCrashed(() -> mLauncherPid = 0);
     }
@@ -435,7 +436,7 @@ public abstract class BaseLauncherTaplTest {
 
         mTargetContext = getInstrumentation().getTargetContext();
         mTargetPackage = mTargetContext.getPackageName();
-        mLauncherPid = mLauncher.getPid();
+        mLauncherPid = mLauncher.getLauncherProcessInfo().getPid();
 
         UserManager userManager = mTargetContext.getSystemService(UserManager.class);
         if (userManager != null) {
@@ -476,7 +477,8 @@ public abstract class BaseLauncherTaplTest {
         Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsWindowTests.class);
 
         assumeTrue("Skipping unannotated test because a recents window flag is enabled",
-                !mLauncher.isRecentsWindowEnabled() || annotation != null);
+                !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                        || annotation != null);
     }
 
     /** Method that should be called when a test starts. */
@@ -581,7 +583,7 @@ public abstract class BaseLauncherTaplTest {
             mLauncher.waitForLauncherInitialized();
             if (mLauncherPid != 0) {
                 assertEquals("Launcher crashed, pid mismatch:",
-                        mLauncherPid, mLauncher.getPid().intValue());
+                        mLauncherPid, mLauncher.getLauncherProcessInfo().getPid().intValue());
             }
         } finally {
             mLauncher.onTestFinish();
@@ -594,9 +596,9 @@ public abstract class BaseLauncherTaplTest {
 
     protected void reinitializeLauncherData(boolean clearWorkspace) {
         if (clearWorkspace) {
-            mLauncher.clearLauncherData();
+            mLauncher.getLauncherProcessInfo().clearLauncherData();
         } else {
-            mLauncher.reinitializeLauncherData();
+            mLauncher.getLauncherProcessInfo().reinitializeLauncherData();
         }
         mLauncher.waitForLauncherInitialized();
     }

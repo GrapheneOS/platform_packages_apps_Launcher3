@@ -31,8 +31,6 @@ import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 
-import com.android.launcher3.testing.shared.TestProtocol;
-
 import java.util.Collection;
 import java.util.List;
 
@@ -92,7 +90,7 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
     }
 
     public void close() {
-        final Point displaySize = mLauncher.getRealDisplaySize();
+        final Point displaySize = mLauncher.getLauncherProcessInfo().getRealDisplaySize();
         mLauncher.linearGesture(
                 /*startX=*/ displaySize.x / 2,
                 /*startY=*/ displaySize.y - 1,
@@ -154,12 +152,6 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
         return LauncherInstrumentation.ContainerType.WIDGETS;
     }
 
-    private int getWidgetsScroll() {
-        return mLauncher.getTestInfo(
-                TestProtocol.REQUEST_WIDGETS_SCROLL_Y)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
     /** Get widget with supplied text. */
     public Widget getWidget(CharSequence labelText) {
         return getWidget(labelText.toString(), null);
@@ -213,9 +205,9 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
                 }
 
                 mLauncher.assertTrue("Too many attempts", ++i <= SCROLL_ATTEMPTS_WIDGET_LIST);
-                final int scroll = getWidgetsScroll();
+                final int scroll = mLauncher.getLauncherProcessInfo().getWidgetsScrollY();
                 mLauncher.scrollDownByDistance(fullWidgetsPicker, searchBarHeight);
-                final int newScroll = getWidgetsScroll();
+                final int newScroll = mLauncher.getLauncherProcessInfo().getWidgetsScrollY();
                 mLauncher.assertTrue(
                         "Scrolled in a wrong direction in Widgets: from " + scroll + " to "
                                 + newScroll, newScroll >= scroll);

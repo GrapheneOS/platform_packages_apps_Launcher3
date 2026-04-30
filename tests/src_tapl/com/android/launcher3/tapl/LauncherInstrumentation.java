@@ -18,10 +18,6 @@ package com.android.launcher3.tapl;
 
 import static android.app.UiModeManager.MODE_NIGHT_NO;
 import static android.app.UiModeManager.MODE_NIGHT_YES;
-import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-import static android.content.pm.PackageManager.DONT_KILL_APP;
-import static android.content.pm.PackageManager.MATCH_ALL;
-import static android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.KeyEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_SCROLL;
@@ -37,10 +33,6 @@ import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_GET_SPLIT_SELECTION_ACTIVE;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_INFO_DISPLAY_ID;
-import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_NUM_ALL_APPS_COLUMNS;
-import static com.android.launcher3.testing.shared.TestProtocol.TEST_INFO_RESPONSE_FIELD;
 
 import static org.junit.Assert.assertFalse;
 
@@ -48,24 +40,16 @@ import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.app.UiModeManager;
-import android.content.ComponentName;
-import android.content.ContentProviderClient;
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ProviderInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.DeadObjectException;
 import android.os.Parcelable;
-import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.text.TextUtils;
@@ -212,8 +196,6 @@ public final class LauncherInstrumentation {
     private static final String ASSISTANT_PACKAGE = "com.google.android.googlequicksearchbox";
     private static final String ASSISTANT_GO_HOME_RES_ID = "home_icon";
 
-    private static final String TEST_AUTHORITY_STRING_FORMAT = "%s.TestInfo";
-
     private static final SparseArray<WeakReference<VisibleContainer>> sActiveContainer =
             new SparseArray<>(1);
 
@@ -222,7 +204,6 @@ public final class LauncherInstrumentation {
     private final UiModeManager mUiModeManager;
     private Integer mExpectedRotation = null;
     private boolean mExpectedRotationCheckEnabled = true;
-    private final Uri mTestProviderUri;
     private final Deque<String> mDiagnosticContext = new LinkedList<>();
     private Function<Long, String> mSystemHealthSupplier;
 
@@ -244,6 +225,8 @@ public final class LauncherInstrumentation {
 
     private final int mDisplayId;
     private final String mTargetLauncherPackageName;
+
+    private final LauncherProcessInfo mLauncherProcessInfo;
 
     private static Pattern getKeyEventPattern(String action, String keyCode) {
         return Pattern.compile("Key event: KeyEvent.*action=" + action + ".*keyCode=" + keyCode);
@@ -278,25 +261,6 @@ public final class LauncherInstrumentation {
         this(DEFAULT_DISPLAY, isLauncherTest);
     }
 
-    private static ProviderInfo getProviderInfo(String launcherPackage) {
-        String testProviderAuthority = String.format(TEST_AUTHORITY_STRING_FORMAT, launcherPackage);
-        PackageManager pm = INSTRUMENTATION.getContext().getPackageManager();
-        return pm.resolveContentProvider(
-                testProviderAuthority, MATCH_ALL | MATCH_DISABLED_COMPONENTS);
-    }
-
-    /**
-     * Checks if the launcher package has a content provider and thus that
-     * LauncherInstrumentation can be initialized without error.
-     *
-     * For example, this is useful for tests that are run on the headless system user (HSU).
-     * The HSU uses the Login App as its launcher, which does not have a content
-     * provider.
-     */
-    public static boolean isAvailable(String launcherPackage) {
-        return getProviderInfo(launcherPackage) != null;
-    }
-
     public LauncherInstrumentation(int displayId, boolean isLauncherTest) {
         mDisplayId = displayId;
         mUiModeManager = (UiModeManager) INSTRUMENTATION.getContext()
@@ -312,64 +276,15 @@ public final class LauncherInstrumentation {
         final String testPackage = getContext().getPackageName();
         mTargetLauncherPackageName = getLauncherPackageName();
 
-        String testProviderAuthority =
-                String.format(TEST_AUTHORITY_STRING_FORMAT, mTargetLauncherPackageName);
-        mTestProviderUri = new Uri.Builder()
-                .scheme(ContentResolver.SCHEME_CONTENT)
-                .authority(testProviderAuthority)
-                .build();
-
         INSTRUMENTATION.getUiAutomation().grantRuntimePermission(
                 testPackage, "android.permission.WRITE_SECURE_SETTINGS");
 
-        PackageManager pm = getContext().getPackageManager();
-        ProviderInfo pi = getProviderInfo(mTargetLauncherPackageName);
-        assertNotNull("Cannot find content provider for " + testProviderAuthority, pi);
-        ComponentName cn = new ComponentName(pi.packageName, pi.name);
+        mLauncherProcessInfo =
+                new LauncherProcessInfo(mDisplayId, mTargetLauncherPackageName, isLauncherTest);
+    }
 
-        final int iterations = isLauncherTest ? 300 : 100;
-
-        if (pm.getComponentEnabledSetting(cn) != COMPONENT_ENABLED_STATE_ENABLED) {
-            if (TestHelpers.isInLauncherProcess()) {
-                pm.setComponentEnabledSetting(cn, COMPONENT_ENABLED_STATE_ENABLED, DONT_KILL_APP);
-            } else {
-                try {
-                    final int userId = getContext().getUserId();
-                    final String launcherPidCommand = "pidof " + pi.packageName;
-                    final String initialPid = UI_DEVICE.executeShellCommand(launcherPidCommand);
-
-                    UI_DEVICE.executeShellCommand(
-                            "pm enable --user " + userId + " " + cn.flattenToString());
-
-                    // Wait for Launcher restart after enabling test provider.
-                    for (int i = 0; i < iterations; ++i) {
-                        final String currentPid = UI_DEVICE.executeShellCommand(launcherPidCommand)
-                                .replaceAll("\\s", "");
-                        if (!currentPid.isEmpty() && !currentPid.equals(initialPid)) break;
-                        if (i == iterations - 1) {
-                            fail("Launcher didn't restart after enabling test provider");
-                        }
-                        SystemClock.sleep(100);
-                    }
-                } catch (IOException e) {
-                    fail(e.toString());
-                }
-            }
-
-            // Wait for Launcher content provider to become enabled.
-            for (int i = 0; i < iterations; ++i) {
-                final ContentProviderClient testProvider = getContext().getContentResolver()
-                        .acquireContentProviderClient(mTestProviderUri);
-                if (testProvider != null) {
-                    testProvider.close();
-                    break;
-                }
-                if (i == iterations - 1) {
-                    fail("Launcher content provider is still not enabled");
-                }
-                SystemClock.sleep(100);
-            }
-        }
+    public LauncherProcessInfo getLauncherProcessInfo() {
+        return mLauncherProcessInfo;
     }
 
     public void enableCheckEventsForSuccessfulGestures() {
@@ -394,126 +309,6 @@ public final class LauncherInstrumentation {
         return INSTRUMENTATION.getContext();
     }
 
-    Bundle getTestInfo(String request) {
-        return getTestInfo(request, /*arg=*/ null);
-    }
-
-    Bundle getTestInfo(String request, String arg) {
-        return getTestInfo(request, arg, null);
-    }
-
-    Bundle getTestInfo(String request, String arg, Bundle extra) {
-        try (ContentProviderClient client = getContext().getContentResolver()
-                .acquireContentProviderClient(mTestProviderUri)) {
-            if (extra == null) {
-                extra = new Bundle();
-            }
-            extra.putInt(REQUEST_INFO_DISPLAY_ID, mDisplayId);
-            return client.call(request, arg, extra);
-        } catch (DeadObjectException e) {
-            fail("Launcher crashed");
-            return null;
-        } catch (RemoteException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    Bundle getTestInfo(Intent request) {
-        return getTestInfo(request.getAction(), null, request.getExtras());
-    }
-
-    Insets getTargetInsets() {
-        return getTestInfo(TestProtocol.REQUEST_TARGET_INSETS)
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    Insets getWindowInsets() {
-        return getTestInfo(TestProtocol.REQUEST_WINDOW_INSETS)
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    Insets getSystemGestureRegion() {
-        return getTestInfo(TestProtocol.REQUEST_SYSTEM_GESTURE_REGION)
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public int getNumAllAppsColumns() {
-        return getTestInfo(REQUEST_NUM_ALL_APPS_COLUMNS).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public int getActiveDeskId() {
-        return getTestInfo(TestProtocol.REQUEST_GET_ACTIVE_DESK_ID,
-                String.valueOf(mDisplayId)).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public boolean isInDesktopFirstMode() {
-        Bundle bundle = getTestInfo(TestProtocol.REQUEST_IS_IN_DESKTOP_FIRST_MODE,
-                String.valueOf(mDisplayId));
-        return bundle != null && bundle.getBoolean(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public boolean isDesktop() {
-        return getTestInfo(TestProtocol.REQUEST_IS_DESKTOP)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public boolean isLargeScreen() {
-        return getTestInfo(TestProtocol.REQUEST_IS_LARGE_SCREEN)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    private boolean isPredictiveBackSwipeEnabled() {
-        return getTestInfo(TestProtocol.REQUEST_IS_PREDICTIVE_BACK_SWIPE_ENABLED)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public boolean isTwoPanels() {
-        return getTestInfo(TestProtocol.REQUEST_IS_TWO_PANELS)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    int getCellLayoutBoarderHeight() {
-        return getTestInfo(TestProtocol.REQUEST_CELL_LAYOUT_BOARDER_HEIGHT)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    Rect getOverviewTaskSize() {
-        return getTestInfo(TestProtocol.REQUEST_GET_OVERVIEW_TASK_SIZE)
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD, Rect.class);
-    }
-
-    Rect getOverviewGridTaskSize() {
-        return getTestInfo(TestProtocol.REQUEST_GET_OVERVIEW_GRID_TASK_SIZE)
-                .getParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD, Rect.class);
-    }
-
-    int getOverviewPageSpacing() {
-        return getTestInfo(TestProtocol.REQUEST_GET_OVERVIEW_PAGE_SPACING)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    int getBubbleBarDropTargetSize() {
-        return getTestInfo(TestProtocol.REQUEST_GET_BUBBLE_BAR_DROP_TARGET_SIZE)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    void collapseBubbleBar() {
-        getTestInfo(TestProtocol.REQUEST_COLLAPSE_BUBBLE_BAR);
-    }
-
-    public int getOverviewCurrentPageIndex() {
-        return getTestInfo(TestProtocol.REQUEST_GET_OVERVIEW_CURRENT_PAGE_INDEX)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public int getOverviewFirstTaskViewIndex() {
-        return getTestInfo(TestProtocol.REQUEST_GET_OVERVIEW_FIRST_TASKVIEW_INDEX).getInt(
-                TEST_INFO_RESPONSE_FIELD);
-    }
-
     /**
      * Toggle night mode and returns the {@link UiModeManager.NightMode} that this method is
      * switching into.
@@ -534,27 +329,7 @@ public final class LauncherInstrumentation {
     }
 
     float getExactScreenCenterX() {
-        return getRealDisplaySize().x / 2f;
-    }
-
-    public void setEnableRotation(boolean on) {
-        getTestInfo(TestProtocol.REQUEST_ENABLE_ROTATION, Boolean.toString(on));
-    }
-
-    /** Enables fixed landscape mode if supported on device */
-    public void setFixedLandscape(boolean on) {
-        getTestInfo(TestProtocol.REQUEST_ENABLE_FIXED_LANDSCAPE, Boolean.toString(on));
-    }
-
-    /** Enables/disables detecting events not from the test. */
-    public void setEnableRegisterEventNotFromTest(boolean enable) {
-        getTestInfo(TestProtocol.REQUEST_ENABLE_REGISTER_EVENT_NOT_FROM_TEST,
-                Boolean.toString(enable));
-    }
-
-    public boolean hadNontestEvents() {
-        return getTestInfo(TestProtocol.REQUEST_GET_HAD_NONTEST_EVENTS)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        return getLauncherProcessInfo().getRealDisplaySize().x / 2f;
     }
 
     void setActiveContainer(VisibleContainer container) {
@@ -1038,13 +813,16 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    final boolean isTaskbarShownOnHome = isTaskbarShownOnHome();
+                    final boolean isTaskbarShownOnHome =
+                            getLauncherProcessInfo().isTaskbarShownOnHome();
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                             "verifyVisibleObjects(WORKSPACE): isTaskbarShownOnHome="
                                     + isTaskbarShownOnHome + " isLargeScreen="
-                                    + TestProtocol.getSafeString(this::isLargeScreen)
+                                    + TestProtocol.getSafeString(
+                                            getLauncherProcessInfo()::isLargeScreen)
                                     + " isTransientTaskbar="
-                                    + TestProtocol.getSafeString(this::isTransientTaskbar));
+                                    + TestProtocol.getSafeString(
+                                            getLauncherProcessInfo()::isTransientTaskbar));
                     if (isTaskbarShownOnHome) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
@@ -1059,7 +837,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (isTaskbarShownOnHome()) {
+                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -1073,7 +851,7 @@ public final class LauncherInstrumentation {
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    if (isTransientTaskbar()) {
+                    if (getLauncherProcessInfo().isTransientTaskbar()) {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
                     }
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
@@ -1088,16 +866,15 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if ((is3PLauncher() && isLargeScreen() && !isTransientTaskbar())
-                            || isTaskbarShownOnHome()) {
+                    if ((is3PLauncher() && getLauncherProcessInfo().isLargeScreen()
+                            && !getLauncherProcessInfo().isTransientTaskbar())
+                            || getLauncherProcessInfo().isTaskbarShownOnHome()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
                     }
 
-                    boolean splitSelectionActive = getTestInfo(REQUEST_GET_SPLIT_SELECTION_ACTIVE)
-                            .getBoolean(TEST_INFO_RESPONSE_FIELD);
-                    if (!splitSelectionActive) {
+                    if (!getLauncherProcessInfo().isSplitSelectionActive()) {
                         waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     } // do nothing, we expect that view
 
@@ -1105,7 +882,7 @@ public final class LauncherInstrumentation {
                 }
                 case OVERVIEW:
                 case FALLBACK_OVERVIEW: {
-                    if (!isRecentsWindowEnabled()) {
+                    if (!getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())) {
                         // The workspace is visible on the accessibility hierarchy under the recents
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
@@ -1113,7 +890,8 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if ((isLargeScreen() && !is3PLauncher()) || mDisplayId != DEFAULT_DISPLAY) {
+                    if ((getLauncherProcessInfo().isLargeScreen() && !is3PLauncher())
+                            || mDisplayId != DEFAULT_DISPLAY) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -1124,7 +902,7 @@ public final class LauncherInstrumentation {
                     return waitForSystemLauncherObject(OVERVIEW_RES_ID);
                 }
                 case SPLIT_SCREEN_SELECT: {
-                    if (!isRecentsWindowEnabled()) {
+                    if (!getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())) {
                         // The workspace is visible on the accessibility hierarchy under the recents
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
@@ -1132,7 +910,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (isLargeScreen()) {
+                    if (getLauncherProcessInfo().isLargeScreen()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -1147,7 +925,8 @@ public final class LauncherInstrumentation {
                     // in the tiling mode.
                     // -1 represents INACTIVE_DESK_ID, which is for within a fullscreen app or a
                     // split screen app, where Workspace is not visible.
-                    if (!shouldShowHomeBehindDesktop() || getActiveDeskId() == -1) {
+                    if (!getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                            || getLauncherProcessInfo().getActiveDeskId() == -1) {
                         waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
                     }
                     waitUntilLauncherObjectGone(APPS_RES_ID);
@@ -1161,10 +940,11 @@ public final class LauncherInstrumentation {
                         return null;
                     }
 
-                    if (isLargeScreen() || isInDesktopFirstMode()) {
+                    if (getLauncherProcessInfo().isLargeScreen()
+                            || getLauncherProcessInfo().isInDesktopFirstMode()) {
                         // Only check that Persistent Taskbar is visible, since Transient Taskbar
                         // may or may not be visible by design.
-                        if (!isTransientTaskbar()) {
+                        if (!getLauncherProcessInfo().isTransientTaskbar()) {
                             waitForSystemLauncherObject(TASKBAR_RES_ID);
                         }
                     } else {
@@ -1179,31 +959,12 @@ public final class LauncherInstrumentation {
         }
     }
 
-    public boolean isRecentsWindowEnabled() {
-        if (mDisplayId != DEFAULT_DISPLAY) {
-            // The recents window is always enabled on connected displays
-            return true;
-        }
-        Bundle testInfo = is3PLauncher()
-                ? getTestInfo(TestProtocol.REQUEST_IS_FALLBACK_RECENTS_WINDOW_ENABLED)
-                : getTestInfo(TestProtocol.REQUEST_IS_LAUNCHER_RECENTS_WINDOW_ENABLED);
-
-        return testInfo.getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    // TODO(b/377678992): update access modifier once ag/37092345 is reverted
-    public void waitForModelQueueCleared() {
-        getTestInfo(TestProtocol.REQUEST_MODEL_QUEUE_CLEARED);
-    }
-
     public void waitForLauncherInitialized() {
         try {
             Trace.beginSection("waitForLauncherInitialized");
             for (int i = 0; i < 100; ++i) {
-                if (getTestInfo(TestProtocol.REQUEST_IS_LAUNCHER_INITIALIZED).getBoolean(
-                        TestProtocol.TEST_INFO_RESPONSE_FIELD)) {
-                    return;
-                }
+                if (getLauncherProcessInfo().isLauncherInitialized()) return;
+
                 SystemClock.sleep(100);
             }
             checkForAnomaly();
@@ -1211,12 +972,6 @@ public final class LauncherInstrumentation {
         } finally {
             Trace.endSection();
         }
-    }
-
-    public boolean isLauncherActivityStarted() {
-        return getTestInfo(
-                TestProtocol.REQUEST_IS_LAUNCHER_LAUNCHER_ACTIVITY_STARTED).
-                getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
     }
 
     Parcelable executeAndWaitForLauncherEvent(
@@ -1252,10 +1007,12 @@ public final class LauncherInstrumentation {
     }
 
     void executeAndWaitForLauncherToYieldFocus(Runnable command, String actionName) {
-        String messageToWait = isInDesktopFirstMode() && shouldShowHomeBehindDesktop()
-                ? TestProtocol.LAUNCHER_ACTIVITY_LOST_WINDOW_FOCUS_MESSAGE
-                : TestProtocol.LAUNCHER_ACTIVITY_STOPPED_MESSAGE;
-        String errorMessage = shouldShowHomeBehindDesktop()
+        String messageToWait =
+                getLauncherProcessInfo().isInDesktopFirstMode()
+                        && getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                    ? TestProtocol.LAUNCHER_ACTIVITY_LOST_WINDOW_FOCUS_MESSAGE
+                    : TestProtocol.LAUNCHER_ACTIVITY_STOPPED_MESSAGE;
+        String errorMessage = getLauncherProcessInfo().shouldShowHomeBehindDesktop()
                 ? "Launcher activity did not lose top resumed state"
                 : "Launcher activity didn't stop";
         executeAndWaitForLauncherEvent(
@@ -1286,7 +1043,7 @@ public final class LauncherInstrumentation {
      */
     void executeAndWaitForOverviewExit(
             Runnable command, String actionName, boolean isSwitchingToDesk) {
-        if (isSwitchingToDesk && shouldShowHomeBehindDesktop()) {
+        if (isSwitchingToDesk && getLauncherProcessInfo().shouldShowHomeBehindDesktop()) {
             // When switching to a desktop task (closing overview) and Home is being shown behind
             // desktop tasks, Launcher will remain in the current resumed state.
             // Therefore, LAUNCHER_ACTIVITY_STOPPED_MESSAGE would not be sent.
@@ -1313,7 +1070,7 @@ public final class LauncherInstrumentation {
      * Using swiping up gesture to dismiss closable floating views, such as Menu or Folder Content.
      */
     private void swipeUpToCloseFloatingView() {
-        final Point displaySize = getRealDisplaySize();
+        final Point displaySize = getLauncherProcessInfo().getRealDisplaySize();
 
         final Optional<String> floatingRes = getFloatingResId();
 
@@ -1362,7 +1119,7 @@ public final class LauncherInstrumentation {
         final boolean navBarCanMove = getNavBarCanMove();
         if (getNavigationModel() == NavigationModel.ZERO_BUTTON || !navBarCanMove) {
             // in gesture nav we can swipe up at the bottom to bring the navbar handle
-            final Point displaySize = getRealDisplaySize();
+            final Point displaySize = getLauncherProcessInfo().getRealDisplaySize();
             linearGesture(
                     displaySize.x / 2, displaySize.y - 1,
                     displaySize.x / 2, 0,
@@ -1371,7 +1128,7 @@ public final class LauncherInstrumentation {
         } else {
             // in 3 button nav we swipe up on the side edge of the screen to bring the navbar
             final boolean rotated90degrees = UI_DEVICE.getDisplayRotation() == ROTATION_90;
-            final Point displaySize = getRealDisplaySize();
+            final Point displaySize = getLauncherProcessInfo().getRealDisplaySize();
             final int startX = rotated90degrees ? displaySize.x : 0;
             final int endX = rotated90degrees ? 0 : displaySize.x;
             linearGesture(
@@ -1397,7 +1154,7 @@ public final class LauncherInstrumentation {
         if (getNavigationModel() == NavigationModel.ZERO_BUTTON || isThreeFingerTrackpadGesture) {
             checkForAnomaly(false, true);
 
-            final Point displaySize = getRealDisplaySize();
+            final Point displaySize = getLauncherProcessInfo().getRealDisplaySize();
 
             // CLose floating views before going back to home.
             swipeUpToCloseFloatingView();
@@ -1405,7 +1162,8 @@ public final class LauncherInstrumentation {
             boolean onHomeFor3PLauncher = is3PLauncher()
                     && UI_DEVICE.getCurrentPackageName().equals(getLauncherPackageName());
             boolean onHomeFor1PLauncher = hasLauncherObject(WORKSPACE_RES_ID)
-                    && !(isRecentsWindowEnabled() && hasSystemLauncherObject(OVERVIEW_RES_ID))
+                    && !(getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                        && hasSystemLauncherObject(OVERVIEW_RES_ID))
                     && !enableTaskbarUiThread();
             if (onHomeFor1PLauncher || onHomeFor3PLauncher) {
                 // The workspace is visible on the accessibility hierarchy under the recents window
@@ -1527,7 +1285,7 @@ public final class LauncherInstrumentation {
                 mTrackpadGestureType == TrackpadGestureType.THREE_FINGER;
         if (getNavigationModel() == NavigationModel.ZERO_BUTTON
                 || isThreeFingerTrackpadGesture) {
-            final Point displaySize = getRealDisplaySize();
+            final Point displaySize = getLauncherProcessInfo().getRealDisplaySize();
             int startX = isThreeFingerTrackpadGesture ? displaySize.x / 4 : 0;
             int endX = isThreeFingerTrackpadGesture ? displaySize.x * 3 / 4 : displaySize.x / 2;
             linearGesture(startX, displaySize.y / 4, endX, displaySize.y / 4,
@@ -1536,7 +1294,7 @@ public final class LauncherInstrumentation {
             waitForNavigationUiObject("back").click();
         }
         if (expectBackEvent && launcherVisible) {
-            if (isPredictiveBackSwipeEnabled()) {
+            if (getLauncherProcessInfo().isPredictiveBackSwipeEnabled()) {
                 expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_ON_BACK_INVOKED);
             } else {
                 expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_KEY_BACK_UP);
@@ -2019,8 +1777,9 @@ public final class LauncherInstrumentation {
     }
 
     int getBottomGestureSize() {
-        return Math.max(getWindowInsets().bottom, ResourceUtils.getNavbarSize(
-                ResourceUtils.NAVBAR_BOTTOM_GESTURE_SIZE, getResources())) + 1;
+        return Math.max(getLauncherProcessInfo().getWindowInsets().bottom,
+                ResourceUtils.getNavbarSize(
+                        ResourceUtils.NAVBAR_BOTTOM_GESTURE_SIZE, getResources())) + 1;
     }
 
     int getBottomGestureMarginInContainer(UiObject2 container) {
@@ -2034,11 +1793,12 @@ public final class LauncherInstrumentation {
     }
 
     int getBottomGestureStartOnScreen() {
-        return getRealDisplaySize().y - getBottomGestureSize();
+        return getLauncherProcessInfo().getRealDisplaySize().y - getBottomGestureSize();
     }
 
     int getRightGestureStartOnScreen() {
-        return getRealDisplaySize().x - getWindowInsets().right - 1;
+        return getLauncherProcessInfo().getRealDisplaySize().x
+                - getLauncherProcessInfo().getWindowInsets().right - 1;
     }
 
     void scrollToLastVisibleRow(
@@ -2095,7 +1855,8 @@ public final class LauncherInstrumentation {
     void scrollLeftByDistance(UiObject2 container, int distance) {
         final Rect containerRect = getVisibleBounds(container);
         final int rightGestureMarginInContainer = getRightGestureMarginInContainer(container);
-        final int leftGestureMargin = getTargetInsets().left + getEdgeSensitivityWidth();
+        final int leftGestureMargin =
+                getLauncherProcessInfo().getTargetInsets().left + getEdgeSensitivityWidth();
         scroll(
                 container,
                 Direction.LEFT,
@@ -2326,22 +2087,6 @@ public final class LauncherInstrumentation {
         return coords;
     }
 
-    private boolean hasTIS() {
-        return getTestInfo(TestProtocol.REQUEST_HAS_TIS).getBoolean(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /**
-     * Returns {@code true} if desktop mode is supported on launcher's current display id,
-     * {@code false} otherwise.
-     */
-    public boolean isDesktopModeSupported() {
-        Bundle bundle = getTestInfo(TestProtocol.REQUEST_FLAG_IS_DESKTOP_MODE_SUPPORTED,
-                String.valueOf(mDisplayId));
-        return bundle != null && bundle.getBoolean(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
     public void sendPointer(long downTime, long currentTime, int action, Point point,
             GestureScope gestureScope) {
         sendPointer(downTime, currentTime, action, point, gestureScope,
@@ -2403,7 +2148,7 @@ public final class LauncherInstrumentation {
 
     public void sendPointer(long downTime, long currentTime, int action, Point point,
             GestureScope gestureScope, int source, boolean isRightClick, int toolType) {
-        final boolean hasTIS = hasTIS();
+        final boolean hasTIS = getLauncherProcessInfo().hasTIS();
         int pointerCount = mPointerCount;
 
         boolean isTrackpadGesture = mTrackpadGestureType != TrackpadGestureType.NONE;
@@ -2629,14 +2374,9 @@ public final class LauncherInstrumentation {
         }
     }
 
-    /** Returns the bounds of the display as a Point where x is width and y is height. */
-    Point getRealDisplaySize() {
-        return getTestInfo(TestProtocol.REQUEST_DISPLAY_BOUNDS)
-                .getParcelable(TEST_INFO_RESPONSE_FIELD, Point.class);
-    }
-
     int getActionCornerPadding() {
-        return getDisplayBottomCornerRadius() + getTaskbarActionCornerPadding();
+        return getDisplayBottomCornerRadius()
+                + getLauncherProcessInfo().getTaskbarActionCornerPadding();
     }
 
     int getDisplayBottomCornerRadius() {
@@ -2646,163 +2386,15 @@ public final class LauncherInstrumentation {
         return display.getRoundedCorner(POSITION_BOTTOM_LEFT).getRadius();
     }
 
-    public void enableDebugTracing() {
-        getTestInfo(TestProtocol.REQUEST_ENABLE_DEBUG_TRACING);
-    }
-
-    private void disableSensorRotation() {
-        getTestInfo(TestProtocol.REQUEST_MOCK_SENSOR_ROTATION);
-    }
-
-    public void disableDebugTracing() {
-        getTestInfo(TestProtocol.REQUEST_DISABLE_DEBUG_TRACING);
-    }
-
-    public void forceGc() {
-        // GC the system & sysui first before gc'ing launcher
-        logShellCommand("cmd statusbar run-gc");
-        getTestInfo(TestProtocol.REQUEST_FORCE_GC);
-    }
-
-    public Integer getPid() {
-        final Bundle testInfo = getTestInfo(TestProtocol.REQUEST_PID);
-        return testInfo != null ? testInfo.getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD) : null;
-    }
-
-    public ArrayList<ComponentName> getRecentTasks() {
-        ArrayList<ComponentName> tasks = new ArrayList<>();
-        ArrayList<String> components = getTestInfo(TestProtocol.REQUEST_RECENT_TASKS_LIST)
-                .getStringArrayList(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-        for (String s : components) {
-            tasks.add(ComponentName.unflattenFromString(s));
-        }
-        return tasks;
-    }
-
-    /** Reinitializes the workspace to its default layout. */
-    public void reinitializeLauncherData() {
-        getTestInfo(TestProtocol.REQUEST_REINITIALIZE_DATA);
-    }
-
-    /** Clears the workspace, leaving it empty. */
-    public void clearLauncherData() {
-        getTestInfo(TestProtocol.REQUEST_CLEAR_DATA);
-    }
-
-    /** Shows the taskbar if it is hidden, otherwise does nothing. */
-    public boolean showTaskbarIfHidden() {
-        return getTestInfo(TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED)
-                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /** Shows the bubble bar if it is stashed, otherwise this does nothing. */
-    public void showBubbleBarIfHidden() {
-        getTestInfo(TestProtocol.REQUEST_UNSTASH_BUBBLE_BAR_IF_STASHED);
-    }
-
-    /** Remove all bubbles. */
-    public void removeAllBubbles() {
-        getTestInfo(TestProtocol.REQUEST_REMOVE_ALL_BUBBLES);
-    }
-
-    public void injectFakeTrackpad() {
-        getTestInfo(TestProtocol.REQUEST_INJECT_FAKE_TRACKPAD);
-    }
-
-    public void ejectFakeTrackpad() {
-        getTestInfo(TestProtocol.REQUEST_EJECT_FAKE_TRACKPAD);
-    }
-
-    public void injectTestInsights() {
-        getTestInfo(TestProtocol.INJECT_TEST_INSIGHTS);
-    }
-
-    /** Blocks the taskbar from automatically stashing based on time. */
-    public void enableBlockTimeout(boolean enable) {
-        getTestInfo(enable
-                ? TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT
-                : TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT);
-    }
-
-    public boolean isTransientTaskbar() {
-        final boolean result = getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR,
-                String.valueOf(mDisplayId)).getBoolean(
-                TEST_INFO_RESPONSE_FIELD);
-        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: result=" + result);
-        return result;
-    }
-
-    /**
-     * Whether taskbar will be shown on home for the current display.
-     */
-    public boolean isTaskbarShownOnHome() {
-        final boolean result = getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
-                String.valueOf(mDisplayId)).getBoolean(
-                TEST_INFO_RESPONSE_FIELD);
-        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTaskbarShownOnHome: result=" + result);
-        return result;
-    }
-
-    /** Whether the homescreen is always shown behind freeform windows in desktop mode. */
-    public boolean shouldShowHomeBehindDesktop() {
-        return getTestInfo(TestProtocol.REQUEST_SHOULD_SHOW_HOME_BEHIND_DESKTOP).getBoolean(
-                TEST_INFO_RESPONSE_FIELD);
-    }
-
-    public boolean isImeDocked() {
-        return getTestInfo(TestProtocol.REQUEST_TASKBAR_IME_DOCKED).getBoolean(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /** Enables transient taskbar for testing purposes only. */
-    public void enableTransientTaskbar(boolean enable) {
-        getTestInfo(enable
-                ? TestProtocol.REQUEST_ENABLE_TRANSIENT_TASKBAR
-                : TestProtocol.REQUEST_DISABLE_TRANSIENT_TASKBAR);
-    }
-
-    /**
-     * Set the upper limit for max number of icons in the taskbar. Setting `maxIconsLimit` to -1
-     * resets previously set limitation.
-     */
-    public void limitMaxNumberOfTaskbarIcons(int maxIconsLimit) {
-        getTestInfo(TestProtocol.REQUEST_LIMIT_MAX_TASKBAR_ICON_NUMBER,
-                String.valueOf(maxIconsLimit)).getInt(TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /**
-     * Recreates the taskbar (outside of tests this is done for certain configuration changes).
-     * The expected behavior is that the taskbar retains its current state after being recreated.
-     * For example, if taskbar is currently stashed, it should still be stashed after recreating.
-     */
-    public void recreateTaskbar() {
-        getTestInfo(TestProtocol.REQUEST_RECREATE_TASKBAR);
-    }
-
     // TODO(b/270393900): Remove with ENABLE_ALL_APPS_SEARCH_IN_TASKBAR flag cleanup.
 
-    /** Refreshes the known overview target in TIS. */
-    public void refreshOverviewTarget() {
-        getTestInfo(TestProtocol.REQUEST_REFRESH_OVERVIEW_TARGET);
-    }
-
-    public List<String> getHotseatIconNames() {
-        return getTestInfo(TestProtocol.REQUEST_HOTSEAT_ICON_NAMES)
-                .getStringArrayList(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    private String[] getUiSurfaces() {
-        return getTestInfo(TestProtocol.REQUEST_GET_UI_SURFACES)
-                .getStringArray(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
     public String getRootedUiSurfacesList() {
-        return String.join(", ", getUiSurfaces());
+        return String.join(", ", getLauncherProcessInfo().getUiSurfaces());
     }
 
     /** Returns whether no leaked UI surfaces are detected. */
     public boolean noLeakedUiSurfaces() {
-        final String[] uiSurfaces = getUiSurfaces();
+        final String[] uiSurfaces = getLauncherProcessInfo().getUiSurfaces();
 
         for (String surface : uiSurfaces) {
             if (surface.contains("(destroyed)")) {
@@ -2812,18 +2404,13 @@ public final class LauncherInstrumentation {
         return true;
     }
 
-    public int getActivitiesCreated() {
-        return getTestInfo(TestProtocol.REQUEST_GET_ACTIVITIES_CREATED_COUNT)
-                .getInt(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
     public Closable eventsCheck() {
         if (mEventChecker != null) {
             // Nested call, do nothing.
             return () -> {};
         }
-        disableSensorRotation();
-        final Integer initialPid = getPid();
+        getLauncherProcessInfo().disableSensorRotation();
+        final Integer initialPid = getLauncherProcessInfo().getPid();
         final LogEventChecker eventChecker = new LogEventChecker(this);
         eventChecker.setLogExclusionRule(event -> {
             Matcher matcher = Pattern.compile("KeyEvent.*flags=0x([0-9a-fA-F]+)").matcher(event);
@@ -2838,7 +2425,7 @@ public final class LauncherInstrumentation {
         if (eventChecker.start()) mEventChecker = eventChecker;
 
         return () -> {
-            if (initialPid != null && initialPid.intValue() != getPid()) {
+            if (initialPid != null && initialPid.intValue() != getLauncherProcessInfo().getPid()) {
                 if (mOnLauncherCrashed != null) mOnLauncherCrashed.run();
                 checkForAnomaly();
                 Assert.fail(
@@ -2957,7 +2544,8 @@ public final class LauncherInstrumentation {
             int x;
             if (halfwayToEdge) {
                 x = tapRight
-                        ? (containerBounds.right + getRealDisplaySize().x) / 2
+                        ? (containerBounds.right
+                            + getLauncherProcessInfo().getRealDisplaySize().x) / 2
                         : containerBounds.left / 2;
             } else {
                 x = tapRight
@@ -2965,10 +2553,10 @@ public final class LauncherInstrumentation {
                         : containerBounds.left - 1;
             }
             // If IME is visible and overlaps the container bounds, touch above it.
-            final Insets systemGestureRegion = getSystemGestureRegion();
+            final Insets systemGestureRegion = getLauncherProcessInfo().getSystemGestureRegion();
             int bottomBound = Math.min(
                     containerBounds.bottom,
-                    getRealDisplaySize().y - systemGestureRegion.bottom);
+                    getLauncherProcessInfo().getRealDisplaySize().y - systemGestureRegion.bottom);
             int y = (bottomBound + containerBounds.top) / 2;
             // Do not tap in the status bar.
             y = Math.max(y, systemGestureRegion.top);
@@ -3007,29 +2595,6 @@ public final class LauncherInstrumentation {
                         .equals(event.getClassName().toString()),
                 () -> "Didn't detect finishing wallpaper-open animation",
                 actionName);
-    }
-
-    /** Returns the magnetic detach threshold when dismissing a task view. */
-    public int getMagneticDetachThreshold() {
-        return getTestInfo(TestProtocol.REQUEST_DISMISS_MAGNETIC_DETACH_THRESHOLD).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /** Returns the taskbar action corner padding. */
-    public int getTaskbarActionCornerPadding() {
-        return getTestInfo(TestProtocol.REQUEST_TASKBAR_ACTION_CORNER_PADDING).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /** Returns the taskbar unstash input area. */
-    public int getTaskbarUnstashInputArea() {
-        return getTestInfo(TestProtocol.REQUEST_TASKBAR_UNSTASHED_INPUT_AREA).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
-    }
-
-    /** Mark tool tip of Overview action buttons as seen. */
-    public void markOverviewSelectTipSeen() {
-        getTestInfo(TestProtocol.REQUEST_MARK_OVERVIEW_SELECT_TIP_SEEN);
     }
 
     /**

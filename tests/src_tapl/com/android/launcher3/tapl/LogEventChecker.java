@@ -17,8 +17,6 @@ package com.android.launcher3.tapl;
 
 import android.os.SystemClock;
 
-import com.android.launcher3.testing.shared.TestProtocol;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +41,7 @@ public class LogEventChecker {
 
     boolean start() {
         mExpectedEvents.clear();
-        return mLauncher.getTestInfo(TestProtocol.REQUEST_START_EVENT_LOGGING) != null;
+        return mLauncher.getLauncherProcessInfo().startEventLogging();
     }
 
     void expectPattern(String sequence, Pattern pattern) {
@@ -61,8 +59,7 @@ public class LogEventChecker {
         ArrayList<String> rawEvents;
 
         while (true) {
-            rawEvents = mLauncher.getTestInfo(TestProtocol.REQUEST_GET_TEST_EVENTS)
-                    .getStringArrayList(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+            rawEvents = mLauncher.getLauncherProcessInfo().getTestEvents();
             if (rawEvents == null) return null;
 
             final int expectedCount = mExpectedEvents.entrySet()
@@ -88,7 +85,7 @@ public class LogEventChecker {
     }
 
     void finishNoWait() {
-        mLauncher.getTestInfo(TestProtocol.REQUEST_STOP_EVENT_LOGGING);
+        mLauncher.getLauncherProcessInfo().stopEventLogging();
     }
 
     String verify(long waitForExpectedCountMs) {

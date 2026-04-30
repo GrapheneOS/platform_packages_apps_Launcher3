@@ -202,7 +202,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             assertEquals(
                 "Active desk ID doesn't match opened task's desk ID",
                 deskId,
-                mLauncher.activeDeskId,
+                mLauncher.launcherProcessInfo.activeDeskId,
             )
             // Go back to overview and scroll the distance of one task for the next iteration
             if (i < deskCount - 1) {
@@ -242,27 +242,27 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         overview = mLauncher.goHome().switchToOverview().apply { flingBackward() }
         var launchedDesk = overview.currentTask.open()
         assertWithMessage("The active desk should be Desk 3")
-            .that(mLauncher.activeDeskId)
+            .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk3Id)
 
         // Quick switch backward
         launchedDesk = launchedDesk.quickSwitchToPreviousApp()
         assertWithMessage("The active desk should be Desk 2 after switching backward")
-            .that(mLauncher.activeDeskId)
+            .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk2Id)
         launchedDesk = launchedDesk.quickSwitchToPreviousApp()
         assertWithMessage("The active desk should be Desk 1 after switching backward")
-            .that(mLauncher.activeDeskId)
+            .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk1Id)
 
         // Quick switch forward
         launchedDesk = launchedDesk.quickSwitchToPreviousAppSwipeLeft()
         assertWithMessage("The active desk should be Desk 2 after switching forward")
-            .that(mLauncher.activeDeskId)
+            .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk2Id)
         launchedDesk.quickSwitchToPreviousAppSwipeLeft()
         assertWithMessage("The active desk should be Desk 3 after switching forward")
-            .that(mLauncher.activeDeskId)
+            .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk3Id)
 
         // Dismiss all tasks to prevent memory leak.

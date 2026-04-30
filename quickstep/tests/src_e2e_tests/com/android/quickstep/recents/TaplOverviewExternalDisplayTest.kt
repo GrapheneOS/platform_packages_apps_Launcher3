@@ -60,7 +60,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     @ScreenRecord // b/496681402
     fun testStartAppsAndGoToOverview() {
         mLauncher.launchedAppState.switchToOverview()
-        assertThat(mLauncher.recentTasks.size).isEqualTo(2)
+        assertThat(mLauncher.launcherProcessInfo.recentTasks.size).isEqualTo(2)
     }
 
     @Test
@@ -69,7 +69,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     @ScreenRecord // b/496681402
     fun testDismissAllTasksFromOverview() {
         baseContainer.switchToOverview().dismissAllTasks()
-        assertThat(mLauncher.recentTasks).isEmpty()
+        assertThat(mLauncher.launcherProcessInfo.recentTasks).isEmpty()
     }
 
     /**

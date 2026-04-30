@@ -60,7 +60,7 @@ public class PortraitLandscapeRunner implements TestRule {
                         AbstractLauncherUiTest.verifyKeyguardInvisible();
                         mTest.mDevice.pressHome();
                         mTest.mLauncher.waitForLauncherInitialized();
-                        mTest.mLauncher.setEnableRotation(true);
+                        mTest.mLauncher.getLauncherProcessInfo().setEnableRotation(true);
                     } catch (Throwable e) {
                         FailureWatcher.onError(mTest.mLauncher, description);
                         throw e;
@@ -77,8 +77,8 @@ public class PortraitLandscapeRunner implements TestRule {
                     throw e;
                 } finally {
                     mTest.mDevice.setOrientationNatural();
-                    mTest.mLauncher.setFixedLandscape(false);
-                    mTest.mLauncher.setEnableRotation(false);
+                    mTest.mLauncher.getLauncherProcessInfo().setFixedLandscape(false);
+                    mTest.mLauncher.getLauncherProcessInfo().setEnableRotation(false);
                     mTest.mLauncher.setExpectedRotation(Surface.ROTATION_0);
 
                     // and end unlocked...
@@ -103,7 +103,7 @@ public class PortraitLandscapeRunner implements TestRule {
      * Makes the phone go into Landscape mode or FixedLandscape for phones.
      */
     public void goToLandscape() throws RemoteException {
-        mTest.mLauncher.setFixedLandscape(true);
+        mTest.mLauncher.getLauncherProcessInfo().setFixedLandscape(true);
         mTest.mDevice.setOrientationLeft();
         AbstractLauncherUiTest.checkDetectedLeaks(mTest.mLauncher);
         mTest.mLauncher.setExpectedRotation(Surface.ROTATION_90);

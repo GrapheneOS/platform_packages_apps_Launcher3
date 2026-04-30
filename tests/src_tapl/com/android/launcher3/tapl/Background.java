@@ -112,7 +112,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                         swipeAndHoldToEnterOverviewActionName);
                 try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
                         "paused on swipe up to overview")) {
-                    if (mLauncher.getRecentTasks().size() > 1) {
+                    if (mLauncher.getLauncherProcessInfo().getRecentTasks().size() > 1) {
                         // When swiping up to grid-overview for tablets, the swiped tab will be
                         // in the middle of the screen (TaskViewSimulator, not a snapshot), and
                         // all remaining snapshots will be to the left of that task. In
@@ -120,7 +120,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                         // task, but we still check that they become visible after swiping and
                         // pausing.
                         mLauncher.waitForObjectBySelector(getTaskSelector());
-                        if (mLauncher.isLargeScreen()) {
+                        if (mLauncher.getLauncherProcessInfo().isLargeScreen()) {
                             List<UiObject2> tasks = mLauncher.getDevice().findObjects(
                                     getTaskSelector());
 
@@ -139,7 +139,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                                                         != TaskViewType.DESKTOP)
                                                 .allMatch(t -> t.getVisibleBounds().right
                                                         < centerTask.getVisibleBounds().left));
-                                if (!mLauncher.isDesktopModeSupported()) {
+                                if (!mLauncher.getLauncherProcessInfo().isDesktopModeSupported()) {
                                     mLauncher.assertTrue(
                                             "DesktopTask(s) found to the left of the swiped task",
                                             tasks.stream()
@@ -188,8 +188,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
     private void sendSwipeUpAndHoldToEnterOverviewGestureToLauncher(long downTime) {
         final int centerX = mLauncher.getDevice().getDisplayWidth() / 2;
         final int startY = getSwipeStartY();
-        final int swipeHeight = mLauncher.getTestInfo(getSwipeHeightRequestName()).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        final int swipeHeight = mLauncher.getLauncherProcessInfo().getSwipeToOverviewHeight();
         final Point start = new Point(centerX, startY);
         final Point end =
                 new Point(centerX, startY - swipeHeight - mLauncher.getTouchSlop());
@@ -207,8 +206,7 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
     private void sendUpPointerToEnterOverviewToLauncher(long downTime) {
         final int centerX = mLauncher.getDevice().getDisplayWidth() / 2;
         final int startY = getSwipeStartY();
-        final int swipeHeight = mLauncher.getTestInfo(getSwipeHeightRequestName()).getInt(
-                TestProtocol.TEST_INFO_RESPONSE_FIELD);
+        final int swipeHeight = mLauncher.getLauncherProcessInfo().getSwipeToOverviewHeight();
         final Point end =
                 new Point(centerX, startY - swipeHeight - mLauncher.getTouchSlop());
 
@@ -288,17 +286,9 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
         }
     }
 
-    protected String getSwipeHeightRequestName() {
-        return TestProtocol.REQUEST_SWIPE_TO_OVERVIEW_HEIGHT;
-    }
-
-    protected int getSwipeStartX() {
-        return mLauncher.getRealDisplaySize().x - 1;
-    }
-
     protected int getSwipeStartY() {
         return mLauncher.getTrackpadGestureType() == TrackpadGestureType.THREE_FINGER
                 ? mLauncher.getDevice().getDisplayHeight() * 3 / 4
-                : mLauncher.getRealDisplaySize().y - 1;
+                : mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 1;
     }
 }

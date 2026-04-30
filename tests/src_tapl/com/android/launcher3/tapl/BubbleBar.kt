@@ -73,7 +73,7 @@ class BubbleBar(private val mLauncher: LauncherInstrumentation) {
 
     /** Cleans up the bubble bar if test failed to remove it. */
     fun cleanup() {
-        mLauncher.collapseBubbleBar()
+        mLauncher.launcherProcessInfo.collapseBubbleBar()
         mLauncher.addContextLayer("Verify bubble bar is removed").use {
             mLauncher.waitUntilLauncherObjectGone(bubbleBarViewSelector)
         }

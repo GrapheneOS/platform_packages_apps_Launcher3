@@ -16,6 +16,8 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
+
 import androidx.annotation.NonNull;
 
 /**
@@ -60,7 +62,7 @@ public abstract class Home extends Background {
 
     @Override
     protected boolean zeroButtonToOverviewGestureStateTransitionWhileHolding() {
-        return !mLauncher.isRecentsWindowEnabled()
+        return !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
                 || super.zeroButtonToOverviewGestureStateTransitionWhileHolding();
     }
 

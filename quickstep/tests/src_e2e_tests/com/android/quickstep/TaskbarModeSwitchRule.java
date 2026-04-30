@@ -19,6 +19,7 @@ package com.android.quickstep;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.ALL;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.PERSISTENT;
 import static com.android.quickstep.TaskbarModeSwitchRule.Mode.TRANSIENT;
+
 import static org.junit.Assume.assumeFalse;
 
 import android.util.Log;
@@ -76,11 +77,13 @@ public class TaskbarModeSwitchRule implements TestRule {
                 // If the device is in desktop-first mode, and the taskbar mode is transient, report
                 // assumption failure.
                 assumeFalse("Transient taskbar is not supported on desktop-first mode.",
-                        mLauncher.isInDesktopFirstMode() && mode == TRANSIENT);
+                        mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()
+                                && mode == TRANSIENT);
 
-                mLauncher.enableDebugTracing();
+                mLauncher.getLauncherProcessInfo().enableDebugTracing();
 
-                final boolean wasTransientTaskbarMode = mLauncher.isTransientTaskbar();
+                final boolean wasTransientTaskbarMode =
+                        mLauncher.getLauncherProcessInfo().isTransientTaskbar();
                 try {
                     if (mode == TRANSIENT || mode == ALL) {
                         evaluateWithTransientTaskbar();
@@ -104,7 +107,7 @@ public class TaskbarModeSwitchRule implements TestRule {
 
             private void evaluateWithTransientTaskbar() throws Throwable {
                 // Skip transient taskbar evaluation on desktop-first mode as it's not supported.
-                if (mLauncher.isInDesktopFirstMode()) {
+                if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
                     Log.i(TAG, "Skipping transient taskbar evaluation on desktop-first mode.");
                     return;
                 }
@@ -123,12 +126,12 @@ public class TaskbarModeSwitchRule implements TestRule {
             boolean expectTransientTaskbar,
             Description description
     ) {
-        launcher.enableTransientTaskbar(expectTransientTaskbar);
-        launcher.recreateTaskbar();
+        launcher.getLauncherProcessInfo().enableTransientTaskbar(expectTransientTaskbar);
+        launcher.getLauncherProcessInfo().recreateTaskbar();
         assertTrue(
                 launcher,
                 "Couldn't set taskbar=" + expectTransientTaskbar,
-                launcher.isTransientTaskbar() == expectTransientTaskbar,
+                launcher.getLauncherProcessInfo().isTransientTaskbar() == expectTransientTaskbar,
                 description
         );
         AbstractLauncherUiTest.checkDetectedLeaks(launcher);

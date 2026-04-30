@@ -122,7 +122,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                      "scrolling forward by one task in overview")) {
             final OverviewTask currentTask = getCurrentTask();
             final int taskWidth = currentTask.getUiObject().getVisibleBounds().width();
-            final int pageSpacing = mLauncher.getOverviewPageSpacing();
+            final int pageSpacing = mLauncher.getLauncherProcessInfo().getOverviewPageSpacing();
             final int scrollDistance =
                     taskWidth + pageSpacing + mLauncher.getTouchSlop();
 
@@ -154,7 +154,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             log("Overview.flingForward before fling");
             final UiObject2 overview = verifyActiveContainer();
             final int leftMargin =
-                    mLauncher.getTargetInsets().left + mLauncher.getEdgeSensitivityWidth();
+                    mLauncher.getLauncherProcessInfo().getTargetInsets().left
+                            + mLauncher.getEdgeSensitivityWidth();
             mLauncher.scroll(overview, Direction.LEFT, new Rect(leftMargin + 1, 0, 0, 0), 20,
                     false);
             try (LauncherInstrumentation.Closable c2 =
@@ -180,7 +181,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             log("Overview.flingBackward before fling");
             final UiObject2 overview = verifyActiveContainer();
             final int rightMargin =
-                    mLauncher.getTargetInsets().right + mLauncher.getEdgeSensitivityWidth();
+                    mLauncher.getLauncherProcessInfo().getTargetInsets().right
+                            + mLauncher.getEdgeSensitivityWidth();
             mLauncher.scroll(
                     overview, Direction.RIGHT, new Rect(0, 0, rightMargin + 1, 0), 20, false);
             try (LauncherInstrumentation.Closable c2 =
@@ -205,8 +207,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     private boolean isFirstTask(@NonNull UiObject2 task) {
-        return mLauncher.getRealDisplaySize().x - task.getVisibleBounds().right
-                > mLauncher.getOverviewPageSpacing();
+        return mLauncher.getLauncherProcessInfo().getRealDisplaySize().x
+                - task.getVisibleBounds().right
+                > mLauncher.getLauncherProcessInfo().getOverviewPageSpacing();
     }
 
     /**
@@ -227,7 +230,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                     mLauncher.waitForObjectInContainer(verifyActiveContainer(),
                             clearAllSelector).click();
 
-            if (mLauncher.isInDesktopFirstMode()) {
+            if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
                 // In desktop-first mode clear-all does not go to a home
                 mLauncher.executeAndWaitForEvent(clickClearAll,
                         event -> TestProtocol.DISMISS_ANIMATION_ENDS_MESSAGE
@@ -237,7 +240,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             } else {
                 // When the recents window is enabled, there is no RecentsActivity to send
                 // LAUNCHER_ACTIVITY_STOPPED_MESSAGE in the 3P launcher case.
-                if (is3PLauncher() && !mLauncher.isRecentsWindowEnabled()) {
+                if (is3PLauncher()
+                        && !mLauncher.getLauncherProcessInfo()
+                                .isRecentsWindowEnabled(is3PLauncher())) {
                     mLauncher.executeAndWaitForLauncherStop(
                             clickClearAll,
                             "clicking 'Clear All'");
@@ -318,7 +323,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
 
             // For desktop, the expected event is TASK_START_EVENT_DESKTOP instead of NULL, so
             // update the expected event. (http://shortn/_nuARBXxYyD)
-            if (mLauncher.isInDesktopFirstMode()) {
+            if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
             }
 
@@ -360,7 +365,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     public void touchTaskbarBottomCorner(boolean tapRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             Taskbar taskbar = new Taskbar(mLauncher, TaskbarLocation.OVERVIEW);
-            if (mLauncher.isTransientTaskbar()) {
+            if (mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
                 mLauncher.runToState(
                         () -> taskbar.touchBottomCorner(tapRight),
                         NORMAL_STATE_ORDINAL,
@@ -391,8 +396,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             OverviewTask task = getCurrentTask();
             mLauncher.assertNotNull("current task is null", task);
             mLauncher.scrollLeftByDistance(verifyActiveContainer(),
-                    mLauncher.getRealDisplaySize().x - task.getUiObject().getVisibleBounds().left
-                            + mLauncher.getOverviewPageSpacing());
+                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().x
+                            - task.getUiObject().getVisibleBounds().left
+                            + mLauncher.getLauncherProcessInfo().getOverviewPageSpacing());
 
             try (LauncherInstrumentation.Closable c2 =
                          mLauncher.addContextLayer("scrolled task off screen")) {
@@ -400,9 +406,10 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 verifyActionsViewVisibility();
 
                 if (getTaskCount() > 1) {
-                    if (mLauncher.isLargeScreen()) {
+                    if (mLauncher.getLauncherProcessInfo().isLargeScreen()) {
                         mLauncher.assertTrue("current task is not grid height",
                                 getCurrentTask().getVisibleHeight() == mLauncher
+                                        .getLauncherProcessInfo()
                                         .getOverviewGridTaskSize().height());
                     }
                     mLauncher.assertTrue("Current task not scrolled off screen",
@@ -479,7 +486,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      * @return true if there are no tasks present or just an empty desk
      */
     public boolean isEmpty() {
-        if (mLauncher.isInDesktopFirstMode()) {
+        if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
             assertEquals(1, getTaskCount());
             OverviewTask task = getCurrentTask();
             return task.isDesktop() && !task.hasDesktopTasks();
@@ -538,7 +545,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         final List<UiObject2> taskViews = getTasks();
         mLauncher.assertNotEquals("Unable to find a task", 0, taskViews.size());
 
-        final int gridTaskWidth = mLauncher.getOverviewGridTaskSize().width();
+        final int gridTaskWidth =
+                mLauncher.getLauncherProcessInfo().getOverviewGridTaskSize().width();
 
         return taskViews.stream().filter(t -> t.getVisibleBounds().width() == gridTaskWidth).map(
                 t -> new OverviewTask(mLauncher, t, this)).collect(Collectors.toList());
@@ -667,7 +675,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     @Nullable
     public Taskbar getTaskbar() {
-        if (!mLauncher.isLargeScreen()) {
+        if (!mLauncher.getLauncherProcessInfo().isLargeScreen()) {
             return null;
         }
         try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
@@ -691,7 +699,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             testLogD(TAG, "Not expecting an actions bar: no tasks/'Clear all' is visible");
             return false;
         }
-        boolean isLargeScreen = mLauncher.isLargeScreen();
+        boolean isLargeScreen = mLauncher.getLauncherProcessInfo().isLargeScreen();
         if (isLargeScreen) {
             testLogD(TAG, "Not expecting an actions bar: device has a grid-only Overview");
             return false;
@@ -808,14 +816,14 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      * @throws IllegalStateException if not run on a large screen device.
      */
     OverviewTask getFocusedTaskForLargeScreen() {
-        if (!mLauncher.isLargeScreen()) {
+        if (!mLauncher.getLauncherProcessInfo().isLargeScreen()) {
             throw new IllegalStateException("Must be run on a large screen device.");
         }
         final List<UiObject2> taskViews = getTasks();
         if (taskViews.isEmpty()) {
             return null;
         }
-        Rect focusTaskSize = mLauncher.getOverviewTaskSize();
+        Rect focusTaskSize = mLauncher.getLauncherProcessInfo().getOverviewTaskSize();
         int focusedTaskHeight = focusTaskSize.height();
         for (UiObject2 task : taskViews) {
             OverviewTask overviewTask = new OverviewTask(mLauncher, task, this);
