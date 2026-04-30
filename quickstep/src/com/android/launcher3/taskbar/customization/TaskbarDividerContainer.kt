@@ -41,6 +41,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
 
     override val isGroupIconContainer: Boolean = false
+
+    override var itemCount = 1
+
+    override var shownItemCount = 1
+
     override val spaceNeeded: Int
         get() {
             return taskbarIconViewSize.width
