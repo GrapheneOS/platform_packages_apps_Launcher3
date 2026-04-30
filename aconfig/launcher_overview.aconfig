@@ -92,16 +92,6 @@ flag {
 }
 
 flag {
-    name: "enable_save_action_in_overview_share"
-    namespace: "launcher_overview"
-    description: "Bugfix for missing Save action in Overview Share Sheet"
-    bug: "493115665"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "delay_handoff_recents_targets"
     namespace: "launcher_overview"
     description: "Delay handoff of RecentsAnimationTargets to onGestureAnimationEnd"
