@@ -162,7 +162,7 @@ constructor(
         }
 
         val hasShortcuts = items.any { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
-        if (hasShortcuts) {
+        if (hasShortcuts && owner is ModificationSource.UISurface) {
             items
                 .asSequence()
                 .map { it.user }
