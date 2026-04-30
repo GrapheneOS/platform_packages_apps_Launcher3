@@ -34,7 +34,6 @@ import com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
-import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
 import com.android.launcher3.views.ActivityContext
 import javax.inject.Inject
 import javax.inject.Named
@@ -48,7 +47,7 @@ class QuickstepBackgroundBlurHelper
 @Inject
 constructor(
     private val activityContext: ActivityContext,
-    @Named(WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
 ) : BlurBackgroundHelper() {
 
     private val folderBlurRadius =

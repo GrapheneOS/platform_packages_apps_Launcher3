@@ -31,7 +31,7 @@ import com.android.launcher3.qsb.QsbAppWidgetHostImpl
 import com.android.launcher3.util.BaseDefaultsValueProvider
 import com.android.launcher3.util.DefaultsValueProvider
 import com.android.launcher3.util.MutableListenableRef
-import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
+import com.android.launcher3.util.WindowBlurStateConstants
 import com.android.launcher3.util.window.RefreshRateTracker
 import com.android.launcher3.util.window.RefreshRateTracker.RefreshRateTrackerImpl
 import com.android.launcher3.views.ActivityContext
@@ -100,7 +100,7 @@ object AppModule {
     @Provides
     @JvmStatic
     @LauncherAppSingleton
-    @Named(WINDOW_BLUR_STATE)
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE)
     fun provideWindowBlurState() = MutableListenableRef<Boolean>(false).asListenable()
 
     @Provides
