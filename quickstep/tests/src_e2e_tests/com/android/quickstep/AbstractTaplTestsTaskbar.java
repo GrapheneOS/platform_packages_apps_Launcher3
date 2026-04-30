@@ -64,7 +64,7 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
         performInitialization();
         clearAllRecentTasks();
         if (startCalculatorAppDuringSetup()) {
-            startAppFast(CALCULATOR_APP_PACKAGE);
+            startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
             // Let app open animation to settle
             UiDeviceExt.waitForAppToBeVisible(mDevice, CALCULATOR_APP_PACKAGE);
         }
