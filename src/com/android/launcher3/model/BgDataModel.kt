@@ -161,11 +161,14 @@ constructor(
                 )
         }
 
-        items
-            .asSequence()
-            .map { it.user }
-            .distinct()
-            .forEach { updateShortcutPinnedState(context, it) }
+        val hasShortcuts = items.any { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
+        if (hasShortcuts) {
+            items
+                .asSequence()
+                .map { it.user }
+                .distinct()
+                .forEach { updateShortcutPinnedState(context, it) }
+        }
     }
 
     @Synchronized
