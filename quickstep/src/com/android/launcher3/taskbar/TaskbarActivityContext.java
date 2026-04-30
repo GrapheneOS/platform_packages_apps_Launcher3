@@ -54,6 +54,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_D
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
 import static com.android.wm.shell.Flags.enableTinyTaskbar;
@@ -2439,7 +2440,20 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         TaskbarRecentAppsController.TaskState taskState =
                 mControllers.taskbarRecentAppsController.getTaskbarItemState(info);
         RunningAppState appState = taskState.getRunningAppState();
-        if (appState == RunningAppState.RUNNING || appState == RunningAppState.MINIMIZED) {
+
+        // Check if the task is running on the primary display in projected mode. In this case, it
+        // ends up neither minimizing or unminimizing but launching the app in the external display.
+        Task task = projectedModeAppDisplayMoveBugfix() && taskState.getTaskId() != null
+                ? mControllers.taskbarRecentAppsController.getRunningTaskWithId(
+                        taskState.getTaskId())
+                : null;
+        boolean isRunningOnPrimaryDisplayInProjectedMode = task != null
+                && mDesktopState.isProjectedMode()
+                && task.key.displayId == getPrimaryDisplayId()
+                && task.key.displayId != getDisplayId();
+
+        if (!isRunningOnPrimaryDisplayInProjectedMode
+                && (appState == RunningAppState.RUNNING || appState == RunningAppState.MINIMIZED)) {
             // We only need a custom animation (a RemoteTransition) if the task is minimized - if
             // it's already visible it will just be brought forward.
             RemoteTransition remoteTransition = (appState == RunningAppState.MINIMIZED)
