@@ -86,6 +86,10 @@ constructor(
     var actions: List<ActionViewModel> by mutableStateOf(emptyList())
         private set
 
+    // Helper to find the rich card in the list of actions
+    private val richCardAction: ActionViewModel?
+        get() = actions.find { it.actionType == ActionType.RICH_CARD }
+
     // Internally hold the latest incoming actions
     private var currentUnfilteredActions: List<ActionModel> = emptyList()
 
@@ -137,13 +141,46 @@ constructor(
     private val listeners = mutableListOf<SafeCloseable>()
     private var deactivateCueBarJob: Job? = null
     private var actionUpdateJob: Job? = null
+    private var pendingClickJob: Job? = null
 
-    fun onLongClick() {
-        scope.launch {
-            actions.find { it.actionType == ActionType.RICH_CARD }
-              ?.onPerformSecondaryAction
-              ?.invoke()
+    fun onPillLongClick() {
+        richCardAction?.onPerformSecondaryAction?.let { secondaryAction ->
+            pendingClickJob?.cancel()
+            pendingClickJob =
+                scope.launch {
+                    withContext(uiExecutor.asCoroutineDispatcher()) { secondaryAction() }
+                }
         }
+    }
+
+    fun onPillClicked(oneTapEnabled: Boolean = false) {
+        pendingClickJob?.cancel()
+        val currentRichCardAction = richCardAction
+        when {
+            oneTapEnabled && actions.size == 1 && actions[0].oneTapEnabled -> {
+                pendingClickJob =
+                    scope.launch {
+                        delay(actions[0].oneTapDelayMs)
+                        withContext(uiExecutor.asCoroutineDispatcher()) {
+                            actions[0].onPerformAction()
+                        }
+                    }
+            }
+            currentRichCardAction != null -> {
+                pendingClickJob =
+                    scope.launch {
+                        withContext(uiExecutor.asCoroutineDispatcher()) {
+                            currentRichCardAction.onExpand()
+                        }
+                    }
+                expand()
+            }
+            else -> expand()
+        }
+    }
+
+    fun cancelClick() {
+        pendingClickJob?.cancel()
     }
 
     init {
@@ -336,6 +373,7 @@ constructor(
                             ),
                         label = action.label,
                         attribution = action.attribution,
+                        onExpand = { action.onPerformAction() },
                         onPerformAction = {
                             action.onPerformAction()
                             collapse()

@@ -49,7 +49,6 @@ import androidx.annotation.VisibleForTesting
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.Ui
-import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.taskbar.CueBarInsightRendererService
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
@@ -66,6 +65,7 @@ import com.android.quickstep.cuebar.data.IconModel
 import com.android.quickstep.cuebar.data.InsightListener
 import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
 import com.android.quickstep.cuebar.logger.AmbientCueLogger
+import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
 import java.lang.ref.WeakReference
@@ -471,15 +471,11 @@ constructor(
                     reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP)
                     when {
                         // 1. Remote Action Send
-                        action.hasActionType(
-                            InsightActionDetails.ACTION_TYPE_REMOTE_ACTION
-                        ) -> {
+                        action.hasActionType(InsightActionDetails.ACTION_TYPE_REMOTE_ACTION) -> {
                             action.remoteAction?.actionIntent?.let { launchPendingIntent(it) }
                         }
                         // 2. Start Activity Intent
-                        action.hasActionType(
-                            InsightActionDetails.ACTION_TYPE_PENDING_INTENT
-                        ) -> {
+                        action.hasActionType(InsightActionDetails.ACTION_TYPE_PENDING_INTENT) -> {
                             actionPendingIntent?.let { launchPendingIntent(it) }
                         }
                     }
@@ -512,13 +508,15 @@ constructor(
                     ambientCueLogger.setFulfilledWithMrStatus()
                 }
             }
-            insight.isPrototypeInsight<ClientActionInsight>() -> {
+            enableSage() && insight.isPrototypeInsight<ClientActionInsight>() -> {
+                var liveDataQueryIntent: PendingIntent? = null
                 try {
                     (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
                             as? ShowCardsParams)
                         ?.run {
                             clientSessionId = this.clientSessionId
                             cardIds = this.selectedCardIds
+                            liveDataQueryIntent = this.liveDataQueryIntent
                         }
                 } catch (e: RuntimeException) {
                     Log.e(TAG, "Failed to parse ClientActionInsight", e)
@@ -529,7 +527,18 @@ constructor(
                     return emptyList()
                 }
                 actionType = CARD_ACTION_TYPE_NAME
-                onPerformAction = { /* Do nothing - this lambda may be used in the future */ }
+                onPerformAction = {
+                    try {
+                        val options = ActivityOptions.makeBasic()
+                        options.pendingIntentBackgroundActivityStartMode =
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+
+                        liveDataQueryIntent?.send(options.toBundle())
+                    } catch (e: PendingIntent.CanceledException) {
+                        Log.e(TAG, "Failed to launch; PendingIntent is Canceled", e)
+                    }
+                    Log.i(TAG, "ClientActionInsight ActionModel performed.")
+                }
             }
             else -> {
                 // Safe return if a new unhandled insight appears.

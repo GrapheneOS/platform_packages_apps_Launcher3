@@ -828,6 +828,22 @@ class AmbientCueRepositoryTest {
         verify(mockAutofillManager).autofillRemoteApp(autofillId, titleText, token, 123)
     }
 
+    @Test
+    fun mapContextInsightToAction_clientActionInsight_sendsLiveDataQueryIntentOnPerformAction() {
+        val clientSessionId = "test_session_id"
+        val cardIds = listOf("card_1", "card_2")
+        val liveDataQueryIntent = mock(PendingIntent::class.java)
+        val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataQueryIntent)
+        val conversationHint = createConversationHint()
+
+        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
+
+        actionModel.onPerformAction.invoke()
+
+        verify(liveDataQueryIntent).send(any<Bundle>())
+    }
+
     private fun mockConversationDataForEgress(
         activityId: ActivityId? = null,
         autofillId: AutofillId? = null,
@@ -868,12 +884,13 @@ class AmbientCueRepositoryTest {
     private fun mockClientActionInsight(
         clientSessionId: String,
         cardIds: List<String>,
+        liveDataQueryIntent: PendingIntent? = null,
     ): ContextInsight {
         val showCardsParams =
             ShowCardsParams(
                 clientSessionId = clientSessionId,
                 selectedCardIds = cardIds,
-                liveDataQueryIntent = null,
+                liveDataQueryIntent = liveDataQueryIntent,
             )
         val displayDetails = mockInsightDisplayDetails()
         val clientActionInsight =
