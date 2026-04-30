@@ -68,10 +68,20 @@ constructor(
             }
     }
 
-    override fun createBlurDrawable(view: View, blurRadius: Int, cornerRadius: Float): Drawable? {
+    override fun createBlurDrawable(
+        view: View,
+        blurRadius: Int,
+        topCornerRadius: Float,
+        bottomCornerRadius: Float,
+    ): Drawable? {
         return view.viewRootImpl.createBackgroundBlurDrawable().apply {
             setBlurRadius(blurRadius)
-            setCornerRadius(cornerRadius)
+            setCornerRadius(
+                topCornerRadius,
+                topCornerRadius,
+                bottomCornerRadius,
+                bottomCornerRadius,
+            )
             setVisible(false, false)
         }
     }
@@ -104,12 +114,7 @@ constructor(
         openedFolder?.visibility = folderVisibility
 
         workspaceSnapshot.draw(workspaceBlurRenderNode.beginRecording())
-        workspaceBlurRenderNode.setPosition(
-            0,
-            0,
-            workspaceSnapshot.width,
-            workspaceSnapshot.height,
-        )
+        workspaceBlurRenderNode.setPosition(0, 0, workspaceSnapshot.width, workspaceSnapshot.height)
         workspaceBlurRenderNode.endRecording()
     }
 
