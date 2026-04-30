@@ -38,6 +38,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.TestUtil
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING
@@ -96,6 +97,8 @@ class BubbleBarControllerTest {
     private val activityContext by taskbarUnitTestRule::activityContext
 
     private val userId = TestUtil.getCurrentUserId()
+
+    private val sharedState = TaskbarSharedState()
 
     @Before
     fun setUp() {
@@ -339,11 +342,6 @@ class BubbleBarControllerTest {
 
     @Test
     fun testOnDestroy_savesState() {
-        val sharedState = TaskbarSharedState()
-        val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
-        runOnTaskbarUiThreadSync {
-            bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
-        }
         val listener = getBubblesListener()
 
         // Add a bubble and expand
@@ -481,11 +479,6 @@ class BubbleBarControllerTest {
 
     @Test
     fun testOnBubbleStateChange_reorderBubbles() {
-        val sharedState = TaskbarSharedState()
-        val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
-        runOnTaskbarUiThreadSync {
-            bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
-        }
         val listener = getBubblesListener()
 
         // Add two bubbles
@@ -530,11 +523,6 @@ class BubbleBarControllerTest {
 
     @Test
     fun testOnBubbleStateChange_updateBubble() {
-        val sharedState = TaskbarSharedState()
-        val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
-        runOnTaskbarUiThreadSync {
-            bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
-        }
         val listener = getBubblesListener()
 
         // Add a bubble
@@ -681,7 +669,6 @@ class BubbleBarControllerTest {
     @Test
     fun testOnBubbleDismissed() {
         val listener = getBubblesListener()
-
         // Add a bubble
         val update = BubbleBarUpdate()
         update.addedBubble = createBubbleInfo("key")
@@ -789,7 +776,7 @@ class BubbleBarControllerTest {
         whenever(mockBarView.getBubbleBarBounds()).thenReturn(Rect(0, 0, 100, 100))
         whenever(mockBarView.getTopToScreenBottom()).thenReturn(100)
         // Create a unique controller for this test
-        val testController = BubbleBarController(context, mockBarView)
+        val testController = BubbleBarController(context, context.systemUiProxy, mockBarView)
 
         runOnTaskbarUiThreadSync { testController.onBubbleBarBoundsChanged() }
         verify(context.systemUiProxy).updateBubbleBarTopToScreenBottom(eq(100))
@@ -805,7 +792,7 @@ class BubbleBarControllerTest {
 
     private fun createBubbleInfo(key: String, title: String = "App Title"): BubbleInfo {
         return BubbleInfo(
-            key /* key */,
+            key, /* key */
             0,
             null,
             null,
@@ -822,6 +809,13 @@ class BubbleBarControllerTest {
     }
 
     private fun getBubblesListener(): IBubblesListener {
+        val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
+        whenever(context.systemUiProxy.isActive()).thenReturn(true)
+        runOnTaskbarUiThreadSync {
+            bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
+        }
+        Executors.MAIN_EXECUTOR.waitForIdleSync()
+
         val binder = context.systemUiProxy.bubblesListeners.listeners.first()
         return IBubblesListener.Stub.asInterface(binder)
     }
