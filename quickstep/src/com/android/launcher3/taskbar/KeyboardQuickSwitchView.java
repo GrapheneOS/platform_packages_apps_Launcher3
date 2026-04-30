@@ -33,6 +33,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.icu.text.MessageFormat;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -84,6 +85,7 @@ import java.util.Locale;
  */
 public class KeyboardQuickSwitchView extends ConstraintLayout {
 
+    private static final String TAG = "KeyboardQuickSwitchView";
     private static final long OUTLINE_ANIMATION_DURATION_MS = 333;
     private static final float OUTLINE_START_HEIGHT_FACTOR = 0.45f;
     private static final float OUTLINE_START_RADIUS_FACTOR = 0.25f;
@@ -666,6 +668,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 super.onAnimationStart(animation);
                 InteractionJankMonitorWrapper.begin(
                         KeyboardQuickSwitchView.this, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationStart");
                 setClipToPadding(false);
                 setClipToOutline(true);
                 setOutlineProvider(new ViewOutlineProvider() {
@@ -726,6 +729,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             public void onAnimationCancel(Animator animation) {
                 super.onAnimationCancel(animation);
                 InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationCancel");
             }
 
             @Override
@@ -737,6 +741,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 invalidateOutline();
                 mOpenAnimation = null;
                 InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationEnd");
 
                 View focusedTask = getTaskAt(defaultFocusedTaskIndex);
                 if (focusedTask != null) {
