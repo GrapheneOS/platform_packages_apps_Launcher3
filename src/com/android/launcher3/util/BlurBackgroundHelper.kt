@@ -29,10 +29,13 @@ import javax.inject.Inject
  * popup.
  */
 @ActivityContextSingleton
-open class BlurBackgroundHelper
-@Inject
-constructor() {
-    open fun createBlurDrawable(view: View, blurRadius: Int, cornerRadius: Float): Drawable? {
+open class BlurBackgroundHelper @Inject constructor() {
+    open fun createBlurDrawable(
+        view: View,
+        blurRadius: Int,
+        topCornerRadius: Float,
+        bottomCornerRadius: Float,
+    ): Drawable? {
         return null
     }
 
