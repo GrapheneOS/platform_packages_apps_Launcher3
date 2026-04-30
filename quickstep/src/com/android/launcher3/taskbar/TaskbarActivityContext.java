@@ -1824,20 +1824,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         setTaskbarWindowFocusable(focusable, true /* imeFocusable */);
     }
 
-    /** Adds the given view to WindowManager with the provided LayoutParams (creates new window). */
-    public void addWindowView(View view, WindowManager.LayoutParams windowLayoutParams) {
-        if (!view.isAttachedToWindow()) {
-            mWindowManager.addView(view, windowLayoutParams);
-        }
-    }
-
-    /** Removes the given view from WindowManager. See {@link #addWindowView}. */
-    public void removeWindowView(View view) {
-        if (view.isAttachedToWindow()) {
-            mWindowManager.removeViewImmediate(view);
-        }
-    }
-
     @Override
     public void startSplitSelection(SplitSelectSource splitSelectSource) {
         mControllers.uiController.startSplitSelection(splitSelectSource);

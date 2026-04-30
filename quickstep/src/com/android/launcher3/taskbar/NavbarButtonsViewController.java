@@ -67,6 +67,8 @@ import android.content.Context;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -117,6 +119,7 @@ import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.util.TouchController;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.BaseDragLayer;
+import com.android.systemui.animation.ViewRootSync;
 import com.android.systemui.shared.navigationbar.KeyButtonRipple;
 import com.android.systemui.shared.rotation.FloatingRotationButton;
 import com.android.systemui.shared.rotation.RotationButton;
@@ -263,6 +266,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     // Variables for moving nav buttons to a separate window above IME
     private boolean mAreNavButtonsInSeparateWindow = false;
     private BaseDragLayer<TaskbarActivityContext> mSeparateWindowParent; // Initialized in init.
+    private final Context mSeparateWindowContext;
+    private final WindowManager mSeparateWindowManager;
     private final ViewTreeObserver.OnComputeInternalInsetsListener mSeparateWindowInsetsComputer =
             this::onComputeInsetsForSeparateWindow;
     private final RecentsHitboxExtender mHitboxExtender = new RecentsHitboxExtender();
@@ -282,6 +287,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             @Nullable Context navigationBarPanelContext, NearestTouchFrame navButtonsView,
             Handler handler, TaskbarUiState taskbarUiState) {
         mContext = context;
+        mSeparateWindowContext = mContext.createWindowContext(TYPE_NAVIGATION_BAR_PANEL, null);
+        mSeparateWindowManager = mSeparateWindowContext.getSystemService(WindowManager.class);
         mNavigationBarPanelContext = navigationBarPanelContext;
         mWindowManagerProxy = WindowManagerProxy.INSTANCE.get(mContext);
         mNavButtonsView = navButtonsView;
@@ -445,6 +452,14 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         applyState();
         mPropertyHolders.forEach(StatePropertyHolder::endAnimation);
 
+        if (BubbleBarController.isBubbleBarEnabled()) {
+            mNavButtonsView.addOnLayoutChangeListener(
+                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                            onLayoutsUpdated());
+        }
+    }
+
+    private void initSeparateWindowParent() {
         // Initialize things needed to move nav buttons to separate window.
         mSeparateWindowParent = new BaseDragLayer<>(mContext, null, 0) {
             @Override
@@ -461,12 +476,26 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             }
         };
         mSeparateWindowParent.recreateControllers();
-        if (BubbleBarController.isBubbleBarEnabled()) {
-            mNavButtonsView.addOnLayoutChangeListener(
-                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                            onLayoutsUpdated()
-            );
-        }
+
+        mSeparateWindowParent.addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                mSeparateWindowParent.getViewTreeObserver().addOnComputeInternalInsetsListener(
+                        mSeparateWindowInsetsComputer);
+                ViewRootSync.synchronizeNextDraw(mContext.getDragLayer(), mSeparateWindowParent,
+                        () -> { });
+                mContext.getDragLayer().removeView(mNavButtonsView);
+                mSeparateWindowParent.addView(mNavButtonsView);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                mSeparateWindowParent.removeOnAttachStateChangeListener(this);
+                mSeparateWindowParent.getViewTreeObserver().removeOnComputeInternalInsetsListener(
+                        mSeparateWindowInsetsComputer);
+                mSeparateWindowParent = null;
+            }
+        });
     }
 
     private void initButtons(ViewGroup navContainer, ViewGroup endContainer,
@@ -1269,28 +1298,12 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             return;
         }
 
-        mSeparateWindowParent.addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View view) {
-                mSeparateWindowParent.getViewTreeObserver().addOnComputeInternalInsetsListener(
-                        mSeparateWindowInsetsComputer);
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View view) {
-                mSeparateWindowParent.removeOnAttachStateChangeListener(this);
-                mSeparateWindowParent.getViewTreeObserver().removeOnComputeInternalInsetsListener(
-                        mSeparateWindowInsetsComputer);
-            }
-        });
+        initSeparateWindowParent();
 
         mAreNavButtonsInSeparateWindow = true;
-        mContext.getDragLayer().removeView(mNavButtonsView);
-        mSeparateWindowParent.addView(mNavButtonsView);
         WindowManager.LayoutParams windowLayoutParams = mContext.createDefaultWindowLayoutParams(
                 TYPE_NAVIGATION_BAR_PANEL, NAV_BUTTONS_SEPARATE_WINDOW_TITLE);
-        mContext.addWindowView(mSeparateWindowParent, windowLayoutParams);
-
+        mSeparateWindowManager.addView(mSeparateWindowParent, windowLayoutParams);
     }
 
     /**
@@ -1302,9 +1315,14 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         }
 
         mAreNavButtonsInSeparateWindow = false;
-        mContext.removeWindowView(mSeparateWindowParent);
+        ViewRootSync.synchronizeNextDraw(mContext.getDragLayer(), mSeparateWindowParent, () -> {
+            if (mSeparateWindowManager != null) {
+                mSeparateWindowManager.removeViewImmediate(mSeparateWindowParent);
+            }
+        });
         mSeparateWindowParent.removeView(mNavButtonsView);
         mContext.getDragLayer().addView(mNavButtonsView);
+
     }
 
     private void onComputeInsetsForSeparateWindow(ViewTreeObserver.InternalInsetsInfo insetsInfo) {
