@@ -266,7 +266,19 @@ class WorkspaceAppFunctions(
         appFunctionContext: AppFunctionContext,
         params: CreateFolderParamsSpec,
         proofs: List<Proof>,
-    ): WorkspaceUpdateResult = withAppFunctionTrace("createFolder") { TODO("Stub implementation") }
+    ): WorkspaceUpdateResult =
+        withAppFunctionTrace("createFolder") {
+            if (
+                !proofs.contains(Proof.GET_CURRENT_WORKSPACE_PROOF) ||
+                    !proofs.contains(Proof.GET_INSTALLED_APPS_PROOF)
+            ) {
+                throw ErrorCode(ErrorCode.INVALID_PARAMETERS)
+                    .toAppFunctionException(
+                        "Invalid proofs, make sure you called getCurrentWorkspace() and getInstalledApps() first."
+                    )
+            }
+            mutationManager.createFolder(params)
+        }
 
     /**
      * Removes a screen at the given index.

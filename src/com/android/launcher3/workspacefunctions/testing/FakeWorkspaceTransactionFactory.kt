@@ -52,4 +52,11 @@ class FakeWorkspaceTransactionFactory : WorkspaceTransactionFactory {
         lastCreatedTransaction = FakeWorkspaceTransaction()
         return lastCreatedTransaction!!
     }
+
+    override fun createCreateFolderTransaction(
+        params: com.android.launcher3.appfunctions.workspace.CreateFolderParamsSpec
+    ): WorkspaceTransaction {
+        lastCreatedTransaction = FakeWorkspaceTransaction()
+        return lastCreatedTransaction!!
+    }
 }

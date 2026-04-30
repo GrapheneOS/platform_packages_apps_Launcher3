@@ -18,12 +18,12 @@ package com.android.launcher3.workspacefunctions
 import com.android.launcher3.appfunctions.debug.AppFunctionLogbook
 import com.android.launcher3.appfunctions.workspace.AddItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.HotseatSpec
-import com.android.launcher3.appfunctions.workspace.WorkspaceReloader
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.UnplacedAppSpec
 import com.android.launcher3.appfunctions.workspace.UnplacedWidgetSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceAppFunctions
+import com.android.launcher3.appfunctions.workspace.WorkspaceReloader
 import com.android.launcher3.appfunctions.workspace.WorkspaceRepository
 import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransaction
@@ -48,7 +48,7 @@ class NoOpWorkspaceFunctionsModule {
                 override suspend fun reload() {
                     // Do nothing
                 }
-            }
+            },
         )
     }
 
@@ -107,6 +107,16 @@ class NoOpWorkspaceFunctionsModule {
         }
 
         override fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction {
+            return object : WorkspaceTransaction {
+                override suspend fun execute(): WorkspaceSpec {
+                    throw UnsupportedOperationException("Not implemented")
+                }
+            }
+        }
+
+        override fun createCreateFolderTransaction(
+            params: com.android.launcher3.appfunctions.workspace.CreateFolderParamsSpec
+        ): WorkspaceTransaction {
             return object : WorkspaceTransaction {
                 override suspend fun execute(): WorkspaceSpec {
                     throw UnsupportedOperationException("Not implemented")
