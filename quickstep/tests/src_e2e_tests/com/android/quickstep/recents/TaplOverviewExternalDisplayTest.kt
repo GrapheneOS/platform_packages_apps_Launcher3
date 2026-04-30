@@ -23,7 +23,7 @@ import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests
 import com.android.quickstep.AbstractQuickStepTest
-import com.android.quickstep.util.MultiDisplayTest
+import com.android.quickstep.util.ExternalDisplayTest
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
@@ -44,7 +44,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     }
 
     @Test
-    @MultiDisplayTest
+    @ExternalDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 489810466)
     @ScreenRecord // b/496681402
     fun testOpeningCurrentTaskFromOverview() {
@@ -55,7 +55,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     }
 
     @Test
-    @MultiDisplayTest
+    @ExternalDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 488078155)
     @ScreenRecord // b/496681402
     fun testStartAppsAndGoToOverview() {
@@ -64,7 +64,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     }
 
     @Test
-    @MultiDisplayTest
+    @ExternalDisplayTest
     @DesktopStability(flavors = LOCAL, bug = 489810588)
     @ScreenRecord // b/496681402
     fun testDismissAllTasksFromOverview() {
