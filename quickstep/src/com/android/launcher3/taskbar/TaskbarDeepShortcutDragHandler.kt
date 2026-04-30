@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.taskbar
 
-import android.graphics.Point
 import android.graphics.PointF
 import android.view.LayoutInflater
 import android.view.View
@@ -25,6 +24,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.DeepShortcutDragHandler
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.shortcuts.DeepShortcutView
+import com.android.launcher3.views.BaseDragLayer
 
 /** Handles dragging deep shortcuts from the taskbar. */
 class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
@@ -41,8 +41,6 @@ class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
         val container = PopupContainer.getOpen(context) ?: return
 
         val iconSize = context.deviceProfile.taskbarProfile.iconSize
-        val iconShift =
-            Point((touchPoint.x - iconSize / 2).toInt(), (touchPoint.y - iconSize).toInt())
 
         // Create a dummy DeepShortcutView to use the existing drag logic in TaskbarDragController.
         val shortcutView =
@@ -52,11 +50,14 @@ class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
         shortcutView.iconView.background = shortcutView.bubbleText.icon
 
         shortcutView.visibility = View.INVISIBLE
-        container.addView(shortcutView)
+        val lp =
+            BaseDragLayer.LayoutParams(iconSize, iconSize).apply {
+                x = (touchPoint.x - iconSize / 2).toInt()
+                y = (touchPoint.y - iconSize).toInt()
+                customPosition = true
+            }
+        context.dragLayer.addView(shortcutView, lp)
 
-        (context.dragController as TaskbarDragController).startDragOnLongClick(
-            shortcutView,
-            iconShift,
-        )
+        (context.dragController as TaskbarDragController).startDragOnLongClick(shortcutView)
     }
 }

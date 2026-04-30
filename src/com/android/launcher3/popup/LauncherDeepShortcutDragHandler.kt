@@ -17,7 +17,6 @@ package com.android.launcher3.popup
 
 import android.graphics.PointF
 import android.view.View
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toPoint
 import com.android.launcher3.AbstractFloatingView.TYPE_FOLDER
 import com.android.launcher3.AbstractFloatingView.closeOpenContainer
@@ -43,14 +42,24 @@ class LauncherDeepShortcutDragHandler(
             return
         }
 
+        val dragLayerPositionInWindow = IntArray(2)
+        launcher.dragLayer.getLocationInWindow(dragLayerPositionInWindow)
+        val touchPointInDragLayer =
+            PointF(
+                touchPoint.x - dragLayerPositionInWindow[0],
+                touchPoint.y - dragLayerPositionInWindow[1],
+            )
+
         val iconSize = launcher.deviceProfile.workspaceProfile.iconSizePx
-        val iconShift = PointF(touchPoint.x - iconSize / 2, touchPoint.y)
+        val iconShift = PointF(touchPointInDragLayer.x - iconSize / 2, touchPointInDragLayer.y)
 
         val dummyIconView = BubbleTextView(launcher)
         dummyIconView.visibility = View.INVISIBLE
         dummyIconView.applyFromItemInfoWithIcon(itemInfo)
-        dummyIconView.background = itemInfo.bitmap.icon.toDrawable(launcher.resources)
+        dummyIconView.background =
+            itemInfo.newIcon(launcher).apply { setBounds(0, 0, iconSize, iconSize) }
 
+        launcher.dragLayer.addView(dummyIconView)
         val previewProvider = ShortcutDragPreviewProvider(dummyIconView, iconShift.toPoint())
         val draggableView = DraggableView.ofType(DraggableView.DRAGGABLE_ICON)
         launcher.workspace.beginDragShared(
