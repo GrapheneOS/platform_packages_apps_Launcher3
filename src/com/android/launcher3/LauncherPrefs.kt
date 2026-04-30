@@ -304,7 +304,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             backedUpItem(DeviceGridState.KEY_GRID_TYPE, GRID_TYPE_ANY, EncryptionType.ENCRYPTED)
         @JvmField
         val RESTORE_DEVICE =
-            backedUpItem(
+            nonRestorableItem(
                 RestoreDbTask.RESTORED_DEVICE_TYPE,
                 InvariantDeviceProfile.TYPE_PHONE,
                 EncryptionType.ENCRYPTED,
@@ -315,8 +315,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val IS_FIRST_LOAD_AFTER_RESTORE =
             nonRestorableItem(FIRST_LOAD_AFTER_RESTORE_KEY, false, EncryptionType.ENCRYPTED)
-        @JvmField val APP_WIDGET_IDS = backedUpItem(RestoreDbTask.APPWIDGET_IDS, "")
-        @JvmField val OLD_APP_WIDGET_IDS = backedUpItem(RestoreDbTask.APPWIDGET_OLD_IDS, "")
+        @JvmField val APP_WIDGET_IDS = nonRestorableItem(RestoreDbTask.APPWIDGET_IDS, "")
+        @JvmField val OLD_APP_WIDGET_IDS = nonRestorableItem(RestoreDbTask.APPWIDGET_OLD_IDS, "")
 
         @JvmField
         val GRID_NAME =
