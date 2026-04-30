@@ -89,10 +89,10 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
-import com.android.quickstep.cuebar.ui.compose.modifier.DefaultEnergyEffectsProvider
-import com.android.quickstep.cuebar.ui.compose.modifier.EnergyEffects
+import com.android.cuebar.ui.compose.modifier.DefaultEnergyEffectsProvider
+import com.android.cuebar.ui.compose.modifier.EnergyEffects
+import com.android.cuebar.ui.compose.modifier.energyEffects
 import com.android.quickstep.cuebar.ui.compose.modifier.animatedActionBorder
-import com.android.quickstep.cuebar.ui.compose.modifier.energyEffects
 import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.quickstep.cuebar.ui.utils.FilterUtils
 import com.android.quickstep.cuebar.ui.utils.boundsInWindow

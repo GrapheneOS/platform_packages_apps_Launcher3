@@ -52,7 +52,7 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
-import com.android.quickstep.cuebar.ui.compose.modifier.energyEffects
+import com.android.cuebar.ui.compose.modifier.energyEffects
 
 @Composable
 fun Chip(action: ActionViewModel, modifier: Modifier = Modifier) {
