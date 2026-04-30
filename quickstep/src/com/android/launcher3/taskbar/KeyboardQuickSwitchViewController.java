@@ -55,6 +55,7 @@ import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason;
 
@@ -318,7 +319,9 @@ public class KeyboardQuickSwitchViewController {
         // freeform tasks.
         if (task instanceof DesktopTask desktopTask) {
             UI_HELPER_EXECUTOR.execute(
-                    () -> systemUiProxy.activateDesk(desktopTask.getDeskId(), slideInTransition,
+                    () -> systemUiProxy.activateDesk(desktopTask.getDeskId(),
+                            Flags.enableAltTabDeskSwitchAnimationsInShell() ? /* transition= */ null
+                                    : slideInTransition,
                             taskId, DesktopModeTransitionSource.KEYBOARD_SHORTCUT));
             return true;
         } else if (mOnDesktop && task instanceof SingleTask) {
