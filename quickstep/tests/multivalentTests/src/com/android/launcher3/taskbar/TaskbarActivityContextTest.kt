@@ -54,6 +54,7 @@ import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -453,6 +454,37 @@ class TaskbarActivityContextTest {
 
         runOnTaskbarUiThreadSync {
             activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy).startLaunchIntentTransition(any(), any(), any())
+        verify(activityManagerWrapper, never()).startActivityFromRecents(any<TaskKey>(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        Flags.FLAG_PROJECTED_MODE_APP_DISPLAY_MOVE_BUGFIX,
+    )
+    fun runningTaskTaskbarIconClicked_onProjectedMode_startsLaunchIntentTransition() {
+        fakeDesktopState.isProjected = true
+        val externalDisplayId = context.virtualDisplayRule.add()
+        val task = createTask().apply { isVisible = true }
+        val singleFullscreenTask = SingleTask(task)
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply { intent = singleFullscreenTask.task.key.baseIntent }
+        val icon = View(context).apply { tag = workspaceItemInfo }
+        val taskbarManager = taskbarUnitTestRule.taskbarManager
+
+        runOnTaskbarUiThreadSync {
+            val externalTaskbarContext = taskbarManager.getTaskbarForDisplay(externalDisplayId)
+            externalTaskbarContext?.controllers?.taskbarRecentAppsController?.canShowRunningApps =
+                true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFullscreenTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            externalTaskbarContext?.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
 
