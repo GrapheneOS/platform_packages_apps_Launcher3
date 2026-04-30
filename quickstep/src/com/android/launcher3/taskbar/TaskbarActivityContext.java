@@ -55,6 +55,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_N
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
+import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
 import static com.android.wm.shell.Flags.enableTinyTaskbar;
@@ -2301,20 +2302,26 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         // Look for recent apps so that they can be brought to top.
         RecentsModel.INSTANCE.get(this).getTasks(predicate, groupTasks -> {
             if (!groupTasks.isEmpty() && !groupTasks.getFirst().isEmpty()) {
-                ActivityOptionsWrapper opts = getActivityLaunchOptions(null, info);
-
-                // Use slide-in transition, no slide-in happens if app already on top.
-                opts.options.setRemoteTransition(new RemoteTransition(new SlideInRemoteTransition(
-                        Utilities.isRtl(getResources()),
-                        getDeviceProfile().getOverviewProfile().getPageSpacing(),
-                        QuickStepContract.getWindowCornerRadius(this),
-                        AnimationUtils.loadInterpolator(
-                                this, android.R.interpolator.fast_out_extra_slow_in)),
-                        "SlideInTransition"));
 
                 Task task = ((SingleTask) groupTasks.getFirst()).getTask();
-                if (mActivityManagerWrapper
-                        .startActivityFromRecents(task.key, opts.options)) {
+                ActivityOptionsWrapper opts = getActivityLaunchOptions(null, info);
+                boolean isOpeningFromFullscreen = !(enableTaskbarDeskToFullscreenSwitch()
+                        && isInDesktopMode());
+                if (isOpeningFromFullscreen) {
+                    // Use slide-in transition for fullscreen-to-fullscreen transition, no slide-in
+                    // happens if app already on top. Shell will handle other slide-in cases.
+                    final RemoteTransition slideInRemoteTransition = new RemoteTransition(
+                            new SlideInRemoteTransition(
+                                    Utilities.isRtl(getResources()),
+                                    getDeviceProfile().getOverviewProfile().getPageSpacing(),
+                                    QuickStepContract.getWindowCornerRadius(this),
+                                    AnimationUtils.loadInterpolator(
+                                            this, android.R.interpolator.fast_out_extra_slow_in)),
+                            "SlideInTransition");
+                    opts.options.setRemoteTransition(slideInRemoteTransition);
+                }
+
+                if (mActivityManagerWrapper.startActivityFromRecents(task.key, opts.options)) {
                     return;
                 }
             }

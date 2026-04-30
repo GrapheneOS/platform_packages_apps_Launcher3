@@ -27,6 +27,7 @@ import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
@@ -72,6 +73,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -125,6 +127,7 @@ class TaskbarActivityContextTest {
 
     @Test
     @TaskbarMode(DESKTOP_TASKBAR)
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun recentFullscreenAppTaskbarIconClicked_onFreeFormDisplay_resumesRecentTask() {
         whenever(activityManagerWrapper.startActivityFromRecents(any<TaskKey>(), any()))
             .thenReturn(true)
@@ -159,6 +162,65 @@ class TaskbarActivityContextTest {
         verify(spiedActivityContext, never()).startActivity(any<Intent>(), any<Bundle>())
         verify(launcherAppsService, never())
             .startMainActivity(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun recentFullscreenAppTaskbarIconClicked_onFreeFormDisplay_doNotSlideIn() {
+        val singleFullscreenTask = SingleTask(createTask("fakePackage1"))
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply { intent = singleFullscreenTask.task.key.baseIntent }
+        val icon = View(context).apply { tag = workspaceItemInfo }
+        mockRecentsModelHelper.updateRecentTasks(
+            listOf(SingleTask(createTask("fakePackage2")), singleFullscreenTask)
+        )
+
+        val spyActivityContext = spy(activityContext)
+        whenever(spyActivityContext.isInDesktopMode).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskKeyCaptor = argumentCaptor<TaskKey>()
+        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(activityManagerWrapper)
+            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
+        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
+        assertThat(activityOptionsCaptor.lastValue.remoteTransition).isNull()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun recentFullscreenAppTaskbarIconClicked_onFreeFormDisplay_notInDesktopMode_slideIn() {
+        val spyActivityContext = spy(activityContext)
+        whenever(spyActivityContext.isInDesktopMode).thenReturn(false)
+
+        val singleFullscreenTask = SingleTask(createTask("fakePackage1"))
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply { intent = singleFullscreenTask.task.key.baseIntent }
+        val icon = View(context).apply { tag = workspaceItemInfo }
+        mockRecentsModelHelper.updateRecentTasks(
+            listOf(SingleTask(createTask("fakePackage2")), singleFullscreenTask)
+        )
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskKeyCaptor = argumentCaptor<TaskKey>()
+        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(activityManagerWrapper)
+            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
+        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
+        Assert.assertTrue(
+            activityOptionsCaptor.lastValue.remoteTransition.remoteTransition
+                is SlideInRemoteTransition
+        )
     }
 
     /**
