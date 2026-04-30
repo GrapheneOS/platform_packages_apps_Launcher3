@@ -650,4 +650,13 @@
     -->
     <dimen name="desktop_windowing_freeform_task_rounded_corner_radius">16dp</dimen>
 
+    <!-- Taskbar All Apps Button -->
+    <dimen name="taskbar_all_apps_button_width_persistent">48dp</dimen>
+    <dimen name="taskbar_all_apps_button_height_persistent">48dp</dimen>
+    <dimen name="taskbar_all_apps_button_width_transient">52dp</dimen>
+    <dimen name="taskbar_all_apps_button_height_transient">52dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_width_persistent">44dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_height_persistent">44dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_width_transient">52dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_height_transient">52dp</dimen>
 </resources>

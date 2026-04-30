@@ -1566,7 +1566,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
     }
 
-    private void updateIcon(Drawable newIcon) {
+    protected void updateIcon(Drawable newIcon) {
         if (mLayoutHorizontal) {
             setCompoundDrawablesRelative(newIcon, null, null, null);
         } else {

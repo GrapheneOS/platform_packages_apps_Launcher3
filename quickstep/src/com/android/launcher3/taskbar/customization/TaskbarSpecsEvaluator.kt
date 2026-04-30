@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.customization
 
+import com.android.launcher3.R
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarPopupController
 
@@ -43,6 +44,54 @@ class TaskbarSpecsEvaluator(
                 TaskbarIconSpecs.minimumTaskbarIconTouchSize.size.toFloat(),
                 taskbarIconSize.size.toFloat(),
             )
+
+    val taskbarAllAppsButtonWidth: Float
+        get() =
+            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_width_transient
+                )
+            } else {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_width_persistent
+                )
+            }
+
+    val taskbarAllAppsButtonHeight: Float
+        get() =
+            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_height_transient
+                )
+            } else {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_height_persistent
+                )
+            }
+
+    val taskbarAllAppsButtonIconViewWidth: Float
+        get() =
+            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_icon_view_width_transient
+                )
+            } else {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_icon_view_width_persistent
+                )
+            }
+
+    val taskbarAllAppsButtonIconViewHeight: Float
+        get() =
+            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_icon_view_height_transient
+                )
+            } else {
+                taskbarActivityContext.resources.getDimension(
+                    R.dimen.taskbar_all_apps_button_icon_view_height_persistent
+                )
+            }
 
     val numShownHotseatIcons
         get() =
