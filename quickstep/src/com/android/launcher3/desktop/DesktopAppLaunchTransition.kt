@@ -97,7 +97,11 @@ constructor(
                 transaction.setAlpha(it.leash, 0f)
             }
             transaction.apply()
-            if (taskbarIconLocator == null || taskInfo == null) {
+            if (
+                taskbarIconLocator == null ||
+                    taskInfo == null ||
+                    !Flags.newAppWindowAnimationsFullOpacity()
+            ) {
                 runAnimators(info, safeTransitionFinishedCallback, launchIconPos = null)
             } else {
                 taskbarIconLocator.getIconCenterPositionIfTaskMinimized(
