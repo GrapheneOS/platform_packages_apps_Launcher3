@@ -16,7 +16,9 @@
 
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <LinearLayout
         android:id="@+id/page_indicator_content_container"
@@ -24,6 +26,8 @@
         android:layout_height="28dp"
         android:layout_gravity="center"
         android:orientation="horizontal"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:background="@drawable/page_indicator_rounded_background">
 
         <com.android.launcher3.pageindicators.PaginationArrow
