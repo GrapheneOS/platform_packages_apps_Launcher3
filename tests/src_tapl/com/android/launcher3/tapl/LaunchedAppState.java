@@ -88,8 +88,9 @@ public final class LaunchedAppState extends Background {
     @Override
     public BaseOverview switchToOverview() {
         try (LauncherInstrumentation.Closable ignored = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable ignored1 = mLauncher.addContextLayer(
-                     "want to switch from LaunchedAppState to overview")) {
+             LauncherInstrumentation.Closable ignored1 =
+                     mLauncher.getContextTracker().addContextLayer(
+                     "switch from LaunchedAppState to overview")) {
             verifyActiveContainer();
             boolean isThisAppLauncher = mLauncher.getDevice().getCurrentPackageName()
                     .equals(LauncherInstrumentation.getLauncherPackageName());
@@ -106,8 +107,8 @@ public final class LaunchedAppState extends Background {
      * The taskbar must already be visible when calling this method.
      */
     public Taskbar getTaskbar() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get the taskbar")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get the taskbar")) {
             return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
         }
     }
@@ -124,7 +125,7 @@ public final class LaunchedAppState extends Background {
      * Waits for the taskbar to be hidden, or fails.
      */
     public void assertTaskbarHidden() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "waiting for taskbar to be hidden")) {
             mLauncher.waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
         }
@@ -134,7 +135,7 @@ public final class LaunchedAppState extends Background {
      * Waits for the taskbar to be visible, or fails.
      */
     public void assertTaskbarVisible() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "waiting for taskbar to be visible")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
         }
@@ -152,8 +153,8 @@ public final class LaunchedAppState extends Background {
         mLauncher.getLauncherProcessInfo().enableBlockTimeout(true);
 
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                     "want to swipe up to unstash the taskbar")) {
+             LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                     "swipe up to unstash the taskbar")) {
             mLauncher.waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
 
             int taskbarFromNavThreshold =
@@ -190,12 +191,12 @@ public final class LaunchedAppState extends Background {
      */
     public void moveFocusedActivityToFullscreen(String packageName, String activityText) {
         BySelector activitySelector = By.pkg(packageName).text(activityText);
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "Verify test activity active")) {
             waitForFreeformWindow(activitySelector);
         }
 
-        try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c2 = mLauncher.getContextTracker().addContextLayer(
                 "Move focused activity to fullscreen")) {
             mLauncher.pressAndHoldKeyCode(KeyEvent.KEYCODE_DPAD_UP,
                     KeyEvent.META_CTRL_ON | KeyEvent.META_META_ON);
@@ -222,11 +223,11 @@ public final class LaunchedAppState extends Background {
      * @param expectedFocusedPackageName The package name of the activity expected to have focus.
      */
     public void assertAppInDesktop(String expectedFocusedPackageName) {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "Wait for desktop mode caption")) {
             mLauncher.waitForSystemUiObject("desktop_mode_caption");
         }
-        try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c2 = mLauncher.getContextTracker().addContextLayer(
                 "Verify expected package has focus")) {
             mLauncher.waitForObjectBySelector(By.pkg(expectedFocusedPackageName).focused(true));
         }
@@ -237,8 +238,8 @@ public final class LaunchedAppState extends Background {
             Launchable launchable,
             String expectedNewPackageName,
             String expectedExistingPackageName) {
-        try (LauncherInstrumentation.Closable c1 = launcher.addContextLayer(
-                "want to drag taskbar item to splitscreen")) {
+        try (LauncherInstrumentation.Closable c1 = launcher.getContextTracker().addContextLayer(
+                "drag taskbar item to splitscreen")) {
             final Point displaySize = launcher.getLauncherProcessInfo().getRealDisplaySize();
             // Drag to the center of the top-left quadrant of the screen, this point will work in
             // both portrait and landscape.
@@ -255,8 +256,8 @@ public final class LaunchedAppState extends Background {
                     launchable::addExpectedEventsForLongClick,
                     /* runToSpringLoadedState= */ false);
 
-            try (LauncherInstrumentation.Closable c2 = launcher.addContextLayer(
-                    "started item drag")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         launcher.getContextTracker().addContextLayer("started item drag")) {
                 launcher.assertTrue("Shell drag not marked as ready", launcher.waitAndGet(() -> {
                     LauncherInstrumentation.log("Checking shell drag ready");
                     return launcher.getLauncherProcessInfo().isShellDragReady();
@@ -272,8 +273,9 @@ public final class LaunchedAppState extends Background {
                         /* slowDown= */ false,
                         LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
 
-                try (LauncherInstrumentation.Closable c3 = launcher.addContextLayer(
-                        "moved pointer to drop point")) {
+                try (LauncherInstrumentation.Closable c3 =
+                             launcher.getContextTracker().addContextLayer(
+                                     "moved pointer to drop point")) {
                     LauncherInstrumentation.log("SplitscreenDragSource.dragToSplitscreen: "
                             + "before drop " + itemVisibleCenter + " in " + itemVisibleBounds);
                     launcher.sendPointer(
@@ -285,8 +287,8 @@ public final class LaunchedAppState extends Background {
                     LauncherInstrumentation.log("SplitscreenDragSource.dragToSplitscreen: "
                             + "after drop");
 
-                    try (LauncherInstrumentation.Closable c4 = launcher.addContextLayer(
-                            "dropped item")) {
+                    try (LauncherInstrumentation.Closable c4 =
+                                 launcher.getContextTracker().addContextLayer("dropped item")) {
                         launcher.assertAppLaunched(expectedNewPackageName);
                         launcher.assertAppLaunched(expectedExistingPackageName);
                     }
@@ -327,7 +329,7 @@ public final class LaunchedAppState extends Background {
 
     private Taskbar hoverScreenBottomEdgeToTryUnstashTaskbar(int leftEdge) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "cursor hover entering screen edge to try unstashing taskbar")) {
             mLauncher.getDevice().wait(mStashedTaskbarDefaultScaleCondition,
                     ViewConfiguration.DEFAULT_LONG_PRESS_TIMEOUT);
@@ -361,7 +363,7 @@ public final class LaunchedAppState extends Background {
      */
     public Taskbar hoverBelowHintedTaskbarToUnstash() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "cursor hover entering stashed taskbar")) {
             long downTime = SystemClock.uptimeMillis();
             Point stashedTaskbarHintArea =
@@ -374,8 +376,9 @@ public final class LaunchedAppState extends Background {
             mLauncher.getDevice().wait(mStashedTaskbarHintScaleCondition,
                     LauncherInstrumentation.WAIT_TIME_MS);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                         "cursor hover enter below taskbar to unstash")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "cursor hover enter below taskbar to unstash")) {
                 downTime = SystemClock.uptimeMillis();
                 Point taskbarUnstashArea =
                         new Point(mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
@@ -395,7 +398,7 @@ public final class LaunchedAppState extends Background {
      */
     public void hoverToShowTaskbarUnstashHint() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "cursor hover entering stashed taskbar")) {
             long downTime = SystemClock.uptimeMillis();
             Point stashedTaskbarHintArea =
@@ -408,8 +411,9 @@ public final class LaunchedAppState extends Background {
             mLauncher.getDevice().wait(mStashedTaskbarHintScaleCondition,
                     LauncherInstrumentation.WAIT_TIME_MS);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                         "cursor hover exiting stashed taskbar")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "cursor hover exiting stashed taskbar")) {
                 Point outsideStashedTaskbarHintArea = new Point(
                         mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2,
                         mLauncher.getLauncherProcessInfo().getRealDisplaySize().y - 500);
@@ -428,7 +432,7 @@ public final class LaunchedAppState extends Background {
      */
     public Workspace clickStashedTaskbarToGoHome() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "cursor hover entering stashed taskbar")) {
             long downTime = SystemClock.uptimeMillis();
             int stashedTaskbarBottomEdge = ResourceUtils.pxFromDp(STASHED_TASKBAR_BOTTOM_EDGE_DP,
@@ -444,8 +448,9 @@ public final class LaunchedAppState extends Background {
             mLauncher.getDevice().wait(mStashedTaskbarHintScaleCondition,
                     LauncherInstrumentation.WAIT_TIME_MS);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "cursor clicking stashed taskbar to go home")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "cursor clicking stashed taskbar to go home")) {
                 mLauncher.sendPointer(downTime, downTime, MotionEvent.ACTION_HOVER_EXIT,
                         new Point(stashedTaskbarHintArea.x, stashedTaskbarHintArea.y),
                         null, InputDevice.SOURCE_MOUSE);
@@ -472,8 +477,8 @@ public final class LaunchedAppState extends Background {
     /** Send the "back" gesture to go to workspace. */
     public Workspace pressBackToWorkspace() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to press back from launched app to workspace")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "press back from launched app to workspace")) {
             if (mLauncher.isLauncher3()) {
                 mLauncher.pressBackImpl();
             } else {

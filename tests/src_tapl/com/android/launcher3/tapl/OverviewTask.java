@@ -145,8 +145,8 @@ public final class OverviewTask {
      */
     public void dismiss(Runnable dismisser) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to dismiss an overview task")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "dismiss an overview task")) {
             verifyActiveContainer();
             int taskCountBeforeDismiss = mOverview.getTaskCount();
             mLauncher.assertNotEquals("Unable to find a task", 0, taskCountBeforeDismiss);
@@ -174,7 +174,8 @@ public final class OverviewTask {
             long numNonDesktopTasks = mOverview.getCurrentTasksForLargeScreen()
                     .stream().filter(t -> !t.isDesktop()).count();
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer("dismissed")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("dismissed")) {
                 if (taskWasFocused && numNonDesktopTasks > 0) {
                     mLauncher.assertNotNull("No task became focused",
                             mOverview.getFocusedTaskForLargeScreen());
@@ -233,8 +234,8 @@ public final class OverviewTask {
      */
     public void dismissCancel() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to start dismissing an overview task then cancel")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "start dismissing an overview task then cancel")) {
             verifyActiveContainer();
             int taskCountBeforeDismiss = mOverview.getTaskCount();
             mLauncher.assertNotEquals("Unable to find a task", 0, taskCountBeforeDismiss);
@@ -273,8 +274,9 @@ public final class OverviewTask {
                     == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, SPLIT_START_EVENT);
 
-                try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                        "launched splitscreen")) {
+                try (LauncherInstrumentation.Closable c =
+                             mLauncher.getContextTracker().addContextLayer(
+                                     "launched splitscreen")) {
 
                     BySelector divider = By.res(SYSTEMUI_PACKAGE, "docked_divider_handle");
                     mLauncher.waitForSystemUiObject(divider);
@@ -292,8 +294,9 @@ public final class OverviewTask {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
 
                 if (isDesktopTask) {
-                    try (LauncherInstrumentation.Closable ignored = mLauncher.addContextLayer(
-                            "launched desktop")) {
+                    try (LauncherInstrumentation.Closable ignored =
+                                 mLauncher.getContextTracker().addContextLayer(
+                                         "launched desktop")) {
                         if (hasDesktopTasks) {
                             mLauncher.waitForSystemUiObject("desktop_mode_caption");
                         } else {
@@ -331,12 +334,12 @@ public final class OverviewTask {
     @NonNull
     public OverviewTaskMenu tapMenu(OverviewTaskContainer task) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to tap the task menu")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("tap the task menu")) {
             mLauncher.waitForObjectInContainer(mTask, task.iconAppRes).click();
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "tapped the task menu")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("tapped the task menu")) {
                 return new OverviewTaskMenu(mLauncher);
             }
         }
@@ -362,7 +365,7 @@ public final class OverviewTask {
                 thumbnailViewCount > 0);
 
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "wanted to tap the close button")) {
             UiObject2 thumbnailViewHeader = getDesktopThumbnailViewHeader(activityName);
             mLauncher.waitForObjectInContainer(
@@ -391,7 +394,7 @@ public final class OverviewTask {
         mLauncher.assertTrue("Current task is not desktop task", isDesktop());
 
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "wanted to tap on the thumbnail view")) {
             UiObject2 thumbnailView = getDesktopThumbnailView(activityName);
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
@@ -408,7 +411,7 @@ public final class OverviewTask {
      */
     public LaunchedAppState tapOnEmptySpaceInDesktopTaskView() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "wanted to tap on the empty space in the desktop task view")) {
             mLauncher.assertTrue("This task must be a desktop task.", isDesktop());
 

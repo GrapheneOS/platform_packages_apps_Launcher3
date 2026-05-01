@@ -69,8 +69,8 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
     @NonNull
     public BaseOverview switchToOverview() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to switch from background to overview")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "switch from background to overview")) {
             verifyActiveContainer();
             goToOverviewUnchecked();
             return is3PLauncher() ? new BaseOverview(mLauncher) : new Overview(mLauncher);
@@ -110,7 +110,8 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                                 event.getClassName().toString()),
                         () -> "Pause wasn't detected",
                         swipeAndHoldToEnterOverviewActionName);
-                try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+                try (LauncherInstrumentation.Closable c =
+                             mLauncher.getContextTracker().addContextLayer(
                         "paused on swipe up to overview")) {
                     if (mLauncher.getLauncherProcessInfo().getRecentTasks().size() > 1) {
                         // When swiping up to grid-overview for tablets, the swiped tab will be
@@ -241,8 +242,8 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
      */
     private void quickSwitch(boolean toRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to quick switch to the previous app")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "quick switch to the previous app")) {
             verifyActiveContainer();
             if (mLauncher.getNavigationModel() == NavigationModel.ZERO_BUTTON
                     || mLauncher.getTrackpadGestureType() == TrackpadGestureType.FOUR_FINGER) {

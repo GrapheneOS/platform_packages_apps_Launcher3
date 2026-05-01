@@ -38,7 +38,7 @@ public class Overview extends BaseOverview {
     @Override
     public void dismissAllTasks() {
         super.dismissAllTasks();
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "dismissed all tasks")) {
             if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
                 new Overview(mLauncher);

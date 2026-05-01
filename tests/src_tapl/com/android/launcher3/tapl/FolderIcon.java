@@ -42,7 +42,8 @@ public class FolderIcon implements IconDragTarget {
     @NonNull
     public Folder open() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer("open folder")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("open folder")) {
             mLauncher.executeAndWaitForLauncherEvent(mObject::click,
                     event -> TestProtocol.FOLDER_OPENED_MESSAGE.equals(
                             event.getClassName().toString()),

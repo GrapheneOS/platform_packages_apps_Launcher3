@@ -61,8 +61,10 @@ public abstract class Launchable {
      */
     public LaunchedAppState launch(String expectedPackageName) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(String.format(
-                    "want to launch an app (%s) from %s", expectedPackageName, launchableType()))) {
+            String contextStr = String.format(
+                    "launch an app (%s) from %s", expectedPackageName, launchableType());
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(contextStr)) {
                 LauncherInstrumentation.log("Launchable.launch before click "
                         + mObject.getVisibleCenter() + " in "
                         + mLauncher.getVisibleBounds(mObject));
@@ -75,7 +77,8 @@ public abstract class Launchable {
                     mObject.click();
                 }
 
-                try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer("clicked")) {
+                try (LauncherInstrumentation.Closable c2 =
+                             mLauncher.getContextTracker().addContextLayer("clicked")) {
                     expectActivityStartEvents();
                     return mLauncher.assertAppLaunched(expectedPackageName);
                 }
@@ -95,8 +98,8 @@ public abstract class Launchable {
      */
     public LaunchedAppState launchIntoSplitScreen() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                     "want to launch split tasks from " + launchableType())) {
+             LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                     "launch split tasks from " + launchableType())) {
             LauncherInstrumentation.log("Launchable.launch before click "
                     + mObject.getVisibleCenter() + " in " + mLauncher.getVisibleBounds(
                     mObject));
@@ -105,7 +108,8 @@ public abstract class Launchable {
                     () -> mObject.click(),
                     "clicking the launchable");
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer("clicked")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("clicked")) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, OverviewTask.SPLIT_START_EVENT);
                 return new LaunchedAppState(mLauncher);
             }

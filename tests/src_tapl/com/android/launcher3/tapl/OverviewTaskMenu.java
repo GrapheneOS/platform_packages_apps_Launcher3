@@ -47,7 +47,7 @@ public class OverviewTaskMenu {
     @NonNull
     public SplitScreenSelect tapSplitMenuItem() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "tap split menu item")) {
             boolean[] isSplitState = new boolean[]{false};
             boolean[] isDismissEnded = new boolean[]{false};
@@ -88,8 +88,8 @@ public class OverviewTaskMenu {
                     },
                     "tapping split menu item");
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "tapped split menu item")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("tapped split menu item")) {
                 return new SplitScreenSelect(mLauncher);
             }
         }
@@ -102,16 +102,18 @@ public class OverviewTaskMenu {
     @NonNull
     public LaunchedAppState tapAppInfoMenuItem() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "before tapping the app info menu item")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer(
+                             "before tapping the app info menu item")) {
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("App info")).click(),
                     "tapped app info menu item",
                     /* isSwitchingToDesk= */
                     mLauncher.getLauncherProcessInfo().isInDesktopFirstMode());
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "tapped app info menu item")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "tapped app info menu item")) {
                 mLauncher.waitUntilSystemLauncherObjectGone("overview_panel");
                 return new LaunchedAppState(mLauncher);
             }
@@ -122,15 +124,15 @@ public class OverviewTaskMenu {
     @NonNull
     public SelectModeButtons tapSelectMenuItem() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "before tapping the select menu item")) {
 
             mLauncher.runToState(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("Select")).click(),
                     OVERVIEW_MODAL_TASK_STATE_ORDINAL, "tapping select menu item");
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "select menu item opened")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("select menu item opened")) {
                 return new SelectModeButtons(mLauncher);
             }
         }
@@ -143,15 +145,17 @@ public class OverviewTaskMenu {
     @NonNull
     public LaunchedAppState tapDesktopMenuItem() {
         try (LauncherInstrumentation.Closable ignored = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable ignored1 = mLauncher.addContextLayer(
-                     "before tapping the desktop menu item")) {
+             LauncherInstrumentation.Closable ignored1 =
+                     mLauncher.getContextTracker().addContextLayer(
+                             "before tapping the desktop menu item")) {
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("Desktop")).click(),
                     "tapped desktop menu item",
                     /* isSwitchingToDesk= */ true);
 
-            try (LauncherInstrumentation.Closable ignored2 = mLauncher.addContextLayer(
-                    "tapped desktop menu item")) {
+            try (LauncherInstrumentation.Closable ignored2 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "tapped desktop menu item")) {
                 mLauncher.waitUntilSystemLauncherObjectGone("overview_panel");
                 mLauncher.waitForSystemUiObject("desktop_mode_caption");
                 return new LaunchedAppState(mLauncher);

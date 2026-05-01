@@ -64,8 +64,9 @@ public final class TaskbarAppIcon extends AppIcon implements SplitscreenDragSour
      * Right-clicks the icon to open its menu.
      */
     public TaskbarAppIconMenu openDeepShortcutMenuWithRightClick() {
-        try (LauncherInstrumentation.Closable e = mLauncher.addContextLayer(
-                "want to return the shortcut menu when icon is right-clicked.")) {
+        try (LauncherInstrumentation.Closable e =
+                     mLauncher.getContextTracker().addContextLayer(
+                             "return the shortcut menu when icon is right-clicked.")) {
             if (Flags.expandableLongPressMenu()) {
                 final UiObject2 popupContainer = mLauncher.rightClickAndGet(
                         mObject, "popup_container", getRightClickEvent());

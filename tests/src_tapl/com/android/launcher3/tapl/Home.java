@@ -49,11 +49,12 @@ public abstract class Home extends Background {
     @Override
     public Overview switchToOverview() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to switch from home to overview")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "switch from home to overview")) {
             verifyActiveContainer();
             goToOverviewUnchecked();
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
                     "performed the switch action")) {
                 return new Overview(mLauncher);
             }

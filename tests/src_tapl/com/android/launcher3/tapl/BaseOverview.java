@@ -118,7 +118,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public BaseOverview scrollForwardByOneTask() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "scrolling forward by one task in overview")) {
             final OverviewTask currentTask = getCurrentTask();
             final int taskWidth = currentTask.getUiObject().getVisibleBounds().width();
@@ -150,7 +150,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
 
     private void flingForwardImpl() {
         try (LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to fling forward in overview")) {
+                     mLauncher.getContextTracker().addContextLayer("fling forward in overview")) {
             log("Overview.flingForward before fling");
             final UiObject2 overview = verifyActiveContainer();
             final int leftMargin =
@@ -159,7 +159,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             mLauncher.scroll(overview, Direction.LEFT, new Rect(leftMargin + 1, 0, 0, 0), 20,
                     false);
             try (LauncherInstrumentation.Closable c2 =
-                         mLauncher.addContextLayer("flung forwards")) {
+                         mLauncher.getContextTracker().addContextLayer("flung forwards")) {
                 verifyActiveContainer();
                 verifyActionsViewVisibility();
             }
@@ -177,7 +177,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
 
     private void flingBackwardImpl() {
         try (LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to fling backward in overview")) {
+                     mLauncher.getContextTracker().addContextLayer("fling backward in overview")) {
             log("Overview.flingBackward before fling");
             final UiObject2 overview = verifyActiveContainer();
             final int rightMargin =
@@ -186,7 +186,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             mLauncher.scroll(
                     overview, Direction.RIGHT, new Rect(0, 0, rightMargin + 1, 0), 20, false);
             try (LauncherInstrumentation.Closable c2 =
-                         mLauncher.addContextLayer("flung backwards")) {
+                         mLauncher.getContextTracker().addContextLayer("flung backwards")) {
                 verifyActiveContainer();
                 verifyActionsViewVisibility();
             }
@@ -221,7 +221,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public void dismissAllTasks() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "dismissing all tasks")) {
             final BySelector clearAllSelector = mLauncher.getOverviewObjectSelector("clear_all");
             flingForwardUntilClearAllVisibleImpl();
@@ -296,7 +296,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     private void flingForwardUntilClearAllVisibleImpl() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "flinging forward to clear all")) {
             final BySelector clearAllSelector = mLauncher.getOverviewObjectSelector("clear_all");
             for (int i = 0; i < FLINGS_FOR_DISMISS_LIMIT && !verifyActiveContainer().hasObject(
@@ -311,7 +311,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public Workspace touchOutsideFirstTask() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "touching outside the focused task")) {
 
             if (getTaskCount() < 2) {
@@ -343,7 +343,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public void touchBetweenTasks() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "touching outside the focused task")) {
             if (getTaskCount() < 2) {
                 throw new IllegalStateException(
@@ -389,8 +389,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public void scrollCurrentTaskOffScreen() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to scroll current task off screen in overview")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "scroll current task off screen in overview")) {
             verifyActiveContainer();
 
             OverviewTask task = getCurrentTask();
@@ -401,7 +401,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                             + mLauncher.getLauncherProcessInfo().getOverviewPageSpacing());
 
             try (LauncherInstrumentation.Closable c2 =
-                         mLauncher.addContextLayer("scrolled task off screen")) {
+                         mLauncher.getContextTracker()
+                                 .addContextLayer("scrolled task off screen")) {
                 verifyActiveContainer();
                 verifyActionsViewVisibility();
 
@@ -554,8 +555,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
 
     @NonNull
     private List<UiObject2> getTasks() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get overview tasks")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get overview tasks")) {
             verifyActiveContainer();
             return mLauncher.getDevice().findObjects(getTaskSelector());
         }
@@ -563,8 +564,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
 
     @NonNull
     private List<UiObject2> getNonDesktopTasks() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get overview non-desktop tasks")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get overview non-desktop tasks")) {
             verifyActiveContainer();
             return mLauncher.getDevice().findObjects(getNonDesktopTaskSelector());
         }
@@ -617,8 +618,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     @NonNull
     public OverviewActions getOverviewActions() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get overview actions")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get overview actions")) {
             verifyActiveContainer();
             UiObject2 overviewActions = mLauncher.waitForOverviewObject("action_buttons");
             return new OverviewActions(overviewActions, mLauncher);
@@ -644,10 +645,11 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public BaseOverview createDeskViaClickAddDesktopButton() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to click add desktop button")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "click add desktop button")) {
             final BaseOverview overview = flingToFirstTask();
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
                     "scrolled to add desktop button")) {
                 int desktopTasksCount = overview.getDesktopTasksCount();
                 mLauncher.waitForOverviewObject("add_desktop_button").click();
@@ -678,8 +680,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         if (!mLauncher.getLauncherProcessInfo().isLargeScreen()) {
             return null;
         }
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get the taskbar")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get the taskbar")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
 
             return new Taskbar(mLauncher, TaskbarLocation.OVERVIEW);
@@ -729,7 +731,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             mLauncher.runToState(
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_ESCAPE),
                     NORMAL_STATE_ORDINAL, "pressing esc key");
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed esc key")) {
                 return mLauncher.getWorkspace();
             }
@@ -769,7 +771,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                     "pressing enter");
             mLauncher.assertAppLaunched(expectedPackageName, expectedVisibleText);
 
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed enter")) {
                 return new LaunchedAppState(mLauncher);
             }
@@ -783,8 +785,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         }
 
         boolean isActionsViewVisible = isActionsViewVisible();
-        try (LauncherInstrumentation.Closable ignored = mLauncher.addContextLayer(
-                "want to assert overview actions view visibility=" + isActionsViewVisible)) {
+        try (LauncherInstrumentation.Closable ignored =
+                     mLauncher.getContextTracker().addContextLayer(
+                "assert overview actions view visibility=" + isActionsViewVisible)) {
             if (isActionsViewVisible) {
                 mLauncher.waitForOverviewObject("action_buttons");
             } else {
@@ -798,8 +801,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      * Verifies that the 'Add desktop' button is visible if it is expected.
      */
     public void verifyAddDesktopButtonVisibility(boolean isVisible) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to assert add desktop button visibility="
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "assert add desktop button visibility="
                         + isVisible
         )) {
             if (isVisible) {

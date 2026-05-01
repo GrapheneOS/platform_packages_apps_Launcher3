@@ -49,10 +49,10 @@ public class SelectModeButtons {
     public Overview clickClose() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to click close button")) {
+                     mLauncher.getContextTracker().addContextLayer("click close button")) {
             mLauncher.waitForObjectInContainer(mSelectModeButtons, "close").click();
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "clicked close button")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("clicked close button")) {
                 return new Overview(mLauncher);
             }
         }
@@ -70,7 +70,7 @@ public class SelectModeButtons {
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_ESCAPE),
                     OVERVIEW_STATE_ORDINAL,
                     "pressing Esc");
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed esc key")) {
                 return new Overview(mLauncher);
             }

@@ -64,8 +64,8 @@ public interface BubbleBarDragSource {
             boolean waitForShell
     ) {
         try (LauncherInstrumentation.Closable e = launcher.eventsCheck()) {
-            try (LauncherInstrumentation.Closable c1 = launcher.addContextLayer(
-                    "want to drag taskbar item to point: " + endPoint)) {
+            try (LauncherInstrumentation.Closable c1 = launcher.getContextTracker().addContextLayer(
+                    "drag taskbar item to point: " + endPoint)) {
                 final long downTime = SystemClock.uptimeMillis();
                 Point itemVisibleCenter = launchable.mObject.getVisibleCenter();
                 Rect itemVisibleBounds = launcher.getVisibleBounds(launchable.mObject);
@@ -73,8 +73,8 @@ public interface BubbleBarDragSource {
                         downTime,
                         launchable::addExpectedEventsForLongClick,
                         /* runToSpringLoadedState= */ false);
-                try (LauncherInstrumentation.Closable c2 = launcher.addContextLayer(
-                        "started item drag")) {
+                try (LauncherInstrumentation.Closable c2 =
+                             launcher.getContextTracker().addContextLayer("started item drag")) {
                     if (waitForShell) {
                         launcher.assertTrue("Shell drag not marked as ready",
                                 launcher.waitAndGet(() -> {
@@ -91,8 +91,8 @@ public interface BubbleBarDragSource {
                             SystemClock.uptimeMillis(),
                             /* slowDown= */ false,
                             LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
-                    try (LauncherInstrumentation.Closable c3 = launcher.addContextLayer(
-                            "perform drop")) {
+                    try (LauncherInstrumentation.Closable c3 =
+                                 launcher.getContextTracker().addContextLayer("perform drop")) {
                         LauncherInstrumentation.log("BubbleBarDragSource.dragToPoint: "
                                 + "before drop " + itemVisibleCenter + " in " + itemVisibleBounds);
                         launcher.sendPointer(
@@ -101,8 +101,9 @@ public interface BubbleBarDragSource {
                                 MotionEvent.ACTION_UP,
                                 endPoint,
                                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
-                        try (LauncherInstrumentation.Closable c4 = launcher.addContextLayer(
-                                    "Try to find the expanded bubble bar, if it exists")) {
+                        try (LauncherInstrumentation.Closable c4 =
+                                     launcher.getContextTracker().addContextLayer(
+                                             "Try to find the expanded bubble bar, if it exists")) {
                             if (Flags.disableBubbleAnythingDesktopWindowing()
                                     && launcher.getLauncherProcessInfo().isDesktopModeSupported()) {
                                 // TODO(b/479182156) Drag to bubble bar currently not supported when
