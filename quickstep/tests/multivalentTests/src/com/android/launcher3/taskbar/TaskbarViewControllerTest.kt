@@ -30,9 +30,11 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.TaskbarViewController.DIVIDER_VIEW_POSITION_OFFSET
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSingleTask
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.Companion.getDeviceParams
+import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
@@ -334,21 +336,53 @@ class TaskbarViewControllerTest(deviceName: String) {
 
     @Test
     fun testOnDesktopTaskUpdated_updatesView() {
-        val taskbarView =
+        val taskbarView = getOnTaskbarUiThread {
             taskbarUnitTestRule.activityContext.dragLayer.findViewById<TaskbarView>(
                 R.id.taskbar_view
             )
+        }
         val desktopTask = createDesktopTask()
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), listOf(desktopTask), emptyList())
         }
+        val btv = getOnTaskbarUiThread { taskbarViewController.iconViews.last() as BubbleTextView }
 
-        val btv = taskbarViewController.iconViews.last() as BubbleTextView
         assertThat(btv.compoundDrawables[1]).isNull()
 
         desktopTask.icon = BitmapInfo.fromBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
         runOnTaskbarUiThreadSync { taskbarViewController.onDesktopTaskUpdated(desktopTask) }
         assertThat(btv.compoundDrawables[1]).isNotNull()
+    }
+
+    @Test
+    fun testOnTaskUpdated_runningTask_updatesDescriptionWithRunningState() {
+        setPrimaryDisplayInDesktopMode(true)
+        val taskbarView = getOnTaskbarUiThread {
+            taskbarUnitTestRule.activityContext.dragLayer.findViewById<TaskbarView>(
+                R.id.taskbar_view
+            )
+        }
+        val singleTask =
+            createSingleTask(id = 1).apply { task.titleDescription = "initial description" }
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), listOf(singleTask), emptyList())
+        }
+        val btv = getOnTaskbarUiThread { taskbarViewController.iconViews.last() as BubbleTextView }
+
+        singleTask.task.titleDescription = TEST_DESCRIPTION
+        runOnTaskbarUiThreadSync {
+            btv.runningAppState = RUNNING
+            taskbarViewController.onTaskUpdated(singleTask.task, singleTask)
+        }
+
+        val expectedDescription =
+            context.getString(
+                R.string.running_app_description,
+                TEST_DESCRIPTION,
+                context.getString(R.string.app_running_state_description),
+            )
+        val actualDescription = getOnTaskbarUiThread { btv.contentDescription?.toString() }
+        assertThat(actualDescription).isEqualTo(expectedDescription)
     }
 
     private fun createTestBtv(tag: Any, runningAppState: RunningAppState): BubbleTextView {
