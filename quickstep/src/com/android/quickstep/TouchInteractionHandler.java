@@ -559,6 +559,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                         displayId, inputResource.gestureState, getTrackpadGestureType(event));
                 inputResource.consumer.onConsumerAboutToBeSwitched();
                 inputResource.gestureState = newGestureState;
+                DesktopVisibilityController desktopVisibilityController =
+                        DesktopVisibilityController.INSTANCE.get(this);
                 inputResource.consumer = newConsumer(
                         this,
                         mUserUnlocked,
@@ -576,8 +578,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                         event,
                         rotationTouchHelper,
                         mDesktopState,
-                        DesktopVisibilityController.INSTANCE.get(this)
-                                .isInDesktopModeAndNotInOverview(displayId));
+                        desktopVisibilityController.isInDesktopMode(displayId),
+                        desktopVisibilityController.isInDesktopModeAndNotInOverview(displayId));
                 inputResource.uncheckedConsumer = inputResource.consumer;
             } else if ((deviceState.isFullyGesturalNavMode() || isTrackpadMultiFingerSwipe(event))
                     && deviceState.canTriggerAssistantAction(event)) {

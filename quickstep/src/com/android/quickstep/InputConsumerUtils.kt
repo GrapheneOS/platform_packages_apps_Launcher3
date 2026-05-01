@@ -77,6 +77,7 @@ object InputConsumerUtils {
         event: MotionEvent,
         rotationTouchHelper: RotationTouchHelper,
         desktopState: DesktopState,
+        isInDesktopMode: Boolean,
         isInDesktopModeAndNotInOverview: Boolean,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         val tac = taskbarManager.getTaskbarForDisplay(event.displayId)
@@ -181,6 +182,7 @@ object InputConsumerUtils {
                     reasonString,
                     rotationTouchHelper,
                     desktopState,
+                    isInDesktopMode,
                     isInDesktopModeAndNotInOverview,
                 )
         } else {
@@ -496,6 +498,7 @@ object InputConsumerUtils {
         reasonString: CompoundString,
         rotationTouchHelper: RotationTouchHelper,
         desktopState: DesktopState,
+        isInDesktopMode: Boolean,
         isInDesktopModeAndNotInOverview: Boolean,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         if (deviceState.isKeyguardShowingOccluded) {
@@ -652,6 +655,7 @@ object InputConsumerUtils {
                 runningTask.isHomeTask,
                 rotationTouchHelper,
                 taskbarManager,
+                isInDesktopMode,
             )
         }
     }
@@ -818,6 +822,7 @@ object InputConsumerUtils {
         isHomeTask: Boolean,
         rotationTouchHelper: RotationTouchHelper,
         taskbarManager: TaskbarManager,
+        isInDesktopMode: Boolean,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         val containerInterface = gestureState.getContainerInterface<S, T>()
         val shouldDefer =
@@ -839,6 +844,7 @@ object InputConsumerUtils {
             disableHorizontalSwipe,
             swipeUpHandlerFactory,
             rotationTouchHelper,
+            isInDesktopMode,
         )
     }
 
