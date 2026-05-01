@@ -444,6 +444,16 @@ class TaskbarViewDragDropControllerTest {
     }
 
     @Test
+    fun onDragEnter_updatesTargetPinIndex() {
+        val dragObject = createDragObject(TEST_APP)
+        dragObject.x = 100
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDragEnter(dragObject)
+        }
+        assertThat(taskbarViewDragDropController.targetPinIndex).isAtLeast(0)
+    }
+
+    @Test
     fun onDragOver_pointOnOverflowIcon_openOverflowContainer() {
         val dragObject = createDragObject(TEST_APP)
         val overflowIcon = setUpPinnedOverflow()
@@ -713,7 +723,9 @@ class TaskbarViewDragDropControllerTest {
     private fun createDragObject(info: ItemInfo): DropTarget.DragObject {
         val dragObject = DropTarget.DragObject(context)
         dragObject.dragInfo = info
-        dragObject.dragView = mock<DragView>()
+        val mockDragView = mock<DragView>()
+        whenever(mockDragView.dragRegion).thenReturn(Rect(0, 0, 100, 100))
+        dragObject.dragView = mockDragView
         return dragObject
     }
 
