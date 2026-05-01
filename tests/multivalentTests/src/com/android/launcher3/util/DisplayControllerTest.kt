@@ -265,6 +265,9 @@ class DisplayControllerTest {
         // Mock display ID
         whenever(display.displayId).thenReturn(displayId)
 
+        // Mock the desktop identity via WindowManagerProxy
+        whenever(windowManagerProxy.isDesktopFormFactor(any())).thenReturn(isDesktopFormFactor)
+
         // Mock resources to reflect the desired size and density
         val density = densityDpi / DisplayMetrics.DENSITY_DEFAULT.toFloat()
         val testConfiguration =
@@ -288,7 +291,6 @@ class DisplayControllerTest {
         return LauncherDisplayInfo(
             context,
             windowManagerProxy,
-            isDesktopFormFactor,
             windowManagerProxy.estimateInternalDisplayBounds(context),
             DisplayMetrics.DENSITY_DEVICE_STABLE,
         )

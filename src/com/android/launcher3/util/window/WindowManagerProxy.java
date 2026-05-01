@@ -18,6 +18,7 @@ package com.android.launcher3.util.window;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.Flags.enableAutohiddenDesktopTaskbarInsetsFix;
+import static com.android.launcher3.Flags.enableScalabilityForDesktopExperience;
 import static com.android.launcher3.Utilities.dpToPx;
 import static com.android.launcher3.Utilities.dpiFromPx;
 import static com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE;
@@ -524,5 +525,13 @@ public class WindowManagerProxy {
     public static Rect getSafeInsets(DisplayCutout cutout) {
         return new Rect(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
                 cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
+    }
+
+    /**
+     * Returns whether device is Desktop Form Factor
+     */
+    public boolean isDesktopFormFactor(Context context) {
+        return enableScalabilityForDesktopExperience()
+                && context.getResources().getBoolean(R.bool.desktop_form_factor);
     }
 }

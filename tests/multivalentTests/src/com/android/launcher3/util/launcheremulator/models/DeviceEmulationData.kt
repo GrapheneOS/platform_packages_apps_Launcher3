@@ -44,6 +44,7 @@ class DeviceEmulationData(
     @JvmField val resourceOverrides: Map<String, Int>,
     @JvmField val secondDisplay: EmulatorDisplay?,
     val supportsFixedLandscape: Boolean,
+    val isDesktop: Boolean = false,
 ) : EmulatorDisplay(width, height, density, cutout) {
 
     override fun toString(): String {
@@ -148,6 +149,7 @@ class DeviceEmulationData(
                 resourceOverrides = resourceOverrides,
                 secondDisplay = null,
                 supportsFixedLandscape = deviceType == InvariantDeviceProfile.TYPE_PHONE,
+                isDesktop = info.isDesktopFormFactor,
             )
         }
 

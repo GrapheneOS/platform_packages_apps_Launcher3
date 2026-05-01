@@ -52,6 +52,7 @@ constructor(
 
     val deviceType: DeviceType =
         when {
+            device.isDesktop -> DeviceType.Desktop
             device.secondDisplay != null -> DeviceType.Foldable
             device.isTablet() -> DeviceType.Tablet
             else -> DeviceType.Phone
@@ -77,6 +78,7 @@ constructor(
         Phone,
         Tablet,
         Foldable,
+        Desktop,
     }
 
     private fun validateParameters() {
