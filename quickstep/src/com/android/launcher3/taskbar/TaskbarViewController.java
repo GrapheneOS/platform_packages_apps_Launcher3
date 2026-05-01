@@ -1469,11 +1469,12 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * Returns the first icon to match the given parameter, in priority from:
      * 1) Icons directly on Taskbar
      * 2) FolderIcon of the Folder containing the given icon
-     * 3) All Apps button
+     * 3) All Apps button if defaultToAllApps is true or null if defaultToAllApps is false
      */
-    public View getFirstIconMatch(Predicate<ItemInfo> matcher) {
+    public View getFirstIconMatch(Predicate<ItemInfo> matcher, Boolean defaultToAllApps) {
         View icon = mModelCallbacks.getFirstMatch(matcher, ItemInfoMatcher.forFolderMatch(matcher));
-        return icon != null ? icon : mTaskbarView.getAllAppsButtonContainer();
+        View defaultView = defaultToAllApps ? mTaskbarView.getAllAppsButtonContainer() : null;
+        return icon != null ? icon : defaultView;
     }
 
     /**
