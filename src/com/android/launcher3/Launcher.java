@@ -165,7 +165,6 @@ import com.android.launcher3.celllayout.CellPosMapper;
 import com.android.launcher3.celllayout.CellPosMapper.CellPos;
 import com.android.launcher3.celllayout.CellPosMapper.TwoPanelCellPosMapper;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.dragndrop.DragView;
@@ -2078,13 +2077,9 @@ public class Launcher extends StatefulActivity<LauncherState>
                     Object tag = occupiedView == null ? null : occupiedView.getTag();
                     String desc = "Collision while binding workspace item: " + item
                             + ". Collides with " + tag;
-                    if (FeatureFlags.IS_STUDIO_BUILD) {
-                        throw (new RuntimeException(desc));
-                    } else {
-                        // b/417021465 - Avoid mutating the model in the UI layer.
-                        Log.e(TAG, desc, new Exception());
-                        continue;
-                    }
+                    // b/417021465 - Avoid mutating the model in the UI layer.
+                    Log.e(TAG, desc, new Exception());
+                    continue;
                 }
             }
 

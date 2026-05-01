@@ -92,7 +92,6 @@ import com.android.launcher3.accessibility.AccessibleDragListenerAdapter;
 import com.android.launcher3.accessibility.FolderAccessibilityHelper;
 import com.android.launcher3.anim.KeyboardInsetAnimationCallback;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragController.DragSessionListener;
 import com.android.launcher3.dragndrop.DragOptions;
@@ -776,21 +775,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (getParent() == null) {
             dragLayer.addView(this);
             mActivityContext.getDragController().addDropTarget(this);
-        } else {
-            if (FeatureFlags.IS_STUDIO_BUILD) {
-                Log.e(TAG, "Opening folder (" + this + ") which already has a parent:"
-                        + getParent());
-            }
         }
-
-        Log.d("b/383526431", "animateOpen: content child count before: "
-                + mContent.getTotalChildCount());
 
         mContent.completePendingPageChanges();
         mContent.setCurrentPage(pageNo);
-
-        Log.d("b/383526431", "animateOpen: content child count after pending page"
-                + " changes: " + mContent.getTotalChildCount());
 
         // This is set to true in close(), but isn't reset to false until onDropCompleted(). This
         // leads to an inconsistent state if you drag out of the folder and drag back in without
@@ -798,9 +786,6 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mDeleteFolderOnDropCompleted = false;
 
         cancelRunningAnimations();
-        Log.d("b/383526431", "animateOpen: content child count after cancelling"
-                + " animation: " + mContent.getTotalChildCount());
-
         AnimatorSet animatorSet = getFolderAnimationManager()
                 .createAnimatorSet(/* isOpening */ true);
 

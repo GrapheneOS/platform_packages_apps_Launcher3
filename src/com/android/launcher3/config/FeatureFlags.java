@@ -19,7 +19,6 @@ package com.android.launcher3.config;
 import static com.android.launcher3.config.FeatureFlags.BooleanFlag.DISABLED;
 import static com.android.launcher3.config.FeatureFlags.BooleanFlag.ENABLED;
 
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 
 /**
@@ -30,13 +29,6 @@ import com.android.launcher3.Flags;
 public final class FeatureFlags {
 
     private FeatureFlags() { }
-
-    /**
-     * True when the build has come from Android Studio and is being used for local debugging.
-     * @deprecated Use {@link BuildConfig#IS_STUDIO_BUILD} directly
-     */
-    @Deprecated
-    public static final boolean IS_STUDIO_BUILD = BuildConfig.IS_STUDIO_BUILD;
 
     /**
      * Feature flag to handle define config changes dynamically instead of killing the process.
@@ -68,11 +60,6 @@ public final class FeatureFlags {
     public static final BooleanFlag ENABLE_DEVICE_SEARCH_PERFORMANCE_LOGGING = getReleaseFlag(
             270391397, "ENABLE_DEVICE_SEARCH_PERFORMANCE_LOGGING", DISABLED,
             "Allows on device search in all apps logging");
-
-    // TODO(Block 14): Cleanup flags
-    public static final BooleanFlag NOTIFY_CRASHES = getDebugFlag(270393108, "NOTIFY_CRASHES",
-            DISABLED, "Sends a notification whenever launcher encounters an uncaught exception.");
-
 
     // TODO(Block 16): Clean up flags
     // Aconfig migration complete for ENABLE_EXPANDING_PAUSE_WORK_BUTTON.

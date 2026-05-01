@@ -62,7 +62,6 @@ import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
-import com.android.launcher3.util.Preconditions.assertNotNull
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil
@@ -86,6 +85,7 @@ import com.android.wm.shell.desktopmode.IDesktopTaskListener
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

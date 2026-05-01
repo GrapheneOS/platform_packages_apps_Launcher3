@@ -26,10 +26,10 @@ import android.os.Process
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
-import com.android.launcher3.BuildConfig
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.*
+import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
@@ -53,7 +53,6 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.InvalidObjectException
 import java.util.function.Supplier
-import kotlin.IntArray
 
 /**
  * Utility class to update DB schema after it has been restored.
@@ -286,7 +285,7 @@ constructor(
         newWidgetIds: IntArray,
         host: AppWidgetHost,
     ) {
-        if (!BuildConfig.WIDGETS_ENABLED) {
+        if (!context.resources.getBoolean(R.bool.config_widgets_enabled)) {
             FileLog.e(TAG, "Skipping widget ID remap as widgets not supported")
             host.deleteHost()
             restoreEventLogger.logFavoritesItemsRestoreFailed(

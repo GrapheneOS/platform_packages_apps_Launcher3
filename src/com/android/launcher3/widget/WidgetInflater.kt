@@ -17,8 +17,8 @@
 package com.android.launcher3.widget
 
 import android.content.Context
-import com.android.launcher3.BuildConfig
 import com.android.launcher3.Launcher
+import com.android.launcher3.R
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
@@ -48,7 +48,7 @@ constructor(
             // The widget id is not valid. Try to find the widget based on the provider info.
             appWidgetInfo = widgetHelper.findProvider(item.providerName, item.user)
             if (appWidgetInfo == null) {
-                if (!BuildConfig.WIDGETS_ENABLED) {
+                if (!context.resources.getBoolean(R.bool.config_widgets_enabled)) {
                     removalReason = "widgets are disabled on go device."
                     logReason = RestoreError.WIDGETS_DISABLED
                 } else {
