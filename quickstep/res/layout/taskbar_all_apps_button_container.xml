@@ -14,4 +14,9 @@
 -->
 
 <!-- Note: The actual size will match the taskbar icon sizes in TaskbarView#onLayout(). -->
-<com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer style="@style/BaseIcon.Workspace.Taskbar" />
+<com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/BaseIcon.Workspace.Taskbar"
+    android:background="@drawable/taskbar_all_apps_button_background"
+    android:backgroundTint="@color/taskbar_all_apps_button_background_tint"
+    android:foregroundTint="@color/all_apps_button_color"/>
