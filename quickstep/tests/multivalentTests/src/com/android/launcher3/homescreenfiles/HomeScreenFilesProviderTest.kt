@@ -415,13 +415,13 @@ class HomeScreenFilesProviderTest {
 
     @Test
     @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testMoveToHomeScreenFolderWithCopyPasteDisabled() {
+    fun testCopyOrMoveToHomeScreenFolderWithCopyPasteDisabled() {
         testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testMoveToHomeScreenFolderWithCopyPasteEnabled() {
+    fun testCopyOrMoveToHomeScreenFolderWithCopyPasteEnabled() {
         testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
     }
 
@@ -534,7 +534,7 @@ class HomeScreenFilesProviderTest {
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
-        verify(executorService, times(expectSuccessByUri.size)).execute(any())
+        verify(executorService, times(1)).execute(any())
         verifyNoMoreInteractions(executorService)
 
         // Verify [extras] propagation.

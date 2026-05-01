@@ -279,20 +279,30 @@ constructor(
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
-        uriList.map { uri: Uri ->
-            supplyAsync(
-                {
-                    when {
-                        canMoveToHomeScreen(uri) ->
-                            moveToHomeScreen(uri, extras, relativeFolderPath)
-                        canCopyToHomeScreen(uri) ->
-                            copyToHomeScreen(uri, extras, relativeFolderPath)
-                        else -> false
-                    }
-                },
-                executorService,
-            )
-        }
+        List(uriList.size) { CompletableFuture<Boolean>() }
+            .also { futures ->
+                runAsync(
+                    {
+                        // NOTE: Execute file copy/move operations sequentially for consistency with
+                        // the [android.content.Context.FileService] that we will be migrating to.
+                        // This also prevents us from starving the [executorService] thread pool
+                        // which is used to fetch the file metadata needed for updating the launcher
+                        // model.
+                        uriList.forEachIndexed { i, uri ->
+                            futures[i].complete(
+                                when {
+                                    canMoveToHomeScreen(uri) ->
+                                        moveToHomeScreen(uri, extras, relativeFolderPath)
+                                    canCopyToHomeScreen(uri) ->
+                                        copyToHomeScreen(uri, extras, relativeFolderPath)
+                                    else -> false
+                                }
+                            )
+                        }
+                    },
+                    executorService,
+                )
+            }
 
     // TODO(b/468079600): Also check file manager feature flag once available.
     override fun canCopyToHomeScreen(): Boolean = enableHomeScreenFilesCopyPaste()
