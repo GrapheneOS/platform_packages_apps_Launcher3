@@ -592,6 +592,65 @@ public class RecentTasksListTest {
         assertThat(((SingleTask) groupTask2).getTask().key.id).isEqualTo(3);
     }
 
+    @Test
+    public void loadTasksInBackground_taskMovesOutOfDesktop_desktopTaskRetainsCachedLastActiveTime()
+            throws Exception {
+        // 1. Initial load: Desktop has Task 1 with lastActiveTime.
+        long lastActiveTime = 100L;
+        RecentTaskInfo taskInfo = createRecentTaskInfo(1, DEFAULT_DISPLAY);
+        taskInfo.lastActiveTime = lastActiveTime;
+        GroupedTaskInfo deskTaskInfo1 = GroupedTaskInfo.forDeskTasks(
+                1 /* deskId= */, DEFAULT_DISPLAY, Collections.singletonList(taskInfo),
+                Collections.emptySet());
+        setupRecentTasks(Collections.singletonList(deskTaskInfo1));
+
+        List<GroupTask> taskList1 =
+                mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1, false);
+        assertThat(taskList1).hasSize(1);
+        assertThat(taskList1.getFirst()).isInstanceOf(DesktopTask.class);
+        DesktopTask desktopTask1 = (DesktopTask) taskList1.getFirst();
+        assertThat(desktopTask1.getLastActiveTime()).isEqualTo(lastActiveTime);
+
+        // 2. Second load: The desktop is now empty.
+        GroupedTaskInfo deskTaskInfo2 = GroupedTaskInfo.forDeskTasks(
+                1 /* deskId= */, DEFAULT_DISPLAY, Collections.emptyList(),
+                Collections.emptySet());
+        setupRecentTasks(Collections.singletonList(deskTaskInfo2));
+
+        List<GroupTask> taskList2 =
+                mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1, false);
+        assertThat(taskList2).hasSize(1);
+        assertThat(taskList2.getFirst()).isInstanceOf(DesktopTask.class);
+        DesktopTask desktopTask2 = (DesktopTask) taskList2.getFirst();
+        assertThat(desktopTask2.getLastActiveTime()).isEqualTo(lastActiveTime);
+    }
+
+    @Test
+    public void loadTasksInBackground_newDeskId_doesNotUseCachedTimeFromOldDesk() throws Exception {
+        // 1. Initial load: Desktop 1 has Task 1 with lastActiveTime.
+        long lastActiveTime = 100L;
+        RecentTaskInfo taskInfo = createRecentTaskInfo(1, DEFAULT_DISPLAY);
+        taskInfo.lastActiveTime = lastActiveTime;
+        GroupedTaskInfo deskTaskInfo1 = GroupedTaskInfo.forDeskTasks(
+                1 /* deskId= */, DEFAULT_DISPLAY, Collections.singletonList(taskInfo),
+                Collections.emptySet());
+        setupRecentTasks(Collections.singletonList(deskTaskInfo1));
+        mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1, false);
+
+        // 2. Second load: Desktop 2 is empty.
+        GroupedTaskInfo deskTaskInfo2 = GroupedTaskInfo.forDeskTasks(
+                2 /* deskId= */, DEFAULT_DISPLAY, Collections.emptyList(),
+                Collections.emptySet());
+        setupRecentTasks(Collections.singletonList(deskTaskInfo2));
+
+        List<GroupTask> taskList =
+                mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1, false);
+        assertThat(taskList).hasSize(1);
+        assertThat(taskList.getFirst()).isInstanceOf(DesktopTask.class);
+        DesktopTask desktopTask = (DesktopTask) taskList.getFirst();
+        assertThat(desktopTask.getLastActiveTime()).isEqualTo(0L);
+    }
+
     private void setupRecentTasks(List<GroupedTaskInfo> list)
             throws SystemUiProxy.GetRecentTasksException {
         // Reverse order as it will be reversed back in loadTasksInBackground

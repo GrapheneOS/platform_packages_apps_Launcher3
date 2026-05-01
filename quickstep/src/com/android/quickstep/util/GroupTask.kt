@@ -39,6 +39,10 @@ abstract class GroupTask(
     @JvmField val taskViewType: TaskViewType,
 ) {
 
+    /** The time of a task in [tasks] that was most recently active. */
+    open val lastActiveTime: Long
+        get() = tasks.maxOfOrNull { it.key.lastActiveTime } ?: 0L
+
     /** Icons for each of the [tasks]. */
     val bitmapInfos = MutableList<BitmapInfo?>(tasks.size) { null }
 

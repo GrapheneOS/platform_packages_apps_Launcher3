@@ -25,6 +25,7 @@ import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.graphics.ThemeManager.ThemeChangeListener
+import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.TaskItemInfo
@@ -32,7 +33,6 @@ import com.android.launcher3.model.data.TaskItemInfo.Companion.isSameItem
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarControllers.LoggableTaskbarController
 import com.android.launcher3.taskbar.TaskbarPopupController.canPinAppWithContextMenu
-import com.android.launcher3.util.CancellableTask
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.Preconditions
 import com.android.launcher3.util.SafeCloseable
@@ -43,6 +43,7 @@ import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.TaskVisualsChangeListener
+import com.android.quickstep.views.TaskViewType.DESKTOP
 import com.android.systemui.shared.Flags.enableRecentsInTaskbar
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus
@@ -53,11 +54,14 @@ import java.io.PrintWriter
  * - When in Fullscreen mode: show the N most recent Tasks
  * - When in Desktop mode: show the currently running (open) Tasks
  */
-class TaskbarRecentAppsController(
+class TaskbarRecentAppsController
+@JvmOverloads
+constructor(
     private val context: Context,
     private val recentsModel: RecentsModel,
     private val themeManager: ThemeManager,
     private val runningTasksFilterFactory: TaskbarRunningTasksFilterFactory,
+    iconFactoryProvider: (Context) -> LauncherIcons = { LauncherIcons.obtain(it) },
 ) : LoggableTaskbarController {
 
     var canShowRunningApps = DesktopModeStatus.canEnterDesktopMode(context)
@@ -262,7 +266,12 @@ class TaskbarRecentAppsController(
                     for (groupTask in shownTasks) {
                         for ((i, task) in groupTask.tasks.withIndex()) {
                             if (task.key.packageName == pkg && task.key.userId == user.identifier) {
-                                fetchIconForTask(groupTask, i, forceUpdate = true)
+                                iconCache.fetchIconForTask(groupTask, i, forceUpdate = true) {
+                                    controllers.taskbarViewController.onTaskUpdated(
+                                        groupTask.tasks[i],
+                                        groupTask,
+                                    )
+                                }
                             }
                         }
                     }
@@ -270,7 +279,8 @@ class TaskbarRecentAppsController(
             }
         }
 
-    private val iconLoadRequests: MutableSet<CancellableTask<*>> = HashSet()
+    private val iconCache =
+        TaskbarRecentAppsIconCache(context, recentsModel.iconCache, iconFactoryProvider)
 
     private var recentTasksChangedListenerClosable: SafeCloseable? = null
 
@@ -347,14 +357,9 @@ class TaskbarRecentAppsController(
         } else {
             recentsModel.unregisterRecentTasksChangedListener(recentTasksChangedListener)
         }
-        cancelIconLoadRequests()
+        iconCache.cancelIconLoadRequests()
         iconShapeDataCloseable?.close()
         themeChangeListener?.let { themeManager.removeChangeListener(it) }
-    }
-
-    private fun cancelIconLoadRequests() {
-        for (it in iconLoadRequests) it.cancel()
-        iconLoadRequests.clear()
     }
 
     /** Called to update hotseatItems, in order to de-dupe them from Recent/Running tasks later. */
@@ -485,36 +490,23 @@ class TaskbarRecentAppsController(
     private fun fetchIcons(forceUpdate: Boolean = false) {
         Preconditions.assertTaskbarUiThread()
         if (enableRecentsInTaskbar()) {
-            cancelIconLoadRequests() // Cancel any previous requests.
+            iconCache.cancelIconLoadRequests() // Cancel any previous requests.
         }
 
         for (groupTask in shownTasks) {
             for (i in groupTask.tasks.indices) {
-                fetchIconForTask(groupTask, i, forceUpdate)
-            }
-        }
-    }
-
-    private fun fetchIconForTask(groupTask: GroupTask, index: Int, forceUpdate: Boolean = false) {
-        val task = groupTask.tasks[index]
-        val cancellableTask =
-            recentsModel.iconCache.getBitmapInfoInBackground(task, getTaskbarUiThread()) { bi, d, t
-                ->
-                if (
-                    !forceUpdate &&
-                        bi === groupTask.bitmapInfos[index] &&
-                        d == task.titleDescription &&
-                        t == task.title
-                ) {
-                    return@getBitmapInfoInBackground
+                iconCache.fetchIconForTask(groupTask, i, forceUpdate) {
+                    controllers.taskbarViewController.onTaskUpdated(groupTask.tasks[i], groupTask)
                 }
-                groupTask.bitmapInfos[index] = bi
-                task.titleDescription = d
-                task.title = t
-                controllers.taskbarViewController.onTaskUpdated(task, groupTask)
             }
-        if (cancellableTask != null) {
-            iconLoadRequests.add(cancellableTask)
+            if (
+                groupTask is DesktopTask &&
+                    !controllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar()
+            ) {
+                iconCache.fetchDesktopIcon(groupTask, forceUpdate) { dt ->
+                    controllers.taskbarViewController.onDesktopTaskUpdated(dt)
+                }
+            }
         }
     }
 
@@ -602,9 +594,21 @@ class TaskbarRecentAppsController(
         }
         // Dedupe tasks with multiple instances, keeping the most recent one, in order to avoid the
         // ambiguity of having the same icon repeated. Apply this filter to the current task too.
-        val latestTaskInstances = takeLatestTaskInstances(allRecentTasks).dropLast(1)
-        val nextShownTasks =
-            dedupeHotseatTasks(latestTaskInstances, shownHotseatItems).takeLast(MAX_RECENT_TASKS)
+        var nextShownTasks = takeLatestTaskInstances(allRecentTasks).dropLast(1)
+        nextShownTasks = dedupeHotseatTasks(nextShownTasks, shownHotseatItems)
+
+        // Desktop tasks are always at the beginning of list, so sort to integrate them.
+        nextShownTasks = nextShownTasks.sortedBy { it.lastActiveTime }
+
+        // Take only the most recent desktop task.
+        val desktops = nextShownTasks.filter { it.taskViewType == DESKTOP }
+        if (desktops.size > 1) {
+            val mostRecentDesktop = desktops.last()
+            nextShownTasks =
+                nextShownTasks.filter { it.taskViewType != DESKTOP || it === mostRecentDesktop }
+        }
+
+        nextShownTasks = nextShownTasks.takeLast(MAX_RECENT_TASKS)
 
         // Reuse matching previous GroupTasks, which may already tag a View and/or have BitmapInfo.
         val prevTasksSet = shownTasks.toSet()

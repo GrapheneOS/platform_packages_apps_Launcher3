@@ -26,6 +26,7 @@ import android.view.View
 import androidx.core.view.children
 import androidx.core.view.get
 import androidx.core.view.size
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_DRAG_AND_DROP
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_CONTAINER
 import com.android.launcher3.R
@@ -41,6 +42,7 @@ import com.android.launcher3.taskbar.TaskbarIconType.HOTSEAT
 import com.android.launcher3.taskbar.TaskbarIconType.OVERFLOW
 import com.android.launcher3.taskbar.TaskbarIconType.RECENT
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.assertThat
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHandoffSuggestions
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatItems
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
@@ -736,6 +738,18 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
         val icon = taskbarView.children.last()
         Truth.assertThat(icon).isInstanceOf(AppPairIcon::class.java)
+    }
+
+    @Test
+    fun testUpdateItems_desktopTask_addsBubbleTextViewToTaskbar() {
+        val desktopTask = createDesktopTask()
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), listOf(desktopTask), emptyList())
+        }
+
+        val icon = taskbarView.children.last()
+        Truth.assertThat(icon).isInstanceOf(BubbleTextView::class.java)
+        Truth.assertThat(icon.tag).isEqualTo(desktopTask)
     }
 
     @Test

@@ -97,6 +97,7 @@ import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.SandboxContext;
 import com.android.launcher3.views.PredictedAppIcon;
+import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
@@ -1532,10 +1533,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     public void onTaskUpdated(Task task, GroupTask parentGroupTask) {
         // Find the icon view(s) that changed.
         for (View view : mTaskbarView.getIconViews()) {
-            if (view instanceof BubbleTextView btv
-                    && view.getTag() instanceof GroupTask groupTask) {
-                if (groupTask.containsTask(task.key.id)) {
-                    mTaskbarView.applyGroupTaskToBubbleTextView(btv, groupTask);
+            Object tag = view.getTag();
+            if (view instanceof BubbleTextView btv && tag instanceof SingleTask st) {
+                if (st.containsTask(task.key.id)) {
+                    mTaskbarView.applySingleTaskToBubbleTextView(btv, st);
                 }
             } else if (view instanceof AppPairIcon appPairIcon
                     && view.getTag() instanceof SplitTask st
@@ -1544,6 +1545,17 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             } else if (view instanceof TaskbarOverflowView overflowButton
                         && parentGroupTask instanceof SingleTask singleTask) {
                 overflowButton.updateTaskIsShown(singleTask);
+            }
+        }
+    }
+
+    /**
+     * To be called when a {@link DesktopTask} for a {@link BubbleTextView} is updated.
+     */
+    public void onDesktopTaskUpdated(DesktopTask task) {
+        for (View view : mTaskbarView.getIconViews()) {
+            if (view instanceof BubbleTextView btv && task.equals(view.getTag())) {
+                mTaskbarView.applyDesktopTaskToBubbleTextView(btv, task);
             }
         }
     }
