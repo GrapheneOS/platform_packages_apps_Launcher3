@@ -191,19 +191,19 @@ public final class LauncherProcessInfo {
         return getTestInfo(request, null, null);
     }
 
-    public Bundle getTestInfo(Intent request) {
+    private Bundle getTestInfo(Intent request) {
         return getTestInfo(request.getAction(), null, request.getExtras());
     }
 
-    public Insets getTargetInsets() {
+    Insets getTargetInsets() {
         return getTestInfoParcelable(TestProtocol.REQUEST_TARGET_INSETS, Insets.class);
     }
 
-    public Insets getWindowInsets() {
+    Insets getWindowInsets() {
         return getTestInfoParcelable(TestProtocol.REQUEST_WINDOW_INSETS, Insets.class);
     }
 
-    public int getNumAllAppsColumns() {
+    int getNumAllAppsColumns() {
         return getTestInfoInt(TestProtocol.REQUEST_NUM_ALL_APPS_COLUMNS);
     }
 
@@ -225,7 +225,7 @@ public final class LauncherProcessInfo {
         return getTestInfoInt(TestProtocol.REQUEST_SWIPE_TO_OVERVIEW_HEIGHT);
     }
 
-    public Rect getOverviewTaskSize() {
+    Rect getOverviewTaskSize() {
         return getTestInfoParcelable(TestProtocol.REQUEST_GET_OVERVIEW_TASK_SIZE, Rect.class);
     }
 
@@ -249,14 +249,14 @@ public final class LauncherProcessInfo {
     /**
      * Freezes updating app list upon app install/uninstall/update.
      */
-    public void freezeAppList() {
+    void freezeAppList() {
         getTestInfo(TestProtocol.REQUEST_FREEZE_APP_LIST);
     }
 
     /**
      * Resumes updating app list upon app install/uninstall/update.
      */
-    public void unfreezeAppList() {
+    void unfreezeAppList() {
         getTestInfo(TestProtocol.REQUEST_UNFREEZE_APP_LIST);
     }
 
@@ -290,7 +290,7 @@ public final class LauncherProcessInfo {
                 .getBoolean(TEST_INFO_RESPONSE_FIELD, false);
     }
 
-    public int getWorkspaceCurrentPageIndex() {
+    int getWorkspaceCurrentPageIndex() {
         return getTestInfoInt(TestProtocol.REQUEST_WORKSPACE_CURRENT_PAGE_INDEX);
     }
 
@@ -349,7 +349,7 @@ public final class LauncherProcessInfo {
     public void waitForModelQueueCleared() {
         getTestInfo(TestProtocol.REQUEST_MODEL_QUEUE_CLEARED);
     }
-    public Insets getSystemGestureRegion() {
+    Insets getSystemGestureRegion() {
         return getTestInfoParcelable(TestProtocol.REQUEST_SYSTEM_GESTURE_REGION, Insets.class);
     }
 
@@ -357,7 +357,7 @@ public final class LauncherProcessInfo {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_TWO_PANELS);
     }
 
-    public boolean isDesktop() {
+    boolean isDesktop() {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_DESKTOP);
     }
 
@@ -365,7 +365,7 @@ public final class LauncherProcessInfo {
      * Returns {@code true} if desktop mode is supported on launcher's current display id,
      * {@code false} otherwise.
      */
-    public boolean isDesktopModeSupported() {
+    boolean isDesktopModeSupported() {
         Bundle bundle = getTestInfo(
                 TestProtocol.REQUEST_FLAG_IS_DESKTOP_MODE_SUPPORTED, String.valueOf(mDisplayId));
         return bundle != null && bundle.getBoolean(TEST_INFO_RESPONSE_FIELD);
@@ -383,7 +383,7 @@ public final class LauncherProcessInfo {
                 .getInt(TEST_INFO_RESPONSE_FIELD);
     }
 
-    public boolean isLauncherActivityStarted() {
+    boolean isLauncherActivityStarted() {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_LAUNCHER_LAUNCHER_ACTIVITY_STARTED);
     }
 
@@ -400,19 +400,19 @@ public final class LauncherProcessInfo {
         return getTestInfoBoolean(req);
     }
 
-    public boolean isPredictiveBackSwipeEnabled() {
+    boolean isPredictiveBackSwipeEnabled() {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_PREDICTIVE_BACK_SWIPE_ENABLED);
     }
 
-    public boolean hasTIS() {
+    boolean hasTIS() {
         return getTestInfoBoolean(TestProtocol.REQUEST_HAS_TIS);
     }
 
-    public Rect getOverviewGridTaskSize() {
+    Rect getOverviewGridTaskSize() {
         return getTestInfoParcelable(TestProtocol.REQUEST_GET_OVERVIEW_GRID_TASK_SIZE, Rect.class);
     }
 
-    public int getOverviewPageSpacing() {
+    int getOverviewPageSpacing() {
         return getTestInfoInt(TestProtocol.REQUEST_GET_OVERVIEW_PAGE_SPACING);
     }
 
@@ -424,11 +424,11 @@ public final class LauncherProcessInfo {
         return getTestInfoInt(TestProtocol.REQUEST_GET_OVERVIEW_FIRST_TASKVIEW_INDEX);
     }
 
-    public int getBubbleBarDropTargetSize() {
+    int getBubbleBarDropTargetSize() {
         return getTestInfoInt(TestProtocol.REQUEST_GET_BUBBLE_BAR_DROP_TARGET_SIZE);
     }
 
-    public void collapseBubbleBar() {
+    void collapseBubbleBar() {
         getTestInfo(TestProtocol.REQUEST_COLLAPSE_BUBBLE_BAR);
     }
 
@@ -436,7 +436,7 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_UNSTASH_BUBBLE_BAR_IF_STASHED);
     }
 
-    public boolean isTaskbarShownOnHome() {
+    boolean isTaskbarShownOnHome() {
         final boolean result = getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
@@ -445,7 +445,7 @@ public final class LauncherProcessInfo {
     }
 
     /** Whether the homescreen is always shown behind freeform windows in desktop mode. */
-    public boolean shouldShowHomeBehindDesktop() {
+    boolean shouldShowHomeBehindDesktop() {
         return getTestInfoBoolean(TestProtocol.REQUEST_SHOULD_SHOW_HOME_BEHIND_DESKTOP);
     }
 
@@ -454,12 +454,12 @@ public final class LauncherProcessInfo {
     }
 
     /** Returns the taskbar action corner padding. */
-    public int getTaskbarActionCornerPadding() {
+    int getTaskbarActionCornerPadding() {
         return getTestInfoInt(TestProtocol.REQUEST_TASKBAR_ACTION_CORNER_PADDING);
     }
 
     /** Returns the taskbar unstash input area. */
-    public int getTaskbarUnstashInputArea() {
+    int getTaskbarUnstashInputArea() {
         return getTestInfoInt(TestProtocol.REQUEST_TASKBAR_UNSTASHED_INPUT_AREA);
     }
 
@@ -537,7 +537,7 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_DISABLE_DEBUG_TRACING);
     }
 
-    public void disableSensorRotation() {
+    void disableSensorRotation() {
         getTestInfo(TestProtocol.REQUEST_MOCK_SENSOR_ROTATION);
     }
 
@@ -547,7 +547,7 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_FORCE_GC);
     }
 
-    public String[] getUiSurfaces() {
+    String[] getUiSurfaces() {
         return getTestInfo(TestProtocol.REQUEST_GET_UI_SURFACES)
                 .getStringArray(TEST_INFO_RESPONSE_FIELD);
     }
@@ -569,12 +569,12 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_STOP_EVENT_LOGGING);
     }
 
-    public int getCellLayoutBoarderHeight() {
+    int getCellLayoutBoarderHeight() {
         return getTestInfoInt(TestProtocol.REQUEST_CELL_LAYOUT_BOARDER_HEIGHT);
     }
 
     /** Returns the magnetic detach threshold when dismissing a task view. */
-    public int getMagneticDetachThreshold() {
+    int getMagneticDetachThreshold() {
         return getTestInfoInt(TestProtocol.REQUEST_DISMISS_MAGNETIC_DETACH_THRESHOLD);
     }
 
