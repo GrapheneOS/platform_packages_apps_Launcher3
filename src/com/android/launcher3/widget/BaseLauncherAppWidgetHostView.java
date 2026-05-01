@@ -28,6 +28,8 @@ import androidx.annotation.UiThread;
 
 import com.android.launcher3.R;
 import com.android.launcher3.util.Executors;
+import com.android.launcher3.util.WeakDroppableExecutor;
+import com.android.launcher3.views.ActivityContext;
 
 /**
  * Launcher AppWidgetHostView with support for rounded corners and a fallback View.
@@ -65,7 +67,12 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
 
-        setExecutor(Executors.THREAD_POOL_EXECUTOR);
+        WeakDroppableExecutor droppableExecutor =
+                new WeakDroppableExecutor(Executors.THREAD_POOL_EXECUTOR);
+        ActivityContext.lookupContext(context).closeOnDestroy(
+                droppableExecutor::dropAll);
+        setExecutor(droppableExecutor);
+
         setClipToOutline(true);
 
         mInflater = LayoutInflater.from(context);
