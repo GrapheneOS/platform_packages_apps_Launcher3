@@ -779,15 +779,6 @@ public class SplitSelectStateController {
         }
     }
 
-    /**
-     * Init {@code SplitFromDesktopController} from {@link QuickstepLauncher} or from
-     * {@link RecentsWindowManager}
-     */
-    public void initSplitFromRunningTaskController(RecentsViewContainer recentsViewContainer) {
-        initSplitFromRunningTaskController(
-                new SplitFromRunningTaskController(recentsViewContainer));
-    }
-
     @VisibleForTesting
     void initSplitFromRunningTaskController(SplitFromRunningTaskController controller) {
         mSplitFromRunningTaskController = controller;
