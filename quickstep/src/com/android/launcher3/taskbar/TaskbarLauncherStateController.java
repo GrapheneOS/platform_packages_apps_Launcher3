@@ -26,6 +26,7 @@ import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.HOTSEAT_ICONS;
 import static com.android.launcher3.Utilities.isRtl;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_FOR_BUBBLES;
@@ -37,6 +38,7 @@ import static com.android.launcher3.util.FlagDebugUtils.formatFlagChange;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.toLauncherState;
 import static com.android.quickstep.util.SystemUiFlagUtils.isTaskbarHidden;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -98,12 +100,12 @@ public class TaskbarLauncherStateController {
     private static final boolean DEBUG = false;
 
     /** Launcher activity is visible and focused. */
-    public static final int FLAG_VISIBLE = 1 << 0;
+    public static final int FLAG_ACTIVE = 1 << 0;
 
     /**
      * A external transition / animation is running that will result in FLAG_VISIBLE being set.
      **/
-    public static final int FLAG_TRANSITION_TO_VISIBLE = 1 << 1;
+    public static final int FLAG_TRANSITION_TO_ACTIVE = 1 << 1;
 
     /**
      * Set while the launcher state machine is performing a state transition, see {@link
@@ -147,7 +149,20 @@ public class TaskbarLauncherStateController {
      */
     private static final int FLAG_TASKBAR_HIDDEN = 1 << 6;
 
-    private static final int FLAGS_LAUNCHER_ACTIVE = FLAG_VISIBLE | FLAG_TRANSITION_TO_VISIBLE;
+    /**
+     * Indicates that the home is visible, but shown behind app windows in desktop mode (possible
+     * when `showHomeBehindDesktop()` is enabled), and thus inactive.
+     */
+    public static final int FLAG_VISIBLE_BEHIND_DESKTOP = 1 << 7;
+
+    /**
+     * Captures whether the launcher was shown behind windows in desktop mode at the time the
+     * FLAG_AWAKE was cleared.
+     * Always cleared when FLAG_AWAKE is set.
+     */
+    private static final int FLAG_LAUNCHER_WAS_VISIBLE_BEHIND_DESKTOP_WHILE_AWAKE = 1 << 8;
+
+    private static final int FLAGS_LAUNCHER_ACTIVE = FLAG_ACTIVE | FLAG_TRANSITION_TO_ACTIVE;
     /** Equivalent to an int with all 1s for binary operation purposes */
     private static final int FLAGS_ALL = ~0;
 
@@ -299,9 +314,17 @@ public class TaskbarLauncherStateController {
         // TODO(b/279514548) Cleans up bad state that can occur when user interacts with
         // taskbar on top of transparent activity.
         if ((finalState == LauncherState.NORMAL) && hasLauncherBeenResumed()) {
-            updateStateForFlag(FLAG_VISIBLE, true);
-            applyState();
+            updateTaskbarLauncherStateGoingHome();
         }
+    }
+
+    /**
+     * Updates the taskbar launcher state when transitioning to the Home state.
+     */
+    public void updateTaskbarLauncherStateGoingHome() {
+        updateStateForFlag(FLAG_ACTIVE, true);
+        updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP, false);
+        applyState();
     }
 
     private boolean hasLauncherBeenResumed() {
@@ -410,8 +433,9 @@ public class TaskbarLauncherStateController {
                             + TestProtocol.getStackTrace());
         }
         stashController.updateStateForFlag(FLAG_IN_APP, false);
+        stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, false);
 
-        updateStateForFlag(FLAG_TRANSITION_TO_VISIBLE, true);
+        updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, true);
         mLauncherState = toState;
         animatorSet.play(stashController.createApplyStateAnimator(duration));
         animatorSet.play(applyState(duration, false));
@@ -480,6 +504,9 @@ public class TaskbarLauncherStateController {
             // launcher is active and memoize this state.
             updateStateForFlag(FLAG_LAUNCHER_WAS_ACTIVE_WHILE_AWAKE,
                     prevIsAwake && hasAnyFlag(FLAGS_LAUNCHER_ACTIVE));
+            updateStateForFlag(FLAG_LAUNCHER_WAS_VISIBLE_BEHIND_DESKTOP_WHILE_AWAKE,
+                    prevIsAwake && hasAnyFlag(FLAG_VISIBLE_BEHIND_DESKTOP));
+
         }
 
         updateStateForFlag(FLAG_DEVICE_LOCKED, SystemUiFlagUtils.isLocked(systemUiStateFlags));
@@ -516,7 +543,7 @@ public class TaskbarLauncherStateController {
             String message = "updateStateForFlag: flag="
                     + getStateString(flag) + " enabled=" + enabled + " newState="
                     + getStateString(enabled ? (mState | flag) : (mState & ~flag));
-            if (flag == FLAG_VISIBLE) {
+            if (flag == FLAG_ACTIVE) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                         message + " " + TestProtocol.getStackTrace());
             } else {
@@ -583,6 +610,7 @@ public class TaskbarLauncherStateController {
 
     private Animator onStateChangeApplied(int changedFlags, long duration, boolean start) {
         final boolean isInLauncher = isInLauncher();
+        final boolean isVisibleBehindDesktop = isVisibleBehindDesktop();
         final boolean isInOverview = mControllers.uiController.isInOverviewUi();
         final boolean isIconAlignedWithHotseat = isIconAlignedWithHotseat();
         final float toAlignment = isIconAlignedWithHotseat ? 1 : 0;
@@ -672,6 +700,11 @@ public class TaskbarLauncherStateController {
                                         + TestProtocol.getStackTrace());
                     }
                     stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
+                    stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                            isVisibleBehindDesktop);
+                    if (enableDesktopTaskbarInFullscreenMode()) {
+                        stashController.updateStashStateForDesktopTaskbar(/* applyState= */false);
+                    }
                     stashController.applyState(duration);
                 }
 
@@ -685,6 +718,17 @@ public class TaskbarLauncherStateController {
 
             // Handle closing open popups when going home/overview
             handleOpenFloatingViews = true;
+        } else if (isVisibleBehindDesktop != isVisibleBehindDesktop(mState ^ changedFlags)) {
+            stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                    isVisibleBehindDesktop);
+            // Change in FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP value may impact preferred stashing
+            // value for desktop taskbar while in app, but only for desktop-first taskbar. Outside
+            // desktop first context, taskbar gets recreated on desktop mode change.
+            if (mControllers.taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()
+                    && enableDesktopTaskbarInFullscreenMode()) {
+                stashController.updateStashStateForDesktopTaskbar(/* applyState= */false);
+            }
+            stashController.applyState();
         } else {
             stashController.applyState();
         }
@@ -847,7 +891,12 @@ public class TaskbarLauncherStateController {
 
             // Make sure FLAG_IN_APP is set when launching applications from keyguard.
             if (!isInLauncher) {
+                TaskbarActivityContext activityContext = mControllers.taskbarActivityContext;
                 mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
+                mControllers.taskbarStashController.updateStateForFlag(
+                        FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                        activityContext.shouldShowHomeBehindDesktop()
+                                && activityContext.isInDesktopMode());
                 mControllers.taskbarStashController.applyState(0);
             }
         } else if (mIconAlignment.isAnimatingToValue(toAlignment)
@@ -896,6 +945,7 @@ public class TaskbarLauncherStateController {
             boolean isInLauncher, long duration) {
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
+        stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, false);
         stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, !showTaskbar);
         Animator stashAnimator = stashController.createApplyStateAnimator(duration);
         animatorSet.addListener(new AnimatorListenerAdapter() {
@@ -1111,6 +1161,18 @@ public class TaskbarLauncherStateController {
         return isInLauncher(mState);
     }
 
+    private boolean isVisibleBehindDesktop() {
+        return isVisibleBehindDesktop(mState);
+    }
+
+    private boolean isVisibleBehindDesktop(int state) {
+        if (hasAnyFlag(state, FLAG_AWAKE)) {
+            return hasAnyFlag(state, FLAG_VISIBLE_BEHIND_DESKTOP);
+        } else {
+            return hasAnyFlag(state, FLAG_LAUNCHER_WAS_VISIBLE_BEHIND_DESKTOP_WHILE_AWAKE);
+        }
+
+    }
     private boolean isInLauncher(int state) {
         if (hasAnyFlag(state, FLAG_AWAKE)) {
             return hasAnyFlag(state, FLAGS_LAUNCHER_ACTIVE);
@@ -1323,8 +1385,9 @@ public class TaskbarLauncherStateController {
     private void updateStateForUserFinishedToApp(boolean finishedToApp) {
         // Update the visible state immediately to ensure a seamless handoff
         boolean launcherVisible = !finishedToApp;
-        updateStateForFlag(FLAG_TRANSITION_TO_VISIBLE, false);
-        updateStateForFlag(FLAG_VISIBLE, launcherVisible);
+        updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, false);
+        updateStateForFlag(FLAG_ACTIVE, launcherVisible);
+
         applyState();
 
         TaskbarStashController controller = mControllers.taskbarStashController;
@@ -1375,8 +1438,9 @@ public class TaskbarLauncherStateController {
 
     private static String getStateString(int flags) {
         StringJoiner result = new StringJoiner("|");
-        appendFlag(result, flags, FLAG_VISIBLE, "flag_visible");
-        appendFlag(result, flags, FLAG_TRANSITION_TO_VISIBLE, "transition_to_visible");
+        appendFlag(result, flags, FLAG_ACTIVE, "flag_active");
+        appendFlag(result, flags, FLAG_VISIBLE_BEHIND_DESKTOP, "flag_visible_behind_desktop");
+        appendFlag(result, flags, FLAG_TRANSITION_TO_ACTIVE, "transition_to_active");
         appendFlag(result, flags, FLAG_LAUNCHER_IN_STATE_TRANSITION,
                 "launcher_in_state_transition");
         appendFlag(result, flags, FLAG_AWAKE, "awake");

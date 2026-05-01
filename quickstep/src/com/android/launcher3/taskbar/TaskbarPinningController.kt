@@ -77,7 +77,9 @@ class TaskbarPinningController(private val context: TaskbarActivityContext) :
                         }
                     statsLogManager.logger().log(logEvent)
                     launcherPrefs.put(pinningPrefs, shouldPinDesktopTaskbar)
-                    taskbarControllers.taskbarStashController.updateStashStateForDesktopTaskbar()
+                    taskbarControllers.taskbarStashController.updateStashStateForDesktopTaskbar(
+                        /* applyState= */ true
+                    )
                     return
                 }
 

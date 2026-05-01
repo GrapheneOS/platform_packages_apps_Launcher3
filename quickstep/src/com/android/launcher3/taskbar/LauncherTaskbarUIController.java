@@ -21,7 +21,8 @@ import static com.android.launcher3.QuickstepTransitionManager.TRANSIENT_TASKBAR
 import static com.android.launcher3.QuickstepTransitionManager.getTaskbarToHomeDuration;
 import static com.android.launcher3.statemanager.BaseState.FLAG_NON_INTERACTIVE;
 import static com.android.launcher3.taskbar.TaskbarEduTooltipControllerKt.TOOLTIP_STEP_FEATURES;
-import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_VISIBLE;
+import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_ACTIVE;
+import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_VISIBLE_BEHIND_DESKTOP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP;
 import static com.android.launcher3.taskbar.navbutton.SetupNavLayoutterKt.GLIF_EXPRESSIVE_LIGHT_THEME;
@@ -128,7 +129,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                                         + isVisible + " behindDesktop=" + behindDesktop);
                     }
                     getTaskbarUiThread().execute(
-                            () -> onLauncherVisibilityChanged(isVisible && !behindDesktop));
+                            () -> onLauncherVisibilityChanged(
+                                    isVisible, isVisible && behindDesktop));
                 }
             };
 
@@ -173,7 +175,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                     "LauncherTaskbarUIController.init: isHomeVisible=" + mHomeState.isHomeVisible()
                             + " isHomeBehindDesktop=" + mHomeState.isHomeBehindDesktop());
         }
-        onLauncherVisibilityChanged(isOnHomeScreen(), true /* fromInit */);
+        onLauncherVisibilityChanged(mHomeState.isHomeVisible(), isLauncherVisibleBehindDesktop(),
+                true /* fromInit */);
 
         onStashedInAppChanged();
         mOnDeviceProfileChangeListenerClosable =
@@ -217,7 +220,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     protected void onDestroy() {
-        onLauncherVisibilityChanged(false /* isVisible */, true /* fromInitOrDestroy */);
+        onLauncherVisibilityChanged(false /* isVisible */, false /* visibleBehindDesktop */,
+                true /* fromInitOrDestroy */);
         if (mOnDeviceProfileChangeListenerClosable != null) {
             mOnDeviceProfileChangeListenerClosable.close();
         }
@@ -279,7 +283,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     protected void addLauncherVisibilityChangedAnimation(AnimatorSet animation,
             int placeholderDuration) {
         animation.play(onLauncherVisibilityChanged(
-                /* isResumed= */ true,
+                /* isVisible= */ true,
+                /* visibleBehindDesktop= */false,
                 /* fromInit= */ false,
                 /* startAnimation= */ false,
                 placeholderDuration));
@@ -322,20 +327,26 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      */
     @Override
     public void onLauncherVisibilityChanged(boolean isVisible) {
+        onLauncherVisibilityChanged(isVisible, false);
+    }
+
+    private void onLauncherVisibilityChanged(boolean isVisible, boolean visibleBehindDesktop) {
         if (mControllers == null) {
             return;
         }
 
         onInAppDisplayProgressChanged();
-        onLauncherVisibilityChanged(isVisible, false /* fromInit */);
+        onLauncherVisibilityChanged(isVisible,  visibleBehindDesktop, false /* fromInit */);
     }
 
-    private void onLauncherVisibilityChanged(boolean isVisible, boolean fromInitOrDestroy) {
+    private void onLauncherVisibilityChanged(boolean isVisible, boolean visibleBehindDesktop,
+            boolean fromInitOrDestroy) {
         if (mControllers == null) {
             return;
         }
         onLauncherVisibilityChanged(
                 isVisible,
+                visibleBehindDesktop,
                 fromInitOrDestroy,
                 /* startAnimation= */ true,
                 getTaskbarAnimationDuration(isVisible));
@@ -356,18 +367,23 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Nullable
     private Animator onLauncherVisibilityChanged(
-            boolean isVisible, boolean fromInitOrDestroy, boolean startAnimation, int duration) {
+            boolean isVisible, boolean visibleBehindDesktop, boolean fromInitOrDestroy,
+            boolean startAnimation, int duration) {
         // Launcher is resumed during the swipe-to-overview gesture under shell-transitions, so
         // avoid updating taskbar state in that situation (when it's non-interactive -- or
         // "background") to avoid premature animations.
         LauncherState state = mTaskbarLauncherStateController.getLauncherState();
         boolean nonInteractiveState = state.hasFlag(FLAG_NON_INTERACTIVE)
                 && !state.isTaskbarAlignedWithHotseat();
-        if (isVisible && (nonInteractiveState || mSkipLauncherVisibilityChange)) {
+        boolean isActive = isVisible && !visibleBehindDesktop;
+        if (isActive && (nonInteractiveState || mSkipLauncherVisibilityChange)) {
             return null;
         }
 
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, isVisible);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_ACTIVE, isActive);
+        mTaskbarLauncherStateController.updateStateForFlag(
+                FLAG_VISIBLE_BEHIND_DESKTOP, visibleBehindDesktop);
+
         if (fromInitOrDestroy) {
             duration = 0;
         }
@@ -381,7 +397,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public void refreshResumedState() {
-        onLauncherVisibilityChanged(isOnHomeScreen());
+        onLauncherVisibilityChanged(mHomeState.isHomeVisible(), isLauncherVisibleBehindDesktop());
     }
 
     @Override
@@ -423,6 +439,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     public @Nullable Animator createAnimToApp() {
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(TaskbarStashController.FLAG_IN_APP, true);
+        stashController.updateStateForFlag(
+                TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, false);
         return stashController.createApplyStateAnimator(stashController.getStashDuration());
     }
 
@@ -439,8 +457,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     public void updateTaskbarLauncherStateGoingHome() {
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, true);
-        mTaskbarLauncherStateController.applyState();
+        mTaskbarLauncherStateController.updateTaskbarLauncherStateGoingHome();
     }
 
     @Override
@@ -584,7 +601,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     @Override
     public void onExpandPip() {
         super.onExpandPip();
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, false);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_ACTIVE, false);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP,
+                mControllers.taskbarActivityContext.isInDesktopMode()
+                        && mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop());
         mTaskbarLauncherStateController.applyState();
     }
 
@@ -649,6 +669,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     private boolean isLauncherTopResumedActivity() {
         return mLauncherUiState.isTopResumedActivityRef().getValue();
+    }
+
+    private boolean isLauncherVisibleBehindDesktop() {
+        return mHomeState.isHomeVisible() && mHomeState.isHomeBehindDesktop();
     }
 
     @Override

@@ -220,9 +220,17 @@ public class TaskbarManagerImpl {
                                 /* fromInit= */ false);
 
                         if (taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
-                            if (enableDesktopTaskbarInFullscreenMode()) {
+                            // When home is shown behind desktop, taskbar launcher state controller
+                            // uses home visibility state (e.g. whether home is shown behind desktop
+                            // windows, and whether state is considered to be in-app) to determine
+                            // whether to use "fullscreen" pinning pref. If home is not shown behind
+                            // desktop, home visibility state alone is insufficient which autostash
+                            // pref needs to be used - in this case desktop mode state change may
+                            // impact stashing.
+                            if (enableDesktopTaskbarInFullscreenMode()
+                                    && !taskbarActivityContext.shouldShowHomeBehindDesktop()) {
                                 controllers.taskbarStashController
-                                        .updateStashStateForDesktopTaskbar();
+                                        .updateStashStateForDesktopTaskbar(/* applyState= */ true);
                             }
                         } else {
                             // Only Handles Special Exit Cases for Desktop Mode Taskbar Recreation.

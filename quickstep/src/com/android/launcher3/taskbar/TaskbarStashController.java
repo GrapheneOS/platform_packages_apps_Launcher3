@@ -123,9 +123,13 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     // Used on CD to not stash when in launcher. FLAG_IN_APP is always set on CD.
     public static final int FLAG_IN_SECONDARY_LAUNCHER_ON_CD = 1 << 18;
     public static final int FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP = 1 << 19;
+    // The device is considered in-app, but home is visible behind desktop windows. Expected to only
+    // be set when in desktop mode.
+    public static final int FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP = 1 << 20;
 
     // If any of these flags are enabled, isInApp should return true.
-    private static final int FLAGS_IN_APP = FLAG_IN_APP | FLAG_IN_SETUP;
+    private static final int FLAGS_IN_APP = FLAG_IN_APP | FLAG_IN_SETUP
+            | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP;
 
     // If we're in an app and any of these flags are enabled, taskbar should be stashed.
     private static final int FLAGS_STASHED_IN_APP = FLAG_STASHED_IN_APP_SYSUI
@@ -462,7 +466,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         // Un-stash taskbar if required.
         if (mIsStashed && isInDesktop) {
-            updateAndAnimatePinnedTaskbar(/* stash= */ false);
+            updateAndAnimatePinnedTaskbar(/* animateToStash= */ false);
         } else {
             applyState();
             updateTaskbarTimeout(/* isAutohideSuspended= */ false);
@@ -585,6 +589,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     public boolean isInApp() {
         return hasAnyFlag(FLAGS_IN_APP);
+    }
+
+    public boolean isInAppWithHomeBehindDesktop() {
+        return hasAnyFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP);
     }
 
     /** Returns whether the taskbar is currently in overview screen. */
@@ -825,7 +833,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Stashes pinned taskbar after it has timed out.
      */
     public void updateAndAnimatePinnedTaskbarForTimeout() {
-        updateAndAnimatePinnedTaskbar(true);
+        updateAndAnimatePinnedTaskbar(/* animateToStash= */true);
     }
 
     /**
@@ -835,15 +843,24 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * This should be done in {@link #shouldAllowTaskbarToAutoStash()}
      */
     public void updateAndAnimatePinnedTaskbar(boolean animateToStash) {
+        updateAndAnimatePinnedTaskbar(animateToStash, /* applyStateIfNeeded= */true);
+    }
+
+    /**
+     * Same as `updateAndAnimatePinnedTaskbar(boolean animateToStash)`, but allows the caller to
+     * skip calls to `applyState()` when stash state changes, letting the caller control when the
+     * state is applied.
+     */
+    public void updateAndAnimatePinnedTaskbar(boolean animateToStash,
+            boolean applyStateIfNeeded) {
         boolean shouldApplyState = false;
         int stashFlag = FLAG_STASHED_IN_APP_AUTO;
-
         if (hasAnyFlag(stashFlag) != animateToStash) {
             mControllers.bubbleControllers
                     .map(c -> c.bubbleStashController)
                     .ifPresent(bSC -> bSC.setStashedInPersistentTaskBar(animateToStash));
             updateStateForFlag(stashFlag, animateToStash);
-            shouldApplyState = true;
+            shouldApplyState = applyStateIfNeeded;
         }
         if (shouldApplyState) {
             applyState();
@@ -856,12 +873,19 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     /**
      * Updates the stashed state of the desktop taskbar.
+     *
+     * @param applyState Whether to apply the state immediately. If false, the state will be updated
+     *                   but the animation/transition will not start - it's up to the caller to call
+     *                   `applyState()`.
      */
-    public void updateStashStateForDesktopTaskbar() {
-        if (!mActivity.isTaskbarShowingDesktopTasks()) return;
-
-        updateAndAnimatePinnedTaskbar(shouldAllowTaskbarToAutoStash());
-        mControllers.taskbarInsetsController.onTaskbarOrBubblebarWindowHeightOrInsetsChanged();
+    public void updateStashStateForDesktopTaskbar(boolean applyState) {
+        if (!mActivity.isTaskbarShowingDesktopTasks()) {
+            return;
+        }
+        updateAndAnimatePinnedTaskbar(shouldAllowTaskbarToAutoStash(), applyState);
+        if (applyState) {
+            mControllers.taskbarInsetsController.onTaskbarOrBubblebarWindowHeightOrInsetsChanged();
+        }
     }
 
     /** Toggles the Taskbar's stash state. */
@@ -1648,7 +1672,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 updateTaskbarTimeout(/* isAutohideSuspended= */ false, /* immediate= */ true);
             }
         }
-        if (hasAnyFlag(changedFlags, FLAG_IN_OVERVIEW | FLAG_IN_APP)) {
+        if (hasAnyFlag(changedFlags,
+                FLAG_IN_OVERVIEW | FLAG_IN_APP | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP)) {
             mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
                     .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
         }
@@ -1842,6 +1867,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     private static String getStateString(long flags) {
         StringJoiner sj = new StringJoiner("|");
         appendFlag(sj, flags, FLAG_IN_APP, "FLAG_IN_APP");
+        appendFlag(sj, flags, FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                "FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP");
         appendFlag(sj, flags, FLAG_STASHED_IN_APP_SYSUI, "FLAG_STASHED_IN_APP_SYSUI");
         appendFlag(sj, flags, FLAG_STASHED_IN_APP_SETUP, "FLAG_STASHED_IN_APP_SETUP");
         appendFlag(sj, flags, FLAG_STASHED_IME, "FLAG_STASHED_IN_APP_IME");
@@ -1891,6 +1918,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             // We do this when we want to synchronize the app launch and taskbar stash animations.
             if (hasAnyFlag(FLAG_IGNORE_IN_APP) && hasAnyFlag(flags, FLAG_IN_APP)) {
                 flags = flags & ~FLAG_IN_APP;
+                flags = flags & ~FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP;
             }
 
             boolean isStashed = mStashCondition.test(flags);

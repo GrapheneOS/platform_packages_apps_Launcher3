@@ -139,7 +139,7 @@ class TaskbarLauncherStateControllerTest {
         runOnTaskbarUiThreadSync {
             // Ensure we are in a known state where the launcher is visible
             taskbarLauncherStateController.updateStateForFlag(
-                TaskbarLauncherStateController.FLAG_VISIBLE,
+                TaskbarLauncherStateController.FLAG_ACTIVE,
                 true,
             )
             taskbarLauncherStateController.applyState()
@@ -152,7 +152,7 @@ class TaskbarLauncherStateControllerTest {
 
         runOnTaskbarUiThreadSync {
             taskbarLauncherStateController.updateStateForFlag(
-                TaskbarLauncherStateController.FLAG_VISIBLE,
+                TaskbarLauncherStateController.FLAG_ACTIVE,
                 false,
             )
             taskbarLauncherStateController.applyState()
