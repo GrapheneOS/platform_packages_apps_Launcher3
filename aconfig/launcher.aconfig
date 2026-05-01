@@ -751,3 +751,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_previously_appeared_task_view_check"
+  namespace: "launcher"
+  description: "Enables using the running task view's task ids to check if a task is being refocused rather than resumed"
+  bug: "485855085"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

@@ -36,6 +36,7 @@ import static junit.framework.TestCase.assertTrue;
 
 import static kotlin.collections.CollectionsKt.map;
 import static kotlin.collections.CollectionsKt.toIntArray;
+import static kotlin.collections.CollectionsKt.toSet;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -71,6 +72,7 @@ import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 
 import com.android.app.displaylib.fakes.FakePerDisplayRepository;
@@ -261,7 +263,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         when(mGestureState.getLastAppearedTaskIds()).thenReturn(new int[0]);
         when(mGestureState.getLastStartedTasks()).thenReturn(mNextPageTasks);
         when(mGestureState.getRunningTaskIds(anyBoolean())).thenReturn(
-                toTaskIds(mCurrentPageTasks));
+                toTaskIdArray(mCurrentPageTasks));
         when(mGestureState.getHomeIntent()).thenReturn(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -275,8 +277,10 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     @Before
     public void setupTaskViews() {
-        when(mCurrentPageTaskView.getTaskIds()).thenReturn(toTaskIds(mCurrentPageTasks));
-        when(mNextPageTaskView.getTaskIds()).thenReturn(toTaskIds(mNextPageTasks));
+        when(mCurrentPageTaskView.getTaskIds()).thenReturn(toTaskIdArray(mCurrentPageTasks));
+        when(mCurrentPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mCurrentPageTasks));
+        when(mNextPageTaskView.getTaskIds()).thenReturn(toTaskIdArray(mNextPageTasks));
+        when(mNextPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mNextPageTasks));
     }
 
     @Before
@@ -397,7 +401,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         onRecentsAnimationStart(swipeHandler);
 
         runOnMainSync(() -> {
-            swipeHandler.startNewTask(null, unused -> {});
+            swipeHandler.startNewTask(null, null, unused -> {});
             verifyRecentsAnimationFinishedAndCallCallback();
         });
     }
@@ -702,7 +706,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         ArgumentCaptor<Function1<Boolean, Unit>> callbackCaptor =
                 ArgumentCaptor.forClass(Function1.class);
 
-        handler.startNewTask(mNextPageTaskView, unused -> {});
+        handler.startNewTask(mNextPageTaskView, mCurrentPageTaskView, unused -> {});
         verify(mNextPageTaskView).launchWithoutAnimation(anyBoolean(), callbackCaptor.capture());
 
         assertEquals(
@@ -849,6 +853,101 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 eq(mRecentsAnimationController), eq(mRecentsAnimationTargets));
     }
 
+    @Test
+    public void testFailedStartNewTask_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ false);
+
+        runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
+    public void testSuccessfulStartNewTask_withNoRunningTaskViewTaskIds_doesNothing() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, /* runningTaskView= */ null, /* launchResult= */ true);
+
+        runOnMainSync(() -> verifyNoMoreInteractions(mRecentsAnimationController));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
+    public void testSuccessfulStartNewTask_withDifferentTaskViewTaskIds_doesNothing() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ true);
+
+        runOnMainSync(() -> verifyNoMoreInteractions(mRecentsAnimationController));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
+    public void testSuccessfulStartNewTask_withMatchingTaskViewTaskIds_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mNextPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mCurrentPageTasks));
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ true);
+
+        runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
+    public void testSuccessfulStartNewTask_withDifferentTaskIds_doesNothing() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ true);
+
+        runOnMainSync(() -> verifyNoMoreInteractions(mRecentsAnimationController));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
+    public void testSuccessfulStartNewTask_withMatchingTaskIds_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mNextPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mCurrentPageTasks));
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ true);
+
+        runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+    }
+
+    private void startNewTaskWithLaunchResult(
+            SWIPE_HANDLER handler,
+            @Nullable TaskView taskToLaunch,
+            @Nullable TaskView runningTaskView,
+            boolean launchResult) {
+        ArgumentCaptor<Function1<Boolean, Unit>> callbackCaptor =
+                ArgumentCaptor.forClass(Function1.class);
+
+        onRecentsAnimationStart(handler);
+
+        runOnMainSync(() -> {
+            handler.startNewTask(taskToLaunch, runningTaskView, unused -> {
+            });
+
+            if (taskToLaunch != null) {
+                verify(taskToLaunch).launchWithoutAnimation(anyBoolean(), callbackCaptor.capture());
+
+                Function1<Boolean, Unit> callback = callbackCaptor.getValue();
+                assertNotNull(
+                        "TaskView.launchWithoutAnimation was called without a callback", callback);
+
+                callback.invoke(launchResult);
+            }
+        });
+    }
+
     /**
      * Verifies that RecentsAnimationController#finish() is called, and captures and runs any
      * callback that was passed to it. This ensures that STATE_CURRENT_TASK_FINISHED is correctly
@@ -970,8 +1069,12 @@ public abstract class AbsSwipeUpHandlerTestCase<
     @NonNull
     protected abstract STATE_TYPE getOverviewState();
 
-    private int[] toTaskIds(GroupTask groupTask) {
+    private int[] toTaskIdArray(GroupTask groupTask) {
         return toIntArray(map(groupTask.getTasks(), task -> task.key.id));
+    }
+
+    private Set<Integer> toTaskIdSet(GroupTask groupTask) {
+        return toSet(map(groupTask.getTasks(), task -> task.key.id));
     }
 
     protected TopTaskTracker.CachedTaskInfo getTaskInfo() {
