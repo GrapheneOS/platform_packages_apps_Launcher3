@@ -102,7 +102,7 @@ import com.android.launcher3.util.ScreenOnTracker
 import com.android.launcher3.util.ScreenOnTracker.ScreenOnListener
 import com.android.launcher3.util.SystemUiController
 import com.android.launcher3.util.WallpaperColorHints
-import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
+import com.android.launcher3.util.WindowBlurStateConstants
 import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.ScrimView
@@ -175,7 +175,7 @@ constructor(
     @Ui private val uiExecutor: LooperExecutor,
     invariantDeviceProfile: InvariantDeviceProfile,
     lifeCycle: PerDisplayCleanupTask,
-    @Named(WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
     private val overviewComponentObserver: Provider<OverviewComponentObserver>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
 ) :

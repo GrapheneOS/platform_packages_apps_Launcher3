@@ -68,7 +68,7 @@ import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.PluginManagerWrapper
 import com.android.launcher3.util.QuickstepBackgroundBlurHelper
-import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
+import com.android.launcher3.util.WindowBlurStateConstants
 import com.android.launcher3.util.window.RefreshRateTracker
 import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.launcher3.views.ActivityContext
@@ -231,7 +231,7 @@ object StaticObjectModule {
     @Provides
     @JvmStatic
     @LauncherAppSingleton
-    @Named(WINDOW_BLUR_STATE)
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE)
     fun provideWindowBlurState(lifecycle: DaggerSingletonTracker): ListenableRef<Boolean> {
         val blurListeners = CrossWindowBlurListeners.getInstance()
         val value = MutableListenableRef(blurListeners.isCrossWindowBlurEnabled)

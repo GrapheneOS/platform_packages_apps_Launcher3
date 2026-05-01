@@ -16,8 +16,6 @@
 
 package com.android.launcher3.dagger;
 
-import static com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE;
-
 import android.content.Context;
 
 import androidx.annotation.Nullable;
@@ -77,6 +75,7 @@ import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.util.TaskbarModeUtil;
 import com.android.launcher3.util.VibratorWrapper;
 import com.android.launcher3.util.WallpaperColorHints;
+import com.android.launcher3.util.WindowBlurStateConstants;
 import com.android.launcher3.util.coroutines.ProductionDispatchers;
 import com.android.launcher3.util.window.RefreshRateTracker;
 import com.android.launcher3.util.window.WindowManagerProxy;
@@ -173,7 +172,7 @@ public interface LauncherBaseAppComponent {
     QsbWidgetFactory getQsbWidgetFactory();
 
     /** Tracker for cross window blur enabled state */
-    @Named(WINDOW_BLUR_STATE) ListenableRef<Boolean> getWindowBlurState();
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE) ListenableRef<Boolean> getWindowBlurState();
 
     /** Returns the StringCacheRepoRepository */
     StringCacheRepository getStringCacheRepoRepository();
