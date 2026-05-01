@@ -1388,11 +1388,12 @@ public class BubbleBarViewController {
      * app or overview.
      */
     public void adjustTaskbarToBubbleBarState(boolean isBubbleBarExpanded) {
-        if (!mBubbleStashController.isBubblesShowingOnHome()
-                && !mBubbleStashController.isTransientTaskBar()) {
+        if (!mBubbleStashController.isTransientTaskBar()) {
             cancelTaskbarAlphaAnimationIfRunning();
-            boolean isIntersectingTaskbar = isIntersectingPersistentTaskbar();
-            boolean hideTaskbar = isBubbleBarExpanded && isIntersectingTaskbar;
+            boolean hideTaskbar =
+                    isBubbleBarExpanded
+                            && !mBubbleStashController.isBubblesShowingOnHome()
+                            && isIntersectingPersistentTaskbar();
             Animator taskbarAlphaAnimator = mTaskbarViewPropertiesProvider.getIconsAlpha()
                     .animateToValue(hideTaskbar ? 0 : 1);
             taskbarAlphaAnimator.setDuration(hideTaskbar
