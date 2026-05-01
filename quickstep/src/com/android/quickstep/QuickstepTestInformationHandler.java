@@ -21,12 +21,14 @@ import android.view.WindowManager;
 import androidx.annotation.Nullable;
 
 import com.android.app.displaylib.PerDisplayRepository;
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.dagger.ApplicationContext;
+import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarManager;
@@ -44,6 +46,7 @@ import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.shared.bubbles.DeviceConfig;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -51,6 +54,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
@@ -338,6 +342,34 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                 response.putParcelable(TestProtocol.TEST_INFO_RESPONSE_FIELD,
                         new Point(bounds.width(), bounds.height()));
                 return response;
+            }
+            case TestProtocol.REQUEST_PINNED_TASKBAR_ICON_NAMES: {
+                return getCurrentTaskbarActivityContextProperty(
+                        Bundle::putStringArrayList,
+                        c -> Arrays.stream(c.getControllers().taskbarViewController.getIconViews())
+                                .filter(v -> v.getTag() instanceof ItemInfo)
+                                .filter(v -> v instanceof BubbleTextView)
+                                .map(v -> ((BubbleTextView) v).getText().toString())
+                                .collect(Collectors.toCollection(ArrayList::new)));
+            }
+            case TestProtocol.REQUEST_PINNED_HOTSEAT_ICON_NAMES: {
+                return getLauncherUIProperty(Bundle::putStringArrayList, l -> {
+                    var container = l.getHotseat().getShortcutsAndWidgets();
+                    ArrayList<String> hotseatIconNames = new ArrayList<>();
+
+                    for (var i = 0; i < container.getChildCount(); i++) {
+                        if (!(container.getChildAt(i) instanceof BubbleTextView btv
+                                && btv.getTag() instanceof ItemInfo info)) {
+                            continue;
+                        }
+                        if (info.isPredictedItem()) {
+                            continue;
+                        }
+                        hotseatIconNames.add(btv.getText().toString());
+                    }
+
+                    return hotseatIconNames;
+                });
             }
         }
 

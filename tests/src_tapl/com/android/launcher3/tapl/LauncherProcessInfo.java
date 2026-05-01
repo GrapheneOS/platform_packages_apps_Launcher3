@@ -597,6 +597,16 @@ public final class LauncherProcessInfo {
                 .getStringArrayList(TEST_INFO_RESPONSE_FIELD);
     }
 
+    public List<String> getHotseatPinnedIconNames() {
+        return getTestInfo(TestProtocol.REQUEST_PINNED_HOTSEAT_ICON_NAMES)
+                .getStringArrayList(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+    }
+
+    public List<String> getTaskbarPinnedIconNames() {
+        return getTestInfo(TestProtocol.REQUEST_PINNED_TASKBAR_ICON_NAMES)
+                .getStringArrayList(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+    }
+
     public void injectFakeTrackpad() {
         getTestInfo(TestProtocol.REQUEST_INJECT_FAKE_TRACKPAD);
     }
