@@ -308,18 +308,27 @@ constructor(
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
-        uriList.map { uri: Uri ->
-            supplyAsync(
-                {
-                    when {
-                        canCopyToHomeScreen(uri) ->
-                            copyToHomeScreen(uri, extras, relativeFolderPath)
-                        else -> false
-                    }
-                },
-                executorService,
-            )
-        }
+        List(uriList.size) { CompletableFuture<Boolean>() }
+            .also { futures ->
+                runAsync(
+                    {
+                        // NOTE: Execute file copy operations sequentially for consistency with the
+                        // [android.content.Context.FileService] that we will be migrating to. This
+                        // also prevents us from starving the [executorService] thread pool which is
+                        // used to fetch the file metadata needed for updating the launcher model.
+                        uriList.forEachIndexed { i, uri ->
+                            futures[i].complete(
+                                when {
+                                    canCopyToHomeScreen(uri) ->
+                                        copyToHomeScreen(uri, extras, relativeFolderPath)
+                                    else -> false
+                                }
+                            )
+                        }
+                    },
+                    executorService,
+                )
+            }
 
     // TODO(b/468079600): Implement copy operation.
     @WorkerThread
