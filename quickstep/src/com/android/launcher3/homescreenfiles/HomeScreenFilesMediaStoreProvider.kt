@@ -188,51 +188,45 @@ constructor(
     override fun canCreateNewFolder(): Boolean = isReady()
 
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> {
+        if (!canCreateNewFolder()) {
+            Log.e(TAG, "Unable to create folder due to unmet preconditions")
+            return CompletableFuture.completedFuture(false)
+        }
         return supplyAsync(
-            {
-                if (!canCreateNewFolder()) {
-                    Log.e(TAG, "Unable to create folder due to unmet preconditions")
-                    return@supplyAsync false
-                }
-
-                try {
-                    // NOTE: We use the ordered executor service when creating a new folder to
-                    // ensure that we cache in-progress change extras before the insertion has been
-                    // processed and dispatched. This is important as in-progress change extras are
-                    // what allow us to influence the placement of created workspace items.
-                    val uri =
-                        supplyAsync(
-                                {
-                                    // NOTE: The media provider will create a disambiguated folder
-                                    // name if needed so as to ensure uniqueness (e.g. "New folder"
-                                    // -> "New folder (1)").
-                                    context.contentResolver
-                                        .insert(
-                                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
-                                            ContentValues().apply {
-                                                val displayName = R.string.default_new_folder_name
-                                                put(DISPLAY_NAME, context.getString(displayName))
-                                                put(MIME_TYPE, MIME_TYPE_DIR)
-                                                put(RELATIVE_PATH, HOME_SCREEN_FOLDER_RELATIVE_PATH)
-                                            },
-                                        )
-                                        ?.also { uri ->
-                                            // Cache extras to be applied during the next scheduled
-                                            // update task for [uri]. These will be used when adding
-                                            // the new folder to the launcher model.
-                                            inProgressChangeExtras[uri] = extras
-                                        }
-                                },
-                                orderedExecutorService,
-                            )
-                            .get()
-
+                {
+                    // NOTE: The media provider will create a disambiguated folder name if needed so
+                    // as to ensure uniqueness (e.g. "New folder" -> "New folder (1)").
+                    context.contentResolver
+                        .insert(
+                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                            ContentValues().apply {
+                                val displayName = R.string.default_new_folder_name
+                                put(DISPLAY_NAME, context.getString(displayName))
+                                put(MIME_TYPE, MIME_TYPE_DIR)
+                                put(RELATIVE_PATH, HOME_SCREEN_FOLDER_RELATIVE_PATH)
+                            },
+                        )
+                        ?.also { uri ->
+                            // Cache extras to be applied during the next scheduled update task for
+                            // [uri]. These will be used when adding the new folder to the launcher
+                            // model.
+                            inProgressChangeExtras[uri] = extras
+                        }
+                },
+                // NOTE: We use the ordered executor service when creating a new folder to ensure
+                // that we cache in-progress change extras before the insertion has been processed
+                // and dispatched. This is important as in-progress change extras are what allow us
+                // to influence the placement of created workspace items.
+                orderedExecutorService,
+            )
+            .thenApplyAsync(
+                { uri ->
                     if (uri == null) {
                         Log.e(
                             TAG,
                             "Unable to create new folder due to failure to insert into media store",
                         )
-                        return@supplyAsync false
+                        return@thenApplyAsync false
                     }
 
                     context.contentResolver.query(uri, arrayOf(DATA), null, null).use { c ->
@@ -241,7 +235,7 @@ constructor(
                                 TAG,
                                 "Unable to create new folder due to failure to query media store",
                             )
-                            return@supplyAsync false
+                            return@use false
                         }
 
                         // NOTE: Insertion into the media store doesn't guarantee the creation of
@@ -250,18 +244,18 @@ constructor(
                         val folder = fileFactory.invoke(c.getString(c.getColumnIndexOrThrow(DATA)))
                         if (!folder.exists() && !folder.mkdirs()) {
                             Log.e(TAG, "Unable to create new folder due to 'File#mkdirs()' failure")
-                            return@supplyAsync false
+                            return@use false
                         }
 
-                        return@supplyAsync true
+                        return@use true
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Unable to create new folder due to exception.", e)
-                    return@supplyAsync false
-                }
-            },
-            executorService,
-        )
+                },
+                executorService,
+            )
+            .exceptionally { throwable ->
+                Log.e(TAG, "Unable to create new folder due to exception.", throwable)
+                return@exceptionally false
+            }
     }
 
     override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): Boolean =

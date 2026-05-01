@@ -42,22 +42,22 @@ import android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH
 import android.provider.MediaStore.Files.FileColumns._ID
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
-import com.android.launcher3.util.LauncherMultivalentJUnit
-import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.RoboApiWrapper.StaticMockRule
 import com.android.launcher3.util.RoboApiWrapper.staticMockHelper
+import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -67,7 +67,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -90,7 +89,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@RunWith(LauncherMultivalentJUnit::class)
+@RunWith(AndroidJUnit4::class)
 class HomeScreenFilesProviderTest {
 
     private val environment = staticMockHelper<Environment>()
@@ -105,10 +104,11 @@ class HomeScreenFilesProviderTest {
     @Mock private lateinit var executorService: ScheduledExecutorService
     @Mock private lateinit var fileFactory: (path: String) -> File
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
+    @Mock private lateinit var orderedExecutorService: ExecutorService
 
     private val externalStorageDirectory = File("/storage/emulated/0")
-    private val externalStorageDirectoryState = AtomicReference<String>(Environment.MEDIA_MOUNTED)
-    private val orderedExecutorService = Executors.newSingleThreadExecutor()
+    private val externalStorageDirectoryState = AtomicReference(Environment.MEDIA_MOUNTED)
+    private val orderedExecutorServiceRunnableList = RunnableList()
     private lateinit var provider: HomeScreenFilesProvider
 
     @Before
@@ -354,12 +354,18 @@ class HomeScreenFilesProviderTest {
 
         // Invoke [#createNewFolder()].
         val extras = mock<HomeScreenFilesUpdate.Extras>()
-        assertEquals(expectSuccess, provider.createNewFolder(extras).get())
+        assertEquals(
+            expectSuccess,
+            provider
+                .createNewFolder(extras)
+                .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
+                .get(),
+        )
 
         // Verify [extras] propagation.
         if (expectSuccess) {
             captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
-            TestUtil.runOnExecutorSync(orderedExecutorService) {}
+            orderedExecutorServiceRunnableList.executeAllAndClear()
             assertEquals(1, updates.size)
             assertEquals(extras, updates[0].extras)
         }
@@ -510,25 +516,27 @@ class HomeScreenFilesProviderTest {
         val updatesStream = provider.updates.forEach(Runnable::run, updates::add)
 
         // NOTE: Overlapping move attempts for a given URI are disallowed.
+        data class TestCase(val uri: Uri, val expectSuccess: Boolean)
         val expectSuccessByUri =
             listOf(
-                Pair(espUri, true),
-                Pair(mediaStoreUri, true),
-                Pair(mediaStoreUri, false),
-                Pair(mediaStoreFolderUri, true),
-                Pair(contentUri, false),
+                TestCase(espUri, expectSuccess = true),
+                TestCase(mediaStoreUri, expectSuccess = true),
+                TestCase(mediaStoreUri, expectSuccess = false),
+                TestCase(mediaStoreFolderUri, expectSuccess = true),
+                TestCase(contentUri, expectSuccess = false),
             )
 
         // Attempt to copy or move URIs to home screen.
         val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
         assertEquals(
-            expectSuccessByUri.map(Pair<Uri, Boolean>::second),
+            expectSuccessByUri.map(TestCase::expectSuccess),
             provider
                 .copyOrMoveToHomeScreen(
-                    expectSuccessByUri.map(Pair<Uri, Boolean>::first),
+                    expectSuccessByUri.map(TestCase::uri),
                     extras,
                     relativeFolderPath,
                 )
+                .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
                 .map(CompletableFuture<Boolean>::get),
         )
 
@@ -540,12 +548,12 @@ class HomeScreenFilesProviderTest {
         // Verify [extras] propagation.
         val contentObserver = captureContentObserver()
         expectSuccessByUri
-            .filter(Pair<Uri, Boolean>::second)
-            .map(Pair<Uri, Boolean>::first)
+            .filter(TestCase::expectSuccess)
+            .map(TestCase::uri)
             .map { MediaStore.getMediaUri(context, it) }
             .forEachIndexed { index, uri ->
                 contentObserver.dispatchChange(false, uri, NOTIFY_UPDATE)
-                TestUtil.runOnExecutorSync(orderedExecutorService) {}
+                orderedExecutorServiceRunnableList.executeAllAndClear()
                 assertEquals(extras, updates[index].extras)
             }
     }
@@ -695,11 +703,6 @@ class HomeScreenFilesProviderTest {
         queryReturnsNullCursor: Boolean = false,
         queryReturnsNullRow: Boolean = false,
     ) {
-        // TODO(b/424466366): Re-enable this test in robolectric after removing the ordered executor
-        //  service from [HomeScreenFilesMediaStoreProvider]. This test currently fails in
-        //  robolectric because static mocks do not work across threads.
-        assumeFalse("TODO(b/424466366): Re-enable in robolectric.", isRunningInRobolectric)
-
         val basePath = "${externalStorageDirectory.path}/Home screen"
         val filename = "file.png"
         val id = 1
@@ -746,7 +749,13 @@ class HomeScreenFilesProviderTest {
 
         // Attempt to restore file from trash.
         val extras = mock<HomeScreenFilesUpdate.Extras>()
-        assertEquals(expectSuccess, provider.restoreFromTrash(trashPath, extras).get())
+        assertEquals(
+            expectSuccess,
+            provider
+                .restoreFromTrash(trashPath, extras)
+                .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
+                .get(),
+        )
 
         // Cache updates.
         val updates = mutableListOf<HomeScreenFilesUpdate>()
@@ -755,7 +764,7 @@ class HomeScreenFilesProviderTest {
         // Verify extras propagation.
         if (expectExtrasPropagation) {
             captureContentObserver().dispatchChange(false, uri, NOTIFY_INSERT)
-            TestUtil.runOnExecutorSync(orderedExecutorService) {}
+            orderedExecutorServiceRunnableList.executeAllAndClear()
             assertEquals(1, updates.size)
             assertEquals(extras, updates[0].extras)
         }
@@ -1146,10 +1155,6 @@ class HomeScreenFilesProviderTest {
         val unregisterCallback = provider.updates.forEach(Runnable::run) { callback(it) }
         val underlyingContentObserver = captureContentObserver()
 
-        // Temporarily block the ordered executor service.
-        val orderedExecutorServiceBlockingFuture = CompletableFuture<Void>()
-        orderedExecutorService.execute(orderedExecutorServiceBlockingFuture::get)
-
         // NOTE: File updates are run asynchronously via the ordered executor service.
         underlyingContentObserver.dispatchChange(false, expectedUri, NOTIFY_INSERT)
         verify(callback, never()).invoke(anyOrNull())
@@ -1165,10 +1170,7 @@ class HomeScreenFilesProviderTest {
                 expectedUser,
             )
 
-        // Unblock and flush the ordered executor service.
-        orderedExecutorServiceBlockingFuture.complete(null)
-        TestUtil.runOnExecutorSync(orderedExecutorService) {}
-
+        orderedExecutorServiceRunnableList.executeAllAndClear()
         verify(callback, times(1))
             .invoke(
                 argThat {
@@ -1226,6 +1228,7 @@ class HomeScreenFilesProviderTest {
         initMockContentResolver()
         initMockEnvironment()
         initMockExecutorService()
+        initMockOrderedExecutorService()
     }
 
     private fun initMockContentResolver() {
@@ -1254,6 +1257,12 @@ class HomeScreenFilesProviderTest {
         whenever(executorService.schedule(any(), any(), any())).thenAnswer {
             it.getArgument<Runnable>(0).run()
             mock<ScheduledFuture<*>>()
+        }
+    }
+
+    private fun initMockOrderedExecutorService() {
+        whenever(orderedExecutorService.execute(any())).thenAnswer {
+            orderedExecutorServiceRunnableList.add(it.getArgument<Runnable>(0))
         }
     }
 }
