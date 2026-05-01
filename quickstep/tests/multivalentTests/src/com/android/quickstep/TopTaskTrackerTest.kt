@@ -111,7 +111,7 @@ class TopTaskTrackerTest {
     @EnableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     fun getPlaceholderGroupedTaskInfo_shellTopTaskTrackingEnabled_withVisibleTasks() {
         val taskInfo = createTaskInfo(1, DEFAULT_DISPLAY)
-        val groupedTaskInfo = GroupedTaskInfo.forFullscreenTasks(taskInfo)
+        val groupedTaskInfo = GroupedTaskInfo.forFullscreenTasks(taskInfo, /* taskExtras= */ null)
         val cachedTaskInfo = TopTaskTracker.CachedTaskInfo(groupedTaskInfo)
 
         val result = cachedTaskInfo.getPlaceholderGroupedTaskInfo(null)

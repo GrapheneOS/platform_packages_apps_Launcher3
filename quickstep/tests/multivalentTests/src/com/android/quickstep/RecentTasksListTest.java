@@ -47,6 +47,7 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.SparseArray;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -61,6 +62,7 @@ import com.android.quickstep.util.binder.OneWayBinderList;
 import com.android.quickstep.views.TaskViewType;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.recents.IRecentTasksListener;
+import com.android.wm.shell.shared.ExtraTaskInfo;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.shared.split.SplitBounds;
@@ -132,6 +134,86 @@ public class RecentTasksListTest {
     }
 
     @Test
+    public void loadTasksInBackground_populatesTaskFocusedTime() throws Exception {
+        long fullscreenFocusTime = 1000L;
+        long splitFocusTime1 = 2000L;
+        long splitFocusTime2 = 3000L;
+        long deskFocusTime1 = 4000L;
+        long deskFocusTime2 = 5000L;
+
+        // Set up Task Extras
+        SparseArray<ExtraTaskInfo> fullscreenExtras = new SparseArray<>();
+        fullscreenExtras.put(1, new ExtraTaskInfo(/* lastFocusedTime= */ fullscreenFocusTime));
+
+        SparseArray<ExtraTaskInfo> splitExtras = new SparseArray<>();
+        splitExtras.put(2, new ExtraTaskInfo(/* lastFocusedTime= */ splitFocusTime1));
+        splitExtras.put(3, new ExtraTaskInfo(/* lastFocusedTime= */ splitFocusTime2));
+
+        SparseArray<ExtraTaskInfo> deskExtras1 = new SparseArray<>();
+        deskExtras1.put(4, new ExtraTaskInfo(/* lastFocusedTime= */ deskFocusTime1));
+
+        SparseArray<ExtraTaskInfo> deskExtras2 = new SparseArray<>();
+        deskExtras2.put(5, new ExtraTaskInfo(/* lastFocusedTime= */ deskFocusTime2));
+
+        GroupedTaskInfo fullscreenTaskInfo = GroupedTaskInfo.forFullscreenTasks(
+                createRecentTaskInfo(/* taskId = */ 1), fullscreenExtras);
+
+        GroupedTaskInfo splitTaskInfo = GroupedTaskInfo.forSplitTasks(
+                createRecentTaskInfo(/* taskId = */ 2), createRecentTaskInfo(/* taskId = */ 3),
+                new SplitBounds(
+                        /* leftTopBounds = */ new Rect(),
+                        /* rightBottomBounds = */ new Rect(),
+                        /* leftTopTaskId = */ 2,
+                        /* rightBottomTaskId = */ 3,
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                splitExtras);
+
+        GroupedTaskInfo deskTaskInfo1 = GroupedTaskInfo.forDeskTasks(
+                /* deskId= */ 1, DEFAULT_DISPLAY,
+                Collections.singletonList(createRecentTaskInfo(/* taskId = */ 4)),
+                Collections.emptySet(), deskExtras1);
+
+        GroupedTaskInfo deskTaskInfo2 = GroupedTaskInfo.forDeskTasks(
+                /* deskId= */ 2, DEFAULT_DISPLAY,
+                Collections.singletonList(createRecentTaskInfo(/* taskId = */ 5)),
+                Collections.emptySet(), deskExtras2);
+
+        setupRecentTasks(Arrays.asList(fullscreenTaskInfo, splitTaskInfo, deskTaskInfo1,
+                deskTaskInfo2));
+
+        List<GroupTask> taskList = mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1,
+                false);
+
+        assertEquals(4, taskList.size());
+
+        // Verify Fullscreen Task
+        GroupTask fullscreenGroup = taskList.get(0);
+        assertEquals(1, fullscreenGroup.getTasks().size());
+        assertEquals(fullscreenFocusTime,
+                fullscreenGroup.getTasks().getFirst().key.lastFocusedTime);
+
+        // Verify Split Task
+        GroupTask splitGroup = taskList.get(1);
+        assertEquals(2, splitGroup.getTasks().size());
+        assertEquals(splitFocusTime1,
+                splitGroup.getTasks().get(0).key.lastFocusedTime);
+        assertEquals(splitFocusTime2,
+                splitGroup.getTasks().get(1).key.lastFocusedTime);
+
+        // Verify Desktop Task 1
+        GroupTask deskGroup1 = taskList.get(2);
+        assertEquals(1, deskGroup1.getTasks().size());
+        assertEquals(deskFocusTime1,
+                deskGroup1.getTasks().getFirst().key.lastFocusedTime);
+
+        // Verify Desktop Task 2
+        GroupTask deskGroup2 = taskList.get(3);
+        assertEquals(1, deskGroup2.getTasks().size());
+        assertEquals(deskFocusTime2,
+                deskGroup2.getTasks().getFirst().key.lastFocusedTime);
+    }
+
+    @Test
     public void loadTasksInBackground_onlyKeys_noValidTaskDescription() throws Exception  {
         GroupedTaskInfo recentTaskInfos = GroupedTaskInfo.forSplitTasks(
                 createRecentTaskInfo(/* taskId = */ 1), createRecentTaskInfo(/* taskId = */ 2),
@@ -140,7 +222,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 1,
                         /* rightBottomTaskId = */ 2,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(recentTaskInfos)));
 
@@ -162,9 +245,11 @@ public class RecentTasksListTest {
                 .thenReturn(Context.DEVICE_ID_DEFAULT);
 
         GroupedTaskInfo virtualDeviceDisplayTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createRecentTaskInfo(/* taskId= */ 1, /* displayId= */ virtualDeviceDisplayId));
+                createRecentTaskInfo(/* taskId= */ 1, /* displayId= */ virtualDeviceDisplayId),
+                /* taskExtras= */ null);
         GroupedTaskInfo nonVirtualDeviceDisplayTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createRecentTaskInfo(/* taskId= */ 2, /* displayId= */ nonVirtualDeviceDisplayId));
+                createRecentTaskInfo(/* taskId= */ 2, /* displayId= */ nonVirtualDeviceDisplayId),
+                /* taskExtras= */ null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt())).thenReturn(
                 new ArrayList<>(List.of(virtualDeviceDisplayTaskInfo,
                         nonVirtualDeviceDisplayTaskInfo)));
@@ -216,13 +301,13 @@ public class RecentTasksListTest {
                 createRecentTaskInfo(/* taskId = */ 6, /* displayId = */ 1));
         GroupedTaskInfo recentTaskInfosOfDesk1 = GroupedTaskInfo.forDeskTasks(/* deskId = */1,
                 DEFAULT_DISPLAY, tasksInDefaultDesk1, /* minimizedTaskIds = */
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfosOfDesk2 = GroupedTaskInfo.forDeskTasks(/* deskId = */2,
                 DEFAULT_DISPLAY, tasksInDefaultDesk2, /* minimizedTaskIds = */
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfosOfDesk3 = GroupedTaskInfo.forDeskTasks(/* deskId = */3,
                 /* displayId = */ 1, tasksInExtend, /* minimizedTaskIds = */
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt())).thenReturn(
                 new ArrayList<>(Arrays.asList(recentTaskInfosOfDesk1, recentTaskInfosOfDesk2,
                         recentTaskInfosOfDesk3)));
@@ -275,7 +360,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 1,
                         /* rightBottomTaskId = */ 2,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */ null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(recentTaskInfos)));
 
@@ -293,7 +379,8 @@ public class RecentTasksListTest {
     @EnableFlags(FLAG_ENABLE_LATER_IS_LOCKED_CHECK)
     public void loadTasksInBackground_moreThanKeys_doesNotCallIsDeviceLocked() throws Exception {
         GroupedTaskInfo recentTaskInfos =
-                GroupedTaskInfo.forFullscreenTasks(createRecentTaskInfo(1, DEFAULT_DISPLAY));
+                GroupedTaskInfo.forFullscreenTasks(
+                        createRecentTaskInfo(1, DEFAULT_DISPLAY), /* taskExtras= */ null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(recentTaskInfos)));
 
@@ -312,7 +399,8 @@ public class RecentTasksListTest {
         Set<Integer> minimizedTaskIds =
                 Arrays.stream(new Integer[]{1, 4, 5}).collect(Collectors.toSet());
         GroupedTaskInfo recentTaskInfos = GroupedTaskInfo.forDeskTasks(
-                0 /* deskId */, DEFAULT_DISPLAY, tasks, minimizedTaskIds);
+                0 /* deskId */, DEFAULT_DISPLAY, tasks, minimizedTaskIds,
+                /* taskExtras= */ null);
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(recentTaskInfos)));
 
@@ -341,7 +429,7 @@ public class RecentTasksListTest {
                         /* isAutomated= */ true, /* isVisible= */ false));
         GroupedTaskInfo recentTaskInfo1 = GroupedTaskInfo.forDeskTasks(
                 /* deskId = */1, DEFAULT_DISPLAY, tasksInDefaultDesk1,
-                /* minimizedTaskIds = */ Collections.emptySet());
+                /* minimizedTaskIds = */ Collections.emptySet(), /* taskExtras= */ null);
         List<TaskInfo> tasksInDefaultDesk2 = Arrays.asList(
                 createRecentTaskInfo(/* taskId = */ 3, DEFAULT_DISPLAY,
                         /* isAutomated= */ true, /* isVisible= */ false),
@@ -349,7 +437,7 @@ public class RecentTasksListTest {
                         /* isAutomated= */ true, /* isVisible= */ false));
         GroupedTaskInfo recentTaskInfo2 = GroupedTaskInfo.forDeskTasks(/* deskId = */2,
                 DEFAULT_DISPLAY, tasksInDefaultDesk2, /* minimizedTaskIds = */
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
 
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt())).thenReturn(
                 new ArrayList<>(Arrays.asList(recentTaskInfo1, recentTaskInfo2)));
@@ -384,7 +472,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 1,
                         /* rightBottomTaskId = */ 2,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfo2 = GroupedTaskInfo.forSplitTasks(
                 createRecentTaskInfo(/* taskId = */ 3, DEFAULT_DISPLAY,
                         /* isAutomated= */ false, /* isVisible= */ false),
@@ -395,7 +484,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 3,
                         /* rightBottomTaskId = */ 4,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfo3 = GroupedTaskInfo.forSplitTasks(
                 createRecentTaskInfo(/* taskId = */ 5, DEFAULT_DISPLAY,
                         /* isAutomated= */ true, /* isVisible= */ false),
@@ -406,7 +496,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 5,
                         /* rightBottomTaskId = */ 6,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfo4 = GroupedTaskInfo.forSplitTasks(
                 createRecentTaskInfo(/* taskId = */ 7, DEFAULT_DISPLAY,
                         /* isAutomated= */ true, /* isVisible= */ false),
@@ -417,7 +508,8 @@ public class RecentTasksListTest {
                         /* rightBottomBounds = */ new Rect(),
                         /* leftTopTaskId = */ 7,
                         /* rightBottomTaskId = */ 8,
-                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50));
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                /* taskExtras= */ null);
 
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt())).thenReturn(
                 new ArrayList<>(Arrays.asList(recentTaskInfo1, recentTaskInfo2, recentTaskInfo3,
@@ -448,10 +540,12 @@ public class RecentTasksListTest {
     public void loadTasksInBackground_singleTask_filterOutOnlyAutomatedTasks() throws Exception {
         GroupedTaskInfo recentTaskInfo1 = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ false));
+                        /* isAutomated= */ false, /* isVisible= */ false),
+                /* taskExtras= */ null);
         GroupedTaskInfo recentTaskInfo2 = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 2, DEFAULT_DISPLAY,
-                        /* isAutomated= */ true, /* isVisible= */ false));
+                        /* isAutomated= */ true, /* isVisible= */ false),
+                /* taskExtras= */ null);
 
         when(mSystemUiProxy.getRecentTasks(anyInt(), anyInt())).thenReturn(
                 new ArrayList<>(Arrays.asList(recentTaskInfo1, recentTaskInfo2)));
@@ -472,10 +566,11 @@ public class RecentTasksListTest {
         // Task 1: NOT visible (from home), NOT Automated -> this should be SHOWN
         GroupedTaskInfo otherRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ false));
+                        /* isAutomated= */ false, /* isVisible= */ false),
+                /* taskExtras= */ null);
         // Task 2: Excluded -> but since there's no visible task yet, this should NOT BE IGNORED
         GroupedTaskInfo excludedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createExcludedRecentTaskInfo(/* taskId = */ 2));
+                createExcludedRecentTaskInfo(/* taskId = */ 2), /* taskExtras= */ null);
 
         // From the least recent to the most recent
         setupRecentTasks(Arrays.asList(otherRecentTaskInfo, excludedRecentTaskInfo));
@@ -500,14 +595,17 @@ public class RecentTasksListTest {
         // Task 1: NOT visible, NOT Automated -> this should be SHOWN
         GroupedTaskInfo otherRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ false));
+                        /* isAutomated= */ false, /* isVisible= */ false),
+                /* taskExtras= */ null);
         // Task 2: Visible, NOT Automated -> this should be SHOWN
         GroupedTaskInfo firstVisibleRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 2, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ true));
+                        /* isAutomated= */ false, /* isVisible= */ true),
+                /* taskExtras= */ null);
         // Task 3: Excluded -> should be IGNORED because the first visible task is found
         GroupedTaskInfo excludedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createExcludedRecentTaskInfo(/* taskId = */ 3));
+                createExcludedRecentTaskInfo(/* taskId = */ 3),
+                /* taskExtras= */ null);
 
         setupRecentTasks(Arrays.asList(
                 otherRecentTaskInfo, firstVisibleRecentTaskInfo, excludedRecentTaskInfo));
@@ -533,14 +631,17 @@ public class RecentTasksListTest {
         // Task 1: NOT visible (from home), NOT Automated -> this should be SHOWN
         GroupedTaskInfo otherRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ false));
+                        /* isAutomated= */ false, /* isVisible= */ false),
+                /* taskExtras= */ null);
         // Task 2: Excluded -> But since Task 1 is not visible, this should NOT BE IGNORED
         GroupedTaskInfo excludedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createExcludedRecentTaskInfo(/* taskId = */ 2));
+                createExcludedRecentTaskInfo(/* taskId = */ 2),
+                /* taskExtras= */ null);
         // Task 3: Visible, Automated -> Should be GONE
         GroupedTaskInfo automatedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 3, DEFAULT_DISPLAY,
-                        /* isAutomated= */ true, /* isVisible= */ true));
+                        /* isAutomated= */ true, /* isVisible= */ true),
+                /* taskExtras= */ null);
 
         setupRecentTasks(Arrays.asList(
                 otherRecentTaskInfo, excludedRecentTaskInfo, automatedRecentTaskInfo));
@@ -566,14 +667,16 @@ public class RecentTasksListTest {
         // Task 1: NOT visible, NOT Automated -> should be SHOWN
         GroupedTaskInfo otherRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
-                        /* isAutomated= */ false, /* isVisible= */ false));
+                        /* isAutomated= */ false, /* isVisible= */ false),
+                /* taskExtras= */ null);
         // Task 2: Visible, Automated -> should be GONE
         GroupedTaskInfo automatedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 2, DEFAULT_DISPLAY,
-                        /* isAutomated= */ true, /* isVisible= */ true));
+                        /* isAutomated= */ true, /* isVisible= */ true),
+                /* taskExtras= */ null);
         // Task 3: Excluded -> Task 1 is not visible and Task 2 is gone, this should NOT BE IGNORED
         GroupedTaskInfo excludedRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
-                createExcludedRecentTaskInfo(/* taskId = */ 3));
+                createExcludedRecentTaskInfo(/* taskId = */ 3), /* taskExtras= */ null);
 
         setupRecentTasks(Arrays.asList(
                 otherRecentTaskInfo, automatedRecentTaskInfo, excludedRecentTaskInfo));
@@ -601,7 +704,7 @@ public class RecentTasksListTest {
         taskInfo.lastActiveTime = lastActiveTime;
         GroupedTaskInfo deskTaskInfo1 = GroupedTaskInfo.forDeskTasks(
                 1 /* deskId= */, DEFAULT_DISPLAY, Collections.singletonList(taskInfo),
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         setupRecentTasks(Collections.singletonList(deskTaskInfo1));
 
         List<GroupTask> taskList1 =
@@ -614,7 +717,7 @@ public class RecentTasksListTest {
         // 2. Second load: The desktop is now empty.
         GroupedTaskInfo deskTaskInfo2 = GroupedTaskInfo.forDeskTasks(
                 1 /* deskId= */, DEFAULT_DISPLAY, Collections.emptyList(),
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         setupRecentTasks(Collections.singletonList(deskTaskInfo2));
 
         List<GroupTask> taskList2 =
@@ -633,14 +736,14 @@ public class RecentTasksListTest {
         taskInfo.lastActiveTime = lastActiveTime;
         GroupedTaskInfo deskTaskInfo1 = GroupedTaskInfo.forDeskTasks(
                 1 /* deskId= */, DEFAULT_DISPLAY, Collections.singletonList(taskInfo),
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         setupRecentTasks(Collections.singletonList(deskTaskInfo1));
         mRecentTasksList.loadTasksInBackground(Integer.MAX_VALUE, -1, false);
 
         // 2. Second load: Desktop 2 is empty.
         GroupedTaskInfo deskTaskInfo2 = GroupedTaskInfo.forDeskTasks(
                 2 /* deskId= */, DEFAULT_DISPLAY, Collections.emptyList(),
-                Collections.emptySet());
+                Collections.emptySet(), /* taskExtras= */ null);
         setupRecentTasks(Collections.singletonList(deskTaskInfo2));
 
         List<GroupTask> taskList =

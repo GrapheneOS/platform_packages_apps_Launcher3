@@ -38,9 +38,9 @@ import com.android.quickstep.OverviewCommandHelper.CommandType.TOGGLE_OVERVIEW_P
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.TopTaskTracker
+import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
-import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.system.ActivityManagerWrapper
@@ -217,13 +217,14 @@ class ActionCornerHandlerTest {
     }
 
     private fun mockFullScreenTopTask(taskInfo: RecentTaskInfo) {
-        val groupedTask = GroupedTaskInfo.forFullscreenTasks(taskInfo)
+        val groupedTask = GroupedTaskInfo.forFullscreenTasks(taskInfo, /* taskExtras= */ null)
         whenever(topTaskTracker.runningSplitTaskIds).thenReturn(intArrayOf())
         whenever(topTask.getPlaceholderGroupedTaskInfo(any())).thenReturn(groupedTask)
     }
 
     private fun mockSplitTopTask(task1: RecentTaskInfo, task2: RecentTaskInfo) {
-        val splitGroupedTask = GroupedTaskInfo.forSplitTasks(task1, task2, null)
+        val splitGroupedTask =
+            GroupedTaskInfo.forSplitTasks(task1, task2, null, /* taskExtras= */ null)
         whenever(topTaskTracker.runningSplitTaskIds)
             .thenReturn(intArrayOf(task1.getTaskId(), task2.getTaskId()))
         whenever(topTask.getPlaceholderGroupedTaskInfo(any())).thenReturn(splitGroupedTask)

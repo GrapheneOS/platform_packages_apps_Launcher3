@@ -604,15 +604,18 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
                         return null;
                     }
                     return GroupedTaskInfo.forSplitTasks(splitTasksInfo[0],
-                            splitTasksInfo[1], /* splitBounds = */ null);
+                            splitTasksInfo[1], /* splitBounds = */ null,
+                            /* taskExtras = */ null);
                 } else {
                     final TaskInfo baseTaskInfo = getLegacyBaseTask();
                     if (mActiveDeskId != INACTIVE_DESK_ID) {
-                        return GroupedTaskInfo.forDeskTasks(
-                                mActiveDeskId, mDisplayId, mAllCachedTasks,
-                                /* minimizedFreeformTaskIds = */ Collections.emptySet());
+                        return GroupedTaskInfo.forDeskTasks(mActiveDeskId, mDisplayId,
+                                mAllCachedTasks,
+                                /* minimizedFreeformTaskIds = */ Collections.emptySet(),
+                                /* taskExtras = */ null);
                     } else if (baseTaskInfo != null) {
-                        return GroupedTaskInfo.forFullscreenTasks(baseTaskInfo);
+                        return GroupedTaskInfo.forFullscreenTasks(baseTaskInfo,
+                                /* taskExtras = */ null);
                     } else {
                         return null;
                     }
