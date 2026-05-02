@@ -46,7 +46,9 @@ import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
 import dagger.assisted.Assisted
@@ -258,8 +260,13 @@ constructor(
             }
     }
 
-    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): Boolean =
-        uriList?.run { isNotEmpty() && all { uri -> canCopyOrMoveToHomeScreen(uri) } } == true
+    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): CanCopyOrMoveToHomeScreen =
+        when {
+            uriList.isNullOrEmpty() -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+            uriList.size > MAX_BATCH_SIZE -> CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+            uriList.all(::canCopyOrMoveToHomeScreen) -> CanCopyOrMoveToHomeScreen.TRUE
+            else -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+        }
 
     private fun canCopyOrMoveToHomeScreen(uri: Uri) =
         canCopyToHomeScreen(uri) || canMoveToHomeScreen(uri)
@@ -275,6 +282,10 @@ constructor(
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
+                if (uriList.isEmpty() || uriList.size > MAX_BATCH_SIZE) {
+                    futures.forEach { it.complete(false) }
+                    return@also
+                }
                 runAsync(
                     {
                         // NOTE: Execute file copy/move operations sequentially for consistency with

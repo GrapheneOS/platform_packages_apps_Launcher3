@@ -46,6 +46,7 @@ import static com.android.launcher3.LauncherState.SPRING_LOADED;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
+import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
@@ -120,6 +121,7 @@ import com.android.launcher3.folder.PreviewBackground;
 import com.android.launcher3.graphics.DragPreviewProvider;
 import com.android.launcher3.homescreenfiles.HomeScreenFile;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
@@ -155,6 +157,7 @@ import com.android.launcher3.util.LauncherBindableItemsContainer;
 import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.ObjectWrapper;
 import com.android.launcher3.util.OverlayEdgeEffect;
+import com.android.launcher3.util.PluralMessageFormat;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.util.ViewEx;
@@ -2070,14 +2073,26 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     return false;
                 }
 
-                final UriListPayload uriListPayload = (UriListPayload) payload;
-                if (!HomeScreenFilesProvider.INSTANCE
-                        .get(mLauncher)
-                        .canCopyOrMoveToHomeScreen(uriListPayload.getUriList())) {
-                    // TODO(b/504652748): Improve user-facing error messaging.
-                    Log.e(TAG, "System-level drag-and-drop did not contain copy-/move-able files");
-                    Toast.makeText(mLauncher, R.string.something_went_wrong,
-                            Toast.LENGTH_SHORT).show();
+                final CanCopyOrMoveToHomeScreen canCopyOrMoveToHomeScreen =
+                        HomeScreenFilesProvider.INSTANCE.get(mLauncher)
+                                .canCopyOrMoveToHomeScreen(
+                                        ((UriListPayload) payload).getUriList());
+
+                if (!canCopyOrMoveToHomeScreen.getValue()) {
+                    final String log;
+                    final CharSequence toast;
+                    if (canCopyOrMoveToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
+                        log = "System-level drag-and-drop contained too many files";
+                        toast = PluralMessageFormat.getIcuPluralString(
+                                mLauncher,
+                                R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
+                                HomeScreenFilesProvider.MAX_BATCH_SIZE);
+                    } else {
+                        log = "System-level drag-and-drop did not contain copy-/move-able files";
+                        toast = mLauncher.getString(R.string.something_went_wrong);
+                    }
+                    Log.e(TAG, log);
+                    Toast.makeText(mLauncher, toast, Toast.LENGTH_SHORT).show();
                     return false;
                 }
             }

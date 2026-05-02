@@ -17,6 +17,7 @@
 package com.android.launcher3.homescreenfiles
 
 import android.net.Uri
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.util.MutableListenableStream
 import java.util.concurrent.CompletableFuture
 
@@ -33,7 +34,8 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> =
         CompletableFuture.completedFuture(false)
 
-    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?) = false
+    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?) =
+        CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
 
     override fun copyOrMoveToHomeScreen(
         uriList: List<Uri>,
