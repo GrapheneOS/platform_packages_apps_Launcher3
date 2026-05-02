@@ -527,7 +527,7 @@ class HomeScreenFilesProviderTest {
             )
 
         // Attempt to copy or move URIs to home screen.
-        val extras = HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(mock()).build()
+        val extras = mock<HomeScreenFilesUpdate.Extras>()
         assertEquals(
             expectSuccessByUri.map(TestCase::expectSuccess),
             provider
@@ -577,37 +577,65 @@ class HomeScreenFilesProviderTest {
     @Test
     @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyToHomeScreenWithCopyPasteDisabled() {
-        testCopyToHomeScreen(relativeFolderPath = null)
-        testCopyToHomeScreen(relativeFolderPath = "relativePath")
+        testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
+        testCopyToHomeScreen(relativeFolderPath = "relativePath", expectSuccess = false)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyToHomeScreenWithCopyPasteEnabled() {
-        testCopyToHomeScreen(relativeFolderPath = null)
-        testCopyToHomeScreen(relativeFolderPath = "relativeFolderPath")
+        // TODO(b/468079600): Update [expectSuccess] once copy operation is implemented.
+        testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
+        testCopyToHomeScreen(relativeFolderPath = "relativeFolderPath", expectSuccess = false)
     }
 
-    // TODO(b/468079600): Update once copy operation is implemented.
-    private fun testCopyToHomeScreen(relativeFolderPath: String?) {
-        val uriList =
+    private fun testCopyToHomeScreen(relativeFolderPath: String?, expectSuccess: Boolean) {
+        // Init [provider].
+        clearInvocations(context, contentResolver)
+        provider = createProvider()
+        clearInvocations(executorService)
+
+        // Cache updates.
+        val updates = mutableListOf<HomeScreenFilesUpdate>()
+        val updatesStream = provider.updates.forEach(Runnable::run, updates::add)
+
+        // NOTE: Only content URIs can be copied to home screen.
+        data class TestCase(val uri: Uri, val expectSuccess: Boolean)
+        val expectSuccessByUri =
             listOf(
-                createExternalPrimaryMediaStoreUri(1L),
-                createExternalStorageProviderUri("externalRelativePath", "externalDisplayName"),
-                createTestUri(scheme = "content", id = "4"),
-                createTestUri(scheme = "file", id = "5"),
-                createTestUri(scheme = "https", id = "6"),
+                TestCase(createExternalPrimaryMediaStoreUri(1L), expectSuccess),
+                TestCase(createExternalStorageProviderUri("path", "2"), expectSuccess),
+                TestCase(createTestUri(scheme = "content", id = "3"), expectSuccess),
+                TestCase(createTestUri(scheme = "file", id = "4"), expectSuccess = false),
+                TestCase(createTestUri(scheme = "https", id = "5"), expectSuccess = false),
             )
 
-        val futures =
-            provider.copyToHomeScreen(
-                uriList,
-                HomeScreenFilesUpdate.Extras.builder().build(),
-                relativeFolderPath,
-            )
+        // Attempt to copy URIs to home screen.
+        val extras = mock<HomeScreenFilesUpdate.Extras>()
+        assertEquals(
+            expectSuccessByUri.map(TestCase::expectSuccess),
+            provider
+                .copyToHomeScreen(expectSuccessByUri.map(TestCase::uri), extras, relativeFolderPath)
+                .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
+                .map(CompletableFuture<Boolean>::get),
+        )
 
-        assertEquals(uriList.size, futures.size)
-        assertTrue(futures.map(CompletableFuture<Boolean>::get).all { it == false })
+        // Verify expected number of [executorService] interactions. If the count is greater than
+        // expected, that implies there is a nested execution which could result in deadlock.
+        verify(executorService, times(1)).execute(any())
+        verifyNoMoreInteractions(executorService)
+
+        // Verify [extras] propagation.
+        val contentObserver = captureContentObserver()
+        expectSuccessByUri
+            .filter(TestCase::expectSuccess)
+            .map(TestCase::uri)
+            .map { MediaStore.getMediaUri(context, it) }
+            .forEachIndexed { index, uri ->
+                contentObserver.dispatchChange(false, uri, NOTIFY_INSERT)
+                orderedExecutorServiceRunnableList.executeAllAndClear()
+                assertEquals(extras, updates[index].extras)
+            }
     }
 
     @Test
