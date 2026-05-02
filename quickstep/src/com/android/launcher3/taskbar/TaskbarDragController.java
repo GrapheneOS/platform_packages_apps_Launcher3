@@ -814,7 +814,8 @@ public class TaskbarDragController extends DragController implements
 
         float fromX = dragEvent.getX() - dragEvent.getOffsetX();
         float fromY = dragEvent.getY() - dragEvent.getOffsetY();
-        final ViewRootImpl viewRoot = target.getViewRootImpl();
+        final ViewRootImpl viewRoot = target != null
+                ? target.getViewRootImpl() : btv.getViewRootImpl();
         SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
         setupReturnDragAnimator(fromX, fromY, btv,
                 (x, y, scale, alpha) -> {
@@ -878,12 +879,13 @@ public class TaskbarDragController extends DragController implements
                 // Since folders close when the drag starts, target the folder icon instead.
                 Predicate<ItemInfo> matcher = ItemInfoMatcher.forFolderMatch(
                         ItemInfoMatcher.ofItemIds(IntSet.wrap(item.id)));
-                return taskbarViewController.getFirstIconMatch(matcher);
+                return taskbarViewController.getFirstIconMatch(matcher, /*defaultToAllApps=*/true);
             } else if (item.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
                 // Find first icon with same package/user as the deep shortcut.
                 Predicate<ItemInfo> packageUserMatcher = ItemInfoMatcher.ofPackages(
                         Collections.singleton(item.getTargetPackage()), item.user);
-                return taskbarViewController.getFirstIconMatch(packageUserMatcher);
+                return taskbarViewController.getFirstIconMatch(
+                        packageUserMatcher, /*defaultToAllApps=*/false);
             }
         }
         return iconView;
@@ -912,8 +914,10 @@ public class TaskbarDragController extends DragController implements
         // For top level icons, the target is the icon itself
         View target = findTaskbarTargetForIconView(originalView);
 
-        int[] toPosition = target.getLocationOnScreen();
-        float iconSize = target.getWidth();
+        int[] toPosition = target != null
+                ? target.getLocationOnScreen()
+                : new int[] {(int) fromX, (int) fromY};
+        float iconSize = target != null ? target.getWidth() : mDragIconSize;
         if (target instanceof BubbleTextView) {
             Rect bounds = new Rect();
             ((BubbleTextView) target).getSourceVisualDragBounds(bounds);
