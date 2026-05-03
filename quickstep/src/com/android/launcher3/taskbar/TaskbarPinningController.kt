@@ -170,7 +170,7 @@ class TaskbarPinningController(private val context: TaskbarActivityContext) :
 
     @VisibleForTesting
     fun recreateTaskbarAndUpdatePinningValue() {
-        if (context.showDesktopTaskbarForFreeformDisplay()) {
+        if (context.isTaskbarShowingDesktopTasks()) {
             launcherPrefs.put(
                 context.pinningPrefsForDesktopTaskbar,
                 !launcherPrefs.get(context.pinningPrefsForDesktopTaskbar),
