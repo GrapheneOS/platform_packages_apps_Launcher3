@@ -707,3 +707,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_desktop_default_widget"
+  namespace: "launcher"
+  description: "Enables inclusion of widgets in the default layout for desktop."
+  bug: "490230517"
+}
