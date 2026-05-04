@@ -54,7 +54,7 @@ public abstract class Qsb implements SearchInputSource {
         }
     }
 
-    protected void clickQsb() {
+    public void clickQsb() {
         waitForQsbObject().click();
     }
 
