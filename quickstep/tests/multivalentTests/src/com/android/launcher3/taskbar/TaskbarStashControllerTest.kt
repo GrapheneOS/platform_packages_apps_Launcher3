@@ -997,6 +997,23 @@ class TaskbarStashControllerTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
+    fun testNonDesktopModePinnedTaskbardoesNotAutoStash() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, true)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.updateStashStateForDesktopTaskbar()
+            stashController.applyState(0)
+        }
+
+        assertThat(stashController.shouldAllowTaskbarToAutoStash()).isFalse()
+        assertThat(stashController.isStashed()).isFalse()
+    }
+
+    @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX)
     @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)

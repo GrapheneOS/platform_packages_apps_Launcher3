@@ -79,7 +79,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         resources.getDimension(R.dimen.taskbar_pinning_popup_menu_min_padding_from_screen_edge)
 
     private var alwaysShowTaskbarOn =
-        if (taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
+        if (taskbarActivityContext.isTaskbarShowingDesktopTasks()) {
             taskbarActivityContext.pinningPrefsForDesktopTaskbar.get(context)
         } else {
             !taskbarActivityContext.isTransientTaskbar

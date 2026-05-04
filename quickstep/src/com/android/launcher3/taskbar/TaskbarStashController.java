@@ -801,6 +801,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (mTaskbarUiState.isTransientTaskbar()) {
             return true;
         }
+
+        if (!mActivity.isTaskbarShowingDesktopTasks()) {
+            return false;
+        }
+
         if (!isPrimaryDisplay) {
             return true;
         }
