@@ -334,7 +334,66 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             mControllers.taskbarStashController.applyState();
         }
 
-        getRecentsViewInteractor().confirmSplitSelect(
+        RecentsViewInteractor recents = getRecentsViewInteractor();
+        if (recents == null) {
+            return;
+        }
+        int initialTaskId = recents.getInitialTaskId();
+
+        if (task.key.id == initialTaskId && itemInfo instanceof ItemInfoWithIcon infoWithIcon
+                && infoWithIcon.supportsMultiInstance()) {
+            // Clicked task is already staged, find another instance
+            Predicate<GroupTask> filter = groupTask -> {
+                for (Task t : groupTask.getTasks()) {
+                    if (t.key.id == initialTaskId) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+
+            recents.findLastActiveTasksAndRunCallback(
+                    filter,
+                    Collections.singletonList(infoWithIcon.getResolvedTargetInfo()),
+                    false /* findExactPairMatch */,
+                    foundTasks -> {
+                        Task foundTask = foundTasks[0];
+                        if (foundTask != null) {
+                            // Reuse background task
+                            recents.confirmSplitSelect(
+                                    null /* containerTaskView */,
+                                    foundTask,
+                                    task.icon,
+                                    startingView,
+                                    foundTask.thumbnail != null
+                                                    ? foundTask.thumbnail.getThumbnail()
+                                            : null,
+                                    null /* intent */,
+                                    null /* user */,
+                                    itemInfo);
+                        } else {
+                            // No other task, start intent
+                            Intent intent = itemInfo.getIntent();
+                            Intent launchIntent = new Intent(intent)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    .addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+                            recents.confirmSplitSelect(
+                                    null /* containerTaskView */,
+                                    null /* task */,
+                                    task.icon,
+                                    startingView,
+                                    null /* thumbnail */,
+                                    launchIntent,
+                                    itemInfo.user,
+                                    itemInfo);
+                        }
+                    });
+            return;
+        }
+
+        // Fallback to existing behavior if not the same task or doesn't support
+        // multi-instance
+        recents.confirmSplitSelect(
                 null /* containerTaskView */,
                 task /* task */,
                 task.icon,

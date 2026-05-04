@@ -23,6 +23,7 @@ import android.os.UserHandle
 import android.view.View
 import android.window.RemoteTransition
 import androidx.annotation.AnyThread
+import androidx.annotation.UiThread
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.model.data.ItemInfo
@@ -57,6 +58,10 @@ class RecentsViewInteractor(private val recentsView: RecentsView<*, *>) {
     // is already on main thread.
     private val mainExecutor: Executor =
         if (enableTaskbarUiThread()) MAIN_EXECUTOR else IMMEDIATE_EXECUTOR
+
+    @get:UiThread
+    val initialTaskId: Int
+        get() = recentsView.splitSelectController?.getInitialTaskId() ?: -1
 
     @AnyThread
     fun hasSameRecentsView(recentsView: RecentsView<*, *>) = this.recentsView === recentsView
@@ -144,7 +149,7 @@ class RecentsViewInteractor(private val recentsView: RecentsView<*, *>) {
         filter: Predicate<GroupTask>,
         resolvedTargetInfos: List<ResolvedTargetInfo>?,
         findExactPairMatch: Boolean,
-        callback: Consumer<Array<Task>>,
+        callback: Consumer<Array<Task?>>,
     ) {
         mainExecutor.execute {
             recentsView.splitSelectController?.findLastActiveTasksAndRunCallback(
