@@ -556,6 +556,7 @@ class TaskbarViewDragDropController(
             dragObject.getVisualCenter(dragObjectVisualCenter)
 
             delegate.reserveDropSlotForDragLocation(dragObjectVisualCenter[0].toInt())
+            targetPinIndex = delegate.getPinIndex(startingIndex)
         }
 
         override fun onDragOver(dragObject: DropTarget.DragObject?) {
@@ -563,16 +564,15 @@ class TaskbarViewDragDropController(
             dragObject.getVisualCenter(dragObjectVisualCenter)
             if (!canPinMoreItems) return
 
-            if (isOverflowDropTarget) {
-                delegate.reserveDropSlotForDragLocation(dragObjectVisualCenter[0].toInt())
-                targetPinIndex = delegate.getPinIndex(startingIndex)
-            } else if (delegate.isPointOnOverflowIcon(dragObjectVisualCenter)) {
-                startOpenOverflowAlarm()
-            } else {
-                startCloseOverflowAlarm()
-                delegate.reserveDropSlotForDragLocation(dragObjectVisualCenter[0].toInt())
-                targetPinIndex = delegate.getPinIndex(startingIndex)
+            if (!isOverflowDropTarget) {
+                if (delegate.isPointOnOverflowIcon(dragObjectVisualCenter)) {
+                    startOpenOverflowAlarm()
+                } else {
+                    startCloseOverflowAlarm()
+                }
             }
+            delegate.reserveDropSlotForDragLocation(dragObjectVisualCenter[0].toInt())
+            targetPinIndex = delegate.getPinIndex(startingIndex)
         }
 
         override fun onDragExit(dragObject: DropTarget.DragObject?) {

@@ -479,6 +479,17 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 getHitRectForPinRelativeToDragLayer(sTmpRect);
                 // RTL in HotseatIconsContainer has different logic in TaskbarView.
                 int direction = (mIsRtl && mHotseatIconsContainer != null) ? -1 : 1;
+                int slotWidth = mIconTouchSize + (2 * mItemMarginLeftRight);
+
+                // When the overflow icon is visible, it should not be a valid drop target for
+                // reordering. Inset sTmpRect to exclude overflow view.
+                if (isOverflowViewShowing()) {
+                    if (direction == -1) {
+                        sTmpRect.left += (slotWidth + mPinnedHitRectBuffer);
+                    } else {
+                        sTmpRect.right -= (slotWidth + mPinnedHitRectBuffer);
+                    }
+                }
 
                 int iconAreaStartX = direction == -1 ? (sTmpRect.right - mPinnedHitRectBuffer)
                         : (sTmpRect.left + mPinnedHitRectBuffer);
@@ -487,7 +498,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 }
                 int clampedX = Math.max(sTmpRect.left, Math.min(sTmpRect.right, onScreenLocationX));
                 int relativeX = (clampedX - iconAreaStartX) * direction;
-                int slotWidth = mIconTouchSize + (2 * mItemMarginLeftRight);
 
                 return Math.max(0, relativeX / slotWidth);
             }
