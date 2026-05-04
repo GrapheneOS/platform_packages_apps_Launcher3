@@ -26,6 +26,7 @@ interface TaskbarContainer {
     @get:Dimension(unit = Dimension.DP) val spaceNeeded: Int
     val taskbarIconViewSize: Size
     val taskbarIconViewPadding: Insets
-
     val isGroupIconContainer: Boolean
+    var itemCount: Int
+    var shownItemCount: Int
 }

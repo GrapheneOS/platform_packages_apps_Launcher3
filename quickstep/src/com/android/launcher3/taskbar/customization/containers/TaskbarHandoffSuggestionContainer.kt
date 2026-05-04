@@ -80,6 +80,11 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
     }
 
     override val isGroupIconContainer: Boolean = true
+
+    override var itemCount = 0
+
+    override var shownItemCount = 0
+
     override val spaceNeeded: Int
         get() {
             val visibleChildCount = childCount
@@ -109,9 +114,8 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
     }
 
     private fun updateIconsInternal(itemInfos: List<HandoffSuggestion>) {
-        val itemCount = itemInfos.size
+        itemCount = itemInfos.size
         val itemList = if (isRtl) itemInfos.asReversed() else itemInfos
-
         TaskbarIconContainerUtil.forEachIcon("TaskbarHandoffSuggestionContainer", itemList) {
             index,
             item ->
@@ -145,6 +149,8 @@ class TaskbarHandoffSuggestionContainer(context: Context) :
         while (childCount > itemList.size) {
             itemViewFactory.removeAndRecycle(this[childCount - 1])
         }
+
+        this.shownItemCount = childCount
     }
 
     private fun applyHandoffSuggestionToPredictedAppIcon(

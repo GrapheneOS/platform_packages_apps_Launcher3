@@ -110,6 +110,10 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     override val isGroupIconContainer: Boolean = true
 
+    override var itemCount = 0
+
+    override var shownItemCount = 0
+
     private val itemViewFactory = TaskbarPinnedAppsIconsViewFactory(activityContext, this)
 
     private val taskbarIconsContainerOverflowHelper =
@@ -165,7 +169,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     private fun updateIconsInternal(itemInfos: List<ItemInfo>, forceUpdate: Boolean) {
         var numViewsAnimated = 0
-        val itemCount = itemInfos.size
+        itemCount = itemInfos.size
 
         // TODO: Migrate this logic to overflow logic when recent app container is ready.
         //  We currently cannot refactor test until recents container is ready.
@@ -243,6 +247,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 overflowClickListeners = this,
             )
         }
+
+        this.shownItemCount = childCount
     }
 
     private fun getLayoutParams(index: Int, itemsCount: Int): TaskbarIconContainerLayoutParams {

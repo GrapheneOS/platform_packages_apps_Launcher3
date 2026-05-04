@@ -1766,6 +1766,20 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     /**
+     * Return all the container that taskbar hosts when taskbar icon container is enabled.
+     */
+    public List<TaskbarContainer> getTaskbarIconContainers() {
+        final List<TaskbarContainer> containers = new ArrayList<>();
+        if (!enableTaskbarIconContainer()) return containers;
+        for (int i = 0; i < getChildCount(); i++) {
+            if (getChildAt(i) instanceof TaskbarContainer container) {
+                containers.add(container);
+            }
+        }
+        return containers;
+    }
+
+    /**
      * Returns the app icons currently shown in the taskbar. The returned list does not include qsb,
      * but it includes all apps button and icon divider views.
      */
