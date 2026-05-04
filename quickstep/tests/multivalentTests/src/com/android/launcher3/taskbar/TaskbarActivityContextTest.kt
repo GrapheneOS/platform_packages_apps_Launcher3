@@ -597,4 +597,92 @@ class TaskbarActivityContextTest {
                 numActivities = 1,
             )
         )
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun createDefaultWindowLayoutParams_flagEnabled_windowIsFocusable() {
+        val lp =
+            activityContext.createDefaultWindowLayoutParams(
+                android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                "Test",
+            )
+        assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            .isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun createDefaultWindowLayoutParams_hasNotTouchModalAndWatchOutside() {
+        val wasRunningInTestHarness = com.android.launcher3.Utilities.isRunningInTestHarness()
+        com.android.launcher3.Utilities.disableRunningInTestHarnessForTests()
+        try {
+            val lp =
+                activityContext.createDefaultWindowLayoutParams(
+                    android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                    "Test",
+                )
+            assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                .isNotEqualTo(0)
+            assertThat(
+                    lp.flags and android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                )
+                .isNotEqualTo(0)
+        } finally {
+            if (wasRunningInTestHarness) {
+                com.android.launcher3.Utilities.enableRunningInTestHarnessForTests()
+            }
+        }
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun createDefaultWindowLayoutParams_flagDisabled_windowIsNotFocusable() {
+        val lp =
+            activityContext.createDefaultWindowLayoutParams(
+                android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                "Test",
+            )
+        assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            .isNotEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun createDefaultWindowLayoutParams_flagEnabled_hasSkipFocusInputFeatures() {
+        val lp =
+            activityContext.createDefaultWindowLayoutParams(
+                android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                "Test",
+            )
+        assertThat(
+                lp.inputFeatures and
+                    android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH
+            )
+            .isNotEqualTo(0)
+        assertThat(
+                lp.inputFeatures and
+                    android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+            )
+            .isNotEqualTo(0)
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun createDefaultWindowLayoutParams_flagDisabled_doesNotHaveSkipFocusInputFeatures() {
+        val lp =
+            activityContext.createDefaultWindowLayoutParams(
+                android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                "Test",
+            )
+        assertThat(
+                lp.inputFeatures and
+                    android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH
+            )
+            .isEqualTo(0)
+        assertThat(
+                lp.inputFeatures and
+                    android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+            )
+            .isEqualTo(0)
+    }
 }

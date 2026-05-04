@@ -917,24 +917,32 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * @param title The window title to pass to the created WindowManager.LayoutParams.
      */
     public WindowManager.LayoutParams createDefaultWindowLayoutParams(int type, String title) {
-        int windowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        int windowFlags = 0;
+        if (!android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            windowFlags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        }
         if (!isTransientTaskbar() && !isTaskbarShowingDesktopTasks()) {
             // Allow apps to receive swipe events from non-transient taskbar (e.g. 3 button nav).
             // Desktop taskbar should not allow other apps to receive touch events so that
             // drag-and-drop gestures on taskbar icons are not interrupted.
             windowFlags |= WindowManager.LayoutParams.FLAG_SLIPPERY;
         }
-        boolean watchOutside = isTransientTaskbar() || isThreeButtonNav();
-        if (watchOutside && !isRunningInTestHarness()) {
-            windowFlags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+        if (!isRunningInTestHarness()) {
+            windowFlags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
         }
+        windowFlags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
         WindowManager.LayoutParams windowLayoutParams = new WindowManager.LayoutParams(
                 MATCH_PARENT,
                 mLastRequestedNonFullscreenSize,
                 type,
                 windowFlags,
                 PixelFormat.TRANSLUCENT);
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            windowLayoutParams.inputFeatures |=
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+            windowLayoutParams.inputFeatures |=
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+        }
         windowLayoutParams.setTitle(title);
         windowLayoutParams.packageName = getPackageName();
         windowLayoutParams.gravity = Gravity.BOTTOM;
