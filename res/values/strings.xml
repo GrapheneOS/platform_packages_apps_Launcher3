@@ -709,6 +709,13 @@
     <string name="home_screen_files_rename_dialog_file_title">Rename file</string>
     <!-- Title for the dialog which allows the user to rename folders. -->
     <string name="home_screen_files_rename_dialog_folder_title">Rename folder</string>
+    <!-- Text shown in a toast to indicate that the user has attempted to drag-and-drop more files to the home screen at once than is supported. -->
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded">
+        {count, plural,
+            =1 {Can\'t drag more than # file at once}
+            other {Can\'t drag more than # files at once}
+        }
+    </string>
 
     <!-- Strings for errors -->
     <!-- Displayed when an error occurs but exact causality cannot be determined/communicated. -->

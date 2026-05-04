@@ -56,7 +56,14 @@ interface HomeScreenFilesProvider {
      * @param uriList The list of URIs to consider.
      * @return Whether all URIs in the list can be copied or moved.
      */
-    fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): Boolean
+    fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): CanCopyOrMoveToHomeScreen
+
+    /** The result of a call to [HomeScreenFilesProvider.canCopyOrMoveToHomeScreen]. */
+    enum class CanCopyOrMoveToHomeScreen(val value: Boolean) {
+        TRUE(value = true),
+        FALSE_MAX_BATCH_SIZE_EXCEEDED(value = false),
+        FALSE_UNSPECIFIED(value = false),
+    }
 
     /**
      * Attempts to asynchronously copy or move all URIs in the specified list to the home screen.
@@ -139,5 +146,8 @@ interface HomeScreenFilesProvider {
 
         @JvmField
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getHomeScreenFilesProvider)
+
+        /** The maximum batch size for copy/move operations. */
+        @JvmField val MAX_BATCH_SIZE = 100
     }
 }
