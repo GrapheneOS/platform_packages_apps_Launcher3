@@ -43,6 +43,7 @@ import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
 import com.android.quickstep.cuebar.logger.AmbientCueLogger
 import com.android.systemui.shared.Flags.cueBarAceMigration
+import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
@@ -93,6 +94,8 @@ constructor(
     // Internally hold the latest incoming actions
     private var currentUnfilteredActions: List<ActionModel> = emptyList()
 
+    private var pendingUnfilteredActions: List<ActionModel> = emptyList()
+
     var targetTaskId: Int by mutableIntStateOf(INVALID_TASK_ID)
         private set
 
@@ -126,9 +129,22 @@ constructor(
         }
     }
 
+    fun onCollapseAnimationCompleted() {
+        if (pendingUnfilteredActions.isNotEmpty()) {
+            scope.launch {
+                delay(PENDING_ACTIONS_DELAY_MS)
+                if (pendingUnfilteredActions.isNotEmpty()) {
+                    onUnfilteredActionsChange(pendingUnfilteredActions)
+                    pendingUnfilteredActions = emptyList()
+                }
+            }
+        }
+    }
+
     fun hide() {
         ambientCueInteractor.setDeactivated(true)
         isExpanded = false
+        pendingUnfilteredActions = emptyList()
         disableFirstTimeHint()
         ambientCueLogger.setClickedCloseButtonStatus()
         ambientCueInteractor.reportCloseEvent()
@@ -305,6 +321,10 @@ constructor(
                 !ambientCueInteractor.isOccludedBySystemUi.value &&
                 actions.isNotEmpty()
 
+        if (!isVisible && isExpanded) {
+            collapse()
+        }
+
         if (oldVisibility != isVisible) {
             onVisibilityChanged(isVisible)
         }
@@ -322,6 +342,12 @@ constructor(
      */
     fun onUnfilteredActionsChange(newActions: List<ActionModel>) {
         Log.d(TAG, "onUnfilteredActionsChange: $newActions")
+
+        if (enableSage() && isExpanded) {
+            Log.d(TAG, "Ignoring new actions while expanded")
+            pendingUnfilteredActions = newActions
+            return
+        }
 
         val updateState = {
             currentUnfilteredActions = newActions
@@ -481,6 +507,7 @@ constructor(
         private const val TAG = "LauncherAmbientCueVM"
         private val ONBOARDING_DELAY = 7.days
         @VisibleForTesting const val ACTIONS_DEBOUNCE_MS = 300L
+        @VisibleForTesting const val PENDING_ACTIONS_DELAY_MS = 2000L
         private const val INVALID_TASK_ID = ActivityTaskManager.INVALID_TASK_ID
     }
 }

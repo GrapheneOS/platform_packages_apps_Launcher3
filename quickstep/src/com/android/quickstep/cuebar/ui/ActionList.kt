@@ -21,6 +21,7 @@ import android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK
 import android.os.VibrationEffect.Composition.PRIMITIVE_THUD
 import android.os.VibrationEffect.Composition.PRIMITIVE_TICK
 import android.os.Vibrator
+import android.service.personalcontext.hint.ContextHint
 import android.service.personalcontext.insight.ContextInsight
 import android.view.Surface.ROTATION_270
 import android.view.Surface.ROTATION_90
@@ -112,6 +113,7 @@ fun ActionList(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onInsightEgressed: (ContextInsight) -> Unit = {},
+    onCollapseAnimationComplete: () -> Unit,
     showEducation: Boolean = false,
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(0.dp),
@@ -307,6 +309,16 @@ fun ActionList(
         anchoredDraggableState.animateTo(if (visible && expanded) End else Start)
     }
 
+    LaunchedEffect(anchoredDraggableState.isAnimationRunning) {
+        if (
+            wasEverExpanded &&
+                !anchoredDraggableState.isAnimationRunning &&
+                anchoredDraggableState.currentValue == Start
+        ) {
+            onCollapseAnimationComplete()
+        }
+    }
+
     val enterEffect =
         VibrationEffect.startComposition()
             .addPrimitive(PRIMITIVE_TICK, 0.5f, 0)
@@ -499,7 +511,6 @@ fun ActionList(
                 action = action,
                 index = index,
                 progress = progress,
-                expanded = expanded,
                 portrait = portrait,
                 taskBarMode = taskBarMode,
                 rotation = rotation,
@@ -523,7 +534,6 @@ private fun ActionListItem(
     action: ActionViewModel,
     index: Int,
     progress: Float,
-    expanded: Boolean,
     portrait: Boolean,
     taskBarMode: Boolean,
     rotation: Int,
@@ -561,14 +571,17 @@ private fun ActionListItem(
         val clientSessionId = action.clientSessionId ?: return
         val cardIds = action.cardIds ?: return
 
-        val richCardHint =
+        val hints =
             remember(action.clientSessionId, action.cardIds) {
-                RichCardHint(clientSessionId = clientSessionId, cardIds = cardIds)
+                setOf(
+                    RichCardHint(clientSessionId = clientSessionId, cardIds = cardIds)
+                        .toContextHint()
+                )
             }
 
-        if (expanded) {
+        if (progress != 0f) {
             RichCard(
-                richCardHint = richCardHint,
+                hints = hints,
                 aceRichCardState = aceRichCardState,
                 onInsightEgressed = onInsightEgressed,
                 modifier =
@@ -666,7 +679,7 @@ private fun EducationTooltip(horizontalAlignment: Alignment.Horizontal) {
 
 @Composable
 private fun RichCard(
-    richCardHint: RichCardHint,
+    hints: Set<ContextHint>,
     aceRichCardState: AceRichCardState,
     onInsightEgressed: (ContextInsight) -> Unit,
     modifier: Modifier = Modifier,
@@ -677,7 +690,7 @@ private fun RichCard(
     AceEmbeddedSurfaceView(
         sessionState = aceRichCardState.sessionState,
         overlapState = aceRichCardState.overlapState,
-        hints = setOf(richCardHint.toContextHint()),
+        hints = hints,
         backgroundColor = Color.Transparent,
         constraintsModifier = Modifier.fillMaxWidth().wrapContentHeight(),
         modifier = modifier,
