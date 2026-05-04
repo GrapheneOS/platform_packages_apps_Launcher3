@@ -524,35 +524,26 @@ constructor(
     private fun createSurfaceControlViewHost() {
         if (this.surfaceControlViewHost != null) return
 
-        val recentsWindowSurface: SurfaceControl
-        val surfaceControlViewHost: SurfaceControlViewHost
-        if (Flags.updateRecentsWmWwmConfiguration()) {
-            recentsWindowSurface =
-                SurfaceControl.Builder()
-                    .setContainerLayer()
-                    .setName(TAG)
-                    .setCallsite(TAG)
-                    .build()
-                    .also { this.recentsWindowSurface = it }
+        val recentsWindowSurface =
+            SurfaceControl.Builder()
+                .setContainerLayer()
+                .setName(TAG)
+                .setCallsite(TAG)
+                .build()
+                .also { this.recentsWindowSurface = it }
 
-            val windowlessWindowManager =
-                WindowlessWindowManager(
-                        windowContext.resources.configuration,
-                        recentsWindowSurface,
-                        windowRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) },
-                    )
-                    .also { this.windowlessWindowManager = it }
+        val windowlessWindowManager =
+            WindowlessWindowManager(
+                    windowContext.resources.configuration,
+                    recentsWindowSurface,
+                    windowRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) },
+                )
+                .also { this.windowlessWindowManager = it }
 
-            surfaceControlViewHost =
-                SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
-                    this.surfaceControlViewHost = it
-                }
-        } else {
-            surfaceControlViewHost =
-                SurfaceControlViewHost(this, display, windowRootView.viewRootImpl?.inputToken)
-                    .also { this.surfaceControlViewHost = it }
-            recentsWindowSurface = surfaceControlViewHost.surfacePackage!!.surfaceControl
-        }
+        val surfaceControlViewHost =
+            SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
+                this.surfaceControlViewHost = it
+            }
 
         surfaceControlViewHost.let { scvh ->
             scvh.setView(windowRootView, getWindowLayoutParams())
@@ -576,20 +567,10 @@ constructor(
     @UiThread
     private fun cleanUpSurfaceControlViewHostInternal() {
         RecentsWindowProtoLogProxy.logCleanUpSurfaceControlViewHostInternal(displayId)
-        if (Flags.updateRecentsWmWwmConfiguration()) {
-            surfaceControlViewHost?.release()
-            recentsWindowSurface?.let {
-                Transaction().hide(it).apply(true)
-                it.release()
-            }
-        } else {
-            surfaceControlViewHost?.let {
-                it.surfacePackage?.let { surfacePackage ->
-                    Transaction().hide(surfacePackage.surfaceControl).apply(true)
-                    surfacePackage.release()
-                }
-                it.release()
-            }
+        surfaceControlViewHost?.release()
+        recentsWindowSurface?.let {
+            Transaction().hide(it).apply(true)
+            it.release()
         }
         overviewOverlay?.let {
             systemUiProxy.unregisterOverviewOverlayLeashInvalidationListener(
@@ -645,9 +626,7 @@ constructor(
             onHandleConfigurationChanged()
         }
 
-        if (Flags.updateRecentsWmWwmConfiguration()) {
-            windowlessWindowManager?.setConfiguration(newConfiguration)
-        }
+        windowlessWindowManager?.setConfiguration(newConfiguration)
         oldConfiguration = newConfiguration
         oldRotation = rotation
     }
