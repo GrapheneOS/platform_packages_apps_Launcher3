@@ -18,7 +18,6 @@ package com.android.quickstep.taskbar.customization
 
 import com.android.launcher3.taskbar.customization.enums.OverflowIconPosition
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil
-import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.MINIMUM_ICONS_TO_SHOW_WITH_OVERFLOW
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -29,33 +28,80 @@ class TaskbarIconContainerUtilTest {
 
     @Test
     fun testGetMaxIconCount_whenOverflowDisabled_shouldReturnItemCount() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(10, 4, false)).isEqualTo(10)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 10,
+                    overflowingItems = 4,
+                    isOverflowEnabled = false,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(10)
     }
 
     @Test
     fun testGetMaxIconCount_whenZeroOverflowingItems_shouldReturnItemCount() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(10, 0, true)).isEqualTo(10)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 10,
+                    overflowingItems = 0,
+                    isOverflowEnabled = true,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(10)
     }
 
     @Test
     fun testGetMaxIconCount_whenOverflowingItems_shouldReturnItemCountDueToNotEnoughItemsToOverflow() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(3, 1, true)).isEqualTo(3)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 3,
+                    overflowingItems = 1,
+                    isOverflowEnabled = true,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(3)
     }
 
     @Test
     fun testGetMaxIconCount_whenOverflowingItems_shouldReturnMinimumIconsToShowInContainer() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(4, 2, true))
-            .isEqualTo(MINIMUM_ICONS_TO_SHOW_WITH_OVERFLOW)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 4,
+                    overflowingItems = 2,
+                    isOverflowEnabled = true,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(4)
     }
 
     @Test
     fun testGetMaxIconCount_whenOverflowingItems_shouldReturnItemCountMinusOverflownItemsAndExtraOne() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(10, 1, true)).isEqualTo(8)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 10,
+                    overflowingItems = 1,
+                    isOverflowEnabled = true,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(9)
     }
 
     @Test
     fun testGetMaxIconCount_whenOverflowingItems_shouldReturnItemCountMinusOverflownItems() {
-        assertThat(TaskbarIconContainerUtil.getMaxIconCount(10, 2, true)).isEqualTo(8)
+        assertThat(
+                TaskbarIconContainerUtil.getMaxIconCount(
+                    itemCount = 10,
+                    overflowingItems = 2,
+                    isOverflowEnabled = true,
+                    containerMinimumIcons = 6,
+                )
+            )
+            .isEqualTo(8)
     }
 
     @Test

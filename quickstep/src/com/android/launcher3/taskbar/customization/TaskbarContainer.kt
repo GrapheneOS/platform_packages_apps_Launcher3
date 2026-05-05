@@ -26,6 +26,8 @@ interface TaskbarContainer {
     @get:Dimension(unit = Dimension.DP) val spaceNeeded: Int
     val taskbarIconViewSize: Size
     val taskbarIconViewPadding: Insets
+    /** Minimum number of icons to show in container with overflow present. */
+    val minimumIconsToShowWithOverflow: Int
     val isGroupIconContainer: Boolean
     var itemCount: Int
     var shownItemCount: Int
