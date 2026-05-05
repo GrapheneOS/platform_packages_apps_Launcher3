@@ -144,12 +144,22 @@ constructor(
     private var pendingClickJob: Job? = null
 
     fun onPillLongClick() {
-        richCardAction?.onPerformSecondaryAction?.let { secondaryAction ->
-            pendingClickJob?.cancel()
+        pendingClickJob?.cancel()
+        val oneTapAction = actions.firstOrNull { it.oneTapEnabled }
+        if (actions.size == 1 && oneTapAction != null) {
             pendingClickJob =
                 scope.launch {
-                    withContext(uiExecutor.asCoroutineDispatcher()) { secondaryAction() }
+                    withContext(uiExecutor.asCoroutineDispatcher()) {
+                        oneTapAction.onPerformSecondaryAction()
+                    }
                 }
+        } else {
+            richCardAction?.onPerformSecondaryAction?.let { secondaryAction ->
+                pendingClickJob =
+                    scope.launch {
+                        withContext(uiExecutor.asCoroutineDispatcher()) { secondaryAction() }
+                    }
+            }
         }
     }
 

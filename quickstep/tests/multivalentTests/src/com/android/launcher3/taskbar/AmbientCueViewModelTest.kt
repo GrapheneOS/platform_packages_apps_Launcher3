@@ -158,16 +158,21 @@ class AmbientCueViewModelTest {
         taskId: Int = TASK_ID,
         isEnabledWithIme: Boolean = false,
         attribution: String? = null,
+        actionType: String = "ma",
+        oneTapEnabled: Boolean = false,
+        onPerformAction: () -> Unit = {},
+        onPerformSecondaryAction: () -> Unit = {},
     ): ActionModel {
         return ActionModel(
             icon = mockIconModel,
             label = label,
-            onPerformAction = {},
-            onPerformSecondaryAction = {},
+            onPerformAction = onPerformAction,
+            onPerformSecondaryAction = onPerformSecondaryAction,
             taskId = taskId,
-            actionType = "ma",
+            actionType = actionType,
             isEnabledWithImeVisible = isEnabledWithIme,
             attribution = attribution,
+            oneTapEnabled = oneTapEnabled,
         )
     }
 
@@ -341,15 +346,10 @@ class AmbientCueViewModelTest {
         setupViewModel()
         var longClicked = false
         val richCardAction =
-            ActionModel(
-                icon = mockIconModel,
+            createMockAction(
                 label = "Rich Card",
-                onPerformAction = {},
-                onPerformSecondaryAction = { longClicked = true },
-                taskId = TASK_ID,
                 actionType = "richcard",
-                isEnabledWithImeVisible = false,
-                attribution = null,
+                onPerformSecondaryAction = { longClicked = true }
             )
         updateActions(listOf(richCardAction))
 
@@ -357,6 +357,53 @@ class AmbientCueViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertThat(longClicked).isTrue()
+    }
+
+    @Test
+    fun onPillLongClick_singleOneTapAction_invokesSecondaryAction() = runTest {
+        setupViewModel()
+        var secondaryActionPerformed = false
+        val action =
+            createMockAction(
+                label = "Action",
+                oneTapEnabled = true,
+                onPerformSecondaryAction = { secondaryActionPerformed = true }
+            )
+        updateActions(listOf(action))
+
+        viewModel.onPillLongClick()
+        testScheduler.advanceUntilIdle()
+
+        assertThat(secondaryActionPerformed).isTrue()
+    }
+
+    @Test
+    fun onPillLongClick_multipleActionsWithOneTap_fallsBackToRichCard() = runTest {
+        setupViewModel()
+        var oneTapSecondaryActionPerformed = false
+        var richCardSecondaryActionPerformed = false
+        val oneTapAction =
+            createMockAction(
+                label = "Action",
+                oneTapEnabled = true,
+                onPerformSecondaryAction = { oneTapSecondaryActionPerformed = true }
+            )
+        val richCardAction =
+            createMockAction(
+                label = "Rich Card",
+                actionType = "richcard",
+                onPerformSecondaryAction = { richCardSecondaryActionPerformed = true }
+            )
+        updateActions(listOf(oneTapAction, richCardAction))
+
+        viewModel.onPillLongClick()
+        testScheduler.advanceUntilIdle()
+
+        // Verifies that it does not invoke the one-tap action's secondary action when there are
+        // multiple actions
+        assertThat(oneTapSecondaryActionPerformed).isFalse()
+        // Verifies that it falls back to the rich card's secondary action
+        assertThat(richCardSecondaryActionPerformed).isTrue()
     }
 
     @Test
