@@ -89,6 +89,7 @@ constructor(
         if (!isBlurEnabled() || !skipDrawingCacheForLayers()) {
             return
         }
+        folderCloseComplete()
 
         val folderIcon = folder.folderIcon
         val folderNameVisibility: Int = folderIcon.folderName.visibility
@@ -130,6 +131,7 @@ constructor(
         if (!skipDrawingCacheForLayers() || !workspaceBlurRenderNode.hasDisplayList()) {
             return
         }
+
         workspaceBlurRenderNode.translationX = -view.left.toFloat()
         workspaceBlurRenderNode.translationY = -view.top.toFloat()
 
