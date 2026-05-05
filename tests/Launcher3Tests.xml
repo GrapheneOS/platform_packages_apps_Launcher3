@@ -40,7 +40,11 @@
         <option name="run-command" value="pm uninstall com.google.android.apps.nexuslauncher.tests" />
         <option name="run-command" value="pm disable com.google.android.googlequicksearchbox" />
 
+        <!-- 82 is KEYCODE_MENU (unlocks the screen) and 3 is KEYCODE_HOME. -->
+        <!-- KEYCODE_MENU opens the workspace context menu (options dialog) in Launcher. -->
+        <!-- We follow it up with KEYCODE_HOME to dismiss the context menu and ensure a clean home screen before tests run. -->
         <option name="run-command" value="input keyevent 82" />
+        <option name="run-command" value="input keyevent 3" />
         <option name="run-command" value="settings delete secure assistant" />
         <option name="run-command" value="settings put global airplane_mode_on 1" />
         <option name="run-command" value="am broadcast -a android.intent.action.AIRPLANE_MODE" />
