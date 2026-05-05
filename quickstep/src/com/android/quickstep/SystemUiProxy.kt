@@ -117,6 +117,7 @@ import com.android.wm.shell.splitscreen.ISplitSelectListener
 import com.android.wm.shell.startingsurface.IStartingWindow
 import com.android.wm.shell.startingsurface.IStartingWindowListener
 import java.io.PrintWriter
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -207,7 +208,7 @@ constructor(
     // this to suppress the floating bubbles UI.
     private var hasBubbleBar = false
 
-    private val stateChangeCallbacks: MutableList<Runnable> = ArrayList()
+    private val stateChangeCallbacks = CopyOnWriteArrayList<Runnable>()
 
     private var launcherUnlockAnimationController: ILauncherUnlockAnimationController? = null
     private var launcherActivityClass: String? = null
