@@ -59,10 +59,11 @@ interface HomeScreenFilesProvider {
     fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): CanCopyOrMoveToHomeScreen
 
     /** The result of a call to [HomeScreenFilesProvider.canCopyOrMoveToHomeScreen]. */
-    enum class CanCopyOrMoveToHomeScreen(val value: Boolean) {
-        TRUE(value = true),
-        FALSE_MAX_BATCH_SIZE_EXCEEDED(value = false),
-        FALSE_UNSPECIFIED(value = false),
+    enum class CanCopyOrMoveToHomeScreen(val allowed: Boolean) {
+        TRUE(allowed = true),
+        FALSE_MAX_BATCH_SIZE_EXCEEDED(allowed = false),
+        FALSE_UNSPECIFIED(allowed = false),
+        FALSE_UNSUPPORTED_SOURCE(allowed = false),
     }
 
     /**

@@ -266,7 +266,7 @@ constructor(
             uriList.isNullOrEmpty() -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
             uriList.size > MAX_BATCH_SIZE -> CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
             uriList.all(::canCopyOrMoveToHomeScreen) -> CanCopyOrMoveToHomeScreen.TRUE
-            else -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+            else -> CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
         }
 
     private fun canCopyOrMoveToHomeScreen(uri: Uri) =

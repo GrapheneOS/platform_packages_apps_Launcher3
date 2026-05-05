@@ -402,7 +402,7 @@ class HomeScreenFilesProviderTest {
             provider.canCopyOrMoveToHomeScreen(emptyList()),
         )
         assertEquals(
-            CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED,
+            CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE,
             provider.canCopyOrMoveToHomeScreen(listOf(webUri)),
         )
 
@@ -410,7 +410,7 @@ class HomeScreenFilesProviderTest {
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(contentUri)))
             .isEqualTo(
                 if (enableHomeScreenFilesCopyPaste()) CanCopyOrMoveToHomeScreen.TRUE
-                else CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+                else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
         // Case: Movable URI list.
@@ -427,7 +427,7 @@ class HomeScreenFilesProviderTest {
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
             .isEqualTo(
                 if (enableHomeScreenFilesCopyPaste()) CanCopyOrMoveToHomeScreen.TRUE
-                else CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+                else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
         // Case: Max batch size URI list.
