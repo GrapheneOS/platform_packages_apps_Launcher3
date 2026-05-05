@@ -25,7 +25,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingViewHelper
-import com.android.launcher3.DropTargetHandler
 import com.android.launcher3.Flags.enableHomeScreenFilesRenaming
 import com.android.launcher3.LauncherConstants
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
@@ -60,33 +59,32 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import javax.inject.Inject
 
-object PopupDataSource {
+class PopupDataSource @Inject constructor(private val activityContext: ActivityContext) :
+    PopupDataMapper {
 
-    // Popup data for remove shortcut.
-    val removePopupData =
-        PopupData(
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
+        return when (itemInfo.itemType) {
+            ITEM_TYPE_FOLDER,
+            ITEM_TYPE_APP_GROUP,
+            ITEM_TYPE_APPWIDGET,
+            ITEM_TYPE_CUSTOM_APPWIDGET -> getRemoveItemTarget()?.let { listOf(it) }
+            else -> null
+        }
+    }
+
+    fun getRemoveItemTarget(): PopupData? {
+        val dropTargetHandler = activityContext.dropTargetHandler ?: return null
+        return PopupData(
             iconResId = R.drawable.ic_remove_no_shadow,
             labelResId = R.string.remove_system_shortcut_label,
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            type = "remove",
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
             AbstractFloatingView.closeAllOpenViews(activityContext)
-            val dropTargetHandler: DropTargetHandler = activityContext.dropTargetHandler
             dropTargetHandler.prepareToUndoDelete(itemInfo)
             dropTargetHandler.onDeleteComplete(itemInfo, view)
         }
-}
-
-object FolderSystemShortcuts : PopupDataMapper {
-
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
-        if (itemInfo.itemType == ITEM_TYPE_FOLDER) listOf(PopupDataSource.removePopupData) else null
-}
-
-object AppPairSystemShortcuts : PopupDataMapper {
-
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
-        if (itemInfo.itemType == ITEM_TYPE_APP_GROUP) listOf(PopupDataSource.removePopupData)
-        else null
+    }
 }
 
 object AppWidgetSystemShortcuts : PopupDataMapper {
@@ -98,6 +96,7 @@ object AppWidgetSystemShortcuts : PopupDataMapper {
             iconResId = R.drawable.ic_setting,
             labelResId = R.string.widget_settings,
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            type = "widget_configure",
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
             if (view is LauncherAppWidgetHostView) {
                 activityContext.setWaitingForResult(
@@ -120,12 +119,13 @@ object AppWidgetSystemShortcuts : PopupDataMapper {
         }
 
     override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
-        return if (itemInfo.itemType != ITEM_TYPE_APPWIDGET) null
-        else if (itemInfo is LauncherAppWidgetInfo && itemInfo.isReconfigurable) {
-            listOf(PopupDataSource.removePopupData, widgetSettingsPopupData)
-        } else {
-            listOf(PopupDataSource.removePopupData)
-        }
+        return if (
+            itemInfo.itemType == ITEM_TYPE_APPWIDGET &&
+                itemInfo is LauncherAppWidgetInfo &&
+                itemInfo.isReconfigurable
+        ) {
+            listOf(widgetSettingsPopupData)
+        } else null
     }
 }
 
@@ -133,6 +133,7 @@ class FileSystemShortcuts
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
+    private val popupDataSource: PopupDataSource,
     private val renameDialogFactory: HomeScreenFilesRenameDialogFactory,
 ) : PopupDataMapper {
 
@@ -145,12 +146,6 @@ constructor(
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
             activityContext.startActivitySafely(view, itemInfo.intent, itemInfo)
         }
-
-    private val copyFileSystemItem =
-        createCopyFileSystemItemPopupData(R.drawable.ic_home_screen_files_context_menu_copy_file)
-
-    private val copyFileSystemFolderItem =
-        createCopyFileSystemItemPopupData(R.drawable.ic_home_screen_files_context_menu_copy_folder)
 
     private val pasteFileSystemItem =
         PopupData(
@@ -187,18 +182,6 @@ constructor(
                 .show()
         }
 
-    private val deleteFileSystemItem =
-        PopupData(
-            iconResId = R.drawable.ic_home_screen_files_context_menu_move_to_trash,
-            labelResId =
-                if (HomeScreenFilesUtils.isTrashingEnabled())
-                    R.string.home_screen_files_context_menu_move_to_trash_label
-                else R.string.home_screen_files_context_menu_delete_permanently_label,
-            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-            eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU,
-            popupAction = PopupDataSource.removePopupData.popupAction,
-        )
-
     private fun createCopyFileSystemItemPopupData(@DrawableRes iconResId: Int): PopupData {
         return PopupData(
             iconResId = iconResId,
@@ -217,9 +200,17 @@ constructor(
                 add(openHomeScreenFile)
                 if (HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen()) {
                     if (itemInfo.isFileSystemFolderItem()) {
-                        add(copyFileSystemFolderItem)
+                        add(
+                            createCopyFileSystemItemPopupData(
+                                R.drawable.ic_home_screen_files_context_menu_copy_folder
+                            )
+                        )
                     } else {
-                        add(copyFileSystemItem)
+                        add(
+                            createCopyFileSystemItemPopupData(
+                                R.drawable.ic_home_screen_files_context_menu_copy_file
+                            )
+                        )
                     }
                     if (HomeScreenFilesUtils.canPasteFromClipboard(context, itemInfo)) {
                         add(pasteFileSystemItem)
@@ -228,18 +219,28 @@ constructor(
                 if (enableHomeScreenFilesRenaming()) {
                     add(renameFileSystemItem)
                 }
-                add(deleteFileSystemItem)
+
+                popupDataSource.getRemoveItemTarget()?.let {
+                    add(
+                        PopupData(
+                            iconResId = R.drawable.ic_home_screen_files_context_menu_move_to_trash,
+                            labelResId =
+                                if (HomeScreenFilesUtils.isTrashingEnabled())
+                                    R.string.home_screen_files_context_menu_move_to_trash_label
+                                else
+                                    R.string
+                                        .home_screen_files_context_menu_delete_permanently_label,
+                            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+                            eventId =
+                                LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU,
+                            popupAction = it.popupAction,
+                        )
+                    )
+                }
             }
         } else {
             null
         }
-}
-
-object CustomWidgetSystemShortcuts : PopupDataMapper {
-
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
-        if (itemInfo.itemType == ITEM_TYPE_CUSTOM_APPWIDGET) listOf(PopupDataSource.removePopupData)
-        else null
 }
 
 object UnusedShortcuts {

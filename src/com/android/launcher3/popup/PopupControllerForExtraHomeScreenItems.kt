@@ -69,6 +69,4 @@ class PopupControllerForExtraHomeScreenItems<T>(
             AppWidgetResizeFrame.showForWidget(view as LauncherAppWidgetHostView?, cellLayout)
         }
     }
-
-    override fun dismiss() {}
 }

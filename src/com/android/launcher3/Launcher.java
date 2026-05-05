@@ -444,7 +444,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mPopupControllerForHomeScreenItems =
                 PopupController.PopupControllerFactory.createPopupController(
-                        LauncherComponentProvider.get(this).getPopupDataRepository(),
+                        getActivityComponent().getPopupDataRepository(),
                         getDragController());
         mPopupControllerForAppIcons = PopupController.PopupControllerFactory
                 .createPopupController();

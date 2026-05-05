@@ -19,22 +19,55 @@ import com.android.launcher3.Flags
 import com.android.launcher3.WorkspaceSelectionManager
 import com.android.launcher3.WorkspaceSelectionManagerImpl
 import com.android.launcher3.WorkspaceSelectionManagerStub
+import com.android.launcher3.popup.AppWidgetSystemShortcuts
+import com.android.launcher3.popup.FileSystemShortcuts
+import com.android.launcher3.popup.PopupDataMapper
+import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
+import com.android.launcher3.popup.PopupDataSource
 import com.android.launcher3.views.ActivityContext
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.IntoSet
+import dagger.multibindings.Multibinds
+import javax.inject.Named
 
 /** A Module that contains [ActivityContext] related bindings */
 @Module(includes = [ActivityContextModule::class, AppActivityContextModule::class])
-class LauncherActivityContextModule {
-    @Provides
-    @ActivityContextSingleton
-    fun provideWorkspaceSelectionManager(
-        activityContext: ActivityContext
-    ): WorkspaceSelectionManager {
-        return if (Flags.enableWorkspaceSelection()) {
-            WorkspaceSelectionManagerImpl(activityContext)
-        } else {
-            WorkspaceSelectionManagerStub()
+abstract class LauncherActivityContextModule {
+    @Multibinds @Named(POPUP_DATA_MAPPER) abstract fun popDataMappers(): Set<PopupDataMapper>
+
+    companion object {
+
+        @Provides
+        @JvmStatic
+        @ActivityContextSingleton
+        fun provideWorkspaceSelectionManager(
+            activityContext: ActivityContext
+        ): WorkspaceSelectionManager {
+            return if (Flags.enableWorkspaceSelection()) {
+                WorkspaceSelectionManagerImpl(activityContext)
+            } else {
+                WorkspaceSelectionManagerStub()
+            }
         }
+
+        @Provides
+        @JvmStatic
+        @IntoSet
+        @Named(POPUP_DATA_MAPPER)
+        fun defaultPopupDataSource(source: PopupDataSource): PopupDataMapper = source
+
+        @Provides
+        @JvmStatic
+        @IntoSet
+        @Named(POPUP_DATA_MAPPER)
+        fun provideFilePopupDataMapper(fileShortcuts: FileSystemShortcuts): PopupDataMapper =
+            fileShortcuts
+
+        @Provides
+        @JvmStatic
+        @IntoSet
+        @Named(POPUP_DATA_MAPPER)
+        fun appWidgetPopupDataMapper(): PopupDataMapper = AppWidgetSystemShortcuts
     }
 }

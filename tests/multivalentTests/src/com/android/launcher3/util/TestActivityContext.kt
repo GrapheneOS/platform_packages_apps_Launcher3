@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.CellLayout
 import com.android.launcher3.CellLayoutContainer
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.DropTargetHandler
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.MultipageCellLayout
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
@@ -67,6 +68,8 @@ constructor(
 
     private val myWidgetPickerDataProvider = WidgetPickerDataProvider()
 
+    var myDropTargetHandler: DropTargetHandler? = null
+
     override fun getDragLayer() = myDragLayer
 
     override fun getDeviceProfile() = myDeviceProfile
@@ -85,6 +88,8 @@ constructor(
 
     /** Override required to allow spying */
     override fun getModelWriter() = super.getModelWriter()
+
+    override fun getDropTargetHandler() = myDropTargetHandler
 
     /** Create CellLayouts to be used in Unit testing by overriding grid properties */
     @JvmOverloads

@@ -23,26 +23,26 @@ import android.platform.test.annotations.EnableFlags
 import androidx.core.view.size
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.R
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.apppairs.AppPairIcon
-import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.DefaultPopupResizeStrategy
 import com.android.launcher3.popup.Popup
+import com.android.launcher3.popup.PopupCategory
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.popup.PopupController.PopupControllerFactory.createPopupController
 import com.android.launcher3.popup.PopupData
 import com.android.launcher3.popup.PopupDataRepository
-import com.android.launcher3.popup.PopupDataSource
-import com.android.launcher3.popup.UnusedShortcuts
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.widget.LauncherAppWidgetHostView
 import org.junit.Test
@@ -60,7 +60,8 @@ class PopupControllerTest {
     private val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
     private val popupDataMapper = FakePopupDataMapper()
-    private val popupDataRepository = PopupDataRepository(setOf(popupDataMapper))
+    private val popupDataRepository =
+        PopupDataRepository(setOf(popupDataMapper), getInstrumentation().targetContext)
 
     private val launcherDragController = launcherActivity.getFromLauncher { it.dragController }!!
 
@@ -109,8 +110,7 @@ class PopupControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppPair_showsWithCorrectNumberOfSystemShortcuts() {
-        val popupData: List<PopupData> =
-            listOf(PopupDataSource.removePopupData, UnusedShortcuts.appInfoPopupData)
+        val popupData: List<PopupData> = listOf(TEST_POPUP_DATA, TEST_POPUP_DATA2)
         val popupControllerForHomeScreenItems =
             createPopupController<Launcher>(popupDataRepository, launcherDragController)
         var popup: PopupContainer<Launcher>? = null
@@ -133,7 +133,7 @@ class PopupControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForFolder_showsWithCorrectNumberOfSystemShortcuts() {
-        val popupData: List<PopupData> = listOf(PopupDataSource.removePopupData)
+        val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
         val popupControllerForExtraHomeScreenItems =
             createPopupController<Launcher>(popupDataRepository, launcherDragController)
         var popup: PopupContainer<Launcher>? = null
@@ -158,7 +158,7 @@ class PopupControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForWidget_showsWithCorrectNumberOfSystemShortcuts() {
-        val popupData: List<PopupData> = listOf(PopupDataSource.removePopupData)
+        val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
         val popupControllerForHomeScreenItems =
             createPopupController<Launcher>(popupDataRepository, launcherDragController)
         var popup: PopupContainer<Launcher>? = null
@@ -242,5 +242,24 @@ class PopupControllerTest {
     private fun cleanUp() {
         popupDataMapper.clearPopupData()
         launcherActivity.executeOnLauncher { AbstractFloatingView.closeAllOpenViews(it) }
+    }
+
+    companion object {
+
+        private val TEST_POPUP_DATA =
+            PopupData(
+                iconResId = R.drawable.ic_plus,
+                labelResId = R.string.action_add_to_workspace,
+                category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            ) { _, _, _ ->
+            }
+
+        private val TEST_POPUP_DATA2 =
+            PopupData(
+                iconResId = R.drawable.ic_plus,
+                labelResId = R.string.action_add_to_workspace,
+                category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+            ) { _, _, _ ->
+            }
     }
 }

@@ -52,7 +52,6 @@ import com.android.launcher3.notification.NotificationRepository;
 import com.android.launcher3.organizer.dagger.OrganizerComponent;
 import com.android.launcher3.pm.InstallSessionHelper;
 import com.android.launcher3.pm.UserCache;
-import com.android.launcher3.popup.PopupDataRepository;
 import com.android.launcher3.provider.RestoreDbTaskHandler;
 import com.android.launcher3.qsb.OSEManager;
 import com.android.launcher3.qsb.OseWidgetManager;
@@ -155,9 +154,6 @@ public interface LauncherBaseAppComponent {
     GridSizeMigrationLogic createNewGridSizeMigrationLogic();
     /** Returns reference to various model objects used for test verification */
     TestableModelState getTestableModelState();
-
-    /** Popup data mapping for [ItemInfo] */
-    PopupDataRepository getPopupDataRepository();
 
     NotificationRepository getNotificationRepository();
     HomeScreenFilesProvider getHomeScreenFilesProvider();

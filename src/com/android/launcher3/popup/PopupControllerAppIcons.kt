@@ -101,6 +101,4 @@ class PopupControllerForAppIcon<T> : PopupController<T> where T : Context, T : A
         }
         return container
     }
-
-    override fun dismiss() {}
 }

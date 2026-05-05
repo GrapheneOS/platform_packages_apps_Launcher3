@@ -49,8 +49,8 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.views.BaseDragLayer
 import com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
@@ -81,10 +81,13 @@ import org.mockito.kotlin.whenever
 class PopupDataRepositoryUnitTest {
     @get:Rule val mockitoRule = MockitoJUnit.rule()
     @get:Rule val app = SandboxApplication()
+    @get:Rule val ctx = TestActivityContext(app)
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
+
+    @Mock lateinit var dropTargetHandler: DropTargetHandler
 
     @BindValue
     @Mock
@@ -97,7 +100,8 @@ class PopupDataRepositoryUnitTest {
         // Late initialization of `PopupDataSource` is required because some of the created
         // `PopupData` use feature flags.
         app.initDaggerComponent(mutatedComponentBuilder())
-        popupDataMapper = app.appComponent.popupDataRepository
+        ctx.myDropTargetHandler = dropTargetHandler
+        popupDataMapper = ctx.activityComponent.popupDataRepository
     }
 
     @Test
@@ -131,7 +135,19 @@ class PopupDataRepositoryUnitTest {
 
         assert(popupData != null)
         assert(popupData?.size == 1)
-        assert(popupData?.contains(PopupDataSource.removePopupData) == true)
+        assert(popupData?.get(0)?.type == "remove")
+    }
+
+    @Test
+    fun getPopupData_withNoDropTargetHandler_returnsNull() {
+        ctx.myDropTargetHandler = null
+        val itemInfo =
+            ItemInfo().apply {
+                itemType = ITEM_TYPE_FOLDER
+                id = 1
+            }
+        val popupData = popupDataMapper.getAllSupportedPopupActions(itemInfo)
+        assert(popupData == null)
     }
 
     @Test
@@ -145,7 +161,7 @@ class PopupDataRepositoryUnitTest {
 
         assert(popupData != null)
         assert(popupData?.size == 1)
-        assert(popupData?.contains(PopupDataSource.removePopupData) == true)
+        assert(popupData?.get(0)?.type == "remove")
     }
 
     @Test
@@ -271,7 +287,6 @@ class PopupDataRepositoryUnitTest {
         supportsRenaming: Boolean,
         supportsTrashing: Boolean,
     ) {
-        val activityContext = mock<ActivityContext>()
         val view = mock<View>()
 
         val item =
@@ -309,6 +324,7 @@ class PopupDataRepositoryUnitTest {
             assert(labelResId == R.string.home_screen_files_context_menu_open_in_app_label)
             assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_OPEN_VIA_CONTEXT_MENU)
 
+            val activityContext = mock<ActivityContext>()
             popupAction.invoke(activityContext, item, view)
             verify(activityContext, times(1)).startActivitySafely(view, item.intent, item)
         }
@@ -323,13 +339,13 @@ class PopupDataRepositoryUnitTest {
                 assert(labelResId == R.string.home_screen_files_context_menu_copy_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU)
 
-                val context = mock<Context>()
                 val clipboardManager = mock<ClipboardManager>()
-                whenever(activityContext.asContext()).thenReturn(context)
-                whenever(context.getSystemService(ClipboardManager::class.java))
-                    .thenReturn(clipboardManager)
-
-                popupAction.invoke(activityContext, item, view)
+                app.mockService(
+                    Context.CLIPBOARD_SERVICE,
+                    ClipboardManager::class.java,
+                    clipboardManager,
+                )
+                popupAction.invoke(ctx, item, view)
 
                 verify(clipboardManager)
                     .setPrimaryClip(
@@ -350,12 +366,12 @@ class PopupDataRepositoryUnitTest {
                         eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
                     )
 
-                    val context = mock<Context>()
                     val clipboardManager = mock<ClipboardManager>()
-                    whenever(activityContext.asContext()).thenReturn(context)
-                    whenever(context.applicationContext).thenReturn(app)
-                    whenever(context.getSystemService(ClipboardManager::class.java))
-                        .thenReturn(clipboardManager)
+                    app.mockService(
+                        Context.CLIPBOARD_SERVICE,
+                        ClipboardManager::class.java,
+                        clipboardManager,
+                    )
 
                     val uriList =
                         listOf(
@@ -378,7 +394,7 @@ class PopupDataRepositoryUnitTest {
                             List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
                         }
 
-                    popupAction.invoke(activityContext, item, view)
+                    popupAction.invoke(ctx, item, view)
 
                     verify(homeScreenFilesProvider)
                         .copyToHomeScreen(
@@ -400,14 +416,14 @@ class PopupDataRepositoryUnitTest {
 
                 whenever(
                         homeScreenFilesRenameDialogFactory.create(
-                            eq(activityContext),
+                            eq(ctx),
                             eq(item.homeScreenFile!!),
                             any(),
                         )
                     )
                     .thenReturn(homeScreenFilesRenameDialog)
 
-                popupAction.invoke(activityContext, item, view)
+                popupAction.invoke(ctx, item, view)
                 verify(homeScreenFilesRenameDialog).show()
             }
         }
@@ -421,10 +437,7 @@ class PopupDataRepositoryUnitTest {
             )
             assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU)
 
-            val dropTargetHandler = mock<DropTargetHandler>()
-            whenever(activityContext.dragLayer).thenReturn(mock<BaseDragLayer<*>>())
-            whenever(activityContext.dropTargetHandler).thenReturn(dropTargetHandler)
-            popupAction.invoke(activityContext, item, view)
+            popupAction.invoke(ctx, item, view)
             verify(dropTargetHandler, times(1)).prepareToUndoDelete(item)
             verify(dropTargetHandler, times(1)).onDeleteComplete(item, view)
         }

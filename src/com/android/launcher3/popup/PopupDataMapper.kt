@@ -32,11 +32,14 @@ enum class PopupCategory {
 }
 
 /** Data class which stores all the values we need to create a long press menu shortcut. */
-data class PopupData(
+data class PopupData
+@JvmOverloads
+constructor(
     val iconResId: Int,
     val labelResId: Int,
     val category: PopupCategory,
     val eventId: EventEnum = IGNORE,
+    val type: String = "",
     val popupAction: (context: ActivityContext, itemInfo: ItemInfo, view: View) -> Unit,
 )
 

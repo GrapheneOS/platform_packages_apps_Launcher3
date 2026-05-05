@@ -23,6 +23,7 @@ import com.android.launcher3.dragndrop.SystemDragController
 import com.android.launcher3.graphics.IconLoader
 import com.android.launcher3.keyboard.KeyboardStateManager
 import com.android.launcher3.popup.PopupDataProvider
+import com.android.launcher3.popup.PopupDataRepository
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool.Companion.PRELOAD_ALL_APPS_DAGGER_KEY
 import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
@@ -49,6 +50,9 @@ interface BaseActivityContextComponent {
     val workspaceSelectionManager: WorkspaceSelectionManager
     val systemDragController: SystemDragController
     val iconLoader: IconLoader
+
+    /** Popup data mapping for [ItemInfo] */
+    val popupDataRepository: PopupDataRepository
 
     /** Builder for BaseActivityContextComponent. */
     interface Builder {

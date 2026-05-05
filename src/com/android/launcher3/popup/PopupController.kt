@@ -34,7 +34,7 @@ interface PopupController<T> where T : Context, T : ActivityContext {
     fun show(view: View): Popup?
 
     /** Dismisses the popup when called. */
-    fun dismiss()
+    fun dismiss() {}
 
     /** Factory for making a popup controller. */
     companion object PopupControllerFactory {

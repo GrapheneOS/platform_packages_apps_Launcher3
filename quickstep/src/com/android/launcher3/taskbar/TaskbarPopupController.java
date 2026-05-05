@@ -358,9 +358,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         return container;
     }
 
-    @Override
-    public void dismiss() {}
-
     private class TaskbarPopupItemDragHandler implements
             PopupItemDragHandler {
 
@@ -615,18 +612,17 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
      */
     private static class TaskbarSplitShortcut extends
              SplitShortcut<BaseTaskbarContext> {
-         /**
-          * If {@code true}, clicking this shortcut will not attempt to start a split app directly,
-          * but be the first app in split selection mode
-          */
-         private final boolean mAllowInitialSplitSelection;
+        /**
+         * If {@code true}, clicking this shortcut will not attempt to start a split app directly,
+         * but be the first app in split selection mode
+         */
+        private final boolean mAllowInitialSplitSelection;
 
-         TaskbarSplitShortcut(BaseTaskbarContext context, ItemInfo itemInfo, View originalView,
+        TaskbarSplitShortcut(BaseTaskbarContext context, ItemInfo itemInfo, View originalView,
                 SplitPositionOption position, boolean allowInitialSplitSelection) {
-             super(position.iconResId, position.textResId, context, itemInfo, originalView,
-                     position);
-             mAllowInitialSplitSelection = allowInitialSplitSelection;
-         }
+            super(context, itemInfo, originalView, position);
+            mAllowInitialSplitSelection = allowInitialSplitSelection;
+        }
 
         @Override
         public void onClick(View view) {

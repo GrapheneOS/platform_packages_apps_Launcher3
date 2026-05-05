@@ -23,7 +23,6 @@ import android.util.Log
 import android.view.View
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.popup.QuickstepSystemShortcut
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption
@@ -34,17 +33,15 @@ import com.android.launcher3.views.ActivityContext
  * Shortcut to allow starting split. Default interaction for [onClick] is to launch split selection
  * mode
  */
-abstract class SplitShortcut<T>(
-    iconResId: Int,
-    labelResId: Int,
+private const val TAG = "SplitShortcut"
+
+open class SplitShortcut<T>(
     target: T,
     itemInfo: ItemInfo?,
     originalView: View?,
     protected val position: SplitPositionOption,
-) : SystemShortcut<T>(iconResId, labelResId, target, itemInfo, originalView) where
-T : Context?,
-T : ActivityContext? {
-    private val TAG = "SplitShortcut"
+) : SystemShortcut<T>(position.iconResId, position.textResId, target, itemInfo, originalView)
+    where T : Context, T : ActivityContext {
 
     // Initiate splitscreen from the Home screen or Home All Apps
     protected val splitSelectSource: SplitSelectSource?
@@ -84,9 +81,9 @@ T : ActivityContext? {
     override fun onClick(view: View?) {
         val splitSelectSource = splitSelectSource
         if (splitSelectSource == null) {
-            Log.w(QuickstepSystemShortcut.TAG, "no split selection source")
+            Log.w(TAG, "no split selection source")
             return
         }
-        mTarget!!.startSplitSelection(splitSelectSource)
+        mTarget.startSplitSelection(splitSelectSource)
     }
 }
