@@ -714,3 +714,13 @@ flag {
   description: "Enables inclusion of widgets in the default layout for desktop."
   bug: "490230517"
 }
+
+flag {
+  name: "enable_shortcut_sync_manager_refactor"
+  namespace: "launcher"
+  description: "Enables the ShortcutSyncManager refactor to prevent accidental shortcut unpinning during restoration."
+  bug: "509398684"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
