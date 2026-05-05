@@ -784,6 +784,7 @@ class AmbientCueRepositoryTest {
             ShowCardsParams(
                 clientSessionId = "session_123",
                 selectedCardIds = emptyList(),
+                liveDataQueryBundle = null,
                 liveDataQueryIntent = null,
             )
         val displayDetails = mockInsightDisplayDetails()
@@ -890,6 +891,7 @@ class AmbientCueRepositoryTest {
             ShowCardsParams(
                 clientSessionId = clientSessionId,
                 selectedCardIds = cardIds,
+                liveDataQueryBundle = null,
                 liveDataQueryIntent = liveDataQueryIntent,
             )
         val displayDetails = mockInsightDisplayDetails()
