@@ -40,6 +40,7 @@ import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOH
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_DEVICE_LOCKED
@@ -77,6 +78,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISI
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
+import com.android.window.flags.Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -1003,12 +1005,10 @@ class TaskbarStashControllerTest {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, true)
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
 
-        runOnTaskbarUiThreadSync {
-            stashController.updateStateForFlag(FLAG_IN_APP, true)
-            stashController.updateStashStateForDesktopTaskbar()
-            stashController.applyState(0)
-        }
-
+        updateDesktopTaskbarInAppStateStashFlags(
+            /* inApp= */ true,
+            /* isHomeBehindDesktop= */ false,
+        )
         assertThat(stashController.shouldAllowTaskbarToAutoStash()).isFalse()
         assertThat(stashController.isStashed()).isFalse()
     }
@@ -1163,16 +1163,11 @@ class TaskbarStashControllerTest {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
-        runOnTaskbarUiThreadSync {
-            animatorTestRule.advanceTimeBy(stashController.stashDuration)
-            stashController.updateStateForFlag(FLAG_IN_APP, true)
-            stashController.applyState(0)
-            animatorTestRule.advanceTimeBy(0)
-        }
+        updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
         clearInvocations(windowManagerSpy)
 
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
-        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
+        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar(true) }
 
         verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
     }
@@ -1181,6 +1176,7 @@ class TaskbarStashControllerTest {
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(
         FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_SHOW_HOME_BEHIND_DESKTOP,
         FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
     )
     fun testStateChange_desktopModeChange_windowLayoutUpdated() {
@@ -1190,18 +1186,16 @@ class TaskbarStashControllerTest {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
             testDesktopMode
         }
-        runOnTaskbarUiThreadSync {
-            animatorTestRule.advanceTimeBy(stashController.stashDuration)
-            stashController.updateStateForFlag(FLAG_IN_APP, true)
-            stashController.applyState(0)
-            animatorTestRule.advanceTimeBy(0)
-        }
+        updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
 
         clearInvocations(windowManagerSpy)
 
         testDesktopMode = false
-        assertThat(stashController.shouldAllowTaskbarToAutoStash()).isTrue()
-        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
+        assertThat(activityContext.showDesktopTaskbarForFreeformDisplay()).isTrue()
+        updateDesktopTaskbarInAppStateStashFlags(
+            /* inApp= */ true,
+            /* isHomeBehindDesktop= */ false,
+        )
 
         verify(windowManagerSpy, atLeastOnce()).updateViewLayout(any(), any())
     }
@@ -1210,6 +1204,7 @@ class TaskbarStashControllerTest {
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(
         FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_SHOW_HOME_BEHIND_DESKTOP,
         FLAG_ENABLE_AUTOHIDDEN_DESKTOP_TASKBAR_INSETS_FIX,
     )
     fun testStateChange_desktopModeChange_noContentSizeChange_noWindowLayoutUpdate() {
@@ -1220,19 +1215,18 @@ class TaskbarStashControllerTest {
             testDesktopMode
         }
 
-        runOnTaskbarUiThreadSync {
-            animatorTestRule.advanceTimeBy(stashController.stashDuration)
-            stashController.updateStateForFlag(FLAG_IN_APP, true)
-            stashController.applyState(0)
-            animatorTestRule.advanceTimeBy(0)
-        }
+        updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
         clearInvocations(windowManagerSpy)
 
         testDesktopMode = false
-        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
+        assertThat(activityContext.showDesktopTaskbarForFreeformDisplay()).isTrue()
+        updateDesktopTaskbarInAppStateStashFlags(
+            /* inApp= */ true,
+            /* isHomeBehindDesktop= */ false,
+        )
 
         testDesktopMode = true
-        runOnTaskbarUiThreadSync { stashController.updateStashStateForDesktopTaskbar() }
+        updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
 
         verify(windowManagerSpy, never()).updateViewLayout(any(), any())
     }
@@ -1265,6 +1259,22 @@ class TaskbarStashControllerTest {
 
     private fun isNavBarForciblyShown(forciblyShownTypes: Int): Boolean =
         (forciblyShownTypes and WindowInsets.Type.navigationBars()) != 0
+
+    private fun updateDesktopTaskbarInAppStateStashFlags(
+        inApp: Boolean,
+        isHomeBehindDesktop: Boolean,
+    ) {
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, inApp)
+            stashController.updateStateForFlag(
+                FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                isHomeBehindDesktop,
+            )
+            stashController.updateStashStateForDesktopTaskbar(false)
+            stashController.applyState(0)
+            animatorTestRule.advanceTimeBy(0)
+        }
+    }
 }
 
 private fun TaskbarStashController.updateStateForFlag(flag: Int, value: Boolean) {

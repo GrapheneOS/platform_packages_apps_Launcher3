@@ -563,9 +563,29 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /**
      * Whether a pinned taskbar is currently being displayed while a fullscreen app is active.
      */
-    private boolean isDesktopTaskbarForFullscreenMode() {
-        return showDesktopTaskbarForFreeformDisplay() && isInApp() && !isInDesktopMode()
-                && !mControllers.uiController.isOnHomeScreen();
+    boolean isDesktopTaskbarForFullscreenMode() {
+        if  (!showDesktopTaskbarForFreeformDisplay()) {
+            return false;
+        }
+
+        if (isInOverview()) {
+            return !isInDesktopMode();
+        }
+
+        if (!isInApp()) {
+            return false;
+        }
+
+        if (shouldShowHomeBehindDesktop()) {
+            return !mControllers.taskbarStashController.isInAppWithHomeBehindDesktop();
+        }
+
+        // Note that there may be a delay between in-app state gets updated when transitioning
+        // between home and desktop windowing, during which time desktop mode state may get updated
+        // (to indicate in-app fullscreen state).
+        // Only infer fullscreen state if UI controller and taskbar stash controller agree that
+        // device in not on home screen.
+        return !isInDesktopMode() && !mControllers.uiController.isOnHomeScreen();
     }
 
     /**
