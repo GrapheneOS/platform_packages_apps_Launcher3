@@ -95,14 +95,15 @@ public class SearchResultFromQsb implements SearchInputSource {
      */
     public void dismissByTappingOutsideForLargeScreen(boolean tapRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to tap outside AllApps bottom sheet on the "
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "tap outside AllApps bottom sheet on the "
                              + (tapRight ? "right" : "left"))) {
             final UiObject2 allAppsBottomSheet =
                     mLauncher.waitForLauncherObject(BOTTOM_SHEET_RES_ID);
             tapOutside(tapRight, allAppsBottomSheet);
-            try (LauncherInstrumentation.Closable tapped = mLauncher.addContextLayer(
-                    "tapped outside AllApps bottom sheet")) {
+            try (LauncherInstrumentation.Closable tapped =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "tapped outside AllApps bottom sheet")) {
                 verifyVisibleContainerOnDismiss();
             }
         }

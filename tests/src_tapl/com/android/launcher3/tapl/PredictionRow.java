@@ -65,8 +65,8 @@ public class PredictionRow {
      * Returns the size of prediction row apps count.
      */
     private int getPredictionRowAppsCount() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get all prediction row icons")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get all prediction row icons")) {
             return mPredictionRow.findObjects(AppIcon.getAnyAppIconSelector()).size();
         }
     }

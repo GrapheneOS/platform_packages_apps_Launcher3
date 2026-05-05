@@ -91,8 +91,6 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Deque;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -204,7 +202,6 @@ public final class LauncherInstrumentation {
     private final UiModeManager mUiModeManager;
     private Integer mExpectedRotation = null;
     private boolean mExpectedRotationCheckEnabled = true;
-    private final Deque<String> mDiagnosticContext = new LinkedList<>();
     private Function<Long, String> mSystemHealthSupplier;
 
     private boolean mIgnoreTaskbarVisibility = false;
@@ -227,6 +224,8 @@ public final class LauncherInstrumentation {
     private final String mTargetLauncherPackageName;
 
     private final LauncherProcessInfo mLauncherProcessInfo;
+
+    private final ContextTracker mContextTracker;
 
     private static Pattern getKeyEventPattern(String action, String keyCode) {
         return Pattern.compile("Key event: KeyEvent.*action=" + action + ".*keyCode=" + keyCode);
@@ -281,10 +280,15 @@ public final class LauncherInstrumentation {
 
         mLauncherProcessInfo =
                 new LauncherProcessInfo(mDisplayId, mTargetLauncherPackageName, isLauncherTest);
+        mContextTracker = new ContextTracker();
     }
 
     public LauncherProcessInfo getLauncherProcessInfo() {
         return mLauncherProcessInfo;
+    }
+
+    ContextTracker getContextTracker() {
+        return mContextTracker;
     }
 
     public void enableCheckEventsForSuccessfulGestures() {
@@ -394,17 +398,6 @@ public final class LauncherInstrumentation {
 
     static void log(String message) {
         Log.d(TAG, message);
-    }
-
-    Closable addContextLayer(String piece) {
-        mDiagnosticContext.addLast(piece);
-        Trace.beginSection("Context: " + piece);
-        log("Entering context: " + piece);
-        return () -> {
-            Trace.endSection();
-            log("Leaving context: " + piece);
-            mDiagnosticContext.removeLast();
-        };
     }
 
     public void dumpViewHierarchy() {
@@ -662,14 +655,9 @@ public final class LauncherInstrumentation {
         }
         if (mOnFailure != null) mOnFailure.run();
         Assert.fail(formatSystemHealthMessage(formatErrorWithEvents(
-                "http://go/tapl test failure: " + message + ";\nContext: " + getContextDescription()
-                        + "; now visible state is " + getVisibleStateMessage() + "; displayId: "
-                        + mDisplayId, true)));
-    }
-
-    private String getContextDescription() {
-        return mDiagnosticContext.isEmpty()
-                ? "(no context)" : String.join(", ", mDiagnosticContext);
+                "http://go/tapl test failure: " + message + ";\nContext: "
+                        + getContextTracker().getContextDescription() + "; now visible state is "
+                        + getVisibleStateMessage() + "; displayId: " + mDisplayId, true)));
     }
 
     void assertTrue(String message, boolean condition) {
@@ -803,7 +791,7 @@ public final class LauncherInstrumentation {
     }
 
     private UiObject2 verifyVisibleObjects(ContainerType containerType) {
-        try (Closable c = addContextLayer(
+        try (Closable c = getContextTracker().addContextLayer(
                 "but the current state is not " + containerType.name())) {
             switch (containerType) {
                 case WORKSPACE: {
@@ -990,7 +978,7 @@ public final class LauncherInstrumentation {
     Parcelable executeAndWaitForEvent(Runnable command,
             UiAutomation.AccessibilityEventFilter eventFilter, Supplier<String> message,
             String actionName) {
-        try (LauncherInstrumentation.Closable c = addContextLayer(actionName)) {
+        try (LauncherInstrumentation.Closable c = getContextTracker().addContextLayer(actionName)) {
             try {
                 final AccessibilityEvent event =
                         INSTRUMENTATION.getUiAutomation().executeAndWaitForEvent(
@@ -1084,7 +1072,7 @@ public final class LauncherInstrumentation {
             runToState(() -> gestureToDismissPopup(displaySize), NORMAL_STATE_ORDINAL, "swiping");
         }
 
-        try (LauncherInstrumentation.Closable c1 = addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = getContextTracker().addContextLayer(
                 String.format("Swiped up from floating view %s to home", floatingRes.get()))) {
             waitUntilLauncherObjectGone(floatingRes.get());
             waitForLauncherObject(getAnyObjectSelector());
@@ -1210,10 +1198,11 @@ public final class LauncherInstrumentation {
      */
     public Workspace goHome() {
         try (LauncherInstrumentation.Closable e = eventsCheck();
-             LauncherInstrumentation.Closable c = addContextLayer("want to switch to home")) {
+             LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("switch to home")) {
             String action = goHomeUnchecked();
 
-            try (LauncherInstrumentation.Closable c1 = addContextLayer(
+            try (LauncherInstrumentation.Closable c1 = getContextTracker().addContextLayer(
                     "performed action to switch to Home - " + action)) {
                 return getWorkspace();
             }
@@ -1234,10 +1223,11 @@ public final class LauncherInstrumentation {
      */
     public LaunchedAppState goHomeFor3PLauncher() {
         try (LauncherInstrumentation.Closable e = eventsCheck();
-             LauncherInstrumentation.Closable c = addContextLayer("want to switch to home on 3P")) {
+             LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("switch to home on 3P")) {
             String action = goHomeUnchecked();
 
-            try (LauncherInstrumentation.Closable c1 = addContextLayer(
+            try (LauncherInstrumentation.Closable c1 = getContextTracker().addContextLayer(
                     "performed action to switch to Home - " + action)) {
                 return getLaunchedAppState();
             }
@@ -1269,7 +1259,8 @@ public final class LauncherInstrumentation {
      * Press navbar back button or swipe back if in gesture navigation mode.
      */
     public void pressBack() {
-        try (Closable e = eventsCheck(); Closable c = addContextLayer("want to press back")) {
+        try (Closable e = eventsCheck(); Closable c =
+                getContextTracker().addContextLayer("press back")) {
             pressBackImpl();
         }
     }
@@ -1320,7 +1311,8 @@ public final class LauncherInstrumentation {
      */
     @NonNull
     public Workspace getWorkspace() {
-        try (LauncherInstrumentation.Closable c = addContextLayer("want to get workspace object")) {
+        try (LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("get workspace object")) {
             return new Workspace(this);
         }
     }
@@ -1344,7 +1336,8 @@ public final class LauncherInstrumentation {
      */
     @NonNull
     public Widgets getAllWidgets() {
-        try (LauncherInstrumentation.Closable c = addContextLayer("want to get widgets")) {
+        try (LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("get widgets")) {
             return new Widgets(this);
         }
     }
@@ -1357,7 +1350,8 @@ public final class LauncherInstrumentation {
      */
     @NonNull
     public Overview getOverview() {
-        try (LauncherInstrumentation.Closable c = addContextLayer("want to get overview")) {
+        try (LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("get overview")) {
             return new Overview(this);
         }
     }
@@ -1372,7 +1366,8 @@ public final class LauncherInstrumentation {
      */
     @NonNull
     public HomeAllApps getAllApps() {
-        try (LauncherInstrumentation.Closable c = addContextLayer("want to get all apps object")) {
+        try (LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("get all apps object")) {
             return new HomeAllApps(this);
         }
     }
@@ -1382,7 +1377,8 @@ public final class LauncherInstrumentation {
      * The bubble bar must already be visible when calling this method.
      */
     BubbleBar getBubbleBar() {
-        try (LauncherInstrumentation.Closable c = addContextLayer("want to get the bubble bar")) {
+        try (LauncherInstrumentation.Closable c =
+                     getContextTracker().addContextLayer("get the bubble bar")) {
             return new BubbleBar(this);
         }
     }
@@ -2537,8 +2533,8 @@ public final class LauncherInstrumentation {
      *                      container
      */
     void touchOutsideContainer(UiObject2 container, boolean tapRight, boolean halfwayToEdge) {
-        try (LauncherInstrumentation.Closable c = addContextLayer(
-                "want to tap outside container on the " + (tapRight ? "right" : "left"))) {
+        try (LauncherInstrumentation.Closable c = getContextTracker().addContextLayer(
+                "tap outside container on the " + (tapRight ? "right" : "left"))) {
             Rect containerBounds = getVisibleBounds(container);
 
             int x;

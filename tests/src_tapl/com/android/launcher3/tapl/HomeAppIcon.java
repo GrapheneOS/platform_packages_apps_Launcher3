@@ -44,7 +44,8 @@ public abstract class HomeAppIcon extends AppIcon implements IconDragTarget, Wor
     @NonNull
     public FolderIcon dragToIcon(IconDragTarget target) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer("want to drag icon")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("drag icon")) {
             final Rect dropBounds = target.getDropLocationBounds();
             Workspace.dragIconToWorkspace(
                     mLauncher, this,
@@ -66,7 +67,8 @@ public abstract class HomeAppIcon extends AppIcon implements IconDragTarget, Wor
     @NonNull
     public Folder dragToFolder(IconDragTarget target) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer("want to drag icon")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("drag icon")) {
             Workspace.dragIconToWorkspace(
                     mLauncher, this,
                     () -> {
@@ -113,7 +115,7 @@ public abstract class HomeAppIcon extends AppIcon implements IconDragTarget, Wor
      */
     public Workspace uninstall() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "uninstalling app icon")) {
             return Workspace.uninstallAppIcon(
                     mLauncher, this,
@@ -131,8 +133,8 @@ public abstract class HomeAppIcon extends AppIcon implements IconDragTarget, Wor
     @NonNull
     public WorkspaceAppIcon dragToHotseat(int cellInd) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     String.format("want to drag the icon to hotseat cell %d", cellInd))
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "drag the icon to hotseat cell %d" + cellInd)
         ) {
             final Supplier<Point> dest = () -> Workspace.getHotseatCellCenter(mLauncher, cellInd);
 
@@ -142,7 +144,8 @@ public abstract class HomeAppIcon extends AppIcon implements IconDragTarget, Wor
                     dest,
                     () -> addExpectedEventsForLongClick(),
                     /*expectDropEvents= */ null);
-            try (LauncherInstrumentation.Closable ignore = mLauncher.addContextLayer("dragged")) {
+            try (LauncherInstrumentation.Closable ignore =
+                         mLauncher.getContextTracker().addContextLayer("dragged")) {
                 WorkspaceAppIcon appIcon =
                         (WorkspaceAppIcon) mLauncher.getWorkspace().getHotseatAppIcon(mAppName);
                 mLauncher.assertTrue(

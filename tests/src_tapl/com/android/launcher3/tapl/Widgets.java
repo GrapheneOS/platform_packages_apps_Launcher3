@@ -108,8 +108,8 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
      */
     public void flingForward() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to fling forward in widgets")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "fling forward in widgets")) {
             log("Widgets.flingForward enter");
             final UiObject2 widgetsContainer = verifyActiveContainer();
             mLauncher.scroll(
@@ -118,7 +118,8 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
                     new Rect(0, 0, 0,
                             mLauncher.getBottomGestureMarginInContainer(widgetsContainer) + 1),
                     FLING_STEPS, false);
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer("flung forward")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("flung forward")) {
                 verifyActiveContainer();
             }
             log("Widgets.flingForward exit");
@@ -130,8 +131,8 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
      */
     public void flingBackward() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to fling backwards in widgets")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("fling backwards in widgets")) {
             log("Widgets.flingBackward enter");
             final UiObject2 widgetsContainer = verifyActiveContainer();
             mLauncher.scroll(
@@ -140,7 +141,8 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
                     new Rect(0, 0, 0,
                             mLauncher.getBottomGestureMarginInContainer(widgetsContainer) + 1),
                     FLING_STEPS, false);
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer("flung back")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("flung back")) {
                 verifyActiveContainer();
             }
             log("Widgets.flingBackward exit");
@@ -160,7 +162,7 @@ public final class Widgets extends LauncherInstrumentation.VisibleContainer
     /** Get widget with supplied text and app package */
     public Widget getWidget(String labelText, @Nullable String testAppWidgetPackage) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "getting widget " + labelText + " in widgets list")) {
 
             if (mContainer.getResourceName().contains(WIDGET_PICKER_V2_CONTENT_RES_ID)) {

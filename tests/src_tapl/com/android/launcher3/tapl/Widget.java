@@ -19,8 +19,6 @@ package com.android.launcher3.tapl;
 import androidx.annotation.NonNull;
 import androidx.test.uiautomator.UiObject2;
 
-import com.android.launcher3.testing.shared.TestProtocol;
-
 import java.util.regex.Pattern;
 
 /**
@@ -74,7 +72,7 @@ public final class Widget extends Launchable implements WorkspaceDragSource {
     @NonNull
     public WidgetResizeFrame dragWidgetToWorkspace(int cellX, int cellY, int spanX, int spanY) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "Dragging widget to workspace cell " + cellX + "," + cellY)) {
             if (cellX == -1 || cellY == -1) {
                 internalDragToWorkspace(/* startsActivity= */ false, /* isWidgetShortcut= */
@@ -84,8 +82,8 @@ public final class Widget extends Launchable implements WorkspaceDragSource {
                         false, cellX, cellY, spanX, spanY);
             }
 
-            try (LauncherInstrumentation.Closable closable = mLauncher.addContextLayer(
-                    "want to get widget resize frame")) {
+            try (LauncherInstrumentation.Closable closable =
+                         mLauncher.getContextTracker().addContextLayer("get widget resize frame")) {
                 return new WidgetResizeFrame(mLauncher);
             }
         }

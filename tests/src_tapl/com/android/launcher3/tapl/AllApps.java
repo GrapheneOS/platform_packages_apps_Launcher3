@@ -142,7 +142,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     @Nullable
     public AppIcon tryGetAppIcon(String appName) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "getting app icon " + appName + " on all apps")) {
             final UiObject2 allAppsContainer = verifyActiveContainer();
             final UiObject2 appListRecycler = getAppListRecycler(allAppsContainer);
@@ -155,7 +155,8 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                 scrollBackToBeginning();
                 int attempts = 0;
                 int scroll = getAllAppsScroll();
-                try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer("scrolled")) {
+                try (LauncherInstrumentation.Closable c1 =
+                             mLauncher.getContextTracker().addContextLayer("scrolled")) {
                     while (!hasClickableIcon(allAppsContainer, appListRecycler, appIconSelector,
                             bottomGestureStartOnScreen)) {
                         mLauncher.scrollToLastVisibleRow(
@@ -245,8 +246,8 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     protected abstract int getAppsListRecyclerTopPadding();
 
     private void scrollBackToBeginning() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to scroll back in all apps")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "scroll back in all apps")) {
             LauncherInstrumentation.log("Scrolling to the beginning");
             final UiObject2 allAppsContainer = verifyActiveContainer();
 
@@ -275,7 +276,8 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                         /* slowDown= */ false);
             }
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer("scrolled up")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("scrolled up")) {
                 verifyActiveContainer();
             }
         }
@@ -301,7 +303,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     public void flingForward() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to fling forward in all apps")) {
+                     mLauncher.getContextTracker().addContextLayer("fling forward in all apps")) {
             final UiObject2 allAppsContainer = verifyActiveContainer();
             // Start the gesture in the center to avoid starting at elements near the top.
             mLauncher.scroll(
@@ -320,7 +322,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     public void flingBackward() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to fling backward in all apps")) {
+                     mLauncher.getContextTracker().addContextLayer("fling backward in all apps")) {
             final UiObject2 allAppsContainer = verifyActiveContainer();
             // Start the gesture in the center, for symmetry with forward.
             mLauncher.scroll(
@@ -364,16 +366,16 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                 "Device must have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to tap outside AllApps bottom sheet on the "
-                             + (tapRight ? "right" : "left"))) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "tap outside AllApps bottom sheet on the " + (tapRight ? "right" : "left"))) {
 
             final UiObject2 container = (tapRight)
                     ? mLauncher.waitForLauncherObject(FAST_SCROLLER_RES_ID) :
                     mLauncher.waitForLauncherObject(BOTTOM_SHEET_RES_ID);
 
             touchOutside(tapRight, container);
-            try (LauncherInstrumentation.Closable tapped = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable tapped =
+                         mLauncher.getContextTracker().addContextLayer(
                     "tapped outside AllApps bottom sheet")) {
                 verifyVisibleContainerOnDismiss();
             }
@@ -388,7 +390,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     public void dismissByKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             pressMetaKey();
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed meta key")) {
                 verifyVisibleContainerOnDismiss();
             }
@@ -407,7 +409,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_ESCAPE),
                     NORMAL_STATE_ORDINAL,
                     "pressing esc key");
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed esc key")) {
                 verifyVisibleContainerOnDismiss();
             }

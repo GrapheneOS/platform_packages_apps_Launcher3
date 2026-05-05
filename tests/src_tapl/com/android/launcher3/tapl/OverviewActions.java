@@ -37,22 +37,24 @@ public class OverviewActions {
     @NonNull
     public Overview clickAndDismissScreenshot() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to click screenshot button and exit screenshot ui")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "click screenshot button and exit screenshot ui")) {
             mLauncher.setIndefiniteAccessibilityInteractiveUiTimeout(true);
 
             UiObject2 screenshot = mLauncher.waitForObjectInContainer(mOverviewActions,
                     "action_screenshot");
 
             screenshot.click();
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "clicked screenshot button")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "clicked screenshot button")) {
                 mLauncher.waitForSystemUiObject("screenshot_preview");
                 // dismiss the screenshot; we don't expect to receive the back event because it's
                 // consumed by the screenshot process
                 mLauncher.pressBackImpl(false);
-                try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                        "dismissed screenshot")) {
+                try (LauncherInstrumentation.Closable c2 =
+                             mLauncher.getContextTracker().addContextLayer(
+                                     "dismissed screenshot")) {
                     return new Overview(mLauncher);
                 }
             }
@@ -70,12 +72,12 @@ public class OverviewActions {
     public SelectModeButtons clickSelect() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to click select button")) {
+                     mLauncher.getContextTracker().addContextLayer("click select button")) {
             UiObject2 select = mLauncher.waitForObjectInContainer(mOverviewActions,
                     "action_select");
             select.click();
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "clicked select button")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("clicked select button")) {
                 return getSelectModeButtons();
             }
         }
@@ -88,8 +90,8 @@ public class OverviewActions {
      */
     @NonNull
     private SelectModeButtons getSelectModeButtons() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get select mode buttons")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get select mode buttons")) {
             return new SelectModeButtons(mLauncher);
         }
     }
@@ -100,13 +102,13 @@ public class OverviewActions {
     @NonNull
     public SplitScreenSelect clickSplit() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to click split button to enter split select mode")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "click split button to enter split select mode")) {
             UiObject2 split = mLauncher.waitForObjectInContainer(mOverviewActions,
                     "action_split");
             split.click();
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "clicked split")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("clicked split")) {
                 return new SplitScreenSelect(mLauncher);
             }
         }

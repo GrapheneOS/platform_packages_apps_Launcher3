@@ -43,12 +43,13 @@ public abstract class Qsb implements SearchInputSource {
      * Show search result page from tapping qsb.
      */
     public SearchResultFromQsb showSearchResult() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to open search result page");
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "open search result page");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             clickQsb();
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "clicked qsb to open search result page")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "clicked qsb to open search result page")) {
                 return createSearchResult();
             }
         }

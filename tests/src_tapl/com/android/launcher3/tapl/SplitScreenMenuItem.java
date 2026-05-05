@@ -39,14 +39,15 @@ public final class SplitScreenMenuItem {
      * Executes a click command on this menu item. Expects a SPLIT_SELECT_EVENT to be fired.
      */
     public void click() {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                "want to enter split select from app long-press menu")) {
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                "enter split select from app long-press menu")) {
             LauncherInstrumentation.log("clicking on split screen menu item "
                     + mObject.getVisibleCenter() + " in " + mLauncher.getVisibleBounds(mObject));
 
             mObject.click();
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer("clicked")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("clicked")) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, OverviewTask.SPLIT_SELECT_EVENT);
                 mLauncher.waitForLauncherObject("split_placeholder");
             }

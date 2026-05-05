@@ -60,7 +60,7 @@ public final class Taskbar {
     Taskbar(LauncherInstrumentation launcher, TaskbarLocation taskbarLocation) {
         mLauncher = launcher;
         mTaskbarLocation = taskbarLocation;
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "expect new taskbar to be visible")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
         }
@@ -77,8 +77,8 @@ public final class Taskbar {
      */
     @NonNull
     public TaskbarAppIcon getAppIcon(String appName) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get a taskbar icon")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get a taskbar icon")) {
             return new TaskbarAppIcon(mLauncher, mLauncher.waitForObjectInContainer(
                     mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID),
                     AppIcon.getAppIconSelector(appName, mLauncher)), mTaskbarLocation, true);
@@ -92,8 +92,8 @@ public final class Taskbar {
      */
     @NonNull
     public TaskbarAppIcon getAppIconForRunningApp(String appName) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get a taskbar icon")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get a taskbar icon")) {
             return new TaskbarAppIcon(mLauncher, mLauncher.waitForObjectInContainer(
                     mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID),
                     AppIcon.getAppIconSelector(appName, mLauncher)), mTaskbarLocation, false);
@@ -109,8 +109,8 @@ public final class Taskbar {
         mLauncher.assertTrue("Taskbar is not transient, swipe down not supported",
                 mLauncher.getLauncherProcessInfo().isTransientTaskbar());
 
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to hide the taskbar");
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("hide the taskbar");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
 
@@ -123,8 +123,9 @@ public final class Taskbar {
             mLauncher.linearGesture(startX, startY, endX, endY, 10, false,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
             LauncherInstrumentation.log("swipeDownToStash: sent linear swipe down gesture");
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "expect transient taskbar to be hidden after swipe down")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "expect transient taskbar to be hidden after swipe down")) {
                 mLauncher.waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
             }
         }
@@ -134,8 +135,8 @@ public final class Taskbar {
      * Opens the Taskbar all apps page.
      */
     public TaskbarAllApps openAllApps() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to open taskbar all apps");
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("open taskbar all apps");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
 
             mLauncher.waitForObjectInContainer(
@@ -150,8 +151,8 @@ public final class Taskbar {
      * Toggles always show taskbar option
      */
     public void toggleAlwaysShowTaskbarOption() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to open taskbar divider menu and toggle always show taskbar option");
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "open taskbar divider menu and toggle always show taskbar option");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.getLauncherProcessInfo().showTaskbarIfHidden();
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
@@ -179,8 +180,8 @@ public final class Taskbar {
      *  apps when taskbar is visible on home.
      */
     public HomeAllApps openAllAppsOnHome() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to open home all apps from taskbar");
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "open home all apps from taskbar");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
 
             mLauncher.waitForObjectInContainer(
@@ -198,7 +199,7 @@ public final class Taskbar {
      * icon is shown).
      */
     public LaunchedAppState launchTaskFromTaskbarOverflowByRecencyIndex(int index) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "Click on taskbar overflow button");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitForSystemLauncherObject(
@@ -239,7 +240,7 @@ public final class Taskbar {
     public TaskbarAllApps openAllAppsFromKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.getDevice().pressKeyCode(KEYCODE_META_RIGHT);
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed meta key")) {
                 return getAllApps();
             }
@@ -248,16 +249,16 @@ public final class Taskbar {
 
     /** Returns {@link TaskbarAllApps} if it is open, otherwise fails. */
     public TaskbarAllApps getAllApps() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get taskbar all apps object")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get taskbar all apps object")) {
             return new TaskbarAllApps(mLauncher, mTaskbarLocation);
         }
     }
 
     /** Returns a list of app icon names on the Taskbar */
     public List<String> getIconNames() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get all taskbar icons")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get all taskbar icons")) {
             return mLauncher.waitForObjectsInContainer(
                     mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID),
                     AppIcon.getAnyAppIconSelector())
@@ -282,8 +283,8 @@ public final class Taskbar {
      * from the sides.
      */
     void touchBottomCorner(boolean tapRight) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to tap bottom corner on the " + (tapRight ? "right" : "left"))) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "tap bottom corner on the " + (tapRight ? "right" : "left"))) {
             final long downTime = SystemClock.uptimeMillis();
             final Point tapTarget = new Point(
                     tapRight

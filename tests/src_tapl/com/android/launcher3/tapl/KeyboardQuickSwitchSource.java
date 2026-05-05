@@ -31,12 +31,12 @@ interface KeyboardQuickSwitchSource {
     default KeyboardQuickSwitch showQuickSwitchView() {
         LauncherInstrumentation launcher = getLauncher();
 
-        try (LauncherInstrumentation.Closable c1 = launcher.addContextLayer(
-                "want to show keyboard quick switch object");
+        try (LauncherInstrumentation.Closable c1 = launcher.getContextTracker().addContextLayer(
+                "show keyboard quick switch object");
              LauncherInstrumentation.Closable e = launcher.eventsCheck()) {
             launcher.pressAndHoldKeyCode(KeyEvent.KEYCODE_TAB, KeyEvent.META_ALT_LEFT_ON);
 
-            try (LauncherInstrumentation.Closable c2 = launcher.addContextLayer(
+            try (LauncherInstrumentation.Closable c2 = launcher.getContextTracker().addContextLayer(
                     "press and held alt+tab")) {
                 launcher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
                 launcher.unpressKeyCode(KeyEvent.KEYCODE_TAB, 0);

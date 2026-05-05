@@ -73,8 +73,8 @@ interface WorkspaceDragSource {
         final String iconName = launchable.getText();
         LauncherInstrumentation launcher = launchable.mLauncher;
         try (LauncherInstrumentation.Closable e = launcher.eventsCheck();
-             LauncherInstrumentation.Closable c = launcher.addContextLayer(
-                     String.format("want to drag the icon to cell(%d, %d)", cellX, cellY))) {
+             LauncherInstrumentation.Closable c = launcher.getContextTracker().addContextLayer(
+                     String.format("drag the icon to cell(%d, %d)", cellX, cellY))) {
             final Supplier<Point> dest = () -> Workspace.getCellCenter(launcher, cellX, cellY);
             Workspace.dragIconToWorkspace(
                     launcher,
@@ -84,7 +84,8 @@ interface WorkspaceDragSource {
                     /*expectDropEvents= */ null,
                     /* startsActivity = */ false);
 
-            try (LauncherInstrumentation.Closable ignore = launcher.addContextLayer("dragged")) {
+            try (LauncherInstrumentation.Closable ignore =
+                         launcher.getContextTracker().addContextLayer("dragged")) {
                 WorkspaceAppIcon appIcon =
                         (WorkspaceAppIcon) launcher.getWorkspace().getWorkspaceAppIcon(iconName);
                 launcher.assertTrue(

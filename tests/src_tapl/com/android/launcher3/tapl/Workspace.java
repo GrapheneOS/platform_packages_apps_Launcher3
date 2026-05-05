@@ -85,7 +85,8 @@ public final class Workspace extends Home {
     public HomeAllApps switchToAllApps() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to switch from workspace to all apps")) {
+                     mLauncher.getContextTracker().addContextLayer(
+                             "switch from workspace to all apps")) {
             verifyActiveContainer();
             final int deviceHeight = mLauncher.getDevice().getDisplayHeight();
             final int bottomGestureMargin = mLauncher.getBottomGestureSize();
@@ -115,8 +116,8 @@ public final class Workspace extends Home {
                     ALL_APPS_STATE_ORDINAL,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "swiped to all apps")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("swiped to all apps")) {
                 return new HomeAllApps(mLauncher);
             }
         }
@@ -139,14 +140,14 @@ public final class Workspace extends Home {
     public HomeAllApps openAllAppsFromKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to open all apps search")) {
+                     mLauncher.getContextTracker().addContextLayer("open all apps search")) {
             verifyActiveContainer();
             mLauncher.runToState(
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_META_RIGHT),
                     ALL_APPS_STATE_ORDINAL,
                     "pressing keyboard shortcut");
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "pressed meta key")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("pressed meta key")) {
                 return new HomeAllApps(mLauncher);
             }
         }
@@ -156,14 +157,14 @@ public final class Workspace extends Home {
     public Overview openOverviewFromActionPlusTabKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to open overview")) {
+                     mLauncher.getContextTracker().addContextLayer("open overview")) {
             verifyActiveContainer();
             mLauncher.runToState(
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_TAB, META_META_ON),
                     OVERVIEW_STATE_ORDINAL,
                     "pressing keyboard shortcut");
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "pressed meta+tab key")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer("pressed meta+tab key")) {
                 return new Overview(mLauncher);
             }
         }
@@ -173,14 +174,15 @@ public final class Workspace extends Home {
     public Overview openOverviewFromRecentsKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to open overview")) {
+                     mLauncher.getContextTracker().addContextLayer("open overview")) {
             verifyActiveContainer();
             mLauncher.runToState(
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_RECENT_APPS),
                     OVERVIEW_STATE_ORDINAL,
                     "pressing keyboard shortcut");
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "pressed recents apps key")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "pressed recents apps key")) {
                 return new Overview(mLauncher);
             }
         }
@@ -193,8 +195,8 @@ public final class Workspace extends Home {
      */
     @NonNull
     public Qsb getQsb() {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get the home qsb")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get the home qsb")) {
             return new HomeQsb(mLauncher, mHotseat);
         }
     }
@@ -207,8 +209,8 @@ public final class Workspace extends Home {
      */
     @Nullable
     public HomeAppIcon tryGetWorkspaceAppIcon(String appName) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get a workspace icon")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get a workspace icon")) {
             final UiObject2 workspace = verifyActiveContainer();
             final UiObject2 icon = workspace.findObject(
                     AppIcon.getAppIconSelector(appName, mLauncher));
@@ -239,8 +241,8 @@ public final class Workspace extends Home {
      */
     @NonNull
     public HomeAppIcon getWorkspaceAppIcon(String appName) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                "want to get a workspace icon")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get a workspace icon")) {
             return new WorkspaceAppIcon(mLauncher,
                     mLauncher.waitForObjectInContainer(
                             verifyActiveContainer(),
@@ -264,8 +266,10 @@ public final class Workspace extends Home {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             final UiObject2 workspace = verifyActiveContainer();
             if (!isWorkspaceScrollable(workspace)) {
-                try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                        "dragging icon to a second page of workspace to make it scrollable")) {
+                try (LauncherInstrumentation.Closable c =
+                             mLauncher.getContextTracker().addContextLayer(
+                                     "dragging icon to a second page of workspace "
+                                             + "to make it scrollable")) {
                     dragIcon(workspace, getHotseatAppIcon(appName), pagesPerScreen());
                     verifyActiveContainer();
                 }
@@ -307,8 +311,9 @@ public final class Workspace extends Home {
         }
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             final UiObject2 workspace = verifyActiveContainer();
-            try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                    "dragging icon to page with delta: " + pageDelta)) {
+            try (LauncherInstrumentation.Closable c =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "dragging icon to page with delta: " + pageDelta)) {
                 dragIcon(workspace, homeAppIcon, pageDelta);
                 verifyActiveContainer();
             }
@@ -416,7 +421,7 @@ public final class Workspace extends Home {
     @NonNull
     public Workspace dragAndCancelAppIcon(HomeAppIcon homeAppIcon) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "dragging app icon across workspace")) {
             // NOTE: Drag the icon to a screen edge rather than to the status bar as dragging to the
             // status bar would result in the drag operation leaving the launcher window and cause
@@ -429,8 +434,9 @@ public final class Workspace extends Home {
                     null,
                     /* startsActivity = */ false);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "dragged the app across workspace")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "dragged the app across workspace")) {
                 return new Workspace(mLauncher);
             }
         }
@@ -444,8 +450,9 @@ public final class Workspace extends Home {
      */
     public Workspace deleteAppIcon(HomeAppIcon homeAppIcon) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "removing app icon from workspace")) {
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer(
+                             "removing app icon from workspace")) {
             dragIconToWorkspace(
                     mLauncher,
                     homeAppIcon,
@@ -454,8 +461,9 @@ public final class Workspace extends Home {
                     /* expectDropEvents= */ null,
                     /* startsActivity = */ false);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                    "dragged the app to the drop bar")) {
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "dragged the app to the drop bar")) {
                 return new Workspace(mLauncher);
             }
         }
@@ -475,7 +483,7 @@ public final class Workspace extends Home {
      */
     static Workspace uninstallAppIcon(LauncherInstrumentation launcher, HomeAppIcon homeAppIcon,
             Runnable expectLongClickEvents) {
-        try (LauncherInstrumentation.Closable c = launcher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = launcher.getContextTracker().addContextLayer(
                 "uninstalling app icon")) {
 
             final String appNameToUninstall = homeAppIcon.getAppName();
@@ -502,7 +510,7 @@ public final class Workspace extends Home {
             assertTrue("Uninstall alert is not dismissed after clicking confirm button",
                     device.wait(Until.gone(installerAlert), LauncherInstrumentation.WAIT_TIME_MS));
 
-            try (LauncherInstrumentation.Closable c1 = launcher.addContextLayer(
+            try (LauncherInstrumentation.Closable c1 = launcher.getContextTracker().addContextLayer(
                     "uninstalled app by dragging to the drop bar")) {
                 final Workspace newWorkspace = new Workspace(launcher);
                 launcher.waitUntilLauncherObjectGone(
@@ -652,8 +660,8 @@ public final class Workspace extends Home {
             @Nullable Runnable expectDropEvents,
             boolean startsActivity,
             boolean isDraggingToFolder) {
-        try (LauncherInstrumentation.Closable ignored = launcher.addContextLayer(
-                "want to drag icon to workspace")) {
+        try (LauncherInstrumentation.Closable ignored =
+                     launcher.getContextTracker().addContextLayer("drag icon to workspace")) {
             final long downTime = SystemClock.uptimeMillis();
             Point dragStart = launchable.startDrag(
                     downTime,
@@ -710,8 +718,8 @@ public final class Workspace extends Home {
             boolean isDecelerating,
             Runnable expectLongClickEvents,
             @Nullable Runnable expectDropEvents) {
-        try (LauncherInstrumentation.Closable ignored = launcher.addContextLayer(
-                "want to drag icon to workspace")) {
+        try (LauncherInstrumentation.Closable ignored =
+                     launcher.getContextTracker().addContextLayer("drag icon to workspace")) {
             Point rowsAndCols = launcher.getWorkspace().getRowsAndCols();
             int destinationWorkspace = cellX / rowsAndCols.x;
             cellX = cellX % rowsAndCols.x;
@@ -848,7 +856,8 @@ public final class Workspace extends Home {
     public Widgets openAllWidgets() {
         verifyActiveContainer();
         mLauncher.getDevice().pressKeyCode(KeyEvent.KEYCODE_W, KeyEvent.META_CTRL_ON);
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer("pressed Ctrl+W")) {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("pressed Ctrl+W")) {
             return new Widgets(mLauncher);
         }
     }
@@ -860,7 +869,7 @@ public final class Workspace extends Home {
 
     @Nullable
     public Widget tryGetWidget(String label, long timeout) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "getting widget " + label + " on workspace with timeout " + timeout)) {
             final UiObject2 widget = mLauncher.tryWaitForLauncherObject(
                     By.clazz("com.android.launcher3.widget.LauncherAppWidgetHostView").desc(label),
@@ -877,7 +886,7 @@ public final class Workspace extends Home {
      */
     @NonNull
     public Widget getWidgetAtCell(int cellX, int cellY) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "getting widget at cell position " + cellX + "," + cellY)) {
             final List<UiObject2> widgets = mLauncher.waitForObjectsBySelector(
                     By.clazz("com.android.launcher3.widget.LauncherAppWidgetHostView"));
@@ -897,7 +906,7 @@ public final class Workspace extends Home {
 
     @Nullable
     public Widget tryGetPendingWidget(long timeout) {
-        try (LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "getting pending widget on workspace with timeout " + timeout)) {
             final UiObject2 widget = mLauncher.tryWaitForLauncherObject(
                     By.clazz("com.android.launcher3.widget.PendingAppWidgetHostView"), timeout);

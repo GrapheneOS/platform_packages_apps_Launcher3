@@ -38,8 +38,8 @@ public class Folder {
      */
     @NonNull
     public HomeAppIcon getAppIcon(String appName) {
-        try (LauncherInstrumentation.Closable ignored = mLauncher.addContextLayer(
-                "Want to get app icon in folder")) {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "get app icon in folder")) {
             return new WorkspaceAppIcon(mLauncher,
                     mLauncher.waitForObjectInContainer(
                             mContainer,
@@ -52,8 +52,8 @@ public class Folder {
      */
     public Workspace close() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "Want to close opened folder")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "close opened folder")) {
             mLauncher.waitForLauncherObject(FOLDER_CONTENT_RES_ID);
             mLauncher.touchOutsideContainer(this.mContainer, false /* tapRight */);
             mLauncher.waitUntilLauncherObjectGone(FOLDER_CONTENT_RES_ID);

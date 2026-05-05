@@ -40,8 +40,8 @@ public class WidgetResizeFrame {
     /** Dismisses the resize frame. */
     public void dismiss() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to dismiss widget resize frame")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "dismiss widget resize frame")) {
             // Dismiss the resize frame by pressing the home button.
             mLauncher.getDevice().pressHome();
         }
@@ -50,8 +50,8 @@ public class WidgetResizeFrame {
     /** Resizes the widget to double its height, and returns the resize frame. */
     public WidgetResizeFrame resize(CharSequence label) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to resize the widget frame.")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "resize the widget frame.")) {
             UiObject2 frame = mLauncher.waitForLauncherObject("widget_resize_frame");
             UiObject2 bottomResizeHandle =
                     mLauncher.waitForLauncherObject("widget_resize_bottom_handle");
@@ -71,8 +71,9 @@ public class WidgetResizeFrame {
             mLauncher.getDevice().drag(targetStart.x, targetStart.y, targetDest.x, targetDest.y,
                     DEFAULT_DRAG_STEPS);
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "want to return resized widget resize frame")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer(
+                                 "return resized widget resize frame")) {
                 float newWidgetSize = widgetView.getVisibleBounds().height();
                 assertTrue("Widget not resized.", newWidgetSize >= originalWidgetSize * 2);
                 return this;

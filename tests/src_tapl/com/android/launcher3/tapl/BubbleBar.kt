@@ -47,7 +47,7 @@ class BubbleBar(private val mLauncher: LauncherInstrumentation) {
     fun expand() {
         mLauncher.eventsCheck().use {
             verifyCollapsed {
-                mLauncher.addContextLayer("Expand bubble bar").use {
+                mLauncher.contextTracker.addContextLayer("Expand bubble bar").use {
                     mLauncher.waitForLauncherObject(bubbleBarViewSelector).click()
                     verifyExpanded()
                 }
@@ -57,7 +57,7 @@ class BubbleBar(private val mLauncher: LauncherInstrumentation) {
 
     /** Verifies that the bubble bar is collapsed. */
     private fun verifyCollapsed(furtherChecks: (() -> Unit)? = null) {
-        mLauncher.addContextLayer("Check bubble bar expanded view is gone").use {
+        mLauncher.contextTracker.addContextLayer("Check bubble bar expanded view is gone").use {
             mLauncher.waitUntilSystemUiObjectGone(RES_ID_EXPANDED_VIEW)
             furtherChecks?.invoke()
         }
@@ -65,7 +65,7 @@ class BubbleBar(private val mLauncher: LauncherInstrumentation) {
 
     /** Verifies that the bubble bar is expanded. */
     fun verifyExpanded(furtherChecks: (() -> Unit)? = null) {
-        mLauncher.addContextLayer("Check bubble bar expanded view is visible").use {
+        mLauncher.contextTracker.addContextLayer("Check bubble bar expanded view is visible").use {
             mLauncher.waitForSystemUiObject(RES_ID_EXPANDED_VIEW)
             furtherChecks?.invoke()
         }
@@ -74,7 +74,7 @@ class BubbleBar(private val mLauncher: LauncherInstrumentation) {
     /** Cleans up the bubble bar if test failed to remove it. */
     fun cleanup() {
         mLauncher.launcherProcessInfo.collapseBubbleBar()
-        mLauncher.addContextLayer("Verify bubble bar is removed").use {
+        mLauncher.contextTracker.addContextLayer("Verify bubble bar is removed").use {
             mLauncher.waitUntilLauncherObjectGone(bubbleBarViewSelector)
         }
     }

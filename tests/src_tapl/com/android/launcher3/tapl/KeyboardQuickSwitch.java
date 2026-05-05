@@ -78,8 +78,8 @@ public final class KeyboardQuickSwitch {
      * </ul>
      */
     public KeyboardQuickSwitch moveFocusForward() {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                "want to move keyboard quick switch focus forward");
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                "move keyboard quick switch focus forward");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_ALT_TAB_UP);
@@ -87,8 +87,8 @@ public final class KeyboardQuickSwitch {
                     mLauncher.getDevice().pressKeyCode(
                             KeyEvent.KEYCODE_TAB, KeyEvent.META_ALT_ON));
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "pressed alt+tab")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("pressed alt+tab")) {
                 mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
 
                 return this;
@@ -110,8 +110,8 @@ public final class KeyboardQuickSwitch {
      * </ul>
      */
     public KeyboardQuickSwitch moveFocusBackward() {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                "want to move keyboard quick switch focus backward");
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                "move keyboard quick switch focus backward");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
 
@@ -121,8 +121,8 @@ public final class KeyboardQuickSwitch {
                             KeyEvent.KEYCODE_TAB,
                             KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON));
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "pressed alt+shift+tab")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("pressed alt+shift+tab")) {
                 mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
 
                 return this;
@@ -137,8 +137,8 @@ public final class KeyboardQuickSwitch {
      * Switch view.
      */
     public void dismiss() {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                "want to dismiss keyboard quick switch view");
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                "dismiss keyboard quick switch view");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
 
@@ -147,8 +147,8 @@ public final class KeyboardQuickSwitch {
                     mLauncher.getDevice().pressKeyCode(
                             KeyEvent.KEYCODE_ESCAPE, KeyEvent.META_ALT_ON));
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "pressed alt+esc")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("pressed alt+esc")) {
                 mLauncher.waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
                 // Verify the final state is the same as the initial state
@@ -168,20 +168,20 @@ public final class KeyboardQuickSwitch {
      * gets hidden, it unpresses ALT key, which is generally used to keep the view visible.
      */
     public Workspace dismissByGoingHome() {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "verifying keyboard quick switch view is shown")) {
             mLauncher.waitForLauncherObject(KEYBOARD_QUICK_SWITCH_RES_ID);
         }
 
         mLauncher.goHome();
 
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "waiting for keyboard quick switch dismissal");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             mLauncher.waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
         }
 
-        try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
+        try (LauncherInstrumentation.Closable c2 = mLauncher.getContextTracker().addContextLayer(
                 "get workspace after releasing ALT key")) {
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_HOME_ALT_LEFT_UP);
             mLauncher.unpressKeyCode(KeyEvent.KEYCODE_ALT_LEFT, 0);
@@ -232,8 +232,8 @@ public final class KeyboardQuickSwitch {
 
     private LauncherInstrumentation.VisibleContainer launchFocusedTask(
             @Nullable String expectedPackageName, @Nullable String expectedVisibleText) {
-        try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
-                "want to launch focused task: "
+        try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
+                "launch focused task: "
                         + (expectedPackageName == null ? "Overview" : expectedPackageName))) {
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_KQS_ALT_LEFT_UP);
 
@@ -247,8 +247,8 @@ public final class KeyboardQuickSwitch {
                         "unpressing left alt");
             }
 
-            try (LauncherInstrumentation.Closable c2 = mLauncher.addContextLayer(
-                    "un-pressed left alt")) {
+            try (LauncherInstrumentation.Closable c2 =
+                         mLauncher.getContextTracker().addContextLayer("un-pressed left alt")) {
                 mLauncher.waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
                 if (expectedPackageName != null) {

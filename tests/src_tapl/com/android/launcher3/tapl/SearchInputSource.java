@@ -29,8 +29,8 @@ interface SearchInputSource {
     /** Set the already focused search input edit text and update search results. */
     default SearchResultFromQsb searchForInput(String input) {
         LauncherInstrumentation launcher = getLauncher();
-        try (LauncherInstrumentation.Closable c = launcher.addContextLayer(
-                "want to search for result with an input");
+        try (LauncherInstrumentation.Closable c = launcher.getContextTracker().addContextLayer(
+                "search for result with an input");
              LauncherInstrumentation.Closable e = launcher.eventsCheck()) {
             launcher.executeAndWaitForLauncherEvent(
                     () -> {

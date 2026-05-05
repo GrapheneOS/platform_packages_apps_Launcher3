@@ -28,7 +28,7 @@ class BubbleMenuItem(
 ) {
 
     fun click() {
-        launcher.addContextLayer("want to create bubble from app long-press menu").use {
+        launcher.contextTracker.addContextLayer("create bubble from app long-press menu").use {
             LauncherInstrumentation.log(
                 "clicking on bubble menu item ${uiObject.visibleCenter} in ${
                     launcher.getVisibleBounds(

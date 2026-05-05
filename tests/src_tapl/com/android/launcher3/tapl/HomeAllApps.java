@@ -36,7 +36,8 @@ public class HomeAllApps extends AllApps {
     public Workspace switchToWorkspace(boolean swipeDown) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
-                     mLauncher.addContextLayer("want to switch from all apps to workspace")) {
+                     mLauncher.getContextTracker()
+                             .addContextLayer("switch from all apps to workspace")) {
             UiObject2 allAppsContainer = verifyActiveContainer();
 
             final int startX = allAppsContainer.getVisibleCenter().x;
@@ -60,7 +61,8 @@ public class HomeAllApps extends AllApps {
                     swipeDown ? LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER
                             : LauncherInstrumentation.GestureScope.EXPECT_PILFER);
 
-            try (LauncherInstrumentation.Closable c1 = mLauncher.addContextLayer(
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
                     "swiped to workspace")) {
                 return mLauncher.getWorkspace();
             }
@@ -118,8 +120,8 @@ public class HomeAllApps extends AllApps {
     /** Send the "back" gesture to go to workspace. */
     public Workspace pressBackToWorkspace() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.addContextLayer(
-                     "want to press back from all apps to workspace")) {
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "press back from all apps to workspace")) {
             mLauncher.runToState(
                     () -> mLauncher.pressBackImpl(),
                     NORMAL_STATE_ORDINAL,
