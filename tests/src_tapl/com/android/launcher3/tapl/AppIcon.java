@@ -17,6 +17,8 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.getLauncherPackageName;
+import static com.android.launcher3.Flags.enableCursorDrivenWorkflows;
+import static com.android.launcher3.Flags.expandableLongPressMenu;
 
 import android.graphics.Point;
 import android.widget.ImageView;
@@ -27,7 +29,6 @@ import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiObject2;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.testing.shared.TestProtocol;
 
 import java.util.function.Function;
@@ -104,11 +105,11 @@ public abstract class AppIcon extends Launchable {
      */
     public AppIconMenu openDeepShortcutMenu() {
         final Function<String, UiObject2> getPopupContainer = (String resName) ->
-                mLauncher.getLauncherProcessInfo().isDesktop()
+                mLauncher.getLauncherProcessInfo().isDesktop() && enableCursorDrivenWorkflows()
                         ? mLauncher.rightClickAndGet(mObject, resName, getRightClickEvent())
                         : mLauncher.clickAndGet(mObject, resName, getLongClickEvent());
 
-        if (Flags.expandableLongPressMenu()) {
+        if (expandableLongPressMenu()) {
             try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
                 final UiObject2 popupContainer = getPopupContainer.apply("popup_container");
                 final UiObject2 expandAppShortcuts = popupContainer.findObject(
