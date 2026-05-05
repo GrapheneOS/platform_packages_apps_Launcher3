@@ -34,6 +34,7 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.integration.util.events.ActivityTestEvents.createStateWaiter
@@ -233,6 +234,11 @@ class WorkspaceLongPressOptionsTest {
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {
             on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
+            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+                {
+                    if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                }
             on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
                 {
                     val size = it.getArgument<List<Uri>>(0).size

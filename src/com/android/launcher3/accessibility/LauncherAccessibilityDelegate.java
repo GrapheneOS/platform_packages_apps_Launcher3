@@ -18,7 +18,6 @@ import android.animation.AnimatorSet;
 import android.appwidget.AppWidgetProviderInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.net.Uri;
 import android.os.Handler;
 import android.util.Log;
 import android.util.Pair;
@@ -26,7 +25,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -49,7 +47,6 @@ import com.android.launcher3.folder.Folder;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.homescreenfiles.HomeScreenFile;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider;
-import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
 import com.android.launcher3.keyboard.KeyboardDragAndDropView;
@@ -60,7 +57,6 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
-import com.android.launcher3.model.data.WorkspaceItemCoordinates;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.Popup;
@@ -69,8 +65,6 @@ import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.popup.PopupData;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.touch.ItemLongClickListener;
-import com.android.launcher3.util.ClipboardUtil;
-import com.android.launcher3.util.FutureUtilKt;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ShortcutUtil;
@@ -139,11 +133,8 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     protected void getSupportedActions(
             @Nullable View host, @Nullable ItemInfo item, List<LauncherAction> out) {
         if (host == null && item == null) {
-            if (HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
-                final Boolean canPaste = ClipboardUtil.clipboardContainsContentUri(mContext);
-                if (canPaste != null && canPaste) {
-                    out.add(mActions.get(PASTE));
-                }
+            if (HomeScreenFilesUtils.canPasteFromClipboard(mContext)) {
+                out.add(mActions.get(PASTE));
             }
         }
 
@@ -191,11 +182,8 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
                 out.add(mActions.get(COPY));
             }
-            if (HomeScreenFilesUtilsKt.isFileSystemFolderItem(item)) {
-                final Boolean canPaste = ClipboardUtil.clipboardContainsContentUri(mContext);
-                if (canPaste != null && canPaste) {
-                    out.add(mActions.get(PASTE));
-                }
+            if (HomeScreenFilesUtils.canPasteFromClipboard(mContext, item)) {
+                out.add(mActions.get(PASTE));
             }
         }
     }
@@ -301,48 +289,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
             return file != null && HomeScreenFilesUtils.copyToClipboard(mContext, file);
         } else if (action == PASTE) {
-            final HomeScreenFilesProvider provider = HomeScreenFilesProvider.INSTANCE.get(mContext);
-            if (!provider.canCopyToHomeScreen()) {
-                return false;
-            }
-
-            String relativeFolderPath = null;
-
-            if (item != null) {
-                HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
-                if (file == null || !file.isDirectory()) {
-                    return false;
-                }
-                relativeFolderPath = file.getDisplayName();
-            }
-
-            List<Uri> contentUriList = ClipboardUtil.getContentUriListFromClipboard(mContext);
-            if (contentUriList == null || contentUriList.isEmpty()) {
-                return false;
-            }
-
-            // NOTE: This causes the launcher to auto-scroll to the new file once created provided
-            // that no further touch interaction occurs during the async operation.
-            mContext.resetLastTouchUpTime();
-
-            Workspace<?> workspace = mContext.getWorkspace();
-            int currentPageIndex = workspace.getCurrentPage();
-            int currentScreenId = workspace.getScreenIdForPageIndex(currentPageIndex);
-            WorkspaceItemCoordinates currentScreen = new WorkspaceItemCoordinates(currentScreenId);
-
-            FutureUtilKt.runOnFirstFailure(
-                    provider.copyToHomeScreen(
-                        contentUriList,
-                        HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(currentScreen)
-                                .build(),
-                        relativeFolderPath
-                    ),
-                    () -> mContext.getUiExecutor().post(() ->
-                        Toast.makeText(mContext, R.string.something_went_wrong, Toast.LENGTH_SHORT)
-                                .show()));
-
-            return true;
+            return HomeScreenFilesUtils.pasteFromClipboard(mContext, item);
         } else if (host != null && item != null) {
             for (ButtonDropTarget dropTarget : mContext.getDropTargetBar().getDropTargets()) {
                 int dropTargetAction = dropTarget.getSupportedAccessibilityAction(item, host);

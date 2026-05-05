@@ -38,6 +38,7 @@ import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialog
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -62,9 +63,13 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -278,7 +283,15 @@ class PopupDataRepositoryUnitTest {
             }
 
         whenever(apiWrapper.clipboardContainsContentUri(any())).thenReturn(true)
-        whenever(homeScreenFilesProvider.canCopyToHomeScreen()).thenReturn(supportsCopyPaste)
+
+        stubbing(homeScreenFilesProvider) {
+            on { canCopyToHomeScreen() } doReturn (supportsCopyPaste)
+            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+                {
+                    if (supportsCopyPaste) CanCopyToHomeScreen.TRUE
+                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                }
+        }
 
         val popupData = popupDataMapper.getAllSupportedPopupActions(item)
         var popupDataIndex = 0

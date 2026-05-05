@@ -47,6 +47,7 @@ import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
@@ -634,7 +635,46 @@ class HomeScreenFilesProviderTest {
     }
 
     private fun testCanCopyToHomeScreen(expectCanCopyToHomeScreen: Boolean) {
+        val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
+        val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
+        val contentUri = createTestUri(scheme = "content", id = "2")
+        val webUri = createTestUri(scheme = "https", id = "3")
+
+        // Case: Provider-level support.
         assertThat(provider.canCopyToHomeScreen()).isEqualTo(expectCanCopyToHomeScreen)
+
+        // Case: Unsupported URI list.
+        assertEquals(CanCopyToHomeScreen.FALSE_UNSPECIFIED, provider.canCopyToHomeScreen(null))
+        assertEquals(
+            CanCopyToHomeScreen.FALSE_UNSPECIFIED,
+            provider.canCopyToHomeScreen(emptyList()),
+        )
+        assertEquals(
+            CanCopyToHomeScreen.FALSE_UNSPECIFIED,
+            provider.canCopyToHomeScreen(listOf(webUri)),
+        )
+
+        // Case: Copyable URI list.
+        assertThat(provider.canCopyToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
+            .isEqualTo(
+                if (expectCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+            )
+
+        // Case: Max batch size URI list.
+        assertThat(
+                provider.canCopyToHomeScreen(createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE))
+            )
+            .isEqualTo(
+                if (expectCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+            )
+
+        // Case: Max batch size exceeded URI list.
+        assertEquals(
+            CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED,
+            provider.canCopyToHomeScreen(createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)),
+        )
     }
 
     @Test
@@ -699,6 +739,31 @@ class HomeScreenFilesProviderTest {
                 orderedExecutorServiceRunnableList.executeAllAndClear()
                 assertEquals(extras, updates[index].extras)
             }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyToHomeScreenWithMaxBatchSizeExceeded() {
+        assertEquals(
+            List(MAX_BATCH_SIZE + 1) { false },
+            provider
+                .copyToHomeScreen(
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
+                    mock<HomeScreenFilesUpdate.Extras>(),
+                    relativeFolderPath = null,
+                )
+                .map(CompletableFuture<Boolean>::get),
+        )
+        assertEquals(
+            List(MAX_BATCH_SIZE + 1) { false },
+            provider
+                .copyToHomeScreen(
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
+                    mock<HomeScreenFilesUpdate.Extras>(),
+                    "relativeFolderPath",
+                )
+                .map(CompletableFuture<Boolean>::get),
+        )
     }
 
     @Test
