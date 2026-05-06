@@ -32,6 +32,7 @@ import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestionRepository;
+import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider;
 import com.android.quickstep.FallbackActivityInterface;
 import com.android.quickstep.LauncherActivityInterface;
 import com.android.quickstep.OverviewComponentObserver;
@@ -137,6 +138,9 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     HandoffSuggestionRepository getHandoffSuggestionRepository();
 
     PerDisplayComponent.Factory getPerDisplayComponentFactory();
+
+    /** Returns the provider for remote apps package. */
+    RemoteAppsPackageProvider getRemoteAppsPackageProvider();
 
     /** Builder for creating a new SysUIConnectionComponent */
     SysUIConnectionComponent.Builder getSysUIConnectionComponentBuilder();

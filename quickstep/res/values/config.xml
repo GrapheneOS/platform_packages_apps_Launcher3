@@ -74,4 +74,8 @@
 
     <!-- Indicates that the color overrides set for widget picker are suitable for blur -->
     <bool name="config_widgetPickerSupportsBlurTokens">true</bool>
+
+    <!-- Package name for the Taskbar Remote Apps feature. -->
+    <string name="remote_apps_package_name" translatable="false"/>
+
 </resources>

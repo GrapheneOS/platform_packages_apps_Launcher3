@@ -20,6 +20,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleControllers
 import com.android.launcher3.taskbar.growth.NudgeController
 import com.android.launcher3.taskbar.handoff.TaskbarHandoffController
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController
 import com.android.systemui.shared.rotation.RotationButtonController
 import java.util.Optional
 import org.junit.After
@@ -68,6 +69,7 @@ abstract class TaskbarBaseTestCase {
     @Mock lateinit var cueBarController: CueBarController
     @Mock lateinit var taskbarHandoffController: TaskbarHandoffController
     @Mock lateinit var taskbarViewDragDropController: TaskbarViewDragDropController
+    @Mock lateinit var taskbarRemoteAppsController: TaskbarRemoteAppsController
 
     lateinit var taskbarControllers: TaskbarControllers
 
@@ -114,6 +116,7 @@ abstract class TaskbarBaseTestCase {
                 nudgeViewController,
                 taskbarHandoffController,
                 taskbarViewDragDropController,
+                Optional.of(taskbarRemoteAppsController),
             )
     }
 
