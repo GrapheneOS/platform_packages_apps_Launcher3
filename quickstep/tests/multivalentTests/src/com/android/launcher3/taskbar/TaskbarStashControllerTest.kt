@@ -288,6 +288,32 @@ class TaskbarStashControllerTest {
     }
 
     @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testPopupVisibilityChange_stashesTaskbarInDesktopMode() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            if (stashController.isStashed) {
+                stashController.updateAndAnimatePinnedTaskbar(false)
+                animatorTestRule.advanceTimeBy(stashController.stashDuration)
+            }
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        runOnTaskbarUiThreadSync { activityContext.onPopupVisibilityChanged(true) }
+        assertThat(stashController.isStashed).isFalse()
+
+        runOnTaskbarUiThreadSync {
+            activityContext.onPopupVisibilityChanged(false)
+            stashController.timeoutAlarm.finishAlarm()
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+        assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
     @TaskbarMode(TRANSIENT)
     fun testIsStashed_transientInOverview_isUnstashed() {
         runOnTaskbarUiThreadSync {

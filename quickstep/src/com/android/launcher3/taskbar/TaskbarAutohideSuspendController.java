@@ -122,9 +122,14 @@ public class TaskbarAutohideSuspendController implements
 
         boolean isSuspended = isSuspended();
         mSystemUiProxy.notifyTaskbarAutohideSuspend(isSuspended);
-        boolean immediate = (flag & FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR) != 0;
         mActivity.onTransientAutohideSuspendFlagChanged(isTransientTaskbarStashingSuspended(),
-                immediate);
+                shouldImmediateHideOnFlagChange(flag));
+    }
+
+    private boolean shouldImmediateHideOnFlagChange(int changedFlag) {
+        boolean immediate = (changedFlag & (FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR
+                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN)) != 0;
+        return enableDesktopTaskbarInFullscreenMode() && immediate;
     }
 
     /**
@@ -150,9 +155,7 @@ public class TaskbarAutohideSuspendController implements
      * Returns whether Transient Taskbar should avoid auto-stashing.
      */
     public boolean isTransientTaskbarStashingSuspended() {
-        return (mAutohideSuspendFlags
-                & ~FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR
-                & ~FLAG_AUTOHIDE_SUSPEND_BUBBLES) != 0;
+        return (mAutohideSuspendFlags & ~FLAGS_FORCE_VISIBLE) != 0;
     }
 
     /**
