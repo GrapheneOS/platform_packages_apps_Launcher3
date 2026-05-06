@@ -31,6 +31,7 @@ import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.DragEvent;
 import android.view.InputDevice;
 import android.view.View;
@@ -46,6 +47,8 @@ import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.ContextTracker.SchedulerCallback;
 import com.android.launcher3.views.ActivityContext;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -80,16 +83,49 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
     /** Key for an Extra ItemInfo wrapped by {@link com.android.launcher3.util.ObjectWrapper}. */
     public static final String EXTRA_WRAPPED_ITEM_INFO = "wrapped_item_info";
 
+    /**
+     * Mapping of item types to their corresponding internal MIME type. Internal MIME types are used
+     * as drag clip descriptions for items.
+     */
+    private static final SparseArray<String> INTERNAL_MIME_TYPES_BY_ITEM_TYPE = new SparseArray<>();
+
+    static {
+        INTERNAL_MIME_TYPES_BY_ITEM_TYPE.put(ITEM_TYPE_APP_GROUP, MIME_TYPE_INTERNAL_APP_GROUP);
+        INTERNAL_MIME_TYPES_BY_ITEM_TYPE.put(
+                ITEM_TYPE_APPLICATION, MIME_TYPE_INTERNAL_APP_ACTIVITY);
+        INTERNAL_MIME_TYPES_BY_ITEM_TYPE.put(
+                ITEM_TYPE_DEEP_SHORTCUT, MIME_TYPE_INTERNAL_APP_SHORTCUT);
+        INTERNAL_MIME_TYPES_BY_ITEM_TYPE.put(ITEM_TYPE_FOLDER, MIME_TYPE_INTERNAL_FOLDER);
+    }
+
     /** Returns an internal MIME type that should be used as drag clip description for an item. */
     @Nullable
     public static String getInternalMimeTypeForItem(ItemInfo item) {
-        return switch (item.itemType) {
-            case ITEM_TYPE_APPLICATION -> MIME_TYPE_INTERNAL_APP_ACTIVITY;
-            case ITEM_TYPE_DEEP_SHORTCUT -> MIME_TYPE_INTERNAL_APP_SHORTCUT;
-            case ITEM_TYPE_FOLDER -> MIME_TYPE_INTERNAL_FOLDER;
-            case ITEM_TYPE_APP_GROUP -> MIME_TYPE_INTERNAL_APP_GROUP;
-            default -> null;
-        };
+        return INTERNAL_MIME_TYPES_BY_ITEM_TYPE.get(item.itemType);
+    }
+
+    /** Returns whether the specified clip description has an internal MIME type for an item.  */
+    public static boolean hasInternalMimeTypeForItem(@Nullable ClipDescription description) {
+        if (description == null) {
+            return false;
+        }
+        Set<String> internalMimeTypes = null;
+        for (int i = 0; i < description.getMimeTypeCount(); ++i) {
+            final String mimeType = description.getMimeType(i);
+            if (internalMimeTypes == null) {
+                internalMimeTypes = new HashSet<>();
+                for (int j = 0; j < INTERNAL_MIME_TYPES_BY_ITEM_TYPE.size(); ++j) {
+                    final String internalMimeType = INTERNAL_MIME_TYPES_BY_ITEM_TYPE.valueAt(j);
+                    if (mimeType.equals(internalMimeType)) {
+                        return true;
+                    }
+                    internalMimeTypes.add(internalMimeType);
+                }
+            } else if (internalMimeTypes.contains(mimeType)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Position of preview relative to the touch location

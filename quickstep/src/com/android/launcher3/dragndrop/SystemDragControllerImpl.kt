@@ -28,6 +28,8 @@ import android.view.View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON
 import android.view.View.DRAG_FLAG_OPAQUE
 import android.view.View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION
 import android.widget.ImageView
+import com.android.launcher3.Flags.enableSystemDragOfWrappedItemInfo
+import com.android.launcher3.dragndrop.BaseItemDragListener.hasInternalMimeTypeForItem
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -73,12 +75,17 @@ constructor(
     }
 
     private fun acceptDrag(event: DragEvent): Boolean {
-        val description = event.clipDescription
+        val description = event.clipDescription ?: return false
+
+        // NOTE: Conditionally enable support for drag-and-drop of wrapped item info.
+        if (enableSystemDragOfWrappedItemInfo() && hasInternalMimeTypeForItem(description)) {
+            return true
+        }
 
         // NOTE: We currently only support files dragged from other apps. If the home screen files
         // feature is disabled, we won't be able to handle the drag payload so we can safely ignore
         // the event. Note that files are represented as content URIs.
-        if (!isHomeScreenFilesFeatureEnabled || description?.containsContentUri() != true) {
+        if (!isHomeScreenFilesFeatureEnabled || !description.containsContentUri()) {
             return false
         }
 
@@ -87,20 +94,20 @@ constructor(
         // fails or is spoofed by another app; it exists solely to polish the user experience if we
         // know we likely can't handle the drag payload on drop.
         // TODO(b/468079600): Remove this check once file copy operations are supported.
-        if (description?.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } != true) {
+        if (description.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } != true) {
             return false
         }
 
         // NOTE: Drops for these mime types are not currently supported so ignore related drag
         // events to avoid giving the user the impression that they are.
-        return !(description?.hasMimeType(
+        return !description.hasMimeType(
             arrayOf(
                 ClipDescription.MIMETYPE_APPLICATION_ACTIVITY,
                 ClipDescription.MIMETYPE_APPLICATION_SHORTCUT,
                 ClipDescription.MIMETYPE_APPLICATION_TASK,
                 ClipDescription.MIMETYPE_TEXT_INTENT,
             )
-        ) ?: false)
+        )
     }
 
     private fun continueDrag(event: DragEvent): Boolean? = systemDragListener?.onDrag(event)

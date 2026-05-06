@@ -20,6 +20,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ContentResolver.SCHEME_CONTENT
 import android.os.PersistableBundle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.DragEvent
@@ -35,7 +36,13 @@ import android.widget.ImageView
 import androidx.core.net.toUri
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG
+import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG_OF_WRAPPED_ITEM_INFO
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.dragndrop.SystemDragController.Companion.DOCS_UI_EXTRA_PREFIX
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.views.ActivityContext
@@ -58,6 +65,7 @@ import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -208,6 +216,50 @@ class SystemDragControllerImplTest {
         // NOTE: Fulfillment is *not* delegated to the system drag listener.
         assertFalse(controller.onDrag(mockDragEvent))
         verifyNoInteractions(mockSystemDragListener)
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SYSTEM_DRAG_OF_WRAPPED_ITEM_INFO)
+    fun testDragStartWhenClipDataContainsWrappedItemInfoAndFlagIsDisabled() {
+        testDragStartWhenClipDataContainsWrappedItemInfo(expectSuccess = false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SYSTEM_DRAG_OF_WRAPPED_ITEM_INFO)
+    fun testDragStartWhenClipDataContainsWrappedItemInfoAndFlagIsEnabled() {
+        testDragStartWhenClipDataContainsWrappedItemInfo(expectSuccess = true)
+    }
+
+    private fun testDragStartWhenClipDataContainsWrappedItemInfo(expectSuccess: Boolean) {
+        testDragStartWhenClipDataContainsWrappedItemInfo(ITEM_TYPE_APP_GROUP, expectSuccess)
+        clearInvocations(mockSystemDragListener)
+
+        testDragStartWhenClipDataContainsWrappedItemInfo(ITEM_TYPE_APPLICATION, expectSuccess)
+        clearInvocations(mockSystemDragListener)
+
+        testDragStartWhenClipDataContainsWrappedItemInfo(ITEM_TYPE_DEEP_SHORTCUT, expectSuccess)
+        clearInvocations(mockSystemDragListener)
+
+        testDragStartWhenClipDataContainsWrappedItemInfo(ITEM_TYPE_FOLDER, expectSuccess)
+        clearInvocations(mockSystemDragListener)
+    }
+
+    private fun testDragStartWhenClipDataContainsWrappedItemInfo(
+        itemType: Int,
+        expectSuccess: Boolean,
+    ) {
+        val item = mock<ItemInfo>().apply { this.itemType = itemType }
+        val mimeType = BaseItemDragListener.getInternalMimeTypeForItem(item)
+        val clipDescription = ClipDescription("", arrayOf(mimeType))
+
+        whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
+        whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
+        whenever(mockContext.dragController.isDragging).thenReturn(false)
+
+        // NOTE: Fulfillment is conditionally delegated to the system drag listener.
+        assertEquals(expectSuccess, controller.onDrag(mockDragEvent))
+        verify(mockSystemDragListener, if (expectSuccess) times(1) else never())
+            .onDrag(mockDragEvent)
     }
 
     @Test
