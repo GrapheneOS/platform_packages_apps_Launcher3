@@ -17,7 +17,10 @@ package com.android.quickstep.util;
 
 import static com.android.quickstep.util.TaskViewSimulatorTest_ModifiedComponentKt.mutatedComponentBuilder;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,6 +34,7 @@ import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.view.RemoteAnimationTarget;
 import android.view.Surface;
+import android.view.SurfaceControl;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -50,6 +54,7 @@ import com.android.quickstep.FallbackActivityInterface;
 import com.android.quickstep.util.SurfaceTransaction.MockProperties;
 import com.android.tools.dagger.mutation.annotations.BindValue;
 import com.android.tools.dagger.mutation.annotations.MutatedComponent;
+import com.android.wm.shell.shared.split.SplitBounds;
 
 import org.hamcrest.Description;
 import org.hamcrest.TypeSafeMatcher;
@@ -74,6 +79,11 @@ public class TaskViewSimulatorTest {
     @Before
     public void setup() {
         app.initDaggerComponent(mutatedComponentBuilder(this));
+
+        LauncherDisplayInfo mockInfo = mock(LauncherDisplayInfo.class);
+        when(mockController.getInfo()).thenReturn(mockInfo);
+        when(mockController.getInfoForDisplay(anyInt())).thenReturn(mockInfo);
+        when(mockInfo.getDeviceType()).thenReturn(0);
     }
 
     @Test
@@ -132,6 +142,129 @@ public class TaskViewSimulatorTest {
                         new Rect(0, 80, 0, 120),
                         Surface.ROTATION_90)
                 .verifyNoTransforms();
+    }
+
+    @Test
+    public void testOnBuildTargetParams_splitCorners_leftRight_topLeft() {
+        verifySplitCornerRadii(/* isLeftRightSplit= */ true, /* isTopLeft= */ true);
+    }
+
+    @Test
+    public void testOnBuildTargetParams_splitCorners_leftRight_bottomRight() {
+        verifySplitCornerRadii(/* isLeftRightSplit= */ true, /* isTopLeft= */ false);
+    }
+
+    @Test
+    public void testOnBuildTargetParams_splitCorners_topBottom_topLeft() {
+        verifySplitCornerRadii(/* isLeftRightSplit= */ false, /* isTopLeft= */ true);
+    }
+
+    @Test
+    public void testOnBuildTargetParams_splitCorners_topBottom_bottomRight() {
+        verifySplitCornerRadii(/* isLeftRightSplit= */ false, /* isTopLeft= */ false);
+    }
+
+    private void verifySplitCornerRadii(boolean isLeftRightSplit, boolean isTopLeft) {
+        TaskViewSimulator tvs = new TaskViewSimulator(
+                app,
+                FallbackActivityInterface.INSTANCE.get(app),
+                /* isFallback= */ false,
+                /* taskId= */ 0);
+
+        Rect topOrLeftBounds;
+        Rect bottomOrRightBounds;
+
+        if (isLeftRightSplit) {
+            topOrLeftBounds = new Rect(0, 0, 100, 200);
+            bottomOrRightBounds = new Rect(110, 0, 200, 200);
+        } else {
+            topOrLeftBounds = new Rect(0, 0, 200, 100);
+            bottomOrRightBounds = new Rect(0, 110, 200, 200);
+        }
+
+        SplitBounds splitBounds = new SplitBounds(
+                /* leftTopBounds= */ topOrLeftBounds,
+                /* rightBottomBounds= */ bottomOrRightBounds,
+                /* leftTopTaskId= */ 1,
+                /* rightBottomTaskId= */ 2,
+                /* snapPosition= */ 0);
+
+        RemoteAnimationTarget target = new RemoteAnimationTarget(
+                /* taskId= */ isTopLeft ? 1 : 2,
+                /* mode= */ RemoteAnimationTarget.MODE_CLOSING,
+                /* leash= */ new SurfaceControl(),
+                /* isTranslucent= */ false,
+                /* clipRect= */ null,
+                /* contentInsets= */ new Rect(),
+                /* prefixOrderIndex= */ 0,
+                /* position= */ null,
+                /* localBounds= */ null,
+                /* screenSpaceBounds= */ new Rect(),
+                /* windowConfig= */ new android.content.res.Configuration().windowConfiguration,
+                /* isNotInRecents= */ false,
+                /* startLeash= */ null,
+                /* startBounds= */ null,
+                /* taskInfo= */ new android.app.ActivityManager.RunningTaskInfo(),
+                /* allowEnterPip= */ false);
+
+        tvs.setPreview(target, splitBounds);
+
+        MockProperties properties = new SurfaceTransaction().new MockProperties();
+        TransformParams params = new TransformParams();
+
+        tvs.onBuildTargetParams(properties, target, params);
+
+        float windowRadius = tvs.getCurrentCornerRadius();
+        float dividerRadius = tvs.getCurrentDividerInnerCornerRadius();
+
+        float expectedTl = isTopLeft ? windowRadius : dividerRadius;
+        float expectedBr = isTopLeft ? dividerRadius : windowRadius;
+        float expectedTr = isLeftRightSplit == isTopLeft ? dividerRadius : windowRadius;
+        float expectedBl = isLeftRightSplit != isTopLeft ? dividerRadius : windowRadius;
+
+        assertThat(properties.cornerRadiusTl).isWithin(0.01f).of(expectedTl);
+        assertThat(properties.cornerRadiusTr).isWithin(0.01f).of(expectedTr);
+        assertThat(properties.cornerRadiusBl).isWithin(0.01f).of(expectedBl);
+        assertThat(properties.cornerRadiusBr).isWithin(0.01f).of(expectedBr);
+    }
+
+    @Test
+    public void testOnBuildTargetParams_nonSplitCorners() {
+        TaskViewSimulator tvs = new TaskViewSimulator(
+                app,
+                FallbackActivityInterface.INSTANCE.get(app),
+                /* isFallback= */ false,
+                /* taskId= */ 0);
+
+        RemoteAnimationTarget target = new RemoteAnimationTarget(
+                /* taskId= */ 1,
+                /* mode= */ RemoteAnimationTarget.MODE_CLOSING,
+                /* leash= */ new SurfaceControl(),
+                /* isTranslucent= */ false,
+                /* clipRect= */ null,
+                /* contentInsets= */ new Rect(),
+                /* prefixOrderIndex= */ 0,
+                /* position= */ null,
+                /* localBounds= */ null,
+                /* screenSpaceBounds= */ new Rect(),
+                /* windowConfig= */ new android.content.res.Configuration().windowConfiguration,
+                /* isNotInRecents= */ false,
+                /* startLeash= */ null,
+                /* startBounds= */ null,
+                /* taskInfo= */ new android.app.ActivityManager.RunningTaskInfo(),
+                /* allowEnterPip= */ false);
+
+        MockProperties properties = new SurfaceTransaction().new MockProperties();
+        TransformParams params = new TransformParams();
+
+        tvs.onBuildTargetParams(properties, target, params);
+
+        float windowRadius = tvs.getCurrentCornerRadius();
+
+        assertThat(properties.cornerRadiusTl).isWithin(0.01f).of(windowRadius);
+        assertThat(properties.cornerRadiusTr).isWithin(0.01f).of(windowRadius);
+        assertThat(properties.cornerRadiusBl).isWithin(0.01f).of(windowRadius);
+        assertThat(properties.cornerRadiusBr).isWithin(0.01f).of(windowRadius);
     }
 
     private class TaskMatrixVerifier extends TransformParams {

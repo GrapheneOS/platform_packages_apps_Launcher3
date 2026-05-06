@@ -40,6 +40,8 @@ import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.LiveTile
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.Snapshot
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.SnapshotSplash
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.Uninitialized
+import com.android.quickstep.util.get8FloatRadii
+import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.views.FixedSizeImageView
 
 class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
@@ -68,7 +70,17 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
 
     private val bounds = Rect()
 
-    var cornerRadius: Float = 0f
+    /** Single value used to apply the same uniform radius to all four corners of the view. */
+    var cornerRadius: Float
+        get() = cornerRadii[0]
+        set(value) {
+            cornerRadii = floatArrayOf(value, value, value, value)
+        }
+
+    /**
+     * Different radii for each of the four corners.
+     */
+    var cornerRadii: FloatArray = floatArrayOf(0f, 0f, 0f, 0f)
         set(value) {
             field = value
             invalidateOutline()
@@ -109,13 +121,18 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
                     val outlineRect = outlineBounds ?: bounds
                     outlinePath.apply {
                         rewind()
+                        val radii =
+                            get8FloatRadii(
+                                cornerRadii,
+                                scaleX * parentScaleX,
+                                scaleY * parentScaleY,
+                            )
                         addRoundRect(
                             outlineRect.left.toFloat(),
                             outlineRect.top.toFloat(),
                             outlineRect.right.toFloat(),
                             outlineRect.bottom.toFloat(),
-                            cornerRadius / scaleX / parentScaleX,
-                            cornerRadius / scaleY / parentScaleY,
+                            radii,
                             Path.Direction.CW,
                         )
                     }

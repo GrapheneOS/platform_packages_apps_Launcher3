@@ -217,6 +217,28 @@ class TaskThumbnailViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
         }
     }
 
+    @Test
+    fun taskThumbnailView_cornerRadii() {
+        screenshotRule.screenshotTest("cornerRadii") { activity ->
+            createTaskThumbnailView(activity).apply {
+                cornerRadii = floatArrayOf(20f, 40f, 60f, 80f)
+                setState(BackgroundOnly(Color.YELLOW))
+            }
+        }
+    }
+
+    @Test
+    fun taskThumbnailView_cornerRadii_scaled() {
+        screenshotRule.screenshotTest("cornerRadii_scaled") { activity ->
+            createTaskThumbnailView(activity).apply {
+                cornerRadii = floatArrayOf(20f, 40f, 60f, 80f)
+                scaleX = 0.2f
+                scaleY = 0.8f
+                setState(BackgroundOnly(Color.YELLOW))
+            }
+        }
+    }
+
     private fun createTaskThumbnailView(context: Context): TaskThumbnailView {
         val taskThumbnailView =
             LayoutInflater.from(context).inflate(R.layout.task_thumbnail, null, false)

@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 /** Test for [FullscreenDrawParams] class. */
 @SmallTest
@@ -59,9 +60,34 @@ class FullscreenDrawParamsTest {
     }
 
     @Test
+    fun setProgress_correctDividerCornerRadius() {
+        // Initialize currentDividerInnerCornerRadius by calling setProgress once
+        params.setProgress(fullscreenProgress = 0.5f, parentScale = 1.0f, taskViewScale = 1.0f)
+        val initialRadius = params.currentDividerInnerCornerRadius
+
+        // Verify that fullscreenProgress does not affect divider corner radius
+        params.setProgress(fullscreenProgress = 0.0f, parentScale = 1.0f, taskViewScale = 1.0f)
+        assertThat(params.currentDividerInnerCornerRadius).isEqualTo(initialRadius)
+
+        params.setProgress(fullscreenProgress = 1.0f, parentScale = 1.0f, taskViewScale = 1.0f)
+        assertThat(params.currentDividerInnerCornerRadius).isEqualTo(initialRadius)
+
+        // Verify that scales affect divider corner radius
+        params.setProgress(fullscreenProgress = 0.5f, parentScale = 2.0f, taskViewScale = 1.0f)
+        assertThat(params.currentDividerInnerCornerRadius).isEqualTo(initialRadius / 2.0f)
+
+        params.setProgress(fullscreenProgress = 0.5f, parentScale = 1.0f, taskViewScale = 2.0f)
+        assertThat(params.currentDividerInnerCornerRadius).isEqualTo(initialRadius / 2.0f)
+
+        params.setProgress(fullscreenProgress = 0.5f, parentScale = 2.0f, taskViewScale = 2.0f)
+        assertThat(params.currentDividerInnerCornerRadius).isEqualTo(initialRadius / 4.0f)
+    }
+
+    @Test
     fun setStartProgress_correctCornerRadiusForMultiDisplay() {
-        val display1Context = mock<Context>()
-        val display2Context = mock<Context>()
+        val mockResources = mock<android.content.res.Resources>()
+        val display1Context = mock<Context>().apply { whenever(getResources()).thenReturn(mockResources) }
+        val display2Context = mock<Context>().apply { whenever(getResources()).thenReturn(mockResources) }
         val display1TaskRadius = TASK_CORNER_RADIUS + 1
         val display2TaskRadius = TASK_CORNER_RADIUS + 2
 
@@ -92,8 +118,9 @@ class FullscreenDrawParamsTest {
 
     @Test
     fun setFullProgress_correctCornerRadiusForMultiDisplay() {
-        val display1Context = mock<Context>()
-        val display2Context = mock<Context>()
+        val mockResources = mock<android.content.res.Resources>()
+        val display1Context = mock<Context>().apply { whenever(getResources()).thenReturn(mockResources) }
+        val display2Context = mock<Context>().apply { whenever(getResources()).thenReturn(mockResources) }
         val display1WindowRadius = WINDOW_CORNER_RADIUS + 1
         val display2WindowRadius = WINDOW_CORNER_RADIUS + 2
 

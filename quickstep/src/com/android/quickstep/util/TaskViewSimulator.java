@@ -537,9 +537,21 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
     @Override
     public void onBuildTargetParams(
             SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
-        builder.setMatrix(mMatrix)
-                .setWindowCrop(mTmpCropRect)
-                .setCornerRadius(getCurrentCornerRadius());
+        builder.setMatrix(mMatrix).setWindowCrop(mTmpCropRect);
+
+        float windowRadius = getCurrentCornerRadius();
+        if (mSplitBounds != null) {
+            float dividerRadius = getCurrentDividerInnerCornerRadius();
+            boolean isTopLeft = mSplitPosition == SPLIT_POSITION_TOP_OR_LEFT;
+            float[] radii = SplitCornerRadiusUtil.INSTANCE.getSplitCornerRadii(
+                    !mSplitBounds.appsStackedVertically, isTopLeft, windowRadius, dividerRadius);
+
+            // Note: Framework expects radii in order [TL, TR, BL, BR],
+            // but SplitCornerRadiusUtil returns them clockwise [TL, TR, BR, BL].
+            builder.setCornerRadius(radii[0], radii[1], radii[3], radii[2]);
+        } else {
+            builder.setCornerRadius(windowRadius);
+        }
 
         if (mDrawsBelowRecents == null && mDrawAboveOtherApps == null) {
             // No reordering will be enforced.
@@ -573,7 +585,19 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
      * TaskView
      */
     public float getCurrentCornerRadius() {
-        float visibleRadius = mCurrentFullscreenParams.getCurrentCornerRadius();
+        return getCornerRadiusForValue(mCurrentFullscreenParams.getCurrentCornerRadius());
+    }
+
+    /**
+     * Returns the divider corner radius that should be applied to the target so that it matches
+     * the TaskView
+     */
+    float getCurrentDividerInnerCornerRadius() {
+        return getCornerRadiusForValue(
+                mCurrentFullscreenParams.getCurrentDividerInnerCornerRadius());
+    }
+
+    private float getCornerRadiusForValue(float visibleRadius) {
         mTempPoint[0] = visibleRadius;
         mTempPoint[1] = 0;
         mInversePositionMatrix.mapVectors(mTempPoint);
