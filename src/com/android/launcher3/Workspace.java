@@ -47,6 +47,7 @@ import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe
 import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
+import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
@@ -2078,7 +2079,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                 .canCopyOrMoveToHomeScreen(
                                         ((UriListPayload) payload).getUriList());
 
-                if (!canCopyOrMoveToHomeScreen.getValue()) {
+                if (!canCopyOrMoveToHomeScreen.getAllowed()) {
                     final String log;
                     final CharSequence toast;
                     if (canCopyOrMoveToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
@@ -2087,6 +2088,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                 mLauncher,
                                 R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
                                 HomeScreenFilesProvider.MAX_BATCH_SIZE);
+                    } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_SOURCE) {
+                        log = "System-level drag-and-drop contained unsupported source(s)";
+                        toast = mLauncher.getString(
+                                R.string.home_screen_files_drag_and_drop_unsupported_source);
                     } else {
                         log = "System-level drag-and-drop did not contain copy-/move-able files";
                         toast = mLauncher.getString(R.string.something_went_wrong);

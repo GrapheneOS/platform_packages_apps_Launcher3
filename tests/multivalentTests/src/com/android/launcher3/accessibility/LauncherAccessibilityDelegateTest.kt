@@ -36,6 +36,7 @@ import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.PASTE
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
@@ -47,6 +48,7 @@ import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.SandboxApplication
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
@@ -93,9 +95,12 @@ class LauncherAccessibilityDelegateTest {
     @Before
     fun setUp() {
         whenever(dropTargetBar.dropTargets).thenReturn(emptyArray())
-        whenever(launcher.dropTargetBar).thenReturn(dropTargetBar)
         whenever(launcher.applicationContext).thenReturn(app)
+        whenever(launcher.dropTargetBar).thenReturn(dropTargetBar)
         whenever(launcher.workspace).thenReturn(workspace)
+        if (isRunningInRobolectric) {
+            whenever(launcher.asContext()).thenReturn(launcher)
+        }
         app.initDaggerComponent(mutatedComponentBuilder())
         delegate = LauncherAccessibilityDelegate(launcher)
     }
@@ -240,8 +245,14 @@ class LauncherAccessibilityDelegateTest {
         expectSupport: Boolean,
     ) {
         // Mock provider.
-        whenever(homeScreenFilesProvider.canCopyToHomeScreen())
-            .thenReturn(providerCanCopyToHomeScreen)
+        stubbing(homeScreenFilesProvider) {
+            on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
+            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+                {
+                    if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                }
+        }
 
         // Verify action support.
         val actions = mutableListOf<BaseAccessibilityDelegate<Launcher>.LauncherAction>()
@@ -433,6 +444,11 @@ class LauncherAccessibilityDelegateTest {
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {
             on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
+            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+                {
+                    if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                }
             on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
                 {
                     val size = it.getArgument<List<Uri>>(0).size

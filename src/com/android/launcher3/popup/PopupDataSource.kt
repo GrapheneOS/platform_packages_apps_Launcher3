@@ -22,7 +22,6 @@ import android.os.Process
 import android.util.Log
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingViewHelper
@@ -41,7 +40,6 @@ import com.android.launcher3.allapps.PrivateProfileManager
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
-import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
 import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
@@ -54,10 +52,8 @@ import com.android.launcher3.popup.SystemShortcut.BubbleActivityStarter
 import com.android.launcher3.popup.SystemShortcut.TaskbarBubbleActivityStarter
 import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.ApiWrapper
-import com.android.launcher3.util.ClipboardUtil
 import com.android.launcher3.util.PackageManagerHelper
 import com.android.launcher3.util.PendingRequestArgs
-import com.android.launcher3.util.runOnFirstFailure
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.Snackbar
 import com.android.launcher3.widget.LauncherAppWidgetHostView
@@ -163,22 +159,7 @@ constructor(
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU,
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
-            val file = itemInfo.homeScreenFile ?: return@PopupData
-            val context = activityContext.asContext()
-            val contentUriList = ClipboardUtil.getContentUriListFromClipboard(context)
-            if (contentUriList.isNullOrEmpty()) return@PopupData
-
-            HomeScreenFilesProvider.INSTANCE[context].copyToHomeScreen(
-                    uriList = contentUriList,
-                    extras = HomeScreenFilesUpdate.Extras.builder().build(),
-                    relativeFolderPath = file.displayName,
-                )
-                .runOnFirstFailure {
-                    activityContext.uiExecutor.post {
-                        Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                }
+            HomeScreenFilesUtils.pasteFromClipboard(activityContext, itemInfo)
         }
 
     private val renameFileSystemItem =
@@ -237,11 +218,11 @@ constructor(
                 if (HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen()) {
                     if (itemInfo.isFileSystemFolderItem()) {
                         add(copyFileSystemFolderItem)
-                        if (ClipboardUtil.clipboardContainsContentUri(context) == true) {
-                            add(pasteFileSystemItem)
-                        }
                     } else {
                         add(copyFileSystemItem)
+                    }
+                    if (HomeScreenFilesUtils.canPasteFromClipboard(context, itemInfo)) {
+                        add(pasteFileSystemItem)
                     }
                 }
                 if (enableHomeScreenFilesRenaming()) {

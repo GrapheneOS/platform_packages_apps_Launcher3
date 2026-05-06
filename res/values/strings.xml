@@ -716,6 +716,15 @@
             other {Can\'t drag more than # files at once}
         }
     </string>
+    <!-- Text shown in a toast to indicate that the user has attempted to drag-and-drop files to the home screen from unsupported sources. -->
+    <string name="home_screen_files_drag_and_drop_unsupported_source">Can only drag files that are on your device to your home screen</string>
+    <!-- Text shown in a toast to indicate that the user has attempted to paste more files to the home screen at once than is supported. -->
+    <string name="home_screen_files_paste_max_batch_size_exceeded">
+        {count, plural,
+            =1 {Can\'t paste more than # file at once}
+            other {Can\'t paste more than # files at once}
+        }
+    </string>
 
     <!-- Strings for errors -->
     <!-- Displayed when an error occurs but exact causality cannot be determined/communicated. -->

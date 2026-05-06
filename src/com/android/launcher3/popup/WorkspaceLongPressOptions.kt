@@ -31,6 +31,7 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.config.FeatureFlags
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_CREATE_NEW_FOLDER_BUTTON_TAP_OR_LONGPRESS
@@ -45,8 +46,6 @@ import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCr
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
-import com.android.launcher3.util.ClipboardUtil
-import com.android.launcher3.util.runOnFirstFailure
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 
@@ -176,7 +175,7 @@ object WorkspaceLongPressOptions {
                 )
             }
 
-            if (canCopyToHomeScreen() && ClipboardUtil.clipboardContainsContentUri(ctx) == true) {
+            if (HomeScreenFilesUtils.canPasteFromClipboard(ctx)) {
                 add(
                     PopupData(
                         R.drawable.ic_paste,
@@ -184,7 +183,7 @@ object WorkspaceLongPressOptions {
                         SYSTEM_SHORTCUT,
                         LAUNCHER_PASTE_BUTTON_TAP_OR_LONGPRESS,
                     ) { activityContext, _, _ ->
-                        paste(activityContext)
+                        HomeScreenFilesUtils.pasteFromClipboard(activityContext)
                     }
                 )
             }
@@ -251,33 +250,6 @@ object WorkspaceLongPressOptions {
                         Toast.makeText(launcher, R.string.something_went_wrong, Toast.LENGTH_SHORT)
                             .show()
                     }
-                }
-            }
-    }
-
-    private fun paste(activityContext: ActivityContext) {
-        val launcher = activityContext as? Launcher ?: return
-
-        val contentUriList = ClipboardUtil.getContentUriListFromClipboard(launcher)
-        if (contentUriList.isNullOrEmpty()) {
-            return
-        }
-
-        // NOTE: This causes the launcher to auto-scroll to the new file once created provided that
-        // no further touch interaction occurs during the async operation.
-        launcher.resetLastTouchUpTime()
-
-        HomeScreenFilesProvider.INSTANCE[launcher].copyToHomeScreen(
-                contentUriList,
-                HomeScreenFilesUpdate.Extras.builder()
-                    .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
-                    .build(),
-                relativeFolderPath = null,
-            )
-            .runOnFirstFailure {
-                launcher.uiExecutor.post {
-                    Toast.makeText(launcher, R.string.something_went_wrong, Toast.LENGTH_SHORT)
-                        .show()
                 }
             }
     }
