@@ -23,6 +23,7 @@ import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
+import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y;
@@ -88,6 +89,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
@@ -1232,6 +1234,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             boolean isAllAppsButton = child == mTaskbarView.getAllAppsButtonContainer();
+            boolean isRemoteAppsButton = enableTaskbarRemoteApps()
+                    && child == mTaskbarView.getRemoteAppsButtonContainer();
             boolean isTaskbarDividerView = child == mTaskbarView.getTaskbarDividerViewContainer();
             boolean isTaskbarOverflowView = child == mTaskbarView.getTaskbarRecentsOverflowView();
             boolean isRecentTask = child.getTag() instanceof GroupTask;
@@ -1253,7 +1257,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             } else if ((isAllAppsButton && !FeatureFlags.enableAllAppsButtonInHotseat())
                     || isTaskbarDividerView
                     || (isRecentTask && !isRecentsInHotseat)
-                    || isTaskbarOverflowView) {
+                    || isTaskbarOverflowView
+                    || isRemoteAppsButton) {
                 if (!isToHome
                         && mIsHotseatIconOnTopWhenAligned
                         && mIsStashed) {
@@ -1591,6 +1596,21 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     @VisibleForTesting
     boolean isOverflowContainerShowing() {
         return mOverflownAppsContainerController.isOpen();
+    }
+
+    /**
+     * Toggles visibility of the remote apps button.
+     */
+    public void setRemoteAppsButtonShown(boolean isVisible) {
+        mTaskbarView.setRemoteAppsButtonShown(isVisible);
+        if (mTaskbarView.updateMaxNumIcons()) {
+            commitRunningAppsToUI();
+        }
+    }
+
+    @Nullable
+    public TaskbarRemoteAppsButtonContainer getRemoteAppsButtonContainer() {
+        return mTaskbarView.getRemoteAppsButtonContainer();
     }
 
     @Override

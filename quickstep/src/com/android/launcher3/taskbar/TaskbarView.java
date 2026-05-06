@@ -28,6 +28,7 @@ import static com.android.launcher3.LauncherAnimUtils.getScaleProperty;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
 import static com.android.launcher3.Utilities.dpToPx;
+import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
@@ -91,6 +92,7 @@ import com.android.launcher3.taskbar.customization.containers.TaskbarHandoffSugg
 import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer;
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarPinnedAppsIconsViewFactory;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.Themes;
@@ -138,6 +140,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     private final TaskbarActivityContext mActivityContext;
     @Nullable private BubbleBarLocation mBubbleBarLocation = null;
+    private boolean mShowRemoteAppsButton = false;
 
     // Initialized in init.
     private TaskbarViewCallbacks mControllerCallbacks;
@@ -149,6 +152,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     // Only non-null when device supports having an All Apps button.
     private final TaskbarAllAppsButtonContainer mAllAppsButtonContainer;
+
+    // Only non-null when device supports having a Remote Apps button.
+    @Nullable private TaskbarRemoteAppsButtonContainer mRemoteAppsButtonContainer;
 
     // Only non-null when device supports having a Divider button.
     @Nullable private TaskbarDividerContainer mTaskbarDividerContainer;
@@ -279,6 +285,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 mAllAppsButtonContainer.getAllAppsButtonTranslationXOffset(
                         mActivityContext.isTransientTaskbar()));
 
+        if (enableTaskbarRemoteApps()) {
+            mRemoteAppsButtonContainer = (TaskbarRemoteAppsButtonContainer) inflate(
+                    R.layout.taskbar_remote_apps_button_container);
+        }
+
         mItemViewFactory = new TaskbarPinnedAppsIconsViewFactory(mActivityContext, this);
 
         mTaskbarDividerContainer = (TaskbarDividerContainer) inflate(
@@ -372,6 +383,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private int addStaticViews() {
         int numStaticViews = 1;
         addView(mAllAppsButtonContainer);
+
+        if (enableTaskbarRemoteApps() && mShowRemoteAppsButton) {
+            addView(mRemoteAppsButtonContainer, mIsRtl ? 0 : numStaticViews);
+            numStaticViews++;
+        }
 
         if (mHotseatIconsContainer != null) {
             addView(mHotseatIconsContainer, mIsRtl ? 0 : numStaticViews);
@@ -675,7 +691,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         view.setTag(null);
     }
 
-    protected void updateItems(
+    /**
+     * Updates the items in the taskbar.
+     */
+    @VisibleForTesting
+    public void updateItems(
             ItemInfo[] hotseatItemInfos,
             List<GroupTask> recentTasks,
             List<HandoffSuggestion> handoffSuggestions) {
@@ -1271,6 +1291,35 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         predictedAppIcon.setTag(handoffSuggestion);
     }
 
+    void setRemoteAppsButtonShown(boolean show) {
+        if (!enableTaskbarRemoteApps() || mRemoteAppsButtonContainer == null) {
+            return;
+        }
+
+        if (mShowRemoteAppsButton == show) {
+            return;
+        }
+
+        mShowRemoteAppsButton = show;
+
+        if (mNumStaticViews == 0) {
+            // Wait for initial layout to add the icon in addStaticViews().
+            return;
+        }
+
+        if (show) {
+            int index = indexOfChild(mAllAppsButtonContainer);
+            if (index != -1) {
+                int indexToAdd = mIsRtl ? index : index + 1;
+                addView(mRemoteAppsButtonContainer, indexToAdd);
+                mNumStaticViews++;
+            }
+        } else {
+            removeView(mRemoteAppsButtonContainer);
+            mNumStaticViews--;
+        }
+    }
+
     private void animateToOverflowOnOverlay(View icon, int indexOfIconInOverfow) {
         if (mTaskbarRecentsOverflowView == null) {
             removeAndRecycle(icon);
@@ -1618,6 +1667,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 int iconStart = iconEnd - mAllAppsButtonContainer.getSpaceNeeded();
                 child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
                 iconEnd = iconStart - mItemMarginLeftRight;
+            } else if (child == mRemoteAppsButtonContainer) {
+                iconEnd -= mItemMarginLeftRight;
+                int iconStart = iconEnd - mRemoteAppsButtonContainer.getSpaceNeeded();
+                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                iconEnd = iconStart - mItemMarginLeftRight;
             } else if (child == mTaskbarDividerContainer) {
                 iconEnd += mItemMarginLeftRight;
                 int iconStart = iconEnd - mTaskbarDividerContainer.getSpaceNeeded();
@@ -1859,6 +1913,14 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      */
     public TaskbarAllAppsButtonContainer getAllAppsButtonContainer() {
         return mAllAppsButtonContainer;
+    }
+
+    /**
+     * Returns the remote apps button in the taskbar.
+     */
+    @Nullable
+    public TaskbarRemoteAppsButtonContainer getRemoteAppsButtonContainer() {
+        return mRemoteAppsButtonContainer;
     }
 
     /**
