@@ -15,6 +15,7 @@
  */
 package com.android.quickstep
 
+import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
 import android.content.res.Resources
 import android.platform.test.annotations.DisableFlags
@@ -22,6 +23,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.annotation.UiThreadTest
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -154,6 +156,87 @@ class TaskThumbnailCacheTest {
         verify(activityManagerWrapper, never()).getTaskThumbnail(eq(TASK_ID), any())
         verify(activityManagerWrapper, never()).takeTaskThumbnail(anyInt())
         assertThat(actualTaskThumbnail).isEqualTo(expectedTaskThumbnail)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING,
+        Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS,
+    )
+    fun getThumbnailInBackground_activeWindow_bypassesCacheAndTakesSnapshot() {
+        val task = Task(createTaskKey(TASK_ID))
+        val expectedTaskThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = false)
+        task.thumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = true)
+
+        val runningTask = RunningTaskInfo().apply { taskId = TASK_ID }
+        whenever(activityManagerWrapper.runningTask).thenReturn(runningTask)
+        whenever(activityManagerWrapper.takeTaskThumbnail(TASK_ID))
+            .thenReturn(expectedTaskThumbnail)
+
+        var actualTaskThumbnail: ThumbnailData? = null
+        val cancellableTask =
+            systemUnderTest.getThumbnailInBackground(task) { actualTaskThumbnail = it }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(cancellableTask)
+
+        // Verify that it will call to retake the thumbnail rather than retrieve it from the cache.
+        verify(activityManagerWrapper, never()).getTaskThumbnail(eq(TASK_ID), any())
+        verify(activityManagerWrapper).takeTaskThumbnail(TASK_ID)
+
+        // Verify thumbnails match after retaking the thumbnail snapshot.
+        assertThat(actualTaskThumbnail).isEqualTo(expectedTaskThumbnail)
+
+        // Verify that cache was invalidated because the window is the top task.
+        assertThat(task.thumbnail).isNull()
+        verify(taskKeyCache).remove(task.key)
+        verify(taskKeyCache).getAndInvalidateIfModified(task.key)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
+    @DisableFlags(Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS)
+    @UiThreadTest
+    fun getThumbnailInBackground_activeWindow_flagDisabled_doesNotBypassCache() {
+        val task = Task(createTaskKey(TASK_ID))
+        val expectedTaskThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = true)
+        task.thumbnail = expectedTaskThumbnail
+
+        val runningTask = RunningTaskInfo().apply { taskId = TASK_ID }
+        whenever(activityManagerWrapper.runningTask).thenReturn(runningTask)
+
+        var actualTaskThumbnail: ThumbnailData? = null
+        val cancellableTask =
+            systemUnderTest.getThumbnailInBackground(task) { actualTaskThumbnail = it }
+
+        assertThat(cancellableTask).isNull()
+        verify(activityManagerWrapper, never()).getTaskThumbnail(eq(TASK_ID), any())
+        verify(activityManagerWrapper, never()).takeTaskThumbnail(anyInt())
+        assertThat(actualTaskThumbnail).isEqualTo(expectedTaskThumbnail)
+        assertThat(task.thumbnail).isEqualTo(expectedTaskThumbnail)
+        verify(taskKeyCache, never()).remove(task.key)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
+    @DisableFlags(Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS)
+    @UiThreadTest
+    fun getThumbnailInBackground_activeWindowCache_flagDisabled_doesNotBypassCache() {
+        val task = Task(createTaskKey(TASK_ID))
+        val expectedTaskThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = true)
+        whenever(taskKeyCache.getAndInvalidateIfModified(task.key))
+            .thenReturn(expectedTaskThumbnail)
+
+        val runningTask = RunningTaskInfo().apply { taskId = TASK_ID }
+        whenever(activityManagerWrapper.runningTask).thenReturn(runningTask)
+
+        var actualTaskThumbnail: ThumbnailData? = null
+        val cancellableTask =
+            systemUnderTest.getThumbnailInBackground(task) { actualTaskThumbnail = it }
+
+        assertThat(cancellableTask).isNull()
+        verify(activityManagerWrapper, never()).getTaskThumbnail(eq(TASK_ID), any())
+        verify(activityManagerWrapper, never()).takeTaskThumbnail(anyInt())
+        assertThat(actualTaskThumbnail).isEqualTo(expectedTaskThumbnail)
+        verify(taskKeyCache, never()).remove(task.key)
     }
 
     @Test
