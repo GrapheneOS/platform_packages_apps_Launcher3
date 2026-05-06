@@ -347,6 +347,16 @@ flag {
 }
 
 flag {
+    name: "enable_system_drag_of_wrapped_item_info"
+    namespace: "launcher"
+    description: "Enables system-level drag-and-drop of wrapped item info"
+    bug: "479852246"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_system_drag_to_other_apps"
     namespace: "launcher"
     description: "Enables system-level drag-and-drop to other apps"
