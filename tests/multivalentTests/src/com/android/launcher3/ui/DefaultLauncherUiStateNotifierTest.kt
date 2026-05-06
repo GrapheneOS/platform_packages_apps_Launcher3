@@ -20,6 +20,7 @@ import com.android.launcher3.LauncherModel
 import com.android.launcher3.model.AbstractWorkspaceModelTest
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
+import com.android.launcher3.model.IModelWriter.ChangeLog
 import com.android.launcher3.model.data.ItemInfo
 import java.util.Collections
 import java.util.concurrent.Executor
@@ -54,7 +55,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         val callback = mock<BgDataModel.Callbacks>()
         notifier.addCallback(callback)
         val item = ItemInfo()
-        notifier.notifyItemModifiedOptimistically(item)
+        notifier.notifyModelChanged(ChangeLog(itemsModified = mutableSetOf(item)), null)
         listExecutor.flush()
         verify(callback).bindItemsUpdated(Collections.singleton(item))
     }
@@ -65,7 +66,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         notifier.addCallback(callback)
         notifier.removeCallback(callback)
         val item = ItemInfo()
-        notifier.notifyItemModifiedOptimistically(item)
+        notifier.notifyModelChanged(ChangeLog(itemsModified = mutableSetOf(item)), null)
         listExecutor.flush()
         verify(callback, never()).bindItemsUpdated(any())
     }
@@ -77,7 +78,7 @@ class DefaultLauncherUiStateNotifierTest : AbstractWorkspaceModelTest() {
         notifier.addCallback(callback1)
         notifier.addCallback(callback2)
         val item = ItemInfo()
-        notifier.notifyItemModifiedOptimistically(item)
+        notifier.notifyModelChanged(ChangeLog(itemsModified = mutableSetOf(item)), null)
         listExecutor.flush()
         verify(callback1).bindItemsUpdated(Collections.singleton(item))
         verify(callback2).bindItemsUpdated(Collections.singleton(item))

@@ -1629,8 +1629,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
 
         // Optimistically update the UI that the folder has changed.
-        mActivityContext.getModelWriter().getNotifier()
-            .notifyItemModifiedOptimistically(mInfo);
+        mActivityContext.getModelWriter().updateItemInDatabase(mInfo);
         mFolderIcon.onItemsChanged(animate);
     }
 
@@ -1638,8 +1637,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void removeFolderContent(boolean animate, ItemInfo... items) {
         List<ItemInfo> itemArray = Arrays.asList(items);
         if (mInfo.getContents().removeAll(itemArray)) {
-            mActivityContext.getModelWriter().getNotifier()
-                .notifyItemModifiedOptimistically(mInfo);
+            mActivityContext.getModelWriter().updateItemInDatabase(mInfo);
         }
 
         if (!mSuppressContentUpdate) {
