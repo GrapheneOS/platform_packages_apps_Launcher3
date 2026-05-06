@@ -16,12 +16,12 @@
 
 package com.android.launcher3.dragndrop
 
-import android.content.ClipData
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
+import android.net.Uri
 import android.util.Log
 import android.view.DragEvent
 import android.view.View.MeasureSpec.EXACTLY
@@ -30,7 +30,12 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.lifecycle.Lifecycle
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -126,23 +131,7 @@ constructor(
                 // drag image opaque. This allows the launcher to animate its own drag image back to
                 // its final position.
                 dragImage?.alpha = 1.0f
-                try {
-                    (params?.dragInfo as? SystemDragItemInfo)?.apply {
-                        payload =
-                            SystemDragItemInfo.UriListPayload(
-                                permissions = mContext.requestDragAndDropPermissions(event),
-                                uriList =
-                                    event.clipData?.let { clipData ->
-                                        (0 until clipData.itemCount)
-                                            .mapNotNull(clipData::getItemAt)
-                                            .mapNotNull(ClipData.Item::getUri)
-                                            .distinct()
-                                    },
-                            )
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Unable to obtain URI permissions", e)
-                }
+                (params?.dragInfo as? SystemDragItemInfo)?.payload = extractPayload(event)
             }
         }
         return super.onDrag(event)
@@ -234,6 +223,40 @@ constructor(
 
             override fun getIntrinsicWidth(): Int = idp.iconBitmapSize
         }
+
+    private fun extractPayload(event: DragEvent): SystemDragItemInfo.Payload =
+        runCatching {
+                val clipData = event.clipData
+                val uriList = mutableListOf<Uri>()
+
+                for (i in 0 until clipData.itemCount) {
+                    val item = clipData.getItemAt(i) ?: continue
+                    when {
+                        item.uri != null -> uriList.add(item.uri)
+                        item.intent != null -> {
+                            item.intent
+                                .getBundleExtra(EXTRA_WRAPPED_ITEM_INFO)
+                                ?.getBinder(EXTRA_WRAPPED_ITEM_INFO)
+                                ?.let { ObjectWrapper.unwrap<ItemInfo>(it) }
+                                ?.let { ItemInfoPayload(it) }
+                                ?.run {
+                                    return@runCatching this
+                                }
+                        }
+                    }
+                }
+
+                if (uriList.isEmpty()) {
+                    return@runCatching EmptyPayload
+                }
+
+                val permissions = mContext.requestDragAndDropPermissions(event)
+                return@runCatching UriListPayload(permissions, uriList.distinct())
+            }
+            .getOrElse {
+                Log.e(TAG, "Unable to extract payload", it)
+                EmptyPayload
+            }
 
     companion object {
         private const val TAG = "SystemDragListener"
