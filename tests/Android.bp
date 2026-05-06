@@ -18,6 +18,32 @@ package {
     default_team: "trendy_team_launcher",
 }
 
+android_library {
+    name: "launcher-aosp-tapl",
+    libs: [
+        "framework-statsd.stubs.module_lib",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.runner",
+        "androidx.test.rules",
+        "androidx.test.uiautomator_uiautomator",
+        "androidx.preference_preference",
+        "SystemUISharedLib",
+        "//frameworks/libs/systemui:animationlib",
+        "//frameworks/libs/systemui:contextualeducationlib",
+        "launcher-testing-shared",
+        "com_android_launcher3_flags_lib",
+    ],
+    srcs: [
+        "src_tapl/**/*.java",
+        "src_tapl/**/*.kt",
+    ],
+    resource_dirs: [],
+    manifest: "src_tapl/AndroidManifest.xml",
+    platform_apis: true,
+}
+
 // Source code used for test
 filegroup {
     name: "launcher-tests-src",
@@ -127,7 +153,6 @@ android_test {
     srcs: [
         ":launcher-tests-src",
         ":launcher-non-quickstep-tests-src",
-        ":launcher-tests-shared-utils",
     ],
     exclude_srcs: [
         // Launcher3 tests setup has an issue with resolving a few resources within transitive
@@ -139,6 +164,7 @@ android_test {
         "com_android_launcher3_flags_lib",
         "com_android_systemui_shared_flags_lib",
         "shark-android",
+        "launcher-tests-shared-utils",
     ],
     libs: [
         "android.test.base.stubs.system",

@@ -4,11 +4,9 @@ filegroup {
         "util/rule/FailureWatcher.java",
         "util/rule/SkipAfterTimeOutRule.java",
         "util/rule/SamplerRule.java",
-        "util/rule/ShellCommandRule.java",
         "util/rule/TestIsolationRule.java",
         "util/ui/AbstractLauncherUiTest.java",
         "util/ui/BaseLauncherTaplTest.java",
         "util/ui/PortraitLandscapeRunner.java",
-        "util/rule/SetPropRule.java",
     ],
 }

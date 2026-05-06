@@ -1,6 +1,13 @@
-filegroup {
+android_library {
     name: "launcher-tests-shared-utils",
     srcs: ["src/**/*.java"],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.runner",
+        "androidx.test.uiautomator_uiautomator",
+        "junit",
+    ],
+    platform_apis: true,
 }
 
 android_test_helper_app {
