@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -32,13 +33,14 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_B
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.After
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.reset
 import org.mockito.junit.MockitoJUnit
-import com.android.launcher3.statehandlers.DesktopVisibilityController
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarManagerTest {
@@ -70,6 +72,15 @@ class TaskbarManagerTest {
         runOnTaskbarUiThreadSync {
             assertThat(activityContext.dragLayer.isAttachedToWindow).isTrue()
         }
+    }
+
+    @Test
+    fun addDisplay_noSystemDecor_externalActivityContextNotInitialized() {
+        whenever(context.windowManagerSpy.shouldShowSystemDecors(anyInt())).thenReturn(false)
+
+        val displayId = context.virtualDisplayRule.add()
+
+        assertThat(taskbarManager.getTaskbarForDisplay(displayId)).isNull()
     }
 
     @Test
