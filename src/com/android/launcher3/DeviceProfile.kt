@@ -204,15 +204,14 @@ data class DeviceProfile(
      * Returns the new border space that should be used between hotseat icons after adjusting it to
      * the bubble bar.
      *
-     * Does not check for visible bubbles persistence, so caller should call
-     * [.shouldAdjustHotseatOrQsbForBubbleBar] first.
-     *
      * If there's no adjustment needed, this method returns `0`.
-     *
-     * @see .shouldAdjustHotseatOrQsbForBubbleBar
      */
     fun getHotseatAdjustedBorderSpaceForBubbleBar(context: Context): Float {
-        if (shouldAlignBubbleBarWithQSB() || !shouldAdjustHotseatOrQsbForBubbleBar(context)) {
+        if (
+            deviceProperties.isPhone ||
+                shouldAlignBubbleBarWithQSB() ||
+                !shouldAdjustHotseatOrQsbForBubbleBar(context)
+        ) {
             return 0f
         }
         // The adjustment is shrinking the hotseat's width by 1 icon on either side.
@@ -244,7 +243,8 @@ data class DeviceProfile(
 
     /** Returns whether hotseat should be adjusted for the bubble bar. */
     fun shouldAdjustHotseatForBubbleBar(context: Context, hasBubbles: Boolean): Boolean {
-        return hasBubbles &&
+        return !deviceProperties.isPhone &&
+            hasBubbles &&
             shouldAlignBubbleBarWithHotseat() &&
             shouldAdjustHotseatOrQsbForBubbleBar(context)
     }
@@ -253,7 +253,7 @@ data class DeviceProfile(
     fun shouldAdjustHotseatOrQsbForBubbleBar(context: Context): Boolean {
         // only need to adjust if QSB is on top of the hotseat and there's not enough space for the
         // bubble bar to either side of the hotseat.
-        if (hotseatProfile.isQsbInline) return false
+        if (hotseatProfile.isQsbInline || deviceProperties.isPhone) return false
         val hotseatPadding = getHotseatLayoutPadding(context)
         val hotseatMinHorizontalPadding = min(hotseatPadding.left, hotseatPadding.right)
         return hotseatMinHorizontalPadding <= sysuiProfile.mBubbleBarSpaceThresholdPx
