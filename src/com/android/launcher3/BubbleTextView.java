@@ -90,6 +90,7 @@ import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.graphics.AutomatedIconDelegate;
 import com.android.launcher3.graphics.PreloadIconDelegate;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
 import com.android.launcher3.icons.BitmapInfo.DrawableCreationFlags;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.icons.DotRenderer.IconShapeInfo;
@@ -415,16 +416,14 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                     .getIconState().getIconShapeInfo();
         }
 
-        setEllipsize(TruncateAt.END);
         setAccessibilityDelegate(mActivity.getAccessibilityDelegate());
-
         setContainerTextVisibility(mDisplay != DISPLAY_TASKBAR);
+        updateEllipsizeBehavior();
     }
 
     @Override
     protected void onFocusChanged(boolean focused, int direction, Rect previouslyFocusedRect) {
-        // Disable marques when not focused to that, so that updating text does not cause relayout.
-        setEllipsize(focused ? TruncateAt.MARQUEE : TruncateAt.END);
+        updateEllipsizeBehavior();
         super.onFocusChanged(focused, direction, previouslyFocusedRect);
     }
 
@@ -582,6 +581,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         setTag(itemInfo);
+        updateEllipsizeBehavior();
     }
 
     @VisibleForTesting
@@ -681,6 +681,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return flags;
     }
 
+    private boolean shouldUseMiddleTruncation() {
+        return getTag() instanceof ItemInfo item && HomeScreenFilesUtilsKt.isFileSystemItem(item);
+    }
+
     protected boolean shouldUseTheme() {
         return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
                 || mDisplay == DISPLAY_TASKBAR;
@@ -690,6 +694,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Only if actual text can be displayed in two line, the {@code true} value will be effective.
      */
     protected boolean shouldUseTwoLine() {
+        // NOTE: Middle truncation is incompatible with multi-line.
+        if (shouldUseMiddleTruncation()) {
+            return false;
+        }
+
         // For all apps and search UI, respect user selection in home settings. Note that all apps
         // cell spec can declare support for two line labels, but it's used primarily to decide
         // whether the BubbleTextView height needs to be increased to accommodate an extra line of
@@ -1571,6 +1580,17 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             setCompoundDrawablesRelative(newIcon, null, null, null);
         } else {
             setCompoundDrawables(null, newIcon, null, null);
+        }
+    }
+
+    private void updateEllipsizeBehavior() {
+        // NOTE: Disable marquees when not focused so that updating text does not cause relayout.
+        if (isFocused()) {
+            setEllipsize(TruncateAt.MARQUEE);
+        } else if (shouldUseMiddleTruncation()) {
+            setEllipsize(TruncateAt.MIDDLE);
+        } else {
+            setEllipsize(TruncateAt.END);
         }
     }
 
