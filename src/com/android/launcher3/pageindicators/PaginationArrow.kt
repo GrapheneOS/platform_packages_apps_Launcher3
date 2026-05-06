@@ -99,6 +99,11 @@ class PaginationArrow(context: Context, attrs: AttributeSet) : ImageButton(conte
         }
     }
 
+    override fun setEnabled(enabled: Boolean) {
+        super.setEnabled(enabled)
+        alpha = if (enabled) FULLY_OPAQUE else DISABLED_ARROW_OPACITY
+    }
+
     override fun onTouchEvent(event: MotionEvent?): Boolean {
         if (!Flags.enableFocusRings()) {
             when (event?.action) {

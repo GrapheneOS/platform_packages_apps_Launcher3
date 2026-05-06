@@ -394,10 +394,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * one end or the other.
      */
     public void updateArrowAlphas() {
-        mLeftArrow.setAlpha(
-                0 == mContent.getCurrentPage() ? DISABLED_ARROW_OPACITY : FULLY_OPAQUE);
-        mRightArrow.setAlpha(mContent.getPageCount() == mContent.getCurrentPage() + 1
-                ? DISABLED_ARROW_OPACITY : FULLY_OPAQUE);
+        mLeftArrow.setEnabled(0 != mContent.getCurrentPage());
+        mRightArrow.setEnabled(mContent.getPageCount() != mContent.getCurrentPage() + 1);
     }
 
     @Override
