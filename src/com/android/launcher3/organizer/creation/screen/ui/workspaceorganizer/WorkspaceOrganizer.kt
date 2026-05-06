@@ -16,10 +16,14 @@
 
 package com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,8 +37,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -42,7 +49,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,20 +58,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.android.launcher3.R
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerCloseButton
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceOrganizer(
     onArrowBack: () -> Unit,
@@ -99,8 +109,14 @@ fun WorkspaceOrganizerContent(
     padding: PaddingValues,
     onNavigateToSpaceCreator: () -> Unit,
 ) {
-    val pages: List<WorkspacePage> by viewModel.workspacePages.collectAsState()
+    val uiState = viewModel.uiState
+    val pages = uiState.pages
+    val dragAndDropState = remember { DragAndDropWorkspaceState() }
+
+    val gridState = rememberLazyGridState()
+
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
         verticalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
@@ -108,39 +124,115 @@ fun WorkspaceOrganizerContent(
             padding.plus(PaddingValues(horizontal = WorkspaceOrganizerDimens.contentSidePadding)),
         modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
     ) {
-        itemsIndexed(pages, key = { _, item -> item.screenId }) { index, item ->
+        val selectedPageId = uiState.selectedPageId
+        val displayPages = dragAndDropState.getDisplayPages(pages)
+        itemsIndexed(displayPages, key = { _, item -> item.pageId }) { _, item ->
             WorkspaceOrganizerPage(
-                item,
-                index,
-                index == viewModel.workspaceOrganizerState.selectedPage,
-                viewModel,
-                onClick = { viewModel.setSelectedWorkspacePage(index) },
+                page = item,
+                isSelected = item.pageId == selectedPageId,
+                onLoadBitmap = { viewModel.loadPageBitmap(item.pageId) },
+                onUnloadBitmap = { viewModel.unloadPageBitmap(item.pageId) },
+                onClick = { viewModel.selectPage(item.pageId) },
+                modifier =
+                    reorderableItem(
+                        state = dragAndDropState,
+                        gridState = gridState,
+                        page = item,
+                        originalPages = pages,
+                        onDragStart = { viewModel.selectPage(item.pageId) },
+                        onDragEnd = { toIndex -> viewModel.moveWorkspacePage(item.pageId, toIndex) },
+                    ),
             )
         }
         item { WorkspaceOrganizerAddPage(onNavigateToSpaceCreator) }
     }
 }
 
+/** Handles reordering interaction and visual effects for a workspace page item. */
+@Composable
+fun LazyGridItemScope.reorderableItem(
+    state: DragAndDropWorkspaceState,
+    gridState: LazyGridState,
+    page: WorkspacePage,
+    originalPages: List<WorkspacePage>,
+    onDragStart: () -> Unit,
+    onDragEnd: (Int) -> Unit,
+): Modifier {
+    val currentPages by rememberUpdatedState(originalPages)
+    val isDragging = state.draggedItemPageId == page.pageId
+    val scale by animateFloatAsState(if (isDragging) 1.1f else 1f, label = "dragScale")
+
+    val animatedOffset by
+        animateOffsetAsState(
+            targetValue = if (isDragging) state.dragOffset else Offset.Zero,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = 800f),
+            label = "dragOffset",
+        )
+
+    return Modifier.then(
+            if (isDragging) {
+                Modifier.zIndex(1f)
+            } else {
+                Modifier.animateItem(
+                        fadeInSpec = null,
+                        fadeOutSpec = null,
+                        placementSpec = spring(dampingRatio = 0.8f, stiffness = 800f),
+                    )
+                    .zIndex(0f)
+            }
+        )
+        .graphicsLayer {
+            this.scaleX = scale
+            this.scaleY = scale
+            val currentOffset = if (isDragging) state.dragOffset else animatedOffset
+            translationX = currentOffset.x
+            translationY = currentOffset.y
+        }
+        .pointerInput(page.pageId, state) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = {
+                    onDragStart()
+                    state.onDragStart(page.pageId, currentPages)
+                },
+                onDragEnd = { state.onDragEnd(onDragEnd) },
+                onDragCancel = { state.onDragCancel() },
+                onDrag = { change, dragAmount ->
+                    if (state.draggedItemPageId != page.pageId)
+                        return@detectDragGesturesAfterLongPress
+                    change.consume()
+                    state.onDrag(dragAmount)
+                    state.reorderItemForDrag(gridState, currentPages)
+                },
+            )
+        }
+}
+
+/** Consolidates layout and visual styling for a workspace page container. */
+private fun Modifier.workspacePageContainer() =
+    this.width(WorkspaceOrganizerDimens.workspacePageWidth)
+        .height(WorkspaceOrganizerDimens.workspacePageHeight)
+        .background(
+            color = Color(WorkspaceOrganizerDimens.workspacePageBackgroundColor),
+            shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
+        )
+
 @Composable
 fun WorkspaceOrganizerPage(
     page: WorkspacePage,
-    index: Int,
     isSelected: Boolean,
-    viewModel: WorkspaceOrganizerViewModel,
+    onLoadBitmap: () -> Unit,
+    onUnloadBitmap: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    DisposableEffect(index) {
-        viewModel.loadPageBitmap(index)
-        onDispose { viewModel.unloadPageBitmap(index) }
+    DisposableEffect(page.pageId) {
+        onLoadBitmap()
+        onDispose { onUnloadBitmap() }
     }
     Box(
         modifier =
-            Modifier.width(WorkspaceOrganizerDimens.workspacePageWidth)
-                .height(WorkspaceOrganizerDimens.workspacePageHeight)
-                .background(
-                    color = Color(WorkspaceOrganizerDimens.workspacePageBackgroundColor),
-                    shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
-                )
+            modifier
+                .workspacePageContainer()
                 .let {
                     if (isSelected)
                         it.border(
@@ -171,14 +263,9 @@ fun WorkspaceOrganizerAddPage(onAddClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.width(WorkspaceOrganizerDimens.workspacePageWidth)
-                .height(WorkspaceOrganizerDimens.workspacePageHeight)
-                .background(
-                    color = Color(WorkspaceOrganizerDimens.workspacePageBackgroundColor),
-                    shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
-                )
-                .padding(WorkspaceOrganizerDimens.workspacePagePadding)
-                .clickable { onAddClick() },
+            Modifier.workspacePageContainer()
+                .clickable { onAddClick() }
+                .padding(WorkspaceOrganizerDimens.workspacePagePadding),
     ) {
         Icon(
             modifier =
@@ -193,7 +280,6 @@ fun WorkspaceOrganizerAddPage(onAddClick: () -> Unit) {
 
 @Composable
 fun FloatingMenu(viewModel: WorkspaceOrganizerViewModel) {
-    colorResource(R.color.materialColorOnSurfaceVariant)
     Row(
         modifier =
             Modifier.wrapContentWidth()
@@ -210,10 +296,10 @@ fun FloatingMenu(viewModel: WorkspaceOrganizerViewModel) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavigationArrows(
-            { viewModel.moveSelectedWorkspacePage(-1) },
-            { viewModel.moveSelectedWorkspacePage(1) },
+            onPrevClick = { viewModel.moveSelectedWorkspacePage(-1) },
+            onNextClick = { viewModel.moveSelectedWorkspacePage(1) },
         )
-        DeleteWorkspace({ viewModel.removeSelectedWorkspacePage() })
+        DeleteWorkspace(onDeleteClick = { viewModel.removeSelectedWorkspacePage() })
     }
 }
 
@@ -296,7 +382,6 @@ object WorkspaceOrganizerDimens {
     val workspaceCornerSize = 16.dp
     val IconButtonIconContainerRadius: Dp = 360.dp
     val SpaceExtraSmallNone: Dp = 12.dp
-    val SizeMediumMedium3: Dp = 40.dp
     val contentSidePadding = 24.dp
     val workspaceOrganizerPageBorder = 3.dp
     val workspacePageHeight = 278.31549.dp
