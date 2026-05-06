@@ -16,7 +16,6 @@
 package com.android.quickstep;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
-import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.NavigationMode.NO_BUTTON;
@@ -490,24 +489,14 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
                 SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED | SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
         boolean wasExpanded = hasAnyFlag(lastSysUIFlags, isShadeExpandedFlagMask);
         boolean isExpanded = hasAnyFlag(newSysUIFlags, isShadeExpandedFlagMask);
-        if (wasExpanded != isExpanded && isExpanded) {
-            // End live tile when expanding the notification panel for the first time from
-            // overview.
-            if (endLiveTile()) {
-                return;
-            }
-        }
+        boolean notificationBecomeExpanded = !wasExpanded && isExpanded;
 
         boolean wasLocked = SystemUiFlagUtils.isLocked(lastSysUIFlags);
         boolean isLocked = SystemUiFlagUtils.isLocked(newSysUIFlags);
-        if (wasLocked != isLocked && isLocked) {
-            // Finish the running recents animation when locking the device.
-            finishRunningRecentsAnimation(
-                    /* toHome= */(mController != null && mController.getFinishTargetIsLauncher())
-                            || mDisplayId != DEFAULT_DISPLAY,
-                    /* reason= */ new ActiveGestureLog.CompoundString(
-                            "TaskAnimationManager.onSystemUiFlagsChanged: "
-                                    + "force finishing recents animation of device locked"));
+        boolean deviceBecomeLocked = !wasLocked && isLocked;
+
+        if (notificationBecomeExpanded || deviceBecomeLocked) {
+            endLiveTile();
         }
     }
 
