@@ -83,6 +83,7 @@ import com.android.launcher3.deviceprofile.TaskbarProfile;
 import com.android.launcher3.model.IModelWriter;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.TaskItemInfo;
+import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
@@ -1600,10 +1601,14 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     /**
-     * Toggles visibility of the remote apps button.
+     * Updates the remote apps button with the given info, or hides it if null.
      */
-    public void setRemoteAppsButtonShown(boolean isVisible) {
+    public void updateRemoteAppsButton(@Nullable WorkspaceItemInfo info) {
+        boolean isVisible = info != null;
         mTaskbarView.setRemoteAppsButtonShown(isVisible);
+        if (isVisible) {
+            mTaskbarView.getRemoteAppsButtonContainer().updateIcon(info);
+        }
         if (mTaskbarView.updateMaxNumIcons()) {
             commitRunningAppsToUI();
         }

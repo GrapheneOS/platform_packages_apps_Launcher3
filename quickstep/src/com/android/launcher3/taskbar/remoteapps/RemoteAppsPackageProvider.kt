@@ -16,14 +16,21 @@
 
 package com.android.launcher3.taskbar.remoteapps
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_VIEW
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.icons.LauncherIconProvider
+import com.android.launcher3.icons.LauncherIcons.IconPool
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
@@ -37,6 +44,8 @@ class RemoteAppsPackageProvider(
     @param:LightweightBackground(priority = UI) val backgroundExecutor: LooperExecutor,
     simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
     daggerSingletonTracker: DaggerSingletonTracker,
+    private val iconProvider: LauncherIconProvider,
+    private val iconPool: IconPool,
     private val packageName: String?,
 ) {
     @Inject
@@ -45,23 +54,28 @@ class RemoteAppsPackageProvider(
         @LightweightBackground(priority = UI) backgroundExecutor: LooperExecutor,
         simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
         daggerSingletonTracker: DaggerSingletonTracker,
+        iconProvider: LauncherIconProvider,
+        iconPool: IconPool,
     ) : this(
         context,
         backgroundExecutor,
         simpleBroadcastReceiverFactory,
         daggerSingletonTracker,
+        iconProvider,
+        iconPool,
         context.getString(R.string.remote_apps_package_name).takeIf { it.isNotEmpty() },
     )
 
-    private val mutableIsPackageAvailable = MutableListenableRef(false)
-    val isPackageAvailable: ListenableRef<Boolean> = mutableIsPackageAvailable.asListenable()
+    private val mutableWorkspaceItem = MutableListenableRef<WorkspaceItemInfo?>(null)
+
+    val workspaceItem: ListenableRef<WorkspaceItemInfo?> = mutableWorkspaceItem.asListenable()
 
     init {
         if (packageName != null) {
             val receiver =
                 simpleBroadcastReceiverFactory.create(
                     executor = backgroundExecutor,
-                    intentConsumer = { updatePackageAvailability() },
+                    intentConsumer = { updateResources() },
                 )
             receiver.register(
                 SimpleBroadcastReceiver.packageFilter(
@@ -73,26 +87,52 @@ class RemoteAppsPackageProvider(
                 )
             )
             daggerSingletonTracker.addCloseable(receiver)
-            updatePackageAvailability()
+            updateResources()
         }
     }
 
-    val hasRemoteApps: Boolean
-        get() = isPackageAvailable.value
-
-    private fun updatePackageAvailability() {
-        if (packageName == null) return
+    fun updateResources() =
         backgroundExecutor.execute {
-            val activities =
-                context.packageManager.queryIntentActivities(
-                    Intent(REMOTE_APPS_INTENT_ACTION).apply { setPackage(packageName) },
-                    PackageManager.MATCH_SYSTEM_ONLY,
-                )
-            mutableIsPackageAvailable.dispatchValue(activities.isNotEmpty())
+            val pkgName = packageName ?: return@execute
+            val resolveInfo = findResolveInfo(pkgName)
+            val workspaceItemInfo = createWorkspaceItem(resolveInfo)
+            mutableWorkspaceItem.dispatchValue(workspaceItemInfo)
+        }
+
+    private fun findResolveInfo(packageName: String): ResolveInfo? {
+        val intent = Intent(REMOTE_APPS_INTENT_ACTION).apply { setPackage(packageName) }
+        val activities =
+            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_SYSTEM_ONLY)
+        return activities.firstOrNull()
+    }
+
+    private fun createWorkspaceItem(resolveInfo: ResolveInfo?): WorkspaceItemInfo? {
+        if (resolveInfo == null) return null
+        val drawable = iconProvider.getIcon(resolveInfo.activityInfo) ?: return null
+        val label = resolveInfo.loadLabel(context.packageManager)
+
+        return WorkspaceItemInfo().apply {
+            bitmap = iconPool.obtain().use { it.createBadgedIconBitmap(drawable) }
+            title = label
+            contentDescription = label
+            itemType = ITEM_TYPE_CUSTOM_VIEW
+            intent = createLaunchIntent(resolveInfo.activityInfo)
         }
     }
 
-    private companion object {
+    private fun createLaunchIntent(activityInfo: ActivityInfo) =
+        Intent(REMOTE_APPS_INTENT_ACTION).apply {
+            component = ComponentName(activityInfo.packageName, activityInfo.name)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+
+    companion object {
+        private const val TAG = "RemoteAppsPackageProvider"
+
+        // Action to show the Remote Apps overlay panel.
         const val REMOTE_APPS_INTENT_ACTION = "android.launcher.action.SHOW_REMOTE_APPS_OVERLAY"
+
+        // Whether the panel should be drawn floating over the icon, or fullscreen.
+        const val EXTRA_IS_FULL_SCREEN = "extra_is_full_screen"
     }
 }

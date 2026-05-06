@@ -22,8 +22,12 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.icons.LauncherIconProvider
+import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SimpleBroadcastReceiver
@@ -42,6 +46,10 @@ class RemoteAppsPackageProviderTest {
 
     @get:Rule val context = SandboxApplication()
 
+    private val mockIconProvider = mock<LauncherIconProvider>()
+    private val mockLauncherIcons = mock<LauncherIcons>()
+    private val mockIconPool =
+        mock<LauncherIcons.IconPool> { on { obtain() } doReturn mockLauncherIcons }
     private val mockReceiver = mock<SimpleBroadcastReceiver>()
     private val mockSimpleBroadcastReceiverFactory =
         mock<SimpleBroadcastReceiver.Factory> {
@@ -63,30 +71,25 @@ class RemoteAppsPackageProviderTest {
     }
 
     @Test
-    fun hasRemoteApps_initiallyFalse() {
-        val provider = createRemoteAppsPackageProvider()
-
-        assertThat(provider.hasRemoteApps).isFalse()
-    }
-
-    @Test
     fun updateCacheAndNotify_noActivities_keepsItemNull() {
         val provider = createRemoteAppsPackageProvider()
 
-        assertThat(provider.isPackageAvailable.value).isFalse()
-        assertThat(provider.hasRemoteApps).isFalse()
+        assertThat(provider.workspaceItem.value).isNull()
     }
 
     @Test
-    fun updatePackageAvailability_withActivities_updatesRef() {
+    fun updateCacheAndNotify_withActivities_updatesResolveInfo() {
         val resolveInfo = createResolveInfo()
         whenever(mockPackageManager.queryIntentActivities(any<Intent>(), any<Int>()))
             .thenReturn(listOf(resolveInfo))
+        whenever(mockIconProvider.getIcon(any<ActivityInfo>())).thenReturn(ColorDrawable(Color.RED))
 
         val localProvider = createRemoteAppsPackageProvider()
         UI_HELPER_EXECUTOR.submit {}.get()
 
-        assertThat(localProvider.isPackageAvailable.value).isTrue()
+        val item = localProvider.workspaceItem.value
+        assertThat(item).isNotNull()
+        assertThat(item?.intent?.component?.packageName).isEqualTo(TEST_PACKAGE)
     }
 
     private fun createRemoteAppsPackageProvider() =
@@ -95,16 +98,23 @@ class RemoteAppsPackageProviderTest {
             backgroundExecutor = UI_HELPER_EXECUTOR,
             simpleBroadcastReceiverFactory = mockSimpleBroadcastReceiverFactory,
             daggerSingletonTracker = context.appComponent.daggerSingletonTracker,
-            packageName = "com.test.package",
+            iconProvider = mockIconProvider,
+            iconPool = mockIconPool,
+            packageName = TEST_PACKAGE,
         )
 
     private fun createResolveInfo() =
         ResolveInfo().apply {
             activityInfo =
                 ActivityInfo().apply {
-                    packageName = "com.test.package"
-                    name = "TestActivity"
-                    applicationInfo = ApplicationInfo().apply { packageName = "com.test.package" }
+                    packageName = TEST_PACKAGE
+                    name = TEST_ACTIVITY
+                    applicationInfo = ApplicationInfo().apply { packageName = TEST_PACKAGE }
                 }
         }
+
+    private companion object {
+        const val TEST_PACKAGE = "com.test.package"
+        const val TEST_ACTIVITY = "TestActivity"
+    }
 }
