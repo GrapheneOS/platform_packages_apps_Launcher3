@@ -45,7 +45,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.Preconditions;
@@ -104,8 +103,7 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
     private AbsSwipeUpHandler mInteractionHandler;
     private final FinishImmediatelyHandler mCleanupHandler = new FinishImmediatelyHandler();
 
-    private final boolean mIsDeferredDownTarget;
-    private final boolean mIsDeferredDownDevice;
+    private final boolean mShouldDeferDown;
     private final PointF mDownPos = new PointF();
     private final PointF mLastPos = new PointF();
     private int mActivePointerId = INVALID_POINTER_ID;
@@ -141,7 +139,8 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
             InputEventReceiver inputEventReceiver,
             boolean disableHorizontalSwipe,
             Factory handlerFactory,
-            RotationTouchHelper rotationTouchHelper) {
+            RotationTouchHelper rotationTouchHelper,
+            boolean isInDesktopMode) {
         super(base);
         mDeviceState = deviceState;
         mNavBarPosition = mDeviceState.getNavBarPosition();
@@ -160,12 +159,7 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
         mInputEventReceiver = inputEventReceiver;
 
         boolean continuingPreviousGesture = mTaskAnimationManager.isRecentsAnimationRunning();
-        mIsDeferredDownTarget = !continuingPreviousGesture && isDeferredDownTarget;
-        // TODO: 432133436 - Remove mIsDeferredDownDevice when a proper fix is merged.
-        final DesktopVisibilityController desktopVisibilityController =
-                DesktopVisibilityController.INSTANCE.get(base);
-        mIsDeferredDownDevice = desktopVisibilityController.isInDesktopMode(
-                mDeviceState.getDisplayId());
+        mShouldDeferDown = !continuingPreviousGesture && (isDeferredDownTarget || isInDesktopMode);
 
         mTouchSlop = mDeviceState.getTouchSlop();
         mSquaredTouchSlop = mDeviceState.getSquaredTouchSlop();
@@ -192,8 +186,8 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
     }
 
     @VisibleForTesting
-    public boolean isDeferredDownTarget() {
-        return mIsDeferredDownTarget;
+    public boolean shouldDeferDown() {
+        return mShouldDeferDown;
     }
 
     private void forceCancelGesture(MotionEvent ev) {
@@ -262,9 +256,9 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                 // Start the window animation on down to give more time for launcher to draw if the
                 // user didn't start the gesture over the back button
                 if (DEBUG) {
-                    Log.d(TAG, "ACTION_DOWN: mIsDeferredDownTarget=" + mIsDeferredDownTarget);
+                    Log.d(TAG, "ACTION_DOWN: shouldDeferDown=" + shouldDeferDown());
                 }
-                if (!needDeferDown()) {
+                if (!shouldDeferDown()) {
                     startTouchTrackingForWindowAnimation(ev.getEventTime());
                 }
 
@@ -305,7 +299,7 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                 float displacementY = mLastPos.y - mDownPos.y;
 
                 if (!mPassedWindowMoveSlop) {
-                    if (!needDeferDown()) {
+                    if (!shouldDeferDown()) {
                         // Normal gesture, ensure we pass the drag slop before we start tracking
                         // the gesture
                         if (mGestureState.isTrackpadGesture() || Math.abs(displacement)
@@ -372,7 +366,7 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
 
                         mPassedPilferInputSlop = true;
 
-                        if (needDeferDown()) {
+                        if (shouldDeferDown()) {
                             // Deferred gesture, start the animation and gesture tracking once
                             // we pass the actual touch slop
                             startTouchTrackingForWindowAnimation(ev.getEventTime());
@@ -596,10 +590,6 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
     @Override
     public boolean allowInterceptByParent() {
         return !mPassedPilferInputSlop;
-    }
-
-    private boolean needDeferDown() {
-        return mIsDeferredDownTarget || mIsDeferredDownDevice;
     }
 
     /**

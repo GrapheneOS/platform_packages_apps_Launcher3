@@ -47,7 +47,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.app.displaylib.fakes.FakePerDisplayRepository;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
@@ -57,9 +56,7 @@ import com.android.launcher3.dagger.LauncherAppModule;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.deviceprofile.TaskbarConfiguration;
-import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
-import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.TaskbarManager;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
@@ -123,12 +120,12 @@ public class InputConsumerUtilsTest {
 
     private final int mDisplayId = Display.DEFAULT_DISPLAY;
     @NonNull private final InputMonitorCompat mInputMonitorCompat =
-            new InputMonitorCompat("", mDisplayId);
+            new InputMonitorCompat("InputConsumerUtilsTest", mDisplayId);
 
-    private TaskAnimationManager mTaskAnimationManager;
     private InputChannelCompat.InputEventReceiver mInputEventReceiver;
     private boolean mUserUnlocked = true;
 
+    private boolean mIsInDesktopMode = false;
     private boolean mIsInDesktopModeAndNotInOverview = false;
 
     @NonNull @Mock private TaskbarActivityContext mTaskbarActivityContext;
@@ -139,7 +136,6 @@ public class InputConsumerUtilsTest {
     @NonNull @Mock private RotationTouchHelper mRotationTouchHelper;
     @NonNull @Mock private AbsSwipeUpHandler.Factory mSwipeUpHandlerFactory;
     @NonNull @Mock private TaskbarManager mTaskbarManager;
-    @NonNull @Mock private TaskbarControllers mTaskbarControllers;
     @NonNull @Mock private OverviewCommandHelper mOverviewCommandHelper;
     @NonNull @Mock private GestureState mPreviousGestureState;
     @NonNull @Mock private GestureState mCurrentGestureState;
@@ -148,26 +144,15 @@ public class InputConsumerUtilsTest {
     @NonNull @Mock private BaseContainerInterface<?, ?> mContainerInterface;
     @NonNull @Mock private BaseDragLayer<?> mBaseDragLayer;
     @NonNull @Mock private DesktopState mDesktopState;
-
     @NonNull @Mock private DeviceProfile mDeviceProfile;
     @NonNull @Mock private DeviceProperties mDeviceProperties;
-
     @NonNull @Mock private TaskbarConfiguration mTaskbarConfiguration;
+    @NonNull @Mock private TaskAnimationManager mTaskAnimationManager;
 
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Rule public TestStabilityRule mTestStabilityRule = new TestStabilityRule();
-
-    @Before
-    public void setupTaskAnimationManager() {
-        DisplayController displayController = DisplayController.INSTANCE.get(mContext);
-        FakePerDisplayRepository<TaskAnimationManager> fakePerDisplayRepository =
-                new FakePerDisplayRepository<>();
-        mTaskAnimationManager = new TaskAnimationManager(mContext, mDisplayId, displayController,
-                fakePerDisplayRepository);
-        fakePerDisplayRepository.add(mDisplayId, mTaskAnimationManager);
-    }
 
     @Before
     public void setupDaggerGraphOverrides() {
@@ -248,6 +233,11 @@ public class InputConsumerUtilsTest {
         when(mDeviceState.canStartSystemGesture()).thenReturn(true);
         when(mDeviceState.isFullyGesturalNavMode()).thenReturn(true);
         when(mDeviceState.getNavBarPosition()).thenReturn(mock(NavBarPosition.class));
+    }
+
+    @Before
+    public void setupOverviewComponentObserver() {
+        when(mOverviewComponentObserver.isHomeAndOverviewSame()).thenReturn(true);
     }
 
     @After
@@ -418,6 +408,7 @@ public class InputConsumerUtilsTest {
                                 ActiveGestureLog.CompoundString.NO_OP,
                                 mRotationTouchHelper,
                                 mDesktopState,
+                                mIsInDesktopMode,
                                 mIsInDesktopModeAndNotInOverview));
 
         mouseEvent.recycle();
@@ -450,6 +441,7 @@ public class InputConsumerUtilsTest {
                                 ActiveGestureLog.CompoundString.NO_OP,
                                 mRotationTouchHelper,
                                 mDesktopState,
+                                mIsInDesktopMode,
                                 mIsInDesktopModeAndNotInOverview),
                 OtherActivityInputConsumer.class,
                 InputConsumer.TYPE_OTHER_ACTIVITY);
@@ -468,13 +460,69 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
-    public void testNewBaseConsumer_cueBarVisible_returnsOtherActivityInputConsumerDeferredDown() {
+    public void testOtherActivityInputConsumer_shouldNotDeferDown() {
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isFalse();
+        });
+    }
+
+    @Test
+    public void testOtherActivityInputConsumer_whenCueBarVisible_shouldDeferDown() {
         when(mTaskbarActivityContext.isCueBarVisible()).thenReturn(true);
 
         runOnMainSync(() -> {
             InputConsumer consumer = createBaseInputConsumer();
             assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
-            assertThat(((OtherActivityInputConsumer) consumer).isDeferredDownTarget()).isTrue();
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isTrue();
+        });
+    }
+
+    @Test
+    public void testOtherActivityInputConsumer_for3PLauncher_shouldDeferDown() {
+        when(mOverviewComponentObserver.isHomeAndOverviewSame()).thenReturn(false);
+
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isTrue();
+        });
+    }
+
+    @Test
+    public void testOtherActivityInputConsumer_forDeferredActivityStart_shouldDeferDown() {
+        when(mContainerInterface.deferStartingActivity(any(), any())).thenReturn(true);
+
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isTrue();
+        });
+    }
+
+    @Test
+    public void testOtherActivityInputConsumer_InDesktopMode_shouldDeferDown() {
+        mIsInDesktopMode = true;
+
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isTrue();
+        });
+    }
+
+    @Test
+    public void testOtherActivityInputConsumer_forQuickSwitch_shouldNotDeferDown() {
+        when(mTaskAnimationManager.isRecentsAnimationRunning()).thenReturn(true);
+        // Use any of the above states that cause us to defer down to check that quick switch
+        // overrides it
+        mIsInDesktopMode = true;
+
+        runOnMainSync(() -> {
+            InputConsumer consumer = createBaseInputConsumer();
+            assertThat(consumer).isInstanceOf(OtherActivityInputConsumer.class);
+            assertThat(((OtherActivityInputConsumer) consumer).shouldDeferDown()).isFalse();
         });
     }
 
@@ -682,6 +730,7 @@ public class InputConsumerUtilsTest {
                 event,
                 mRotationTouchHelper,
                 mDesktopState,
+                mIsInDesktopMode,
                 mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
@@ -708,6 +757,7 @@ public class InputConsumerUtilsTest {
                 ActiveGestureLog.CompoundString.NO_OP,
                 mRotationTouchHelper,
                 mDesktopState,
+                mIsInDesktopMode,
                 mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
