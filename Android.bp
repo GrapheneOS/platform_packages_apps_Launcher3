@@ -44,13 +44,6 @@ filegroup {
     ],
 }
 
-filegroup {
-    name: "launcher-compose-tests-src",
-    srcs: [
-        "compose/tests/**/*.kt",
-    ],
-}
-
 // Source code for quickstep build, on top of launcher-src
 filegroup {
     name: "launcher-quickstep-src",
@@ -176,32 +169,6 @@ filegroup {
 
 soong_config_bool_variable {
     name: "release_enable_compose_in_launcher",
-}
-
-android_library {
-    name: "launcher-aosp-tapl",
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
-    static_libs: [
-        "androidx.annotation_annotation",
-        "androidx.test.runner",
-        "androidx.test.rules",
-        "androidx.test.uiautomator_uiautomator",
-        "androidx.preference_preference",
-        "SystemUISharedLib",
-        "//frameworks/libs/systemui:animationlib",
-        "//frameworks/libs/systemui:contextualeducationlib",
-        "launcher-testing-shared",
-        "com_android_launcher3_flags_lib",
-    ],
-    srcs: [
-        "tests/src_tapl/**/*.java",
-        "tests/src_tapl/**/*.kt",
-    ],
-    resource_dirs: [],
-    manifest: "tests/src_tapl/AndroidManifest.xml",
-    platform_apis: true,
 }
 
 java_library_static {

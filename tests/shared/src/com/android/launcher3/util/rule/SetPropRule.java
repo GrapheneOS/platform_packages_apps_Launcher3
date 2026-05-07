@@ -62,14 +62,4 @@ public class SetPropRule implements TestRule {
             }
         };
     }
-
-    /**
-     * Enables "InputTransportPublisher" debug flag. This prints the key input events dispatched by
-     * the system server.
-     * adb shell setprop log.tag.InputTransportPublisher DEBUG
-     * See {@link com.android.cts.input.DebugInputRule} for more details.
-     */
-    public static SetPropRule createEnableInputTransportPublisherRule() {
-        return new SetPropRule("log.tag.InputTransportPublisher", "DEBUG");
-    }
 }

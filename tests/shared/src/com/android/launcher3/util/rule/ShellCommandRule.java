@@ -17,16 +17,14 @@ package com.android.launcher3.util.rule;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static com.android.launcher3.tapl.TestHelpers.getLauncherInMyProcess;
-
 import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
 import android.os.Process;
 
 import androidx.annotation.Nullable;
 import androidx.test.uiautomator.UiDevice;
-
-import com.android.systemui.shared.system.PackageManagerWrapper;
 
 import org.junit.Assert;
 import org.junit.rules.TestRule;
@@ -34,6 +32,7 @@ import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Test rule which executes a shell command at the start of the test.
@@ -100,13 +99,22 @@ public class ShellCommandRule implements TestRule {
      * Sets the target launcher as default launcher.
      */
     public static ShellCommandRule setDefaultLauncher() {
-        final ActivityInfo launcher = getLauncherInMyProcess();
+        var context = getInstrumentation().getTargetContext();
+        var pm = context.getPackageManager();
+        List<ResolveInfo> launchers = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .setPackage(context.getPackageName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), 0);
+        if (launchers.size() != 1) {
+            return null;
+        }
+
+        final ActivityInfo launcher = launchers.get(0).activityInfo;
         return new ShellCommandRule(getLauncherCommand(launcher), null, true, () ->
                 Assert.assertEquals("Setting default launcher failed",
                         new ComponentName(launcher.packageName, launcher.name)
                                 .flattenToString(),
-                        PackageManagerWrapper.getInstance().getHomeActivities(new ArrayList<>())
-                                .flattenToString()));
+                        pm.getHomeActivities(new ArrayList<>()).flattenToString()));
     }
 
     public static String getLauncherCommand(ActivityInfo launcher) {
