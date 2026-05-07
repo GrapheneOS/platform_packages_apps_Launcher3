@@ -113,6 +113,7 @@ import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.dragndrop.LauncherDragController;
 import com.android.launcher3.dragndrop.SpringLoadedDragController;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
+import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload;
 import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload;
 import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload;
 import com.android.launcher3.dragndrop.SystemDragParams;
@@ -2055,51 +2056,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (!transitionStateShouldAllowDrop()) return false;
 
             // Reject system-level drops if we cannot handle the payload.
-            if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
-                final Payload payload = dragInfo.getPayload();
-                if (!payload.isAcceptable()) {
-                    // TODO(b/504652748): Improve user-facing error messaging.
-                    Log.e(TAG, "System-level drag-and-drop not acceptable");
-                    Toast.makeText(mLauncher, R.string.something_went_wrong,
-                            Toast.LENGTH_SHORT).show();
-                    return false;
-                }
-
-                // NOTE: Workspace currently only supports dropping URIs.
-                if (!(payload instanceof UriListPayload)) {
-                    // TODO(b/504652748): Improve user-facing error messaging.
-                    Log.e(TAG, "System-level drag-and-drop did not contain URI list");
-                    Toast.makeText(mLauncher, R.string.something_went_wrong,
-                            Toast.LENGTH_SHORT).show();
-                    return false;
-                }
-
-                final CanCopyOrMoveToHomeScreen canCopyOrMoveToHomeScreen =
-                        HomeScreenFilesProvider.INSTANCE.get(mLauncher)
-                                .canCopyOrMoveToHomeScreen(
-                                        ((UriListPayload) payload).getUriList());
-
-                if (!canCopyOrMoveToHomeScreen.getAllowed()) {
-                    final String log;
-                    final CharSequence toast;
-                    if (canCopyOrMoveToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
-                        log = "System-level drag-and-drop contained too many files";
-                        toast = PluralMessageFormat.getIcuPluralString(
-                                mLauncher,
-                                R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
-                                HomeScreenFilesProvider.MAX_BATCH_SIZE);
-                    } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_SOURCE) {
-                        log = "System-level drag-and-drop contained unsupported source(s)";
-                        toast = mLauncher.getString(
-                                R.string.home_screen_files_drag_and_drop_unsupported_source);
-                    } else {
-                        log = "System-level drag-and-drop did not contain copy-/move-able files";
-                        toast = mLauncher.getString(R.string.something_went_wrong);
-                    }
-                    Log.e(TAG, log);
-                    Toast.makeText(mLauncher, toast, Toast.LENGTH_SHORT).show();
-                    return false;
-                }
+            if (d.dragInfo instanceof SystemDragItemInfo dragInfo && !acceptDrop(dragInfo)) {
+                return false;
             }
 
             mDragViewVisualCenter = d.getVisualCenter(mDragViewVisualCenter);
@@ -2159,6 +2117,54 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         return true;
+    }
+
+    private boolean acceptDrop(SystemDragItemInfo systemDragItemInfo) {
+        final Payload payload = systemDragItemInfo.getPayload();
+        if (!payload.isAcceptable()) {
+            Log.e(TAG, "System-level drag-and-drop not acceptable");
+            Toast.makeText(mLauncher, R.string.something_went_wrong, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        if (payload instanceof ItemInfoPayload) {
+            return true;
+        }
+
+        if (!(payload instanceof UriListPayload)) {
+            Log.e(TAG, "System-level drag-and-drop did not contain URI list");
+            Toast.makeText(mLauncher, R.string.something_went_wrong, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        final CanCopyOrMoveToHomeScreen canCopyOrMoveToHomeScreen =
+                HomeScreenFilesProvider.INSTANCE.get(mLauncher)
+                        .canCopyOrMoveToHomeScreen(((UriListPayload) payload).getUriList());
+
+        if (canCopyOrMoveToHomeScreen.getAllowed()) {
+            return true;
+        }
+
+        final String log;
+        final CharSequence toast;
+        if (canCopyOrMoveToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
+            log = "System-level drag-and-drop contained too many files";
+            toast = PluralMessageFormat.getIcuPluralString(
+                    mLauncher,
+                    R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
+                    HomeScreenFilesProvider.MAX_BATCH_SIZE);
+        } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_SOURCE) {
+            log = "System-level drag-and-drop contained unsupported source(s)";
+            toast = mLauncher.getString(
+                    R.string.home_screen_files_drag_and_drop_unsupported_source);
+        } else {
+            log = "System-level drag-and-drop did not contain copy-/move-able files";
+            toast = mLauncher.getString(R.string.something_went_wrong);
+        }
+
+        Log.e(TAG, log);
+        Toast.makeText(mLauncher, toast, Toast.LENGTH_SHORT).show();
+        return false;
     }
 
     boolean willCreateUserFolder(ItemInfo info, CellLayout target, int[] targetCell,
@@ -3192,19 +3198,20 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 d.dragInfo = si;
                 si.container = container;
             }
-        } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo
-                && dragInfo.getPayload() instanceof UriListPayload payload) {
-            systemDragUriListPayload = Optional.of(payload);
-
-            // NOTE: If necessary, the [itemType] for the created item will be updated to
-            // [ITEM_TYPE_FILE_SYSTEM_FOLDER] during the resulting [HomeScreenFilesUpdateTask] which
-            // is privy to more information about the underlying file system metadata.
-            final WorkspaceItemInfo info = new WorkspaceItemInfo();
-            info.itemType = ITEM_TYPE_FILE_SYSTEM_FILE;
-            info.intent = HomeScreenFilesUtils.Companion.buildLaunchIntent(
-                    requireNonNull(payload.getUriList()).get(0));
-
-            d.dragInfo = info;
+        } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
+            if (dragInfo.getPayload() instanceof ItemInfoPayload payload) {
+                d.dragInfo = payload.getItemInfo();
+            } else if (dragInfo.getPayload() instanceof UriListPayload payload) {
+                // NOTE: If necessary, the [itemType] for the created item will be updated to
+                // [ITEM_TYPE_FILE_SYSTEM_FOLDER] during the resulting [HomeScreenFilesUpdateTask]
+                // which is privy to more information about the underlying file system metadata.
+                final List<Uri> uriList = requireNonNull(payload.getUriList());
+                final WorkspaceItemInfo info = new WorkspaceItemInfo();
+                info.itemType = ITEM_TYPE_FILE_SYSTEM_FILE;
+                info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
+                d.dragInfo = info;
+                systemDragUriListPayload = Optional.of(payload);
+            }
         }
 
         ItemInfo info = d.dragInfo;

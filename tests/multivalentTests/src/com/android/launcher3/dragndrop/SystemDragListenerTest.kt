@@ -45,6 +45,7 @@ import com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_I
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.views.ActivityContext
@@ -283,17 +284,22 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
 
     @Test
     fun testDropWhenPayloadIsItemInfo() {
+        val dragImageCaptor = argumentCaptor<ImageView>()
         val dragInfoCaptor = argumentCaptor<ItemInfo>()
-        val mockItemInfo = mock<ItemInfo>()
+        val mockIcon = mock<FastBitmapDrawable>()
+        val mockItemInfo = mock<ItemInfoWithIcon>()
         val itemInfoBinder = ObjectWrapper.wrap(mockItemInfo)
         val itemInfoBundle = Bundle().apply { putBinder(EXTRA_WRAPPED_ITEM_INFO, itemInfoBinder) }
         val itemInfoIntent = Intent().apply { putExtra(EXTRA_WRAPPED_ITEM_INFO, itemInfoBundle) }
 
-        testDrop(dragInfoCaptor, listOf(ClipData.Item(itemInfoIntent)))
+        whenever(mockItemInfo.newIcon(anyOrNull())).thenReturn(mockIcon)
+
+        testDrop(dragImageCaptor, dragInfoCaptor, listOf(ClipData.Item(itemInfoIntent)))
 
         (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
             val payload = payload as? SystemDragItemInfo.ItemInfoPayload
             assertEquals(mockItemInfo, payload?.itemInfo)
+            assertEquals(mockIcon, dragImageCaptor.firstValue.drawable)
         }
     }
 
@@ -319,15 +325,16 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         }
 
         testDrop(
-            dragInfoCaptor,
-            listOf(
-                null,
-                ClipData.Item(mock<CharSequence>()),
-                ClipData.Item(mock<Intent>()),
-                ClipData.Item(mockUri1),
-                ClipData.Item(mockUri1),
-                ClipData.Item(mockUri2),
-            ),
+            dragInfoCaptor = dragInfoCaptor,
+            clipItemList =
+                listOf(
+                    null,
+                    ClipData.Item(mock<CharSequence>()),
+                    ClipData.Item(mock<Intent>()),
+                    ClipData.Item(mockUri1),
+                    ClipData.Item(mockUri1),
+                    ClipData.Item(mockUri2),
+                ),
         )
 
         (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
@@ -343,11 +350,10 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
     }
 
     private fun testDrop(
+        dragImageCaptor: KArgumentCaptor<ImageView> = argumentCaptor(),
         dragInfoCaptor: KArgumentCaptor<ItemInfo>,
         clipItemList: List<ClipData.Item?>,
     ) {
-        val dragImageCaptor = argumentCaptor<ImageView>()
-
         testDragLocation(dragImageCaptor, dragInfoCaptor)
         clearInvocations(mockContext.dragController)
 

@@ -35,6 +35,7 @@ import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
@@ -127,11 +128,23 @@ constructor(
             }
 
             DragEvent.ACTION_DROP -> {
+                (params?.dragInfo as? SystemDragItemInfo)?.apply {
+                    payload =
+                        extractPayload(event).also { payload ->
+                            dragImage?.apply {
+                                // Use the icon from the dropped item as the drag image if possible.
+                                // Launcher will animate this drag image into its final position.
+                                val context = mContext.asContext()
+                                val item = (payload as? ItemInfoPayload)?.itemInfo
+                                val icon = (item as? ItemInfoWithIcon)?.newIcon(context)
+                                icon?.run(::setImageDrawable)
+                            }
+                        }
+                }
                 // NOTE: The system-provided drag image will be hidden so make the launcher-provided
                 // drag image opaque. This allows the launcher to animate its own drag image back to
                 // its final position.
                 dragImage?.alpha = 1.0f
-                (params?.dragInfo as? SystemDragItemInfo)?.payload = extractPayload(event)
             }
         }
         return super.onDrag(event)

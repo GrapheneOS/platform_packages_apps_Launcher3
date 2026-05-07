@@ -52,8 +52,12 @@ import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DragView
 import com.android.launcher3.dragndrop.SystemDragItemInfo
+import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
@@ -426,11 +430,65 @@ class WorkspaceTest {
         }
     }
 
+    @Test
+    fun testAcceptDropOfSystemDragItemInfoWhenPayloadIsEmpty() {
+        testAcceptDrop(
+            SystemDragItemInfo().apply { payload = EmptyPayload },
+            expectAcceptance = false,
+        )
+    }
+
+    @Test
+    fun testAcceptDropOfSystemDragItemInfoWhenPayloadIsItemInfo() {
+        testAcceptDrop(
+            SystemDragItemInfo().apply { payload = ItemInfoPayload(mock()) },
+            expectAcceptance = true,
+        )
+    }
+
+    @Test
+    fun testAcceptDropOfSystemDragItemInfoWhenPayloadIsUriList() {
+        val uriList = listOf(mock<Uri>())
+        val itemInfo = SystemDragItemInfo().apply { payload = UriListPayload(mock(), uriList) }
+
+        // Case: Home screen files provider *can* copy/move to home screen.
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.TRUE)
+        testAcceptDrop(itemInfo, expectAcceptance = true)
+
+        // Case: Home screen files provider *cannot* copy/move to home screen.
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED)
+        testAcceptDrop(itemInfo, expectAcceptance = false)
+    }
+
+    private fun testAcceptDrop(dragInfo: ItemInfo, expectAcceptance: Boolean) {
+        launcherActivity.executeOnLauncher { launcher ->
+            val dragObject = createDragObject(launcher, dragInfo)
+            val dragOptions = mock<DragOptions>()
+
+            with(launcher.workspace) {
+                dragObject.x = width / 2
+                dragObject.y = height / 2
+
+                onDragSessionStart(dragObject, dragOptions)
+                onDragStart(dragObject, dragOptions)
+                onDragEnter(dragObject)
+                onDragExit(dragObject)
+
+                assertThat(acceptDrop(dragObject)).isEqualTo(expectAcceptance)
+            }
+        }
+    }
+
     private fun createDragObject(context: Context, itemType: Int, uri: Uri? = null) =
+        createDragObject(context, createWorkspaceItemInfo(itemType, uri))
+
+    private fun createDragObject(context: Context, dragInfo: ItemInfo) =
         DragObject(context).apply {
-            dragInfo = createWorkspaceItemInfo(itemType, uri)
-            originalDragInfo = dragInfo.makeShallowCopy()
-            dragView = mock<DragView>().apply { whenever(dragRegion).thenReturn(Rect()) }
+            this.dragInfo = dragInfo
+            this.originalDragInfo = dragInfo.makeShallowCopy()
+            this.dragView = mock<DragView>().apply { whenever(dragRegion).thenReturn(Rect()) }
         }
 
     private fun createDropOverView(folder: HomeScreenFile) =
@@ -472,7 +530,7 @@ class WorkspaceTest {
                 SystemDragItemInfo().apply {
                     if (uri != null) {
                         payload =
-                            SystemDragItemInfo.UriListPayload(
+                            UriListPayload(
                                 permissions = mock<DragAndDropPermissions>(),
                                 uriList = listOf(uri),
                             )
