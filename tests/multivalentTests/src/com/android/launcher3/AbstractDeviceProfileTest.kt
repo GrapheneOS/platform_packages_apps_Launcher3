@@ -199,7 +199,6 @@ abstract class AbstractDeviceProfileTest {
             isGestureMode,
             densityDpi = deviceSpec.densityDpi,
             gridName = gridName,
-            isDesktopFormFactor = true,
         )
     }
 
@@ -321,7 +320,6 @@ abstract class AbstractDeviceProfileTest {
         isGestureMode: Boolean = true,
         densityDpi: Int,
         isFixedLandscape: Boolean = false,
-        isDesktopFormFactor: Boolean = false,
         gridName: String? = GRID_NAME.defaultValue,
     ) {
         val windowsBounds = perDisplayBoundsCache[displayInfo]!!
@@ -371,15 +369,7 @@ abstract class AbstractDeviceProfileTest {
         }
 
         val info =
-            spy(
-                LauncherDisplayInfo(
-                    context,
-                    windowManagerProxy,
-                    isDesktopFormFactor,
-                    perDisplayBoundsCache,
-                    densityDpi,
-                )
-            )
+            spy(LauncherDisplayInfo(context, windowManagerProxy, perDisplayBoundsCache, densityDpi))
         whenever(displayController.info).thenReturn(info)
     }
 

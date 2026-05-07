@@ -25,10 +25,8 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
 import android.view.DisplayCutout
-import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.DeviceType
-import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.util.FlagDebugUtils.appendFlag
@@ -49,14 +47,12 @@ constructor(
     // Display context
     @JvmField val context: Context,
     wmProxy: WindowManagerProxy,
-    isDesktopFormFactor: Boolean =
-        Flags.enableScalabilityForDesktopExperience() &&
-            context.resources.getBoolean(R.bool.desktop_form_factor),
     perDisplayBoundsCache: Map<CachedDisplayInfo, List<WindowBounds>> = ArrayMap(),
     defaultDensityDpi: Int = DisplayMetrics.DENSITY_DEVICE_STABLE,
     displayInfo: CachedDisplayInfo = wmProxy.getDisplayInfo(context),
     config: Configuration = context.resources.configuration,
 ) {
+
     // Cached property
     @JvmField val normalizedDisplayInfo: CachedDisplayInfo = displayInfo.normalize(wmProxy)
     @JvmField val rotation: Int = displayInfo.rotation
@@ -81,11 +77,11 @@ constructor(
     val perDisplayBounds =
         ArrayMap<CachedDisplayInfo, List<WindowBounds>>().apply { putAll(perDisplayBoundsCache) }
 
-    /** Returns whether the display is in desktop-first mode. */
+    // Returns whether the display is in desktop-first mode.
     val isInDesktopFirstMode: Boolean = wmProxy.isDisplayDesktopFirst(context)
 
-    /** Returns whether the taskbar is forced to be pinned when home is visible. */
-    private val mIsDesktopFormFactor: Boolean = isDesktopFormFactor
+    // Get Device Form Factor state from WindowManagerProxy
+    val isDesktopFormFactor: Boolean = wmProxy.isDesktopFormFactor(context)
 
     /**
      * Returns whether the taskbar should be pinned, and showing desktop tasks, because the display
@@ -144,7 +140,7 @@ constructor(
      * External displays are always considered tablet.
      */
     fun isLargeScreen(bounds: WindowBounds): Boolean =
-        mIsDesktopFormFactor ||
+        isDesktopFormFactor ||
             smallestSizeDp(bounds) >= WindowManagerProxy.MIN_TABLET_WIDTH ||
             context.display.displayId != Display.DEFAULT_DISPLAY
 
@@ -166,7 +162,7 @@ constructor(
     @get:DeviceType
     val deviceType: Int
         get() {
-            if (mIsDesktopFormFactor) {
+            if (isDesktopFormFactor) {
                 return InvariantDeviceProfile.TYPE_DESKTOP
             }
 

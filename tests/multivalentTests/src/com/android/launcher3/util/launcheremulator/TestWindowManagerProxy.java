@@ -45,8 +45,10 @@ public class TestWindowManagerProxy extends WindowManagerProxy {
 
     private NavigationMode mNavigationMode;
 
-    private boolean mShowDesktopTaskbarForFreeformDisplay;
-
+    // State variables for Desktop identity mocking
+    private boolean mIsDesktopFormFactor = false;
+    private boolean mIsDisplayDesktopFirst = false;
+    private boolean mShowDesktopTaskbar = false;
 
     /**
      * Constructor to be used when initiating using xml overrides.
@@ -161,13 +163,34 @@ public class TestWindowManagerProxy extends WindowManagerProxy {
         mDevice = device;
     }
 
-    @Override
-    public boolean showDesktopTaskbarForFreeformDisplay(Context displayInfoContext) {
-        return mShowDesktopTaskbarForFreeformDisplay;
+    // --- Public setters to replace Mockito spies in tests ---
+
+    public void setIsDesktopFormFactor(boolean isDesktop) {
+        mIsDesktopFormFactor = isDesktop;
     }
 
-    public void setShowDesktopTaskbarForFreeformDisplay(
-            boolean showDesktopTaskbarForFreeformDisplay) {
-        mShowDesktopTaskbarForFreeformDisplay = showDesktopTaskbarForFreeformDisplay;
+    public void setIsDisplayDesktopFirst(boolean isFirst) {
+        mIsDisplayDesktopFirst = isFirst;
+    }
+
+    public void setShowDesktopTaskbarForFreeformDisplay(boolean show) {
+        mShowDesktopTaskbar = show;
+    }
+
+    // --- Identity Overrides ---
+
+    @Override
+    public boolean isDesktopFormFactor(Context context) {
+        return mIsDesktopFormFactor;
+    }
+
+    @Override
+    public boolean isDisplayDesktopFirst(Context context) {
+        return mIsDisplayDesktopFirst;
+    }
+
+    @Override
+    public boolean showDesktopTaskbarForFreeformDisplay(Context context) {
+        return mShowDesktopTaskbar;
     }
 }

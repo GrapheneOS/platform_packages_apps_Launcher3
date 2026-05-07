@@ -338,7 +338,7 @@ public class TaskViewSimulatorTest {
             Context configurationContext = app.createConfigurationContext(configuration);
 
             LauncherDisplayInfo info = new LauncherDisplayInfo(
-                    configurationContext, wmProxy, false, perDisplayBoundsCache, mDensityDpi);
+                    configurationContext, wmProxy, perDisplayBoundsCache, mDensityDpi);
             when(mockController.getInfo()).thenReturn(info);
 
             mDeviceProfile = InvariantDeviceProfile.INSTANCE.get(app)
