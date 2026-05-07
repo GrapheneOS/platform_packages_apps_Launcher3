@@ -151,7 +151,7 @@
     <string name="taskbar_recents_overflow_a11y_title" msgid="8005941062446304304">"Друге недавне апликације"</string>
     <string name="taskbar_pinned_overflow_a11y_title" msgid="2314810718333302626">"Друге апликације"</string>
     <string name="taskbar_drag_to_unpin_title" msgid="7652941692376783721">"Уклони"</string>
-    <string name="taskbar_app_pair_split_selection_error_toast" msgid="4798342802006531737">"Подела помоћу пара апликација није успела. Изаберите другу апликацију."</string>
+    <string name="taskbar_app_pair_split_selection_error_toast" msgid="4798342802006531737">"Није могуће поделити екран помоћу овог пара апликација. Изаберите другу апликацију."</string>
     <string name="move_drop_target_top_or_left" msgid="2988702185049595807">"Премести горе лево"</string>
     <string name="move_drop_target_bottom_or_right" msgid="5431393418797620162">"Премести доле десно"</string>
     <string name="open_app_as_a_bubble" msgid="6642626287247807473">"Отвори апликацију као облачић"</string>
