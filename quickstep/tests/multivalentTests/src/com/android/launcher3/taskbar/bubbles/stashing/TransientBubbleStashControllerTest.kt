@@ -456,6 +456,8 @@ class TransientBubbleStashControllerTest {
         advanceTimeBy(BubbleStashController.BAR_STASH_DURATION)
 
         // Then bubble bar is fully visible at the correct location
+        assertThat(bubbleBarView.bubbleOffsetY).isEqualTo(0f)
+        assertThat(stashedHandleView.alpha).isEqualTo(0f)
         assertThat(bubbleBarView.scaleX).isEqualTo(1f)
         assertThat(bubbleBarView.scaleY).isEqualTo(1f)
         assertThat(bubbleBarView.translationY)
@@ -484,6 +486,7 @@ class TransientBubbleStashControllerTest {
         assertThat(bubbleBarView.alpha).isEqualTo(1f)
         assertThat(bubbleBarView.scaleX).isEqualTo(1f)
         assertThat(bubbleBarView.scaleY).isEqualTo(1f)
+        assertThat(bubbleBarView.bubbleOffsetY).isEqualTo(0f)
         // Handle is transparent
         assertThat(stashedHandleView.alpha).isEqualTo(0)
         // Insets controller is notified

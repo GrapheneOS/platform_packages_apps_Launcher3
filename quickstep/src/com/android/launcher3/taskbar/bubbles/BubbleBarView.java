@@ -596,6 +596,11 @@ public class BubbleBarView extends FrameLayout {
         return mBubbleBarBackground.isShowingDropTarget();
     }
 
+    /** Returns the additional translation in the y direction that is applied to each bubble */
+    public float getBubbleOffsetY() {
+        return mBubbleOffsetY;
+    }
+
     /**
      * Animate bubble bar to the given location transiently. Does not modify the layout or the value
      * returned by {@link #getBubbleBarLocation()}.
