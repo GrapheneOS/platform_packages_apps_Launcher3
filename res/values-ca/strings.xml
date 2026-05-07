@@ -124,7 +124,7 @@
     <string name="shortcuts_popup_menu_button" msgid="766598805805882499">"Dreceres"</string>
     <string name="actions_popup_menu_button_description" msgid="4224192559473869722">"Mostra el menú d\'accions"</string>
     <string name="shortcuts_popup_menu_button_description" msgid="7566698511556454634">"Mostra el menú de dreceres d\'aplicacions"</string>
-    <string name="pause_app_label" msgid="6796255881727695791">"Posa en pausa l\'aplicació"</string>
+    <string name="pause_app_label" msgid="6796255881727695791">"Posa en pausa l\'app"</string>
     <string name="permlab_install_shortcut" msgid="5632423390354674437">"instal·la dreceres"</string>
     <string name="permdesc_install_shortcut" msgid="923466509822011139">"Permet que una aplicació afegeixi dreceres sense la intervenció de l\'usuari."</string>
     <string name="permlab_read_settings" msgid="5136500343007704955">"llegir la configuració i les dreceres de la pantalla d\'inici"</string>
@@ -287,6 +287,12 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Canvia el nom"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Canvia el nom del fitxer"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Canvia el nom de la carpeta"</string>
+    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
+    <skip />
+    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
+    <skip />
+    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Hi ha hagut un error"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Crea una pantalla"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Tria una categoria per afegir aplicacions i widgets del telèfon"</string>

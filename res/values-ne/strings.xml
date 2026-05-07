@@ -287,6 +287,12 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"नाम बदल्नुहोस्"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"फाइलको नाम बदल्नुहोस्"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"फोल्डरको नाम बदल्नुहोस्"</string>
+    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
+    <skip />
+    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
+    <skip />
+    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"कुनै समस्या आयो"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"स्क्रिन बनाउनुहोस्"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"आफ्नो फोनबाट एप तथा विजेटहरू हाल्न कुनै कोटी छनौट गर्नुहोस्"</string>
