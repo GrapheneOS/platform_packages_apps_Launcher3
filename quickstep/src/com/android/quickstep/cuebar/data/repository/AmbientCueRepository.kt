@@ -22,7 +22,17 @@ import android.app.ActivityTaskManager
 import android.app.BroadcastOptions
 import android.app.PendingIntent
 import android.app.assist.ActivityId
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
 import android.service.personalcontext.RenderToken
@@ -53,11 +63,14 @@ import com.android.launcher3.taskbar.CueBarInsightRendererService
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
+import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
+import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.cuebar.data.ActionModel
@@ -546,14 +559,35 @@ constructor(
             }
         }
 
+        val themeHint =
+            insight.originHints
+                .map { it.contextHint }
+                .mapNotNull { it.toPrototypeHint<ThemeHint>() }
+                .firstOrNull { it.type == ThemeType.SHOW_BRANDED_ICON }
+        val showBrandedIcon = (themeHint?.data ?: false) && insight is DisplayInsight
+
         val attribution = display.subtitle?.toString()
-        val iconDrawable =
+        val providedDrawable =
             try {
                 display.icon?.loadDrawable(weakTaskbarActivityContext.get())
             } catch (e: Exception) {
                 Log.e(TAG, "Resource loading failed for ID: ${display.icon?.resId}", e)
                 null
-            } ?: weakTaskbarActivityContext.get()?.getDrawable(R.drawable.ic_paste_spark)!!
+            }
+        val iconDrawable =
+            providedDrawable
+                ?: if (showBrandedIcon) {
+                    val context = weakTaskbarActivityContext.get()!!
+                    val drawable = context.getDrawable(R.drawable.ic_branded_spark)!!
+                    val colors =
+                        intArrayOf(
+                            context.getColor(android.R.color.system_accent1_500),
+                            context.getColor(android.R.color.system_accent3_500),
+                        )
+                    applyGradientToDrawable(context, drawable, colors)
+                } else {
+                    weakTaskbarActivityContext.get()?.getDrawable(R.drawable.ic_paste_spark)!!
+                }
         return listOf(
             ActionModel(
                 icon =
@@ -678,6 +712,48 @@ constructor(
         val mockInsight = mockInsightBuilder.addOriginHint(signedHint).build()
         val publishedInsight = PublishedContextInsight(mockInsight, UUID.randomUUID())
         onInsightReceived(publishedInsight, RenderToken(UUID.randomUUID(), "test_tag"))
+    }
+
+    private fun applyGradientToDrawable(
+        context: Context,
+        drawable: Drawable,
+        colors: IntArray,
+    ): Drawable {
+        if (colors.size < 2) {
+            return drawable
+        }
+        val width = drawable.intrinsicWidth
+        val height = drawable.intrinsicHeight
+        if (width <= 0 || height <= 0) {
+            return drawable
+        }
+
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val mutated = drawable.mutate()
+        mutated.setTint(android.graphics.Color.WHITE)
+        mutated.setBounds(0, 0, width, height)
+        mutated.draw(canvas)
+
+        val paint =
+            Paint().apply {
+                shader =
+                    LinearGradient(
+                        0f,
+                        0f,
+                        width.toFloat(),
+                        height.toFloat(),
+                        colors,
+                        null,
+                        Shader.TileMode.CLAMP,
+                    )
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+            }
+
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+
+        return BitmapDrawable(context.resources, bitmap)
     }
 
     companion object {
