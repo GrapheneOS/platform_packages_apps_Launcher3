@@ -19,6 +19,7 @@ package com.android.launcher3.dagger
 import com.android.launcher3.UndoDeleteController
 import com.android.launcher3.WorkspaceSelectionManager
 import com.android.launcher3.allapps.AllAppsStore
+import com.android.launcher3.dragndrop.ItemDeleteHandler
 import com.android.launcher3.dragndrop.SystemDragController
 import com.android.launcher3.graphics.IconLoader
 import com.android.launcher3.keyboard.KeyboardStateManager
@@ -50,6 +51,7 @@ interface BaseActivityContextComponent {
     val workspaceSelectionManager: WorkspaceSelectionManager
     val systemDragController: SystemDragController
     val iconLoader: IconLoader
+    val itemDeleteHandler: ItemDeleteHandler
 
     /** Popup data mapping for [ItemInfo] */
     val popupDataRepository: PopupDataRepository

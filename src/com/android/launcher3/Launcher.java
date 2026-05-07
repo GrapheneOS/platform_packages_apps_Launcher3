@@ -183,7 +183,6 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.IModelWriter;
 import com.android.launcher3.model.ItemInstallQueue;
 import com.android.launcher3.model.StringCache;
-import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
@@ -1614,14 +1613,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     @Override
-    public DropTargetHandler getDropTargetHandler() {
-        return new DropTargetHandler(this,
-                getUndoDeleteController(),
-                LauncherComponentProvider.get(this).getHomeScreenFilesProvider(),
-                this.getMainExecutor());
-    }
-
-    @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
         if (requestCode != -1) {
             mPendingActivityRequestCode = requestCode;
@@ -1822,78 +1813,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
         inOutPosition[0] = left;
         inOutPosition[1] = top;
-    }
-
-    /**
-     * Unbinds the view for the specified item, and removes the item and all its children.
-     *
-     * @param v the view being removed.
-     * @param itemInfo the {@link ItemInfo} for this view.
-     * @param deleteFromDb whether or not to delete this item from the db.
-     */
-    public boolean removeItem(View v, final ItemInfo itemInfo, boolean deleteFromDb) {
-        return removeItem(v, itemInfo, deleteFromDb, null);
-    }
-
-    /**
-     * Unbinds the view for the specified item, and removes the item and all its children.
-     *
-     * @param v the view being removed.
-     * @param itemInfo the {@link ItemInfo} for this view.
-     * @param deleteFromDb whether or not to delete this item from the db.
-     * @param reason the resaon for removal.
-     */
-    public boolean removeItem(View v, final ItemInfo itemInfo, boolean deleteFromDb,
-            @Nullable final String reason) {
-        if (itemInfo instanceof WorkspaceItemInfo) {
-            if (!removeItemFromCollectionIfNecessary(itemInfo, deleteFromDb)) {
-                mWorkspace.removeWorkspaceItem(v);
-            }
-            if (deleteFromDb) {
-                getModelWriter().deleteItemFromDatabase(itemInfo, reason);
-            }
-        } else if (itemInfo instanceof CollectionInfo ci) {
-            if (!removeItemFromCollectionIfNecessary(itemInfo, deleteFromDb)) {
-                mWorkspace.removeWorkspaceItem(v);
-            }
-            if (deleteFromDb) {
-                getModelWriter().deleteCollectionAndContentsFromDatabase(ci);
-            }
-        } else if (itemInfo instanceof LauncherAppWidgetInfo) {
-            final LauncherAppWidgetInfo widgetInfo = (LauncherAppWidgetInfo) itemInfo;
-            mWorkspace.removeWorkspaceItem(v);
-            if (deleteFromDb) {
-                getModelWriter().deleteWidgetInfo(widgetInfo, getAppWidgetHolder(), reason);
-            }
-        } else {
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * Removes an item from a collection if the item is in a collection. In the case of collection
-     * being folder, we simply remove the item from the folder. In the case of collection being an
-     * app pair, we remove the app pair entirely as one of the apps in the pair was removed.
-     *
-     * @param itemInfo the {@link ItemInfo} for the view we're looking to remove from a collection
-     * @param deleteFromDb whether or not to delete this item from the db.
-     *
-     * @return true if we removed an item from a collection, false otherwise.
-     */
-    private boolean removeItemFromCollectionIfNecessary(ItemInfo itemInfo, boolean deleteFromDb) {
-        View collectionIcon = mWorkspace.getViewByItemId(itemInfo.container);
-        if (collectionIcon instanceof FolderIcon folderIcon) {
-            // Remove the shortcut from the folder before removing it from launcher
-            Folder folder = folderIcon.getFolder();
-            folder.removeFolderContent(true, itemInfo);
-            return true;
-        } else if (collectionIcon instanceof AppPairIcon appPairIcon) {
-            removeItem(appPairIcon, appPairIcon.getInfo(), deleteFromDb,
-                    "removing app pair because one of its member apps was removed");
-            return true;
-        }
-        return false;
     }
 
     @Override

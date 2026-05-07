@@ -29,13 +29,13 @@ import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.DropTargetHandler
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_QSB
 import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.dragndrop.ItemDeleteHandler
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
@@ -86,8 +86,7 @@ class PopupDataRepositoryUnitTest {
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
-
-    @Mock lateinit var dropTargetHandler: DropTargetHandler
+    @BindValue @Mock lateinit var itemDeleteHandler: ItemDeleteHandler
 
     @BindValue
     @Mock
@@ -100,7 +99,6 @@ class PopupDataRepositoryUnitTest {
         // Late initialization of `PopupDataSource` is required because some of the created
         // `PopupData` use feature flags.
         app.initDaggerComponent(mutatedComponentBuilder())
-        ctx.myDropTargetHandler = dropTargetHandler
         popupDataMapper = ctx.activityComponent.popupDataRepository
     }
 
@@ -136,18 +134,6 @@ class PopupDataRepositoryUnitTest {
         assert(popupData != null)
         assert(popupData?.size == 1)
         assert(popupData?.get(0)?.type == "remove")
-    }
-
-    @Test
-    fun getPopupData_withNoDropTargetHandler_returnsNull() {
-        ctx.myDropTargetHandler = null
-        val itemInfo =
-            ItemInfo().apply {
-                itemType = ITEM_TYPE_FOLDER
-                id = 1
-            }
-        val popupData = popupDataMapper.getAllSupportedPopupActions(itemInfo)
-        assert(popupData == null)
     }
 
     @Test
@@ -438,8 +424,8 @@ class PopupDataRepositoryUnitTest {
             assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU)
 
             popupAction.invoke(ctx, item, view)
-            verify(dropTargetHandler, times(1)).prepareToUndoDelete(item)
-            verify(dropTargetHandler, times(1)).onDeleteComplete(item, view)
+            verify(itemDeleteHandler, times(1)).prepareToUndoDelete(item)
+            verify(itemDeleteHandler, times(1)).completeDelete(eq(item), any())
         }
     }
 }

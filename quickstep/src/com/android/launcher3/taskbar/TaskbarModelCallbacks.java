@@ -238,6 +238,12 @@ public class TaskbarModelCallbacks implements
         return mContainer.mapOverItems(mContainer, op);
     }
 
+    @Override
+    public void bindItemRemoved(@NonNull ItemInfo item) {
+        handleItemsRemoved(info -> info == item);
+        commitItemsToUI();
+    }
+
     @AnyThread
     @Override
     public void bindWorkspaceComponentsRemoved(Predicate<ItemInfo> matcher) {

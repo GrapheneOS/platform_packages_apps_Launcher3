@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3
+package com.android.launcher3.dragndrop
 
 import android.content.Context
 import android.net.Uri
@@ -27,20 +27,30 @@ import androidx.annotation.StringRes
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Flags
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.R
+import com.android.launcher3.UndoDeleteController
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFile
+import com.android.launcher3.homescreenfiles.HomeScreenFilesNoOpProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
-import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestActivityContext
+import com.android.launcher3.util.TestUtil
 import com.android.launcher3.views.Snackbar
 import com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.StringSubject
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executor
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,7 +58,9 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -57,16 +69,20 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class DropTargetHandlerTest {
+@MutatedComponent(target = LauncherAppComponent::class)
+class ItemDeleteHandlerTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
     @get:Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
-    @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
+    @get:Rule val app = SandboxApplication().withModelDependency()
+    @get:Rule val ctx = TestActivityContext(app)
 
-    @Mock private lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
-    @Mock private lateinit var undoDeleteController: UndoDeleteController
+    @BindValue lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
+    @BindValue @Mock lateinit var undoDeleteController: UndoDeleteController
 
-    private val immediateExecutor = Executor { it.run() }
+    private val itemDeleteHandler: ItemDeleteHandler
+        get() = ctx.activityComponent.itemDeleteHandler
+
     private val file =
         HomeScreenFile(
             uri = Uri.parse("content://media/external_primary/file/1"),
@@ -84,23 +100,24 @@ class DropTargetHandlerTest {
             cellY = 2
         }
 
+    @Before
+    fun setup() {
+        homeScreenFilesProvider = spy(HomeScreenFilesNoOpProvider())
+        // Late initialization of `PopupDataSource` is required because some of the created
+        // `PopupData` use feature flags.
+        app.initDaggerComponent(mutatedComponentBuilder())
+    }
+
     @Test
     @DisableFlags(
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
     fun onDeletePermanentlyCompleteForHomeScreenFile() {
-        launcherActivity.executeOnLauncher { launcher ->
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
-            val snackbar = launcher.snackbar
+            val snackbar = snackbar
             assertThat(snackbar.labelView.text.toString()).isEqualToString(R.string.item_removed)
             verifyNoInteractions(homeScreenFilesProvider)
 
@@ -116,22 +133,17 @@ class DropTargetHandlerTest {
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
     fun onDeleteCompleteForHomeScreenFile() {
-        whenever(homeScreenFilesProvider.moveToTrash(any()))
-            .thenReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
-        whenever(homeScreenFilesProvider.restoreFromTrash(any(), any()))
-            .thenReturn(CompletableFuture.completedFuture(true))
+        doReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
+            .whenever(homeScreenFilesProvider)
+            .moveToTrash(any())
+        doReturn(CompletableFuture.completedFuture(true))
+            .whenever(homeScreenFilesProvider)
+            .restoreFromTrash(any(), any())
 
-        launcherActivity.executeOnLauncher { launcher ->
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
-            val snackbar = launcher.snackbar
+            val snackbar = snackbar
 
             // Move to trash.
             assertThat(snackbar.labelView.text.toString())
@@ -161,21 +173,15 @@ class DropTargetHandlerTest {
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
     fun onDeleteCompleteForHomeScreenFileOnError() {
-        whenever(homeScreenFilesProvider.moveToTrash(any()))
-            .thenReturn(CompletableFuture.completedFuture(null))
+        doReturn(CompletableFuture.completedFuture(null))
+            .whenever(homeScreenFilesProvider)
+            .moveToTrash(any())
 
-        launcherActivity.executeOnLauncher { launcher ->
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
             // Error toast for failed move to trash.
-            assertThat(launcher.snackbar.labelView.text.toString())
+            assertThat(snackbar.labelView.text.toString())
                 .isEqualToString(R.string.home_screen_files_move_to_trash_error_message)
         }
     }
@@ -186,33 +192,28 @@ class DropTargetHandlerTest {
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
     )
     fun onDeleteCompleteForHomeScreenFileOnUndoError() {
-        whenever(homeScreenFilesProvider.moveToTrash(any()))
-            .thenReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
-        whenever(homeScreenFilesProvider.restoreFromTrash(any(), any()))
-            .thenReturn(CompletableFuture.completedFuture(false))
+        doReturn(CompletableFuture.completedFuture("/new/path/in/trash"))
+            .whenever(homeScreenFilesProvider)
+            .moveToTrash(any())
+        doReturn(CompletableFuture.completedFuture(false))
+            .whenever(homeScreenFilesProvider)
+            .restoreFromTrash(any(), any())
 
-        launcherActivity.executeOnLauncher { launcher ->
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
             // Click "Undo".
-            launcher.snackbar.actionView.performClick()
+            snackbar.actionView.performClick()
 
             // Error toast for failed undo.
-            assertThat(launcher.snackbar.labelView.text.toString())
+            assertThat(snackbar.labelView.text.toString())
                 .isEqualToString(R.string.home_screen_files_restore_from_trash_error_message)
         }
     }
 
     @Test
     fun onDeleteComplete_standardItem_commitsOnDismiss() {
-        launcherActivity.executeOnLauncher { launcher ->
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
             val item =
                 WorkspaceItemInfo().apply {
                     itemType = Favorites.ITEM_TYPE_APPLICATION
@@ -221,16 +222,9 @@ class DropTargetHandlerTest {
                     screenId = 0
                 }
 
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
-            launcher.snackbar.close(false)
+            snackbar.close(false)
             verify(undoDeleteController).commit()
             verifyNoMoreInteractions(undoDeleteController)
         }
@@ -238,7 +232,7 @@ class DropTargetHandlerTest {
 
     @Test
     fun onDeleteComplete_standardItem_abortsOnUndo() {
-        launcherActivity.executeOnLauncher { launcher ->
+        TestUtil.runOnExecutorSync(ctx.uiExecutor) {
             val item =
                 WorkspaceItemInfo().apply {
                     itemType = Favorites.ITEM_TYPE_APPLICATION
@@ -247,23 +241,16 @@ class DropTargetHandlerTest {
                     screenId = 0
                 }
 
-            val dropTargetHandler =
-                DropTargetHandler(
-                    launcher,
-                    undoDeleteController,
-                    homeScreenFilesProvider,
-                    immediateExecutor,
-                )
-            dropTargetHandler.onDeleteComplete(item, null)
+            itemDeleteHandler.completeDelete(item, "deletedForTest")
 
-            launcher.snackbar.actionView.performClick()
+            snackbar.actionView.performClick()
             verify(undoDeleteController).abort()
             verifyNoMoreInteractions(undoDeleteController)
         }
     }
 
-    private val Launcher.snackbar
-        get() = AbstractFloatingView.getOpenView<Snackbar>(this, AbstractFloatingView.TYPE_SNACKBAR)
+    private val snackbar
+        get() = AbstractFloatingView.getOpenView<Snackbar>(ctx, AbstractFloatingView.TYPE_SNACKBAR)
 
     private val Snackbar.labelView
         get() = findViewById<TextView>(R.id.label)
