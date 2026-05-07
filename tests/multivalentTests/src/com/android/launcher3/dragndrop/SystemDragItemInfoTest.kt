@@ -79,6 +79,11 @@ class SystemDragItemInfoTest {
     }
 
     @Test
+    fun testItemInfoPayloadIsAcceptable() {
+        assertTrue(SystemDragItemInfo.ItemInfoPayload(mock()).isAcceptable())
+    }
+
+    @Test
     fun testMakeShallowCopy() {
         val original = SystemDragItemInfo()
         original.payload = mock<SystemDragItemInfo.UriListPayload>()

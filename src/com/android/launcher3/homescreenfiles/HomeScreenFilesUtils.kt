@@ -72,6 +72,7 @@ class HomeScreenFilesUtils {
         /**
          * Creates an [Intent] to open [homeScreenFile] in the app associated with its MIME type.
          */
+        @JvmStatic
         @JvmOverloads
         fun buildLaunchIntent(uri: Uri, homeScreenFile: HomeScreenFile? = null) =
             Intent(Intent.ACTION_VIEW).apply {

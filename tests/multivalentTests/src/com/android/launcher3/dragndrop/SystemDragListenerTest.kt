@@ -25,6 +25,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -40,9 +41,12 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DropTarget.DragObject
 import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.views.ActivityContext
 import java.util.concurrent.atomic.AtomicReference
@@ -279,73 +283,98 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
     }
 
     @Test
-    fun testDropWhenRequestingPermissionsSucceeds() {
-        testDrop(/* throwExceptionWhenRequestingPermissions= */ false)
+    fun testDropWhenPayloadIsItemInfo() {
+        val dragImageCaptor = argumentCaptor<ImageView>()
+        val dragInfoCaptor = argumentCaptor<ItemInfo>()
+        val mockIcon = mock<FastBitmapDrawable>()
+        val mockItemInfo = mock<ItemInfoWithIcon>()
+        val itemInfoBinder = ObjectWrapper.wrap(mockItemInfo)
+        val itemInfoBundle = Bundle().apply { putBinder(EXTRA_WRAPPED_ITEM_INFO, itemInfoBinder) }
+        val itemInfoIntent = Intent().apply { putExtra(EXTRA_WRAPPED_ITEM_INFO, itemInfoBundle) }
+
+        whenever(mockItemInfo.newIcon(anyOrNull())).thenReturn(mockIcon)
+
+        testDrop(dragImageCaptor, dragInfoCaptor, listOf(ClipData.Item(itemInfoIntent)))
+
+        (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
+            val payload = payload as? SystemDragItemInfo.ItemInfoPayload
+            assertEquals(mockItemInfo, payload?.itemInfo)
+            assertEquals(mockIcon, dragImageCaptor.firstValue.drawable)
+        }
     }
 
     @Test
-    fun testDropWhenRequestingPermissionsThrowsException() {
-        testDrop(/* throwExceptionWhenRequestingPermissions= */ true)
+    fun testDropWhenPayloadIsUriListAndRequestingPermissionsSucceeds() {
+        testDropWhenPayloadIsUriList(throwExceptionWhenRequestingPermissions = false)
     }
 
-    private fun testDrop(throwExceptionWhenRequestingPermissions: Boolean) {
-        val dragImageCaptor = argumentCaptor<ImageView>()
-        val dragInfoCaptor = argumentCaptor<ItemInfo>()
+    @Test
+    fun testDropWhenPayloadIsUriListAndRequestingPermissionsThrowsException() {
+        testDropWhenPayloadIsUriList(throwExceptionWhenRequestingPermissions = true)
+    }
 
+    private fun testDropWhenPayloadIsUriList(throwExceptionWhenRequestingPermissions: Boolean) {
+        val dragInfoCaptor = argumentCaptor<ItemInfo>()
+        val mockUri1 = mock<Uri>()
+        val mockUri2 = mock<Uri>()
+        val mockPermissions = mock<DragAndDropPermissions>()
+
+        whenever(mockContext.requestDragAndDropPermissions(mockDragEvent)).thenAnswer {
+            if (throwExceptionWhenRequestingPermissions) throw RuntimeException()
+            else mockPermissions
+        }
+
+        testDrop(
+            dragInfoCaptor = dragInfoCaptor,
+            clipItemList =
+                listOf(
+                    null,
+                    ClipData.Item(mock<CharSequence>()),
+                    ClipData.Item(mock<Intent>()),
+                    ClipData.Item(mockUri1),
+                    ClipData.Item(mockUri1),
+                    ClipData.Item(mockUri2),
+                ),
+        )
+
+        (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
+            if (throwExceptionWhenRequestingPermissions) {
+                val payload = payload as? SystemDragItemInfo.EmptyPayload
+                assertNotNull(payload)
+            } else {
+                val payload = payload as? SystemDragItemInfo.UriListPayload
+                assertEquals(mockPermissions, payload?.permissions)
+                assertEquals(listOf(mockUri1, mockUri2), payload?.uriList)
+            }
+        }
+    }
+
+    private fun testDrop(
+        dragImageCaptor: KArgumentCaptor<ImageView> = argumentCaptor(),
+        dragInfoCaptor: KArgumentCaptor<ItemInfo>,
+        clipItemList: List<ClipData.Item?>,
+    ) {
         testDragLocation(dragImageCaptor, dragInfoCaptor)
         clearInvocations(mockContext.dragController)
 
-        val systemDragItemInfo =
-            (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.also {
-                assertEquals(SystemDragItemInfo.EmptyPayload, it.payload)
-            }
-
-        val mockUri1 = mock<Uri>()
-        val mockUri2 = mock<Uri>()
-
-        val mockClipItems =
-            listOf(
-                null,
-                ClipData.Item(mock<CharSequence>()),
-                ClipData.Item(mock<Intent>()),
-                ClipData.Item(mockUri1),
-                ClipData.Item(mockUri1),
-                ClipData.Item(mockUri2),
-            )
+        (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
+            assertEquals(SystemDragItemInfo.EmptyPayload, payload)
+        }
 
         val mockClipData =
             mock<ClipData>().apply {
-                whenever(itemCount).thenReturn(mockClipItems.size)
-                whenever(getItemAt(any())).thenAnswer { mockClipItems[it.getArgument(0)] }
+                whenever(itemCount).thenReturn(clipItemList.size)
+                whenever(getItemAt(any())).thenAnswer { clipItemList[it.getArgument(0)] }
             }
 
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DROP)
         whenever(mockDragEvent.clipData).thenReturn(mockClipData)
-        whenever(mockContext.requestDragAndDropPermissions(mockDragEvent)).thenAnswer {
-            if (throwExceptionWhenRequestingPermissions) throw RuntimeException()
-            mock<DragAndDropPermissions>()
-        }
 
         assertTrue(listener.onDrag(mockDragEvent))
         verify(mockContext.dragController).isDragging
         verifyNoMoreInteractions(mockContext.dragController)
 
         assertEquals(1.0f, dragImageCaptor.firstValue.alpha)
-
-        if (systemDragItemInfo != null) {
-            verify(mockContext).requestDragAndDropPermissions(mockDragEvent)
-
-            with(systemDragItemInfo) {
-                if (throwExceptionWhenRequestingPermissions) {
-                    assertEquals(SystemDragItemInfo.EmptyPayload, payload)
-                } else {
-                    with(payload as SystemDragItemInfo.UriListPayload) {
-                        assertNotNull(permissions)
-                        assertEquals(listOf(mockUri1, mockUri2), uriList)
-                    }
-                }
-            }
-        }
     }
 
     @Test

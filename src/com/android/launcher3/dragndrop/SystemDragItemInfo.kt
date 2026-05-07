@@ -78,6 +78,15 @@ class SystemDragItemInfo : WorkspaceItemInfo() {
     }
 
     /**
+     * Represents a payload of [ItemInfo] that was dropped in a system-level drag-and-drop-sequence.
+     *
+     * @param itemInfo The [ItemInfo] that was dropped.
+     */
+    data class ItemInfoPayload(val itemInfo: ItemInfo) : Payload() {
+        override fun isAcceptable(): Boolean = true
+    }
+
+    /**
      * Represents a payload of URIs that were dropped in a system-level drag-and-drop sequence.
      *
      * @param permissions The permissions for the URIs that were dropped.
