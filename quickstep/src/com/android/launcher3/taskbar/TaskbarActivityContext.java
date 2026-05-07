@@ -31,6 +31,7 @@ import static androidx.annotation.VisibleForTesting.PACKAGE_PRIVATE;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.AbstractFloatingView.TYPE_ON_BOARD_POPUP;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY;
+import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE;
 import static com.android.launcher3.Utilities.calculateTextHeight;
@@ -121,6 +122,7 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.config.FeatureFlags;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
 import com.android.launcher3.deviceprofile.TaskbarDeviceProfileFactory;
@@ -171,6 +173,7 @@ import com.android.launcher3.taskbar.handoff.TaskbarHandoffController;
 import com.android.launcher3.taskbar.navbutton.NearestTouchFrame;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.ItemClickHandler;
@@ -452,6 +455,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 () -> getDisplay().getRotation());
         rotationButtonController.setBgExecutor(Executors.UI_HELPER_EXECUTOR);
 
+        Optional<TaskbarRemoteAppsController> taskbarRemoteAppsControllerOptional =
+                Optional.empty();
+        if (enableTaskbarRemoteApps()) {
+            taskbarRemoteAppsControllerOptional = Optional.of(new TaskbarRemoteAppsController(
+                    LauncherComponentProvider.get(this).getRemoteAppsPackageProvider()));
+        }
+
         mControllers = new TaskbarControllers(this,
                 new TaskbarDragController(this),
                 buttonController,
@@ -491,8 +501,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 new NudgeController(this),
                 new NudgeViewController(this, nudgeView),
                 new TaskbarHandoffController(this),
-                new TaskbarViewDragDropController(this, taskbarView));
-
+                new TaskbarViewDragDropController(this, taskbarView),
+                taskbarRemoteAppsControllerOptional);
         mLauncherPrefs = LauncherPrefs.get(this);
         onViewCreated();
     }

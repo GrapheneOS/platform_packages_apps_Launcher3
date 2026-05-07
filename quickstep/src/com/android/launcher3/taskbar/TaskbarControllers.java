@@ -28,6 +28,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.growth.NudgeController;
 import com.android.launcher3.taskbar.handoff.TaskbarHandoffController;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController;
 import com.android.systemui.shared.rotation.RotationButtonController;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
@@ -74,6 +75,7 @@ public class TaskbarControllers {
     public final NudgeController nudgeController;
     public final NudgeViewController nudgeViewController;
     public final TaskbarViewDragDropController taskbarViewDragDropController;
+    public final Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController;
 
     @Nullable private LoggableTaskbarController[] mControllersToLog = null;
     @Nullable private BackgroundRendererController[] mBackgroundRendererControllers = null;
@@ -127,7 +129,8 @@ public class TaskbarControllers {
             NudgeController nudgeController,
             NudgeViewController nudgeViewController,
             TaskbarHandoffController taskbarHandoffController,
-            TaskbarViewDragDropController taskbarViewDragDropController) {
+            TaskbarViewDragDropController taskbarViewDragDropController,
+            Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController) {
         this.taskbarActivityContext = taskbarActivityContext;
         this.taskbarDragController = taskbarDragController;
         this.navButtonController = navButtonController;
@@ -160,6 +163,7 @@ public class TaskbarControllers {
         this.nudgeViewController = nudgeViewController;
         this.taskbarHandoffController = taskbarHandoffController;
         this.taskbarViewDragDropController = taskbarViewDragDropController;
+        this.taskbarRemoteAppsController = taskbarRemoteAppsController;
     }
 
     /**
@@ -201,6 +205,7 @@ public class TaskbarControllers {
         nudgeController.init(this);
         taskbarHandoffController.init(this);
         cueBarController.init(this);
+        taskbarRemoteAppsController.ifPresent(c -> c.init(this));
 
         mControllersToLog = new LoggableTaskbarController[] {
                 taskbarDragController, navButtonController, navbarButtonsViewController,
@@ -310,6 +315,7 @@ public class TaskbarControllers {
         taskbarScrimViewController.onDestroy();
         bubbleControllers.ifPresent(controllers -> controllers.onDestroy());
         taskbarDesktopModeController.onDestroy();
+        taskbarRemoteAppsController.ifPresent(TaskbarRemoteAppsController::onDestroy);
         mControllersToLog = null;
         mBackgroundRendererControllers = null;
         mSharedState = null;
