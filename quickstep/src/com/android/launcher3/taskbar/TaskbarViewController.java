@@ -1543,6 +1543,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             if (view instanceof BubbleTextView btv && tag instanceof SingleTask st) {
                 if (st.containsTask(task.key.id)) {
                     mTaskbarView.applySingleTaskToBubbleTextView(btv, st);
+                    updateDescriptionWithRunningState(btv);
                 }
             } else if (view instanceof AppPairIcon appPairIcon
                     && view.getTag() instanceof SplitTask st
