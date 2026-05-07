@@ -21,12 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.launcher3.CellLayout
-import com.android.launcher3.Launcher
 import com.android.launcher3.ModelReloader
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
-import com.android.launcher3.icons.BitmapRenderer
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.scheduleTransactionSuspending
@@ -35,9 +32,6 @@ import com.android.launcher3.organizer.dagger.OrganizerScope
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,13 +44,11 @@ constructor(
     private val modelWriter: IModelWriter,
     private val modelReloader: ModelReloader,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
+    private val previewLoader: WorkspacePreviewLoader,
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
 ) : ViewModel() {
-    private val _workspacePages = MutableStateFlow<List<WorkspacePage>>(emptyList())
-    val workspacePages: StateFlow<List<WorkspacePage>> = _workspacePages.asStateFlow()
-    var workspaceOrganizerState: WorkspaceOrganizerState by
-        mutableStateOf(WorkspaceOrganizerState())
+    var uiState: WorkspaceOrganizerUiState by mutableStateOf(WorkspaceOrganizerUiState())
         private set
 
     init {
@@ -66,79 +58,81 @@ constructor(
     /**
      * Loads the workspace pages from the [Launcher]'s workspace.
      *
-     * This method initializes the [_workspacePages] state flow with the current workspace screen
-     * IDs. Bitmaps are loaded lazily as the user scrolls through the workspace.
+     * This method initializes the [uiState.pages] with the current workspace screen IDs. Bitmaps
+     * are loaded lazily as the user scrolls through the workspace.
      */
     private suspend fun loadPages() {
-        _workspacePages.value =
+        val pages =
             withContext(lightweightBackgroundContext) {
                 val screens = homeScreenRepository.workspaceState.value.collectWorkspaceScreens()
-                screens.map { screenId -> WorkspacePage(bitmap = null, screenId = screenId) }
+                screens.map { screenId ->
+                    WorkspacePage(bitmap = null, screenId = screenId, pageId = screenId)
+                }
             }
+
+        uiState = uiState.copy(pages = pages)
+
+        if (pages.isNotEmpty() && pages.none { it.pageId == uiState.selectedPageId }) {
+            selectPage(pages[0].pageId)
+        }
     }
 
     /**
-     * Loads the bitmap for the workspace page at the given [index].
+     * Loads the bitmap for the workspace page with the given [pageId].
      *
-     * @param index The index of the page to load the bitmap for.
+     * @param pageId The stable ID of the page to load the bitmap for.
      */
-    fun loadPageBitmap(index: Int) {
-        val pages = _workspacePages.value
-        if (index !in pages.indices || pages[index].bitmap != null) return
+    fun loadPageBitmap(pageId: Int) {
+        val pages = uiState.pages
+        val index = pages.indexOfFirst { it.pageId == pageId }
+        if (index == -1 || pages[index].bitmap != null) return
 
         val cachedBitmap = pages[index].lastGeneratedBitmap?.get()
         if (cachedBitmap != null) {
             val updatedPages = pages.toMutableList()
             updatedPages[index] = updatedPages[index].copy(bitmap = cachedBitmap)
-            _workspacePages.value = updatedPages
+            uiState = uiState.copy(pages = updatedPages)
             return
         }
 
         viewModelScope.launch {
-            val bitmap =
-                withContext(lightweightBackgroundContext) {
-                    val launcher =
-                        Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()
-                            ?: return@withContext null
-
-                    val workspace = launcher.workspace ?: return@withContext null
-                    val page = workspace.getPageAt(index) as? CellLayout ?: return@withContext null
-
-                    if (page.width <= 0 || page.height <= 0) return@withContext null
-
-                    BitmapRenderer.createHardwareBitmap(
-                        page.width / BITMAP_SCALE_FACTOR,
-                        page.height / BITMAP_SCALE_FACTOR,
-                    ) { canvas ->
-                        canvas.scale(CANVAS_SCALE_RATIO, CANVAS_SCALE_RATIO)
-                        page.draw(canvas)
-                    }
-                }
+            val bitmap = previewLoader.loadPageBitmap(index)
 
             bitmap?.let {
-                val updatedPages = _workspacePages.value.toMutableList()
-                if (index in updatedPages.indices) {
-                    updatedPages[index] = updatedPages[index].copy(bitmap = it)
-                    _workspacePages.value = updatedPages
+                val updatedPages = uiState.pages.toMutableList()
+                val currentIndex = updatedPages.indexOfFirst { it.pageId == pageId }
+                if (currentIndex != -1) {
+                    updatedPages[currentIndex] = updatedPages[currentIndex].copy(bitmap = it)
+                    uiState = uiState.copy(pages = updatedPages)
                 }
             }
         }
     }
 
     /**
-     * Unloads the bitmap for the workspace page at the given [index].
+     * Unloads the bitmap for the workspace page with the given [pageId].
      *
-     * @param index The index of the page to unload the bitmap for.
+     * @param pageId The stable ID of the page to unload the bitmap for.
      */
-    fun unloadPageBitmap(index: Int) {
-        val pages = _workspacePages.value.toMutableList()
-        if (index !in pages.indices || pages[index].bitmap == null) return
+    fun unloadPageBitmap(pageId: Int) {
+        val pages = uiState.pages.toMutableList()
+        val index = pages.indexOfFirst { it.pageId == pageId }
+        if (index == -1 || pages[index].bitmap == null) return
 
         pages[index] =
             pages[index].run {
                 copy(bitmap = null, lastGeneratedBitmap = bitmap?.let { WeakReference(it) })
             }
-        _workspacePages.value = pages
+        uiState = uiState.copy(pages = pages)
+    }
+
+    /**
+     * Sets the currently selected workspace page to the page with the given [pageId].
+     *
+     * @param pageId The stable ID of the page to select.
+     */
+    fun selectPage(pageId: Int) {
+        uiState = uiState.copy(selectedPageId = pageId)
     }
 
     /**
@@ -148,37 +142,42 @@ constructor(
      *   left).
      */
     fun moveSelectedWorkspacePage(delta: Int) {
-        val originalPages = _workspacePages.value
-        val pages = originalPages.toMutableList()
-        val currentIndex = workspaceOrganizerState.selectedPage
+        val pages = uiState.pages
+        val currentIndex = pages.indexOfFirst { it.pageId == uiState.selectedPageId }
         val targetIndex = currentIndex + delta
-        if (targetIndex in pages.indices) {
-            val orderedScreenIds = originalPages.map { it.screenId }
-            val page = pages.removeAt(currentIndex)
-            pages.add(targetIndex, page)
+        if (currentIndex != -1 && targetIndex in pages.indices) {
+            moveWorkspacePage(pages[currentIndex].pageId, targetIndex)
+        }
+    }
 
-            // Optimistically update screenIds.
-            for (i in pages.indices) {
-                pages[i] = pages[i].copy(screenId = orderedScreenIds[i])
-            }
+    /**
+     * Moves the workspace page with [pageId] to [toIndex].
+     *
+     * @param pageId The stable ID of the page to move.
+     * @param toIndex The target index to move the page to.
+     */
+    fun moveWorkspacePage(pageId: Int, toIndex: Int) {
+        val originalPages = uiState.pages
+        if (toIndex !in originalPages.indices) return
 
-            _workspacePages.value = pages
-            workspaceOrganizerState = workspaceOrganizerState.copy(selectedPage = targetIndex)
+        val fromIndex = originalPages.indexOfFirst { it.pageId == pageId }
+        if (fromIndex == -1 || fromIndex == toIndex) return
 
-            viewModelScope.launch {
-                try {
-                    withContext(lightweightBackgroundContext) {
-                        modelWriter.scheduleTransactionSuspending {
-                            val context = organizerTransactionContextFactory.create(it)
-                            context.moveScreen(currentIndex, targetIndex, orderedScreenIds)
-                        }
+        val slotIds = originalPages.map { it.screenId }
+        uiState =
+            uiState.copy(pages = originalPages.reorderedWithSlots(fromIndex, toIndex, slotIds))
+
+        viewModelScope.launch {
+            try {
+                withContext(lightweightBackgroundContext) {
+                    modelWriter.scheduleTransactionSuspending {
+                        val context = organizerTransactionContextFactory.create(it)
+                        context.moveScreen(fromIndex, toIndex, slotIds)
                     }
-                    modelReloader.reloadIfActive()
-                } catch (e: Exception) {
-                    _workspacePages.value = originalPages
-                    workspaceOrganizerState =
-                        workspaceOrganizerState.copy(selectedPage = currentIndex)
                 }
+                modelReloader.reloadIfActive()
+            } catch (e: Exception) {
+                uiState = uiState.copy(pages = originalPages)
             }
         }
     }
@@ -189,54 +188,46 @@ constructor(
      * This operation deletes the screen and all its items from the database.
      */
     fun removeSelectedWorkspacePage() {
-        val originalPages = _workspacePages.value
-        val pages = originalPages.toMutableList()
-        val currentIndex = workspaceOrganizerState.selectedPage
-        if (currentIndex in pages.indices) {
-            val page = pages.removeAt(currentIndex)
+        val originalPages = uiState.pages
+        val currentIndex = originalPages.indexOfFirst { it.pageId == uiState.selectedPageId }
+        if (currentIndex == -1) return
 
-            // Optimistically shift screenIds of subsequent pages down to match deleteScreen logic.
-            for (i in currentIndex until pages.size) {
-                pages[i] = pages[i].copy(screenId = pages[i].screenId - 1)
+        val pageToRemove = originalPages[currentIndex]
+
+        // Calculate new selection before removing
+        val newSelectedPageId =
+            when {
+                originalPages.size <= 1 -> -1
+                currentIndex < originalPages.size - 1 -> originalPages[currentIndex + 1].pageId
+                else -> originalPages[currentIndex - 1].pageId
             }
 
-            _workspacePages.value = pages
-            val newSelectedPage =
-                if (pages.isEmpty()) 0 else currentIndex.coerceAtMost(pages.size - 1)
-            workspaceOrganizerState = workspaceOrganizerState.copy(selectedPage = newSelectedPage)
+        // Optimistically remove item and shift subsequent screenIds down.
+        uiState =
+            uiState.copy(
+                pages =
+                    originalPages
+                        .filter { it.pageId != pageToRemove.pageId }
+                        .map {
+                            if (it.screenId > pageToRemove.screenId)
+                                it.copy(screenId = it.screenId - 1)
+                            else it
+                        },
+                selectedPageId = newSelectedPageId,
+            )
 
-            viewModelScope.launch {
-                try {
-                    withContext(lightweightBackgroundContext) {
-                        modelWriter.scheduleTransactionSuspending {
-                            val context = organizerTransactionContextFactory.create(it)
-                            context.deleteScreen(page.screenId)
-                        }
+        viewModelScope.launch {
+            try {
+                withContext(lightweightBackgroundContext) {
+                    modelWriter.scheduleTransactionSuspending {
+                        val context = organizerTransactionContextFactory.create(it)
+                        context.deleteScreen(pageToRemove.screenId)
                     }
-                    modelReloader.reloadIfActive()
-                } catch (e: Exception) {
-                    _workspacePages.value = originalPages
-                    workspaceOrganizerState =
-                        workspaceOrganizerState.copy(selectedPage = currentIndex)
                 }
+                modelReloader.reloadIfActive()
+            } catch (e: Exception) {
+                uiState = uiState.copy(pages = originalPages, selectedPageId = pageToRemove.pageId)
             }
         }
-    }
-
-    /**
-     * Sets the currently selected workspace page to the given [index].
-     *
-     * @param index The index of the page to select.
-     */
-    fun setSelectedWorkspacePage(index: Int) {
-        val size = workspacePages.value.size
-        if (size == 0) return
-        workspaceOrganizerState =
-            workspaceOrganizerState.copy(selectedPage = index.coerceIn(0, size - 1))
-    }
-
-    companion object {
-        private const val BITMAP_SCALE_FACTOR = 4
-        private const val CANVAS_SCALE_RATIO = 1f / BITMAP_SCALE_FACTOR
     }
 }
