@@ -251,6 +251,8 @@ constructor(
                 bubbleBarAlpha.animateToValue(1f),
                 bubbleBarBubbleAlpha.animateToValue(1f),
                 bubbleBarBackgroundAlpha.animateToValue(1f),
+                bubbleBarBubbleTranslationY.animateToValue(0f),
+                stashHandleViewAlpha?.animateToValue(0f),
             )
         } else {
             isStashed = true
@@ -276,6 +278,7 @@ constructor(
     }
 
     private fun showBubbleBarImmediateVisually(bubbleBarTranslationY: Float) {
+        cancelAnimation()
         bubbleStashedHandleViewController?.setTranslationYForSwipe(0f)
         stashHandleViewAlpha?.value = 0f
         this.bubbleBarTranslationYAnimator.updateValue(bubbleBarTranslationY)
@@ -284,6 +287,8 @@ constructor(
         bubbleBarBackgroundAlpha.updateValue(1f)
         bubbleBarBackgroundScaleX.updateValue(1f)
         bubbleBarBackgroundScaleY.updateValue(1f)
+        bubbleBarBubbleTranslationY.updateValue(0f)
+        stashHandleViewAlpha?.value = 0f
         isStashed = false
         bubbleBarViewController.setHiddenForStashed(false)
     }
