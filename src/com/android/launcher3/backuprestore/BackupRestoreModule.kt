@@ -22,8 +22,6 @@ import android.content.Context
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.widget.LauncherWidgetHolder
-import com.android.quickstep.LauncherRestoreEventLoggerImpl
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import javax.inject.Provider
@@ -44,7 +42,7 @@ object BackupRestoreModule {
     fun providesRestoreAppWidgetIds(
         @ApplicationContext context: Context,
         impl: Provider<RestoreAppWidgetIdsImpl>,
-        noop: Provider<NoOpRestoreAppWidgetIds>
+        noop: Provider<NoOpRestoreAppWidgetIds>,
     ): RestoreAppWidgetIds {
         return when {
             context.resources.getBoolean(R.bool.config_widgets_enabled) -> impl.get()

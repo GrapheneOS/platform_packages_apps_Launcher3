@@ -16,14 +16,38 @@
 
 package com.android.launcher3.backuprestore
 
+import android.appwidget.AppWidgetHost
+import com.android.launcher3.LauncherSettings
+import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.provider.IRestoreDbTaskWriteDao
+import com.android.launcher3.provider.RestoreStateManager
 import javax.inject.Inject
+import javax.inject.Provider
 
-class NoOpRestoreAppWidgetIds @Inject constructor() : RestoreAppWidgetIds {
+class NoOpRestoreAppWidgetIds
+@Inject
+constructor(
+    private val restoreEventLogger: LauncherRestoreEventLogger,
+    private val restoreStateManager: RestoreStateManager,
+    private val appWidgetHostProvider: Provider<AppWidgetHost>,
+) : RestoreAppWidgetIds {
 
     override fun restore(
         controller: ModelDbController,
         restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
-    ) = Unit
+    ) {
+        FileLog.e(TAG, "Skipping widget ID remap as widgets not supported")
+        appWidgetHostProvider.get().deleteHost()
+        restoreEventLogger.logFavoritesItemsRestoreFailed(
+            favoritesId = LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET,
+            count = restoreStateManager.getOldAppWidgetIds().size,
+            error = LauncherRestoreEventLogger.RestoreError.WIDGETS_DISABLED,
+        )
+        restoreStateManager.removeAppWidgetIdMapping()
+    }
+
+    companion object {
+        private const val TAG = "RestoreAppWidgetIds"
+    }
 }

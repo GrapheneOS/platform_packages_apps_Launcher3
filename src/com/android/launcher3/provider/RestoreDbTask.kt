@@ -16,8 +16,6 @@
 package com.android.launcher3.provider
 
 import android.app.backup.BackupManager
-import android.appwidget.AppWidgetHost
-import android.appwidget.AppWidgetManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -25,22 +23,22 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Process
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import androidx.annotation.WorkerThread
-import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
-import com.android.launcher3.LauncherSettings.Favorites.*
-import com.android.launcher3.R
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.PROFILE_ID
+import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
 import com.android.launcher3.Utilities
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
-import com.android.launcher3.model.LoaderTask
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 import com.android.launcher3.provider.LauncherDbUtils.asSequence
 import com.android.launcher3.provider.LauncherDbUtils.dropTable
@@ -52,7 +50,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.InvalidObjectException
-import java.util.function.Supplier
 
 /**
  * Utility class to update DB schema after it has been restored.
@@ -262,129 +259,6 @@ constructor(
         }
     }
 
-    @WorkerThread
-    fun restoreAppWidgetIdsIfExists(hostSupplier: Supplier<AppWidgetHost>) {
-        if (restoreStateManager.hasPendingAppWidgetIdMapping()) {
-            restoreAppWidgetIds(
-                restoreStateManager.getOldAppWidgetIds(),
-                restoreStateManager.getAppWidgetIds(),
-                hostSupplier.get(),
-            )
-        } else {
-            FileLog.d(TAG, "Did not receive new app widget id map during Launcher restore")
-        }
-
-        restoreStateManager.removeAppWidgetIdMapping()
-    }
-
-    /** Updates the app widgets whose id has changed during the restore process. */
-    @WorkerThread
-    private fun restoreAppWidgetIds(
-        oldWidgetIds: IntArray,
-        newWidgetIds: IntArray,
-        host: AppWidgetHost,
-    ) {
-        if (!context.resources.getBoolean(R.bool.config_widgets_enabled)) {
-            FileLog.e(TAG, "Skipping widget ID remap as widgets not supported")
-            host.deleteHost()
-            restoreEventLogger.logFavoritesItemsRestoreFailed(
-                Favorites.ITEM_TYPE_APPWIDGET,
-                oldWidgetIds.size,
-                RestoreError.WIDGETS_DISABLED,
-            )
-            return
-        }
-        if (!restoreStateManager.isPending()) {
-            // Someone has already gone through our DB once, probably LoaderTask. Skip any further
-            // modifications of the DB.
-            FileLog.e(TAG, "Skipping widget ID remap as DB already in use")
-            for (widgetId in newWidgetIds) {
-                FileLog.d(TAG, "Deleting widgetId: $widgetId")
-                host.deleteAppWidgetId(widgetId)
-            }
-            return
-        }
-
-        val widgets = AppWidgetManager.getInstance(context)
-        FileLog.d(
-            TAG,
-            "restoreAppWidgetIds: oldWidgetIds=[${oldWidgetIds.joinToString()}], newWidgetIds=[${newWidgetIds.joinToString()}]",
-        )
-
-        // TODO(b/234700507): Remove the logs after the bug is fixed
-        logDatabaseWidgetInfo(controller)
-
-        for (i in oldWidgetIds.indices) {
-            FileLog.i(TAG, "migrating appWidgetId: ${oldWidgetIds[i]} => ${newWidgetIds[i]}")
-
-            val provider = widgets.getAppWidgetInfo(newWidgetIds[i])
-            val state =
-                if (LoaderTask.isValidProvider(provider)) {
-                    // This will ensure that we show 'Click to setup' UI if required.
-                    LauncherAppWidgetInfo.FLAG_UI_NOT_READY
-                } else {
-                    LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
-                }
-
-            // b/135926478: Work profile widget restore is broken in platform. This forces us to
-            // recreate the widget during loading with the correct host provider.
-            val mainProfileId =
-                UserCache.INSTANCE[context].getSerialNumberForUser(Process.myUserHandle())
-
-            val controllerProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
-            val oldWidgetId = oldWidgetIds[i].toString()
-            FileLog.d(
-                TAG,
-                "restoreAppWidgetIds: querying profile id=$mainProfileId with controller profile ID=$controllerProfileId",
-            )
-            val wasUpdated =
-                restoreDbTaskWriteDao.updateAppWidgetId(
-                    oldWidgetId = oldWidgetIds[i],
-                    newWidgetId = newWidgetIds[i],
-                    newRestoreState = state,
-                    profileId = mainProfileId,
-                )
-            if (!wasUpdated) {
-                // TODO(b/234700507): Remove the logs after the bug is fixed
-                FileLog.e(
-                    TAG,
-                    "restoreAppWidgetIds: remapping failed since the widget is not in" +
-                        " the database anymore",
-                )
-                controller.db
-                    .query(
-                        Favorites.TABLE_NAME,
-                        arrayOf(Favorites.APPWIDGET_ID),
-                        "appWidgetId=?",
-                        arrayOf(oldWidgetId),
-                        null,
-                        null,
-                        null,
-                    )
-                    .use { cursor ->
-                        if (!cursor.moveToFirst()) {
-                            // The widget no long exists.
-                            FileLog.d(
-                                TAG,
-                                ("Deleting widgetId: " +
-                                    newWidgetIds[i] +
-                                    " with old id: " +
-                                    oldWidgetId),
-                            )
-                            host.deleteAppWidgetId(newWidgetIds[i])
-                            restoreEventLogger.logSingleFavoritesItemRestoreFailed(
-                                Favorites.ITEM_TYPE_APPWIDGET,
-                                RestoreError.WIDGET_REMOVED,
-                            )
-                        }
-                    }
-            }
-        }
-
-        logFavoritesTable(controller.db, "launcher db after remap widget ids")
-        LauncherAppState.INSTANCE[context].model.reloadIfActive("restoreAppWidgetIds")
-    }
-
     companion object {
         private const val TAG = "RestoreDbTask"
         const val RESTORED_DEVICE_TYPE: String = "restored_task_pending"
@@ -413,45 +287,6 @@ constructor(
                 "appWidgetId",
                 "restored",
             )
-
-        private fun logDatabaseWidgetInfo(controller: ModelDbController) {
-            try {
-                controller.db
-                    .query(
-                        Favorites.TABLE_NAME,
-                        arrayOf(Favorites.APPWIDGET_ID, Favorites.RESTORED, Favorites.PROFILE_ID),
-                        Favorites.APPWIDGET_ID + "!=" + LauncherAppWidgetInfo.NO_ID,
-                        null,
-                        null,
-                        null,
-                        null,
-                    )
-                    .use { cursor ->
-                        val builder = StringBuilder()
-                        builder.append("[")
-
-                        if (cursor.moveToFirst()) {
-                            val widgetIdColumnIndex = cursor.getColumnIndex(Favorites.APPWIDGET_ID)
-                            val widgetRestoredColumnIndex =
-                                cursor.getColumnIndex(Favorites.RESTORED)
-                            val widgetProfileIdIndex = cursor.getColumnIndex(Favorites.PROFILE_ID)
-                            while (!cursor.isAfterLast) {
-                                val widgetId = cursor.getInt(widgetIdColumnIndex)
-                                val widgetRestoredFlag = cursor.getInt(widgetRestoredColumnIndex)
-                                val widgetProfileId = cursor.getInt(widgetProfileIdIndex)
-                                builder.append(
-                                    "[appWidgetId=$widgetId, restoreFlag=$widgetRestoredFlag, profileId=$widgetProfileId]"
-                                )
-                                cursor.moveToNext()
-                            }
-                        }
-                        builder.append("]")
-                        Log.d(TAG, "restoreAppWidgetIds: all widget ids in database: $builder")
-                    }
-            } catch (ex: Exception) {
-                Log.e(TAG, "Getting widget ids from the database failed", ex)
-            }
-        }
 
         private fun maybeOverrideShortcuts(
             context: Context,
@@ -515,7 +350,7 @@ constructor(
          * @param whereClause The SELECT statement to query items.
          * @param profileIds The profile ID's for each user profile.
          */
-        private fun logFavoritesTable(
+        fun logFavoritesTable(
             database: SQLiteDatabase,
             logHeader: String,
             selection: String? = null,

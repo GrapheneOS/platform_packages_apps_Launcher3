@@ -29,13 +29,3 @@ interface RestoreAppWidgetIds {
         restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
     )
 }
-
-class NoOpRestoreAppWidgetIds @Inject constructor() : RestoreAppWidgetIds {
-    override fun restore() = Unit
-}
-
-class RestoreAppWidgetIdsImpl @Inject constructor() : RestoreAppWidgetIds {
-    override fun restore() {
-        TODO("Not yet implemented")
-    }
-}

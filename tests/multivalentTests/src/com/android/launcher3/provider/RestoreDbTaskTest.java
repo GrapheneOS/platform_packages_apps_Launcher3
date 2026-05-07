@@ -17,12 +17,8 @@ package com.android.launcher3.provider;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static com.android.launcher3.LauncherPrefs.APP_WIDGET_IDS;
-import static com.android.launcher3.LauncherPrefs.OLD_APP_WIDGET_IDS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION;
-
-import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -32,9 +28,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
 import android.app.backup.BackupManager;
-import android.appwidget.AppWidgetHost;
 import android.content.ContentValues;
-import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -48,8 +42,6 @@ import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.model.ModelDbController;
-import com.android.launcher3.model.data.LauncherAppWidgetInfo;
-import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.UserIconInfo;
 import com.android.launcher3.util.rule.MockUsersRule;
@@ -100,7 +92,6 @@ public class RestoreDbTaskTest {
     private LauncherRestoreEventLogger mMockRestoreEventLogger;
     private SQLiteDatabase mDb;
     private ModelDbController mController;
-    private AppWidgetHost mWidgetHost;
     private IRestoreDbTaskWriteDao mDao;
 
     public RestoreDbTaskTest(String name, DaoFactory factory) {
@@ -119,20 +110,10 @@ public class RestoreDbTaskTest {
        LauncherPrefs.get(mContext).putSync(LauncherPrefs.DB_FILE.to(dbName));
     }
 
-    private synchronized AppWidgetHost getWidgetHostLazy() {
-        if (mWidgetHost == null) {
-            mWidgetHost = new AppWidgetHost(mContext, 1012);
-        }
-        return mWidgetHost;
-    }
-
     @After
     public void teardown() {
         if (mDb != null) {
             mDb.close();
-        }
-        if (mWidgetHost != null) {
-            mWidgetHost.deleteHost();
         }
         mRestoreStateManager.removeRestoreFlagSync();
     }
@@ -251,86 +232,6 @@ public class RestoreDbTaskTest {
         assertEquals(10, getCount(mDb, "select * from favorites"));
     }
 
-    @Test
-    public void givenLauncherPrefsHasNoIds_whenRestoreAppWidgetIdsIfExists_thenIdsAreRemoved() {
-        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
-        // When
-        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
-        // Then
-        assertThat(mRestoreStateManager.hasPendingAppWidgetIdMapping()).isFalse();
-    }
-
-    @Test
-    @MockUser(userType = UserType.MAIN, userSerial = 42)
-    public void givenNoPendingRestore_WhenRestoreAppWidgetIds_ThenRemoveNewWidgetIds() {
-        // Given
-        AppWidgetHost expectedHost = getWidgetHostLazy();
-        int[] expectedOldIds = generateOldWidgetIds(expectedHost);
-        int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-        mRestoreStateManager.removeRestoreFlag();
-
-        // When
-        setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
-        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
-
-        // Then
-        assertThat(expectedHost.getAppWidgetIds()).isEqualTo(expectedOldIds);
-        assertThat(mRestoreStateManager.hasPendingAppWidgetIdMapping()).isFalse();
-    }
-
-    @Test
-    @MockUser(userType = UserType.MAIN, userSerial = 42)
-    public void givenRestoreWithMissingWidgets_WhenRestoreAppWidgetIds_ThenRemoveNewIds() {
-        // Given
-        AppWidgetHost expectedHost = getWidgetHostLazy();
-        int[] expectedOldIds = generateOldWidgetIds(expectedHost);
-        int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-
-        // Ensure no widgets exist in DB with these IDs
-        RestoreStateManager.setPending(mContext);
-
-        // When
-        setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
-        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
-
-        // Then
-        assertThat(expectedHost.getAppWidgetIds()).isEqualTo(expectedOldIds);
-        assertThat(mRestoreStateManager.hasPendingAppWidgetIdMapping()).isFalse();
-
-        // Verify that the new IDs were NOT added to the database since old ones weren't there
-        for (int newId : expectedNewIds) {
-            assertEquals(0, getCount(mDb, "select * from favorites where appWidgetId = " + newId));
-        }
-    }
-
-    @Test
-    @MockUser(userType = UserType.MAIN, userSerial = 42)
-    public void givenRestore_WhenRestoreAppWidgetIds_ThenAddNewIds() {
-        // Given
-        AppWidgetHost expectedHost = getWidgetHostLazy();
-        int[] expectedOldIds = generateOldWidgetIds(expectedHost);
-        int[] expectedNewIds = generateNewWidgetIds(expectedHost, expectedOldIds);
-
-        // Add the OLD widgets to the database so they can be remapped
-        for (int oldId : expectedOldIds) {
-            addWidgetToDb(mController, oldId, 42); // profile 42
-        }
-        RestoreStateManager.setPending(mContext);
-
-        // When
-        setRestoredAppWidgetIds(mContext, expectedOldIds, expectedNewIds);
-        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
-        task.restoreAppWidgetIdsIfExists(this::getWidgetHostLazy);
-
-        // Then
-        assertThat(mRestoreStateManager.hasPendingAppWidgetIdMapping()).isFalse();
-        for (int newId : expectedNewIds) {
-            assertEquals(1, getCount(mDb, "select * from favorites where appWidgetId = " + newId));
-        }
-    }
-
     private void addIconsBulk(ModelDbController controller,
             int count, int screen, long profileId) {
         int columns = LauncherAppState.getIDP(mContext).numColumns;
@@ -351,16 +252,6 @@ public class RestoreDbTaskTest {
 
             controller.insert(values);
         }
-    }
-
-    private void addWidgetToDb(ModelDbController controller, int widgetId, long profileId) {
-        ContentValues values = new ContentValues();
-        values.put(LauncherSettings.Favorites._ID, controller.generateNewItemId());
-        values.put(LauncherSettings.Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET);
-        values.put(LauncherSettings.Favorites.APPWIDGET_ID, widgetId);
-        values.put(LauncherSettings.Favorites.RESTORED, LauncherAppWidgetInfo.FLAG_ID_NOT_VALID);
-        values.put(LauncherSettings.Favorites.PROFILE_ID, profileId);
-        controller.insert(values);
     }
 
     @Test
@@ -424,25 +315,6 @@ public class RestoreDbTaskTest {
         try (Cursor c = db.rawQuery(sql, null)) {
             return c.getCount();
         }
-    }
-
-    private int[] generateOldWidgetIds(AppWidgetHost host) {
-        // generate some widget ids in case there are none
-        host.allocateAppWidgetId();
-        host.allocateAppWidgetId();
-        return host.getAppWidgetIds();
-    }
-
-    private int[] generateNewWidgetIds(AppWidgetHost host, int[] oldWidgetIds) {
-        // map as many new ids as old ids
-        return Arrays.stream(oldWidgetIds)
-                .map(id -> host.allocateAppWidgetId()).toArray();
-    }
-
-    private void setRestoredAppWidgetIds(Context context, int[] oldIds, int[] newIds) {
-        LauncherPrefs.get(context).putSync(
-                OLD_APP_WIDGET_IDS.to(IntArray.wrap(oldIds).toConcatString()),
-                APP_WIDGET_IDS.to(IntArray.wrap(newIds).toConcatString()));
     }
 
     private ModelDbController getModelDbController() {
