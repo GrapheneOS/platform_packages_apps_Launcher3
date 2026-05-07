@@ -66,7 +66,7 @@ constructor(
     @ApplicationContext private val context: Context,
     private val restoreEventLogger: LauncherRestoreEventLogger,
     private val restoreStateManager: RestoreStateManager,
-    @Assisted private val backupManager: BackupManager,
+    private val backupManager: BackupManager,
     @Assisted private val restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
     @Assisted private val controller: ModelDbController,
 ) {
@@ -74,7 +74,6 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(
-            backupManager: BackupManager,
             restoreDbTaskWriteDao: IRestoreDbTaskWriteDao,
             controller: ModelDbController,
         ): RestoreDbTask
