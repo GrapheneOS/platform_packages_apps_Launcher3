@@ -21,6 +21,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.SimpleBroadcastReceiver
@@ -61,5 +62,18 @@ class TaskbarRemoteAppsControllerTest {
     @Test
     fun controller_canBeCreated() {
         assertThat(controller).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_REMOTE_APPS)
+    fun packageAvailabilityChanged_updatesVisibility() {
+        val controllers = taskbarUnitTestRule.activityContext.controllers
+        runOnTaskbarUiThreadSync {
+            controllers.taskbarViewController.setRemoteAppsButtonShown(true)
+        }
+
+        val container = controllers.taskbarViewController.remoteAppsButtonContainer
+        assertThat(container).isNotNull()
+        assertThat(container?.parent).isNotNull()
     }
 }

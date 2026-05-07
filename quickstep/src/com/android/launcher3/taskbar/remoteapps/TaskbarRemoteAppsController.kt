@@ -32,6 +32,7 @@ class TaskbarRemoteAppsController(private val packageProvider: RemoteAppsPackage
         packageAvailabilityListener =
             packageProvider.isPackageAvailable.forEach(getTaskbarUiThread()) { available ->
                 Log.d("TaskbarRemoteAppsController", "Package available: $available")
+                taskbarViewController.setRemoteAppsButtonShown(available)
             }
     }
 

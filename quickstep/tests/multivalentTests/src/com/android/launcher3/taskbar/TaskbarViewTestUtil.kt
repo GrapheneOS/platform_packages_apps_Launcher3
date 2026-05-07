@@ -40,6 +40,7 @@ import com.android.launcher3.taskbar.TaskbarIconType.HANDOFF_SUGGESTION
 import com.android.launcher3.taskbar.TaskbarIconType.HOTSEAT
 import com.android.launcher3.taskbar.TaskbarIconType.OVERFLOW
 import com.android.launcher3.taskbar.TaskbarIconType.RECENT
+import com.android.launcher3.taskbar.TaskbarIconType.REMOTE_APPS
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.util.DesktopTask
@@ -261,6 +262,7 @@ class TaskbarViewSubject(failureMetadata: FailureMetadata, private val view: Tas
                 when (it) {
                     view.allAppsButtonContainer -> ALL_APPS
                     view.taskbarDividerViewContainer -> DIVIDER
+                    view.remoteAppsButtonContainer -> REMOTE_APPS
                     view.taskbarRecentsOverflowView -> OVERFLOW
                     view.taskbarPinnedOverflowView -> OVERFLOW
                     view?.taskbarHotseatIconsContainer?.overflowView -> OVERFLOW
@@ -294,7 +296,8 @@ enum class TaskbarIconType {
     HOTSEAT,
     RECENT,
     OVERFLOW,
-    HANDOFF_SUGGESTION;
+    HANDOFF_SUGGESTION,
+    REMOTE_APPS;
 
     operator fun times(size: Int) = Array(size) { this }
 }

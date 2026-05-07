@@ -29,6 +29,7 @@ import androidx.core.view.size
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_DRAG_AND_DROP
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_CONTAINER
+import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_REMOTE_APPS
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.model.data.ItemInfo
@@ -41,6 +42,7 @@ import com.android.launcher3.taskbar.TaskbarIconType.HANDOFF_SUGGESTION
 import com.android.launcher3.taskbar.TaskbarIconType.HOTSEAT
 import com.android.launcher3.taskbar.TaskbarIconType.OVERFLOW
 import com.android.launcher3.taskbar.TaskbarIconType.RECENT
+import com.android.launcher3.taskbar.TaskbarIconType.REMOTE_APPS
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.assertThat
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHandoffSuggestions
@@ -77,7 +79,7 @@ import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
 @RunWith(ParameterizedAndroidJunit4::class)
-@EnableFlags(FLAG_ENABLE_TASKBAR_OVERFLOW)
+@EnableFlags(FLAG_ENABLE_TASKBAR_OVERFLOW, FLAG_ENABLE_TASKBAR_REMOTE_APPS)
 class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     companion object {
@@ -1365,6 +1367,60 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
             (taskbarView.iconViews.last().layoutParams as TaskbarIconContainerLayoutParams).bindInfo
         assertThat(finalBindInfo).isNotNull()
         assertThat(finalBindInfo).isNotSameInstanceAs(initialBindInfo)
+    }
+
+    @Test
+    fun testSetRemoteAppsButtonShown_showsAndPlacesButtonAfterAllApps() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
+        }
+
+        runOnTaskbarUiThreadSync { taskbarView.setRemoteAppsButtonShown(true) }
+
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, REMOTE_APPS, DIVIDER, HOTSEAT)
+        val allAppsIndex = taskbarView.indexOfChild(taskbarView.allAppsButtonContainer)
+        val remoteAppsIndex = taskbarView.indexOfChild(taskbarView.remoteAppsButtonContainer)
+        assertThat(remoteAppsIndex).isEqualTo(allAppsIndex + 1)
+    }
+
+    @Test
+    fun testSetRemoteAppsButtonShown_hidesButton() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
+            taskbarView.setRemoteAppsButtonShown(true)
+        }
+
+        runOnTaskbarUiThreadSync { taskbarView.setRemoteAppsButtonShown(false) }
+
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, DIVIDER, HOTSEAT)
+    }
+
+    @Test
+    @ForceRtl
+    fun testSetRemoteAppsButtonShown_rtl_showsAndPlacesButtonBeforeAllApps() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
+        }
+
+        runOnTaskbarUiThreadSync { taskbarView.setRemoteAppsButtonShown(true) }
+
+        assertThat(taskbarView).hasIconTypes(HOTSEAT, DIVIDER, REMOTE_APPS, ALL_APPS)
+        val allAppsIndex = taskbarView.indexOfChild(taskbarView.allAppsButtonContainer)
+        val remoteAppsIndex = taskbarView.indexOfChild(taskbarView.remoteAppsButtonContainer)
+        assertThat(remoteAppsIndex).isEqualTo(allAppsIndex - 1)
+    }
+
+    @Test
+    @ForceRtl
+    fun testSetRemoteAppsButtonShown_rtl_hidesButton() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
+            taskbarView.setRemoteAppsButtonShown(true)
+        }
+
+        runOnTaskbarUiThreadSync { taskbarView.setRemoteAppsButtonShown(false) }
+
+        assertThat(taskbarView).hasIconTypes(HOTSEAT, DIVIDER, ALL_APPS)
     }
 
     /** Returns the number of expected recents outside of the overflow based on [hotseatSize]. */
