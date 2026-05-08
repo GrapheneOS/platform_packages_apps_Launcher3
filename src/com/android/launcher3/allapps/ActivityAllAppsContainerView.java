@@ -1210,7 +1210,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Override
-    public void onDropCompleted(View target, DragObject d, boolean success) {}
+    public void onDropCompleted(@Nullable View target, DragObject d, boolean success) {}
 
     @Override
     public void setInsets(Rect insets) {

@@ -317,7 +317,7 @@ open class PopupContainer<T : ActivityContext>(
         handleClose(/* animate */ true)
     }
 
-    override fun onDropCompleted(target: View, d: DragObject, success: Boolean) {}
+    override fun onDropCompleted(target: View?, d: DragObject, success: Boolean) {}
 
     @CallSuper
     override fun onDragSessionEnd() {

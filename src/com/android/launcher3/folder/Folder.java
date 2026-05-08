@@ -1212,7 +1212,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     @Override
-    public void onDropCompleted(final View target, final DragObject d,
+    public void onDropCompleted(final @Nullable View target, final DragObject d,
             final boolean success) {
         if (success) {
             if (getItemCount() <= 1) {

@@ -338,7 +338,7 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
         }
 
         @Override
-        public void onDropCompleted(View target, DragObject d,
+        public void onDropCompleted(@Nullable View target, DragObject d,
                 boolean success) {
             mDragObject = d;
         }
