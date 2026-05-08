@@ -33,10 +33,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -149,31 +152,35 @@ fun SnackbarView(
                 }
                 .hoverable(interactionSource = interactionSource),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),
-            verticalAlignment = Alignment.CenterVertically,
+        CompositionLocalProvider(
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
         ) {
-            Text(
-                text = request.labelString.toString(),
-                style = textStyle,
-                color = labelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = padding),
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = request.labelString.toString(),
+                    style = textStyle,
+                    color = labelColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = padding),
+                )
 
-            if (actionText != null) {
-                TextButton(
-                    onClick = { onActionClicked() },
-                    modifier = Modifier.fillMaxHeight().testTag("snackbar_action_button"),
-                    contentPadding = PaddingValues(horizontal = padding),
-                ) {
-                    Text(
-                        text = actionText,
-                        style = textStyle.copy(letterSpacing = 0.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                    )
+                if (actionText != null) {
+                    TextButton(
+                        onClick = onActionClicked,
+                        modifier = Modifier.testTag("snackbar_action_button"),
+                        contentPadding = PaddingValues(horizontal = padding),
+                    ) {
+                        Text(
+                            text = actionText,
+                            style = textStyle.copy(letterSpacing = 0.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = accentColor,
+                        )
+                    }
                 }
             }
         }
@@ -204,10 +211,7 @@ object ComposeSnackbar {
     ) {
         val viewModel =
             viewModelMap.getOrPut(activity) {
-                ComposeSnackbarViewModel(
-                    activity,
-                    Themes.getActivityThemeRes(activity as Context),
-                )
+                ComposeSnackbarViewModel(activity, Themes.getActivityThemeRes(activity as Context))
             }
         val dismissTimeout =
             (duration?.toLong() ?: Snackbar.getDismissTimeout(activity)).milliseconds
