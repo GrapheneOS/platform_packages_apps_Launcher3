@@ -17,16 +17,15 @@
 package com.android.launcher3.util;
 
 import android.util.Log;
-
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest;
-
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
 import org.junit.runner.Description;
 import org.junit.runner.notification.RunListener;
 import org.mockito.Mockito;
-
-import java.util.concurrent.ExecutorService;
 
 public class GlobalTestRunListener extends RunListener {
     private static final String TAG = "GlobalTestRunListener";
@@ -44,12 +43,37 @@ public class GlobalTestRunListener extends RunListener {
         super.testSuiteStarted(description);
     }
 
+    @SuppressWarnings("MockNotUsedInProduction")
+    private void performMockitoCleanup() {
+        // The invocation of Mockito.when(...) prior to clearInlineMocks() is required
+        // to force Mockito to initialize its thread-local state. Without this,
+        // clearInlineMocks() might fail or not clean up properly on threads that haven't
+        // interacted with Mockito yet, causing mocks to leak across test cases.
+        Callable<?> dummyMock = Mockito.mock(Callable.class);
+        try {
+            Mockito.when(dummyMock.call()).thenReturn(null);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to prime Mockito state", e);
+        }
+        Mockito.framework().clearInlineMocks();
+    }
+
     @Override
     public void testSuiteFinished(Description description) throws Exception {
         // This method runs after every test class and will clear mocks after every test class
         // execution is completed.
-        Mockito.framework().clearInlineMocks();
-
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                performMockitoCleanup();
+            }
+        });
+        for (ExecutorService executor: Executors.getAllExecutorsForTesting()) {
+            TestUtil.runOnExecutorSync(executor, () -> {
+                performMockitoCleanup();
+            });
+        }
+        performMockitoCleanup();
         try {
             BaseLauncherTaplTest.checkDetectedLeaks(new LauncherInstrumentation());
         } catch (Throwable e) {
