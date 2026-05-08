@@ -29,6 +29,8 @@ import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp
+import com.android.launcher3.util.ui.ActivityStartUtils.startAppFast
+import com.android.launcher3.util.ui.ActivityStartUtils.startTestActivity
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape
 import com.android.quickstep.AbstractQuickStepTest
 import com.google.common.truth.Truth.assertThat
@@ -398,10 +400,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .apply { flingBackward() }
             .currentTask
             .open()
-            .taskbar
-            .openAllApps()
-            .getAppIcon(CALCULATOR_APP_NAME)
-            .launch(CALCULATOR_APP_PACKAGE)
+            .also { startAppFast(CALCULATOR_APP_PACKAGE) }
             .switchToOverview()
 
     // Ensures there is at least one desktop task. Creates one if there are none.
