@@ -74,6 +74,7 @@ import com.android.launcher3.DropTarget.DragObject;
 import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.InsettableFrameLayout;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
@@ -318,6 +319,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetBackgroundColorBlurFallback = getContext().getColor(
                 Utilities.isDarkTheme(getContext()) ? android.R.color.system_accent2_800
                         : android.R.color.system_accent2_200);
+
+        // Hide the drag handle for desktop devices.
+        if (mActivityContext.getDeviceProfile().inv.deviceType
+                == InvariantDeviceProfile.TYPE_DESKTOP) {
+            View bottomSheetHandle = findViewById(R.id.bottom_sheet_handle);
+            bottomSheetHandle.setVisibility(GONE);
+        }
 
         mSearchUiManager.initializeSearch(this);
         if (useModelRepositoryBinding()) {
