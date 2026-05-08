@@ -18,6 +18,7 @@ package com.android.launcher3.util
 
 import com.android.launcher3.FakeLauncherPrefs
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.backuprestore.BackupRestoreModule
 import com.android.launcher3.concurrent.ExecutorsModule
 import com.android.launcher3.dagger.ApiWrapperModule
 import com.android.launcher3.dagger.AppModule
@@ -49,6 +50,7 @@ abstract class FakePrefsModule {
 @Module(
     includes =
         [
+            BackupRestoreModule::class,
             StaticObjectModule::class,
             WidgetModule::class,
             AppModule::class,

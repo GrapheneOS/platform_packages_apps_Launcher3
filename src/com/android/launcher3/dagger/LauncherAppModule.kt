@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.dagger
 
+import com.android.launcher3.backuprestore.BackupRestoreModule
 import com.android.launcher3.concurrent.ExecutorsModule
 import com.android.launcher3.util.dagger.LauncherExecutorsModule
 import com.android.launcher3.widgetpicker.LauncherWidgetPickerModule
@@ -31,6 +32,7 @@ class LauncherAppModule
         [
             WindowManagerProxyModule::class,
             ApiWrapperModule::class,
+            BackupRestoreModule::class,
             StaticObjectModule::class,
             AppModule::class,
             ExecutorsModule::class,

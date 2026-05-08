@@ -15,13 +15,12 @@
  */
 package com.android.launcher3.provider
 
-import android.app.backup.BackupManager
-import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.backuprestore.RestoreAppWidgetIds
 import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
@@ -31,7 +30,6 @@ import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.ModelWriterFactory
 import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
-import com.android.launcher3.widget.LauncherWidgetHolder
 import java.util.function.Consumer
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
@@ -48,6 +46,7 @@ constructor(
     @ApplicationContext private val context: Context,
     private val restoreStateManager: RestoreStateManager,
     private val modelWriterFactory: ModelWriterFactory,
+    private val restoreAppWidgetIds: RestoreAppWidgetIds,
     private val factory: RestoreDbTask.Factory,
 ) {
 
@@ -92,13 +91,10 @@ constructor(
                         val writeDao = RestoreDbTaskWriteDao(controller)
                         val transactionWriteDao =
                             RestoreDbTransactionContext(transactionContext, writeDao)
-                        val task =
-                            factory.create(BackupManager(context), transactionWriteDao, controller)
+                        val task = factory.create(transactionWriteDao, controller)
 
                         task.sanitizeDB(db)
-                        task.restoreAppWidgetIdsIfExists {
-                            AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
-                        }
+                        restoreAppWidgetIds.restore(controller, writeDao)
                     }
                 }
                 return true
@@ -107,11 +103,9 @@ constructor(
             FileLog.d(TAG, "performRestore: Using legacy path (SQLiteTransaction)")
             val writeDao = LegacyRestoreDbTaskWriteDao(db)
             SQLiteTransaction(db).use { t ->
-                val task = factory.create(BackupManager(context), writeDao, controller)
+                val task = factory.create(writeDao, controller)
                 task.sanitizeDB(db)
-                task.restoreAppWidgetIdsIfExists {
-                    AppWidgetHost(context, LauncherWidgetHolder.APPWIDGET_HOST_ID)
-                }
+                restoreAppWidgetIds.restore(controller, writeDao)
                 t.commit()
                 return true
             }
