@@ -46,12 +46,10 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
 
             container.addView(headerView, CONTAINER_WIDTH, CONTAINER_HEIGHT)
             headerView.setState(
-                TaskHeaderUiState.ShowHeader(
-                    TaskHeaderUiState.ThumbnailHeader(
-                        BitmapDrawable(activity.resources, createSplash()),
-                        "Example",
-                    ) {}
-                )
+                TaskHeaderUiState.ThumbnailHeader(
+                    BitmapDrawable(activity.resources, createSplash()),
+                    "Example",
+                ) {}
             )
             container
         }
@@ -65,12 +63,10 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
 
             container.addView(headerView, CONTAINER_NARROW_WIDTH, CONTAINER_HEIGHT)
             headerView.setState(
-                TaskHeaderUiState.ShowHeader(
-                    TaskHeaderUiState.ThumbnailHeader(
-                        BitmapDrawable(activity.resources, createSplash()),
-                        "Example",
-                    ) {}
-                )
+                TaskHeaderUiState.ThumbnailHeader(
+                    BitmapDrawable(activity.resources, createSplash()),
+                    "Example",
+                ) {}
             )
             container
         }
@@ -84,12 +80,10 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
 
             container.addView(headerView, CONTAINER_WIDTH, CONTAINER_HEIGHT)
             headerView.setState(
-                TaskHeaderUiState.ShowHeader(
-                    TaskHeaderUiState.ThumbnailHeader(
-                        BitmapDrawable(activity.resources, createSplash()),
-                        "Example",
-                    ) {}
-                )
+                TaskHeaderUiState.ThumbnailHeader(
+                    BitmapDrawable(activity.resources, createSplash()),
+                    "Example",
+                ) {}
             )
             // Simulate hover state on the close button
             val closeButton = headerView.findViewById<ImageButton>(R.id.header_close_button)
@@ -106,12 +100,10 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
 
             container.addView(headerView, CONTAINER_WIDTH, CONTAINER_HEIGHT)
             headerView.setState(
-                TaskHeaderUiState.ShowHeader(
-                    TaskHeaderUiState.ThumbnailHeader(
-                        BitmapDrawable(activity.resources, createSplash()),
-                        "Example",
-                    ) {}
-                )
+                TaskHeaderUiState.ThumbnailHeader(
+                    BitmapDrawable(activity.resources, createSplash()),
+                    "Example",
+                ) {}
             )
             // Simulate press state on the close button
             val closeButton = headerView.findViewById<ImageButton>(R.id.header_close_button)
