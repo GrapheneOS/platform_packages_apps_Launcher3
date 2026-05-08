@@ -97,7 +97,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
         mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test right drop target
         overview.taskbar!!
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(TEST_APP_NAME)
             .dragToBubbleBarLocation(/* isBubbleBarLeftDropTarget= */ false)
     }
@@ -110,7 +110,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
         mLauncher.launcherProcessInfo.showTaskbarIfHidden()
         // test left drop target
         launchedAppState.taskbar
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(TEST_APP_NAME)
             .dragToBubbleBarLocation(/* isBubbleBarLeftDropTarget= */ true)
     }

@@ -29,7 +29,7 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     fun testLaunchAppInSplitscreen_fromTaskbarAllApps() {
         taskbar
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(TestConstants.AppNames.TEST_APP_NAME)
             .dragToSplitscreen(TEST_APP_PACKAGE, CALCULATOR_APP_PACKAGE)
     }
@@ -48,7 +48,7 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     fun testLaunchShortcutInSplitscreen_fromTaskbarAllApps() {
         taskbar
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(TestConstants.AppNames.TEST_APP_NAME)
             .openDeepShortcutMenu()
             .getMenuItem("Shortcut 1")

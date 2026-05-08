@@ -52,16 +52,15 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testAllTasksRemovalFromCloseButtonInExplodedView() {
         mLauncher.workspace
             .switchToOverview()
             // Move last launched TEST_ACTIVITY_2 into Desktop
-            .moveTaskToDesktop(TEST_ACTIVITY_2)
+            .moveTestActivityToDesk(TEST_ACTIVITY_2)
             .switchToOverview()
             // Scroll back to TEST_ACTIVITY_1, then move it into Desktop
             .apply { flingForward() }
-            .moveTaskToDesktop(TEST_ACTIVITY_1)
+            .moveTestActivityToDesk(TEST_ACTIVITY_1)
             .switchToOverview()
             .currentTask
             .tapCloseDesktopThumbnailView("TestActivity$TEST_ACTIVITY_1")
@@ -69,16 +68,15 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testActivateIndividualTaskFromExplodedView() {
         mLauncher.workspace
             .switchToOverview()
             // Move last launched TEST_ACTIVITY_2 into Desktop
-            .moveTaskToDesktop(TEST_ACTIVITY_2)
+            .moveTestActivityToDesk(TEST_ACTIVITY_2)
             .switchToOverview()
             // Scroll back to TEST_ACTIVITY_1, then move it into Desktop
             .apply { flingForward() }
-            .moveTaskToDesktop(TEST_ACTIVITY_1)
+            .moveTestActivityToDesk(TEST_ACTIVITY_1)
             .switchToOverview()
             .currentTask
             // Tap on the thumbnail of [TEST_ACTIVITY_2] to activate its window.
@@ -100,16 +98,15 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun enterDesktopViaOverviewMenu() {
         // Move last launched TEST_ACTIVITY_2 into Desktop
-        mLauncher.workspace.switchToOverview().moveTaskToDesktop(TEST_ACTIVITY_2)
+        mLauncher.workspace.switchToOverview().moveTestActivityToDesk(TEST_ACTIVITY_2)
         // Scroll back to TEST_ACTIVITY_1, then move it into Desktop
         mLauncher
             .goHome()
             .switchToOverview()
             .apply { flingForward() }
-            .moveTaskToDesktop(TEST_ACTIVITY_1)
+            .moveTestActivityToDesk(TEST_ACTIVITY_1)
         TEST_ACTIVITIES.forEach { assertTestAppLaunched(it) }
 
         // Launch static DesktopTaskView without live tile in Overview
@@ -123,7 +120,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
         // Launch static DesktopTaskView with live tile in Overview
         mLauncher.goHome()
-        startTestActivity(TEST_ACTIVITY_EXTRA)
+        startTestActivity(TEST_ACTIVITY_EXTRA, /* forceFullScreen= */ true)
         mLauncher.launchedAppState
             .switchToOverview()
             .apply { flingBackward() }
@@ -134,7 +131,6 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testCreateMultiDesktopsViaAddDesktopButton() {
         // Tap add desk button to create a desk.
         var overview = mLauncher.workspace.switchToOverview().ensureOneDesk()
@@ -142,7 +138,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         val deskLimit = mLauncher.resources.getInteger(R.integer.config_maxDesktopWindowingDesks)
 
         // Fling and tap add desk button again to create more desks until limit is reached
-        repeat(deskLimit - 1) { overview = overview.createDeskViaClickAddDesktopButton() }
+        repeat(deskLimit - 1) { overview = overview.createDesk() }
 
         // Button should disappear after desk limit is reached
         overview.flingToFirstTask().verifyAddDesktopButtonVisibility(/* isVisible= */ false)
@@ -150,12 +146,11 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testEmptyDesk() {
         mLauncher.workspace
             .switchToOverview()
-            // Create an empty desk
-            .createDeskViaClickAddDesktopButton()
+            // Ensure there is at least one desk
+            .ensureOneDesk()
             .apply { flingBackward() }
             .currentTask
             // Launch the empty desk
@@ -176,17 +171,16 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testSwitchMultiDesktopsViaOverview() {
         val overview =
             mLauncher.workspace
                 .switchToOverview()
-                // Create an empty desk
-                .createDeskViaClickAddDesktopButton()
+                // Ensure there is at least one desk
+                .ensureOneDesk()
                 // Create one non-empty desk
                 .createAnNonEmptyDesk()
                 // Create one more empty desk
-                .createDeskViaClickAddDesktopButton()
+                .createDesk()
 
         // From each desk, launch it and switch to Overview and then tap a different desktop tile
         // to switch between the desks, and verify the correct desk is launched.
@@ -219,7 +213,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         var overview =
             mLauncher.workspace
                 .switchToOverview()
-                .createDeskViaClickAddDesktopButton()
+                .ensureOneDesk()
                 .apply { flingBackward() }
                 .currentTask
                 .open()
@@ -227,12 +221,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         val desk1Id = overview.currentTask.deskId
 
         overview =
-            overview
-                .createDeskViaClickAddDesktopButton()
-                .apply { flingBackward() }
-                .currentTask
-                .open()
-                .switchToOverview()
+            overview.createDesk().apply { flingBackward() }.currentTask.open().switchToOverview()
         val desk2Id = overview.currentTask.deskId
 
         overview = overview.createAnNonEmptyDesk()
@@ -271,15 +260,16 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testDismissMultipleDesksViaSwipeUpGesture() {
+        // There will be 3 desks(including the first default one) in desktop-first mode,
+        // or 2 desks otherwise.
         var overview =
             mLauncher.workspace
                 .switchToOverview()
                 // Create one non-empty desk
                 .createAnNonEmptyDesk()
                 // Create an empty desk
-                .createDeskViaClickAddDesktopButton()
+                .createDesk()
 
         // Fling to the right-most desk to start dismissing via swipe-up gesture
         overview = overview.apply { flingBackward() }
@@ -292,13 +282,14 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testDismissDeskViaTaskMenuClearButton() {
+        // There will be 3 desks(including the first default one) in desktop-first mode,
+        // or 2 desks otherwise.
         var overview =
             mLauncher.workspace
                 .switchToOverview()
                 // Create an empty desk
-                .createDeskViaClickAddDesktopButton()
+                .createDesk()
                 // Create a non-empty desk
                 .createAnNonEmptyDesk()
 
@@ -310,20 +301,24 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             task.dismissViaMenu()
             overview = mLauncher.overview
         }
+
+        assertThat(overview.desktopTasksCount)
+            .isEqualTo(if (mLauncher.launcherProcessInfo.isInDesktopFirstMode) 1 else 0)
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun dismissAllFullscreenTasks_thenDesktopIsCentered() {
         // Create DesktopTaskView
-        mLauncher.goHome().switchToOverview().moveTaskToDesktop(TEST_ACTIVITY_2)
+        mLauncher.goHome().switchToOverview().moveTestActivityToDesk(TEST_ACTIVITY_2)
 
         // Create a new task activity to be the focused task
         mLauncher.goHome()
         startTestActivity(TEST_ACTIVITY_EXTRA)
 
         val overview = mLauncher.goHome().switchToOverview()
+
+        overview.scrollAndGetFirstFullscreenTask()
 
         // Dismiss all fullscreen tasks
         overview.getTestActivityTask(TEST_ACTIVITY_EXTRA).dismiss()
@@ -332,17 +327,20 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         // Dismiss DesktopTaskView
         val desktopTask = overview.currentTask
         assertWithMessage("The current task is not a Desktop.").that(desktopTask.isDesktop).isTrue()
-        desktopTask.dismiss()
+        assertThat(overview.getTaskCount()).isEqualTo(1)
 
-        assertEquals("Still have tasks after dismissing all", 0, recentTaskCount)
+        // The last desktop task in desktop-first mode is not dismissible
+        if (!mLauncher.launcherProcessInfo.isInDesktopFirstMode) {
+            desktopTask.dismiss()
+            assertEquals("Still have tasks after dismissing all", 0, recentTaskCount)
+        }
     }
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun dismissTasks_whenDesktopTask_IsInTheCenter() {
         // Create extra activity to be DesktopTaskView
-        startTestActivity(TEST_ACTIVITY_EXTRA)
+        startTestActivity(TEST_ACTIVITY_EXTRA, /* forceFullScreen= */ true)
 
         // Open first fullscreen task and go back to Overview to validate whether it has adjacent
         // tasks in its both sides (grid task on left and desktop tasks at its right side)
@@ -350,7 +348,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             mLauncher
                 .goHome()
                 .switchToOverview()
-                .moveTaskToDesktop(TEST_ACTIVITY_EXTRA)
+                .moveTestActivityToDesk(TEST_ACTIVITY_EXTRA)
                 .switchToOverview()
                 .getTestActivityTask(TEST_ACTIVITY_2)
                 .open()
@@ -364,17 +362,30 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         // Get first fullscreen task (previously opened task) then dismiss this task
         overview.getTestActivityTask(TEST_ACTIVITY_2).dismiss()
 
-        // Dismiss DesktopTask to validate whether the new task will take its position
-        desktopTask.dismiss()
+        if (mLauncher.launcherProcessInfo.isInDesktopFirstMode) {
+            // If in desktop-first mode, the last desktop task is not dismissible, so we need to
+            // manually dismiss the test activity in the last desktop task and scroll forward to
+            // the non-desktop task.
+            desktopTask.tapCloseDesktopThumbnailView("TestActivity$TEST_ACTIVITY_EXTRA")
+            overview.scrollForwardByOneTask()
+        } else {
+            // Dismiss DesktopTask to validate whether the new task will take its position
+            desktopTask.dismiss()
+        }
 
         // Dismiss last fullscreen task
         overview.getTestActivityTask(TEST_ACTIVITY_1).dismiss()
 
-        assertEquals("Still have tasks after dismissing all", 0, recentTaskCount)
+        val overviewAfterDismiss =
+            if (mLauncher.launcherProcessInfo.isInDesktopFirstMode) overview
+            else mLauncher.getWorkspace().switchToOverview()
+        assertWithMessage("Overview was not empty after dismissing all")
+            .that(overviewAfterDismiss.isEmpty())
+            .isTrue()
     }
 
     private fun startTestActivities() {
-        TEST_ACTIVITIES.forEach { startTestActivity(it) }
+        TEST_ACTIVITIES.forEach { startTestActivity(it, /* forceFullScreen= */ true) }
     }
 
     private fun assertTestAppLaunched(index: Int) {
@@ -388,13 +399,15 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .isTrue()
     }
 
-    private fun BaseOverview.moveTaskToDesktop(activityIndex: Int) =
-        getTestActivityTask(activityIndex).tapMenu().tapDesktopMenuItem().also {
-            assertTestAppLaunched(activityIndex)
-        }
+    private fun BaseOverview.moveTestActivityToDesk(activityIndex: Int) =
+        apply { scrollAndGetFirstFullscreenTask() }
+            .getTestActivityTask(activityIndex)
+            .tapMenu()
+            .tapDesktopMenuItem()
+            .also { assertTestAppLaunched(activityIndex) }
 
     private fun BaseOverview.createAnNonEmptyDesk() =
-        createDeskViaClickAddDesktopButton()
+        createDesk()
             .apply { flingBackward() }
             .currentTask
             .open()
@@ -406,7 +419,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     // Ensures there is at least one desktop task. Creates one if there are none.
     private fun BaseOverview.ensureOneDesk(): BaseOverview =
-        if (desktopTasksCount > 0) this else createDeskViaClickAddDesktopButton()
+        if (desktopTasksCount > 0) this else createDesk()
 
     companion object {
         const val TEST_ACTIVITY_1 = 2

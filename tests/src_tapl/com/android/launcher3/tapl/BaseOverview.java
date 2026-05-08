@@ -364,7 +364,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public void touchTaskbarBottomCorner(boolean tapRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
-            Taskbar taskbar = new Taskbar(mLauncher, TaskbarLocation.OVERVIEW);
+            Taskbar taskbar = new Taskbar(this);
             if (mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
                 mLauncher.runToState(
                         () -> taskbar.touchBottomCorner(tapRight),
@@ -643,7 +643,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     /**
      * Clicks the 'Add desktop' button to create a new empty desk.
      */
-    public BaseOverview createDeskViaClickAddDesktopButton() {
+    public BaseOverview createDesk() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "click add desktop button")) {
@@ -684,7 +684,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 "get the taskbar")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
 
-            return new Taskbar(mLauncher, TaskbarLocation.OVERVIEW);
+            return new Taskbar(this);
         }
     }
 
