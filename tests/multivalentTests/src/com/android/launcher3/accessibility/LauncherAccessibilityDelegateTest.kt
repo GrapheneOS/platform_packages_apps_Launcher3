@@ -20,6 +20,7 @@ import android.content.ClipData
 import android.content.ClipDescription.MIMETYPE_UNKNOWN
 import android.content.ClipboardManager
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
@@ -95,12 +96,22 @@ class LauncherAccessibilityDelegateTest {
     @Before
     fun setUp() {
         whenever(dropTargetBar.dropTargets).thenReturn(emptyArray())
-        whenever(launcher.applicationContext).thenReturn(app)
-        whenever(launcher.dropTargetBar).thenReturn(dropTargetBar)
-        whenever(launcher.workspace).thenReturn(workspace)
-        if (isRunningInRobolectric) {
-            whenever(launcher.asContext()).thenReturn(launcher)
+
+        stubbing(launcher) {
+            on { applicationContext } doReturn app
+            on { dropTargetBar } doReturn dropTargetBar
+            on { workspace } doReturn workspace
+            on { getSystemService(any<Class<*>>()) } doAnswer
+                {
+                    val clazz = it.getArgument<Class<*>>(0)
+                    app.getSystemService(clazz)
+                }
+
+            if (isRunningInRobolectric) {
+                on { asContext() } doReturn launcher
+            }
         }
+
         app.initDaggerComponent(mutatedComponentBuilder())
         delegate = LauncherAccessibilityDelegate(launcher)
     }
@@ -260,9 +271,14 @@ class LauncherAccessibilityDelegateTest {
         assertEquals(expectSupport, actions.any { action -> action.accessibilityAction.id == COPY })
 
         // Mock clipboard.
-        val clipboardManager = mock<ClipboardManager>()
-        whenever(launcher.getSystemService(ClipboardManager::class.java))
-            .thenReturn(clipboardManager)
+        val clipboardManager =
+            mock<ClipboardManager>().also { cliboardManager ->
+                app.mockService(
+                    Context.CLIPBOARD_SERVICE,
+                    ClipboardManager::class.java,
+                    cliboardManager,
+                )
+            }
 
         // Verify action performance.
         assertEquals(
@@ -438,8 +454,30 @@ class LauncherAccessibilityDelegateTest {
     ) {
         // Mock API wrapper.
         stubbing(apiWrapper) {
-            on { clipboardContainsContentUri(any()) } doReturn clipboardContainsContentUri
+            on { containsContentUri(any()) } doReturn clipboardContainsContentUri
         }
+
+        val uriList = buildList {
+            if (clipboardContainsContentUri) {
+                add(Uri.parse("content://foo/1"))
+                add(Uri.parse("content://foo/2"))
+            }
+            add(Uri.parse("file://foo/3"))
+            add(Uri.parse("https://foo.com/4"))
+        }
+
+        // Mock clipboard.
+        app.mockService(
+            Context.CLIPBOARD_SERVICE,
+            ClipboardManager::class.java,
+            mock<ClipboardManager> {
+                on { primaryClipDescription } doReturn mock()
+                on { primaryClip } doReturn
+                    ClipData.newPlainText("label", "text").apply {
+                        uriList.map(ClipData::Item).forEach(::addItem)
+                    }
+            },
+        )
 
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {
@@ -466,29 +504,6 @@ class LauncherAccessibilityDelegateTest {
 
         if (!expectSupport) {
             return
-        }
-
-        val uriList = buildList {
-            if (clipboardContainsContentUri) {
-                add(Uri.parse("content://foo/1"))
-                add(Uri.parse("content://foo/2"))
-            }
-            add(Uri.parse("file://foo/3"))
-            add(Uri.parse("https://foo.com/4"))
-        }
-
-        // Mock clipboard.
-        val clipboard =
-            mock<ClipboardManager> {
-                on { primaryClip } doReturn
-                    ClipData.newPlainText("label", "text").apply {
-                        uriList.map(ClipData::Item).forEach(::addItem)
-                    }
-            }
-
-        // Mock launcher.
-        stubbing(launcher) {
-            on { getSystemService(ClipboardManager::class.java) } doReturn clipboard
         }
 
         // Mock workspace.

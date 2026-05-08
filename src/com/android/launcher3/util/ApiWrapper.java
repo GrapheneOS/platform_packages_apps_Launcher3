@@ -21,6 +21,7 @@ import static com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_HOME
 import android.app.ActivityOptions;
 import android.app.Person;
 import android.app.role.RoleManager;
+import android.content.ClipDescription;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherActivityInfo;
@@ -188,12 +189,8 @@ public class ApiWrapper {
         return null;
     }
 
-    /**
-     * Returns whether the clipboard contains any content URIs as indicated by the primary clip
-     * description. Note that this method does not access the clipboard's primary clip data as that
-     * would result in user-visible clipboard access UX.
-     */
-    public @Nullable Boolean clipboardContainsContentUri(Context context) {
+    /** Returns whether the specified description contains any content URIs. */
+    public @Nullable Boolean containsContentUri(@Nullable ClipDescription description) {
         return null;
     }
 

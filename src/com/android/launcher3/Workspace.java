@@ -30,9 +30,6 @@ import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
-import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE;
-import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER;
-import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG;
 import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.DESKTOP_DRAG_MODE;
 import static com.android.launcher3.LauncherState.EDIT_MODE;
@@ -2225,11 +2222,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (enableFileSystemFoldersAsDropTargets()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
-                && dropOverInfo.itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER) {
+                && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final boolean hasMoved = mDragInfo == null || dropOverView != mDragInfo.cell;
-            if (hasMoved && (dragInfo.itemType == ITEM_TYPE_SYSTEM_DRAG
-                    || HomeScreenFilesUtilsKt.isFileSystemItem(dragInfo))) {
-                return true;
+            if (hasMoved) {
+                final boolean isFileSystemItem;
+                if (dragInfo instanceof SystemDragItemInfo systemDragItemInfo) {
+                    final Integer itemTypeHint = systemDragItemInfo.getItemTypeHint();
+                    isFileSystemItem = HomeScreenFilesUtils.isFileSystemItemType(itemTypeHint);
+                } else {
+                    isFileSystemItem = HomeScreenFilesUtilsKt.isFileSystemItem(dragInfo);
+                }
+                if (isFileSystemItem) {
+                    return true;
+                }
             }
         }
 
@@ -2322,7 +2327,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (enableFileSystemFoldersAsDropTargets()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
-                && dropOverInfo.itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER) {
+                && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final List<Uri> uriList;
 
             if (d.originalDragInfo instanceof SystemDragItemInfo dragInfo
@@ -3203,11 +3208,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 d.dragInfo = payload.getItemInfo();
             } else if (dragInfo.getPayload() instanceof UriListPayload payload) {
                 // NOTE: If necessary, the [itemType] for the created item will be updated to
-                // [ITEM_TYPE_FILE_SYSTEM_FOLDER] during the resulting [HomeScreenFilesUpdateTask]
-                // which is privy to more information about the underlying file system metadata.
+                // during the resulting [HomeScreenFilesUpdateTask] which is privy to more
+                // information about the underlying file system metadata.
                 final List<Uri> uriList = requireNonNull(payload.getUriList());
                 final WorkspaceItemInfo info = new WorkspaceItemInfo();
-                info.itemType = ITEM_TYPE_FILE_SYSTEM_FILE;
+                info.itemType = dragInfo.getItemTypeHint();
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
                 d.dragInfo = info;
                 systemDragUriListPayload = Optional.of(payload);

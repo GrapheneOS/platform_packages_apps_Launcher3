@@ -104,6 +104,27 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
         return INTERNAL_MIME_TYPES_BY_ITEM_TYPE.get(item.itemType);
     }
 
+    /** Returns an item type from the specified clip description.  */
+    @Nullable
+    public static Integer getTypeForItem(@Nullable ClipDescription description) {
+        if (description == null) {
+            return null;
+        }
+        for (int i = 0; i < description.getMimeTypeCount(); ++i) {
+            final String mimeType = description.getMimeType(i);
+            if (mimeType == null) {
+                continue;
+            }
+            for (int j = 0; j < INTERNAL_MIME_TYPES_BY_ITEM_TYPE.size(); ++j) {
+                final String internalMimeType = INTERNAL_MIME_TYPES_BY_ITEM_TYPE.valueAt(j);
+                if (mimeType.equals(internalMimeType)) {
+                    return INTERNAL_MIME_TYPES_BY_ITEM_TYPE.keyAt(j);
+                }
+            }
+        }
+        return null;
+    }
+
     /** Returns whether the specified clip description has an internal MIME type for an item.  */
     public static boolean hasInternalMimeTypeForItem(@Nullable ClipDescription description) {
         if (description == null) {
@@ -112,6 +133,9 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
         Set<String> internalMimeTypes = null;
         for (int i = 0; i < description.getMimeTypeCount(); ++i) {
             final String mimeType = description.getMimeType(i);
+            if (mimeType == null) {
+                continue;
+            }
             if (internalMimeTypes == null) {
                 internalMimeTypes = new HashSet<>();
                 for (int j = 0; j < INTERNAL_MIME_TYPES_BY_ITEM_TYPE.size(); ++j) {

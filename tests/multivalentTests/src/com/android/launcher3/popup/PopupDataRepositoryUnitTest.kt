@@ -297,7 +297,31 @@ class PopupDataRepositoryUnitTest {
                 title = file.displayName
             }
 
-        whenever(apiWrapper.clipboardContainsContentUri(any())).thenReturn(true)
+        whenever(apiWrapper.containsContentUri(any())).thenReturn(true)
+
+        val uriList =
+            listOf(
+                Uri.parse("content://foo/1"),
+                Uri.parse("content://foo/2"),
+                Uri.parse("file://foo/3"),
+                Uri.parse("https://foo.com/4"),
+            )
+
+        val clipboardManager =
+            mock<ClipboardManager> {
+                    on { primaryClipDescription } doReturn mock()
+                    on { primaryClip } doReturn
+                        ClipData.newPlainText("label", "text").apply {
+                            uriList.map(ClipData::Item).forEach(::addItem)
+                        }
+                }
+                .also { clipboardManager ->
+                    app.mockService(
+                        Context.CLIPBOARD_SERVICE,
+                        ClipboardManager::class.java,
+                        clipboardManager,
+                    )
+                }
 
         stubbing(homeScreenFilesProvider) {
             on { canCopyToHomeScreen() } doReturn (supportsCopyPaste)
@@ -339,12 +363,6 @@ class PopupDataRepositoryUnitTest {
                 assert(labelResId == R.string.home_screen_files_context_menu_copy_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU)
 
-                val clipboardManager = mock<ClipboardManager>()
-                app.mockService(
-                    Context.CLIPBOARD_SERVICE,
-                    ClipboardManager::class.java,
-                    clipboardManager,
-                )
                 popupAction.invoke(ctx, item, view)
 
                 verify(clipboardManager)
@@ -365,28 +383,6 @@ class PopupDataRepositoryUnitTest {
                     assert(
                         eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
                     )
-
-                    val clipboardManager = mock<ClipboardManager>()
-                    app.mockService(
-                        Context.CLIPBOARD_SERVICE,
-                        ClipboardManager::class.java,
-                        clipboardManager,
-                    )
-
-                    val uriList =
-                        listOf(
-                            Uri.parse("content://foo/1"),
-                            Uri.parse("content://foo/2"),
-                            Uri.parse("file://foo/3"),
-                            Uri.parse("https://foo.com/4"),
-                        )
-
-                    whenever(clipboardManager.primaryClip)
-                        .thenReturn(
-                            ClipData.newPlainText("label", "text").apply {
-                                uriList.map(ClipData::Item).forEach(::addItem)
-                            }
-                        )
 
                     whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any(), any()))
                         .thenAnswer { invocation ->

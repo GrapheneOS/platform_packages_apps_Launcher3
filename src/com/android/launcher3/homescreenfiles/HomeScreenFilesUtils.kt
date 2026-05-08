@@ -57,6 +57,11 @@ class HomeScreenFilesUtils {
             showFilesOnHomeScreen() && Environment.isExternalStorageManager()
         }
 
+        /** Returns whether an [itemType] represents a file system item. */
+        @JvmStatic
+        fun isFileSystemItemType(itemType: Int?): Boolean =
+            itemType == ITEM_TYPE_FILE_SYSTEM_FILE || itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER
+
         /** Returns `true` if the "Move to trash" feature is enabled. */
         fun isTrashingEnabled() =
             enableHomeScreenFilesTrashing() && enableTrashAndRestoreByFilePathApi()
@@ -175,8 +180,7 @@ val ItemInfo.homeScreenFile: HomeScreenFile?
     }
 
 /** Returns whether an [ItemInfo] represents a file system item. */
-fun ItemInfo.isFileSystemItem(): Boolean =
-    itemType == ITEM_TYPE_FILE_SYSTEM_FILE || itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER
+fun ItemInfo.isFileSystemItem(): Boolean = HomeScreenFilesUtils.isFileSystemItemType(itemType)
 
 /** Returns whether an [ItemInfo] represents a file system folder. */
 fun ItemInfo.isFileSystemFolderItem(): Boolean = itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER

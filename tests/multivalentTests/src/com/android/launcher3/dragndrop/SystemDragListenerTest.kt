@@ -41,11 +41,22 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DropTarget.DragObject
 import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_ACTIVITY
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_GROUP
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_SHORTCUT
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_FOLDER
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.views.ActivityContext
@@ -54,6 +65,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -124,6 +136,7 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
     @get:Rule val flags: SetFlagsRule = SetFlagsRule()
     @get:Rule val mockito = MockitoJUnit.rule()
 
+    @Mock private lateinit var mockApiWrapper: ApiWrapper
     @Mock private lateinit var mockContext: ActivityContext
     @Mock private lateinit var mockDragEvent: DragEvent
     @Mock private lateinit var mockDragLayer: DragLayer
@@ -147,6 +160,7 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         listener =
             SystemDragListener(
                 mockContext,
+                mockApiWrapper,
                 mockIdp,
                 { mock<ImageView>().apply(::initMock) },
                 params,
@@ -180,6 +194,124 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         val closeAllOpenViews = params?.closeAllOpenViews ?: true
         val times = if (closeAllOpenViews) times(1) else times(0)
         verify(mockFloatingView, times).close(any())
+    }
+
+    @Test
+    fun testDragEventUpdatesItemTypeHint() {
+        // Case: Drag start, empty payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = mock(),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_SYSTEM_DRAG,
+        )
+
+        // Case: Drag location, empty payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = mock(),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_SYSTEM_DRAG,
+        )
+
+        // Case: Drag start, app folder item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_FOLDER)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_FOLDER,
+        )
+
+        // Case: Drag end, app folder item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_FOLDER)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_FOLDER,
+        )
+
+        // Case: Drag start, app group item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_GROUP)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_APP_GROUP,
+        )
+
+        // Case: Drag end, app group item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_GROUP)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_APP_GROUP,
+        )
+
+        // Case: Drag start, app shortcut item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_ACTIVITY)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_APPLICATION,
+        )
+
+        // Case: Drag end, app shortcut item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_ACTIVITY)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_APPLICATION,
+        )
+
+        // Case: Drag start, deep shortcut item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_SHORTCUT)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_DEEP_SHORTCUT,
+        )
+
+        // Case: Drag end, deep shortcut item info payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_SHORTCUT)),
+            containsContentUri = false,
+            expectedItemTypeHint = ITEM_TYPE_DEEP_SHORTCUT,
+        )
+
+        // Case: Drag start, URI list payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_STARTED,
+            clipDescription = mock(),
+            containsContentUri = true,
+            expectedItemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE,
+        )
+
+        // Case: Drag end, URI list payload.
+        testDragEventUpdatesItemTypeHint(
+            action = DragEvent.ACTION_DRAG_LOCATION,
+            clipDescription = mock(),
+            containsContentUri = true,
+            expectedItemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE,
+        )
+    }
+
+    private fun testDragEventUpdatesItemTypeHint(
+        action: Int,
+        clipDescription: ClipDescription,
+        containsContentUri: Boolean,
+        expectedItemTypeHint: Int,
+    ) {
+        Assume.assumeTrue(params?.dragInfo is SystemDragItemInfo)
+
+        val systemDragItemInfo = params?.dragInfo as SystemDragItemInfo
+        systemDragItemInfo.itemTypeHint = null
+
+        whenever(mockApiWrapper.containsContentUri(anyOrNull())).thenReturn(containsContentUri)
+        whenever(mockDragEvent.action).thenReturn(action)
+        whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
+
+        listener.onDrag(mockDragEvent)
+        assertEquals(expectedItemTypeHint, systemDragItemInfo.itemTypeHint)
     }
 
     @Test
@@ -287,7 +419,7 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         val dragImageCaptor = argumentCaptor<ImageView>()
         val dragInfoCaptor = argumentCaptor<ItemInfo>()
         val mockIcon = mock<FastBitmapDrawable>()
-        val mockItemInfo = mock<ItemInfoWithIcon>()
+        val mockItemInfo = mock<ItemInfoWithIcon>().apply { itemType = ITEM_TYPE_APPLICATION }
         val itemInfoBinder = ObjectWrapper.wrap(mockItemInfo)
         val itemInfoBundle = Bundle().apply { putBinder(EXTRA_WRAPPED_ITEM_INFO, itemInfoBinder) }
         val itemInfoIntent = Intent().apply { putExtra(EXTRA_WRAPPED_ITEM_INFO, itemInfoBundle) }
@@ -299,6 +431,7 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         (dragInfoCaptor.firstValue as? SystemDragItemInfo)?.run {
             val payload = payload as? SystemDragItemInfo.ItemInfoPayload
             assertEquals(mockItemInfo, payload?.itemInfo)
+            assertEquals(mockItemInfo.itemType, itemTypeHint)
             assertEquals(mockIcon, dragImageCaptor.firstValue.drawable)
         }
     }
@@ -315,7 +448,7 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
 
     private fun testDropWhenPayloadIsUriList(throwExceptionWhenRequestingPermissions: Boolean) {
         val dragInfoCaptor = argumentCaptor<ItemInfo>()
-        val mockUri1 = mock<Uri>()
+        val mockUri1 = Uri.parse("content://foo/1")
         val mockUri2 = mock<Uri>()
         val mockPermissions = mock<DragAndDropPermissions>()
 
@@ -341,10 +474,12 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
             if (throwExceptionWhenRequestingPermissions) {
                 val payload = payload as? SystemDragItemInfo.EmptyPayload
                 assertNotNull(payload)
+                assertEquals(ITEM_TYPE_SYSTEM_DRAG, itemTypeHint)
             } else {
                 val payload = payload as? SystemDragItemInfo.UriListPayload
                 assertEquals(mockPermissions, payload?.permissions)
                 assertEquals(listOf(mockUri1, mockUri2), payload?.uriList)
+                assertEquals(ITEM_TYPE_FILE_SYSTEM_FILE, itemTypeHint)
             }
         }
     }
@@ -460,11 +595,18 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         mockIdp.iconBitmapSize = IDP_ICON_BITMAP_SIZE
     }
 
+    // TODO(b/479852246): Stop mocking [SystemDragItemInfo].
     private fun initMock(mockSystemDragItemInfo: SystemDragItemInfo) {
+        val itemTypeHint = AtomicReference<Int>()
+        whenever(mockSystemDragItemInfo.itemTypeHint).thenAnswer { itemTypeHint.get() }
+        whenever(mockSystemDragItemInfo::itemTypeHint.setter.invoke(anyOrNull())).thenAnswer {
+            itemTypeHint.set(it.getArgument(0))
+        }
+
         val payload = AtomicReference<SystemDragItemInfo.Payload>(SystemDragItemInfo.EmptyPayload)
         whenever(mockSystemDragItemInfo.payload).thenAnswer { payload.get() }
         whenever(mockSystemDragItemInfo::payload.setter.invoke(any())).thenAnswer {
-            payload.set(it.getArgument<SystemDragItemInfo.Payload>(0))
+            payload.set(it.getArgument(0))
         }
     }
 

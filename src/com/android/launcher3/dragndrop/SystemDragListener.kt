@@ -16,6 +16,8 @@
 
 package com.android.launcher3.dragndrop
 
+import android.content.ClipDescription
+import android.content.ContentResolver.SCHEME_CONTENT
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
@@ -30,12 +32,16 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.lifecycle.Lifecycle
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.ObjectWrapper
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
@@ -54,6 +60,7 @@ class SystemDragListener
 @AssistedInject
 constructor(
     context: ActivityContext,
+    private val apiWrapper: ApiWrapper,
     private val idp: InvariantDeviceProfile,
     @Assisted private val imageViewFactory: (Context) -> ImageView,
     @Assisted private var params: SystemDragParams?,
@@ -123,6 +130,14 @@ constructor(
 
     override fun onDrag(event: DragEvent): Boolean {
         when (event.action) {
+            // NOTE: When drag started is received [params] may not yet have been initialized so it
+            // may be necessary to initialize [itemTypeHint] on the first drag update.
+            DragEvent.ACTION_DRAG_STARTED,
+            DragEvent.ACTION_DRAG_LOCATION ->
+                (params?.dragInfo as? SystemDragItemInfo)?.apply {
+                    itemTypeHint = itemTypeHint ?: event.clipDescription.toItemTypeHint()
+                }
+
             DragEvent.ACTION_DRAG_ENDED -> {
                 onDragEndedCallback?.invoke(event, dragView)
             }
@@ -131,6 +146,7 @@ constructor(
                 (params?.dragInfo as? SystemDragItemInfo)?.apply {
                     payload =
                         extractPayload(event).also { payload ->
+                            itemTypeHint = payload.toItemTypeHint()
                             dragImage?.apply {
                                 // Use the icon from the dropped item as the drag image if possible.
                                 // Launcher will animate this drag image into its final position.
@@ -147,6 +163,7 @@ constructor(
                 dragImage?.alpha = 1.0f
             }
         }
+
         return super.onDrag(event)
     }
 
@@ -237,7 +254,7 @@ constructor(
             override fun getIntrinsicWidth(): Int = idp.iconBitmapSize
         }
 
-    private fun extractPayload(event: DragEvent): SystemDragItemInfo.Payload =
+    private fun extractPayload(event: DragEvent): Payload =
         runCatching {
                 val clipData = event.clipData
                 val uriList = mutableListOf<Uri>()
@@ -270,6 +287,27 @@ constructor(
                 Log.e(TAG, "Unable to extract payload", it)
                 EmptyPayload
             }
+
+    // NOTE: Files are represented as content URIs.
+    private fun ClipDescription?.toItemTypeHint(): Int {
+        val itemType = getTypeForItem(this)
+        return when {
+            itemType != null -> itemType
+            apiWrapper.containsContentUri(this) == true -> ITEM_TYPE_FILE_SYSTEM_FILE
+            else -> ITEM_TYPE_SYSTEM_DRAG
+        }
+    }
+
+    // NOTE: Files are represented as content URIs.
+    private fun Payload.toItemTypeHint(): Int =
+        when (this) {
+            is EmptyPayload -> ITEM_TYPE_SYSTEM_DRAG
+            is ItemInfoPayload -> itemInfo.itemType
+            is UriListPayload -> {
+                if (uriList?.any { it.scheme == SCHEME_CONTENT } == true) ITEM_TYPE_FILE_SYSTEM_FILE
+                else ITEM_TYPE_SYSTEM_DRAG
+            }
+        }
 
     companion object {
         private const val TAG = "SystemDragListener"
