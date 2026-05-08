@@ -65,8 +65,8 @@ class LandingScreenScreenshotTest(emulationSpec: DeviceEmulationSpec) {
 
     private val testData =
         ScreenshotTestData(
-            screenWidth = emulationSpec.display.width,
-            screenHeight = emulationSpec.display.height,
+            screenWidth = emulationSpec.display.naturalWidth,
+            screenHeight = emulationSpec.display.naturalHeight,
         )
     private val usersRepository = ScreenshotTestWidgetUsersRepository()
     private val widgetsRepository = ScreenshotTestWidgetsRepository(testData)
