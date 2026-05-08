@@ -33,7 +33,6 @@ open class QuickstepAddItemActivity : AddItemActivity(), WidgetPickerProgressHan
     override fun onCreate(savedInstanceState: Bundle?) {
         isBlurEnabled =
             !shouldReduceWorkspaceBlurUsage(this) &&
-                Flags.enableWidgetPickerBlur() &&
                 WindowBlurState.getInstance(this).value
         blurRadius = resources.getDimensionPixelSize(R.dimen.max_depth_blur_radius_enhanced)
 

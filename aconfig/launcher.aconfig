@@ -552,17 +552,6 @@ flag {
 }
 
 flag {
-  name: "enable_widget_picker_blur"
-  namespace: "launcher"
-  description: "Enables blur in the widget picker"
-  bug: "436344835"
-  is_fixed_read_only: true
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "qsb_animation_minor_fixes"
     namespace: "launcher"
     description: "Fixed return animation for QSB. Did some minor tweaks for improving the animation."
