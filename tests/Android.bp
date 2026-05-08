@@ -218,7 +218,6 @@ android_test {
     instrumentation_for: "Launcher3QuickStep",
     manifest: "AndroidManifest.xml",
     platform_apis: true,
-    test_config: "Launcher3Tests.xml",
     data: [":Launcher3QuickStep"],
     enable_ksp: true,
     plugins: [
