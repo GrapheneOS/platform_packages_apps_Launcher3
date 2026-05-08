@@ -17,6 +17,7 @@
 package com.android.launcher3.util
 
 import android.content.Context
+import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -44,6 +45,9 @@ interface DefaultsValueProvider {
     /** Returns whether the device is currently in desktop mode. */
     val isOnDesktop: Boolean
 
+    /** Returns whether we should animate the popup menu. */
+    val animatePopupMenu: Boolean
+
     companion object {
         @JvmStatic
         fun get(context: Context): DefaultsValueProvider =
@@ -64,4 +68,9 @@ constructor(protected val displayController: DisplayController) : DefaultsValueP
 
     override val isOnDesktop: Boolean
         get() = displayController.info.deviceType == TYPE_DESKTOP
+
+    // TODO: Default to true for all small devices once clear criteria for large vs. small devices
+    // are established.
+    override val animatePopupMenu: Boolean
+        get() = !Flags.largeScreenPopupMenuAnimation() || !isOnDesktop
 }

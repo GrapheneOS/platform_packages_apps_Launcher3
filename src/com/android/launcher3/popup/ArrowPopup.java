@@ -54,6 +54,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.shortcuts.DeepShortcutView;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
@@ -78,6 +79,8 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     protected int mCloseFadeDuration = 50;
     protected int mCloseChildFadeStartDelay = 0;
     protected int mCloseChildFadeDuration = 140;
+
+    private boolean mEnablePopupAnimation = true;
 
     @VisibleForTesting public static final int OPEN_DURATION_U = 200;
     private static final int OPEN_FADE_START_DELAY_U = 0;
@@ -176,6 +179,8 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         } else {
             mColors = new int[]{getContext().getColor(R.color.materialColorSurfaceContainer)};
         }
+
+        mEnablePopupAnimation = DefaultsValueProvider.get(context).getAnimatePopupMenu();
     }
 
     public ArrowPopup(Context context, AttributeSet attrs) {
@@ -190,6 +195,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     protected void handleClose(boolean animate) {
         if (animate) {
             animateClose();
+            if (!mEnablePopupAnimation && mOpenCloseAnimator != null) {
+                mOpenCloseAnimator.end();
+            }
         } else {
             closeComplete();
         }
@@ -325,7 +333,11 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         if (shouldAddArrow()) {
             addArrow();
         }
+
         animateOpen();
+        if (!mEnablePopupAnimation && mOpenCloseAnimator != null) {
+            mOpenCloseAnimator.end();
+        }
     }
 
     protected void setupForDisplay() {
@@ -392,7 +404,11 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         if (shouldAddArrow()) {
             addArrow();
         }
+
         animateOpen();
+        if (!mEnablePopupAnimation && mOpenCloseAnimator != null) {
+            mOpenCloseAnimator.end();
+        }
     }
 
     /**
