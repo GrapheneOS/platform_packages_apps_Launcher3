@@ -34,7 +34,7 @@ import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.PrivateSpaceContainer;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.DummyAppManager;
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord;
 
 import org.junit.After;
@@ -128,9 +128,9 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     public void testUserInstalledAppIsShownAboveDivider() throws IOException {
         // Ensure that the App is not installed in main user otherwise, it may not be found in
         // PS container.
-        TestUtil.uninstallDummyApp();
+        DummyAppManager.uninstallDummyApp();
         // Install the app in Private Profile
-        TestUtil.installDummyAppForUser(mProfileUserId);
+        DummyAppManager.installDummyAppForUser(mProfileUserId);
         waitForLauncherUIUpdate();
         // Scroll to the bottom of All Apps
         executeOnLauncher(launcher -> launcher.getAppsView().resetAndScrollToPrivateSpaceHeader());
@@ -153,9 +153,9 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
     public void testPrivateSpaceAppLongPressUninstallMenu() throws IOException {
         // Ensure that the App is not installed in main user otherwise, it may not be found in
         // PS container.
-        TestUtil.uninstallDummyApp();
+        DummyAppManager.uninstallDummyApp();
         // Install the app in Private Profile
-        TestUtil.installDummyAppForUser(mProfileUserId);
+        DummyAppManager.installDummyAppForUser(mProfileUserId);
         waitForLauncherUIUpdate();
         // Scroll to the bottom of All Apps
         executeOnLauncher(launcher -> launcher.getAppsView().resetAndScrollToPrivateSpaceHeader());

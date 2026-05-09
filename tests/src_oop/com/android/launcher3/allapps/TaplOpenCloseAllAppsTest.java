@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.allapps;
 
-import static com.android.launcher3.util.TestUtil.expectFail;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
 import static org.junit.Assert.assertEquals;
@@ -32,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.AllApps;
+import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
@@ -213,4 +213,35 @@ public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, V
         mLauncher.goHome().switchToAllApps().dismissByEscKey();
         waitForState("Launcher internal state didn't switch to Home", () -> LauncherState.NORMAL);
     }
+
+
+    /**
+     * Executes the provided {@code action} and asserts that it throws an {@link AssertionError}.
+     * <p>
+     * This method is useful for testing scenarios where an action is expected to fail.
+     * It temporarily disables the default failure handling of the {@link LauncherInstrumentation}
+     * (like saving error artifacts) during the execution of the action.
+     *
+     * Please don't add negative test cases for methods that fail only after a long wait.
+     *
+     * @param launcher The {@link LauncherInstrumentation} instance to use.
+     * @param message  The message to display if the action does not fail as expected.
+     * @param action   The {@link Runnable} containing the code that is expected to throw an
+     *                 {@link AssertionError}.
+     */
+    private static void expectFail(LauncherInstrumentation launcher,
+            String message, Runnable action) {
+        boolean failed = false;
+        final Runnable savedOnFailure = launcher.getOnFailure();
+        launcher.setOnFailure(null); // Disable failure handling, such as saving error artifacts.
+        try {
+            action.run();
+        } catch (AssertionError e) {
+            failed = true;
+        } finally {
+            launcher.setOnFailure(savedOnFailure);
+        }
+        assertTrue(message, failed);
+    }
+
 }

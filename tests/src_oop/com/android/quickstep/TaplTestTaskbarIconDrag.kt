@@ -22,8 +22,8 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.launcher3.util.LauncherLayoutBuilder
+import com.android.launcher3.util.LauncherLayoutInjector
 import com.android.launcher3.util.TestConstants.AppNames.TEST_APP_NAME
-import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
@@ -56,7 +56,8 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
                     "com.google.android.apps.nexuslauncher.out_of_proc_tests",
                     "com.android.launcher3.testcomponent.BaseTestingActivity",
                 )
-        launcherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder)
+        launcherLayout =
+            LauncherLayoutInjector.setLauncherDefaultLayout(mTargetContext, layoutBuilder)
         performInitialization()
         mLauncher.launcherProcessInfo.enableBlockTimeout(true)
     }

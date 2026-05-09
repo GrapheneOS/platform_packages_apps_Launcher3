@@ -30,7 +30,7 @@ import com.android.launcher3.tapl.LauncherProcessInfo;
 import com.android.launcher3.tapl.Taskbar;
 import com.android.launcher3.tapl.TestHelpers;
 import com.android.launcher3.util.LauncherLayoutBuilder;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.LauncherLayoutInjector;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -61,7 +61,8 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
         LauncherLayoutBuilder layoutBuilder = new LauncherLayoutBuilder().atHotseat(0)
                 .putApp(packageName, "com.android.launcher3.testcomponent.BaseTestingActivity");
 
-        mLauncherLayout = TestUtil.setLauncherDefaultLayout(mTargetContext, layoutBuilder);
+        mLauncherLayout = LauncherLayoutInjector.setLauncherDefaultLayout(
+                mTargetContext, layoutBuilder);
         performInitialization();
         clearAllRecentTasks();
         if (startCalculatorAppDuringSetup()) {

@@ -26,7 +26,6 @@ import androidx.test.InstrumentationRegistry;
  */
 public class TestCommandReceiver {
     public static final String GET_SYSTEM_HEALTH_MESSAGE = "get-system-health-message";
-    public static final String SET_LIST_VIEW_SERVICE_BINDER = "set-list-view-service-binder";
 
     public static final String EXTRA_VALUE = "value";
 

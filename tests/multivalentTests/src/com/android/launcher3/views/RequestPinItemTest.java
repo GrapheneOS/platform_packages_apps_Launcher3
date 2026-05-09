@@ -56,7 +56,7 @@ import com.android.launcher3.util.BlockingBroadcastReceiver;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.ModelTestExtensions;
 import com.android.launcher3.util.RoboApiWrapper;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 
 import org.junit.Before;
@@ -172,7 +172,8 @@ public class RequestPinItemTest extends BaseLauncherActivityTest<Launcher> {
 
         BySelector selector = By.text(Pattern.compile("^Cancel$", CASE_INSENSITIVE))
                 .pkg(targetContext().getPackageName());
-        uiDevice.wait(device -> device.findObject(selector), TestUtil.DEFAULT_UI_TIMEOUT).click();
+        uiDevice.wait(device -> device.findObject(selector), TestConstants.DEFAULT_UI_TIMEOUT)
+                .click();
     }
 
     private void initPinActivity(String activityMethod, Intent... commandIntents)
@@ -214,7 +215,8 @@ public class RequestPinItemTest extends BaseLauncherActivityTest<Launcher> {
         BlockingBroadcastReceiver resultReceiver = new BlockingBroadcastReceiver(mCallbackAction);
         BySelector selector = By.text(Pattern.compile("^Add to home screen$", CASE_INSENSITIVE))
                 .pkg(targetContext().getPackageName());
-        uiDevice.wait(device -> device.findObject(selector), TestUtil.DEFAULT_UI_TIMEOUT).click();
+        uiDevice.wait(device -> device.findObject(selector), TestConstants.DEFAULT_UI_TIMEOUT)
+                .click();
         Intent result = resultReceiver.blockingGetIntent();
         assertNotNull(result);
         mAppWidgetId = result.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);

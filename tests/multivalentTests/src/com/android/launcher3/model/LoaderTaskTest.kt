@@ -1,5 +1,6 @@
 package com.android.launcher3.model
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.ContentValues
@@ -12,6 +13,7 @@ import android.os.Process
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherModel.LoaderTransaction
@@ -60,7 +62,6 @@ import com.android.launcher3.util.ModelTestExtensions.setModelLayout
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SettingsCache
-import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.WidgetUtils
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
@@ -200,7 +201,9 @@ class LoaderTaskTest {
             numColumns = 6
             numDatabaseHotseatIcons = 5
         }
-        TestUtil.grantWriteSecurePermission()
+        InstrumentationRegistry.getInstrumentation()
+            .uiAutomation
+            .adoptShellPermissionIdentity(Manifest.permission.WRITE_SECURE_SETTINGS)
     }
 
     @After

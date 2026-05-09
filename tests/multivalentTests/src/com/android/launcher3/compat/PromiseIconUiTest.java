@@ -42,8 +42,8 @@ import androidx.test.uiautomator.UiDevice;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.util.BaseLauncherActivityTest;
+import com.android.launcher3.util.DummyAppManager;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
-import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 
 import org.junit.After;
@@ -96,7 +96,7 @@ public class PromiseIconUiTest extends BaseLauncherActivityTest<Launcher> {
         if (mSessionId > -1) {
             targetContext().getPackageManager().getPackageInstaller().abandonSession(mSessionId);
         }
-        TestUtil.uninstallDummyApp();
+        DummyAppManager.uninstallDummyApp();
     }
 
     /**
@@ -180,7 +180,7 @@ public class PromiseIconUiTest extends BaseLauncherActivityTest<Launcher> {
     }
 
     private void installDummyAppAndWaitForUIUpdate() throws IOException {
-        TestUtil.installDummyApp();
+        DummyAppManager.installDummyAppForUser();
         loadLauncherSync();
     }
 }

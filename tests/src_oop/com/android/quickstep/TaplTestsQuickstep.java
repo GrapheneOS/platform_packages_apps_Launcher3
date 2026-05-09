@@ -36,7 +36,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.LauncherInstrumentation.NavigationModel;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
@@ -182,7 +182,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
             mLauncher.getDevice().setOrientationLeft();
             startTestActivity(7);
             mLauncher.waitForCondition("Device should not be in natural orientation",
-                    TestUtil.DEFAULT_UI_TIMEOUT, () -> !mDevice.isNaturalOrientation());
+                    TestConstants.DEFAULT_UI_TIMEOUT, () -> !mDevice.isNaturalOrientation());
             mLauncher.goHome();
         } finally {
             mLauncher.setExpectedRotationCheckEnabled(true);
