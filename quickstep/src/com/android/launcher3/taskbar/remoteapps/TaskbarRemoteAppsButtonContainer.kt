@@ -17,13 +17,17 @@
 package com.android.launcher3.taskbar.remoteapps
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Insets
 import android.util.AttributeSet
 import android.util.Size
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.customization.TaskbarContainer
+import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.EXTRA_IS_FULL_SCREEN
 import com.android.launcher3.views.ActivityContext
 
 /** Taskbar remote apps button container for customizable taskbar. */
@@ -59,4 +63,34 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     override val spaceNeeded: Int
         get() = taskbarIconViewSize.width
+
+    init {
+        setOnClickListener {
+            togglePanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
+        }
+        setPadding(
+            taskbarIconViewPadding.left,
+            taskbarIconViewPadding.top,
+            taskbarIconViewPadding.right,
+            taskbarIconViewPadding.bottom,
+        )
+        width = spaceNeeded
+        height = spaceNeeded
+    }
+
+    fun updateIcon(info: WorkspaceItemInfo) {
+        applyFromWorkspaceItem(info)
+        setText("")
+        icon?.isAnimationEnabled = false
+    }
+
+    private fun togglePanel(fullscreen: Boolean) {
+        val item = tag as? WorkspaceItemInfo ?: return
+        val launchIntent =
+            Intent(item.intent).apply {
+                sourceBounds = Utilities.getViewBounds(this@TaskbarRemoteAppsButtonContainer)
+                putExtra(EXTRA_IS_FULL_SCREEN, fullscreen)
+            }
+        context.startActivity(launchIntent)
+    }
 }
