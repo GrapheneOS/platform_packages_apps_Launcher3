@@ -17,6 +17,8 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
+import static com.android.launcher3.tapl.LauncherInstrumentation.DESKTOP_MODE_CAPTION_RES_ID;
+import static com.android.launcher3.tapl.LauncherInstrumentation.SYSTEMUI_PACKAGE;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
@@ -109,7 +111,7 @@ public final class LaunchedAppState extends Background {
     public Taskbar getTaskbar() {
         try (LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("get the taskbar")) {
-            return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
+            return new Taskbar(this);
         }
     }
 
@@ -171,7 +173,7 @@ public final class LaunchedAppState extends Background {
                     "swiping");
             LauncherInstrumentation.log("swipeUpToUnstashTaskbar: sent linear swipe up gesture");
 
-            return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
+            return new Taskbar(this);
         } finally {
             mLauncher.getLauncherProcessInfo().enableBlockTimeout(false);
         }
@@ -225,7 +227,7 @@ public final class LaunchedAppState extends Background {
     public void assertAppInDesktop(String expectedFocusedPackageName) {
         try (LauncherInstrumentation.Closable c1 = mLauncher.getContextTracker().addContextLayer(
                 "Wait for desktop mode caption")) {
-            mLauncher.waitForSystemUiObject("desktop_mode_caption");
+            mLauncher.waitForSystemUiObject(DESKTOP_MODE_CAPTION_RES_ID);
         }
         try (LauncherInstrumentation.Closable c2 = mLauncher.getContextTracker().addContextLayer(
                 "Verify expected package has focus")) {
@@ -353,7 +355,7 @@ public final class LaunchedAppState extends Background {
             if (taskbar == null) {
                 return null;
             } else {
-                return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
+                return new Taskbar(this);
             }
         }
     }
@@ -388,7 +390,7 @@ public final class LaunchedAppState extends Background {
                         InputDevice.SOURCE_MOUSE);
 
                 mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
-                return new Taskbar(mLauncher, TaskbarLocation.LAUNCHED_APP);
+                return new Taskbar(this);
             }
         }
     }
@@ -489,5 +491,11 @@ public final class LaunchedAppState extends Background {
             }
             return new Workspace(mLauncher);
         }
+    }
+
+    /* Returns the number of freeform windows currently visible on the screen. */
+    public int getFreeformWindowCount() {
+        return mLauncher.getDevice()
+                .findObjects(By.res(SYSTEMUI_PACKAGE, DESKTOP_MODE_CAPTION_RES_ID)).size();
     }
 }

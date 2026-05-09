@@ -55,11 +55,28 @@ public final class Taskbar {
     }
 
     private final LauncherInstrumentation mLauncher;
-    private final TaskbarLocation mTaskbarLocation;
+    // Only one of these will be non-null.
+    private final LaunchedAppState mLaunchedAppState;
+    private final BaseOverview mBasedOverview;
 
-    Taskbar(LauncherInstrumentation launcher, TaskbarLocation taskbarLocation) {
-        mLauncher = launcher;
-        mTaskbarLocation = taskbarLocation;
+    Taskbar(@NonNull LaunchedAppState launchedAppState) {
+        mLauncher = launchedAppState.getLauncher();
+        mLaunchedAppState = launchedAppState;
+        mBasedOverview = null;
+        verifyTaskbar();
+    }
+
+    Taskbar(@NonNull BaseOverview baseOverview) {
+        mLauncher = baseOverview.mLauncher;
+        mLaunchedAppState = null;
+        mBasedOverview = baseOverview;
+        verifyTaskbar();
+    }
+
+    private void verifyTaskbar() {
+        Assert.assertTrue("Exactly one of mLaunchedAppState or mBasedOverview must be non-null",
+                (mLaunchedAppState == null) != (mBasedOverview == null));
+
         try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "expect new taskbar to be visible")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
@@ -72,6 +89,10 @@ public final class Taskbar {
         }
     }
 
+    private TaskbarLocation getTaskbarLocation() {
+        return mLaunchedAppState != null ? TaskbarLocation.LAUNCHED_APP : TaskbarLocation.OVERVIEW;
+    }
+
     /**
      * Returns an app icon with the given name. This fails if the icon is not found.
      */
@@ -81,7 +102,7 @@ public final class Taskbar {
                 "get a taskbar icon")) {
             return new TaskbarAppIcon(mLauncher, mLauncher.waitForObjectInContainer(
                     mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID),
-                    AppIcon.getAppIconSelector(appName, mLauncher)), mTaskbarLocation, true);
+                    AppIcon.getAppIconSelector(appName, mLauncher)), getTaskbarLocation(), true);
         }
     }
 
@@ -96,7 +117,7 @@ public final class Taskbar {
                      mLauncher.getContextTracker().addContextLayer("get a taskbar icon")) {
             return new TaskbarAppIcon(mLauncher, mLauncher.waitForObjectInContainer(
                     mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID),
-                    AppIcon.getAppIconSelector(appName, mLauncher)), mTaskbarLocation, false);
+                    AppIcon.getAppIconSelector(appName, mLauncher)), getTaskbarLocation(), false);
         }
     }
 
@@ -134,7 +155,7 @@ public final class Taskbar {
     /**
      * Opens the Taskbar all apps page.
      */
-    public TaskbarAllApps openAllApps() {
+    public TaskbarAllApps openAllAppsOnTaskbar() {
         try (LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("open taskbar all apps");
              LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
@@ -144,6 +165,21 @@ public final class Taskbar {
                     getAllAppsButtonSelector()).click();
 
             return getAllApps();
+        }
+    }
+
+    /**
+     * Opens either Home all apps or Taskbar all apps depending on context.
+     */
+    public AllApps openAllApps() {
+        // The HomeAllApps only appears in an empty desk with taskbar visible.
+        if (mLaunchedAppState != null &&
+            mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop() &&
+            mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1 &&
+            mLaunchedAppState.getFreeformWindowCount() == 0) {
+            return openAllAppsOnHome();
+        } else {
+            return openAllAppsOnTaskbar();
         }
     }
 
@@ -251,7 +287,7 @@ public final class Taskbar {
     public TaskbarAllApps getAllApps() {
         try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "get taskbar all apps object")) {
-            return new TaskbarAllApps(mLauncher, mTaskbarLocation);
+            return new TaskbarAllApps(mLauncher, getTaskbarLocation());
         }
     }
 
