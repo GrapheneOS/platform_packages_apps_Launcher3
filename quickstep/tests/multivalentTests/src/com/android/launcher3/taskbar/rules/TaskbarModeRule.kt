@@ -125,6 +125,17 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                             )
                             .whenever(it)
                             .isPersistent
+
+                        doReturn(
+                                when (mode) {
+                                    Mode.TRANSIENT -> true
+                                    Mode.PINNED -> true
+                                    Mode.THREE_BUTTONS -> false
+                                    Mode.DESKTOP_TASKBAR -> false
+                                }
+                            )
+                            .whenever(it)
+                            .supportsTransitionToTransientTaskbar
                     }
                 }
 
