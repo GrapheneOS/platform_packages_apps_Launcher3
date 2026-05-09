@@ -502,7 +502,7 @@ public class DragController implements DragDriver.EventListener, TouchController
         endDrag();
     }
 
-    private void dispatchDropComplete(View dropTarget, boolean accepted) {
+    private void dispatchDropComplete(@Nullable View dropTarget, boolean accepted) {
         if (!accepted) {
             // If it was not accepted, cleanup the state. If it was accepted, it is the
             // responsibility of the drop target to cleanup the state.

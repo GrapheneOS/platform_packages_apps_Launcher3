@@ -3590,7 +3590,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     /**
      * Called at the end of a drag which originated on the workspace.
      */
-    public void onDropCompleted(final View target, final DragObject d,
+    public void onDropCompleted(final @Nullable View target, final DragObject d,
                                 final boolean success) {
         if (success) {
             if (target != this && mDragInfo != null) {

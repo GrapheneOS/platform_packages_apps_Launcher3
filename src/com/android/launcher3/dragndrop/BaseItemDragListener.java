@@ -280,7 +280,7 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
     }
 
     @Override
-    public void onDropCompleted(View target, DragObject d, boolean success) {
+    public void onDropCompleted(@Nullable View target, DragObject d, boolean success) {
         postCleanup();
     }
 
