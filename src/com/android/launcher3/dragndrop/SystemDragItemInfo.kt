@@ -29,6 +29,13 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 class SystemDragItemInfo : WorkspaceItemInfo() {
 
     /**
+     * A hint which indicates the likely item type of the payload once dropped. Note that this is
+     * populated on a best effort basis from the limited metadata available in a drag event's clip
+     * description. The hint may change throughout the drag-and-drop sequence.
+     */
+    var itemTypeHint: Int? = null
+
+    /**
      * The payload that was dropped in a system-level drag-and-drop sequence. Note that state is
      * shared across shallowly copied instances.
      */

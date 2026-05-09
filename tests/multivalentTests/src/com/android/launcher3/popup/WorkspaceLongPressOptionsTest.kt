@@ -210,7 +210,7 @@ class WorkspaceLongPressOptionsTest {
     ) {
         // Mock API wrapper.
         stubbing(apiWrapper) {
-            on { clipboardContainsContentUri(any()) } doReturn clipboardContainsContentUri
+            on { containsContentUri(any()) } doReturn clipboardContainsContentUri
         }
 
         val uriList = buildList {
@@ -223,13 +223,17 @@ class WorkspaceLongPressOptionsTest {
         }
 
         // Mock clipboard.
-        val clipboard =
+        app.mockService(
+            Context.CLIPBOARD_SERVICE,
+            ClipboardManager::class.java,
             mock<ClipboardManager> {
+                on { primaryClipDescription } doReturn mock()
                 on { primaryClip } doReturn
                     ClipData.newPlainText("label", "text").apply {
                         uriList.map(ClipData::Item).forEach(::addItem)
                     }
-            }
+            },
+        )
 
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {
@@ -257,10 +261,14 @@ class WorkspaceLongPressOptionsTest {
         val launcher =
             mock<Launcher> {
                 on { it.applicationContext } doReturn app
-                on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
-                on { it.getSystemService(ClipboardManager::class.java) } doReturn clipboard
                 on { it.workspace } doReturn workspace
                 on { it.resources } doReturn app.resources
+                on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
+                on { it.getSystemService(any<Class<*>>()) } doAnswer
+                    {
+                        val clazz = it.getArgument<Class<*>>(0)
+                        app.getSystemService(clazz)
+                    }
             }
 
         // Verify option (in-)existence and invoke if applicable.

@@ -35,7 +35,16 @@ object ClipboardUtil {
      */
     @JvmStatic
     fun clipboardContainsContentUri(context: Context): Boolean? =
-        ApiWrapper.INSTANCE[context].clipboardContainsContentUri(context)
+        runCatching {
+                context
+                    .getSystemService(ClipboardManager::class.java)
+                    ?.primaryClipDescription
+                    ?.run(ApiWrapper.INSTANCE[context]::containsContentUri)
+            }
+            .getOrElse {
+                Log.e(TAG, "Failed to verify whether clipboard contains content URI", it)
+                null
+            }
 
     /** Returns all content URIs currently on the clipboard. */
     @JvmStatic

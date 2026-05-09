@@ -16,6 +16,7 @@
 
 package com.android.launcher3
 
+import android.content.ContentResolver.SCHEME_CONTENT
 import android.content.Context
 import android.content.Intent
 import android.graphics.Point
@@ -27,7 +28,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.util.Size
-import android.view.DragAndDropPermissions
 import android.view.View
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,6 +54,7 @@ import com.android.launcher3.dragndrop.DragView
 import com.android.launcher3.dragndrop.SystemDragItemInfo
 import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
@@ -370,13 +371,43 @@ class WorkspaceTest {
                 ),
             )
 
-            // Case: Dropping external file system file/folder on file system folder.
+            // Case: Dropping external content URI list payload on file system folder.
+            // NOTE: Files are represented as content URIs.
             assertEquals(
                 expected,
                 launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_SYSTEM_DRAG),
+                    createSystemDragItemInfo(
+                        UriListPayload(
+                            permissions = mock(),
+                            uriList = listOf(createUniqueMediaStoreUri()),
+                        )
+                    ),
                     dropOverView,
                 ),
+            )
+
+            // Case: Dropping external URI list payload on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<UriListPayload>()),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external empty payload on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external item info payload on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<ItemInfoPayload>()),
+                    dropOverView,
+                )
             )
 
             // Case: Dropping application on file system folder.
@@ -524,18 +555,30 @@ class WorkspaceTest {
             user = Process.myUserHandle(),
         )
 
+    private fun createSystemDragItemInfo(payload: Payload) =
+        SystemDragItemInfo().apply {
+            this.payload =
+                payload.also {
+                    itemTypeHint =
+                        when (it) {
+                            is EmptyPayload -> ITEM_TYPE_SYSTEM_DRAG
+                            is ItemInfoPayload -> it.itemInfo?.itemType
+                            is UriListPayload -> {
+                                val uriList = it.uriList
+                                val containsFiles = uriList?.any { it.scheme == SCHEME_CONTENT }
+                                if (containsFiles == true) ITEM_TYPE_FILE_SYSTEM_FILE
+                                else ITEM_TYPE_SYSTEM_DRAG
+                            }
+                        }
+                }
+        }
+
     private fun createWorkspaceItemInfo(itemType: Int, uri: Uri? = null): WorkspaceItemInfo {
         return when (itemType) {
-            ITEM_TYPE_SYSTEM_DRAG ->
-                SystemDragItemInfo().apply {
-                    if (uri != null) {
-                        payload =
-                            UriListPayload(
-                                permissions = mock<DragAndDropPermissions>(),
-                                uriList = listOf(uri),
-                            )
-                    }
-                }
+            ITEM_TYPE_SYSTEM_DRAG -> {
+                val payload = uri?.let { UriListPayload(mock(), listOf(it)) } ?: EmptyPayload
+                createSystemDragItemInfo(payload)
+            }
             else ->
                 WorkspaceItemInfo().apply {
                     if (uri != null) intent = Intent().apply { data = uri }
