@@ -18,6 +18,7 @@ package com.android.launcher3.overlay
 
 import android.view.View
 import android.view.ViewGroup
+import com.android.launcher3.views.ActivityContext
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy
 
 /**
@@ -26,7 +27,7 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverla
  * for these methods to supply the library with necessary views, configurations,
  * and system-level interactions.
  */
-interface OverlayHost {
+interface OverlayHost : ActivityContext {
     /**
      * Provides the root view group of the host's view hierarchy.
      *
@@ -94,15 +95,6 @@ interface OverlayHost {
      * overlay needs to be updated.
      */
     fun recreateOverlay()
-
-    /**
-     * Returns true if the app with the given package name is suspended in the
-     * host's apps store.
-     *
-     * @param packageName The package name of the app to check.
-     * @return True if the app is suspended, false otherwise.
-     */
-    fun isAppSuspended(packageName: String): Boolean
 
     /**
      * Returns true if the overlay page is allowed to be shown.
