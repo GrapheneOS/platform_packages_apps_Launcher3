@@ -26,7 +26,6 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
-import com.android.launcher3.statemanager.BaseState
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -105,11 +104,7 @@ constructor(
     @AnyThread
     fun isInDesktopMode(displayId: Int): Boolean {
         val activeDeskId = getDisplayDeskConfig(displayId)?.activeDeskId ?: INACTIVE_DESK_ID
-        val isInDesktopMode = activeDeskId != INACTIVE_DESK_ID
-        if (DEBUG) {
-            Log.d(TAG, "isInDesktopMode ($displayId): $isInDesktopMode")
-        }
-        return isInDesktopMode
+        return activeDeskId != INACTIVE_DESK_ID
     }
 
     /**
@@ -118,18 +113,11 @@ constructor(
      */
     fun isInDesktopModeAndNotInOverview(displayId: Int): Boolean {
         val inOverviewState = inOverviewStateMap[displayId]
-        if (DEBUG) {
-            Log.d(
-                TAG,
-                "isInDesktopModeAndNotInOverview: displayId=$displayId overview=$inOverviewState",
-            )
-        }
         return isInDesktopMode(displayId) && !inOverviewState
     }
 
     fun onLauncherStateChanged(displayId: Int, state: LauncherState) {
         onLauncherStateChanged(
-            state,
             state === LauncherState.BACKGROUND_APP,
             state.isRecentsViewVisible,
             displayId,
@@ -145,9 +133,8 @@ constructor(
         launcherAnimationRunning = false
     }
 
-    fun onLauncherStateChanged(displayId: Int, state: RecentsState) {
+    fun onRecentsStateChanged(displayId: Int, state: RecentsState) {
         onLauncherStateChanged(
-            state,
             state === RecentsState.BACKGROUND_APP,
             state.isRecentsViewVisible(),
             displayId,
@@ -156,31 +143,19 @@ constructor(
 
     /** Process launcher state change and update launcher view visibility based on desktop state */
     private fun onLauncherStateChanged(
-        state: BaseState<*>,
         isBackgroundAppState: Boolean,
         isRecentsViewVisible: Boolean,
         displayId: Int,
     ) {
-        if (DEBUG) {
-            Log.d(TAG, "onLauncherStateChanged: newState=$state")
-        }
         // Desktop visibility tracks overview and background state separately
         setOverviewStateEnabled(displayId, !isBackgroundAppState && isRecentsViewVisible)
     }
 
     private fun setOverviewStateEnabled(displayId: Int, overviewStateEnabled: Boolean) {
         val inOverviewState = inOverviewStateMap[displayId]
-        if (DEBUG) {
-            Log.d(
-                TAG,
-                ("setOverviewStateEnabled: enabled=" +
-                    overviewStateEnabled +
-                    " currentValue=" +
-                    inOverviewState),
-            )
-        }
         if (overviewStateEnabled != inOverviewState) {
             inOverviewStateMap[displayId] = overviewStateEnabled
+            Log.d(TAG, "setOverviewStateEnabled: $overviewStateEnabled")
         }
     }
 
@@ -201,48 +176,28 @@ constructor(
         displayId: Int,
     ) {
         Preconditions.assertTaskbarUiThread()
-        if (DEBUG) {
-            Log.d(
-                TAG,
-                "notifyTaskbarDesktopModeListeners: doesAnyTaskRequireTaskbarRounding=" +
-                    doesAnyTaskRequireTaskbarRounding +
-                    " displayId=" +
-                    displayId,
-            )
-        }
+        Log.d(
+            TAG,
+            "notifyTaskbarDesktopModeListeners - displayId: $displayId, doesAnyTaskRequireTaskbarRounding: $doesAnyTaskRequireTaskbarRounding",
+        )
         for (listener in desktopVisibilityListeners) {
             listener.onTaskbarCornerRoundingUpdate(doesAnyTaskRequireTaskbarRounding, displayId)
         }
     }
 
     private fun notifyOnDeskAdded(displayId: Int, deskId: Int) {
-        if (DEBUG) {
-            Log.d(TAG, "notifyOnDeskAdded: displayId=$displayId, deskId=$deskId")
-        }
-
         for (listener in desktopVisibilityListeners) {
             listener.onDeskAdded(displayId, deskId)
         }
     }
 
     private fun notifyOnDeskRemoved(displayId: Int, deskId: Int) {
-        if (DEBUG) {
-            Log.d(TAG, "notifyOnDeskRemoved: displayId=$displayId, deskId=$deskId")
-        }
-
         for (listener in desktopVisibilityListeners) {
             listener.onDeskRemoved(displayId, deskId)
         }
     }
 
     private fun notifyOnActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
-        if (DEBUG) {
-            Log.d(
-                TAG,
-                "notifyOnActiveDeskChanged: displayId=$displayId, newActiveDesk=$newActiveDesk, oldActiveDesk=$oldActiveDesk",
-            )
-        }
-
         for (listener in desktopVisibilityListeners) {
             listener.onActiveDeskChanged(displayId, newActiveDesk, oldActiveDesk)
         }
@@ -253,14 +208,10 @@ constructor(
         displayId: Int,
         deskId: Int,
     ) {
-        if (DEBUG) {
-            Log.d(
-                TAG,
-                "notifyOnTaskAppearingInDeskWithOverviewShowing: " +
-                    "taskId=$taskId displayId=$displayId deskId=$deskId",
-            )
-        }
-
+        Log.d(
+            TAG,
+            "notifyOnTaskAppearingInDeskWithOverviewShowing - displayId:$displayId, deskId:$deskId, taskId:$taskId",
+        )
         for (listener in desktopVisibilityListeners) {
             listener.onTaskAppearingInDeskWithOverviewShowing(taskId, displayId, deskId)
         }
@@ -274,9 +225,6 @@ constructor(
         clearDisplaysDesksConfigsMap()
 
         displayDeskStates.forEach { displayDeskState ->
-            if (DEBUG) {
-                Log.d(TAG, "onListenerConnected displayId=${displayDeskState.displayId}")
-            }
             putDisplaysDeskConfig(
                 displayDeskState.displayId,
                 DisplayDeskConfig(
@@ -286,16 +234,13 @@ constructor(
                 ),
             )
         }
+        Log.d(TAG, "onListenerConnected - displaysDesksConfigsMap: $displaysDesksConfigsMap")
 
         onCanCreateDesksChanged(canCreateDesks)
         notifyOnListenerInitializedFromShell()
     }
 
     private fun notifyOnListenerInitializedFromShell() {
-        if (DEBUG) {
-            Log.d(TAG, "notifyOnListenerInitializedFromShell")
-        }
-
         for (listener in desktopVisibilityListeners) {
             listener.onListenerInitializedFromShell()
         }
@@ -324,6 +269,7 @@ constructor(
     }
 
     private fun onDeskAdded(displayId: Int, deskId: Int) {
+        Log.d(TAG, "onDeskAdded - displayId: $displayId, deskId: $deskId")
         // Add the config for the desk if there is nothing yet, as the display can start without any
         // desks.
         if (getDisplayDeskConfig(displayId) == null) {
@@ -343,6 +289,7 @@ constructor(
     }
 
     private fun onDeskRemoved(displayId: Int, deskId: Int) {
+        Log.d(TAG, "onDeskRemoved - displayId: $displayId, deskId: $deskId")
         getDisplayDeskConfig(displayId)?.also {
             if (!it.deskIds.remove(deskId)) {
                 Log.e(TAG, "Removing non-existing desk Id: $deskId on display: $displayId")
@@ -356,6 +303,10 @@ constructor(
     }
 
     private fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
+        Log.d(
+            TAG,
+            "onActiveDeskChanged - displayId: $displayId, newActiveDesk: $newActiveDesk, oldActiveDesk: $oldActiveDesk",
+        )
         getDisplayDeskConfig(displayId)?.also {
             if (oldActiveDesk != it.activeDeskId) {
                 Log.e(
@@ -382,8 +333,9 @@ constructor(
     fun dumpLogs(prefix: String, pw: PrintWriter) {
         pw.println(prefix + "DesktopVisibilityController:")
 
-        pw.println("$prefix\tdesktopVisibilityListeners=$desktopVisibilityListeners")
+        pw.println("$prefix\tdisplaysDesksConfigsMap=$displaysDesksConfigsMap")
         pw.println("$prefix\tinOverviewState=$inOverviewStateMap")
+        pw.println("$prefix\tdesktopVisibilityListeners=$desktopVisibilityListeners")
         pw.println("$prefix\tcontext=$context")
     }
 
@@ -527,8 +479,7 @@ constructor(
         @JvmField
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getDesktopVisibilityController)
 
-        private const val TAG = "DesktopVisController"
-        private const val DEBUG = false
+        private const val TAG = "DesktopVisibilityController"
 
         const val INACTIVE_DESK_ID = -1
     }
