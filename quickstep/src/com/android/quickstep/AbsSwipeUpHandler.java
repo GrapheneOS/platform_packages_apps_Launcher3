@@ -30,6 +30,7 @@ import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.BaseActivity.EVENT_STARTED;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_STATE_HANDLER;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
+import static com.android.launcher3.Flags.enablePreviouslyAppearedTaskViewCheck;
 import static com.android.launcher3.Flags.enableSwipeHandlerStateManagerTransitionHandling;
 import static com.android.launcher3.Flags.enableSwipeUpMagneticDetach;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
@@ -71,6 +72,7 @@ import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent
 import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHOLD;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
 import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
+import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 
 import android.animation.Animator;
@@ -106,7 +108,6 @@ import android.window.PictureInPictureSurfaceTransaction;
 import android.window.TransitionInfo;
 import android.window.WindowAnimationState;
 
-import androidx.annotation.CallSuper;
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -200,6 +201,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -2411,13 +2413,15 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     private void startNewTask() {
         // Launch the task user scrolled to (mRecentsView.getNextPage()).
-        startNewTask(mRecentsView == null ? null : mRecentsView.getNextPageTaskView());
+        startNewTask(mRecentsView == null ? null : mRecentsView.getNextPageTaskView(),
+                mRecentsView == null ? null : mRecentsView.getRunningTaskView());
     }
 
     @UiThread
-    private void startNewTask(@Nullable TaskView taskToLaunch) {
+    private void startNewTask(
+            @Nullable TaskView taskToLaunch, @Nullable TaskView runningTaskView) {
         doLogGesture(NEW_TASK, taskToLaunch);
-        startNewTask(taskToLaunch, success -> {
+        startNewTask(taskToLaunch, runningTaskView, success -> {
             if (!success) {
                 reset();
                 // We couldn't launch the task, so take user to overview so they can
@@ -2426,26 +2430,6 @@ public abstract class AbsSwipeUpHandler<
                 updateSysUiFlags(1 /* windowProgress == overview */);
             }
         });
-    }
-
-    /**
-     * Called when we successfully startNewTask() on the task that was previously running. Normally
-     * we call resumeLastTask() when returning to the previously running task, but this handles a
-     * specific edge case: if we switch from A to B, and back to A before B appears, we need to
-     * start A again to ensure it stays on top.
-     */
-    @CallSuper
-    protected void onRestartPreviouslyAppearedTask() {
-        // Finish the controller here, since we won't get onTaskAppeared() for a task that already
-        // appeared.
-        if (mRecentsAnimationController != null) {
-            mRecentsAnimationController.finish(
-                    /* toHome= */ false,
-                    /* onfinishComplete= */ null,
-                    /* reason= */ new ActiveGestureLog.CompoundString(
-                            "AbsSwipeUpHandler.onRestartPreviouslyAppearedTask"));
-        }
-        reset();
     }
 
     private void reset() {
@@ -2784,7 +2768,10 @@ public abstract class AbsSwipeUpHandler<
         }
     }
 
-    protected void startNewTask(@Nullable TaskView taskToLaunch, Consumer<Boolean> resultCallback) {
+    protected void startNewTask(
+            @Nullable TaskView taskToLaunch,
+            @Nullable TaskView runningTaskView,
+            Consumer<Boolean> resultCallback) {
         if (mAnimationCanceled) {
             ActiveGestureProtoLogProxy.logEarlyExitForCanceledAnimation("startNewTask");
             return;
@@ -2801,7 +2788,7 @@ public abstract class AbsSwipeUpHandler<
             }
             return;
         }
-        int[] taskIds = taskToLaunch.getTaskIds();
+        Set<Integer> taskIds = taskToLaunch.getTaskIdSet();
         ActiveGestureLog.CompoundString nextTaskLog =
                 ActiveGestureLog.CompoundString.newEmptyString();
         for (TaskContainer container : taskToLaunch.getTaskContainers()) {
@@ -2810,9 +2797,16 @@ public abstract class AbsSwipeUpHandler<
                     container.getTask().key.getPackageName());
         }
         mGestureState.setLastStartedTasks(taskToLaunch.getGroupTask());
-        boolean hasTaskPreviouslyAppeared = Arrays.stream(taskIds).anyMatch(
-                        taskId -> mGestureState.getPreviouslyAppearedTaskIds()
-                                .contains(taskId));
+
+        boolean hasTaskPreviouslyAppeared =
+                enablePreviouslyAppearedTaskViewCheck() && !enableShellTopTaskTracking()
+                        ? taskIds.stream().anyMatch(taskId ->
+                                runningTaskView != null
+                                        && runningTaskView.getTaskIdSet().contains(taskId))
+                        // GestureState.getPreviouslyAppearedTaskIds is only reliable when shell top
+                        // task tracking is enabled (see GestureState.getRunningTaskIds)
+                        : taskIds.stream().anyMatch(taskId ->
+                                mGestureState.getPreviouslyAppearedTaskIds().contains(taskId));
         if (!hasTaskPreviouslyAppeared) {
             ActiveGestureLog.INSTANCE.trackEvent(EXPECTING_TASK_APPEARED);
         }
@@ -2822,7 +2816,19 @@ public abstract class AbsSwipeUpHandler<
             resultCallback.accept(success);
             if (success) {
                 if (hasTaskPreviouslyAppeared) {
-                    onRestartPreviouslyAppearedTask();
+                    // Finish the controller here, since we won't get onTaskAppeared() for a task
+                    // that already appeared. Normally, we call resumeLastTask() when returning to
+                    // the previously running task, but this handles a specific edge case: if we
+                    // switch from A to B, and back to A before B appears, we need to start A again
+                    // to ensure it stays on top.
+                    if (mRecentsAnimationController != null) {
+                        mRecentsAnimationController.finish(
+                                /* toHome= */ false,
+                                /* onfinishComplete= */ null,
+                                /* reason= */ new ActiveGestureLog.CompoundString(
+                                        "AbsSwipeUpHandler.onRestartPreviouslyAppearedTask"));
+                    }
+                    reset();
                 }
             } else {
                 mContainerInterface.onLaunchTaskFailed();
@@ -2959,7 +2965,8 @@ public abstract class AbsSwipeUpHandler<
             if (endTarget == NEW_TASK && mRecentsView != null) {
                 int nextTaskIndex = mRecentsView.getCurrentPage() + 1;
                 msg.append(". Attempting to start new task at index %d.", nextTaskIndex);
-                startNewTask(mRecentsView.getTaskViewAt(nextTaskIndex));
+                startNewTask(mRecentsView.getTaskViewAt(nextTaskIndex),
+                        mRecentsView.getRunningTaskView());
             } else if (endTarget == LAST_TASK) {
                 msg.append(". Attempting to resume last task.");
                 resumeLastTask();
