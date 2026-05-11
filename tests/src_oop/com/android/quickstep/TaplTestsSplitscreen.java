@@ -72,16 +72,9 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 491264140)
     public void testSplitAppFromHomeWithItself() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
-
-        mLauncher.getWorkspace()
-                .deleteAppIcon(mLauncher.getWorkspace().getHotseatAppIcon(0))
-                .switchToAllApps()
-                .getAppIcon(CALCULATOR_APP_NAME)
-                .dragToHotseat(0);
 
         startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
 
