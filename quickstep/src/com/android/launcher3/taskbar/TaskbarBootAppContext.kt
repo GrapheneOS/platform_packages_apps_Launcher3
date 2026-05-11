@@ -39,6 +39,7 @@ import com.android.launcher3.util.PluginManagerWrapper
 import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.widgetpicker.NoOpWidgetPickerModule
 import com.android.launcher3.workspacefunctions.NoOpWorkspaceFunctionsModule
+import com.android.quickstep.SystemUiProxy
 import dagger.Binds
 import dagger.BindsInstance
 import dagger.Component
@@ -58,6 +59,7 @@ class TaskbarBootAppContext(base: Context) : SandboxContext(base) {
             DaggerTaskbarBootComponent.builder()
                 .bindPrefs(InMemoryLauncherPrefs(this))
                 .bindPluginManagerWrapper(PluginManagerWrapper())
+                .bindSystemUiProxy(base.appComponent.systemUiProxy)
                 .bindTaskbarFeatureEvaluatorRepo(
                     base.appComponent.taskbarFeatureEvaluatorRepository
                 )
@@ -112,6 +114,8 @@ interface TaskbarBootComponent : LauncherAppComponent {
         @BindsInstance fun bindPrefs(prefs: LauncherPrefs): Builder
 
         @BindsInstance fun bindPluginManagerWrapper(wrapper: PluginManagerWrapper): Builder
+
+        @BindsInstance fun bindSystemUiProxy(wrapper: SystemUiProxy): Builder
 
         @BindsInstance
         fun bindTaskbarFeatureEvaluatorRepo(
