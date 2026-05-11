@@ -535,7 +535,9 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
             check(info != null && t != null) {
                 "trying to launch an app pair icon, but encountered an unexpected null"
             }
-            when (val launchKind = getSplitLaunchKind(launchingIconView, info)) {
+            val launchKind = getSplitLaunchKind(launchingIconView, info)
+            Log.d(TAG, "Split launch type: $launchKind")
+            when (launchKind) {
                 SplitLaunchKind.SPLIT,
                 SplitLaunchKind.PARTIAL_SPLIT -> {
                     // Launch split app pair animation
