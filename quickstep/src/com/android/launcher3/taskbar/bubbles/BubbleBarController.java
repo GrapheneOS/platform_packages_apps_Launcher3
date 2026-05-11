@@ -125,6 +125,7 @@ public class BubbleBarController {
     private final SystemUiProxy mSystemUiProxy;
 
     private SafeCloseable mListenerCleanup;
+    private Runnable mSystemUiProxyStartListener;
 
     private BubbleBarItem mSelectedBubble;
 
@@ -182,13 +183,12 @@ public class BubbleBarController {
         }
     }
 
-    public BubbleBarController(Context context, SystemUiProxy systemUiProxy,
-            BubbleBarView bubbleView) {
+    public BubbleBarController(Context context, BubbleBarView bubbleView) {
         mContext = context;
         mAppContext = context.getApplicationContext();
         mBarView = bubbleView; // Need the view for inflating bubble views.
 
-        mSystemUiProxy = systemUiProxy;
+        mSystemUiProxy = SystemUiProxy.INSTANCE.get(context);
         BubbleLog.addLogger(new BubbleProtoLog());
     }
 
@@ -202,6 +202,10 @@ public class BubbleBarController {
             if (mListenerCleanup != null) {
                 mListenerCleanup.close();
                 mListenerCleanup = null;
+            }
+            if (mSystemUiProxyStartListener != null) {
+                mSystemUiProxy.removeOnStateChangeListener(mSystemUiProxyStartListener);
+                mSystemUiProxyStartListener = null;
             }
         });
 
@@ -256,13 +260,15 @@ public class BubbleBarController {
             if (mSystemUiProxy.isActive()) {
                 registerBubbleBarListener();
             } else {
-                mSystemUiProxy.addOnStateChangeListener(new Runnable() {
+                mSystemUiProxyStartListener = new Runnable() {
                     @Override
                     public void run() {
                         mSystemUiProxy.removeOnStateChangeListener(this);
+                        mSystemUiProxyStartListener = null;
                         registerBubbleBarListener();
                     }
-                });
+                };
+                mSystemUiProxy.addOnStateChangeListener(mSystemUiProxyStartListener);
             }
         });
     }
