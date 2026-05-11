@@ -287,8 +287,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"பெயர் மாற்று"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ஃபைல் பெயரை மாற்றுதல்"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ஃபோல்டர் பெயரை மாற்றுதல்"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ஒரே நேரத்தில் # ஃபைலுக்கு மேல் இழுக்க முடியாது}other{ஒரே நேரத்தில் # ஃபைல்களுக்கு மேல் இழுக்க முடியாது}}"</string>
     <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
     <skip />
     <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
