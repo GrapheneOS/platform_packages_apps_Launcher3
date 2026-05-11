@@ -40,7 +40,7 @@ import com.android.wm.shell.Flags
 class TaskbarAllAppsButtonContainer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
+    IconButtonView(context, attrs), TaskbarContainer {
 
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
     private var allAppsTouchTriggered = false
@@ -90,6 +90,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient),
                 context.theme,
             )
+        background =
+            resources.getDrawable(R.drawable.taskbar_all_apps_button_background, context.theme)
+        backgroundTintList =
+            resources.getColorStateList(R.color.taskbar_all_apps_button_background_tint)
         setIconDrawable(drawable)
         icon.setBounds(
             0,
@@ -107,6 +111,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         )
         width = taskbarIconViewSize.width
         height = taskbarIconViewSize.height
+        setForegroundTint(activityContext.getColor(R.color.all_apps_button_color))
     }
 
     @SuppressLint("ClickableViewAccessibility")
