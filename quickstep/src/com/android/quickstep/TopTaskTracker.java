@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.windowingModeToString;
 import static android.content.Intent.ACTION_CHOOSER;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -311,13 +312,34 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
      * Dumps the list of tasks in top task tracker.
      */
     public void dump(PrintWriter pw) {
-        if (!enableShellTopTaskTracking()) {
-            return;
-        }
-
         pw.println("TopTaskTracker:");
-        mVisibleTasks.forEach((displayId, tasks) ->
-                pw.println("  visibleTasks(" + displayId + "): " + tasks));
+        if (enableShellTopTaskTracking()) {
+            mVisibleTasks.forEach((displayId, tasks) ->
+                    pw.println("  visibleTasks(" + displayId + "): " + tasks));
+        } else {
+            pw.println("  orderedTaskList:");
+            mOrderedTaskList.forEach(task -> pw.println("    " + getTaskInfoDumpString(task)));
+            pw.println("  mPinnedTaskId: " + mPinnedTaskId);
+        }
+    }
+
+    private String getTaskInfoDumpString(TaskInfo taskInfo) {
+        if (taskInfo == null) {
+            return null;
+        }
+        final boolean isExcluded = taskInfo.baseIntent != null
+                && (taskInfo.baseIntent.getFlags() & FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0;
+        return "id=" + taskInfo.taskId
+                + " winMode=" + windowingModeToString(taskInfo.getWindowingMode())
+                + " visReq=" + taskInfo.isVisibleRequested
+                + " vis=" + taskInfo.isVisible
+                + " excluded=" + isExcluded
+                + " pinned=" + (taskInfo.taskId == mPinnedTaskId)
+                + " bubble=" + BubbleHelper.isBubbleTask(taskInfo)
+                + " baseIntent="
+                + (taskInfo.baseIntent != null && taskInfo.baseIntent.getComponent() != null
+                ? taskInfo.baseIntent.getComponent().flattenToShortString()
+                : "null");
     }
 
     /**
