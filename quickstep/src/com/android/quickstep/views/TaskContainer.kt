@@ -19,7 +19,6 @@ package com.android.quickstep.views
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.view.View
-import android.view.View.OnClickListener
 import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
@@ -126,11 +125,11 @@ class TaskContainer(
         state: TaskData?,
         hasHeader: Boolean,
         canShowAppTimer: Boolean,
-        clickCloseListener: OnClickListener?,
+        onClickClose: (() -> Unit)?,
     ) =
         traceSection("TaskContainer.setState") {
             taskContentView.setState(
-                TaskUiStateMapper.toTaskHeaderState(state, hasHeader, clickCloseListener),
+                TaskUiStateMapper.toTaskHeaderState(state, hasHeader, onClickClose),
                 TaskUiStateMapper.toTaskThumbnailUiState(state),
                 TaskUiStateMapper.toTaskAppTimerUiState(canShowAppTimer, stagePosition, state),
                 state?.taskId,

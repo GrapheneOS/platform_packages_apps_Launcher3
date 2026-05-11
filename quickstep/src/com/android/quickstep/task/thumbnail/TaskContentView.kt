@@ -300,7 +300,7 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
 
     private fun createHeaderView(taskHeaderState: TaskHeaderUiState) {
-        if (taskHeaderView == null && taskHeaderState is TaskHeaderUiState.ShowHeader) {
+        if (taskHeaderView == null && taskHeaderState is TaskHeaderUiState.ThumbnailHeader) {
             taskHeaderView =
                 findViewById<ViewStub>(R.id.task_header_view)
                     .apply { layoutResource = R.layout.task_header_view }

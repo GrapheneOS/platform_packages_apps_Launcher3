@@ -23,7 +23,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Surface
-import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
 import com.android.launcher3.R
@@ -55,7 +54,7 @@ class TaskUiStateMapperTest {
             TaskUiStateMapper.toTaskHeaderState(
                 taskData = null,
                 hasHeader = false,
-                clickCloseListener = null,
+                onClickClose = null,
             )
         assertThat(result).isEqualTo(TaskHeaderUiState.HideHeader)
     }
@@ -70,22 +69,15 @@ class TaskUiStateMapperTest {
                 TASK_DATA.copy(isLiveTile = true, title = null),
                 TASK_DATA.copy(isLiveTile = true, isAppLocked = true),
             )
-        val closeCallback = View.OnClickListener {}
+        val closeCallback: () -> Unit = {}
         val expected =
-            TaskHeaderUiState.ShowHeader(
-                header =
-                    TaskHeaderUiState.ThumbnailHeader(
-                        TASK_ICON,
-                        TASK_TITLE_DESCRIPTION,
-                        closeCallback,
-                    )
-            )
+            TaskHeaderUiState.ThumbnailHeader(TASK_ICON, TASK_TITLE_DESCRIPTION, closeCallback)
         inputs.forEach { taskData ->
             val result =
                 TaskUiStateMapper.toTaskHeaderState(
                     taskData = taskData,
                     hasHeader = true,
-                    clickCloseListener = closeCallback,
+                    onClickClose = closeCallback,
                 )
             assertThat(result).isEqualTo(expected)
         }
@@ -93,42 +85,36 @@ class TaskUiStateMapperTest {
 
     @Test
     fun taskData_hasHeader_noIcon_returns_ShowHeader() {
-        val closeCallback = View.OnClickListener {}
+        val closeCallback: () -> Unit = {}
         val result =
             TaskUiStateMapper.toTaskHeaderState(
                 taskData = TASK_DATA.copy(isLiveTile = true, icon = null),
                 hasHeader = true,
-                clickCloseListener = closeCallback,
+                onClickClose = closeCallback,
             )
         val expected =
-            TaskHeaderUiState.ShowHeader(
-                header =
-                    TaskHeaderUiState.ThumbnailHeader(
-                        icon = null,
-                        title = TASK_TITLE_DESCRIPTION,
-                        clickCloseListener = closeCallback,
-                    )
+            TaskHeaderUiState.ThumbnailHeader(
+                icon = null,
+                title = TASK_TITLE_DESCRIPTION,
+                onClickClose = closeCallback,
             )
         assertThat(result).isEqualTo(expected)
     }
 
     @Test
     fun taskData_hasHeader_noTitle_returns_ShowHeader() {
-        val closeCallback = View.OnClickListener {}
+        val closeCallback: () -> Unit = {}
         val result =
             TaskUiStateMapper.toTaskHeaderState(
                 taskData = TASK_DATA.copy(isLiveTile = true, titleDescription = null),
                 hasHeader = true,
-                clickCloseListener = closeCallback,
+                onClickClose = closeCallback,
             )
         val expected =
-            TaskHeaderUiState.ShowHeader(
-                header =
-                    TaskHeaderUiState.ThumbnailHeader(
-                        icon = TASK_ICON,
-                        title = null,
-                        clickCloseListener = closeCallback,
-                    )
+            TaskHeaderUiState.ThumbnailHeader(
+                icon = TASK_ICON,
+                title = null,
+                onClickClose = closeCallback,
             )
         assertThat(result).isEqualTo(expected)
     }
@@ -352,7 +338,7 @@ class TaskUiStateMapperTest {
         val result =
             TaskUiStateMapper.toTaskDismissButtonState(
                 isDesktopTaskView = false,
-                clickCloseListener = CLOSE_CALLBACK,
+                onClickClose = CLOSE_CALLBACK,
             )
 
         assertThat(result).isEqualTo(TaskDismissButtonState.Enabled(CLOSE_CALLBACK))
@@ -363,7 +349,7 @@ class TaskUiStateMapperTest {
         val result =
             TaskUiStateMapper.toTaskDismissButtonState(
                 isDesktopTaskView = true,
-                clickCloseListener = CLOSE_CALLBACK,
+                onClickClose = CLOSE_CALLBACK,
             )
         assertThat(result).isEqualTo(TaskDismissButtonState.Disabled)
     }
@@ -393,6 +379,6 @@ class TaskUiStateMapperTest {
                 remainingAppTimerDuration = TASK_APP_TIMER_DURATION,
                 isAppLocked = false,
             )
-        val CLOSE_CALLBACK = View.OnClickListener {}
+        val CLOSE_CALLBACK: () -> Unit = {}
     }
 }

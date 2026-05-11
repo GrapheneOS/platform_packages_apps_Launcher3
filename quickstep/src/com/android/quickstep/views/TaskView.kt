@@ -896,7 +896,7 @@ constructor(
                     state = containerState,
                     hasHeader = shouldHaveHeader,
                     canShowAppTimer = shouldShowAppTimer,
-                    clickCloseListener =
+                    onClickClose =
                         if (shouldHaveHeader) {
                             {
                                 // Update the layout UI to remove this task from the layout grid,
@@ -936,7 +936,7 @@ constructor(
                     container.digitalWellBeingToast.initialize()
                 }
 
-                val dismissTaskViewOnClick: (View) -> Unit = {
+                val dismissTaskViewOnClick: () -> Unit = {
                     recentsView?.dismissTaskView(container.taskView, /* removeTask= */ true)
                 }
                 setTaskDismissButtonState(
@@ -952,7 +952,7 @@ constructor(
         when (state) {
             is TaskDismissButtonState.Enabled -> {
                 taskDismissButtonEnabled = true
-                taskDismissButton?.setOnClickListener(state.clickCloseListener)
+                taskDismissButton?.setOnClickListener { state.onClickClose() }
             }
             is TaskDismissButtonState.Disabled -> {
                 taskDismissButtonEnabled = false
@@ -1034,7 +1034,7 @@ constructor(
                 state = null,
                 hasHeader = false,
                 canShowAppTimer = false,
-                clickCloseListener = null,
+                onClickClose = null,
             )
             // Do not set icon to null if we are actively in split selection. The task
             // appears to have been offloaded as we remove it during split, but we still

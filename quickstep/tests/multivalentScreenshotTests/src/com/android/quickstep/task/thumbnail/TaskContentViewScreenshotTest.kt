@@ -25,7 +25,6 @@ import com.android.launcher3.imagecomparison.ViewBasedImageTest
 import com.android.launcher3.util.rule.setFlags
 import com.android.quickstep.task.apptimer.TaskAppTimerUiState
 import com.android.quickstep.task.thumbnail.SplashHelper.createSplash
-import com.android.quickstep.task.thumbnail.TaskHeaderUiState
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.BackgroundOnly
 import java.time.Duration
 import org.junit.Before
@@ -71,12 +70,10 @@ class TaskContentViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
         ) { activity ->
             createTaskContentView(activity).apply {
                 setState(
-                    TaskHeaderUiState.ShowHeader(
-                        TaskHeaderUiState.ThumbnailHeader(
-                            BitmapDrawable(activity.resources, createSplash()),
-                            "test",
-                        ) {}
-                    ),
+                    TaskHeaderUiState.ThumbnailHeader(
+                        BitmapDrawable(activity.resources, createSplash()),
+                        "test",
+                    ) {},
                     BackgroundOnly(Color.YELLOW),
                     NO_TIMER_UI_STATE,
                     null,
@@ -120,11 +117,12 @@ class TaskContentViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
         }
     }
 
-
     @Test
     fun taskContentView_cornerRadii_scaled() {
-        screenshotRule.screenshotTest("cornerRadii_scaled", ViewScreenshotTestRule.Mode.MatchSize) {
-            activity ->
+        screenshotRule.screenshotTest(
+            "cornerRadii_scaled",
+            ViewScreenshotTestRule.Mode.MatchSize,
+        ) { activity ->
             createTaskContentView(activity).apply {
                 cornerRadii = floatArrayOf(20f, 40f, 60f, 80f)
                 scaleX = 0.2f
