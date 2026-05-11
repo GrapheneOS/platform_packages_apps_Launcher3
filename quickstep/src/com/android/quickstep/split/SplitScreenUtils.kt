@@ -60,7 +60,12 @@ class SplitScreenUtils {
             return if (topParent != null) {
                 val immediateChildren = parentToChildren.getOrDefault(topParent, emptyList())
                 if (immediateChildren.size != 2) {
-                    throw IllegalStateException("incorrect split stage root size")
+                    val sb = StringBuilder("incorrect split stage root size: expected 2, "
+                            + "found ${immediateChildren.size}. Payload changes:")
+                    for (change in transitionInfo.changes) {
+                        sb.append("\n  ").append(change)
+                    }
+                    throw IllegalStateException(sb.toString())
                 }
                 Pair(topParent, immediateChildren)
             } else {
