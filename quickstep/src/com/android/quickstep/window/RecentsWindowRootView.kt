@@ -36,6 +36,10 @@ class RecentsWindowRootView(private val recentsWindowContext: RecentsWindowConte
             setWindow(PhoneWindow(recentsWindowContext))
         }
 
+    init {
+        visibility = GONE
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent?) =
         recentsWindowContext.onRootViewDispatchKeyEvent(event) ||
             actionMode.dispatchKeyEvent(event) ||

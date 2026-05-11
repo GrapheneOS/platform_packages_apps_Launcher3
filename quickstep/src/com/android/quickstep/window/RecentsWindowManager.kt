@@ -127,8 +127,8 @@ import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
 import com.android.quickstep.fallback.RecentsState.Companion.MODAL_TASK
 import com.android.quickstep.fallback.RecentsState.Companion.OVERVIEW_SPLIT_SELECT
 import com.android.quickstep.fallback.toLauncherStateOrdinal
-import com.android.quickstep.split.SplitScreenAppResolver
 import com.android.quickstep.split.SplitFromRunningTaskController
+import com.android.quickstep.split.SplitScreenAppResolver
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.QuickstepProtoLogGroup
 import com.android.quickstep.util.RecentsAtomicAnimationFactory
@@ -175,7 +175,8 @@ constructor(
     @Ui private val uiExecutor: LooperExecutor,
     invariantDeviceProfile: InvariantDeviceProfile,
     lifeCycle: PerDisplayCleanupTask,
-    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE) private val blurState: ListenableRef<Boolean>,
+    @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE)
+    private val blurState: ListenableRef<Boolean>,
     private val overviewComponentObserver: Provider<OverviewComponentObserver>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
 ) :
@@ -230,7 +231,8 @@ constructor(
 
     private val splitFromRunningTaskController =
         if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers())
-            SplitFromRunningTaskController(this) else null
+            SplitFromRunningTaskController(this)
+        else null
 
     private val splitSelectStateController: SplitSelectStateController =
         SplitSelectStateController(
@@ -631,6 +633,7 @@ constructor(
         oldRotation = rotation
     }
 
+    @UiThread
     private fun onHandleConfigurationChanged() {
         initDeviceProfile()
         AbstractFloatingView.closeOpenViews(
