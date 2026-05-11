@@ -428,7 +428,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             BubbleBarViewController bubbleBarViewController = new BubbleBarViewController(
                     this, mTaskbarUiState, bubbleBarView, bubbleBarContainer);
             bubbleControllersOptional = Optional.of(new BubbleControllers(
-                    new BubbleBarController(this, sysUiProxy, bubbleBarView),
+                    new BubbleBarController(this, bubbleBarView),
                     bubbleBarViewController,
                     bubbleStashController,
                     bubbleHandleController,

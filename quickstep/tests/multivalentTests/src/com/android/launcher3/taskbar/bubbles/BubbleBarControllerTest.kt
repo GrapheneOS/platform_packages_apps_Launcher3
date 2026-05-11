@@ -776,7 +776,7 @@ class BubbleBarControllerTest {
         whenever(mockBarView.getBubbleBarBounds()).thenReturn(Rect(0, 0, 100, 100))
         whenever(mockBarView.getTopToScreenBottom()).thenReturn(100)
         // Create a unique controller for this test
-        val testController = BubbleBarController(context, context.systemUiProxy, mockBarView)
+        val testController = BubbleBarController(context, mockBarView)
 
         runOnTaskbarUiThreadSync { testController.onBubbleBarBoundsChanged() }
         verify(context.systemUiProxy).updateBubbleBarTopToScreenBottom(eq(100))
