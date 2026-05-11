@@ -44,12 +44,16 @@ import android.service.personalcontext.insight.interaction.InsightEvent
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.R
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
+import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
@@ -123,8 +127,14 @@ class AmbientCueRepositoryTest {
             )
         `when`(mockDrawable.mutate()).thenReturn(mockMutatedDrawable)
         `when`(mockTaskbarContext.getDrawable(anyInt())).thenReturn(mockDrawable)
-        `when`(mockTaskbarContext.resources)
-            .thenReturn(mock(android.content.res.Resources::class.java))
+        `when`(mockDrawable.intrinsicWidth).thenReturn(DEFAULT_DRAWABLE_SIZE)
+        `when`(mockDrawable.intrinsicHeight).thenReturn(DEFAULT_DRAWABLE_SIZE)
+        `when`(mockMutatedDrawable.intrinsicWidth).thenReturn(DEFAULT_DRAWABLE_SIZE)
+        `when`(mockMutatedDrawable.intrinsicHeight).thenReturn(DEFAULT_DRAWABLE_SIZE)
+        `when`(mockTaskbarContext.getColor(anyInt())).thenReturn(android.graphics.Color.RED)
+        val mockResources = mock(android.content.res.Resources::class.java)
+        `when`(mockResources.displayMetrics).thenReturn(android.util.DisplayMetrics())
+        `when`(mockTaskbarContext.resources).thenReturn(mockResources)
         doNothing().`when`(mockTaskbarContext).startActivity(any())
         repository = spy(repositoryImpl)
         doAnswer { invocation ->
@@ -904,8 +914,93 @@ class AmbientCueRepositoryTest {
         return clientActionInsight.toContextInsight()
     }
 
+    @Test
+    fun mapContextInsightToAction_showBrandedIconHint_usesBrandedSpark() {
+        val themeHint = ThemeHint(ThemeType.SHOW_BRANDED_ICON, true)
+        val contextHint = themeHint.toContextHint()
+        val renderHint = createBundleHint(true)
+
+        val themePublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(contextHint)
+            }
+        val renderPublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(renderHint)
+            }
+
+        val insight = mockDisplayInsight()
+        `when`(insight.originHints).thenReturn(setOf(themePublishedHint, renderPublishedHint))
+
+        val result = repository.mapContextInsightToAction(insight, renderHint)
+
+        verify(mockTaskbarContext).getDrawable(R.drawable.ic_branded_spark)
+        verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_paste_spark)
+    }
+
+    @Test
+    fun mapContextInsightToAction_showBrandedIconHint_actionableInsight_doesNotUseBrandedSpark() {
+        val themeHint = ThemeHint(ThemeType.SHOW_BRANDED_ICON, true)
+        val contextHint = themeHint.toContextHint()
+        val renderHint = createBundleHint(true)
+
+        val themePublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(contextHint)
+            }
+        val renderPublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(renderHint)
+            }
+
+        val insight = mockActionableInsight()
+        `when`(insight.originHints).thenReturn(setOf(themePublishedHint, renderPublishedHint))
+
+        val result = repository.mapContextInsightToAction(insight, renderHint)
+
+        verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_branded_spark)
+        verify(mockTaskbarContext).getDrawable(R.drawable.ic_paste_spark)
+    }
+
+    @Test
+    fun mapContextInsightToAction_showBrandedIconHint_providedIconLoads_usesProvidedIcon() {
+        val themeHint = ThemeHint(ThemeType.SHOW_BRANDED_ICON, true)
+        val contextHint = themeHint.toContextHint()
+        val renderHint = createBundleHint(true)
+
+        val themePublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(contextHint)
+            }
+        val renderPublishedHint =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(renderHint)
+            }
+
+        val insight = mockDisplayInsight()
+        `when`(insight.originHints).thenReturn(setOf(themePublishedHint, renderPublishedHint))
+
+        // Stub display.icon.loadDrawable to return a specific mock drawable
+        val mockLoadedDrawable = mock(Drawable::class.java)
+        `when`(mockLoadedDrawable.mutate()).thenReturn(mockLoadedDrawable)
+        val displayDetails = insight.details
+        val mockIcon = displayDetails.icon
+        `when`(mockIcon?.loadDrawable(any())).thenReturn(mockLoadedDrawable)
+
+        val result = repository.mapContextInsightToAction(insight, renderHint)
+        val actionModel = result.first()
+
+        // Verify it used the loaded drawable (which we mutated)
+        assertThat(actionModel.icon.small).isEqualTo(mockLoadedDrawable)
+
+        // Verify we did NOT try to load branded or paste spark from resources
+        verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_branded_spark)
+        verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_paste_spark)
+    }
+
     private companion object {
         const val TITLE = "title"
         const val SUBTITLE = "subtitle"
+        const val DEFAULT_DRAWABLE_SIZE = 20
     }
 }
