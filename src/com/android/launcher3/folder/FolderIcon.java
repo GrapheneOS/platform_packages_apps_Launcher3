@@ -46,6 +46,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.Alarm;
@@ -70,6 +71,7 @@ import com.android.launcher3.dragndrop.BaseItemDragListener;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
+import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.icons.DotRenderer;
@@ -99,6 +101,7 @@ import com.android.launcher3.widget.PendingAddShortcutInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
@@ -284,12 +287,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         return mFolder;
     }
 
-    private void setFolder(Folder folder) {
+    @VisibleForTesting
+    public void setFolder(Folder folder) {
         mFolder = folder;
     }
 
     private boolean willAcceptItem(ItemInfo item) {
-        return (willAcceptItemType(item.itemType) && item != mInfo && !mFolder.isOpen());
+        final int itemType =
+                item instanceof SystemDragItemInfo systemDragItem
+                    ? Objects.requireNonNullElse(systemDragItem.getItemTypeHint(), item.itemType)
+                    : item.itemType;
+
+        return (willAcceptItemType(itemType) && item != mInfo && !mFolder.isOpen());
     }
 
     public boolean acceptDrop(ItemInfo dragInfo) {

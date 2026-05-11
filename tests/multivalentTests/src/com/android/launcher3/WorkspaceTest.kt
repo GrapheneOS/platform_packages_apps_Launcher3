@@ -40,8 +40,11 @@ import com.android.launcher3.Flags.enableDragStartEndMultiDispatch
 import com.android.launcher3.Flags.enableFileSystemFoldersAsDropTargets
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.LauncherState.DESKTOP_DRAG_MODE
 import com.android.launcher3.LauncherState.NORMAL
@@ -56,6 +59,8 @@ import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload
 import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
+import com.android.launcher3.folder.Folder
+import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
@@ -75,11 +80,13 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
@@ -421,6 +428,193 @@ class WorkspaceTest {
     }
 
     @Test
+    fun testWillAddToExistingUserFolder() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val dropOverView =
+                mock<FolderIcon>(defaultAnswer = CALLS_REAL_METHODS).apply {
+                    folder = mock<Folder>()
+                    layoutParams = mock<CellLayoutLayoutParams>()
+                }
+
+            // Case: Dropping app shortcut on folder.
+            assertTrue(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_APPLICATION),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping internal file system file on folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping internal file system folder on folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external URI list payload on folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<UriListPayload>()),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external empty payload on folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()),
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app folder on folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_FOLDER
+                    },
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app group on folder.
+            assertTrue(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_APP_GROUP
+                    },
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app shortcut on folder.
+            assertTrue(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_APPLICATION
+                    },
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping external item info payload containing deep shortcut on folder.
+            assertTrue(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_DEEP_SHORTCUT
+                    },
+                    dropOverView,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun testWillCreateUserFolder() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val dropOverView = createDropOverView(ITEM_TYPE_APPLICATION)
+
+            // Case: Dropping app shortcut on app shortcut.
+            assertTrue(
+                launcher.workspace.willCreateUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_APPLICATION),
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping internal file system file on app shortcut.
+            assertFalse(
+                launcher.workspace.willCreateUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE),
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping internal file system folder on app shortcut.
+            assertFalse(
+                launcher.workspace.willCreateUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER),
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external URI list payload on app shortcut.
+            assertFalse(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<UriListPayload>()),
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external empty payload on app shortcut.
+            assertFalse(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()),
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app folder on app shortcut.
+            assertFalse(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_FOLDER
+                    },
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app group on app shortcut.
+            assertTrue(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_APP_GROUP
+                    },
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external item info payload containing app shortcut on app shortcut.
+            assertTrue(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_APPLICATION
+                    },
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+
+            // Case: Dropping external item info payload containing deep shortcut on app shortcut.
+            assertTrue(
+                launcher.workspace.willCreateUserFolder(
+                    createSystemDragItemInfo(mock<EmptyPayload>()).apply {
+                        itemTypeHint = ITEM_TYPE_DEEP_SHORTCUT
+                    },
+                    dropOverView,
+                    /* considerTimeout= */ false,
+                )
+            )
+        }
+    }
+
+    @Test
     fun testAddToExistingFolder_withDragInfoClearedDuringDrop() {
         launcherActivity.executeOnLauncher { launcher ->
             val workspace = launcher.workspace
@@ -523,28 +717,33 @@ class WorkspaceTest {
         }
 
     private fun createDropOverView(folder: HomeScreenFile) =
+        createDropOverView(
+            WorkspaceItemInfo().apply {
+                intent = HomeScreenFilesUtils.buildLaunchIntent(folder.uri, folder)
+                itemType = HomeScreenFilesUtils.buildItemType(folder)
+                title = folder.displayName
+            }
+        )
+
+    private fun createDropOverView(itemInfo: WorkspaceItemInfo) =
         mock<View>().apply {
             val cell = Point(1, 2)
             val span = Size(3, 4)
+
+            itemInfo.cellX = cell.x
+            itemInfo.cellY = cell.y
+            itemInfo.spanX = span.width
+            itemInfo.spanY = span.height
 
             doReturn(CellLayoutLayoutParams(cell.x, cell.y, span.width, span.height))
                 .whenever(this@apply)
                 .layoutParams
 
-            doReturn(
-                    WorkspaceItemInfo().apply {
-                        cellX = cell.x
-                        cellY = cell.y
-                        intent = HomeScreenFilesUtils.buildLaunchIntent(folder.uri, folder)
-                        itemType = HomeScreenFilesUtils.buildItemType(folder)
-                        spanX = span.width
-                        spanY = span.height
-                        title = folder.displayName
-                    }
-                )
-                .whenever(this@apply)
-                .tag
+            doReturn(itemInfo).whenever(this@apply).tag
         }
+
+    private fun createDropOverView(itemType: Int) =
+        createDropOverView(createWorkspaceItemInfo(itemType))
 
     private fun createFolder(displayName: String) =
         HomeScreenFile(
