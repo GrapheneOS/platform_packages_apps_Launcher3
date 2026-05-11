@@ -38,6 +38,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -48,13 +49,16 @@ import androidx.compose.foundation.gestures.snapping.SnapPosition.Start
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +76,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -88,6 +93,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.cuebar.ui.compose.OverscrollEffect
+import com.android.cuebar.ui.compose.modifier.eduBalloon
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.R
@@ -100,8 +107,6 @@ import com.android.personalcontext.ace.client.clientsdk.ui.rememberSessionState
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.systemui.shared.Flags.enableSage
-import com.android.cuebar.ui.compose.OverscrollEffect
-import com.android.cuebar.ui.compose.modifier.eduBalloon
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.flow.drop
@@ -410,6 +415,16 @@ fun ActionList(
                     )
                 }
                 .drawBehind {
+                    val targetScrimAlpha =
+                        if (!hasRichCard) smartScrimAlpha + smartScrimAlphaBoost else 0f
+                    if (targetScrimAlpha == 0f) {
+                        return@drawBehind
+                    }
+
+                    if (containerHeightPx <= 0 || radius <= 0) {
+                        return@drawBehind
+                    }
+
                     val sidePaddingPx =
                         if (taskBarMode) {
                             pillCenter.x - actionListCenterPositionX
@@ -475,13 +490,13 @@ fun ActionList(
                             )
                         drawCircle(
                             brush = leftOrUpBrush,
-                            alpha = smartScrimAlpha + smartScrimAlphaBoost,
+                            alpha = targetScrimAlpha,
                             radius = radius,
                             center = leftOrUpGradientCenter,
                         )
                         drawCircle(
                             brush = rightOrDownBrush,
-                            alpha = smartScrimAlpha + smartScrimAlphaBoost,
+                            alpha = targetScrimAlpha,
                             radius = radius,
                             center = rightOrDownGradientCenter,
                         )
@@ -579,26 +594,24 @@ private fun ActionListItem(
                 )
             }
 
-        if (progress != 0f) {
-            RichCard(
-                hints = hints,
-                aceRichCardState = aceRichCardState,
-                onInsightEgressed = onInsightEgressed,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            alpha = progress
-                            transformOrigin = TransformOrigin(0.5f, 1f)
+        RichCard(
+            hints = hints,
+            aceRichCardState = aceRichCardState,
+            onInsightEgressed = onInsightEgressed,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = progress
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                    }
+                    .onSizeChanged {
+                        if (index < childHeights.size) {
+                            childHeights[index] = it.height
                         }
-                        .onSizeChanged {
-                            if (index < childHeights.size) {
-                                childHeights[index] = it.height
-                            }
-                        },
-            )
-        }
+                    },
+        )
     } else {
         var appxColumnY by remember(childHeights) { mutableFloatStateOf(0f) }
         LaunchedEffect(childHeights) {
@@ -694,7 +707,22 @@ private fun RichCard(
         backgroundColor = Color.Transparent,
         constraintsModifier = Modifier.fillMaxWidth().wrapContentHeight(),
         modifier = modifier,
-        errorContent = { Text("Error loading card") },
+        errorContent = {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(60.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.ambient_cue_loading_failure),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
     )
 }
 
