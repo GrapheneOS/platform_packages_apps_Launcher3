@@ -33,6 +33,7 @@ import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
 import com.android.quickstep.cuebar.logger.AmbientCueLogger
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.PillStyleViewModel
+import com.android.systemui.shared.Flags.FLAG_ENABLE_SAGE
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
 import kotlinx.coroutines.Dispatchers
@@ -331,6 +332,22 @@ class AmbientCueViewModelTest {
     }
 
     @Test
+    fun taskChange_whenExpanded_becomesInvisibleAndCollapses() = runTest {
+        setupViewModel()
+        updateActions(listOf(createMockAction("Action", taskId = TASK_ID)))
+        updateGloballyFocusedTaskId(TASK_ID)
+        viewModel.expand()
+        assertThat(viewModel.isVisible).isTrue()
+        assertThat(viewModel.isExpanded).isTrue()
+
+        // Change task, making it invisible
+        updateGloballyFocusedTaskId(OTHER_TASK_ID)
+
+        assertThat(viewModel.isVisible).isFalse()
+        assertThat(viewModel.isExpanded).isFalse() // Should collapse
+    }
+
+    @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_CUE_BAR_DESKTOP_FORM_FACTOR)
     fun desktopFormFactor_usesDesktopLayout() = runTest {
         setupViewModel(isDesktopFormFactor = true)
@@ -349,7 +366,7 @@ class AmbientCueViewModelTest {
             createMockAction(
                 label = "Rich Card",
                 actionType = "richcard",
-                onPerformSecondaryAction = { longClicked = true }
+                onPerformSecondaryAction = { longClicked = true },
             )
         updateActions(listOf(richCardAction))
 
@@ -367,7 +384,7 @@ class AmbientCueViewModelTest {
             createMockAction(
                 label = "Action",
                 oneTapEnabled = true,
-                onPerformSecondaryAction = { secondaryActionPerformed = true }
+                onPerformSecondaryAction = { secondaryActionPerformed = true },
             )
         updateActions(listOf(action))
 
@@ -386,13 +403,13 @@ class AmbientCueViewModelTest {
             createMockAction(
                 label = "Action",
                 oneTapEnabled = true,
-                onPerformSecondaryAction = { oneTapSecondaryActionPerformed = true }
+                onPerformSecondaryAction = { oneTapSecondaryActionPerformed = true },
             )
         val richCardAction =
             createMockAction(
                 label = "Rich Card",
                 actionType = "richcard",
-                onPerformSecondaryAction = { richCardSecondaryActionPerformed = true }
+                onPerformSecondaryAction = { richCardSecondaryActionPerformed = true },
             )
         updateActions(listOf(oneTapAction, richCardAction))
 
@@ -463,6 +480,95 @@ class AmbientCueViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertThat(triggerPerformed).isTrue()
+    }
+
+    @Test
+    fun onPillClicked_cancelClick_cancelsAction() = runTest {
+        setupViewModel()
+        var actionPerformed = false
+        val action =
+            ActionModel(
+                icon = mockIconModel,
+                label = "Action",
+                onPerformAction = { actionPerformed = true },
+                onPerformSecondaryAction = {},
+                taskId = TASK_ID,
+                actionType = "ma",
+                isEnabledWithImeVisible = false,
+                attribution = null,
+                oneTapEnabled = true,
+                oneTapDelayMs = 100L,
+            )
+        updateActions(listOf(action))
+
+        viewModel.onPillClicked(oneTapEnabled = true)
+        viewModel.cancelClick()
+
+        testScheduler.advanceTimeBy(100L)
+        testScheduler.advanceUntilIdle()
+
+        assertThat(actionPerformed).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
+    fun onUnfilteredActionsChange_whenExpanded_postponesUpdate() = runTest {
+        setupViewModel()
+        updateActions(listOf(createMockAction("Action 1")))
+        viewModel.expand()
+
+        updateActions(listOf(createMockAction("Action 2")))
+
+        // Should still show Action 1
+        assertThat(viewModel.actions).hasSize(1)
+        assertThat(viewModel.actions[0].label).isEqualTo("Action 1")
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
+    fun onCollapseAnimationCompleted_withPendingActions_updatesActions() = runTest {
+        setupViewModel()
+        updateActions(listOf(createMockAction("Action 1")))
+        viewModel.expand()
+        updateActions(listOf(createMockAction("Action 2")))
+
+        viewModel.collapse()
+        viewModel.onCollapseAnimationCompleted()
+
+        testScheduler.advanceTimeBy(AmbientCueViewModel.PENDING_ACTIONS_DELAY_MS + 100)
+        testScheduler.advanceUntilIdle()
+
+        // Should now show Action 2
+        assertThat(viewModel.actions).hasSize(1)
+        assertThat(viewModel.actions[0].label).isEqualTo("Action 2")
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
+    fun hide_clearsPendingActions() = runTest {
+        setupViewModel()
+        updateActions(listOf(createMockAction("Action 1")))
+        viewModel.expand()
+        updateActions(listOf(createMockAction("Action 2")))
+
+        viewModel.hide()
+        viewModel.onCollapseAnimationCompleted()
+
+        // Should NOT have updated to Action 2 because it was cleared
+        assertThat(viewModel.actions).hasSize(1)
+        assertThat(viewModel.actions[0].label).isEqualTo("Action 1")
+    }
+
+    @Test
+    fun hide_resetsExpandedState() = runTest {
+        setupViewModel()
+        updateActions(listOf(createMockAction("Action")))
+        viewModel.expand()
+        assertThat(viewModel.isExpanded).isTrue()
+
+        viewModel.hide()
+
+        assertThat(viewModel.isExpanded).isFalse()
     }
 
     @Test
