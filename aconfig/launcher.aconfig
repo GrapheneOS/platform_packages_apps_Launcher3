@@ -9,6 +9,13 @@ flag {
 }
 
 flag {
+    name: "enable_options_popup_menu_ui_v2"
+    namespace: "launcher"
+    description: "Enable v2 UI of options popup menu"
+    bug: "494308318"
+}
+
+flag {
     name: "enable_compose_for_options_popup_menu_dialog"
     namespace: "launcher"
     description: "Gate the refactor of OptionsPopupDialog to compose."
