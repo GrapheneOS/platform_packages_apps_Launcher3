@@ -16,9 +16,15 @@
 
 package com.android.launcher3.views
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.android.launcher3.imagecomparison.ComposableBasedImageTest
-import androidx.compose.runtime.Composable
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,12 +32,6 @@ import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 import platform.test.screenshot.DeviceEmulationSpec
 import platform.test.screenshot.Displays
-import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.Modifier
 
 @RunWith(ParameterizedAndroidJunit4::class)
 class ComposeSnackbarScreenshotTest(emulationSpec: DeviceEmulationSpec) :
@@ -84,7 +84,13 @@ class ComposeSnackbarScreenshotTest(emulationSpec: DeviceEmulationSpec) :
     private fun SnackbarTestContent(request: SnackbarRequest) {
         val testBackground = if (isSystemInDarkTheme()) Color.LightGray else Color.DarkGray
         Surface(color = testBackground, modifier = Modifier.padding(24.dp)) {
-            SnackbarView(request = request)
+            SnackbarView(
+                request = request,
+                visible = true,
+                onHoverChanged = {},
+                onActionClicked = {},
+                onDismissAnimationFinished = {},
+            )
         }
     }
 

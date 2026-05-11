@@ -17,11 +17,12 @@
 package com.android.launcher3.views
 
 import android.content.Context
-import android.graphics.PixelFormat
-import android.view.Gravity
 import android.view.View
-import android.view.WindowManager
 import androidx.annotation.MainThread
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -42,27 +43,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
 import com.android.launcher3.util.compose.textStyleFromResource
+import java.util.WeakHashMap
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 data class SnackbarRequest(
     val dismissTimeout: kotlin.time.Duration,
@@ -75,12 +73,15 @@ data class SnackbarRequest(
 @Composable
 fun SnackbarView(
     request: SnackbarRequest,
+    visible: Boolean,
+    onHoverChanged: (Boolean) -> Unit,
+    onActionClicked: () -> Unit,
+    onDismissAnimationFinished: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
 
-    // Dimensions from resources
     val absoluteMaxWidth = dimensionResource(R.dimen.snackbar_max_width)
     val snackbarHeight = dimensionResource(R.dimen.snackbar_height)
     val maxMargin = dimensionResource(R.dimen.snackbar_max_margin_left_right)
@@ -97,14 +98,9 @@ fun SnackbarView(
                     }
             )
 
-    // Get colors from theme
-    val accentColor =
-        Color(Themes.getAttrColor(context, android.R.attr.colorAccent))
+    val accentColor = Color(Themes.getAttrColor(context, android.R.attr.colorAccent))
     val labelColor = colorResource(R.color.materialColorOnSurface)
-    val backgroundColor =
-        Color(
-            Themes.getAttrColor(context, android.R.attr.colorPrimary)
-        )
+    val backgroundColor = Color(Themes.getAttrColor(context, android.R.attr.colorPrimary))
 
     val actionText =
         if (request.actionStringResId != View.NO_ID && request.actionStringResId != 0) {
@@ -113,12 +109,25 @@ fun SnackbarView(
 
     val isHovered by interactionSource.collectIsHoveredAsState()
 
-    LaunchedEffect(request, isHovered) {
-        if (!isHovered) {
-            delay(request.dismissTimeout)
-            request.onDismissed?.run()
-        }
-    }
+    val animationDuration =
+        if (visible) ComposeSnackbar.SHOW_ANIMATION_DURATION_MS
+        else ComposeSnackbar.HIDE_ANIMATION_DURATION_MS
+
+    val alpha by
+        animateFloatAsState(
+            targetValue = if (visible) 1f else 0f,
+            animationSpec = tween(animationDuration, easing = LinearEasing),
+            label = "snackbar_alpha",
+            finishedListener = { if (it == 0f) onDismissAnimationFinished() },
+        )
+    val scale by
+        animateFloatAsState(
+            targetValue = if (visible) 1f else 0.9f,
+            animationSpec = tween(animationDuration, easing = FastOutSlowInEasing),
+            label = "snackbar_scale",
+        )
+
+    LaunchedEffect(isHovered) { onHoverChanged(isHovered) }
 
     Surface(
         shape = RoundedCornerShape(radius),
@@ -132,6 +141,12 @@ fun SnackbarView(
                     min = (screenWidth - 2 * maxMargin).coerceAtMost(absoluteMaxWidth),
                     max = (screenWidth - 2 * minMargin).coerceAtMost(absoluteMaxWidth),
                 )
+                .graphicsLayer {
+                    this.alpha = alpha
+                    this.scaleX = scale
+                    this.scaleY = scale
+                    this.transformOrigin = TransformOrigin(0.5f, 1f)
+                }
                 .hoverable(interactionSource = interactionSource),
     ) {
         Row(
@@ -149,8 +164,8 @@ fun SnackbarView(
 
             if (actionText != null) {
                 TextButton(
-                    onClick = { request.onActionClicked?.run() },
-                    modifier = Modifier.fillMaxHeight(),
+                    onClick = { onActionClicked() },
+                    modifier = Modifier.fillMaxHeight().testTag("snackbar_action_button"),
                     contentPadding = PaddingValues(horizontal = padding),
                 ) {
                     Text(
@@ -166,6 +181,15 @@ fun SnackbarView(
 }
 
 object ComposeSnackbar {
+    internal const val SHOW_ANIMATION_DURATION_MS = 200
+    internal const val HIDE_ANIMATION_DURATION_MS = 100
+    private val viewModelMap = WeakHashMap<ActivityContext, ComposeSnackbarViewModel>()
+
+    @MainThread
+    @JvmStatic
+    fun dismiss(activity: ActivityContext) {
+        viewModelMap[activity]?.dismiss()
+    }
 
     @MainThread
     @JvmStatic
@@ -178,75 +202,24 @@ object ComposeSnackbar {
         onActionClicked: Runnable? = null,
         duration: Int? = null,
     ) {
-        val context = activity as Context
-        val windowContext =
-            context.createWindowContext(
-                context.display ?: return,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                null,
-            )
-        windowContext.setTheme(Themes.getActivityThemeRes(context))
-        val windowManager = windowContext.getSystemService(WindowManager::class.java) ?: return
-
-        val params =
-            WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                PixelFormat.TRANSLUCENT,
-            )
-        params.gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-
-        val dp = activity.deviceProfile
-        val res = windowContext.resources
-        val marginBottom = res.getDimensionPixelSize(R.dimen.snackbar_margin_bottom)
-
-        val isTaskbarPresent = dp.deviceProperties.taskbarConfiguration.isTaskbarPresent
-        val additionalOffset = if (isTaskbarPresent) dp.taskbarOffsetY else 0
-
-        params.y = marginBottom + additionalOffset
-
-        val composeView = ComposeView(windowContext)
-        composeView.setViewTreeLifecycleOwner(activity)
-        composeView.setViewTreeSavedStateRegistryOwner(activity)
-
-        var observer: DefaultLifecycleObserver? = null
-        fun cleanup() {
-            if (!composeView.isAttachedToWindow) return
-            windowManager.removeView(composeView)
-            observer?.let { activity.lifecycle.removeObserver(it) }
-        }
-
+        val viewModel =
+            viewModelMap.getOrPut(activity) {
+                ComposeSnackbarViewModel(
+                    activity,
+                    Themes.getActivityThemeRes(activity as Context),
+                )
+            }
         val dismissTimeout =
             (duration?.toLong() ?: Snackbar.getDismissTimeout(activity)).milliseconds
 
         val request =
             SnackbarRequest(
-                dismissTimeout = dismissTimeout,
                 labelString = labelString,
                 actionStringResId = actionStringResId,
-                onActionClicked = {
-                    onActionClicked?.run()
-                    cleanup()
-                },
-                onDismissed = {
-                    onDismissed?.run()
-                    cleanup()
-                },
+                onActionClicked = onActionClicked,
+                onDismissed = onDismissed,
+                dismissTimeout = dismissTimeout,
             )
-
-        composeView.setContent { SnackbarView(request = request) }
-
-        windowManager.addView(composeView, params)
-
-        observer =
-            object : DefaultLifecycleObserver {
-                override fun onDestroy(owner: LifecycleOwner) {
-                    cleanup()
-                }
-            }
-        activity.lifecycle.addObserver(observer)
+        viewModel.show(request)
     }
 }
