@@ -26,6 +26,13 @@ flag {
 }
 
 flag {
+    name: "enable_refactor_task_header_view"
+    namespace: "launcher_overview"
+    description: "Enables rewritten Compose version of TaskHeaderView in overview."
+    bug: "511198541"
+}
+
+flag {
     name: "enable_simultaneous_overview_trigger_on_extended_desktop"
     namespace: "launcher_overview"
     description: "Enable Overview to launch and exit simultaneously on default and external displays wherever it was triggered or quit from"
