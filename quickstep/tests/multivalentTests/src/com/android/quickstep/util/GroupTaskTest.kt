@@ -18,10 +18,12 @@ package com.android.quickstep.util
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.UserHandle
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
+import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.ModelTestExtensions.preloadAppStore
@@ -229,6 +231,85 @@ class GroupTaskTest {
         assertThat(workspaceItemInfo).isNull()
     }
 
+    @Test
+    fun testSplitTask_toAppPairInfo_nullSplitBounds_returnsPairWithAppsInOrder() {
+        val splitTask =
+            SplitTask(
+                createTask(id = 1, title = TITLE_1),
+                createTask(id = 2, title = TITLE_2),
+                splitBounds = null,
+            )
+
+        val contents = splitTask.toAppPairInfo().getAppContents()
+        assertThat(contents).hasSize(2)
+        assertThat(contents[0].title).isEqualTo(TITLE_1)
+        assertThat(contents[1].title).isEqualTo(TITLE_2)
+    }
+
+    @Test
+    fun testSplitTask_toAppPairInfo_firstTaskIsTopLeft_returnsPairWithAppsInOrder() {
+        val splitTask =
+            SplitTask(
+                createTask(id = 1, title = TITLE_1),
+                createTask(id = 2, title = TITLE_2),
+                SplitBounds(Rect(), Rect(), 1, 2, SplitScreenConstants.SNAP_TO_2_50_50),
+            )
+
+        val contents = splitTask.toAppPairInfo().getAppContents()
+        assertThat(contents).hasSize(2)
+        assertThat(contents[0].title).isEqualTo(TITLE_1)
+        assertThat(contents[1].title).isEqualTo(TITLE_2)
+    }
+
+    @Test
+    fun testSplitTask_toAppPairInfo_secondTaskIsTopLeft_returnsPairWithAppsReversed() {
+        val splitTask =
+            SplitTask(
+                createTask(id = 1, title = TITLE_1),
+                createTask(id = 2, title = TITLE_2),
+                SplitBounds(Rect(), Rect(), 2, 1, SplitScreenConstants.SNAP_TO_2_50_50),
+            )
+
+        val contents = splitTask.toAppPairInfo().getAppContents()
+        assertThat(contents).hasSize(2)
+        assertThat(contents[0].title).isEqualTo(TITLE_2)
+        assertThat(contents[1].title).isEqualTo(TITLE_1)
+    }
+
+    @Test
+    fun testSplitTask_toAppPairInfo_withBitmapInfos_appsInOrder_returnsPairWithBitmapsInOrder() {
+        val splitTask =
+            SplitTask(
+                createTask(id = 1, title = TITLE_1),
+                createTask(id = 2, title = TITLE_2),
+                SplitBounds(Rect(), Rect(), 1, 2, SplitScreenConstants.SNAP_TO_2_50_50),
+            )
+        splitTask.bitmapInfos[0] = BITMAP_INFO_1
+        splitTask.bitmapInfos[1] = BITMAP_INFO_2
+
+        val contents = splitTask.toAppPairInfo().getAppContents()
+        assertThat(contents).hasSize(2)
+        assertThat(contents[0].bitmap).isEqualTo(BITMAP_INFO_1)
+        assertThat(contents[1].bitmap).isEqualTo(BITMAP_INFO_2)
+    }
+
+    @Test
+    fun testSplitTask_toAppPairInfo_withBitmapInfos_appsReversed_returnsPairWithBitmapsReversed() {
+        val splitTask =
+            SplitTask(
+                createTask(id = 1, title = TITLE_1),
+                createTask(id = 2, title = TITLE_2),
+                SplitBounds(Rect(), Rect(), 2, 1, SplitScreenConstants.SNAP_TO_2_50_50),
+            )
+        splitTask.bitmapInfos[0] = BITMAP_INFO_1
+        splitTask.bitmapInfos[1] = BITMAP_INFO_2
+
+        val contents = splitTask.toAppPairInfo().getAppContents()
+        assertThat(contents).hasSize(2)
+        assertThat(contents[0].bitmap).isEqualTo(BITMAP_INFO_2)
+        assertThat(contents[1].bitmap).isEqualTo(BITMAP_INFO_1)
+    }
+
     private fun createAppInfo(component: ComponentName, title: String, userId: Int): AppInfo {
         return AppInfo().apply {
             componentName = component
@@ -244,6 +325,7 @@ class GroupTaskTest {
         componentName: ComponentName = ComponentName("", ""),
         userId: Int = 0,
         pkg: String? = null,
+        title: String? = null,
     ): Task {
         val finalComponentName =
             componentName.takeIf { it.packageName.isNotEmpty() } ?: ComponentName(pkg ?: "", "")
@@ -252,20 +334,29 @@ class GroupTaskTest {
             intent.setPackage(it)
         }
         return Task(
-            TaskKeyUtil.createTaskKey(
-                taskId = id,
-                windowingMode = 0,
-                intent = intent,
-                sourceComponent = finalComponentName,
-                userId = userId,
-                lastActiveTime = 0,
-                displayId = displayId,
+                TaskKeyUtil.createTaskKey(
+                    taskId = id,
+                    windowingMode = 0,
+                    intent = intent,
+                    sourceComponent = finalComponentName,
+                    userId = userId,
+                    lastActiveTime = 0,
+                    displayId = displayId,
+                )
             )
-        )
+            .apply { this.title = title }
     }
 
     companion object {
         const val DISPLAY_2 = 2
         const val PACKAGE = "com.android.launcher3"
+
+        const val TITLE_1 = "title 1"
+        const val TITLE_2 = "title 2"
+
+        val BITMAP_INFO_1 =
+            BitmapInfo.fromBitmap(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
+        val BITMAP_INFO_2 =
+            BitmapInfo.fromBitmap(Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888))
     }
 }

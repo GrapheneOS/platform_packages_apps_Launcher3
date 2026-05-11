@@ -128,15 +128,19 @@ class SplitTask(task1: Task, task2: Task, val splitBounds: SplitBounds?) :
     GroupTask(listOf(task1, task2), task1.key.displayId, TaskViewType.GROUPED) {
 
     val topLeftTask: Task
-        get() =
-            when {
-                splitBounds == null -> tasks[0]
-                splitBounds.leftTopTaskId == tasks[0].key.id -> tasks[0]
-                else -> tasks[1]
-            }
+        get() = tasks[topLeftIndex]
 
     val bottomRightTask: Task
-        get() = if (topLeftTask == tasks[0]) tasks[1] else tasks[0]
+        get() = tasks[bottomRightIndex]
+
+    private val topLeftIndex: Int =
+        when {
+            splitBounds == null -> 0
+            splitBounds.leftTopTaskId == tasks[0].key.id -> 0
+            else -> 1
+        }
+
+    private val bottomRightIndex: Int = if (topLeftIndex == 0) 1 else 0
 
     override fun copy() = SplitTask(tasks[0], tasks[1], splitBounds)
 
@@ -159,12 +163,13 @@ class SplitTask(task1: Task, task2: Task, val splitBounds: SplitBounds?) :
      */
     fun toAppPairInfo(): AppPairInfo {
         return AppPairInfo(
-            tasks.mapIndexed { index, task ->
+            listOf(topLeftIndex, bottomRightIndex).map { i ->
+                val task = tasks[i]
                 WorkspaceItemInfo().apply {
                     intent = task.key.baseIntent
                     user = UserHandle.of(task.key.userId)
                     title = task.title
-                    this@SplitTask.bitmapInfos[index]?.let { bitmap = it }
+                    this@SplitTask.bitmapInfos[i]?.let { bitmap = it }
                 }
             }
         )
