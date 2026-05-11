@@ -26,7 +26,6 @@ import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.LINEAR;
-import static com.android.app.animation.Interpolators.OVERSHOOT_1_2;
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.BaseActivity.EVENT_STARTED;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_STATE_HANDLER;
@@ -319,6 +318,7 @@ public abstract class AbsSwipeUpHandler<
             STATE_LAUNCHER_PRESENT | STATE_LAUNCHER_DRAWN | STATE_LAUNCHER_STARTED;
 
     public static final long MAX_SWIPE_DURATION = 350;
+    public static final long RECENTS_ATOMIC_LAUNCHING_DURATION = 500;
 
     public static final float MIN_PROGRESS_FOR_OVERVIEW = 0.7f;
     private static final float SWIPE_DURATION_MULTIPLIER =
@@ -1626,10 +1626,12 @@ public abstract class AbsSwipeUpHandler<
             PointF velocityPxPerMs,
             boolean isCancel,
             boolean horizontalTouchSlopPassed) {
-        long duration = MAX_SWIPE_DURATION;
         float currentShift = getCurrentShiftValue();
         final GestureEndTarget endTarget = calculateEndTarget(
                 velocityPxPerMs, endVelocityPxPerMs, isFling, isCancel, horizontalTouchSlopPassed);
+        final long maxDuration = endTarget == RECENTS && mGestureState.isHandlingAtomicEvent()
+                ? RECENTS_ATOMIC_LAUNCHING_DURATION : MAX_SWIPE_DURATION;
+        long duration = maxDuration;
         // Set the state, but don't notify until the animation completes
         mGestureState.setEndTarget(endTarget, false /* isAtomic */);
         mAnimationFactory.setEndTarget(endTarget);
@@ -1643,8 +1645,8 @@ public abstract class AbsSwipeUpHandler<
         final float startShift;
         if (!isFling) {
             long expectedDuration = Math.abs(Math.round((endShift - currentShift)
-                    * MAX_SWIPE_DURATION * SWIPE_DURATION_MULTIPLIER));
-            duration = Math.min(MAX_SWIPE_DURATION, expectedDuration);
+                    * maxDuration * SWIPE_DURATION_MULTIPLIER));
+            duration = Math.min(maxDuration, expectedDuration);
             startShift = currentShift;
         } else {
             startShift = Utilities.boundToRange(currentShift - velocityPxPerMs.y
@@ -1656,17 +1658,15 @@ public abstract class AbsSwipeUpHandler<
                 // which the user flings, so we scale the duration by a value near to the
                 // derivative of the scroll interpolator at zero, ie. 2.
                 long baseDuration = Math.round(Math.abs(distanceToTravel / velocityPxPerMs.y));
-                duration = Math.min(MAX_SWIPE_DURATION, 2 * baseDuration);
+                duration = Math.min(maxDuration, 2 * baseDuration);
             }
         }
         Interpolator interpolator;
         STATE state = mContainerInterface.stateFromGestureEndTarget(endTarget);
-        if (isKeyboardTaskFocusPending()) {
+        if (isKeyboardTaskFocusPending() || endTarget == RECENTS) {
             interpolator = EMPHASIZED;
         } else if (state.displayOverviewTasksAsGrid(mDp)) {
             interpolator = ACCELERATE_DECELERATE;
-        } else if (endTarget == RECENTS) {
-            interpolator = OVERSHOOT_1_2;
         } else {
             interpolator = DECELERATE;
         }
@@ -1712,12 +1712,12 @@ public abstract class AbsSwipeUpHandler<
                             : duration));
                     isScrolling = true;
                 }
-                if (mRecentsView.getScroller().getDuration() > MAX_SWIPE_DURATION) {
+                if (mRecentsView.getScroller().getDuration() > maxDuration) {
                     mRecentsView.snapToPage(nextPage, Math.toIntExact(gesturePapercutsPart1()
                             ? Math.min(
-                                    MAX_SWIPE_DURATION,
-                                    Math.abs(mRecentsView.getScrollDelta(nextPage)))
-                            : MAX_SWIPE_DURATION));
+                            maxDuration,
+                            Math.abs(mRecentsView.getScrollDelta(nextPage)))
+                            : maxDuration));
                     isScrolling = true;
                 }
                 if (!mGestureState.isHandlingAtomicEvent() || isScrolling) {

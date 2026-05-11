@@ -56,6 +56,7 @@ import static com.android.quickstep.views.RecentsView.FULLSCREEN_PROGRESS;
 import static com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY;
 import static com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION;
 import static com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_OVERVIEW_DISABLED;
 
 import android.animation.Animator;
@@ -294,6 +295,8 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
                 SCALE_DOWN_INTERPOLATOR);
         yAnim.setFloat(mRecentsView, FULLSCREEN_PROGRESS,
                 toState.getOverviewFullscreenProgress(), SCALE_DOWN_INTERPOLATOR);
+        yAnim.setFloat(mRecentsView, DESKTOP_BACKGROUND_ALPHA,
+                1 - toState.getOverviewFullscreenProgress(), SCALE_DOWN_INTERPOLATOR);
         AnimatorPlaybackController yNormalController = yAnim.createPlaybackController();
         AnimatorControllerWithResistance yAnimWithResistance = AnimatorControllerWithResistance
                 .createForRecents(yNormalController, mLauncher,

@@ -68,6 +68,7 @@ import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NON_ZERO_RO
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_RECENTS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_TASKS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_SPLIT_SELECT_ACTIVE;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableCreateAnyBubble;
@@ -2061,6 +2062,7 @@ public abstract class RecentsView<
 
         if (taskView instanceof DesktopTaskView desktopTaskView) {
             desktopTaskView.setExplodeProgress(mUtils.getDeskExplodeProgress());
+            desktopTaskView.setDesktopBackgroundAlpha(mUtils.getDesktopBackgroundAlpha());
         }
     }
 
@@ -4643,7 +4645,8 @@ public abstract class RecentsView<
      * to the right.
      */
     @SuppressLint("Recycle")
-    public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView) {
+    public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView,
+            Interpolator interpolator) {
         AnimatorSet anim = new AnimatorSet();
 
         int taskIndex = indexOfChild(taskView);
@@ -4733,7 +4736,16 @@ public abstract class RecentsView<
             anim.play(ObjectAnimator.ofFloat(depthController.stateDepth, MULTI_PROPERTY_VALUE,
                     targetDepth));
         }
-        return anim;
+        anim.setInterpolator(interpolator);
+
+        // The background needs a customized interpolator
+        ObjectAnimator desktopBgAlphaAnim =
+                ObjectAnimator.ofFloat(this, DESKTOP_BACKGROUND_ALPHA, 1f, 0f);
+        desktopBgAlphaAnim.setInterpolator(clampToProgress(interpolator, 0f, 0.2f));
+
+        AnimatorSet combinedAnim = new AnimatorSet();
+        combinedAnim.playTogether(anim, desktopBgAlphaAnim);
+        return combinedAnim;
     }
 
     /**
@@ -4768,7 +4780,7 @@ public abstract class RecentsView<
 
         int targetSysUiFlags = taskView.getSysUiStatusNavFlags();
         final boolean[] passedOverviewThreshold = new boolean[]{false};
-        AnimatorSet anim = createAdjacentPageAnimForTaskLaunch(taskView);
+        AnimatorSet anim = createAdjacentPageAnimForTaskLaunch(taskView, interpolator);
         anim.play(new AnimatedFloat(v -> {
             // Once we pass a certain threshold, update the sysui flags to match the target
             // tasks' flags
@@ -4791,7 +4803,6 @@ public abstract class RecentsView<
                 }
             }
         }).animateToValue(0f, 1f));
-        anim.setInterpolator(interpolator);
 
         mPendingAnimation = new PendingAnimation(duration);
         mPendingAnimation.add(anim);
