@@ -99,9 +99,9 @@ import com.android.personalcontext.ace.client.clientsdk.ui.rememberOverlapState
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberSessionState
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
-import com.android.quickstep.cuebar.ui.compose.OverscrollEffect
-import com.android.quickstep.cuebar.ui.compose.modifier.eduBalloon
 import com.android.systemui.shared.Flags.enableSage
+import com.android.cuebar.ui.compose.OverscrollEffect
+import com.android.cuebar.ui.compose.modifier.eduBalloon
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.flow.drop

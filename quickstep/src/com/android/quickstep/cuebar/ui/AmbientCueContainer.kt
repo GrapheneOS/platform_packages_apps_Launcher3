@@ -52,10 +52,10 @@ import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.widgetpicker.ui.rememberViewModel
-import com.android.quickstep.cuebar.ui.compose.NavBarPill
-import com.android.quickstep.cuebar.ui.compose.ShortPill
-import com.android.quickstep.cuebar.ui.utils.AmbientCueAnimationState
-import com.android.quickstep.cuebar.ui.utils.boundsInWindow
+import com.android.cuebar.ui.compose.NavBarPill
+import com.android.cuebar.ui.compose.ShortPill
+import com.android.cuebar.ui.utils.AmbientCueAnimationState
+import androidx.compose.ui.layout.boundsInWindow
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.PillStyleViewModel
 
