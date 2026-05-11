@@ -26,6 +26,7 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 import androidx.annotation.NonNull;
@@ -48,6 +49,8 @@ public final class OverviewTask {
     private static final String DESKTOP_TASK_THUMBNAIL_VIEW_HEADER = "task_header_view";
     private static final String DESKTOP_TASK_THUMBNAIL_VIEW_HEADER_CLOSE_BUTTON =
             "header_close_button";
+    private static final Pattern EVENT_ENTER_UP = Pattern.compile(
+            "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ENTER");
 
     static final Pattern TASK_START_EVENT = Pattern.compile("startActivityFromRecentsAsync");
     static final Pattern TASK_START_EVENT_DESKTOP = Pattern.compile("launchDesktopFromRecents");
@@ -120,6 +123,25 @@ public final class OverviewTask {
 
     UiObject2 getUiObject() {
         return mTask;
+    }
+
+    /**
+     * Returns whether the underlying task view is focused.
+     */
+    public boolean isFocused() {
+        return mTask.isFocused();
+    }
+
+    /**
+     * Presses the enter key to launch this task.
+     */
+    public LaunchedAppState launchByEnterKey() {
+        mLauncher.assertTrue("Cannot launch non-focused task with enter", isFocused());
+        return launch(
+                () -> mLauncher.assertTrue(
+                        "Failed to press enter",
+                        mLauncher.getDevice().pressKeyCode(KeyEvent.KEYCODE_ENTER)),
+                "pressing enter", List.of(EVENT_ENTER_UP));
     }
 
     /**
@@ -262,13 +284,21 @@ public final class OverviewTask {
      * Clicks the task.
      */
     public LaunchedAppState open() {
+        return launch(() -> mTask.click(), "clicking an overview task", List.of());
+    }
+
+    private LaunchedAppState launch(
+            Runnable action, String actionName, List<Pattern> additionalEvents) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             verifyActiveContainer();
             final boolean isDesktopTask = mType == TaskViewType.DESKTOP;
             final boolean hasDesktopTasks = hasDesktopTasks();
 
+            for (Pattern event : additionalEvents) {
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
+            }
             mLauncher.executeAndWaitForOverviewExit(
-                    () -> mTask.click(), "clicking an overview task", isDesktopTask);
+                    action, actionName, isDesktopTask);
 
             if (mOverview.getContainerType()
                     == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {

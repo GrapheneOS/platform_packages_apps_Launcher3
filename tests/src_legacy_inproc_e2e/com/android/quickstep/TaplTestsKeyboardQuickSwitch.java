@@ -16,6 +16,7 @@
 package com.android.quickstep;
 
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
+import static org.junit.Assert.assertTrue;
 
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -26,6 +27,8 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.launcher3.Flags;
 import com.android.launcher3.tapl.KeyboardQuickSwitch;
+import com.android.launcher3.tapl.Overview;
+import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.taskbar.KeyboardQuickSwitchController;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.ActivityStartUtils;
@@ -256,10 +259,10 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
                 if (!testSurface.mInitialFocusAtZero) {
                     kqs.moveFocusBackward();
                 }
-                kqs.launchFocusedOverviewTask()
-                        // Check that the correct task was focused
-                        .launchFocusedTaskByEnterKey(
-                                ActivityStartUtils.getAppPackageName(), TEST_ACTIVITY_2_LABEL);
+                Overview overview = kqs.launchFocusedOverviewTask();
+                OverviewTask task =
+                        overview.getVisibleTaskByName(ActivityStartUtils.getAppPackageName());
+                task.launchByEnterKey();
                 break;
             case LAUNCH_LAST_MAX_TASK_NOT_OVERVIEW:
                 kqs.moveFocusBackward();

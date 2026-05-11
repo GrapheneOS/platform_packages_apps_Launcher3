@@ -16,6 +16,7 @@
 
 package com.android.quickstep.recents;
 
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
@@ -29,6 +30,7 @@ import androidx.test.filters.LargeTest;
 
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.Overview;
+import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.tapl.SelectModeButtons;
 import com.android.launcher3.tapl.Workspace;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
@@ -55,7 +57,6 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489811503)
     public void testOpenOverviewWithActionPlusTabKeys() throws Exception {
         startTestAppsWithCheck();
         startAppFast(CALCULATOR_APP_PACKAGE); // Ensure Calculator is last opened app.
@@ -65,11 +66,11 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
         Overview overview = home.openOverviewFromActionPlusTabKeyboardShortcut();
 
         assertIsInState("Launcher state is not Overview", LauncherState.OVERVIEW);
-        overview.launchFocusedTaskByEnterKey(CALCULATOR_APP_PACKAGE); // Assert app is focused.
+        OverviewTask task = overview.getVisibleTaskByName("Calculator");
+        task.launchByEnterKey();
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489811503)
     public void testOpenOverviewWithRecentsKey() throws Exception {
         startTestAppsWithCheck();
         startAppFast(CALCULATOR_APP_PACKAGE); // Ensure Calculator is last opened app.
@@ -79,11 +80,11 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
         Overview overview = home.openOverviewFromRecentsKeyboardShortcut();
 
         assertIsInState("Launcher state is not Overview", LauncherState.OVERVIEW);
-        overview.launchFocusedTaskByEnterKey(CALCULATOR_APP_PACKAGE); // Assert app is focused.
+        OverviewTask task = overview.getVisibleTaskByName("Calculator");
+        task.launchByEnterKey();
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489811503)
     public void testDismissOverviewWithEscKey() throws Exception {
         startTestAppsWithCheck();
         final Overview overview =
@@ -95,14 +96,13 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 489799688)
     public void testDismissModalTaskAndOverviewWithEscKey() throws Exception {
-        startTestAppsWithCheck();
+        startFullScreenTestAppsWithCheck();
         final Overview overview =
                 mLauncher.goHome().openOverviewFromActionPlusTabKeyboardShortcut();
 
         final SelectModeButtons selectModeButtons =
-                overview.getCurrentTask().tapMenu().tapSelectMenuItem();
+                overview.scrollAndGetFirstFullscreenTask().tapMenu().tapSelectMenuItem();
 
         assertIsInState(
                 "Launcher internal state is not Overview Modal Task",
@@ -117,6 +117,11 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
 
     private void startTestAppsWithCheck() throws Exception {
         startTestApps();
+        expectLaunchedAppState();
+    }
+
+    private void startFullScreenTestAppsWithCheck() throws Exception {
+        startFullScreenTestApps();
         expectLaunchedAppState();
     }
 

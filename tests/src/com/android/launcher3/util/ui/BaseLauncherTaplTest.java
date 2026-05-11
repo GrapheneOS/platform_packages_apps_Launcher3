@@ -629,9 +629,6 @@ public abstract class BaseLauncherTaplTest {
 
     /** Clears all recent tasks */
     public void clearAllRecentTasks() {
-        if (mDisplayId == DEFAULT_DISPLAY) {
-            mLauncher.goHomeForAnyLauncher();
-        }
         try {
             getUiDevice().executeShellCommand(
                     "dumpsys activity service SystemUIService WMShell desktopmode removeAllDesks");
@@ -639,6 +636,9 @@ public abstract class BaseLauncherTaplTest {
                     "dumpsys activity service SystemUIService WMShell recents clearAll");
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+        if (mDisplayId == DEFAULT_DISPLAY) {
+            mLauncher.goHomeForAnyLauncher();
         }
     }
 
