@@ -48,6 +48,7 @@ import android.graphics.Rect;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
+import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -140,20 +141,26 @@ public class RecentTasksListTest {
         long splitFocusTime2 = 3000L;
         long deskFocusTime1 = 4000L;
         long deskFocusTime2 = 5000L;
+        float roundedCornerRadius = 0f;
 
         // Set up Task Extras
         SparseArray<ExtraTaskInfo> fullscreenExtras = new SparseArray<>();
-        fullscreenExtras.put(1, new ExtraTaskInfo(/* lastFocusedTime= */ fullscreenFocusTime));
+        fullscreenExtras.put(1, new ExtraTaskInfo(
+            /* lastFocusedTime= */ fullscreenFocusTime, roundedCornerRadius));
 
         SparseArray<ExtraTaskInfo> splitExtras = new SparseArray<>();
-        splitExtras.put(2, new ExtraTaskInfo(/* lastFocusedTime= */ splitFocusTime1));
-        splitExtras.put(3, new ExtraTaskInfo(/* lastFocusedTime= */ splitFocusTime2));
+        splitExtras.put(2, new ExtraTaskInfo(
+            /* lastFocusedTime= */ splitFocusTime1, roundedCornerRadius));
+        splitExtras.put(3, new ExtraTaskInfo(
+            /* lastFocusedTime= */ splitFocusTime2, roundedCornerRadius));
 
         SparseArray<ExtraTaskInfo> deskExtras1 = new SparseArray<>();
-        deskExtras1.put(4, new ExtraTaskInfo(/* lastFocusedTime= */ deskFocusTime1));
+        deskExtras1.put(4, new ExtraTaskInfo(
+            /* lastFocusedTime= */ deskFocusTime1, roundedCornerRadius));
 
         SparseArray<ExtraTaskInfo> deskExtras2 = new SparseArray<>();
-        deskExtras2.put(5, new ExtraTaskInfo(/* lastFocusedTime= */ deskFocusTime2));
+        deskExtras2.put(5, new ExtraTaskInfo(
+            /* lastFocusedTime= */ deskFocusTime2, roundedCornerRadius));
 
         GroupedTaskInfo fullscreenTaskInfo = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1), fullscreenExtras);
@@ -211,6 +218,90 @@ public class RecentTasksListTest {
         assertEquals(1, deskGroup2.getTasks().size());
         assertEquals(deskFocusTime2,
                 deskGroup2.getTasks().getFirst().key.lastFocusedTime);
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void loadTasksInBackground_populatesTaskCornerRadius() throws Exception {
+        // Fullscreen task
+        final int fullscreenTaskId = 1;
+        final float fullscreenTaskCornerRadius = 21f;
+        final RecentTaskInfo fullscreenTaskInfo = createRecentTaskInfo(fullscreenTaskId);
+
+        final SparseArray<ExtraTaskInfo> fullscreenTaskExtras = new SparseArray<>();
+        fullscreenTaskExtras.put(fullscreenTaskId,
+                new ExtraTaskInfo(/* lastFocusedTime = */ 0L, fullscreenTaskCornerRadius));
+
+        final GroupedTaskInfo fullscreenRecentTaskInfo = GroupedTaskInfo.forFullscreenTasks(
+                fullscreenTaskInfo, fullscreenTaskExtras);
+
+        // Split tasks
+        final int primarySplitTaskId = 2;
+        final float primarySplitTaskCornerRadius = 22f;
+        final RecentTaskInfo primarySplitTaskInfo = createRecentTaskInfo(primarySplitTaskId);
+        final int secondarySplitTaskId = 3;
+        final float secondarySplitTaskCornerRadius = 23f;
+        final RecentTaskInfo secondarySplitTaskInfo = createRecentTaskInfo(secondarySplitTaskId);
+
+        final SparseArray<ExtraTaskInfo> splitTaskExtras = new SparseArray<>();
+        splitTaskExtras.put(primarySplitTaskId,
+                new ExtraTaskInfo(/* lastFocusedTime = */ 0L, primarySplitTaskCornerRadius));
+        splitTaskExtras.put(secondarySplitTaskId,
+                new ExtraTaskInfo(/* lastFocusedTime = */ 0L, secondarySplitTaskCornerRadius));
+
+        final GroupedTaskInfo splitRecentTaskInfo = GroupedTaskInfo.forSplitTasks(
+                primarySplitTaskInfo,
+                secondarySplitTaskInfo,
+                new SplitBounds(
+                        /* leftTopBounds = */ new Rect(),
+                        /* rightBottomBounds = */ new Rect(),
+                        /* leftTopTaskId = */ primarySplitTaskId,
+                        /* rightBottomTaskId = */ secondarySplitTaskId,
+                        /* snapPosition = */ SplitScreenConstants.SNAP_TO_2_50_50),
+                splitTaskExtras);
+
+        // Desk task
+        final int deskId = 1;
+        final int deskTaskId = 4;
+        final float deskTaskCornerRadius = 24f;
+        final RecentTaskInfo deskTaskInfo = createRecentTaskInfo(deskTaskId);
+
+        final SparseArray<ExtraTaskInfo> deskTaskExtras = new SparseArray<>();
+        deskTaskExtras.put(deskTaskId,
+                new ExtraTaskInfo(/* lastFocusedTime = */ 0L, deskTaskCornerRadius));
+
+        final GroupedTaskInfo deskRecentTaskInfo = GroupedTaskInfo.forDeskTasks(
+                deskId, Display.DEFAULT_DISPLAY, Collections.singletonList(deskTaskInfo),
+                Collections.emptySet(), deskTaskExtras);
+
+        setupRecentTasks(Arrays.asList(
+                fullscreenRecentTaskInfo, splitRecentTaskInfo, deskRecentTaskInfo));
+
+        final List<GroupTask> taskList = mRecentTasksList.loadTasksInBackground(
+                Integer.MAX_VALUE, -1, false);
+
+        assertEquals(3, taskList.size());
+
+        // Fullscreen task
+        final GroupTask fullscreenGroupTask = taskList.get(0);
+        assertEquals(1, fullscreenGroupTask.getTasks().size());
+        final Task fullscreenTask = fullscreenGroupTask.getTasks().get(0);
+        assertEquals(fullscreenTaskCornerRadius, fullscreenTask.cornerRadius, /* delta = */ 0f);
+
+        // Split tasks
+        final GroupTask splitGroupTask = taskList.get(1);
+        assertEquals(2, splitGroupTask.getTasks().size());
+        final Task primarySplitTask = splitGroupTask.getTasks().get(0);
+        assertEquals(primarySplitTaskCornerRadius, primarySplitTask.cornerRadius, /* delta = */ 0f);
+        final Task secondarySplitTask = splitGroupTask.getTasks().get(1);
+        assertEquals(secondarySplitTaskCornerRadius, secondarySplitTask.cornerRadius,
+                /* delta = */ 0f);
+
+        // Desk task
+        final GroupTask deskGroupTask = taskList.get(2);
+        assertEquals(1, deskGroupTask.getTasks().size());
+        final Task deskTask = deskGroupTask.getTasks().get(0);
+        assertEquals(deskTaskCornerRadius, deskTask.cornerRadius, /* delta= */ 0f);
     }
 
     @Test

@@ -16,11 +16,13 @@
 package com.android.quickstep.util;
 
 import static com.android.quickstep.util.TaskViewSimulatorTest_ModifiedComponentKt.mutatedComponentBuilder;
+import static com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -30,6 +32,7 @@ import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.platform.test.annotations.EnableFlags;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.view.RemoteAnimationTarget;
@@ -47,11 +50,15 @@ import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.RotationUtils;
 import com.android.launcher3.util.SandboxApplication;
+import com.android.launcher3.util.TaskKeyUtil;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.window.CachedDisplayInfo;
 import com.android.launcher3.util.window.WindowManagerProxy;
+import com.android.quickstep.BaseContainerInterface;
+import com.android.quickstep.DesktopFullscreenDrawParams;
 import com.android.quickstep.FallbackActivityInterface;
 import com.android.quickstep.util.SurfaceTransaction.MockProperties;
+import com.android.systemui.shared.recents.model.Task;
 import com.android.tools.dagger.mutation.annotations.BindValue;
 import com.android.tools.dagger.mutation.annotations.MutatedComponent;
 import com.android.wm.shell.shared.split.SplitBounds;
@@ -65,6 +72,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @SmallTest
@@ -207,7 +215,7 @@ public class TaskViewSimulatorTest {
                 /* taskInfo= */ new android.app.ActivityManager.RunningTaskInfo(),
                 /* allowEnterPip= */ false);
 
-        tvs.setPreview(target, splitBounds);
+        tvs.setPreview(target, splitBounds, /* task= */ null);
 
         MockProperties properties = new SurfaceTransaction().new MockProperties();
         TransformParams params = new TransformParams();
@@ -267,6 +275,215 @@ public class TaskViewSimulatorTest {
         assertThat(properties.cornerRadiusBr).isWithin(0.01f).of(windowRadius);
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testDesktopTaskCornerRadius_fromTask() {
+        final Point displaySize = new Point(1200, 2450);
+        final Rect appBounds = new Rect(0, 0, displaySize.x, displaySize.y);
+        final WindowBounds windowBounds = new WindowBounds(appBounds, new Rect());
+
+        final BaseContainerInterface mockSizeStrategy = mock(BaseContainerInterface.class);
+        doAnswer(invocation -> {
+            Rect outRect = invocation.getArgument(2);
+            outRect.set(0, 0, displaySize.x, displaySize.y);
+            return null;
+        }).when(mockSizeStrategy).calculateTaskSize(any(), any(), any(), any());
+
+        final TaskViewSimulator tvs = new TaskViewSimulatorBuilder()
+                .setDisplaySize(displaySize)
+                .setDisplayBoundsCache(Collections.singletonList(windowBounds))
+                .setSizeStrategy(mockSizeStrategy)
+                .setIsDesktop(/* isDesktop = */ true)
+                .build();
+
+        final float windowCornerRadius = 50f;
+        final Task task = new Task(TaskKeyUtil.createTaskKey(1));
+        task.cornerRadius = windowCornerRadius;
+
+        final RemoteAnimationTarget target = new RemoteAnimationTarget(
+                /* taskId= */ 1,
+                /* mode= */ RemoteAnimationTarget.MODE_CLOSING,
+                /* leash= */ new SurfaceControl(),
+                /* isTranslucent= */ false,
+                /* clipRect= */ null,
+                /* contentInsets= */ new Rect(),
+                /* prefixOrderIndex= */ 0,
+                /* position= */ null,
+                /* localBounds= */ null,
+                /* screenSpaceBounds= */ new Rect(0, 0, 1200, 2450),
+                /* windowConfig= */ new android.content.res.Configuration().windowConfiguration,
+                /* isNotInRecents= */ false,
+                /* startLeash= */ null,
+                /* startBounds= */ null,
+                /* taskInfo= */ new android.app.ActivityManager.RunningTaskInfo(),
+                /* allowEnterPip= */ false);
+
+        tvs.setPreview(target, /* splitInfo= */ null, task);
+
+        // Verify corner radius when progress is 1
+        tvs.fullScreenProgress.value = 1f;
+        tvs.recentsViewScale.value = 1f;
+        tvs.apply(new TransformParams());
+        assertThat(tvs.getCurrentCornerRadius()).isWithin(0.01f).of(windowCornerRadius);
+
+        // Verify corner radius when progress is 0
+        tvs.fullScreenProgress.value = 0f;
+        tvs.apply(new TransformParams());
+        final float expectedDesktopRadius =
+                DesktopFullscreenDrawParams.Companion.computeCornerRadius(app);
+        assertThat(tvs.getCurrentCornerRadius()).isWithin(0.01f).of(expectedDesktopRadius);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testDesktopTaskCornerRadius_fromRemoteAnimationTarget() {
+        final Point displaySize = new Point(1200, 2450);
+        final Rect appBounds = new Rect(0, 0, displaySize.x, displaySize.y);
+        final WindowBounds windowBounds = new WindowBounds(appBounds, new Rect());
+
+        final BaseContainerInterface mockSizeStrategy = mock(BaseContainerInterface.class);
+        doAnswer(invocation -> {
+            Rect outRect = invocation.getArgument(2);
+            outRect.set(0, 0, displaySize.x, displaySize.y);
+            return null;
+        }).when(mockSizeStrategy).calculateTaskSize(any(), any(), any(), any());
+
+        final TaskViewSimulator tvs = new TaskViewSimulatorBuilder()
+                .setDisplaySize(displaySize)
+                .setDisplayBoundsCache(Collections.singletonList(windowBounds))
+                .setSizeStrategy(mockSizeStrategy)
+                .setIsDesktop(/* isDesktop = */ true)
+                .build();
+
+        final float windowCornerRadius = 50f;
+        final RemoteAnimationTarget target = new RemoteAnimationTarget(
+                /* taskId= */ 1,
+                /* mode= */ RemoteAnimationTarget.MODE_CLOSING,
+                /* leash= */ new SurfaceControl(),
+                /* isTranslucent= */ false,
+                /* clipRect= */ null,
+                /* contentInsets= */ new Rect(),
+                /* prefixOrderIndex= */ 0,
+                /* position= */ null,
+                /* localBounds= */ null,
+                /* screenSpaceBounds= */ new Rect(0, 0, 1200, 2450),
+                /* windowConfig= */ new android.content.res.Configuration().windowConfiguration,
+                /* isNotInRecents= */ false,
+                /* startLeash= */ null,
+                /* startBounds= */ null,
+                /* taskInfo= */ new android.app.ActivityManager.RunningTaskInfo(),
+                /* allowEnterPip= */ false);
+        target.cornerRadius = windowCornerRadius;
+
+        tvs.setPreview(target, /* splitInfo= */ null, /* task= */ null);
+
+        // Verify corner radius when progress is 1
+        tvs.fullScreenProgress.value = 1f;
+        tvs.recentsViewScale.value = 1f;
+        tvs.apply(new TransformParams());
+        assertThat(tvs.getCurrentCornerRadius()).isWithin(0.01f).of(windowCornerRadius);
+
+        // Verify corner radius when progress is 0
+        tvs.fullScreenProgress.value = 0f;
+        tvs.apply(new TransformParams());
+        final float expectedDesktopRadius =
+                DesktopFullscreenDrawParams.Companion.computeCornerRadius(app);
+        assertThat(tvs.getCurrentCornerRadius()).isWithin(0.01f).of(expectedDesktopRadius);
+    }
+
+    private class TaskViewSimulatorBuilder {
+        private final Point mDisplaySize = new Point();
+        private @Surface.Rotation int mRotation = Surface.ROTATION_0;
+        private final Rect mDisplayInsets = new Rect();
+        private List<WindowBounds> mDisplayBoundsCache = Collections.emptyList();
+        private int mDensityDpi = DisplayMetrics.DENSITY_DEFAULT;
+        private BaseContainerInterface mSizeStrategy = FallbackActivityInterface.INSTANCE.get(app);
+        private final Rect mAppBounds = new Rect();
+        private boolean mIsDesktop;
+
+        private TaskViewSimulatorBuilder() {}
+
+        private TaskViewSimulatorBuilder setDisplaySize(Point displaySize) {
+            mDisplaySize.set(displaySize);
+            if (mAppBounds.isEmpty()) {
+                mAppBounds.set(/* left= */ 0, /* top= */ 0, /* right= */ displaySize.x,
+                        /* bottom= */ displaySize.y);
+            }
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setRotation(@Surface.Rotation int rotation) {
+            mRotation = rotation;
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setDisplayInsets(Rect displayInsets) {
+            mDisplayInsets.set(displayInsets);
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setDisplayBoundsCache(
+                List<WindowBounds> displayBoundsCache) {
+            mDisplayBoundsCache = displayBoundsCache;
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setDensityDpi(int densityDpi) {
+            mDensityDpi = densityDpi;
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setSizeStrategy(BaseContainerInterface sizeStrategy) {
+            mSizeStrategy = sizeStrategy;
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setIsDesktop(boolean isDesktop) {
+            mIsDesktop = isDesktop;
+            return this;
+        }
+
+        private TaskViewSimulatorBuilder setAppBounds(Rect appBounds) {
+            mAppBounds.set(appBounds);
+            return this;
+        }
+
+        private TaskViewSimulator build() {
+            final CachedDisplayInfo cdi = new CachedDisplayInfo(mDisplaySize, mRotation);
+            final WindowBounds windowBounds = new WindowBounds(
+                    new Rect(0, 0, mDisplaySize.x, mDisplaySize.y), mDisplayInsets);
+
+            final WindowManagerProxy wmProxy = mock(WindowManagerProxy.class);
+            doReturn(cdi).when(wmProxy).getDisplayInfo(any());
+            doReturn(windowBounds).when(wmProxy).getRealBounds(any(), any());
+            doReturn(NavigationMode.NO_BUTTON).when(wmProxy).getNavigationMode(any());
+
+            final Configuration configuration = new Configuration();
+            configuration.densityDpi = mDensityDpi;
+            final Context configurationContext = app.createConfigurationContext(configuration);
+
+            final ArrayMap<CachedDisplayInfo, List<WindowBounds>> perDisplayBoundsCache =
+                    new ArrayMap<>();
+            perDisplayBoundsCache.put(cdi.normalize(wmProxy), mDisplayBoundsCache);
+
+            final LauncherDisplayInfo info = new LauncherDisplayInfo(configurationContext, wmProxy,
+                    perDisplayBoundsCache, mDensityDpi);
+            when(mockController.getInfo()).thenReturn(info);
+            when(mockController.getInfoForDisplay(anyInt())).thenReturn(info);
+
+            final TaskViewSimulator tvs = new TaskViewSimulator(
+                    app,
+                    mSizeStrategy,
+                    mIsDesktop,
+                    /* desktopTaskIndex= */ 0);
+
+            final DeviceProfile dp = InvariantDeviceProfile.INSTANCE.get(app)
+                    .getBestMatch(mAppBounds.width(), mAppBounds.height(), mRotation);
+            tvs.setDp(dp);
+            return tvs;
+        }
+    }
+
     private class TaskMatrixVerifier extends TransformParams {
 
         private Point mDisplaySize = new Point();
@@ -278,7 +495,6 @@ public class TaskViewSimulatorTest {
         private Rect mAppInsets;
 
         private int mAppRotation = -1;
-        private DeviceProfile mDeviceProfile;
 
         TaskMatrixVerifier withLauncherSize(int width, int height) {
             mDisplaySize.set(width, height);
@@ -309,7 +525,6 @@ public class TaskViewSimulatorTest {
         void verifyNoTransforms() {
             int rotation = mDisplaySize.x > mDisplaySize.y
                     ? Surface.ROTATION_90 : Surface.ROTATION_0;
-            CachedDisplayInfo cdi = new CachedDisplayInfo(mDisplaySize, rotation);
             WindowBounds wm = new WindowBounds(
                     new Rect(0, 0, mDisplaySize.x, mDisplaySize.y),
                     mDisplayInsets);
@@ -324,37 +539,20 @@ public class TaskViewSimulatorTest {
                 allBounds.add(new WindowBounds(boundsR, insetsR));
             }
 
-            WindowManagerProxy wmProxy = mock(WindowManagerProxy.class);
-            doReturn(cdi).when(wmProxy).getDisplayInfo(any());
-            doReturn(wm).when(wmProxy).getRealBounds(any(), any());
-            doReturn(NavigationMode.NO_BUTTON).when(wmProxy).getNavigationMode(any());
+            final TaskViewSimulator tvs = new TaskViewSimulatorBuilder()
+                    .setDisplaySize(mDisplaySize)
+                    .setRotation(rotation)
+                    .setDisplayInsets(mDisplayInsets)
+                    .setDisplayBoundsCache(allBounds)
+                    .setDensityDpi(mDensityDpi)
+                    .setAppBounds(mAppBounds)
+                    .build();
 
-            ArrayMap<CachedDisplayInfo, List<WindowBounds>> perDisplayBoundsCache =
-                    new ArrayMap<>();
-            perDisplayBoundsCache.put(cdi.normalize(wmProxy), allBounds);
-
-            Configuration configuration = new Configuration();
-            configuration.densityDpi = mDensityDpi;
-            Context configurationContext = app.createConfigurationContext(configuration);
-
-            LauncherDisplayInfo info = new LauncherDisplayInfo(
-                    configurationContext, wmProxy, perDisplayBoundsCache, mDensityDpi);
-            when(mockController.getInfo()).thenReturn(info);
-
-            mDeviceProfile = InvariantDeviceProfile.INSTANCE.get(app)
-                    .getBestMatch(mAppBounds.width(), mAppBounds.height(), rotation);
-            mDeviceProfile.updateInsets(mLauncherInsets);
-
-            TaskViewSimulator tvs = new TaskViewSimulator(app,
-                    FallbackActivityInterface.INSTANCE.get(app), false, 0);
-            tvs.setDp(mDeviceProfile);
-
-            int launcherRotation = info.rotation;
             if (mAppRotation < 0) {
-                mAppRotation = launcherRotation;
+                mAppRotation = rotation;
             }
 
-            tvs.getOrientationState().update(launcherRotation, mAppRotation);
+            tvs.getOrientationState().update(rotation, mAppRotation);
             if (mAppInsets == null) {
                 mAppInsets = new Rect(mLauncherInsets);
             }

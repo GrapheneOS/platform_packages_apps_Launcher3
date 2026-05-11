@@ -33,8 +33,8 @@ open class FullscreenDrawParams
 @JvmOverloads
 constructor(
     context: Context,
-    private val taskCornerRadiusProvider: (Context) -> Float = ::computeTaskCornerRadius,
     private val windowCornerRadiusProvider: (Context) -> Float = ::computeWindowCornerRadius,
+    private val taskCornerRadiusProvider: (Context) -> Float = ::computeTaskCornerRadius,
 ) : SafeCloseable {
     var taskCornerRadius = 0f
         private set
@@ -53,8 +53,7 @@ constructor(
     fun updateCornerRadius(context: Context) {
         taskCornerRadius = taskCornerRadiusProvider(context)
         windowCornerRadius = windowCornerRadiusProvider(context)
-        windowDividerInnerCornerRadius =
-            SplitCornerRadiusUtil.getDividerInnerCornerRadius(context)
+        windowDividerInnerCornerRadius = SplitCornerRadiusUtil.getDividerInnerCornerRadius(context)
     }
 
     /** Sets the progress in range [0, 1] */

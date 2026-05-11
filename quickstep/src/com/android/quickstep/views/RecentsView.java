@@ -4942,7 +4942,7 @@ public abstract class RecentsView<
                 recentsAnimationTargets, forDesktop);
         if (forDesktop) {
             mRemoteTargetHandles = gluer.assignTargetsForDesktop(
-                    recentsAnimationTargets, /* transitionInfo = */ null);
+                    recentsAnimationTargets, /* transitionInfo = */ null, /* desktopTask = */ null);
         } else {
             mRemoteTargetHandles = gluer.assignTargetsForSplitScreen(recentsAnimationTargets);
         }
