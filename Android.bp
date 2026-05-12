@@ -287,8 +287,8 @@ android_library {
 // For code that is only to be compiled in Launcher3.
 // @TODO(b/501176198)
 filegroup {
-    name: "launcher-common-dagger",
-    srcs: ["src_launcher_common_dagger/**/*.kt"],
+    name: "launcher-dagger-overridable",
+    srcs: ["dagger_overridable/**/*.kt"],
 }
 
 //
@@ -308,7 +308,7 @@ android_app {
     srcs: [
         ":launcher-src",
         ":launcher-src_no_quickstep",
-        ":launcher-common-dagger",
+        ":launcher-dagger-overridable",
     ],
 
     optimize: {
@@ -396,7 +396,7 @@ android_library {
         ":launcher-src",
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
-        ":launcher-common-dagger",
+        ":launcher-dagger-overridable",
         "go/quickstep/src/**/*.java",
         "go/quickstep/src/**/*.kt",
     ],
@@ -440,7 +440,7 @@ android_library {
         ":launcher-src",
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
-        ":launcher-common-dagger",
+        ":launcher-dagger-overridable",
     ],
     resource_dirs: [],
     libs: [
