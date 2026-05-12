@@ -27,6 +27,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
@@ -200,7 +201,9 @@ class OseWidgetManagerTest {
 
     @Test
     fun recreates_widget_when_ose_changes() {
+        Log.d("b/489294679", "test start")
         val widgetInfo = WidgetUtils.findWidgetProvider(false)
+        Log.d("b/489294679", "found widget provider")
         val currentWidgetId = 1
 
         doReturn(listOf(widgetInfo))
@@ -208,26 +211,36 @@ class OseWidgetManagerTest {
             .getInstalledProvidersForPackage(eq(TEST_PKG), any())
         doReturn(widgetInfo).whenever(widgetManager).getAppWidgetInfo(eq(currentWidgetId))
         doReturn(currentWidgetId).whenever(widgetHost).getBoundWidgetId()
+        Log.d("b/489294679", "mocks set up")
 
         createOseWidgetManager()
+        Log.d("b/489294679", "oseWidgetManager created")
         TestUtil.runOnExecutorSync(executor) {}
+        Log.d("b/489294679", "executor sync 1 done")
         verify(widgetHost).setActiveWidget(eq(currentWidgetId), eq(widgetInfo))
 
+        Log.d("b/489294679", "verified active widget")
         val newWidgetId = 2
         val newPackage = "something_new"
         val newWidgetInfo =
             WidgetUtils.findWidgetProvider(true).apply {
                 widgetFeatures = WIDGET_FEATURE_CONFIGURATION_OPTIONAL
             }
+        Log.d("b/489294679", "new widget info created")
         assertNotEquals(newWidgetInfo, widgetInfo)
         doReturn(newWidgetId).whenever(widgetHost).allocateAppWidgetId()
         doReturn(listOf(newWidgetInfo))
             .whenever(widgetManager)
             .getInstalledProvidersForPackage(eq(newPackage), any())
 
+        Log.d("b/489294679", "more mocks set up")
+
         mockOseInfo.dispatchValue(OSEInfo(newPackage))
+        Log.d("b/489294679", "dispatched value")
         TestUtil.runOnExecutorSync(executor) {}
+        Log.d("b/489294679", "executor sync 2 done")
         verify(widgetHost).setActiveWidget(eq(newWidgetId), eq(newWidgetInfo))
+        Log.d("b/489294679", "verified active widget 2")
     }
 
     @Test
