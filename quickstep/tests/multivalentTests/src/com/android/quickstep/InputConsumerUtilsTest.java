@@ -685,6 +685,31 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    public void testNewConsumer_bubblesExpanded_pinningDisabled_returnsDefaultInputConsumer() {
+        when(mDeviceState.isBubblesExpanded()).thenReturn(true);
+        when(mTaskbarActivityContext.isBubblePinningEnabled()).thenReturn(false);
+
+        // ResetGestureInputConsumer is used when the bubble is not in the pinned state.
+        assertCorrectInputConsumer(
+                this::createInputConsumer,
+                NavHandleLongPressInputConsumer.class,
+                ResetGestureInputConsumer.class,
+                InputConsumer.TYPE_RESET_GESTURE | InputConsumer.TYPE_NAV_HANDLE_LONG_PRESS);
+    }
+
+    @Test
+    public void testNewConsumer_bubblesExpanded_pinningEnabled_returnsOtherActivityInputConsumer() {
+        when(mDeviceState.isBubblesExpanded()).thenReturn(true);
+        when(mTaskbarActivityContext.isBubblePinningEnabled()).thenReturn(true);
+
+        assertCorrectInputConsumer(
+                this::createInputConsumer,
+                NavHandleLongPressInputConsumer.class,
+                OtherActivityInputConsumer.class,
+                InputConsumer.TYPE_OTHER_ACTIVITY | InputConsumer.TYPE_NAV_HANDLE_LONG_PRESS);
+    }
+
+    @Test
     public void testNewConsumer_withSwipeUpProxyProvider_returnsProgressDelegateInputConsumer() {
         doReturn(new AnimatedFloat()).when(mDeviceState).getSwipeUpProxy(any());
 

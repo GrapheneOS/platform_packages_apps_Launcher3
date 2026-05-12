@@ -260,7 +260,9 @@ object InputConsumerUtils {
             }
             // Create bubbles input consumer before NavHandleLongPressInputConsumer.
             // This allows for nav handle to fall back to bubbles.
-            if (deviceState.isBubblesExpanded) {
+            // If the bubble pinning is enabled, don't fallback to bubble. If an overview gesture is
+            // detected, the bubble should collapse and the overview UI should be shown.
+            if (deviceState.isBubblesExpanded && tac?.isBubblePinningEnabled != true) {
                 reasonString =
                     newCompoundString(reasonPrefix)
                         .append(
