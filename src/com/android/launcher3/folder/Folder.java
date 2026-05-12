@@ -583,7 +583,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     public View focusSearch(int direction) {
         // When the folder is focused, further focus search should be within the folder contents.
-        return FocusFinder.getInstance().findNextFocus(this, null, direction);
+        return FocusFinder.getInstance().findNextFocus(this, this, direction);
     }
 
     /**
@@ -1457,6 +1457,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             this.setNextFocusRightId(firstChild.getId());
             this.setNextFocusLeftId(firstChild.getId());
             this.setNextFocusUpId(firstChild.getId());
+            this.setNextFocusForwardId(firstChild.getId());
             // When pressing shift+tab in the above state, give the focus to the last item.
             setOnKeyListener(new OnKeyListener() {
                 @Override
