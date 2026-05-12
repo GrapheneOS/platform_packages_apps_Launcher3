@@ -54,6 +54,7 @@ object TaskUiStateMapper {
             taskData is TaskData.Data && hasHeader && onClickClose != null -> {
                 TaskHeaderUiState.ThumbnailHeader(
                     taskData.icon,
+                    taskData.title,
                     taskData.titleDescription,
                     onClickClose,
                 )

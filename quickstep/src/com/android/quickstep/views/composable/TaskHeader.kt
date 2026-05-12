@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
@@ -66,6 +68,7 @@ fun TaskHeader(state: TaskHeaderUiState, modifier: Modifier = Modifier) {
         is TaskHeaderUiState.ThumbnailHeader -> {
             TaskHeaderContent(
                 title = state.title,
+                description = state.contentDescription,
                 icon = state.icon,
                 onClickClose = state.onClickClose,
                 // required for TAPL, see [OverviewTask.getDesktopThumbnailViewHeader]
@@ -81,6 +84,7 @@ fun TaskHeader(state: TaskHeaderUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun TaskHeaderContent(
     title: String?,
+    description: String?,
     icon: Drawable?,
     onClickClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,7 +105,7 @@ private fun TaskHeaderContent(
         ) {
             AppIcon(icon)
 
-            AppTitle(title)
+            AppTitle(title, description)
 
             CloseButton(
                 onClickClose = onClickClose,
@@ -116,15 +120,17 @@ private fun TaskHeaderContent(
 }
 
 @Composable
-private fun RowScope.AppTitle(title: String?) {
+private fun RowScope.AppTitle(title: String?, description: String?) {
+    val defaultTitle = stringResource(R.string.header_default_app_title)
     Text(
-        text = title ?: stringResource(R.string.header_default_app_title),
+        text = title ?: defaultTitle,
         modifier =
             Modifier.padding(
                     start = dimensionResource(R.dimen.task_thumbnail_header_margin_between_views)
                 )
                 .weight(1f)
-                .fadingEdge(),
+                .fadingEdge()
+                .semantics { contentDescription = description ?: defaultTitle },
         maxLines = 1,
         overflow = TextOverflow.Visible,
         softWrap = false,

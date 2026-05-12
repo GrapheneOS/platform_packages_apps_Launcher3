@@ -67,7 +67,10 @@ class TaskHeaderView @JvmOverloads constructor(context: Context, attrs: Attribut
                 setHeader(taskHeaderState)
                 isGone = false
                 closeButtonAccessibilityAction =
-                    createCloseButtonAccessibilityAction(context, taskHeaderState.title)
+                    createCloseButtonAccessibilityAction(
+                        context,
+                        taskHeaderState.contentDescription,
+                    )
             }
             is TaskHeaderUiState.HideHeader -> {
                 isGone = true
@@ -90,6 +93,7 @@ class TaskHeaderView @JvmOverloads constructor(context: Context, attrs: Attribut
 
     private fun setHeader(header: TaskHeaderUiState.ThumbnailHeader) {
         headerTitleView.text = header.title
+        headerTitleView.contentDescription = header.contentDescription
         headerIconView.setImageDrawable(header.icon)
         headerCloseButton.setOnClickListener { header.onClickClose() }
     }
