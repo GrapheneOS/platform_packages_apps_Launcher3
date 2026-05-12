@@ -468,8 +468,7 @@ public class TaskbarManagerImpl {
                 return null;
             }
 
-            if (!DesktopExperienceFlags.ENABLE_SYS_DECORS_CALLBACKS_VIA_WM.isTrue()
-                    && !wm.shouldShowSystemDecors(displayId)) {
+            if (!wm.shouldShowSystemDecors(displayId)) {
                 debugTaskbarManager(
                         "initPerDisplayResource: shouldShowSystemDecors="
                                 + wm.shouldShowSystemDecors(displayId), displayId);

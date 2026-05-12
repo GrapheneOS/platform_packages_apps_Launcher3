@@ -25,7 +25,6 @@ import android.hardware.input.InputManager
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager
-import android.window.DesktopExperienceFlags
 import androidx.test.core.app.ApplicationProvider
 import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat
 import com.android.app.displaylib.PerDisplayRepository
@@ -139,18 +138,19 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
         // virtual display has a different ID.
         val dm = base.spyService(DisplayManager::class.java)
         doAnswer { i ->
-            @Suppress("UNCHECKED_CAST")
-            val displays = i.callRealMethod() as? Array<Display> ?: emptyArray<Display>()
-            displays.filter { it.displayId != DEFAULT_DISPLAY }.toTypedArray()
-        }.whenever(dm).displays
+                @Suppress("UNCHECKED_CAST")
+                val displays = i.callRealMethod() as? Array<Display> ?: emptyArray<Display>()
+                displays.filter { it.displayId != DEFAULT_DISPLAY }.toTypedArray()
+            }
+            .whenever(dm)
+            .displays
 
+        // Have only our own displays appear as if they support Taskbar
         windowManagerSpy = base.spyService(WindowManager::class.java)
-        if (!DesktopExperienceFlags.ENABLE_SYS_DECORS_CALLBACKS_VIA_WM.isTrue) {
-            // Have only our own displays appear as if they support Taskbar
-            doAnswer { virtualDisplayRule[it.getArgument(0)] != null }
-                .whenever(windowManagerSpy)
-                .shouldShowSystemDecors(any())
-        }
+        doAnswer { virtualDisplayRule[it.getArgument(0)] != null }
+            .whenever(windowManagerSpy)
+            .shouldShowSystemDecors(any())
+
         // Setup WindowManager spy objects for all children window contexts
         base.spyServiceForChildren(WindowManager::class.java)
 
