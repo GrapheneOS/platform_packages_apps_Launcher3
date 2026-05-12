@@ -88,6 +88,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @SkipOnDeviceless
     @Throws(Exception::class)
     @EnableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
+    @DesktopStability(flavors = LOCAL, bug = 511577287)
     fun testShortcutIconWithoutTheme() {
         setThemeEnabled(false)
         targetContext().setEmptyModelLayout()
@@ -160,7 +161,6 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @SkipOnDeviceless
     @Throws(Exception::class)
     @EnableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
-    @DesktopStability(flavors = LOCAL, bug = 486280969)
     fun testShortcutIconWithTheme() {
         setThemeEnabled(true)
         targetContext().setEmptyModelLayout()
