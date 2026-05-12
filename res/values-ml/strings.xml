@@ -287,12 +287,9 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"പേര് മാറ്റുക"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ഫയലിന്റെ പേര് മാറ്റുക"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ഫോൾഡറിന്റെ പേര് മാറ്റുക"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
-    <skip />
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}other{ഒരേ സമയം #-ൽ ഫയലുകളിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}}"</string>
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"നിങ്ങളുടെ ഉപകരണത്തിലുള്ള ഫയലുകൾ മാത്രമേ ഹോം സ്ക്രീനിലേക്ക് വലിച്ചിടാനാകൂ"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}other{ഒരേ സമയം # ഫയലുകളിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"എന്തോ കുഴപ്പമുണ്ടായി"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"സ്ക്രീൻ സൃഷ്ടിക്കുക"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"നിങ്ങളുടെ ഫോണിൽ നിന്ന് ആപ്പുകളും വിജറ്റുകളും ചേർക്കാൻ ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക"</string>

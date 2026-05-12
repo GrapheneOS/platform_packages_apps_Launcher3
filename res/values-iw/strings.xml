@@ -287,8 +287,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"שינוי שם"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"שינוי שם הקובץ"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"שינוי שם התיקיה"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{אי אפשר לגרור יותר מקובץ אחד בכל פעם}one{אי אפשר לגרור יותר מ-# קבצים ביחד}two{אי אפשר לגרור יותר מ-# קבצים ביחד}other{אי אפשר לגרור יותר מ-# קבצים ביחד}}"</string>
     <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
     <skip />
     <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->

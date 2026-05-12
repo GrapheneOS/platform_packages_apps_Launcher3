@@ -287,12 +287,9 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Riemërto"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Riemërto skedarin"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Riemërto dosjen"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
-    <skip />
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Nuk mund të zvarritet më shumë se # skedar në të njëjtën kohë}other{Nuk mund të zvarriten më shumë se # skedarë në të njëjtën kohë}}"</string>
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Mund të zvarritësh vetëm skedarët që janë në pajisjen tënde në ekranin bazë"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Nuk mund të ngjitësh më shumë se # skedar në të njëjtën kohë}other{Nuk mund të ngjitësh më shumë se # skedarë në të njëjtën kohë}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"Ndodhi një gabim"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Krijo ekranin"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Zgjidh një kategori për të shtuar aplikacione dhe miniaplikacione nga telefoni"</string>

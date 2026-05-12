@@ -287,12 +287,9 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"નામ બદલો"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ફાઇલનું નામ બદલો"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ફોલ્ડરનું નામ બદલો"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_max_batch_size_exceeded (189382688425440662) -->
-    <skip />
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{એક સમયે # કરતાં વધુ ફાઇલ ખેંચી શકાતી નથી}one{એકસાથે # કરતાં વધુ ફાઇલો ખેંચી શકાતી નથી}other{એકસાથે # કરતાં વધુ ફાઇલો ખેંચી શકાતી નથી}}"</string>
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"માત્ર તમારા ડિવાઇસ પરની ફાઇલોને જ તમારી હોમ સ્ક્રીન પર ખેંચી શકે છે"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{એક જ સમયે # કરતાં વધુ ફાઇલ પેસ્ટ કરી શકતા નથી}one{એક જ સમયે # કરતાં વધુ ફાઇલ પેસ્ટ કરી શકતા નથી}other{એક જ સમયે # કરતાં વધુ ફાઇલો પેસ્ટ કરી શકતા નથી}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"કંઈક ખોટું થયું"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"સ્ક્રીન બનાવો"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"તમારા ફોનમાંથી ઍપ અને વિજેટ ઉમેરવા માટે કોઈ કૅટેગરી પસંદ કરો"</string>
