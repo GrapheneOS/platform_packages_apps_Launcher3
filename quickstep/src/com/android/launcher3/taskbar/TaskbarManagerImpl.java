@@ -279,7 +279,7 @@ public class TaskbarManagerImpl {
             TaskbarActivityContext taskbar = getTaskbarForDisplay(displayId);
             if (taskbar != null) {
                 debugTaskbarManager("onActivityDestroyed: setting taskbarUIController", displayId);
-                setUiController(taskbar, TaskbarUIController.DEFAULT);
+                setUiController(taskbar, new TaskbarUIController());
             } else {
                 debugTaskbarManager("onActivityDestroyed: taskbar is null!", displayId);
             }

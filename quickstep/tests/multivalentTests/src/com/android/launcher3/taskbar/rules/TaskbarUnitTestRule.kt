@@ -138,7 +138,7 @@ class TaskbarUnitTestRule(
         val activityContext = currentActivityContext ?: return
 
         // TODO(b/346394875): we should test a non-default uiController.
-        activityContext.setUIController(TaskbarUIController.DEFAULT)
+        activityContext.setUIController(TaskbarUIController())
         activityInitializedCallback.invoke()
     }
 
