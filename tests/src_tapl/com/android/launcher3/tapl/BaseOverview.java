@@ -61,8 +61,6 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ESCAPE.*?metaState=0");
     private static final Pattern EVENT_ENTER_DOWN = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_DOWN.*?keyCode=KEYCODE_ENTER");
-    private static final Pattern EVENT_ENTER_UP = Pattern.compile(
-            "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ENTER");
     private static final Pattern TASK_START_EVENT_DESKTOP = Pattern.compile(
             "launchDesktopFromRecents");
 
@@ -734,46 +732,6 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed esc key")) {
                 return mLauncher.getWorkspace();
-            }
-        }
-    }
-
-    /**
-     * Presses the enter key to launch the focused task
-     * <p>
-     * If no task is focused, this will fail.
-     *
-     * @param expectedPackageName the package name of the expected launched app
-     */
-    public LaunchedAppState launchFocusedTaskByEnterKey(@NonNull String expectedPackageName) {
-        return launchFocusedTaskByEnterKey(expectedPackageName, null);
-    }
-
-    /**
-     * Presses the enter key to launch the focused task
-     * <p>
-     * If no task is focused, this will fail.
-     *
-     * @param expectedPackageName the package name of the expected launched app
-     * @param expectedVisibleText the uniquely identifying text expected to be visible in the
-     *                            launched app
-     */
-    public LaunchedAppState launchFocusedTaskByEnterKey(
-            @NonNull String expectedPackageName, @Nullable String expectedVisibleText) {
-        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
-            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_ENTER_UP);
-            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT);
-
-            mLauncher.executeAndWaitForLauncherStop(
-                    () -> mLauncher.assertTrue(
-                            "Failed to press enter",
-                            mLauncher.getDevice().pressKeyCode(KeyEvent.KEYCODE_ENTER)),
-                    "pressing enter");
-            mLauncher.assertAppLaunched(expectedPackageName, expectedVisibleText);
-
-            try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
-                    "pressed enter")) {
-                return new LaunchedAppState(mLauncher);
             }
         }
     }
