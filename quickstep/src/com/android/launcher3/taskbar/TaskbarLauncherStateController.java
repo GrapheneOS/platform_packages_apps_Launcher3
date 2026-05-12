@@ -1167,7 +1167,8 @@ public class TaskbarLauncherStateController {
 
     private boolean isVisibleBehindDesktop(int state) {
         if (hasAnyFlag(state, FLAG_AWAKE)) {
-            return hasAnyFlag(state, FLAG_VISIBLE_BEHIND_DESKTOP);
+            return hasAnyFlag(state, FLAG_VISIBLE_BEHIND_DESKTOP)
+                    && !hasAnyFlag(state, FLAG_TRANSITION_TO_ACTIVE);
         } else {
             return hasAnyFlag(state, FLAG_LAUNCHER_WAS_VISIBLE_BEHIND_DESKTOP_WHILE_AWAKE);
         }
@@ -1387,6 +1388,9 @@ public class TaskbarLauncherStateController {
         boolean launcherVisible = !finishedToApp;
         updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, false);
         updateStateForFlag(FLAG_ACTIVE, launcherVisible);
+        if (!finishedToApp) {
+            updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP, false);
+        }
 
         applyState();
 

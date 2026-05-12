@@ -1651,6 +1651,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (hasAnyFlag(changedFlags, FLAGS_STASHED_IN_APP | FLAGS_IN_APP)) {
             notifyStashChange(/* visible */ hasAnyFlag(FLAGS_IN_APP),
                     /* stashed */ isStashedInApp());
+        }
+
+        if (hasAnyFlag(changedFlags, FLAGS_IN_APP | FLAG_IN_OVERVIEW)) {
             mControllers.taskbarAutohideSuspendController.updateFlag(
                     TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER,
                     isInOverview() || (!isInApp() && !allowAutoStashOnHome()));
@@ -1666,12 +1669,14 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR,
                     !hasAnyFlag(FLAG_STASHED_IN_APP_AUTO));
         }
+
         if (hasAnyFlag(changedFlags, FLAG_IN_OVERVIEW) && !hasAnyFlag(FLAG_IN_OVERVIEW)) {
-            if (enableDesktopTaskbarInFullscreenMode()
-                    && mActivity.isTaskbarShowingDesktopTasks()) {
+            if (enableDesktopTaskbarInFullscreenMode() && mActivity.isTaskbarShowingDesktopTasks()
+                    && (isInApp() || allowAutoStashOnHome())) {
                 updateTaskbarTimeout(/* isAutohideSuspended= */ false, /* immediate= */ true);
             }
         }
+
         if (hasAnyFlag(changedFlags,
                 FLAG_IN_OVERVIEW | FLAG_IN_APP | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP)) {
             mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
