@@ -75,7 +75,7 @@ private typealias OrganizerCallback = (Change, TaskFragmentInfo, WindowContainer
 class TaskFragmentComponent
 @JvmOverloads
 constructor(
-    private val activity: Activity,
+    private val overlayHost: OverlayHost,
     private val onCreateCallback: FragmentInfoCallback,
     private val onInfoChangedCallback: FragmentInfoCallback,
     private val onFragmentVanishedCallback: () -> Unit,
@@ -101,7 +101,7 @@ constructor(
                     TaskFragmentCreationParams.Builder(
                             organizer.organizerToken,
                             fragmentToken,
-                            activity.activityToken!!,
+                            (overlayHost.asContext()).activityToken!!,
                         )
                         .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
                         .setAllowTransitionWhenEmpty(true)
@@ -176,7 +176,7 @@ constructor(
     private fun WindowContainerTransaction.startActivity(intent: Intent) =
         this.startActivityInTaskFragment(
             fragmentToken,
-            activity.activityToken!!,
+            (overlayHost.asContext()).activityToken!!,
             intent,
             ActivityOptions.makeBasic().apply { isAllowPassThroughOnTouchOutside = true }.toBundle(),
         )
