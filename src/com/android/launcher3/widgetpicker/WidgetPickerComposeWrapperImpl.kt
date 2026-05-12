@@ -33,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import com.android.launcher3.BaseActivity
-import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
@@ -212,11 +211,10 @@ constructor(
         val composeView = ComposeView(activity.asContext())
 
         val supportsBlurTokens =
-            Flags.enableWidgetPickerBlur() &&
-                activity
-                    .asContext()
-                    .resources
-                    .getBoolean(R.bool.config_widgetPickerSupportsBlurTokens)
+            activity
+                .asContext()
+                .resources
+                .getBoolean(R.bool.config_widgetPickerSupportsBlurTokens)
         val isBlurEnabled =
             !shouldReduceWorkspaceBlurUsage(activity) &&
                 WindowBlurState.getInstance(activity.asContext()).value
