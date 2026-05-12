@@ -73,6 +73,8 @@ public class ScreenRecordRule implements TestRule {
                     if (success) {
                         automation.executeShellCommand("rm " + outputFile);
                     }
+                    Log.e(TAG, "Screen record file " + outputFile + " exists: "
+                            + outputFile.exists() + ", size: " + outputFile.length());
                 }
             }
         };
