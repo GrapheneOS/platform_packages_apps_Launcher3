@@ -25,33 +25,30 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.protolog.ProtoLog;
-import com.android.quickstep.util.QuickstepProtoLogGroup;
 
 /**
  * Proxy class used for OverviewCommandHelper ProtoLog support. (e.g. for 3 button nav)
  */
 public class OverviewCommandHelperProtoLogProxy {
-    private static final QuickstepProtoLogGroup PROTO_LOG_GROUP = OVERVIEW_COMMAND_HELPER;
-
     private static boolean willProtoLog() {
         return isProtoLogInitialized();
     }
 
     private static void logToLogcatIfNeeded(String message, Object... args) {
-        if (!willProtoLog() || !PROTO_LOG_GROUP.isLogToLogcat()) {
-            Log.d(PROTO_LOG_GROUP.getTag(), String.format(message, args));
+        if (!willProtoLog() || !OVERVIEW_COMMAND_HELPER.isLogToLogcat()) {
+            Log.d(OVERVIEW_COMMAND_HELPER.getTag(), String.format(message, args));
         }
     }
 
     private static void logEToLogcatIfNeeded(String message, Object... args) {
-        if (!willProtoLog() || !PROTO_LOG_GROUP.isLogToLogcat()) {
-            Log.e(PROTO_LOG_GROUP.getTag(), String.format(message, args));
+        if (!willProtoLog() || !OVERVIEW_COMMAND_HELPER.isLogToLogcat()) {
+            Log.e(OVERVIEW_COMMAND_HELPER.getTag(), String.format(message, args));
         }
     }
 
     public static void logCommandQueueFull(@NonNull Object type, @NonNull Object commandQueue) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "command not added: %s - queue is full (%s).", type,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "command not added: %s - queue is full (%s).", type,
                     commandQueue);
         }
         logToLogcatIfNeeded("command not added: %s - queue is full (%s).", type, commandQueue);
@@ -59,58 +56,60 @@ public class OverviewCommandHelperProtoLogProxy {
 
     public static void logCommandAdded(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "command added: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "command added: %s", command);
         }
         logToLogcatIfNeeded("command added: %s", command);
     }
 
     public static void logCommandExecuted(@NonNull Object command, int queueSize) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "execute: %s - queue size: %d", command, queueSize);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "execute: %s - queue size: %d", command, queueSize);
         }
         logToLogcatIfNeeded("execute: %s - queue size: %d", command, queueSize);
     }
 
     public static void logCommandNotExecuted(@NonNull Object command, int queueSize) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "command not executed: %s - queue size: %d", command,
-                    queueSize);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "command not executed: %s - queue size: %d",
+                    command, queueSize);
         }
-        logToLogcatIfNeeded("command not executed: %s - queue size: %d", command, queueSize);
+        logToLogcatIfNeeded("command not executed: %s - queue size: %d", command,
+                queueSize);
     }
 
     public static void logClearPendingCommands(@NonNull Object commandQueue) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "clearing pending commands: %s", commandQueue);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "clearing pending commands: %s", commandQueue);
         }
         logToLogcatIfNeeded("clearing pending commands: %s", commandQueue);
     }
 
     public static void logNoPendingCommands() {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "no pending commands to be executed.");
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "no pending commands to be executed.");
         }
         logToLogcatIfNeeded("no pending commands to be executed.");
     }
 
     public static void logExecutingCommand(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "executing command: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "executing command: %s", command);
         }
         logToLogcatIfNeeded("executing command: %s", command);
     }
 
     public static void logExecutingCommand(@NonNull Object command, @Nullable Object recentsView) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "executing command: %s - visibleRecentsView: %s", command,
-                    recentsView);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "executing command: %s - visibleRecentsView: %s",
+                    command, recentsView);
         }
-        logToLogcatIfNeeded("executing command: %s - visibleRecentsView: %s", command, recentsView);
+        logToLogcatIfNeeded("executing command: %s - visibleRecentsView: %s", command,
+                recentsView);
     }
 
     public static void logExecutedCommandWithResult(@NonNull Object command, boolean isCompleted) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "command executed: %s with result: %b", command,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "command executed: %s with result: %b", command,
                     isCompleted);
         }
         logToLogcatIfNeeded("command executed: %s with result: %b", command, isCompleted);
@@ -118,36 +117,37 @@ public class OverviewCommandHelperProtoLogProxy {
 
     public static void logWaitingForCommandCallback(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "waiting for command callback: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "waiting for command callback: %s", command);
         }
         logToLogcatIfNeeded("waiting for command callback: %s", command);
     }
 
     public static void logLaunchingTaskCallback(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "launching task callback: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "launching task callback: %s", command);
         }
         logToLogcatIfNeeded("launching task callback: %s", command);
     }
 
     public static void logLaunchingTaskWaitingForCallback(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "launching task - waiting for callback: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "launching task - waiting for callback: %s",
+                    command);
         }
         logToLogcatIfNeeded("launching task - waiting for callback: %s", command);
     }
 
     public static void logSwitchingToOverviewStateStart(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "switching to Overview state - onAnimationStart: %s",
-                    command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
+                    "switching to Overview state - onAnimationStart: %s", command);
         }
         logToLogcatIfNeeded("switching to Overview state - onAnimationStart: %s", command);
     }
 
     public static void logSwitchingToOverviewStateEnd(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "switching to Overview state - onAnimationEnd: %s",
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "switching to Overview state - onAnimationEnd: %s",
                     command);
         }
         logToLogcatIfNeeded("switching to Overview state - onAnimationEnd: %s", command);
@@ -155,29 +155,31 @@ public class OverviewCommandHelperProtoLogProxy {
 
     public static void logSwitchingToOverviewStateWaiting(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "switching to Overview state - waiting: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "switching to Overview state - waiting: %s",
+                    command);
         }
         logToLogcatIfNeeded("switching to Overview state - waiting: %s", command);
     }
 
     public static void logRecentsAnimStarted(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "recents animation started: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "recents animation started: %s", command);
         }
         logToLogcatIfNeeded("recents animation started: %s", command);
     }
 
     public static void logOnInitBackgroundStateUI(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "recents animation started - onInitBackgroundStateUI: %s",
-                    command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
+                    "recents animation started - onInitBackgroundStateUI: %s", command);
         }
-        logToLogcatIfNeeded("recents animation started - onInitBackgroundStateUI: %s", command);
+        logToLogcatIfNeeded("recents animation started - onInitBackgroundStateUI: %s",
+                command);
     }
 
     public static void logRecentsAnimCanceled(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "recents animation canceled: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "recents animation canceled: %s", command);
         }
         logToLogcatIfNeeded("recents animation canceled: %s", command);
     }
@@ -185,7 +187,7 @@ public class OverviewCommandHelperProtoLogProxy {
     public static void logSwitchingViaRecentsAnim(@NonNull Object command,
             @NonNull Object endTarget) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
                     "switching via recents animation - onGestureStarted: %s with end target: %s",
                     command, endTarget);
         }
@@ -196,7 +198,7 @@ public class OverviewCommandHelperProtoLogProxy {
 
     public static void logSwitchingViaRecentsAnimComplete(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
                     "switching via recents animation - onTransitionComplete: %s", command);
         }
         logToLogcatIfNeeded("switching via recents animation - onTransitionComplete: %s", command);
@@ -205,7 +207,7 @@ public class OverviewCommandHelperProtoLogProxy {
     public static void logCommandFinishedButNotScheduled(@Nullable Object nextCommandInQueue,
             @NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
                     "next task not scheduled. First pending command type is %s - command type is:"
                             + " %s", nextCommandInQueue, command);
         }
@@ -216,14 +218,14 @@ public class OverviewCommandHelperProtoLogProxy {
 
     public static void logCommandFinishedSuccessfully(@NonNull Object command) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP, "command executed successfully: %s", command);
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER, "command executed successfully: %s", command);
         }
         logToLogcatIfNeeded("command executed successfully: %s", command);
     }
 
     public static void logCommandCanceled(@NonNull Object command, @Nullable Throwable throwable) {
         if (willProtoLog()) {
-            ProtoLog.e(PROTO_LOG_GROUP, "command canceled: %s - %s", command, throwable);
+            ProtoLog.e(OVERVIEW_COMMAND_HELPER, "command canceled: %s - %s", command, throwable);
         }
         logEToLogcatIfNeeded("command canceled: %s - %s", command, throwable);
     }
@@ -231,7 +233,7 @@ public class OverviewCommandHelperProtoLogProxy {
     public static void logOnNewIntent(boolean alreadyOnHome, boolean shouldMoveToDefaultScreen,
             String intentAction, boolean internalStateHandled) {
         if (willProtoLog()) {
-            ProtoLog.d(PROTO_LOG_GROUP,
+            ProtoLog.d(OVERVIEW_COMMAND_HELPER,
                     "Launcher.onNewIntent: alreadyOnHome: %b, shouldMoveToDefaultScreen: %b, "
                             + "intentAction: %s, internalStateHandled: %b", alreadyOnHome,
                     shouldMoveToDefaultScreen, intentAction, internalStateHandled);
