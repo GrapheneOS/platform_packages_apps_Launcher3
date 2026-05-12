@@ -28,6 +28,7 @@ import androidx.dynamicanimation.animation.FloatValueHolder
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.jank.Cuj
+import com.android.launcher3.Flags.enableHomeTaskDismissHandling
 import com.android.launcher3.PagedView
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackground
@@ -142,25 +143,36 @@ constructor(
 
         // Spring that animates the dismissed task.
         val dismissedTaskViewSpring =
-            if (isSplitSelection || dismissedTaskView == null) null
-            else {
-                createDismissedTaskViewSpringAnimation(
-                    dismissedTaskView,
-                    isDismissing,
-                    DismissedTaskData(
-                        startVelocity = startVelocity,
-                        dismissLength = dismissedTaskData.dismissLength,
-                        finalPosition = dismissedTaskData.finalPosition,
-                        dismissThreshold = dismissedTaskData.dismissThreshold,
-                    ),
-                )
+            when {
+                enableHomeTaskDismissHandling() && isDismissingHomeTask -> null
+                isSplitSelection -> null
+                dismissedTaskView == null -> null
+                else ->
+                    createDismissedTaskViewSpringAnimation(
+                        dismissedTaskView,
+                        isDismissing,
+                        DismissedTaskData(
+                            startVelocity = startVelocity,
+                            dismissLength = dismissedTaskData.dismissLength,
+                            finalPosition = dismissedTaskData.finalPosition,
+                            dismissThreshold = dismissedTaskData.dismissThreshold,
+                        ),
+                    )
             }
 
         // SpringSet tracking all dismiss springs before running end-snapping and relayout.
         var springSet =
             dismissedTaskViewSpring?.let { SpringSet(it, dismissedTaskData.finalPosition) }
 
-        if (isDismissing) {
+        if (enableHomeTaskDismissHandling() && isDismissingHomeTask && !recentsView.showAsGrid()) {
+            // When dismissing the home task in non-grid, skip the reflow animation and rely on the
+            // call to RecentsView.snapToPage from AbsSwipeUpHandler.handleNormalGestureEnd to close
+            // the gap.
+            val springAnimationDriver =
+                SpringAnimation(FloatValueHolder())
+                    .setSpring(SpringForce(recentsView.scroller.duration.toFloat()))
+            springSet = SpringSet(springAnimationDriver)
+        } else if (isDismissing) {
             val reflowSplitFromDesktopTile =
                 isSplitSelection &&
                     recentsView.showAsGrid() &&

@@ -801,3 +801,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_home_task_dismiss_handling"
+  namespace: "launcher"
+  description: "Enables handling the home task dismiss animation to return the correct destination page and adjust the task gap"
+  bug: "292269949"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

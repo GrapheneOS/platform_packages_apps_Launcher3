@@ -1704,24 +1704,13 @@ public abstract class AbsSwipeUpHandler<
                             "RecentsView destination page is invalid",
                             new IllegalStateException());
                 }
-
-                int nextPage = mRecentsView.getNextPage();
-                boolean isScrolling = false;
-                if (nextPage != nearestPage) {
-                    // We shouldn't really scroll to the next page when swiping up to recents.
-                    // Only allow settling on the next page if it's nearest to the center.
-                    mRecentsView.snapToPage(nearestPage, Math.toIntExact(gesturePapercutsPart1()
-                            ? Math.max(duration, Math.abs(mRecentsView.getScrollDelta(nearestPage)))
-                            : duration));
-                    isScrolling = true;
-                }
-                if (mRecentsView.getScroller().getDuration() > maxDuration) {
-                    mRecentsView.snapToPage(nextPage, Math.toIntExact(maxDuration));
-                    isScrolling = true;
-                }
-                if (!mGestureState.isHandlingAtomicEvent() || isScrolling) {
-                    duration = Math.max(duration, mRecentsView.getScroller().getDuration());
-                }
+                mRecentsView.snapToPage(nearestPage, Math.toIntExact(gesturePapercutsPart1()
+                        ? Utilities.boundToRange(
+                                Math.abs(mRecentsView.getScrollDelta(nearestPage)),
+                                /* lowerBound= */ duration,
+                                /* upperBound= */ maxDuration)
+                        : duration));
+                duration = Math.max(duration, mRecentsView.getScroller().getDuration());
             }
             SystemUiProxy.INSTANCE.get(mContext).updateContextualEduStats(
                     mGestureState.isTrackpadGesture(), GestureType.OVERVIEW);

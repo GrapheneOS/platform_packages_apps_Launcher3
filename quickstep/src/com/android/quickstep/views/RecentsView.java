@@ -33,6 +33,7 @@ import static com.android.app.animation.Interpolators.clampToProgress;
 import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_RECENTS_TO_HOME;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
+import static com.android.launcher3.Flags.enableHomeTaskDismissHandling;
 import static com.android.launcher3.Flags.enableLowResThumbnailPreloading;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
@@ -2387,7 +2388,15 @@ public abstract class RecentsView<
     @Override
     protected int getDestinationPage(int scaledScroll) {
         if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
-            return super.getDestinationPage(scaledScroll);
+            int destinationPage = super.getDestinationPage(scaledScroll);
+            int homeTaskIndex = getHomeTaskIndex();
+            if (enableHomeTaskDismissHandling()
+                    && homeTaskIndex != INVALID_PAGE
+                    && destinationPage == homeTaskIndex) {
+                // Use the next task since it will take the home task's spot
+                return getTaskViewAt(homeTaskIndex + 1) != null ? homeTaskIndex + 1 : INVALID_PAGE;
+            }
+            return destinationPage;
         }
         if (!isPageScrollsInitialized()) {
             Log.e(TAG,
@@ -2587,6 +2596,11 @@ public abstract class RecentsView<
 
     protected @Nullable TaskView getHomeTaskView() {
         return null;
+    }
+
+    private int getHomeTaskIndex() {
+        TaskView homeTask = getHomeTaskView();
+        return homeTask == null ? INVALID_PAGE : indexOfChild(homeTask);
     }
 
     /**
