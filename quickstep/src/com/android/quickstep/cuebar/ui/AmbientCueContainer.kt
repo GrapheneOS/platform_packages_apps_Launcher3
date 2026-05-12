@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -50,12 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
-import com.android.cuebar.ui.viewmodel.ActionViewModel
-import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.cuebar.ui.compose.NavBarPill
 import com.android.cuebar.ui.compose.ShortPill
 import com.android.cuebar.ui.utils.AmbientCueAnimationState
-import androidx.compose.ui.layout.boundsInWindow
+import com.android.cuebar.ui.viewmodel.ActionViewModel
+import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.PillStyleViewModel
 
@@ -325,7 +325,7 @@ private fun NavBarAmbientCue(
         showEducation = viewModel.showFirstTimeEducation,
         modifier = modifier,
         onInteractiveBoundsMeasured = { bounds -> touchableRegion = bounds },
-        onClick = { viewModel.onPillClicked(oneTapEnabled = true) },
+        onClick = { oneTapEnabled -> viewModel.onPillClicked(oneTapEnabled = oneTapEnabled) },
         onLongClick = { viewModel.onPillLongClick() },
         onCloseClick = { viewModel.hide() },
         onCloseEducation = { viewModel.disableFirstTimeHint() },
