@@ -536,6 +536,12 @@
     <!-- Accessibility description to move item to the hotseat. -->
     <string name="move_to_hotseat_position">Move to favorites position <xliff:g id="number" example="1">%1$s</xliff:g></string>
 
+    <!-- Accessibility description when the hotseat overflow panel is opened. -->
+    <string name="hotseat_overflow_opened">Overflow panel opened</string>
+
+    <!-- Accessibility description to move item to the overflow panel. -->
+    <string name="move_to_hotseat_overflow_position">Move to overflow apps position <xliff:g id="number" example="1">%1$s</xliff:g></string>
+
     <!-- Accessibility confirmation for item move. -->
     <string name="item_moved">Item moved</string>
 

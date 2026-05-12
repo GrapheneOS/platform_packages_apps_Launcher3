@@ -88,6 +88,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             right = spacing / 2,
             bottom = spacing,
         )
+
+        // Configure as a polite live region so that state description updates
+        // (e.g., "Overflow panel opened") are announced by accessibility services
+        // without requiring focus to jump away from the currently dragged item.
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
     fun setOverflownApps(list: List<ItemInfo>) {
@@ -210,7 +215,18 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         pivotY = measuredHeight.toFloat()
     }
 
-    override fun requestFocusOnOpened() = true
+    // During a drag, we don't want the overflow panel to automatically take focus
+    // when it opens, as the user is still interacting with the dragged icon.
+    override fun requestFocusOnOpened() = !mActivityContext.dragController.isDragging
+
+    override fun announceAccessibilityChanges() {
+        // Suppress window state change announcements during a drag to prevent TalkBack
+        // from jumping focus away from the dragged icon to the newly opened overflow panel.
+        if (mActivityContext.dragController.isDragging) {
+            return
+        }
+        super.announceAccessibilityChanges()
+    }
 
     override fun getHitRectForPinRelativeToDragLayer(outRect: Rect?) {
         mActivityContext.dragLayer.getDescendantRectRelativeToSelf(this, outRect)

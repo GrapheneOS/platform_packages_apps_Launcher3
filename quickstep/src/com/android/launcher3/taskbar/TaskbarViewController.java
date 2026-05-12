@@ -364,6 +364,18 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     /**
+     * Toggles whether mTaskbarView is important for accessibility during a drag.
+     */
+    public void setImportantForAccessibilityForDrag(boolean isDragging) {
+        // If it's dragging, set important for accessibility to NO_HIDE_DESCENDANTS
+        // to prevent TalkBack from focusing on taskbar icons and interrupting the drag.
+        // If it's not dragging, set it back to AUTO.
+        mTaskbarView.setImportantForAccessibility(isDragging
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+    }
+
+    /**
      * Called whenever a new ui controller is set.
      */
     public void onUiControllerChanged() {

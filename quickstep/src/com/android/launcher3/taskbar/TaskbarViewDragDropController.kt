@@ -139,7 +139,6 @@ class TaskbarViewDragDropController(
 
     fun onTaskbarItemViewDragEnd(itemView: View) {
         taskbarView.cleanUpOverflowDragState(dragUpdatedModel)
-        dragUpdatedModel = false
         if (
             !taskbarPinDelegate.updateItemViewVisibilityForDragState(itemView, /*isDragged */ false)
         ) {
@@ -148,6 +147,22 @@ class TaskbarViewDragDropController(
                 false,
             )
         }
+        taskbarView.rearrangeItemsForDrag()
+
+        if (!dragUpdatedModel) {
+            val dragItem = itemView.tag as? ItemInfo
+            val hotseatItems = modelCallbacks?.hotseatItems
+            val index = hotseatItems?.indexOfFirst { it.isSameItem(dragItem) } ?: -1
+            if (index >= 0) {
+                // The drag is cancelled. Semantically announce the original position by updating
+                // the state description of the original icon view. TalkBack will speak this change
+                // once the original view becomes visible and regains focus.
+                itemView.setStateDescription(
+                    activityContext.getString(R.string.move_to_hotseat_position, index + 1)
+                )
+            }
+        }
+        dragUpdatedModel = false
     }
 
     fun addOverflowDropTarget(
@@ -376,6 +391,10 @@ class TaskbarViewDragDropController(
             dragObject ?: return
             val draggedInfo = extractItemInfoFromDragObject(dragObject) ?: return
             if (isDraggedInfoFromHotseat(draggedInfo)) {
+                // Announce that it's dragged over the unpin area.
+                dragObject.stateAnnouncer?.announce(
+                    activityContext.getString(R.string.taskbar_drag_to_unpin_title)
+                )
                 if (tooltipController.isActive()) {
                     tooltipController.hide()
                 }
@@ -541,6 +560,17 @@ class TaskbarViewDragDropController(
                 }
                 modelCallbacks?.updateItemsForDragAndDrop(updates)
             }
+            // Semantically announce the drop by finding the newly dropped icon view in the target
+            // container and updating its state description. Since accessibility focus typically
+            // transfers to the dropped item, TalkBack will read this update.
+            val droppedView =
+                when (delegate) {
+                    is TaskbarView -> delegate.iconViews.firstOrNull { it.tag == newInfo }
+                    is OverflownAppsContainerView<*> ->
+                        delegate.overflownAppIcons.firstOrNull { it.tag == newInfo }
+                    else -> null
+                }
+            droppedView?.setStateDescription(activityContext.getString(R.string.item_moved))
             endDrag(delegate)
         }
 
@@ -564,6 +594,7 @@ class TaskbarViewDragDropController(
             dragObject.getVisualCenter(dragObjectVisualCenter)
             if (!canPinMoreItems) return
 
+            val oldPinIndex = targetPinIndex
             if (!isOverflowDropTarget) {
                 if (delegate.isPointOnOverflowIcon(dragObjectVisualCenter)) {
                     startOpenOverflowAlarm()
@@ -573,6 +604,27 @@ class TaskbarViewDragDropController(
             }
             delegate.reserveDropSlotForDragLocation(dragObjectVisualCenter[0].toInt())
             targetPinIndex = delegate.getPinIndex(startingIndex)
+
+            // Announce that the target position has changed.
+            if (targetPinIndex != oldPinIndex && dragObject.stateAnnouncer != null) {
+                if (isOverflowDropTarget) {
+                    val announcement =
+                        activityContext.getString(
+                            R.string.move_to_hotseat_overflow_position,
+                            targetPinIndex - startingIndex + 1,
+                        )
+                    // Use the state announcer to announce slot crossing within the overflow panel,
+                    // ensuring feedback consistency with hotseat reordering.
+                    dragObject.stateAnnouncer.announce(announcement)
+                } else {
+                    val announcement =
+                        activityContext.getString(
+                            R.string.move_to_hotseat_position,
+                            targetPinIndex + 1,
+                        )
+                    dragObject.stateAnnouncer.announce(announcement)
+                }
+            }
         }
 
         override fun onDragExit(dragObject: DropTarget.DragObject?) {
