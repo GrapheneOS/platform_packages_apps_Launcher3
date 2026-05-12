@@ -16,6 +16,7 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.content.res.Resources
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +53,16 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
     val textFieldFocusRequester = remember { FocusRequester() }
     val textFieldValue by viewModel.name.collectAsStateWithLifecycle()
 
+    // TODO(b/489772913): Add additional user input validation.
+    val textFieldSupportingTextResId =
+        remember(textFieldValue.text) {
+            when {
+                textFieldValue.text.trimStart().startsWith(".") ->
+                    R.string.home_screen_files_rename_dialog_warning_hidden_file
+                else -> Resources.ID_NULL
+            }
+        }
+
     // Apply focus selection early to prevent flicker when the text field receives initial focus.
     LaunchedEffect(Unit) { viewModel.name.value = viewModel.name.value.focus() }
 
@@ -72,6 +84,11 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
             ),
         keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
         singleLine = true,
+        supportingText = {
+            if (textFieldSupportingTextResId != Resources.ID_NULL) {
+                Text(stringResource(textFieldSupportingTextResId))
+            }
+        },
         trailingIcon = {
             IconButton(
                 modifier = Modifier.testTag(CLEAR_BUTTON_TAG).pointerHoverIcon(PointerIcon.Default),
