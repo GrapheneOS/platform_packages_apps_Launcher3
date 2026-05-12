@@ -175,6 +175,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -2189,9 +2190,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return false;
         }
 
+        final int itemType =
+                info instanceof SystemDragItemInfo systemDragInfo
+                    ? Objects.requireNonNullElse(systemDragInfo.getItemTypeHint(), info.itemType)
+                    : info.itemType;
+
         boolean aboveShortcut = Folder.willAccept(dropOverView.getTag())
                 && ((ItemInfo) dropOverView.getTag()).container != CONTAINER_HOTSEAT_PREDICTION;
-        boolean willBecomeShortcut = FolderInfo.willAcceptItemType(info.itemType);
+        boolean willBecomeShortcut = FolderInfo.willAcceptItemType(itemType);
 
         return (aboveShortcut && willBecomeShortcut);
     }
