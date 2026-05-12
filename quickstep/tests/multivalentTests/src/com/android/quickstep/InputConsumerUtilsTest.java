@@ -36,6 +36,7 @@ import android.annotation.NonNull;
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
 import android.view.Choreographer;
 import android.view.Display;
@@ -46,6 +47,7 @@ import androidx.lifecycle.LifecycleRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.Configurator;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InvariantDeviceProfile;
@@ -108,6 +110,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.inject.Provider;
@@ -193,6 +196,10 @@ public class InputConsumerUtilsTest {
         when(mTaskbarActivityContext.getNavHandle()).thenReturn(navHandle);
         when(mTaskbarActivityContext.getResources()).thenReturn(mContext.getResources());
         when(mTaskbarActivityContext.getUiExecutor()).thenReturn(getTaskbarUiThread());
+        when(mTaskbarActivityContext.getDeviceProfile()).thenReturn(mDeviceProfile);
+        when(mTaskbarActivityContext.getTaskbarFeatureEvaluator())
+                .thenReturn(mTaskbarFeatureEvaluator);
+        when(mTaskbarActivityContext.getTaskbarUiState()).thenReturn(mTaskbarUiState);
     }
 
     @Before
@@ -238,6 +245,21 @@ public class InputConsumerUtilsTest {
     @Before
     public void setupOverviewComponentObserver() {
         when(mOverviewComponentObserver.isHomeAndOverviewSame()).thenReturn(true);
+    }
+
+    @Before
+    public void setUpTaskbarUiState() {
+        when(mTaskbarUiState.getDeviceProperties()).thenReturn(mDeviceProperties);
+    }
+
+    @Before
+    public void setUpDeviceProfile() {
+        when(mDeviceProfile.getDeviceProperties()).thenReturn(mDeviceProperties);
+    }
+
+    @Before
+    public void setUpDeviceProperties() {
+        when(mDeviceProperties.getTaskbarConfiguration()).thenReturn(mTaskbarConfiguration);
     }
 
     @After
@@ -559,18 +581,7 @@ public class InputConsumerUtilsTest {
 
     @Test
     public void testNewConsumer_taskbarIsPresent_containsTaskbarUnstashInputConsumer() {
-
-        when(mTaskbarActivityContext.getDeviceProfile()).thenReturn(mDeviceProfile);
-        when(mTaskbarUiState.getDeviceProperties()).thenReturn(mDeviceProperties);
-
-        when(mDeviceProfile.getDeviceProperties()).thenReturn(mDeviceProperties);
-        when(mDeviceProperties.getTaskbarConfiguration()).thenReturn(mTaskbarConfiguration);
         when(mTaskbarConfiguration.isTaskbarPresent()).thenReturn(true);
-
-        when(mTaskbarUiState.isTaskbarAllAppsOpen()).thenReturn(false);
-        when(mTaskbarActivityContext.getTaskbarFeatureEvaluator())
-                .thenReturn(mTaskbarFeatureEvaluator);
-        when(mTaskbarActivityContext.getTaskbarUiState()).thenReturn(mTaskbarUiState);
         when(mTaskbarFeatureEvaluator.isTransient()).thenReturn(true);
 
         assertCorrectInputConsumer(
@@ -806,6 +817,22 @@ public class InputConsumerUtilsTest {
                     .isInstanceOf(expectedActiveConsumer);
             assertThat(inputConsumer.getType()).isEqualTo(expectedType);
             assertThat(inputConsumer.getDisplayId()).isEqualTo(mDisplayId);
+
+            // Check that motion events don't cause crashes
+            for (int action : List.of(
+                    MotionEvent.ACTION_DOWN,
+                    MotionEvent.ACTION_MOVE,
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL)) {
+                long eventTime = SystemClock.uptimeMillis();
+                MotionEvent event = createMotionEvent(action, eventTime, eventTime);
+
+                try {
+                    inputConsumer.onInputEvent(event);
+                } finally {
+                    event.recycle();
+                }
+            }
         });
         int expectedDisplayId = mDisplayId + 1;
 
@@ -848,6 +875,34 @@ public class InputConsumerUtilsTest {
         when(bubbleBarViewController.isEventOverBubbleBar(any())).thenReturn(true);
 
         return bubbleControllers;
+    }
+
+    private static MotionEvent createMotionEvent(int action, long downTime, long eventTime) {
+        MotionEvent.PointerProperties properties = new MotionEvent.PointerProperties();
+        properties.id = 0;
+        properties.toolType = Configurator.getInstance().getToolType();
+
+        MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+        coords.pressure = 1;
+        coords.size = 1;
+        coords.x = 0;
+        coords.y = 0;
+
+        return MotionEvent.obtain(
+                downTime,
+                eventTime,
+                action,
+                /* pointerCount= */ 1,
+                new MotionEvent.PointerProperties[]{ properties },
+                new MotionEvent.PointerCoords[]{ coords },
+                /* metaState= */ 0,
+                /* buttonState= */ 0,
+                /* xPrecision= */ 1.0f,
+                /* yPrecision= */ 1.0f,
+                /* deviceId= */ 0,
+                /* edgeFlags= */ 0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                /* flags= */ 0);
     }
 
     @LauncherAppSingleton
