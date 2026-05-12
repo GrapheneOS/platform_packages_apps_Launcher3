@@ -51,6 +51,7 @@ class TaskFragmentComponentTest {
     @get:Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
 
     @Mock private lateinit var activity: Activity
+    @Mock private lateinit var overlayHost: OverlayHost
     @Mock private lateinit var onCreateCallback: FragmentInfoCallback
     @Mock private lateinit var onInfoChangedCallback: FragmentInfoCallback
     @Mock private lateinit var onFragmentVanishedCallback: () -> Unit
@@ -65,13 +66,14 @@ class TaskFragmentComponentTest {
     @Before
     fun setup() {
         whenever(activity.activityToken).thenReturn(mergeTarget)
+        whenever(overlayHost.asContext()).thenReturn(activity)
     }
 
     @Test
     fun getTaskSurface_returnsNull_afterDestroy() {
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -87,7 +89,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -102,7 +104,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -119,7 +121,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -134,7 +136,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -149,7 +151,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -164,7 +166,7 @@ class TaskFragmentComponentTest {
         val timeoutHandler = spy(Handler(Looper.getMainLooper()))
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
@@ -202,7 +204,7 @@ class TaskFragmentComponentTest {
     fun dump_doesntThrowErrors() {
         val component =
             TaskFragmentComponent(
-                activity,
+                overlayHost,
                 onCreateCallback,
                 onInfoChangedCallback,
                 onFragmentVanishedCallback,
