@@ -60,7 +60,6 @@ import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
-import com.android.launcher3.DropTargetHandler;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
@@ -304,13 +303,6 @@ public interface ActivityContext extends SavedStateRegistryOwner {
 
     @Nullable
     default SystemUiController getSystemUiController() {
-        return null;
-    }
-
-    /**
-     * Handler for actions taken on drop targets that require launcher
-     */
-    default DropTargetHandler getDropTargetHandler() {
         return null;
     }
 

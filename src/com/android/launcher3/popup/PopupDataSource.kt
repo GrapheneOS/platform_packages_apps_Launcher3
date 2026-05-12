@@ -59,30 +59,29 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import javax.inject.Inject
 
-class PopupDataSource @Inject constructor(private val activityContext: ActivityContext) :
-    PopupDataMapper {
+object PopupDataSource : PopupDataMapper {
 
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
-        return when (itemInfo.itemType) {
-            ITEM_TYPE_FOLDER,
-            ITEM_TYPE_APP_GROUP,
-            ITEM_TYPE_APPWIDGET,
-            ITEM_TYPE_CUSTOM_APPWIDGET -> getRemoveItemTarget()?.let { listOf(it) }
-            else -> null
-        }
-    }
-
-    fun getRemoveItemTarget(): PopupData? {
-        val dropTargetHandler = activityContext.dropTargetHandler ?: return null
-        return PopupData(
+    internal val removeDataSource =
+        PopupData(
             iconResId = R.drawable.ic_remove_no_shadow,
             labelResId = R.string.remove_system_shortcut_label,
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             type = "remove",
         ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
             AbstractFloatingView.closeAllOpenViews(activityContext)
-            dropTargetHandler.prepareToUndoDelete(itemInfo)
-            dropTargetHandler.onDeleteComplete(itemInfo, view)
+            activityContext.activityComponent.itemDeleteHandler.apply {
+                prepareToUndoDelete(itemInfo)
+                completeDelete(itemInfo, "Item removed using popupMenu")
+            }
+        }
+
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
+        return when (itemInfo.itemType) {
+            ITEM_TYPE_FOLDER,
+            ITEM_TYPE_APP_GROUP,
+            ITEM_TYPE_APPWIDGET,
+            ITEM_TYPE_CUSTOM_APPWIDGET -> listOf(removeDataSource)
+            else -> null
         }
     }
 }
@@ -133,7 +132,6 @@ class FileSystemShortcuts
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
-    private val popupDataSource: PopupDataSource,
     private val renameDialogFactory: HomeScreenFilesRenameDialogFactory,
 ) : PopupDataMapper {
 
@@ -220,23 +218,18 @@ constructor(
                     add(renameFileSystemItem)
                 }
 
-                popupDataSource.getRemoveItemTarget()?.let {
-                    add(
-                        PopupData(
-                            iconResId = R.drawable.ic_home_screen_files_context_menu_move_to_trash,
-                            labelResId =
-                                if (HomeScreenFilesUtils.isTrashingEnabled())
-                                    R.string.home_screen_files_context_menu_move_to_trash_label
-                                else
-                                    R.string
-                                        .home_screen_files_context_menu_delete_permanently_label,
-                            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-                            eventId =
-                                LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU,
-                            popupAction = it.popupAction,
-                        )
+                add(
+                    PopupData(
+                        iconResId = R.drawable.ic_home_screen_files_context_menu_move_to_trash,
+                        labelResId =
+                            if (HomeScreenFilesUtils.isTrashingEnabled())
+                                R.string.home_screen_files_context_menu_move_to_trash_label
+                            else R.string.home_screen_files_context_menu_delete_permanently_label,
+                        category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+                        eventId = LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU,
+                        popupAction = PopupDataSource.removeDataSource.popupAction,
                     )
-                }
+                )
             }
         } else {
             null

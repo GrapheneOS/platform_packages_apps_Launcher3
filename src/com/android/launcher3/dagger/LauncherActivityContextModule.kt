@@ -55,7 +55,7 @@ abstract class LauncherActivityContextModule {
         @JvmStatic
         @IntoSet
         @Named(POPUP_DATA_MAPPER)
-        fun defaultPopupDataSource(source: PopupDataSource): PopupDataMapper = source
+        fun defaultPopupDataSource(): PopupDataMapper = PopupDataSource
 
         @Provides
         @JvmStatic

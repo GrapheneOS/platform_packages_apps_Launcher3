@@ -222,7 +222,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     protected ShortcutAndWidgetContainer mDragSourceInternal;
 
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    @VisibleForTesting
     @Thunk
     public final IntSparseArrayMap<CellLayout> mWorkspaceScreens = new IntSparseArrayMap<>();
 
@@ -694,6 +694,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         // Set the wallpaper dimensions when Launcher starts up
         setWallpaperDimension();
+        mLauncher.getActivityComponent().getItemDeleteHandler()
+                .setRestoreStateProvider(this::onPrepareToUndo);
+    }
+
+    @NonNull
+    private Runnable onPrepareToUndo(ItemInfo item) {
+        var pageItem = item;
+        if (item.container >= 0) {
+            var parent = getViewByItemId(item.container);
+            if (parent != null) {
+                pageItem = (ItemInfo) parent.getTag();
+            }
+        }
+        IntSet padeIds = pageItem.container == CONTAINER_DESKTOP
+                ? IntSet.wrap(pageItem.screenId)
+                : getCurrentPageScreenIds();
+        return () -> mLauncher.setPagesToBindSynchronously(padeIds);
     }
 
     private void setupLayoutTransition() {
@@ -1164,6 +1181,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return getScreenWithId(getScreenPair(screenId));
     }
 
+    @Override
     public void stripEmptyScreens() {
         if (mLauncher.isWorkspaceLoading()) {
             // Don't strip empty screens if the workspace is still loading.
@@ -3400,7 +3418,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 results.get(0).whenComplete((result, throwable) ->
                         mLauncher.runOnUiThread(() -> {
                             if (throwable != null || !result) {
-                                mLauncher.removeItem(firstItemView, firstItemInfo, true);
+                                mLauncher.getActivityComponent().getItemDeleteHandler()
+                                        .removeItem(firstItemInfo, true);
                             }
                         }));
 
@@ -3599,8 +3618,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public void onDropCompleted(final @Nullable View target, final DragObject d,
                                 final boolean success) {
         if (success) {
-            if (target != this && mDragInfo != null) {
-                removeWorkspaceItem(mDragInfo.cell);
+            if (target != this && d.originalDragInfo != null) {
+                bindItemRemoved(d.originalDragInfo);
             }
         } else if (mDragInfo != null) {
             // When drag is cancelled, reattach content view back to its original parent.
@@ -3626,36 +3645,37 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     /**
      * For opposite operation. See {@link #addInScreen}.
      */
-    public void removeWorkspaceItem(View v) {
-        CellLayout parentCell = getParentCellLayoutForView(v);
-        if (parentCell != null) {
-            parentCell.removeView(v);
-        } else if (BuildConfig.IS_STUDIO_BUILD) {
+    @Override
+    public void bindItemRemoved(@NonNull ItemInfo item) {
+        for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
+            View v = layout.mapOverItems((info, view) -> item == info);
+            if (v != null) {
+                layout.removeView(v);
+                if (v instanceof DropTarget dt) {
+                    mDragController.removeDropTarget(dt);
+                }
+                return;
+            }
+        }
+        if (BuildConfig.IS_STUDIO_BUILD) {
             // When an app is uninstalled using the drop target, we wait until resume to remove
             // the icon. We also remove all the corresponding items from the workspace at
             // {@link Launcher#bindComponentsRemoved}. That call can come before or after
             // {@link Launcher#mOnResumeCallbacks} depending on how busy the worker thread is.
             Log.e(TAG, "mDragInfo.cell has null parent");
         }
-        if (v instanceof DropTarget) {
-            mDragController.removeDropTarget((DropTarget) v);
-        }
     }
 
-    /**
-     * Removed widget from workspace by appWidgetId
-     *
-     * @param appWidgetId
-     */
+    /** Removed widget from workspace by appWidgetId */
     public void removeWidget(int appWidgetId) {
         mapOverItems((info, view) -> {
-            if (info instanceof LauncherAppWidgetInfo) {
-                LauncherAppWidgetInfo appWidgetInfo = (LauncherAppWidgetInfo) info;
-                if (appWidgetInfo.appWidgetId == appWidgetId) {
-                    mLauncher.removeItem(view, appWidgetInfo, true,
-                            "widget is removed in response to widget remove broadcast");
-                    return true;
-                }
+            if (info instanceof LauncherAppWidgetInfo appWidgetInfo
+                    && appWidgetInfo.appWidgetId == appWidgetId) {
+                mLauncher.getActivityComponent().getItemDeleteHandler().removeItem(
+                        appWidgetInfo,
+                        true,
+                        "widget is removed in response to widget remove broadcast");
+                return true;
             }
             return false;
         });
@@ -3802,7 +3822,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 } else if (info instanceof AppPairInfo api) {
                     // If an app pair's member apps are being removed, delete the whole app pair.
                     if (api.anyMatch(matcher)) {
-                        mLauncher.removeItem(child, info, persistChanges);
+                        mLauncher.getActivityComponent().getItemDeleteHandler().removeItem(
+                                info, true);
                     }
                 }
             }
