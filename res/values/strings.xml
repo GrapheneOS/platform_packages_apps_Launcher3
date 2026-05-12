@@ -715,6 +715,8 @@
     <string name="home_screen_files_rename_dialog_file_title">Rename file</string>
     <!-- Title for the dialog which allows the user to rename folders. -->
     <string name="home_screen_files_rename_dialog_folder_title">Rename folder</string>
+    <!-- Text shown in the dialog which allows the user to rename files/folders to indicate that the chosen name will result in the file/folder being hidden. -->
+    <string name="home_screen_files_rename_dialog_warning_hidden_file">Files with "." at the beginning of their name are hidden</string>
     <!-- Text shown in a toast to indicate that the user has attempted to drag-and-drop more files to the home screen at once than is supported. -->
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded">
         {count, plural,

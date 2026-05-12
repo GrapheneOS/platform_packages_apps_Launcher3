@@ -21,10 +21,8 @@ import androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMen
 import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuDataProvider
 import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuProvider
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -45,13 +43,6 @@ fun DialogTheme(content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(
             LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
-            LocalRippleConfiguration provides
-                RippleConfiguration(
-                    RippleConfiguration.Focus.InsetRing(
-                        innerStrokeColor = DialogTheme.colorScheme.dialogBackground,
-                        outerStrokeColor = DialogTheme.colorScheme.secondary,
-                    )
-                ),
             // TODO(b/505422435): Re-enable drop-down context menus once we can prevent them from
             //  closing the dialog. This requires APIs which are currently private to be made
             //  public which should be addressed as part of b/455589857#comment22. Those APIs will
