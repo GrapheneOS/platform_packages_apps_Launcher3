@@ -757,3 +757,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "injectable_popup_controller"
+  namespace: "launcher"
+  description: "Uses a common, injectable popup controller implementation"
+  bug: "510028415"
+}
