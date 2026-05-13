@@ -48,7 +48,7 @@ class CustomActionsListenerTest {
     private val bubbleTextView = mock<BubbleTextView>()
     private val launcher = mock<Launcher>()
     private val widgetHostView = mock<LauncherAppWidgetHostView>()
-    private val popupController = mock<PopupController<Launcher>>()
+    private val popupController = mock<PopupController>()
     private lateinit var baseListener: TestBaseItemCustomActionsListener
 
     @Before
@@ -151,6 +151,5 @@ class CustomActionsListenerTest {
         override fun onStartDrag(target: View, btv: BubbleTextView?) {}
     }
 
-    abstract class TestBubbleTextHolderView(context: Context) :
-        ViewGroup(context), BubbleTextHolder
+    abstract class TestBubbleTextHolderView(context: Context) : ViewGroup(context), BubbleTextHolder
 }

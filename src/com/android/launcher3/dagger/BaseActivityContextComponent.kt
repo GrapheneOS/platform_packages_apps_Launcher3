@@ -23,6 +23,7 @@ import com.android.launcher3.dragndrop.ItemDeleteHandler
 import com.android.launcher3.dragndrop.SystemDragController
 import com.android.launcher3.graphics.IconLoader
 import com.android.launcher3.keyboard.KeyboardStateManager
+import com.android.launcher3.popup.PopupController
 import com.android.launcher3.popup.PopupDataProvider
 import com.android.launcher3.popup.PopupDataRepository
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool
@@ -52,6 +53,7 @@ interface BaseActivityContextComponent {
     val systemDragController: SystemDragController
     val iconLoader: IconLoader
     val itemDeleteHandler: ItemDeleteHandler
+    val popupController: PopupController
 
     /** Popup data mapping for [ItemInfo] */
     val popupDataRepository: PopupDataRepository

@@ -35,7 +35,11 @@ import androidx.lifecycle.LifecycleRegistry;
 
 import com.android.launcher3.LifecycleTracker;
 import com.android.launcher3.dagger.LauncherComponentProvider;
+import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.popup.PopupContainer;
+import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.popup.SystemShortcut;
+import com.android.launcher3.popup.TaskbarPopupItemDragHandler;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.util.BaseContext;
 import com.android.launcher3.util.LifecycleRegistryWrapper;
@@ -205,4 +209,19 @@ public abstract class BaseTaskbarContext extends BaseContext
      * or AllApps.
      */
     public abstract void onSplitScreenMenuButtonClicked();
+
+    @Override
+    public abstract TaskbarDragController getDragController();
+
+    @Override
+    public void configurePopupContainer(PopupContainer<?> popup, ItemInfo itemInfo) {
+        if (popup instanceof PopupContainerWithArrow<?> arrowPopup) {
+            arrowPopup.setItemDragHandler(new TaskbarPopupItemDragHandler(this));
+        }
+        popup.setDeepShortcutDragHandler(new TaskbarDeepShortcutDragHandler(this));
+        popup.setUpdateIconUi(false);
+        // Make focusable to receive back events
+        onPopupVisibilityChanged(true);
+        popup.addOnCloseCallback(() -> getDragLayer().post(() -> onPopupVisibilityChanged(false)));
+    }
 }

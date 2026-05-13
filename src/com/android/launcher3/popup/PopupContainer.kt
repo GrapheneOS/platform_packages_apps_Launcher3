@@ -25,6 +25,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.CallSuper
+import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.platform.ComposeView
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DragSource
@@ -65,9 +66,14 @@ open class PopupContainer<T : ActivityContext>(
     context: Context?,
     val originalView: View,
     val itemInfo: ItemInfo,
-    val updateIconUi: Boolean,
+    var updateIconUi: Boolean,
 ) : ArrowPopup<T>(context), DragSource, DragController.DragSessionListener, Popup {
     var deepShortcutDragHandler: DeepShortcutDragHandler? = null
+
+    @VisibleForTesting
+    var systemShortcutsCount = 0
+        private set
+
     /** Here we hold the system shortcuts that we show for the Popup. */
     // TODO b/441320297
     var systemShortcutContainer: ViewGroup? = null
@@ -123,20 +129,9 @@ open class PopupContainer<T : ActivityContext>(
         itemView: View,
     ) {
         if (Flags.expandableLongPressMenu()) {
-            showComposePopup(
-                systemShortcuts =
-                    systemShortcuts.map { popupData ->
-                        PopupItem(
-                            iconResId = popupData.iconResId,
-                            labelResId = popupData.labelResId,
-                            popupAction = {
-                                popupData.popupAction.invoke(activityContext, itemInfo, itemView)
-                            },
-                            category = popupData.category,
-                        )
-                    }
-            )
+            showPopupData(systemShortcuts)
         } else {
+            systemShortcutsCount = systemShortcuts.size
             systemShortcutContainer = inflateAndAdd(R.layout.system_shortcut_rows_container, this)
             systemShortcuts.forEach { systemShortcut ->
                 val view: DeepShortcutView =
@@ -160,7 +155,12 @@ open class PopupContainer<T : ActivityContext>(
         }
     }
 
+    fun showPopupData(systemShortcuts: List<PopupData>, deepShortcutCount: Int = 0) {
+        showComposePopup(systemShortcuts.map { it.toPopupItem() }, deepShortcutCount)
+    }
+
     open fun showComposePopup(systemShortcuts: List<PopupItem>, deepShortcutCount: Int = 0) {
+        systemShortcutsCount = systemShortcuts.size
         mElevation = 0f
         mIsOpen = true
         popupContainer.addView(this)
@@ -375,6 +375,19 @@ open class PopupContainer<T : ActivityContext>(
             }
         }
     }
+
+    private fun PopupData.toPopupItem() =
+        PopupItem(
+            iconResId = iconResId,
+            labelResId = labelResId,
+            category = category,
+            popupAction = {
+                popupAction.invoke(mActivityContext, itemInfo, originalView)
+                if (eventId != IGNORE) {
+                    mActivityContext.statsLogManager.logger().withItemInfo(itemInfo).log(eventId)
+                }
+            },
+        )
 
     companion object {
         /** Returns a PopupContainer which is already open or null */

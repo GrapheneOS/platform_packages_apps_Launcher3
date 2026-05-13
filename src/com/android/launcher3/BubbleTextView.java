@@ -1613,7 +1613,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     /**
      * Starts a long press action and returns the corresponding pre-drag condition
      */
-    public PreDragCondition startLongPressAction(PopupController<?> popupController) {
+    public PreDragCondition startLongPressAction(PopupController popupController) {
         Popup popup = popupController.show(this);
         return popup != null ? popup.createPreDragCondition() : null;
     }

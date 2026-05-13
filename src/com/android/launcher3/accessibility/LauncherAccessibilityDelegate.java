@@ -227,7 +227,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             final @Nullable View host, final @Nullable ItemInfo item, int action,
             boolean fromKeyboard) {
         if (action == ACTION_LONG_CLICK) {
-            PopupController<Launcher> popupController = null;
+            PopupController popupController = null;
             // Long press should be consumed for workspace items, and it should invoke the
             // Shortcuts / Notifications / Actions pop-up menu, and not start a drag as the
             // standard long press path does.

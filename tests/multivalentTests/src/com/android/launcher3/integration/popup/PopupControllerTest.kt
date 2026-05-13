@@ -22,10 +22,8 @@ import android.os.Process.myUserHandle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
-import androidx.core.view.size
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
@@ -34,23 +32,42 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.apppairs.AppPairIcon
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule
+import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule.FIXED_POPUP_DATA_MAPPER
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.DefaultPopupResizeStrategy
+import com.android.launcher3.popup.IconPopupDataSource
 import com.android.launcher3.popup.Popup
 import com.android.launcher3.popup.PopupCategory
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.popup.PopupController.PopupControllerFactory.createPopupController
+import com.android.launcher3.popup.PopupController.PopupControllerFactory.createPopupControllerForAppIcons
 import com.android.launcher3.popup.PopupData
-import com.android.launcher3.popup.PopupDataRepository
+import com.android.launcher3.popup.PopupDataMapper
+import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
+import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
+import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
 import com.android.launcher3.util.MultiPropertyFactory
+import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherAppWidgetHostView
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.google.common.truth.Truth.assertThat
+import dagger.Module
+import dagger.Provides
+import dagger.multibindings.IntoSet
+import javax.inject.Named
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
+import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
@@ -59,16 +76,20 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @SkipOnDeviceless
+@MutatedComponent(
+    target = LauncherAppComponent::class,
+    unbindValues = [PopupDataMapper::class],
+    installModules = [FakePopupDataModule::class],
+)
 class PopupControllerTest {
 
-    @get:Rule val limitDevicesRule = LimitDevicesRule()
-    @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
+    @get:Rule(order = 1) val limitDevicesRule = LimitDevicesRule()
+    @get:Rule(order = 2) val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 3) val app = SandboxApplication().withModelDependency()
+    @get:Rule(order = 4) val appOverride = overrideApplicationInActivity(app, mockito)
+    @get:Rule(order = 5) val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
-    private val popupDataMapper = FakePopupDataMapper()
-    private val popupDataRepository =
-        PopupDataRepository(setOf(popupDataMapper), getInstrumentation().targetContext)
-
-    private val launcherDragController = launcherActivity.getFromLauncher { it.dragController }!!
+    @BindValue @Named(FIXED_POPUP_DATA_MAPPER) val popupDataMapper = FakePopupDataMapper()
 
     private val floatingTextViewAlpha = mock<MultiPropertyFactory<AnimatedFloat>.MultiProperty>()
 
@@ -112,23 +133,27 @@ class PopupControllerTest {
             screenId = 0
         }
 
+    @Before
+    fun setup() {
+        app.initDaggerComponent(mutatedComponentBuilder())
+        launcherActivity.initializeActivity()
+    }
+
     @Test
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppPair_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA, TEST_POPUP_DATA2)
-        val popupControllerForHomeScreenItems =
-            createPopupController<Launcher>(popupDataRepository, launcherDragController)
-        var popup: PopupContainer<Launcher>? = null
+        var popup: PopupContainer<ActivityContext>? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
             val appPairView = spy(AppPairIcon(l))
             doReturn(floatingTextViewAlpha).whenever(appPairView).getFloatingViewTextAlpha()
             doReturn(0).whenever(appPairView).getIconHeight()
             appPairView.tag = appPairItemInfo
             popupDataMapper.addPopupData(appPairView.id, popupData)
-            popup = popupControllerForHomeScreenItems.show(appPairView) as PopupContainer<Launcher>?
+            popup = createPopupController(l).show(appPairView) as PopupContainer<ActivityContext>?
         }
 
-        assert(popup?.systemShortcutContainer?.size == 2)
+        assertThat(popup?.systemShortcutsCount).isEqualTo(2)
         assert(popup?.createPreDragCondition() != null)
         assert(hasPopupMenu())
 
@@ -139,8 +164,6 @@ class PopupControllerTest {
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForFolder_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
-        val popupControllerForExtraHomeScreenItems =
-            createPopupController<Launcher>(popupDataRepository, launcherDragController)
         var popup: PopupContainer<Launcher>? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
             val folderIconView = spy(FolderIcon(l))
@@ -148,12 +171,10 @@ class PopupControllerTest {
             doReturn(0).whenever(folderIconView).getIconHeight()
             folderIconView.tag = folderItemInfo
             popupDataMapper.addPopupData(folderIconView.id, popupData)
-            popup =
-                popupControllerForExtraHomeScreenItems.show(folderIconView)
-                    as PopupContainer<Launcher>
+            popup = createPopupController(l).show(folderIconView) as PopupContainer<Launcher>
         }
 
-        assert(popup?.systemShortcutContainer?.size == 1)
+        assertThat(popup?.systemShortcutsCount).isEqualTo(1)
         assert(popup?.createPreDragCondition() != null)
         assert(hasPopupMenu())
 
@@ -164,17 +185,15 @@ class PopupControllerTest {
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForWidget_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
-        val popupControllerForHomeScreenItems =
-            createPopupController<Launcher>(popupDataRepository, launcherDragController)
         var popup: PopupContainer<Launcher>? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
             val widgetView = LauncherAppWidgetHostView(l)
             widgetView.tag = widgetItemInfo
             popupDataMapper.addPopupData(widgetView.id, popupData)
-            popup = popupControllerForHomeScreenItems.show(widgetView) as PopupContainer<Launcher>?
+            popup = createPopupController(l).show(widgetView) as PopupContainer<Launcher>?
         }
 
-        assert(popup?.systemShortcutContainer?.size == 1)
+        assertThat(popup?.systemShortcutsCount).isEqualTo(1)
         assert(popup?.createPreDragCondition() != null)
         assert(hasPopupMenu())
 
@@ -184,12 +203,11 @@ class PopupControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppIcon_shows_flagEnabled() {
-        val popupControllerForAppIcons = createPopupController<Launcher>()
         var popup: Popup? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
             val appView = BubbleTextView(l)
             appView.tag = appItemInfo
-            popup = popupControllerForAppIcons.show(appView)
+            popup = createPopupControllerForAppIcons(l).show(appView)
         }
 
         assert(hasPopupMenu())
@@ -266,5 +284,25 @@ class PopupControllerTest {
                 category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             ) { _, _, _ ->
             }
+    }
+
+    @Module
+    object FakePopupDataModule {
+
+        const val FIXED_POPUP_DATA_MAPPER = "FIXED_POPUP_DATA_MAPPER"
+
+        @Provides
+        @JvmStatic
+        @IntoSet
+        @Named(POPUP_DATA_MAPPER)
+        fun provideFilePopupDataMapper(
+            @Named(FIXED_POPUP_DATA_MAPPER) mapper: FakePopupDataMapper
+        ): PopupDataMapper = mapper
+
+        @Provides
+        @JvmStatic
+        @IntoSet
+        @Named(ICON_POPUP_DATA_MAPPER)
+        fun iconPopupDataSource(iconSrc: IconPopupDataSource): PopupDataMapper = iconSrc
     }
 }

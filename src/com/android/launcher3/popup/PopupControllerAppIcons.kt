@@ -16,7 +16,6 @@
 
 package com.android.launcher3.popup
 
-import android.content.Context
 import android.os.Trace
 import android.view.View
 import com.android.launcher3.BubbleTextView
@@ -33,12 +32,12 @@ import java.util.stream.Collectors
  * Controller for app icons. It handles actions for the popups such as showing and dismissing
  * popups. This is used for icons and shortcuts in the workspace, hotseat, and all apps.
  */
-class PopupControllerForAppIcon<T> : PopupController<T> where T : Context, T : ActivityContext {
+class PopupControllerForAppIcon : PopupController {
 
     override fun show(view: View): Popup? {
-        val container: PopupContainer<T>
+        val container: PopupContainer<ActivityContext>
         val icon = view as BubbleTextView
-        val activityContext: T = ActivityContext.lookupContext(icon.context) as T
+        val activityContext: ActivityContext = ActivityContext.lookupContext(icon.context)
         val item = icon.tag as ItemInfo
         try {
             Trace.beginSection("showPopupMenu")
@@ -55,15 +54,15 @@ class PopupControllerForAppIcon<T> : PopupController<T> where T : Context, T : A
             val systemShortcuts =
                 activityContext
                     .getSupportedShortcuts(item)
-                    .map<SystemShortcut<T>> { s ->
-                        s.getShortcut(activityContext, item, icon) as SystemShortcut<T>?
+                    .map<SystemShortcut<ActivityContext>> { s ->
+                        s.getShortcut(activityContext, item, icon)
                     }
                     .filter { it != null }
                     .collect(Collectors.toList())
 
             container =
                 PopupContainerWithArrow.create(
-                    context = activityContext,
+                    context = activityContext.asContext(),
                     originalView = icon,
                     itemInfo = item,
                 )

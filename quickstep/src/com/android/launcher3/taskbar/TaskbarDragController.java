@@ -198,7 +198,8 @@ public class TaskbarDragController extends DragController implements
         return startDragOnLongClick(view, null, null);
     }
 
-    protected boolean startDragOnLongClick(
+    /** Starts a drag for the provided shortcutView */
+    public boolean startDragOnLongClick(
             DeepShortcutView shortcutView, Point iconShift) {
         return startDragOnLongClick(
                 shortcutView.getBubbleText(),
