@@ -39,6 +39,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
@@ -49,6 +50,7 @@ import com.android.launcher3.taskbar.allapps.TaskbarAllAppsViewController.Taskba
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.AbstractSlideInView;
+import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
 import java.util.function.Consumer;
 
@@ -124,6 +126,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
                 overlayVri.notifyRendererOfExpensiveFrame();
             }
         }
+        InteractionJankMonitorWrapper.begin(
+                mActivityContext.getRootView(), Cuj.CUJ_LAUNCHER_OPEN_ALL_APPS);
         mAllAppsCallbacks.onAllAppsTransitionStart(true);
 
         boolean isAnimatingToAllApps = mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
