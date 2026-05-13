@@ -31,6 +31,7 @@ import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.SimpleDragLayer
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.taskbar.TaskbarInteractor
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.widget.picker.model.WidgetPickerDataProvider
@@ -67,6 +68,8 @@ constructor(
 
     private val myWidgetPickerDataProvider = WidgetPickerDataProvider()
 
+    var myTaskbarInteractor: TaskbarInteractor? = null
+
     override fun getDragLayer() = myDragLayer
 
     override fun getDeviceProfile() = myDeviceProfile
@@ -74,6 +77,8 @@ constructor(
     override fun getAppsView() = myAppsView
 
     override fun getWidgetPickerDataProvider() = myWidgetPickerDataProvider
+
+    override fun getTaskbarInteractor() = myTaskbarInteractor
 
     /** Override required to allow spying */
     override fun getStatsLogManager() = super.getStatsLogManager()

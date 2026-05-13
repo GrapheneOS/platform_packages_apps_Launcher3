@@ -244,6 +244,22 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return mSearchUiDelegate;
     }
 
+    @Override
+    public void setVisibility(int visibility) {
+        // If the allAppsSurface flag is enabled, All Apps must render inside the separate overlay
+        // window managed by TaskbarActivityContext instead of the standard Launcher activity. We
+        // check if a taskbar interactor is active (i.e., not running in a headless in-process unit
+        // test environment) to structurally block the in-process container view from accidentally
+        // becoming visible.
+        if (visibility == VISIBLE && Flags.allAppsSurface()
+                && mActivityContext.getTaskbarInteractor() != null) {
+            Log.e(TAG, "ActivityAllAppsContainerView set to VISIBLE while "
+                    + "allAppsSurface flag is enabled!", new Exception());
+            return;
+        }
+        super.setVisibility(visibility);
+    }
+
     /**
      * Initializes the view hierarchy and internal variables. Any initialization which actually uses
      * these members should be done in {@link #onFinishInflate()}.
