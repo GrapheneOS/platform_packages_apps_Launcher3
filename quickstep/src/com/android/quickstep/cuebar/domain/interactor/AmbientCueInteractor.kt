@@ -18,8 +18,9 @@ package com.android.quickstep.cuebar.domain.interactor
 
 import android.graphics.Rect
 import android.service.personalcontext.insight.ContextInsight
+import com.android.cuebar.data.AmbientCueActions
+import com.android.cuebar.logger.AceLoggingContext
 import com.android.launcher3.util.ListenableRef
-import com.android.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepository
 import javax.inject.Inject
 
@@ -36,7 +37,7 @@ constructor(
 ) {
 
     /** ListenableRef of actions to be displayed in the Cuebar. */
-    val actions: ListenableRef<List<ActionModel>> = ambientCueRepository.actions
+    val actions: ListenableRef<AmbientCueActions> = ambientCueRepository.actions
 
     /** ListenableRef indicating if the Input Method Editor (keyboard) is visible. */
     val isImeVisible: ListenableRef<Boolean> = ambientCueRepository.isImeVisible
@@ -75,8 +76,8 @@ constructor(
 
     val frontTaskPackageName: ListenableRef<String> = ambientCueRepository.frontTaskPackageName
 
-    fun reportCloseEvent() {
-        ambientCueRepository.reportCloseEvent()
+    fun reportCloseEvent(loggingContext: AceLoggingContext?) {
+        ambientCueRepository.reportCloseEvent(loggingContext)
     }
 
     fun onInsightEgressed(insight: ContextInsight) {

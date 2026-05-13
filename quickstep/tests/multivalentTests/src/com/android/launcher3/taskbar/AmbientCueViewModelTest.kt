@@ -22,17 +22,18 @@ import android.graphics.drawable.Drawable
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.cuebar.data.ActionModel
+import com.android.cuebar.data.AmbientCueActions
+import com.android.cuebar.data.IconModel
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
+import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.OnboardingPrefs
-import com.android.cuebar.data.ActionModel
-import com.android.cuebar.data.IconModel
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.cuebar.logger.AmbientCueAceLogger
-import com.android.cuebar.logger.AmbientCueLogger
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
-import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 import com.android.systemui.shared.Flags.FLAG_ENABLE_SAGE
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
@@ -52,6 +53,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.anyOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -74,7 +76,8 @@ class AmbientCueViewModelTest {
     private val uiExecutor: Executor = Executor { it.run() }
 
     // Real ListenableRefs to be returned by the mock Interactor
-    private val actionsRef = MutableListenableRef<List<ActionModel>>(emptyList())
+    private val actionsRef =
+        MutableListenableRef<AmbientCueActions>(AmbientCueActions(emptyList(), null))
     private val isOccludedRef = MutableListenableRef(false)
     private val isDeactivatedRef = MutableListenableRef(false)
     private val isAmbientCueEnabledRef = MutableListenableRef(true)
@@ -135,7 +138,7 @@ class AmbientCueViewModelTest {
 
     // Helper functions to update the refs and manually trigger recalculation
     private fun updateActions(actions: List<ActionModel>) {
-        actionsRef.dispatchValue(actions)
+        actionsRef.dispatchValue(AmbientCueActions(actions, null))
     }
 
     private fun updateImeVisible(isVisible: Boolean) {
@@ -297,7 +300,7 @@ class AmbientCueViewModelTest {
         viewModel.hide()
 
         verify(mockInteractor).setDeactivated(true)
-        verify(mockInteractor).reportCloseEvent()
+        verify(mockInteractor).reportCloseEvent(anyOrNull())
         updateDeactivated(true)
 
         assertThat(viewModel.isVisible).isFalse()

@@ -27,6 +27,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toComposeRect
+import com.android.cuebar.data.ActionModel
+import com.android.cuebar.data.AmbientCueActions
+import com.android.cuebar.logger.AceLoggingContext
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.cuebar.ui.viewmodel.IconViewModel
@@ -39,10 +44,7 @@ import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_FIRST_TIME_SHOWN_A
 import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_LONG_PRESS_SEEN
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.widgetpicker.ui.ViewModel
-import com.android.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.cuebar.logger.AmbientCueAceLogger
-import com.android.cuebar.logger.AmbientCueLogger
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedFactory
@@ -95,7 +97,11 @@ constructor(
     // Internally hold the latest incoming actions
     private var currentUnfilteredActions: List<ActionModel> = emptyList()
 
-    private var pendingUnfilteredActions: List<ActionModel> = emptyList()
+    private var pendingUnfilteredActions: AmbientCueActions? = null
+
+    // Caches the [AceLoggingContext] associated with the currently active
+    // [currentUnfilteredActions].
+    private var currentSessionContext: AceLoggingContext? = null
 
     var targetTaskId: Int by mutableIntStateOf(INVALID_TASK_ID)
         private set
@@ -131,12 +137,16 @@ constructor(
     }
 
     fun onCollapseAnimationCompleted() {
-        if (pendingUnfilteredActions.isNotEmpty()) {
-            scope.launch {
-                delay(PENDING_ACTIONS_DELAY_MS)
-                if (pendingUnfilteredActions.isNotEmpty()) {
-                    onUnfilteredActionsChange(pendingUnfilteredActions)
-                    pendingUnfilteredActions = emptyList()
+        pendingUnfilteredActions?.let { pending ->
+            if (pending.actions.isNotEmpty()) {
+                scope.launch {
+                    delay(PENDING_ACTIONS_DELAY_MS)
+                    pendingUnfilteredActions?.let { latestPending ->
+                        if (latestPending.actions.isNotEmpty()) {
+                            onUnfilteredActionsChange(latestPending)
+                            pendingUnfilteredActions = null
+                        }
+                    }
                 }
             }
         }
@@ -145,10 +155,10 @@ constructor(
     fun hide() {
         ambientCueInteractor.setDeactivated(true)
         isExpanded = false
-        pendingUnfilteredActions = emptyList()
+        pendingUnfilteredActions = null
         disableFirstTimeHint()
         ambientCueLogger.setClickedCloseButtonStatus()
-        ambientCueInteractor.reportCloseEvent()
+        ambientCueInteractor.reportCloseEvent(currentSessionContext)
     }
 
     fun onInsightEgressed(insight: ContextInsight) {
@@ -270,7 +280,13 @@ constructor(
             }
             ambientCueLogger.setPackageName(packageName)
             ambientCueLogger.setAmbientCueDisplayStatus(maCount, mrCount)
-            ambientCueAceLogger.reportInsightEvent(InsightEvent.EVENT_SHOW)
+            currentSessionContext?.let { ctx ->
+                ambientCueAceLogger.reportInsightEvent(
+                    InsightEvent.EVENT_SHOW,
+                    ctx.publishedInsight,
+                    ctx.token,
+                )
+            }
         } else if (!isRootAttached && isSessionStarted) {
             if (globallyFocusedTaskId != targetTaskId) {
                 ambientCueLogger.setLoseFocusMillis()
@@ -278,7 +294,13 @@ constructor(
             ambientCueLogger.flushAmbientCueEventReported()
             ambientCueLogger.clear()
             isSessionStarted = false
-            ambientCueAceLogger.reportInsightEvent(InsightEvent.EVENT_HIDE)
+            currentSessionContext?.let { ctx ->
+                ambientCueAceLogger.reportInsightEvent(
+                    InsightEvent.EVENT_HIDE,
+                    ctx.publishedInsight,
+                    ctx.token,
+                )
+            }
         }
         val isGestureNav = ambientCueInteractor.isGestureNav.value
         val isTaskBarVisible = ambientCueInteractor.isTaskBarVisible.value
@@ -332,26 +354,30 @@ constructor(
     }
 
     /**
-     * Callback function invoked when the list of unfiltered [ActionModel] changes in the
+     * Callback function invoked when the unfiltered [AmbientCueActions] bundle changes in the
      * [AmbientCueInteractor].
      *
-     * This function updates the internal [currentUnfilteredActions] state. To prevent UI
-     * flickering, it debounces updates if the [newActions] list is empty. Non-empty lists trigger
-     * an immediate state update and recalculation.
+     * This function updates the internal [currentUnfilteredActions] state and caches the associated
+     * [AceLoggingContext] in [currentSessionContext] to guarantee robust session-level logging. To
+     * prevent UI flickering, it debounces updates if the incoming actions list is empty. Non-empty
+     * lists trigger an immediate state update and recalculation.
      *
-     * @param newActions The new list of unfiltered [ActionModel]s.
+     * @param actionsBundle The new [AmbientCueActions] bundle containing the actions list and
+     *   logging context.
      */
-    fun onUnfilteredActionsChange(newActions: List<ActionModel>) {
-        Log.d(TAG, "onUnfilteredActionsChange: $newActions")
+    fun onUnfilteredActionsChange(actionsBundle: AmbientCueActions) {
+        val newActions = actionsBundle.actions
+        Log.d(TAG, "onUnfilteredActionsChange: $actionsBundle")
 
         if (enableSage() && isExpanded) {
             Log.d(TAG, "Ignoring new actions while expanded")
-            pendingUnfilteredActions = newActions
+            pendingUnfilteredActions = actionsBundle
             return
         }
 
         val updateState = {
             currentUnfilteredActions = newActions
+            currentSessionContext = actionsBundle.loggingContext
             targetTaskId =
                 if (currentUnfilteredActions.isNotEmpty()) {
                     currentUnfilteredActions[0].taskId

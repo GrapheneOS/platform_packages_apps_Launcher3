@@ -56,6 +56,13 @@ import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.annotation.VisibleForTesting
+import com.android.cuebar.data.ActionModel
+import com.android.cuebar.data.AmbientCueActions
+import com.android.cuebar.data.IconModel
+import com.android.cuebar.data.InsightListener
+import com.android.cuebar.logger.AceLoggingContext
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.Ui
@@ -73,11 +80,6 @@ import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
-import com.android.cuebar.data.ActionModel
-import com.android.cuebar.data.IconModel
-import com.android.cuebar.data.InsightListener
-import com.android.cuebar.logger.AmbientCueAceLogger
-import com.android.cuebar.logger.AmbientCueLogger
 import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
@@ -97,7 +99,7 @@ import kotlinx.coroutines.withContext
 /** Source of truth for ambient actions and visibility of their system space. */
 interface AmbientCueRepository {
     /** Chips that should be visible on the UI. */
-    val actions: ListenableRef<List<ActionModel>>
+    val actions: ListenableRef<AmbientCueActions>
 
     /** If IME is visible or not. */
     val isImeVisible: ListenableRef<Boolean>
@@ -130,7 +132,7 @@ interface AmbientCueRepository {
 
     val isTestMode: ListenableRef<Boolean>
 
-    fun updateActions(newActions: List<ActionModel>)
+    fun updateActions(actionsBundle: AmbientCueActions)
 
     fun connectToAce()
 
@@ -138,7 +140,7 @@ interface AmbientCueRepository {
 
     fun dump(pw: PrintWriter, prefix: String)
 
-    fun reportCloseEvent()
+    fun reportCloseEvent(loggingContext: AceLoggingContext?)
 
     fun onInsightEgressed(insight: ContextInsight)
 
@@ -164,8 +166,8 @@ constructor(
     private val autofillManager: AutofillManager? =
         taskbarActivityContext.getSystemService(AutofillManager::class.java)
 
-    private val _actions = MutableListenableRef<List<ActionModel>>(emptyList())
-    override val actions: MutableListenableRef<List<ActionModel>> = _actions
+    private val _actions = MutableListenableRef(AmbientCueActions(emptyList(), null))
+    override val actions: MutableListenableRef<AmbientCueActions> = _actions
 
     override val isDeactivated = MutableListenableRef(false)
 
@@ -246,9 +248,9 @@ constructor(
             }
     }
 
-    override fun updateActions(newActions: List<ActionModel>) {
-        Log.d(TAG, "updateActions: DISPATCHING: $newActions")
-        _actions.dispatchValue(newActions)
+    override fun updateActions(actionsBundle: AmbientCueActions) {
+        Log.d(TAG, "updateActions: DISPATCHING: $actionsBundle")
+        _actions.dispatchValue(actionsBundle)
     }
 
     private fun isAmbientCueSettingEnabled(): Boolean {
@@ -280,14 +282,12 @@ constructor(
         pw.println("$prefix isOccludedBySystemUi: ${isOccludedBySystemUi.value}")
         pw.println("$prefix isTaskBarVisible: ${isTaskBarVisible.value}")
         pw.println("$prefix isGestureNav: ${isGestureNav.value}")
-        pw.println("$prefix actions: ${actions.value.size} actions")
+        pw.println("$prefix actions: ${actions.value.actions.size} actions")
         pw.println("$prefix isAmbientCueEnabled: ${isAmbientCueEnabled.value}")
         pw.println("$prefix ambientCueTimeoutMs: ${ambientCueTimeoutMs.value}")
         pw.println("$prefix globallyFocusedTaskId: ${globallyFocusedTaskId.value}")
         pw.println("$prefix debounceTaskJob active: ${debounceTaskJob?.isActive == true}")
         pw.println("$prefix frontTaskPackageName: ${frontTaskPackageName.value}")
-        pw.println("$prefix lastPublishedInsight: ${ambientCueAceLogger.lastPublishedInsight}")
-        pw.println("$prefix lastRenderToken: ${ambientCueAceLogger.lastRenderToken}")
     }
 
     private fun ContextInsight.flatten(): List<ContextInsight> {
@@ -300,13 +300,12 @@ constructor(
 
     override fun onInsightReceived(insight: PublishedContextInsight, token: RenderToken) {
         uiExecutor.execute {
-            ambientCueAceLogger.onInsightReceived(insight, token)
-
             if (!insightEligibleForCueBar(insight.getInsight())) {
                 return@execute
             }
 
-            val actions = mapInsightToActions(insight.getInsight())
+            val loggingContext = AceLoggingContext(insight, token)
+            val actions = mapInsightToActions(loggingContext, insight.getInsight())
 
             val eligibleHint =
                 insight
@@ -346,7 +345,7 @@ constructor(
             } else {
                 Log.i(TAG, "No actions, clear cuebar")
             }
-            updateActions(actions)
+            updateActions(AmbientCueActions(actions, loggingContext))
         }
     }
 
@@ -413,23 +412,27 @@ constructor(
     }
 
     @VisibleForTesting
-    fun mapInsightToActions(insight: ContextInsight): List<ActionModel> {
+    fun mapInsightToActions(
+        loggingContext: AceLoggingContext,
+        insight: ContextInsight,
+    ): List<ActionModel> {
         Log.d(TAG, "cuebar eligible insight: $insight")
         val hintToMap =
             insight.originHints.firstOrNull { hintEligibleForCueBar(it.contextHint) }
                 ?: return emptyList()
-        return mapContextInsightToAction(insight, hintToMap.contextHint)
+        return mapContextInsightToAction(loggingContext, insight, hintToMap.contextHint)
     }
 
     @VisibleForTesting
     fun mapContextInsightToAction(
+        loggingContext: AceLoggingContext,
         insight: ContextInsight,
         contextHint: ContextHint,
     ): List<ActionModel> {
         // Keep check here in case this method is called independently like in tests.
         if (insight is InsightCollection && !insight.isPrototypeInsight<ClientActionInsight>()) {
             return insight.insights.flatMap { child ->
-                mapContextInsightToAction(child, contextHint)
+                mapContextInsightToAction(loggingContext, child, contextHint)
             }
         }
 
@@ -481,7 +484,7 @@ constructor(
                 // TODO(b/485706132): Update due to switchover to PendingIntent
 
                 onPerformAction = {
-                    reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP)
+                    reportInsightEvent(InsightEvent.EVENT_USER_TAP, insight, loggingContext)
                     when {
                         // 1. Remote Action Send
                         action.hasActionType(InsightActionDetails.ACTION_TYPE_REMOTE_ACTION) -> {
@@ -507,7 +510,7 @@ constructor(
                         null
                     }
                 onPerformAction = {
-                    reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP)
+                    reportInsightEvent(InsightEvent.EVENT_USER_TAP, insight, loggingContext)
                     val token = activityId?.token
                     if (token != null && autofillId != null) {
                         autofillManager?.autofillRemoteApp(
@@ -601,7 +604,7 @@ constructor(
                 onPerformAction = onPerformAction,
                 onPerformSecondaryAction = {
                     Log.i(TAG, "AmbientCueRepositoryImpl: onPerformSecondaryAction")
-                    reportInsightEvent(insight, InsightEvent.EVENT_USER_LONG_PRESS)
+                    reportInsightEvent(InsightEvent.EVENT_USER_LONG_PRESS, insight, loggingContext)
                     val pendingIntent = attributionDialogPendingIntent
                     if (pendingIntent != null) {
                         Log.i(TAG, "Performing secondary action: $pendingIntent")
@@ -619,8 +622,14 @@ constructor(
         )
     }
 
-    override fun reportCloseEvent() {
-        ambientCueAceLogger.reportCloseEvent()
+    override fun reportCloseEvent(loggingContext: AceLoggingContext?) {
+        if (loggingContext != null) {
+            ambientCueAceLogger.reportInsightEvent(
+                InsightEvent.EVENT_USER_DISMISS,
+                loggingContext.publishedInsight,
+                loggingContext.token,
+            )
+        }
     }
 
     /**
@@ -682,8 +691,17 @@ constructor(
         SystemUiProxy.INSTANCE[appContext].focusState.addListener(focusListener)
     }
 
-    private fun reportInsightEvent(childInsight: ContextInsight, event: Int) {
-        ambientCueAceLogger.reportInsightEvent(event, childInsight)
+    private fun reportInsightEvent(
+        event: Int,
+        childInsight: ContextInsight,
+        loggingContext: AceLoggingContext,
+    ) {
+        ambientCueAceLogger.reportInsightEvent(
+            event,
+            loggingContext.publishedInsight,
+            loggingContext.token,
+            childInsight,
+        )
     }
 
     override fun disconnectFromAce() {

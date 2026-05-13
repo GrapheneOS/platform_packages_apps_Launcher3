@@ -44,6 +44,10 @@ import android.service.personalcontext.insight.interaction.InsightEvent
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.cuebar.data.ActionModel
+import com.android.cuebar.logger.AceLoggingContext
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -54,7 +58,6 @@ import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsPa
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
-import com.android.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
@@ -62,8 +65,6 @@ import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Com
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MR_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.RENDER_IN_CUE_BAR
-import com.android.cuebar.logger.AmbientCueAceLogger
-import com.android.cuebar.logger.AmbientCueLogger
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.util.UUID
@@ -105,12 +106,18 @@ class AmbientCueRepositoryTest {
     @Mock private lateinit var mockDrawable: Drawable
     @Mock private lateinit var mockMutatedDrawable: Drawable
 
+    private lateinit var dummyLoggingContext: AceLoggingContext
     private lateinit var repositoryImpl: AmbientCueRepositoryImpl
     private lateinit var repository: AmbientCueRepositoryImpl
 
     @Before
     fun setup() {
         MockitoAnnotations.initMocks(this)
+        dummyLoggingContext =
+            AceLoggingContext(
+                mock(PublishedContextInsight::class.java),
+                mock(RenderToken::class.java),
+            )
         `when`(mockTaskbarContext.getSystemService(AutofillManager::class.java))
             .thenReturn(mockAutofillManager)
         `when`(mockTaskbarContext.getSystemService(PersonalContextManager::class.java))
@@ -243,11 +250,11 @@ class AmbientCueRepositoryTest {
         val insight = mockInsight(bundleHint)
         doReturn(listOf(mock(ActionModel::class.java)))
             .`when`(repository)
-            .mapContextInsightToAction(any(), any())
+            .mapContextInsightToAction(any(), any(), any())
 
-        val result = repository.mapInsightToActions(insight)
+        val result = repository.mapInsightToActions(dummyLoggingContext, insight)
 
-        verify(repository).mapContextInsightToAction(insight, bundleHint)
+        verify(repository).mapContextInsightToAction(dummyLoggingContext, insight, bundleHint)
         assertThat(result).isNotEmpty()
     }
 
@@ -257,11 +264,11 @@ class AmbientCueRepositoryTest {
         val insight = mockInsight(conversationHint)
         doReturn(listOf(mock(ActionModel::class.java)))
             .`when`(repository)
-            .mapContextInsightToAction(any(), any())
+            .mapContextInsightToAction(any(), any(), any())
 
-        val result = repository.mapInsightToActions(insight)
+        val result = repository.mapInsightToActions(dummyLoggingContext, insight)
 
-        verify(repository).mapContextInsightToAction(insight, conversationHint)
+        verify(repository).mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
         assertThat(result).isNotEmpty()
     }
 
@@ -281,7 +288,12 @@ class AmbientCueRepositoryTest {
         // But mapContextInsightToAction is tested here directly.
         // We need to verify side effects of onPerformAction which USES lastPublishedInsight.
 
-        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(
+                AceLoggingContext(publishedInsight, renderToken),
+                insight,
+                conversationHint,
+            )
         val actionModel = getSingleActionModel(result, MA_ACTION_TYPE_NAME)
 
         actionModel.onPerformAction.invoke()
@@ -303,7 +315,12 @@ class AmbientCueRepositoryTest {
 
         repository.onInsightReceived(publishedInsight, renderToken)
 
-        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(
+                AceLoggingContext(publishedInsight, renderToken),
+                insight,
+                conversationHint,
+            )
         val actionModel = getSingleActionModel(result, MR_ACTION_TYPE_NAME)
 
         actionModel.onPerformAction.invoke()
@@ -323,7 +340,12 @@ class AmbientCueRepositoryTest {
         val conversationHint = createConversationHint()
 
         repository.onInsightReceived(publishedInsight, renderToken)
-        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(
+                AceLoggingContext(publishedInsight, renderToken),
+                insight,
+                conversationHint,
+            )
         val actionModel = result.first()
 
         actionModel.onPerformSecondaryAction.invoke()
@@ -338,9 +360,10 @@ class AmbientCueRepositoryTest {
         val publishedInsight = mock(PublishedContextInsight::class.java)
         `when`(publishedInsight.insight).thenReturn(insight)
         val renderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(publishedInsight, renderToken)
 
         repository.onInsightReceived(publishedInsight, renderToken)
-        repository.reportCloseEvent()
+        repository.reportCloseEvent(loggingContext)
 
         verify(mockPersonalContextManager)
             .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_DISMISS, renderToken)
@@ -352,11 +375,11 @@ class AmbientCueRepositoryTest {
         val insight = mockInsight(irrelevantHint)
         doReturn(emptyList<ActionModel>())
             .`when`(repository)
-            .mapContextInsightToAction(any(), any())
+            .mapContextInsightToAction(any(), any(), any())
 
-        val result = repository.mapInsightToActions(insight)
+        val result = repository.mapInsightToActions(dummyLoggingContext, insight)
 
-        verify(repository, never()).mapContextInsightToAction(any(), any())
+        verify(repository, never()).mapContextInsightToAction(any(), any(), any())
         assertThat(result).isEmpty()
     }
 
@@ -372,7 +395,12 @@ class AmbientCueRepositoryTest {
                 .build()
         val conversationHint = createConversationHint()
 
-        val result = repository.mapContextInsightToAction(rootCollection, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(
+                dummyLoggingContext,
+                rootCollection,
+                conversationHint,
+            )
 
         assertThat(result).hasSize(2)
         assertThat(result[0].actionType).isEqualTo(MA_ACTION_TYPE_NAME)
@@ -393,7 +421,7 @@ class AmbientCueRepositoryTest {
         `when`(insightWithIme.originHints)
             .thenReturn(setOf(renderHintWithSignature, imeHintWithSignature))
 
-        val resultWithIme = repository.mapInsightToActions(insightWithIme)
+        val resultWithIme = repository.mapInsightToActions(dummyLoggingContext, insightWithIme)
 
         assertThat(resultWithIme).hasSize(1)
         assertThat(resultWithIme[0].isEnabledWithImeVisible).isTrue()
@@ -413,7 +441,8 @@ class AmbientCueRepositoryTest {
         `when`(insightWithoutIme.originHints)
             .thenReturn(setOf(renderHintWithSignature, imeHintWithSignature))
 
-        val resultWithoutIme = repository.mapInsightToActions(insightWithoutIme)
+        val resultWithoutIme =
+            repository.mapInsightToActions(dummyLoggingContext, insightWithoutIme)
 
         assertThat(resultWithoutIme).hasSize(1)
         assertThat(resultWithoutIme[0].isEnabledWithImeVisible).isFalse()
@@ -430,7 +459,8 @@ class AmbientCueRepositoryTest {
             }
         `when`(insightDefaultIme.originHints).thenReturn(setOf(renderHintWithSignature))
 
-        val resultDefaultIme = repository.mapInsightToActions(insightDefaultIme)
+        val resultDefaultIme =
+            repository.mapInsightToActions(dummyLoggingContext, insightDefaultIme)
 
         assertThat(resultDefaultIme).hasSize(1)
         assertThat(resultDefaultIme[0].isEnabledWithImeVisible).isFalse()
@@ -447,7 +477,7 @@ class AmbientCueRepositoryTest {
 
         repository.onInsightReceived(publishedInsight, renderToken)
 
-        verify(repository, never()).mapInsightToActions(any())
+        verify(repository, never()).mapInsightToActions(any(), any())
         verify(repository, never()).updateActions(any())
     }
 
@@ -467,7 +497,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedInsight, renderToken)
 
         // Verify actions are updated with the actionable insight
-        assertThat(repository.actions.value).isNotEmpty()
+        assertThat(repository.actions.value.actions).isNotEmpty()
 
         // Create a HintInvalidationInsight with the matching UUID
         val invalidationHint = mock(HintInvalidationHint::class.java)
@@ -485,7 +515,7 @@ class AmbientCueRepositoryTest {
 
         repository.onInsightReceived(publishedInvalidationInsight, renderToken)
 
-        assertThat(repository.actions.value).isEmpty()
+        assertThat(repository.actions.value.actions).isEmpty()
     }
 
     @Test
@@ -504,7 +534,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedInsight, renderToken)
 
         // Verify actions are updated with the actionable insight
-        assertThat(repository.actions.value).isNotEmpty()
+        assertThat(repository.actions.value.actions).isNotEmpty()
 
         // Create a HintInvalidationInsight with a mismatching UUID
         val invalidationHint = mock(HintInvalidationHint::class.java)
@@ -523,7 +553,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedInvalidationInsight, renderToken)
 
         // Verify actions are NOT cleared
-        assertThat(repository.actions.value).isNotEmpty()
+        assertThat(repository.actions.value.actions).isNotEmpty()
     }
 
     @Test
@@ -546,7 +576,7 @@ class AmbientCueRepositoryTest {
 
         // Clear actions or remember the current actions
         val actionsAfterNewer = repository.actions.value
-        assertThat(actionsAfterNewer).isNotEmpty()
+        assertThat(actionsAfterNewer.actions).isNotEmpty()
 
         // 2. Send the older insight
         val olderHint = createConversationHint(timestamp = olderTimestamp)
@@ -585,7 +615,7 @@ class AmbientCueRepositoryTest {
 
         // Clear actions or remember the current actions
         val actionsAfterOlder = repository.actions.value
-        assertThat(actionsAfterOlder).isNotEmpty()
+        assertThat(actionsAfterOlder.actions).isNotEmpty()
 
         // 2. Send the newer insight
         val newerHint = createConversationHint(timestamp = newerTimestamp)
@@ -602,7 +632,8 @@ class AmbientCueRepositoryTest {
 
         // Verify actions ARE updated (should not be the same)
         assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
-        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+        assertThat(repository.actions.value.actions.first().actionType)
+            .isEqualTo(MR_ACTION_TYPE_NAME)
     }
 
     @Test
@@ -624,7 +655,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedNewerInsight, mock(RenderToken::class.java))
 
         val actionsAfterNewer = repository.actions.value
-        assertThat(actionsAfterNewer).isNotEmpty()
+        assertThat(actionsAfterNewer.actions).isNotEmpty()
 
         // 2. Send the older insight
         val olderHint = createBundleHint(true, olderTimestamp)
@@ -662,7 +693,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
 
         val actionsAfterOlder = repository.actions.value
-        assertThat(actionsAfterOlder).isNotEmpty()
+        assertThat(actionsAfterOlder.actions).isNotEmpty()
 
         // 2. Send the newer insight
         val newerHint = createBundleHint(true, newerTimestamp)
@@ -679,7 +710,8 @@ class AmbientCueRepositoryTest {
 
         // Verify actions ARE updated
         assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
-        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+        assertThat(repository.actions.value.actions.first().actionType)
+            .isEqualTo(MR_ACTION_TYPE_NAME)
     }
 
     @Test
@@ -701,7 +733,7 @@ class AmbientCueRepositoryTest {
         repository.onInsightReceived(publishedOlderInsight, mock(RenderToken::class.java))
 
         val actionsAfterOlder = repository.actions.value
-        assertThat(actionsAfterOlder).isNotEmpty()
+        assertThat(actionsAfterOlder.actions).isNotEmpty()
 
         // 2. Send the newer insight
         val newerHint = createBundleHint(true, null)
@@ -718,7 +750,8 @@ class AmbientCueRepositoryTest {
 
         // Verify actions ARE updated
         assertThat(repository.actions.value).isNotEqualTo(actionsAfterOlder)
-        assertThat(repository.actions.value.first().actionType).isEqualTo(MR_ACTION_TYPE_NAME)
+        assertThat(repository.actions.value.actions.first().actionType)
+            .isEqualTo(MR_ACTION_TYPE_NAME)
     }
 
     @Test
@@ -728,7 +761,8 @@ class AmbientCueRepositoryTest {
         val insight = mockClientActionInsight(clientSessionId, cardIds)
         val conversationHint = createConversationHint(mockConversationDataForEgress(null, null))
 
-        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
         assertThat(actionModel.clientSessionId).isEqualTo(clientSessionId)
@@ -847,7 +881,8 @@ class AmbientCueRepositoryTest {
         val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataQueryIntent)
         val conversationHint = createConversationHint()
 
-        val result = repository.mapContextInsightToAction(insight, conversationHint)
+        val result =
+            repository.mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
         actionModel.onPerformAction.invoke()
@@ -932,7 +967,7 @@ class AmbientCueRepositoryTest {
         val insight = mockDisplayInsight()
         `when`(insight.originHints).thenReturn(setOf(themePublishedHint, renderPublishedHint))
 
-        val result = repository.mapContextInsightToAction(insight, renderHint)
+        val result = repository.mapContextInsightToAction(dummyLoggingContext, insight, renderHint)
 
         verify(mockTaskbarContext).getDrawable(R.drawable.ic_branded_spark)
         verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_paste_spark)
@@ -956,7 +991,7 @@ class AmbientCueRepositoryTest {
         val insight = mockActionableInsight()
         `when`(insight.originHints).thenReturn(setOf(themePublishedHint, renderPublishedHint))
 
-        val result = repository.mapContextInsightToAction(insight, renderHint)
+        val result = repository.mapContextInsightToAction(dummyLoggingContext, insight, renderHint)
 
         verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_branded_spark)
         verify(mockTaskbarContext).getDrawable(R.drawable.ic_paste_spark)
@@ -987,7 +1022,7 @@ class AmbientCueRepositoryTest {
         val mockIcon = displayDetails.icon
         `when`(mockIcon?.loadDrawable(any())).thenReturn(mockLoadedDrawable)
 
-        val result = repository.mapContextInsightToAction(insight, renderHint)
+        val result = repository.mapContextInsightToAction(dummyLoggingContext, insight, renderHint)
         val actionModel = result.first()
 
         // Verify it used the loaded drawable (which we mutated)
