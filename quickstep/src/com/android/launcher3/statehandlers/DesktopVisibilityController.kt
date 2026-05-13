@@ -411,6 +411,12 @@ constructor(
             }
         }
 
+        override fun onDefaultDeskChanged(
+            displayId: Int,
+            newDefaultDesk: Int,
+            oldDefaultDesk: Int,
+        ) {}
+
         override fun onTaskAppearingInDeskWithOverviewShowing(
             taskId: Int,
             displayId: Int,
