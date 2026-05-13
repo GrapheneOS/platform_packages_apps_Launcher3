@@ -57,7 +57,7 @@ import com.android.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
-import com.android.quickstep.cuebar.ui.viewmodel.PillStyleViewModel
+import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 
 @Composable
 fun AmbientCueContainer(
@@ -107,19 +107,20 @@ fun AmbientCueContainer(
                         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
                         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
                     )
-                val pillCenterX = pillStyle.position?.center?.x
+                val position = pillStyle.position
+                val pillCenterX = position?.center?.x
                 val pillPositionInWindow =
-                    if (pillCenterX != null) {
+                    if (position != null && pillCenterX != null) {
                         if (largeScreen && pillCenterX < screenWidthPx / 2) {
                             val pillRightPadding = with(LocalDensity.current) { 58.dp.toPx() }
                             Rect(
-                                left = screenWidthPx - pillRightPadding - pillStyle.position.width,
-                                top = pillStyle.position.top,
+                                left = screenWidthPx - pillRightPadding - position.width,
+                                top = position.top,
                                 right = screenWidthPx - pillRightPadding,
-                                bottom = pillStyle.position.bottom,
+                                bottom = position.bottom,
                             )
                         } else {
-                            pillStyle.position
+                            position
                         }
                     } else null
                 TaskBarAnd3ButtonAmbientCue(

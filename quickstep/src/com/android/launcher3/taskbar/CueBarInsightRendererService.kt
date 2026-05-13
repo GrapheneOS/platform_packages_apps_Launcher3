@@ -21,7 +21,7 @@ import android.service.personalcontext.insight.InsightFilter
 import android.service.personalcontext.insight.PublishedContextInsight
 import android.service.personalcontext.renderer.InsightRendererService
 import android.util.Log
-import com.android.quickstep.cuebar.data.InsightListener
+import com.android.cuebar.data.InsightListener
 import java.lang.ref.WeakReference
 
 class CueBarInsightRendererService : InsightRendererService() {

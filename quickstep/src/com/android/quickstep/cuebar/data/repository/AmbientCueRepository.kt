@@ -73,11 +73,11 @@ import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
-import com.android.quickstep.cuebar.data.ActionModel
-import com.android.quickstep.cuebar.data.IconModel
-import com.android.quickstep.cuebar.data.InsightListener
-import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
-import com.android.quickstep.cuebar.logger.AmbientCueLogger
+import com.android.cuebar.data.ActionModel
+import com.android.cuebar.data.IconModel
+import com.android.cuebar.data.InsightListener
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
