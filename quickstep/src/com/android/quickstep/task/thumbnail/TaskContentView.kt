@@ -34,6 +34,8 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
@@ -41,6 +43,7 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import com.android.compose.theme.PlatformTheme
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
+import com.android.launcher3.Flags.enableRefactorTaskHeaderView
 import com.android.launcher3.R
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT
 import com.android.launcher3.util.SplitConfigurationOptions.StagePosition
@@ -51,12 +54,14 @@ import com.android.quickstep.task.apptimer.TaskAppTimerUiState.Uninitialized
 import com.android.quickstep.task.apptimer.TaskAppTimerViewModel
 import com.android.quickstep.task.apptimer.TimerTextHelper
 import com.android.quickstep.task.apptimer.ui.composable.AppTimerToast
+import com.android.quickstep.task.thumbnail.TaskHeaderUiState.HideHeader
 import com.android.quickstep.util.BorderAnimator
 import com.android.quickstep.util.BorderAnimator.Companion.DEFAULT_BORDER_COLOR
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
 import com.android.quickstep.util.setActivityStarterClickListener
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.quickstep.views.TaskHeaderView
+import com.android.quickstep.views.composable.TaskHeader
 import com.android.wm.shell.shared.split.SplitBounds
 
 /**
@@ -69,7 +74,14 @@ import com.android.wm.shell.shared.split.SplitBounds
 class TaskContentView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     ConstraintLayout(context, attrs), ViewPool.Reusable {
 
+    @Deprecated("This view is getting replaced by the compose version taskheaderCompose")
     private var taskHeaderView: TaskHeaderView? = null
+    private var taskHeaderCompose: ComposeView? = null
+    private val useComposeTaskHeader
+        get() = enableRefactorTaskHeaderView()
+
+    private var taskHeaderState by mutableStateOf<TaskHeaderUiState>(HideHeader)
+    private var closeTaskAccessibilityAction: AccessibilityAction? = null
 
     private var taskThumbnailView: TaskThumbnailView? = null
     private val useComposeTaskAppTimer
@@ -205,6 +217,9 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
     override fun onRecycle() {
         taskHeaderView?.isInvisible = true
         taskHeaderView?.alpha = 1.0f
+        taskHeaderCompose?.alpha = 1.0f
+        taskHeaderState = HideHeader
+        closeTaskAccessibilityAction = null
         onSizeChanged = null
         alpha = 1.0f
         taskThumbnailView?.onRecycle()
@@ -265,7 +280,15 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
-        with(info) { taskHeaderView?.getSupportedAccessibilityActions()?.forEach(::addAction) }
+        if (useComposeTaskHeader) {
+            val taskDescription = (taskHeaderState as? TaskHeaderUiState.ThumbnailHeader)?.title
+            closeTaskAccessibilityAction =
+                createCloseTaskAccessibilityAction(context, taskDescription).also {
+                    info.addAction(it)
+                }
+        } else {
+            with(info) { taskHeaderView?.getSupportedAccessibilityActions()?.forEach(::addAction) }
+        }
     }
 
     fun onParentAnimationProgress(progress: Float) {
@@ -291,21 +314,70 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
         (if (useComposeTaskAppTimer) taskAppTimerToastCompose else taskAppTimerToast)?.height ?: 0
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-        taskHeaderView?.let {
-            if (it.handleAccessibilityAction(action)) {
-                return true
+        if (useComposeTaskHeader) {
+            closeTaskAccessibilityAction?.let {
+                val taskCloseAction =
+                    (taskHeaderState as? TaskHeaderUiState.ThumbnailHeader)?.onClickClose
+                if (action == it.id && taskCloseAction != null) {
+                    taskCloseAction.invoke()
+                    return true
+                }
+            }
+        } else {
+            taskHeaderView?.let {
+                if (it.handleAccessibilityAction(action)) {
+                    return true
+                }
             }
         }
         return super.performAccessibilityAction(action, arguments)
     }
 
-    private fun createHeaderView(taskHeaderState: TaskHeaderUiState) {
-        if (taskHeaderView == null && taskHeaderState is TaskHeaderUiState.ThumbnailHeader) {
-            taskHeaderView =
-                findViewById<ViewStub>(R.id.task_header_view)
-                    .apply { layoutResource = R.layout.task_header_view }
-                    .inflate() as TaskHeaderView
+    private fun updateTaskHeaderState(taskHeaderState: TaskHeaderUiState) {
+        if (useComposeTaskHeader) {
+            updateTaskHeaderComposeState(taskHeaderState)
+        } else {
+            updateTaskHeaderViewState(taskHeaderState)
         }
+    }
+
+    private fun updateTaskHeaderViewState(taskHeaderState: TaskHeaderUiState) {
+        if (taskHeaderView == null && taskHeaderState is TaskHeaderUiState.ThumbnailHeader) {
+            createTaskHeaderView()
+        }
+        taskHeaderView?.setState(taskHeaderState)
+    }
+
+    private fun updateTaskHeaderComposeState(taskHeaderState: TaskHeaderUiState) {
+        if (taskHeaderCompose == null && taskHeaderState is TaskHeaderUiState.ThumbnailHeader) {
+            createTaskHeaderComposeUi()
+        }
+        this.taskHeaderState = taskHeaderState
+    }
+
+    private fun createTaskHeaderComposeUi() {
+        taskHeaderCompose =
+            ComposeView(context).apply {
+                setContent { PlatformTheme { TaskHeader(taskHeaderState) } }
+            }
+        addHeaderViewToLayout()
+    }
+
+    private fun createTaskHeaderView() {
+        taskHeaderView =
+            findViewById<ViewStub>(R.id.task_header_view)
+                .apply { layoutResource = R.layout.task_header_view }
+                .inflate() as TaskHeaderView
+    }
+
+    private fun addHeaderViewToLayout() {
+        val params =
+            LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                startToStart = PARENT_ID
+                endToEnd = PARENT_ID
+                topToTop = PARENT_ID
+            }
+        addView(taskHeaderCompose, params)
     }
 
     private fun createTaskThumbnailView() {
@@ -357,8 +429,8 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
         taskAppTimerUiState: TaskAppTimerUiState,
         taskId: Int?,
     ) {
-        createHeaderView(taskHeaderState)
-        taskHeaderView?.setState(taskHeaderState)
+        updateTaskHeaderState(taskHeaderState)
+        updateCloseTaskAccessibilityAction(taskHeaderState)
         taskThumbnailView?.setState(taskThumbnailUiState, taskId)
         createAppTimerToastView(taskAppTimerUiState)
 
@@ -368,8 +440,23 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
+    private fun updateCloseTaskAccessibilityAction(taskHeaderState: TaskHeaderUiState) {
+        if (useComposeTaskHeader) {
+            closeTaskAccessibilityAction =
+                if (taskHeaderState is TaskHeaderUiState.ThumbnailHeader) {
+                    createCloseTaskAccessibilityAction(context, taskHeaderState.title)
+                } else {
+                    null
+                }
+        }
+    }
+
     fun setTaskHeaderAlpha(alpha: Float) {
-        taskHeaderView?.alpha = alpha
+        if (useComposeTaskHeader) {
+            taskHeaderCompose?.alpha = alpha
+        } else {
+            taskHeaderView?.alpha = alpha
+        }
     }
 
     fun onTaskViewDisplayConfigChanged(
@@ -539,6 +626,12 @@ class TaskContentView @JvmOverloads constructor(context: Context, attrs: Attribu
             AccessibilityAction(
                 actionId,
                 context.getString(R.string.split_app_usage_settings, taskDescription),
+            )
+
+        private fun createCloseTaskAccessibilityAction(context: Context, taskDescription: String?) =
+            AccessibilityAction(
+                R.id.action_close,
+                context.getString(R.string.close_task_accessibility, taskDescription),
             )
     }
 }
