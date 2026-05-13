@@ -77,6 +77,7 @@ import com.android.quickstep.util.SlideInRemoteTransition
 import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.android.window.flags.Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
@@ -455,8 +456,9 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     @TaskbarMode(PINNED)
-    fun testKeyboardQuickSwitchLaunchesTaskAsDesktopApp() {
+    fun testKeyboardQuickSwitchLaunchesTaskAsDesktopAppWithTransition() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
         // apps are added, even if not present initially.
@@ -500,6 +502,56 @@ class TaskbarOverflowTest {
         assertThat(taskIdCaptor.firstValue).isEqualTo(0)
         assertThat(transitionCaptor.firstValue.remoteTransition)
             .isInstanceOf(SlideInRemoteTransition::class.java)
+        assertThat(transitionSource.firstValue)
+            .isEqualTo(DesktopModeTransitionSource.KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    @TaskbarMode(PINNED)
+    fun testKeyboardQuickSwitchLaunchesTaskAsDesktopApp() {
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        // Assume there are at least all apps and divider icon, as they would appear once running
+        // apps are added, even if not present initially.
+        val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
+
+        val targetOverflowSize = 5
+        val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
+        createDesktopTask(createdTasks)
+
+        assertThat(taskbarOverflowIconIndex).isEqualTo(initialIconCount)
+
+        tapOverflowIcon()
+        // Keyboard quick switch view is shown only after list of recent task is asynchronously
+        // retrieved from the recents model.
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.isShownFromTaskbar })
+            .isTrue()
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
+            .containsExactlyElementsIn(0..targetOverflowSize)
+
+        runOnTaskbarUiThreadSync { keyboardQuickSwitchController.launchFocusedTask() }
+
+        // `keyboardQuickSwitchController.launchFocusedTask()` will post a task to activate target
+        // desk to `UI_HELPER_EXECUTOR`. Flush the executor to make sure the task runs before
+        // verifying mocks.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
+
+        val deskIdCaptor = argumentCaptor<Int>()
+        val taskIdCaptor = argumentCaptor<Int>()
+        val transitionCaptor = argumentCaptor<RemoteTransition>()
+        val transitionSource = argumentCaptor<DesktopModeTransitionSource>()
+        verify(systemUiProxySpy)
+            ?.activateDesk(
+                deskIdCaptor.capture(),
+                transitionCaptor.capture(),
+                taskIdCaptor.capture(),
+                transitionSource.capture(),
+            )
+        assertThat(deskIdCaptor.firstValue).isEqualTo(0)
+        assertThat(taskIdCaptor.firstValue).isEqualTo(0)
+        assertThat(transitionCaptor.firstValue).isNull()
         assertThat(transitionSource.firstValue)
             .isEqualTo(DesktopModeTransitionSource.KEYBOARD_SHORTCUT)
     }
