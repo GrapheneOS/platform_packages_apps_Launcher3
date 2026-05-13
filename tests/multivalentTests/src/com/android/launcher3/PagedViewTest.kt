@@ -30,12 +30,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags.FLAG_ENABLE_MOUSE_INTERACTION_CHANGES
 import com.android.launcher3.pageindicators.PageIndicatorDots
+import com.android.launcher3.util.EdgeEffectCompat
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
@@ -98,5 +100,32 @@ class PagedViewTest {
         moveEvent.recycle()
     }
 
-    private class TestPagedView(context: Context) : PagedView<PageIndicatorDots>(context)
+    @Test
+    fun setEndEdgeEffect_ltr_assignsToRight() {
+        pagedView.setRtl(false)
+        val edgeEffect: EdgeEffectCompat = mock()
+
+        pagedView.setEndEdgeEffect(edgeEffect)
+
+        assertThat(pagedView.getEdgeGlowRight()).isEqualTo(edgeEffect)
+    }
+
+    @Test
+    fun setEndEdgeEffect_rtl_assignsToLeft() {
+        pagedView.setRtl(true)
+        val edgeEffect: EdgeEffectCompat = mock()
+
+        pagedView.setEndEdgeEffect(edgeEffect)
+
+        assertThat(pagedView.getEdgeGlowLeft()).isEqualTo(edgeEffect)
+    }
+
+    private class TestPagedView(context: Context) : PagedView<PageIndicatorDots>(context) {
+        fun setRtl(rtl: Boolean) {
+            mIsRtl = rtl
+        }
+
+        fun getEdgeGlowLeft(): EdgeEffectCompat = mEdgeGlowLeft
+        fun getEdgeGlowRight(): EdgeEffectCompat = mEdgeGlowRight
+    }
 }
