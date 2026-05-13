@@ -104,8 +104,6 @@ import com.android.personalcontext.ace.client.clientsdk.ui.AceEmbeddedOverlapSta
 import com.android.personalcontext.ace.client.clientsdk.ui.AceEmbeddedSurfaceView
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberOverlapState
 import com.android.personalcontext.ace.client.clientsdk.ui.rememberSessionState
-import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
-import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.systemui.shared.Flags.enableSage
 import kotlin.math.abs
 import kotlin.math.max
@@ -582,20 +580,16 @@ private fun ActionListItem(
                 ),
         )
 
-    if (enableSage() && action.actionType == ActionType.RICH_CARD && aceRichCardState != null) {
-        val clientSessionId = action.clientSessionId ?: return
-        val cardIds = action.cardIds ?: return
+    val richCardContextHint = action.richCardContextHint
 
-        val hints =
-            remember(action.clientSessionId, action.cardIds) {
-                setOf(
-                    RichCardHint(clientSessionId = clientSessionId, cardIds = cardIds)
-                        .toContextHint()
-                )
-            }
-
+    if (
+        enableSage() &&
+            action.actionType == ActionType.RICH_CARD &&
+            aceRichCardState != null &&
+            richCardContextHint != null
+    ) {
         RichCard(
-            hints = hints,
+            hints = setOf(richCardContextHint),
             aceRichCardState = aceRichCardState,
             onInsightEgressed = onInsightEgressed,
             modifier =

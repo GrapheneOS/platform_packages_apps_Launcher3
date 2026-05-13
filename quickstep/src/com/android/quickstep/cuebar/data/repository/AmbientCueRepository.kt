@@ -23,6 +23,7 @@ import android.app.BroadcastOptions
 import android.app.PendingIntent
 import android.app.assist.ActivityId
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -70,12 +71,14 @@ import com.android.launcher3.taskbar.CueBarInsightRendererService
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
+import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
@@ -327,6 +330,7 @@ constructor(
                                     } else if (event is ConversationExitEvent) {
                                         currentActivityId = null
                                         currentAutofillId = null
+                                        isDeactivated.dispatchValue(true)
                                     }
                                 }
                                 .clientEventTimestamp
@@ -474,8 +478,7 @@ constructor(
                 ?.getBoolean(EXTRA_ONE_TAP_ENABLED, false) ?: false
         val onPerformAction: () -> Unit
         val title = display.title.toString()
-        var clientSessionId: String? = null
-        var cardIds: List<String>? = null
+        var richCardContextHint: ContextHint? = null
         when {
             insight is ActionableInsight -> {
                 actionType = MA_ACTION_TYPE_NAME
@@ -525,31 +528,47 @@ constructor(
                 }
             }
             enableSage() && insight.isPrototypeInsight<ClientActionInsight>() -> {
-                var liveDataQueryIntent: PendingIntent? = null
-                try {
-                    (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
+                val showCardParams =
+                    try {
+                        (insight.toPrototypeInsight<ClientActionInsight>()?.clientActionParams
                             as? ShowCardsParams)
-                        ?.run {
-                            clientSessionId = this.clientSessionId
-                            cardIds = this.selectedCardIds
-                            liveDataQueryIntent = this.liveDataQueryIntent
-                        }
-                } catch (e: RuntimeException) {
-                    Log.e(TAG, "Failed to parse ClientActionInsight", e)
-                }
-
-                if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
-                    Log.w(TAG, "ClientActionInsight is missing clientSessionId or cardIds.")
+                    } catch (e: RuntimeException) {
+                        Log.e(TAG, "Failed to parse ClientActionInsight", e)
+                        null
+                    }
+                val clientSessionId = showCardParams?.clientSessionId
+                val cardIds = showCardParams?.selectedCardIds
+                val liveDataQueryBundle = showCardParams?.liveDataQueryBundle
+                if (
+                    clientSessionId.isNullOrEmpty() ||
+                        cardIds.isNullOrEmpty() ||
+                        liveDataQueryBundle == null
+                ) {
+                    Log.w(
+                        TAG,
+                        "ClientActionInsight is missing clientSessionId, cardIds, or liveDataQueryBundle",
+                    )
                     return emptyList()
                 }
+                richCardContextHint = RichCardHint(clientSessionId, cardIds).toContextHint()
                 actionType = CARD_ACTION_TYPE_NAME
                 onPerformAction = {
                     try {
-                        val options = ActivityOptions.makeBasic()
-                        options.pendingIntentBackgroundActivityStartMode =
-                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                        val options =
+                            BroadcastOptions.makeBasic().apply { setShareIdentityEnabled(true) }
 
-                        liveDataQueryIntent?.send(options.toBundle())
+                        liveDataQueryBundle
+                            .getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
+                            ?.let { intent ->
+                                intent.putExtra(
+                                    CLIENT_SESSION_ID_KEY,
+                                    richCardContextHint?.hintId.toString(),
+                                )
+
+                                weakTaskbarActivityContext
+                                    .get()
+                                    ?.sendBroadcast(intent, null, options.toBundle())
+                            }
                     } catch (e: PendingIntent.CanceledException) {
                         Log.e(TAG, "Failed to launch; PendingIntent is Canceled", e)
                     }
@@ -616,8 +635,7 @@ constructor(
                 oneTapEnabled = oneTapEnabled,
                 oneTapDelayMs = DEFAULT_ONE_TAP_DELAY_MS,
                 isEnabledWithImeVisible = isEnabledWithImeVisible,
-                clientSessionId = clientSessionId,
-                cardIds = cardIds,
+                richCardContextHint = richCardContextHint,
             )
         )
     }
@@ -804,6 +822,10 @@ constructor(
         @VisibleForTesting const val CARD_ACTION_TYPE_NAME = "richcard"
 
         private const val ATTRIBUTION_INTENT_HINT_TYPE = "attributionIntentHint"
+
+        // Keys for unpackaging the live data bundle
+        private const val EXTRA_INTENT_KEY = "extra_intent"
+        private const val CLIENT_SESSION_ID_KEY = "client_session_id"
     }
 }
 

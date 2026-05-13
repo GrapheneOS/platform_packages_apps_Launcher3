@@ -19,9 +19,12 @@ package com.android.launcher3.taskbar
 import android.app.PendingIntent
 import android.app.assist.ActivityId
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.IBinder
+import android.platform.test.annotations.RequiresFlagsEnabled
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.RenderToken
 import android.service.personalcontext.hint.AutofillInlineRequestHint
@@ -52,10 +55,12 @@ import com.android.launcher3.R
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
+import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
@@ -65,12 +70,14 @@ import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Com
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MR_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.RENDER_IN_CUE_BAR
+import com.android.systemui.shared.Flags.FLAG_ENABLE_SAGE
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +92,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 
 @RunWith(AndroidJUnit4::class)
@@ -92,6 +100,7 @@ class AmbientCueRepositoryTest {
 
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 1) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 2) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private val taskbarActivityContext: TaskbarActivityContext
         get() = taskbarUnitTestRule.activityContext
@@ -755,6 +764,8 @@ class AmbientCueRepositoryTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
+    @Ignore("b/513768741 - RichCardHint conversion not available in toPrototypeHint")
     fun mapContextInsightToAction_clientActionInsight_createsCardModel() {
         val clientSessionId = "test_session_id"
         val cardIds = listOf("card_1", "card_2")
@@ -765,8 +776,9 @@ class AmbientCueRepositoryTest {
             repository.mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
-        assertThat(actionModel.clientSessionId).isEqualTo(clientSessionId)
-        assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
+        val richCardHint = actionModel.richCardContextHint?.toPrototypeHint<RichCardHint>()
+        assertThat(richCardHint?.clientSessionId).isEqualTo(clientSessionId)
+        assertThat(richCardHint?.cardIds).containsExactlyElementsIn(cardIds)
     }
 
     @Test
@@ -874,11 +886,12 @@ class AmbientCueRepositoryTest {
     }
 
     @Test
-    fun mapContextInsightToAction_clientActionInsight_sendsLiveDataQueryIntentOnPerformAction() {
+    @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
+    fun mapContextInsightToAction_clientActionInsight_sendsLiveDataQueryBroadcastOnPerformAction() {
         val clientSessionId = "test_session_id"
         val cardIds = listOf("card_1", "card_2")
-        val liveDataQueryIntent = mock(PendingIntent::class.java)
-        val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataQueryIntent)
+        val liveDataIntent = Intent("com.example.QUERY")
+        val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataIntent)
         val conversationHint = createConversationHint()
 
         val result =
@@ -887,7 +900,7 @@ class AmbientCueRepositoryTest {
 
         actionModel.onPerformAction.invoke()
 
-        verify(liveDataQueryIntent).send(any<Bundle>())
+        verify(mockTaskbarContext).sendBroadcast(any<Intent>(), anyOrNull<String>(), any<Bundle>())
     }
 
     private fun mockConversationDataForEgress(
@@ -930,14 +943,20 @@ class AmbientCueRepositoryTest {
     private fun mockClientActionInsight(
         clientSessionId: String,
         cardIds: List<String>,
-        liveDataQueryIntent: PendingIntent? = null,
+        liveDataIntent: Intent? = null,
     ): ContextInsight {
+        val bundle =
+            Bundle().apply {
+                if (liveDataIntent != null) {
+                    putParcelable("extra_intent", liveDataIntent)
+                }
+            }
         val showCardsParams =
             ShowCardsParams(
                 clientSessionId = clientSessionId,
                 selectedCardIds = cardIds,
-                liveDataQueryBundle = null,
-                liveDataQueryIntent = liveDataQueryIntent,
+                liveDataQueryBundle = bundle,
+                liveDataQueryIntent = null,
             )
         val displayDetails = mockInsightDisplayDetails()
         val clientActionInsight =

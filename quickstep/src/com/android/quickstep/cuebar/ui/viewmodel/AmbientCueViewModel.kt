@@ -454,8 +454,7 @@ constructor(
                             },
                         oneTapEnabled = action.oneTapEnabled,
                         oneTapDelayMs = action.oneTapDelayMs,
-                        clientSessionId = action.clientSessionId,
-                        cardIds = action.cardIds,
+                        richCardContextHint = action.richCardContextHint,
                     )
                 }
                 .toList()
