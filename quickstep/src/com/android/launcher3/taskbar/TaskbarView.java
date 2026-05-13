@@ -1679,10 +1679,15 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
                 iconEnd = iconStart + mItemMarginLeftRight;
             } else if (child instanceof TaskbarContainer tic && tic.isGroupIconContainer()) {
-                iconEnd -= mItemMarginLeftRight;
-                int iconStart = iconEnd - tic.getSpaceNeeded();
-                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
-                iconEnd = iconStart - mItemMarginLeftRight;
+                if (tic.getShownItemCount() > 0) {
+                    iconEnd -= mItemMarginLeftRight;
+                    int iconStart = iconEnd - tic.getSpaceNeeded();
+                    child.layout(
+                            iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                    iconEnd = iconStart - mItemMarginLeftRight;
+                } else {
+                    child.layout(iconEnd, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                }
             } else {
                 iconEnd -= mItemMarginLeftRight;
                 int iconStart = iconEnd - mIconTouchSize;
@@ -1813,6 +1818,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         iconLayoutBoundsWidth -= mAllAppsButtonTranslationOffset;
 
         return iconLayoutBoundsWidth;
+    }
+
+    @VisibleForTesting
+    int getItemMarginLeftRight() {
+        return mItemMarginLeftRight;
     }
 
     /** Returns the number of visible icons in the taskbar. **/

@@ -1423,6 +1423,37 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         assertThat(taskbarView).hasIconTypes(HOTSEAT, DIVIDER, ALL_APPS)
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    fun testLayoutGroupIconContainer_withOneIcon_includesMargins() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
+        }
+        forceLayoutUpdate()
+
+        // All Apps right margin and Hotseat left margin.
+        val hotseatContainer = requireNotNull(taskbarView.taskbarHotseatIconsContainer)
+        val spacing = hotseatContainer.left - taskbarView.allAppsButtonContainer.right
+        assertThat(spacing).isEqualTo(2 * taskbarView.itemMarginLeftRight)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    fun testLayoutGroupIconContainer_emptyContainer_excludesMargins() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), createRecents(1), emptyList())
+        }
+        forceLayoutUpdate()
+
+        val hotseatContainer = requireNotNull(taskbarView.taskbarHotseatIconsContainer)
+        val allApps = taskbarView.allAppsButtonContainer
+        val margin = taskbarView.itemMarginLeftRight
+
+        // Only All Apps right margin.
+        val spacing = hotseatContainer.left - allApps.right
+        assertThat(spacing).isEqualTo(margin)
+    }
+
     /** Returns the number of expected recents outside of the overflow based on [hotseatSize]. */
     private fun getExpectedNumRecentsWithOverflow(hotseatSize: Int = 0): Int {
         return 0.coerceAtLeast(maxShownRecents - hotseatSize - 1)
