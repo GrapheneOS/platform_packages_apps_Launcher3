@@ -136,13 +136,13 @@ constructor(
     var taskLayoutStateMap = emptyMap<TaskId, TaskLayoutState>()
         @VisibleForTesting set
 
-    fun bind(taskViewType: TaskViewType, vararg taskId: TaskId) {
+    fun onBind(taskViewType: TaskViewType, vararg taskId: TaskId) {
         this.taskViewType = taskViewType
         taskIds.value =
             taskId.toSet().also { Log.d(TAG, "bind $this as $taskViewType to taskIds: $it") }
     }
 
-    fun unbind() {
+    fun onUnbind() {
         taskIds.value = emptySet()
         Log.d(TAG, "unbind $this")
     }

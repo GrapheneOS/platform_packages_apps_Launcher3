@@ -75,14 +75,14 @@ class TaskContainer(
     val itemInfo: TaskViewItemInfo
         get() = TaskViewItemInfo(taskView, this)
 
-    fun bind() =
-        traceSection("TaskContainer.bind") {
-            digitalWellBeingToast?.bind(task, taskView, snapshotView, stagePosition)
+    fun onBind() =
+        traceSection("TaskContainer.onBind") {
+            digitalWellBeingToast?.onBind(task, taskView, snapshotView, stagePosition)
         }
 
-    fun destroy() =
-        traceSection("TaskContainer.destroy") {
-            digitalWellBeingToast?.destroy()
+    fun onUnbind() =
+        traceSection("TaskContainer.onUnbind") {
+            digitalWellBeingToast?.onUnbind()
             taskContentView.scaleX = 1f
             taskContentView.scaleY = 1f
             overlay.reset()
