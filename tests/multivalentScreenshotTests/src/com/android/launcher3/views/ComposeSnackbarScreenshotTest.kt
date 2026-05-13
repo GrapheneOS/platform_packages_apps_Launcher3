@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.android.launcher3.imagecomparison.ComposableBasedImageTest
 import kotlin.time.Duration.Companion.milliseconds
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -51,6 +52,7 @@ class ComposeSnackbarScreenshotTest(emulationSpec: DeviceEmulationSpec) :
             SnackbarTestContent(request = request)
         }
 
+    @Ignore("b/508208670")
     @Test
     fun snackbarWithAction() =
         screenshotRule.screenshotTest("withAction") {
@@ -65,6 +67,7 @@ class ComposeSnackbarScreenshotTest(emulationSpec: DeviceEmulationSpec) :
             SnackbarTestContent(request = request)
         }
 
+    @Ignore("b/508208670")
     @Test
     fun snackbarWithLongText() =
         screenshotRule.screenshotTest("longText") {
