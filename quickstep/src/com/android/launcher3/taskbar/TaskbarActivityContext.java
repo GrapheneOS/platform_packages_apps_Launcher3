@@ -1948,6 +1948,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         int desktopInstanceCount = getTaskbarIconDesktopInstanceCount(tag);
         if (Flags.enableTaskbarIconDesktopClicks() && desktopInstanceCount > 1) {
+            if (mControllers.taskbarPopupController.isManageWindowsViewOpen()) {
+                mControllers.taskbarPopupController.maybeCloseMultiInstanceMenu();
+                return;
+            }
             AbstractFloatingView.closeAllOpenViews(this);
             taskbarUIController.closeOpenLauncherViews();
             mControllers.taskbarPopupController.toggleMultiInstanceMenu(view);
