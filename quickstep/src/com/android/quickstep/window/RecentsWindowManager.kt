@@ -127,7 +127,6 @@ import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
 import com.android.quickstep.fallback.RecentsState.Companion.MODAL_TASK
 import com.android.quickstep.fallback.RecentsState.Companion.OVERVIEW_SPLIT_SELECT
 import com.android.quickstep.fallback.toLauncherStateOrdinal
-import com.android.quickstep.split.SplitFromRunningTaskController
 import com.android.quickstep.split.SplitScreenAppResolver
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.QuickstepProtoLogGroup
@@ -146,6 +145,7 @@ import com.android.systemui.shared.system.TaskStackChangeListeners
 import com.android.window.flags.Flags.useInputReportedFocusForAccessibility
 import com.android.wm.shell.shared.IOverviewOverlayLeashInvalidationCallback
 import com.android.wm.shell.shared.desktopmode.DesktopState
+import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Provider
@@ -177,7 +177,7 @@ constructor(
     lifeCycle: PerDisplayCleanupTask,
     @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE)
     private val blurState: ListenableRef<Boolean>,
-    private val overviewComponentObserver: Provider<OverviewComponentObserver>,
+    private val overviewComponentObserver: Lazy<OverviewComponentObserver>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
 ) :
     RecentsWindowContext(windowContext, wallpaperColorHints.hints, invariantDeviceProfile),
@@ -231,7 +231,7 @@ constructor(
 
     private val splitFromRunningTaskController =
         if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers())
-            SplitFromRunningTaskController(this)
+            activityComponent.createSplitFromRunningTaskController()
         else null
 
     private val splitSelectStateController: SplitSelectStateController =

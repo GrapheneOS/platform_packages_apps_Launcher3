@@ -156,7 +156,7 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         // SplitSelectStateController needs to be created before setContentView()
         if (Flags.consolidateSplitKeyboardShortcutControllers()) {
             SplitFromRunningTaskController splitFromRunningTaskController =
-                    new SplitFromRunningTaskController(this);
+                    getActivityComponent().createSplitFromRunningTaskController();
             mSplitSelectStateController =
                     new SplitSelectStateController(this, getStateManager(),
                             null /* depthController */, getStatsLogManager(),

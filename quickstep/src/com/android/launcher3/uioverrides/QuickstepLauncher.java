@@ -341,7 +341,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         RecentsView<?, LauncherState> overviewPanel = getOverviewPanel();
         SystemUiProxy systemUiProxy = SystemUiProxy.INSTANCE.get(this);
         if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
-            mSplitFromRunningTaskController = new SplitFromRunningTaskController(this);
+            mSplitFromRunningTaskController =
+                    getActivityComponent().createSplitFromRunningTaskController();
             mSplitSelectStateController =
                     new SplitSelectStateController(this, getStateManager(),
                             getDepthController(), getStatsLogManager(),
