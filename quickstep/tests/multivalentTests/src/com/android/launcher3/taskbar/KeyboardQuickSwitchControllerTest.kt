@@ -49,6 +49,7 @@ import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.android.window.flags.Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
@@ -220,7 +221,8 @@ class KeyboardQuickSwitchControllerTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun launchDesktopApp_notOnDesktop_shouldCallSysUIProxyToStartSpecificApp() {
+    @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun launchDesktopApp_notOnDesktop_shouldCallSysUIProxyToStartSpecificAppWithTransition() {
         val deskId = 1
         updateRecentsModel(listOf(createDesktopTask(listOf(PREVIOUS_TASK_ID), deskId)))
 
@@ -237,6 +239,29 @@ class KeyboardQuickSwitchControllerTest {
         assertThat(deskIdCaptor.firstValue).isEqualTo(deskId)
         assertThat(transitionCaptor.firstValue.remoteTransition)
             .isInstanceOf(SlideInRemoteTransition::class.java)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
+        FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
+    )
+    fun launchDesktopApp_notOnDesktop_shouldCallSysUIProxyToStartSpecificApp() {
+        val deskId = 1
+        updateRecentsModel(listOf(createDesktopTask(listOf(PREVIOUS_TASK_ID), deskId)))
+
+        triggerAltTabAndLaunchFocusedTask()
+
+        val deskIdCaptor = argumentCaptor<Int>()
+        verify(systemUiProxySpy)
+            ?.activateDesk(
+                deskIdCaptor.capture(),
+                transitionCaptor.capture(),
+                taskIdToReorderToFront = eq(PREVIOUS_TASK_ID),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+            )
+        assertThat(deskIdCaptor.firstValue).isEqualTo(deskId)
+        assertThat(transitionCaptor.firstValue).isNull()
     }
 
     @Test
