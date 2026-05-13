@@ -29,6 +29,7 @@ android_library {
     srcs: [
         "src/com/android/launcher3/composelib/components/Animations.kt",
         "src/com/android/launcher3/composelib/components/BorderOnFocus.kt",
+        "src/com/android/launcher3/composelib/components/DragModifiers.kt",
     ],
     static_libs: [
         "androidx.compose.foundation_foundation",
