@@ -77,11 +77,15 @@ import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.wm.shell.splitscreen.ISplitSelectListener;
 
+import dagger.Lazy;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+
+import javax.inject.Inject;
 
 /**
  * Handles the transition from a fullscreen app to split select, when triggered from desktop mode
@@ -93,7 +97,7 @@ public class SplitFromRunningTaskController {
             DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue();
     private final QuickstepLauncher mLauncher;
     private final RecentsWindowManager mRecentsWindowManager;
-    private final OverviewComponentObserver mOverviewComponentObserver;
+    private final Lazy<OverviewComponentObserver> mOverviewComponentObserver;
     private final int mSplitPlaceholderSize;
     private final int mSplitPlaceholderInset;
     private final Context mContext;
@@ -105,8 +109,12 @@ public class SplitFromRunningTaskController {
     @Nullable
     private RecentsAnimationController mRecentsAnimationController;
 
-    public SplitFromRunningTaskController(RecentsViewContainer recentsViewContainer) {
+    @Inject
+    public SplitFromRunningTaskController(
+            RecentsViewContainer recentsViewContainer,
+            Lazy<OverviewComponentObserver> overviewComponentObserver) {
         mContainer = recentsViewContainer;
+        mOverviewComponentObserver = overviewComponentObserver;
         if (recentsViewContainer instanceof QuickstepLauncher) {
             mLauncher = (QuickstepLauncher) recentsViewContainer;
             mRecentsWindowManager = null;
@@ -120,7 +128,6 @@ public class SplitFromRunningTaskController {
         }
 
         mContext = mContainer.asContext();
-        mOverviewComponentObserver = OverviewComponentObserver.INSTANCE.get(mContext);
         mSplitPlaceholderSize = mContext.getResources()
                 .getDimensionPixelSize(R.dimen.split_placeholder_size);
         mSplitPlaceholderInset = mContext.getResources()
@@ -220,10 +227,11 @@ public class SplitFromRunningTaskController {
                 }
             });
 
+            OverviewComponentObserver observer = mOverviewComponentObserver.get();
             Intent intent = (SPLIT_SELECT_ON_EXTERNAL_DISPLAY_ENABLED
                     && displayId != DEFAULT_DISPLAY)
-                    ? mOverviewComponentObserver.getHomeIntent(displayId)
-                    : mOverviewComponentObserver.getOverviewIntent();
+                    ? observer.getHomeIntent(displayId)
+                    : observer.getOverviewIntent();
 
             UI_HELPER_EXECUTOR.execute(() -> {
                 // Transition from app to enter stage split in launcher with recents animation
