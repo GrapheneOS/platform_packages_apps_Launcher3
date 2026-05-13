@@ -1715,11 +1715,7 @@ public abstract class AbsSwipeUpHandler<
                     isScrolling = true;
                 }
                 if (mRecentsView.getScroller().getDuration() > maxDuration) {
-                    mRecentsView.snapToPage(nextPage, Math.toIntExact(gesturePapercutsPart1()
-                            ? Math.min(
-                            maxDuration,
-                            Math.abs(mRecentsView.getScrollDelta(nextPage)))
-                            : maxDuration));
+                    mRecentsView.snapToPage(nextPage, Math.toIntExact(maxDuration));
                     isScrolling = true;
                 }
                 if (!mGestureState.isHandlingAtomicEvent() || isScrolling) {
