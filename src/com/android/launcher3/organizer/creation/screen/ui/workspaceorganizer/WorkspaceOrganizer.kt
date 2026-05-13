@@ -21,18 +21,20 @@ import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -43,77 +45,132 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.launcher3.R
+import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerAddScreenButton
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerCloseButton
 
 @Composable
 fun WorkspaceOrganizer(
+    uiState: WorkspaceOrganizerUiState,
     onArrowBack: () -> Unit,
     onNavigateToSpaceCreator: () -> Unit,
-    viewModel: WorkspaceOrganizerViewModel,
+    onLoadPageBitmap: (Int) -> Unit,
+    onUnloadPageBitmap: (Int) -> Unit,
+    onSelectPage: (Int) -> Unit,
+    onMoveWorkspacePage: (Int, Int) -> Unit,
+    onMoveSelectedWorkspacePage: (Int) -> Unit,
+    onRemoveSelectedWorkspacePage: () -> Unit,
 ) {
+    val gridState = rememberLazyGridState()
+    val density = LocalDensity.current
+    val maxOffsetPx = with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() }
+
+    val baseColor = colorResource(R.color.materialColorSurfaceDim)
+    val topBarBackgroundColor by
+        remember(baseColor) {
+            derivedStateOf {
+                if (gridState.firstVisibleItemIndex > 0) {
+                    baseColor
+                } else {
+                    val offset = gridState.firstVisibleItemScrollOffset.toFloat()
+                    val progress = (offset / maxOffsetPx).coerceIn(0f, 1f)
+                    baseColor.copy(alpha = progress)
+                }
+            }
+        }
+
     Scaffold(
         containerColor = Color.Transparent,
-        floatingActionButton = { FloatingMenu(viewModel) },
+        floatingActionButton = {
+            if (uiState.pages.size > 1) {
+                FloatingMenu(
+                    pages = uiState.pages,
+                    selectedPageId = uiState.selectedPageId,
+                    onMoveSelectedWorkspacePage = onMoveSelectedWorkspacePage,
+                    onRemoveSelectedWorkspacePage = onRemoveSelectedWorkspacePage,
+                )
+            }
+        },
         floatingActionButtonPosition = FabPosition.Center,
         topBar = {
-            CenterAlignedTopAppBar(
-                modifier = Modifier.padding(WorkspaceOrganizerDimens.contentSidePadding),
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                title = {},
-                navigationIcon = { OrganizerCloseButton(onArrowBack) },
-            )
+            Box(modifier = Modifier.fillMaxWidth().background(topBarBackgroundColor)) {
+                CenterAlignedTopAppBar(
+                    modifier =
+                        Modifier.padding(
+                            start = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                            top = 0.dp,
+                            end = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                            bottom = 0.dp,
+                        ),
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                        ),
+                    title = {},
+                    navigationIcon = { OrganizerCloseButton(onArrowBack) },
+                    actions = { OrganizerAddScreenButton(onNavigateToSpaceCreator) },
+                )
+            }
         },
     ) { padding ->
-        WorkspaceOrganizerContent(viewModel, padding, onNavigateToSpaceCreator)
+        WorkspaceOrganizerContent(
+            uiState = uiState,
+            padding = padding,
+            onNavigateToSpaceCreator = onNavigateToSpaceCreator,
+            gridState = gridState,
+            onLoadPageBitmap = onLoadPageBitmap,
+            onUnloadPageBitmap = onUnloadPageBitmap,
+            onSelectPage = onSelectPage,
+            onMoveWorkspacePage = onMoveWorkspacePage,
+        )
     }
 }
 
 @Composable
-fun WorkspaceOrganizerContent(
-    viewModel: WorkspaceOrganizerViewModel,
+private fun WorkspaceOrganizerContent(
+    uiState: WorkspaceOrganizerUiState,
     padding: PaddingValues,
     onNavigateToSpaceCreator: () -> Unit,
+    gridState: LazyGridState,
+    onLoadPageBitmap: (Int) -> Unit,
+    onUnloadPageBitmap: (Int) -> Unit,
+    onSelectPage: (Int) -> Unit,
+    onMoveWorkspacePage: (Int, Int) -> Unit,
 ) {
-    val uiState = viewModel.uiState
     val pages = uiState.pages
     val dragAndDropState = remember { DragAndDropWorkspaceState() }
-
-    val gridState = rememberLazyGridState()
 
     LazyVerticalGrid(
         state = gridState,
@@ -121,8 +178,19 @@ fun WorkspaceOrganizerContent(
         horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
         verticalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
         contentPadding =
-            padding.plus(PaddingValues(horizontal = WorkspaceOrganizerDimens.contentSidePadding)),
-        modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
+            PaddingValues(
+                start = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                top =
+                    padding.calculateTopPadding() + WorkspaceOrganizerDimens.contentVerticalPadding,
+                end = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                bottom =
+                    padding.calculateBottomPadding() +
+                        WorkspaceOrganizerDimens.floatingMenuHeight +
+                        WorkspaceOrganizerDimens.contentVerticalPadding +
+                        WorkspaceOrganizerDimens.floatingMenuPadding.calculateTopPadding() +
+                        WorkspaceOrganizerDimens.floatingMenuPadding.calculateBottomPadding(),
+            ),
+        modifier = Modifier.fillMaxSize(),
     ) {
         val selectedPageId = uiState.selectedPageId
         val displayPages = dragAndDropState.getDisplayPages(pages)
@@ -130,17 +198,17 @@ fun WorkspaceOrganizerContent(
             WorkspaceOrganizerPage(
                 page = item,
                 isSelected = item.pageId == selectedPageId,
-                onLoadBitmap = { viewModel.loadPageBitmap(item.pageId) },
-                onUnloadBitmap = { viewModel.unloadPageBitmap(item.pageId) },
-                onClick = { viewModel.selectPage(item.pageId) },
+                onLoadBitmap = { onLoadPageBitmap(item.pageId) },
+                onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
+                onClick = { onSelectPage(item.pageId) },
                 modifier =
                     reorderableItem(
                         state = dragAndDropState,
                         gridState = gridState,
                         page = item,
                         originalPages = pages,
-                        onDragStart = { viewModel.selectPage(item.pageId) },
-                        onDragEnd = { toIndex -> viewModel.moveWorkspacePage(item.pageId, toIndex) },
+                        onDragStart = { onSelectPage(item.pageId) },
+                        onDragEnd = { toIndex -> onMoveWorkspacePage(item.pageId, toIndex) },
                     ),
             )
         }
@@ -208,16 +276,43 @@ fun LazyGridItemScope.reorderableItem(
 }
 
 /** Consolidates layout and visual styling for a workspace page container. */
-private fun Modifier.workspacePageContainer() =
+private fun Modifier.workspacePageContainer(
+    backgroundColor: Color = WorkspaceOrganizerDimens.workspacePageBackgroundColor
+) =
     this.width(WorkspaceOrganizerDimens.workspacePageWidth)
         .height(WorkspaceOrganizerDimens.workspacePageHeight)
         .background(
-            color = Color(WorkspaceOrganizerDimens.workspacePageBackgroundColor),
+            color = backgroundColor,
             shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
         )
 
+// Custom Modifier extension for selection border with gap
+private fun Modifier.selectionBorder(
+    isSelected: Boolean,
+    borderColor: Color,
+    borderWidth: Dp,
+    gap: Dp,
+    cornerRadius: Dp,
+): Modifier =
+    if (isSelected) {
+        this.drawBehind {
+            val borderAndGapPx = (borderWidth + gap).toPx()
+            val outerCornerRadiusPx = (cornerRadius + borderWidth + gap).toPx()
+
+            drawRoundRect(
+                color = borderColor,
+                topLeft = Offset(-borderAndGapPx, -borderAndGapPx),
+                size = Size(size.width + borderAndGapPx * 2, size.height + borderAndGapPx * 2),
+                style = Stroke(width = borderWidth.toPx()),
+                cornerRadius = CornerRadius(outerCornerRadiusPx),
+            )
+        }
+    } else {
+        this
+    }
+
 @Composable
-fun WorkspaceOrganizerPage(
+private fun WorkspaceOrganizerPage(
     page: WorkspacePage,
     isSelected: Boolean,
     onLoadBitmap: () -> Unit,
@@ -225,28 +320,28 @@ fun WorkspaceOrganizerPage(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     DisposableEffect(page.pageId) {
         onLoadBitmap()
         onDispose { onUnloadBitmap() }
     }
+
     Box(
         modifier =
             modifier
                 .workspacePageContainer()
-                .let {
-                    if (isSelected)
-                        it.border(
-                            width = WorkspaceOrganizerDimens.workspaceOrganizerPageBorder,
-                            color = colorResource(R.color.materialColorTertiary),
-                            shape =
-                                RoundedCornerShape(
-                                    size = WorkspaceOrganizerDimens.workspaceCornerSize
-                                ),
-                        )
-                    else it
-                }
-                .clickable { onClick() }
-                .padding(WorkspaceOrganizerDimens.workspacePagePadding)
+                .selectionBorder(
+                    isSelected = isSelected,
+                    borderColor = colorResource(R.color.materialColorTertiaryFixed),
+                    borderWidth = 3.dp,
+                    gap = 2.dp,
+                    cornerRadius = WorkspaceOrganizerDimens.workspaceCornerSize,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                )
     ) {
         page.bitmap?.let {
             Image(
@@ -259,33 +354,43 @@ fun WorkspaceOrganizerPage(
 }
 
 @Composable
-fun WorkspaceOrganizerAddPage(onAddClick: () -> Unit) {
+private fun WorkspaceOrganizerAddPage(onAddClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.workspacePageContainer()
-                .clickable { onAddClick() }
-                .padding(WorkspaceOrganizerDimens.workspacePagePadding),
+            Modifier.workspacePageContainer(
+                    backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor
+                )
+                .clickable { onAddClick() },
     ) {
         Icon(
-            modifier =
-                Modifier.width(WorkspaceOrganizerDimens.workspaceAddButtonSize)
-                    .height(WorkspaceOrganizerDimens.workspaceAddButtonSize),
-            imageVector = Icons.Rounded.Add,
-            contentDescription = "Previous workspace",
+            painter = painterResource(R.drawable.ic_workspace_organizer_add_page_icon),
+            contentDescription = "Create screen",
             tint = Color.White,
+            modifier = Modifier.size(WorkspaceOrganizerDimens.workspaceAddButtonSize),
         )
     }
 }
 
 @Composable
-fun FloatingMenu(viewModel: WorkspaceOrganizerViewModel) {
+private fun FloatingMenu(
+    pages: List<WorkspacePage>,
+    selectedPageId: Int,
+    onMoveSelectedWorkspacePage: (Int) -> Unit,
+    onRemoveSelectedWorkspacePage: () -> Unit,
+) {
+    val selectedPageIndex = pages.indexOfFirst { it.pageId == selectedPageId }
+
+    val showArrows = selectedPageIndex != -1
+    val isFirstPage = selectedPageIndex == 0
+    val isLastPage = selectedPageIndex == pages.lastIndex
+
     Row(
         modifier =
             Modifier.wrapContentWidth()
                 .height(WorkspaceOrganizerDimens.floatingMenuHeight)
                 .background(
-                    color = colorResource(R.color.materialColorTertiary),
+                    color = colorResource(R.color.materialColorOnTertiaryFixedVariant),
                     shape =
                         RoundedCornerShape(
                             size = WorkspaceOrganizerDimens.IconButtonIconContainerRadius
@@ -295,104 +400,201 @@ fun FloatingMenu(viewModel: WorkspaceOrganizerViewModel) {
         horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.SpaceExtraSmallNone),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NavigationArrows(
-            onPrevClick = { viewModel.moveSelectedWorkspacePage(-1) },
-            onNextClick = { viewModel.moveSelectedWorkspacePage(1) },
-        )
-        DeleteWorkspace(onDeleteClick = { viewModel.removeSelectedWorkspacePage() })
+        if (showArrows) {
+            NavigationArrows(
+                isFirstPage = isFirstPage,
+                isLastPage = isLastPage,
+                onPrevClick = { onMoveSelectedWorkspacePage(-1) },
+                onNextClick = { onMoveSelectedWorkspacePage(1) },
+            )
+        }
+        DeleteWorkspace(onDeleteClick = onRemoveSelectedWorkspacePage)
     }
 }
 
 @Composable
-fun DeleteWorkspace(onDeleteClick: () -> Unit) {
-    val tint = colorResource(R.color.materialColorOnTertiaryFixed)
-    TextButton(
-        onClick = onDeleteClick,
+private fun DeleteWorkspace(onDeleteClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
         modifier =
-            Modifier.wrapContentSize()
+            Modifier.width(96.dp)
+                .height(40.dp)
                 .background(
                     color = colorResource(R.color.materialColorTertiaryFixedDim),
-                    shape = RoundedCornerShape(size = 100.dp),
+                    shape = RoundedCornerShape(100.dp),
+                )
+                .clip(RoundedCornerShape(100.dp))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onDeleteClick,
                 ),
     ) {
-        Icon(imageVector = Icons.Default.Delete, contentDescription = "Next workspace", tint = tint)
-        Text("Delete", style = TextStyle(color = tint))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_workspace_organizer_delete_icon),
+                contentDescription = null,
+                tint = colorResource(R.color.materialColorOnTertiaryFixedVariant),
+                modifier = Modifier.size(WorkspaceOrganizerDimens.floatingMenuIconSize),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "Delete",
+                color = colorResource(R.color.materialColorOnTertiaryFixedVariant),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
     }
 }
 
 @Composable
-fun NavigationArrows(onPrevClick: () -> Unit, onNextClick: () -> Unit) {
-    val tint = colorResource(R.color.materialColorOnTertiaryFixed)
+private fun NavigationArrows(
+    isFirstPage: Boolean,
+    isLastPage: Boolean,
+    onPrevClick: () -> Unit,
+    onNextClick: () -> Unit,
+) {
+
+    if (isFirstPage && isLastPage) {
+        return
+    }
+    val tint = colorResource(R.color.materialColorOnTertiaryFixedVariant)
     val iconBackground = colorResource(R.color.materialColorTertiaryFixedDim)
+
+    if (isFirstPage) {
+        SingleArrowButton(
+            iconRes = R.drawable.ic_workspace_organizer_end_arrow,
+            contentDescription = "Next workspace",
+            onClick = onNextClick,
+            tint = tint,
+            background = iconBackground,
+        )
+    } else if (isLastPage) {
+        SingleArrowButton(
+            iconRes = R.drawable.ic_workspace_organizer_start_arrow,
+            contentDescription = "Previous workspace",
+            onClick = onPrevClick,
+            tint = tint,
+            background = iconBackground,
+        )
+    } else {
+        DoubleArrowButtons(
+            onPrevClick = onPrevClick,
+            onNextClick = onNextClick,
+            tint = tint,
+            background = iconBackground,
+        )
+    }
+}
+
+@Composable
+private fun SingleArrowButton(
+    iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color,
+    background: Color,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.width(96.dp)
+                .height(40.dp)
+                .background(color = background, shape = RoundedCornerShape(100.dp))
+                .clip(RoundedCornerShape(100.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(WorkspaceOrganizerDimens.floatingMenuIconSize),
+        )
+    }
+}
+
+@Composable
+private fun DoubleArrowButtons(
+    onPrevClick: () -> Unit,
+    onNextClick: () -> Unit,
+    tint: Color,
+    background: Color,
+) {
+    val leftShape =
+        RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 8.dp)
+    val rightShape =
+        RoundedCornerShape(topStart = 8.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 24.dp)
     Row(
         Modifier.wrapContentSize().padding(all = 0.dp),
         horizontalArrangement =
             spacedBy(WorkspaceOrganizerDimens.navigationArrowsSpacing, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
-            onClick = onPrevClick,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier =
-                Modifier.wrapContentSize()
-                    .background(
-                        color = iconBackground,
-                        shape =
-                            RoundedCornerShape(
-                                topStart = 24.dp,
-                                topEnd = 8.dp,
-                                bottomStart = 24.dp,
-                                bottomEnd = 8.dp,
-                            ),
-                    )
-                    .padding(all = WorkspaceOrganizerDimens.navigationArrowIconPadding),
+                Modifier.width(46.dp)
+                    .height(40.dp)
+                    .background(color = background, shape = leftShape)
+                    .clip(leftShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onPrevClick,
+                    ),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                painter = painterResource(R.drawable.ic_workspace_organizer_start_arrow),
                 contentDescription = "Previous workspace",
                 tint = tint,
+                modifier = Modifier.size(WorkspaceOrganizerDimens.floatingMenuIconSize),
             )
         }
-        IconButton(
-            onClick = onNextClick,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier =
-                Modifier.wrapContentSize()
-                    .background(
-                        color = iconBackground,
-                        shape =
-                            RoundedCornerShape(
-                                topStart = 8.dp,
-                                topEnd = 24.dp,
-                                bottomStart = 8.dp,
-                                bottomEnd = 24.dp,
-                            ),
-                    )
-                    .padding(all = WorkspaceOrganizerDimens.navigationArrowIconPadding),
+                Modifier.width(46.dp)
+                    .height(40.dp)
+                    .background(color = background, shape = rightShape)
+                    .clip(rightShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onNextClick,
+                    ),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                painter = painterResource(R.drawable.ic_workspace_organizer_end_arrow),
                 contentDescription = "Next workspace",
                 tint = tint,
+                modifier = Modifier.size(WorkspaceOrganizerDimens.floatingMenuIconSize),
             )
         }
     }
 }
 
-object WorkspaceOrganizerDimens {
-    val iconSize = 41.dp
-    val workspaceCornerSize = 16.dp
+private object WorkspaceOrganizerDimens {
+    val workspaceCornerSize = 24.dp
     val IconButtonIconContainerRadius: Dp = 360.dp
     val SpaceExtraSmallNone: Dp = 12.dp
-    val contentSidePadding = 24.dp
-    val workspaceOrganizerPageBorder = 3.dp
-    val workspacePageHeight = 278.31549.dp
-    val workspacePageWidth = 174.dp
-    val workspacePagePadding =
-        PaddingValues(start = 0.dp, top = 8.4466.dp, end = 0.dp, bottom = 8.4466.dp)
-    val workspacePageBackgroundColor = 0x52FFFFFF
+    val contentHorizontalPadding = 28.dp
+    val contentVerticalPadding = 24.dp
+    val workspacePageHeight = 264.dp
+    val workspacePageWidth = 170.dp
+    val workspacePageBackgroundColor = Color.White.copy(alpha = 0.24f)
+    val workspaceAddPageBackgroundColor = Color.White.copy(alpha = 0.10f)
     val workspaceOrganizerSpacing = 16.dp
-    val workspaceAddButtonSize = 40.dp
+    val workspaceAddButtonSize = 24.dp
+    val floatingMenuIconSize = 24.dp
     val floatingMenuHeight = 64.dp
     val floatingMenuPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
     val navigationArrowsSpacing = 4.dp
-    val navigationArrowIconPadding = 8.dp
 }

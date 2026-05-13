@@ -789,15 +789,19 @@
     <string name="topic_static_category_games" translatable="false">Games</string>
 
     <!-- Screen Creation -->
-    <!-- Title for the screen to create new workspace screens using the organizer. [CHAR_LIMIT=300] -->
+    <!-- Title for the screen to create new workspace screens using the organizer. [CHAR_LIMIT=40] -->
     <string name="organizer_create_screen_title">Create screen</string>
     <string name="organizer_create_screen_loading_title" translatable="false">Creating...</string>
     <string name="organizer_create_screen_description" >Choose a category to add apps and widgets from your phone</string>
 
     <!-- Description for the back button in the organizer screen. [CHAR_LIMIT=300] -->
     <string name="organizer_back_button_content_description" translatable="false"> Back button </string>
-    <!-- Description for the close button in the organizer screen. [CHAR_LIMIT=300] -->
-    <string name="organizer_close_button_content_description" translatable="false"> Close button </string>
+
+    <!-- Close button for the workspace organizer screen. [CHAR_LIMIT=40] -->
+    <string name="organizer_close_button_text" translatable="false">Close</string>
+
+    <!-- Add screen button for the workspace organizer screen. [CHAR_LIMIT=40] -->
+    <string name="organizer_add_screen_button_text" translatable="false">Add screen</string>
 
     <!-- Title for the screen where the users chooses a layout of apps and widgets to add to their
      home screen. [CHAR_LIMIT=300]-->

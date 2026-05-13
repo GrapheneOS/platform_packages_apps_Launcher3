@@ -56,11 +56,18 @@ class OrganizerActivity : ComponentActivity() {
                     val workspaceViewModel: WorkspaceOrganizerViewModel =
                         viewModel(activity) { organizerComponent.getWorkspaceOrganizerViewModel() }
                     WorkspaceOrganizer(
+                        uiState = workspaceViewModel.uiState,
                         onArrowBack = { finish() },
                         onNavigateToSpaceCreator = {
                             navController.navigate(MODE_LOADING_CLASSIFICATION)
                         },
-                        viewModel = workspaceViewModel,
+                        onLoadPageBitmap = workspaceViewModel::loadPageBitmap,
+                        onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
+                        onSelectPage = workspaceViewModel::selectPage,
+                        onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
+                        onMoveSelectedWorkspacePage = workspaceViewModel::moveSelectedWorkspacePage,
+                        onRemoveSelectedWorkspacePage =
+                            workspaceViewModel::removeSelectedWorkspacePage,
                     )
                 }
 
