@@ -20,6 +20,7 @@ import android.content.ContentResolver
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.Bitmap.Config.ARGB_8888
+import android.graphics.Color
 import android.net.Uri
 import android.os.Process
 import android.provider.MediaStore.Files.FileColumns.HEIGHT
@@ -31,6 +32,7 @@ import androidx.test.filters.LargeTest
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.icons.ThemedBitmap
 import com.android.launcher3.icons.cache.BaseIconCache
 import com.android.launcher3.icons.cache.IconLoadRequest
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
@@ -130,11 +132,19 @@ class HomeScreenFilesCachingLogicTest {
                 user = Process.myUserHandle(),
             )
 
+        val bitmapInfo =
+            BitmapInfo(
+                icon = mock<Bitmap>(),
+                color = Color.BLACK,
+                flags = BitmapInfo.FLAG_FULL_BLEED,
+                themedBitmap = mock<ThemedBitmap>(),
+            )
+
         whenever(contentResolver.loadThumbnail(eq(hsf.uri), any(), isNull())).thenReturn(bitmap)
         whenever(baseIconFactory.createIconBitmap(any(), eq(true))).thenReturn(bitmapInfo)
 
         val icon = hsf.loadIcon()
-        assertThat(icon).isEqualTo(bitmapInfo)
+        assertThat(icon).isEqualTo(bitmapInfo.copy(themedBitmap = null))
     }
 
     @Test

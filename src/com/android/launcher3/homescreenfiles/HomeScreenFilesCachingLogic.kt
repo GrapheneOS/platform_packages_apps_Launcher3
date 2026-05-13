@@ -88,7 +88,9 @@ object HomeScreenFilesCachingLogic : CachingLogic<HomeScreenFile> {
                                     null,
                                 )
                                 .cropToSquare()
-                        return iconFactory.createIconBitmap(thumbnail, isFullBleed = true)
+                        return iconFactory
+                            .createIconBitmap(thumbnail, isFullBleed = true)
+                            .copy(themedBitmap = null)
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to load thumbnail icon", e)
                     }
