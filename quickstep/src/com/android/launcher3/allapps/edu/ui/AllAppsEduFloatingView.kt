@@ -1,0 +1,181 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.allapps.edu.ui
+
+import android.content.Context
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherState
+import com.android.launcher3.Utilities
+import com.android.launcher3.uioverrides.touchcontrollers.PortraitStatesTouchController
+import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.views.BaseDragLayer
+
+/**
+ * Floating view that teaches users to swipe up to access All Apps.
+ *
+ * This is displayed after the user attempts to over-swipe on the last workspace page.
+ */
+class AllAppsEduFloatingView
+@JvmOverloads
+constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
+    AbstractFloatingView(context, attrs, defStyleAttr), AllAppsEduGestureListener {
+
+    private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
+    private var touchController: AllAppsEduTouchController? = null
+    private val allAppsGestureDetector = AllAppsEduGestureDetector(context, this)
+
+    private var canInterceptTouch = false
+
+    private val viewModel by lazy { AllAppsEduViewModel(AllAppsEduPrefs(context)) }
+
+    init {
+        if (activityContext is Launcher) {
+            touchController = AllAppsEduTouchController(activityContext)
+        }
+
+        layoutParams =
+            BaseDragLayer.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { ignoreInsets = true }
+    }
+
+    @Composable
+    private fun LauncherAllAppsEduScreen() {
+        AllAppsEduPopup(
+            isDismissing = viewModel.isDismissingState.value,
+            isDraggingOrSettling = viewModel.isDraggingOrSettlingState.value,
+            initialPositiveFeedback = viewModel.positiveFeedbackSelected,
+            initialNegativeFeedback = viewModel.negativeFeedbackSelected,
+            onThumbsUpClick = { selected ->
+                viewModel.onThumbsUpClick(selected) { handleClose(animate = true) }
+            },
+            onThumbsDownClick = viewModel::onThumbsDownClick,
+            onBackgroundClick = { handleClose(animate = true) },
+            onDismissEnd = { activityContext.dragLayer.removeView(this@AllAppsEduFloatingView) },
+        )
+    }
+
+    override fun onGestureDetected() {
+        viewModel.positiveFeedbackSelected = true
+        viewModel.negativeFeedbackSelected = false
+
+        if (activityContext is Launcher) {
+            activityContext.stateManager.goToState(LauncherState.ALL_APPS)
+        }
+        handleClose(animate = true)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (allAppsGestureDetector.shouldInterceptTouch() || viewModel.isDismissingState.value) {
+            return true
+        }
+        if (shouldInterceptTouch(ev)) {
+            allAppsGestureDetector.onTouchEvent(ev)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    public override fun handleClose(animate: Boolean) {
+        if (viewModel.isDismissingState.value) return
+        viewModel.isDismissingState.value = true
+        mIsOpen = false
+        if (!animate) {
+            activityContext.dragLayer.removeView(this)
+        }
+    }
+
+    public override fun isOfType(type: Int): Boolean = (type and TYPE_ALL_APPS_EDU) != 0
+
+    override fun canInterceptEventsInSystemGestureRegion(): Boolean = true
+
+    private fun shouldInterceptTouch(ev: MotionEvent): Boolean {
+        if (ev.action == MotionEvent.ACTION_DOWN) {
+            canInterceptTouch = (ev.edgeFlags and Utilities.EDGE_NAV_BAR) == 0
+        }
+        return canInterceptTouch
+    }
+
+    override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
+        if (shouldInterceptTouch(ev)) {
+            touchController?.onControllerTouchEvent(ev)
+            updateAnimationOnTouchEvent(ev)
+            return true
+        }
+        return false
+    }
+
+    override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
+        val intercept = shouldInterceptTouch(ev)
+        if (ev.action == MotionEvent.ACTION_DOWN && !intercept) {
+            handleClose(animate = true)
+        }
+        if (intercept) {
+            if (touchController?.onControllerInterceptTouchEvent(ev) == true) {
+                updateAnimationOnTouchEvent(ev)
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun updateAnimationOnTouchEvent(ev: MotionEvent) {
+        if (touchController?.isDraggingOrSettling() == true) {
+            viewModel.isDraggingOrSettlingState.value = true
+            viewModel.positiveFeedbackSelected = true
+            viewModel.negativeFeedbackSelected = false
+            handleClose(animate = true)
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        mIsOpen = true
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        mIsOpen = false
+    }
+
+    /**
+     * Touch controller used to intercept and handle swipe gestures on the edu view. This is needed
+     * because the edu view sits in the DragLayer and consumes touches. By using this controller, we
+     * can still drive the All Apps transition when the user swipes.
+     */
+    private class AllAppsEduTouchController(l: Launcher) : PortraitStatesTouchController(l) {
+        override fun canInterceptTouch(ev: MotionEvent): Boolean = true
+
+        fun isDraggingOrSettling(): Boolean = mDetector.isDraggingOrSettling
+    }
+
+    companion object {
+
+        fun show(activityContext: ActivityContext) {
+            val view = AllAppsEduFloatingView(activityContext.asContext())
+            val composeView =
+                ComposeView(activityContext.asContext()).apply {
+                    setContent { view.LauncherAllAppsEduScreen() }
+                }
+            view.addView(composeView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            activityContext.dragLayer.addView(view)
+        }
+    }
+}

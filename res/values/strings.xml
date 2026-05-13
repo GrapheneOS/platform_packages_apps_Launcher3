@@ -812,4 +812,13 @@
     <string name="folder_creator_remove_duplicates">Remove duplicate apps on home</string>
     <string name="folder_creator_cancel" translatable="false">Cancel</string>
 
+    <!-- Show all apps Edu Tip -->
+    <!-- Contextual tip title for opening All Apps [CHAR LIMIT=50] -->
+    <string name="triggering_launcher_all_apps_title_text">Trying to find your apps?</string>
+    <!-- Contextual tip description for opening All Apps [CHAR LIMIT=100] -->
+    <string name="triggering_launcher_all_apps_description_text">Swipe up from the middle of your home screen to see all your apps</string>
+    <!-- Contextual tip feedback up [CHAR LIMIT=30] -->
+    <string name="all_apps_edu_popup_feedback_up">Thumbs up</string>
+    <!-- Contextual tip feedback down [CHAR LIMIT=30] -->
+    <string name="all_apps_edu_popup_feedback_down">Thumbs down</string>
 </resources>
