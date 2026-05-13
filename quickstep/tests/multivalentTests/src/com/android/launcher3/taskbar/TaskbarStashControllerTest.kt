@@ -39,6 +39,7 @@ import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOH
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW
@@ -1300,6 +1301,84 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(0)
         }
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    fun testIsStashed_openingAppFromHomeWithIgnoreInApp_remainsStashed() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        // Set preference to FALSE to enable autohide
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+
+        // 1. Start on home and let it stash based on preference
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStashStateForDesktopTaskbar(true)
+        }
+        assertThat(stashController.isStashed).isTrue()
+
+        // 2. Simulate opening an app (Transition Starts)
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, true)
+            stashController.updateStateForFlag(FLAG_IN_APP, true)
+            stashController.applyState(0)
+        }
+
+        // Taskbar should remain stashed during transition
+        assertThat(stashController.isStashed).isTrue()
+
+        // 3. Simulate Transition Ends (Reset ignore flag)
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, false)
+            stashController.applyState(0)
+        }
+
+        // Taskbar should still remain stashed after transition ends
+        assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    fun testIsStashed_openingAppFromHomeWithIgnoreInApp_homeBehindDesktop_remainsUnstashed() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        // 1. Start on home
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
+            stashController.updateStashStateForDesktopTaskbar(true)
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        // 2. Simulate opening an app with FLAG_IGNORE_IN_APP and
+        // FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, true)
+            stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, true)
+            stashController.applyState(0)
+        }
+
+        // Taskbar should remain unstashed during transition
+        assertThat(stashController.isStashed).isFalse()
+
+        // 3. Simulate Transition Ends (Reset ignore flag)
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, false)
+            stashController.applyState(0)
+        }
+
+        // Taskbar should still remain unstashed after transition ends
+        assertThat(stashController.isStashed).isFalse()
     }
 }
 

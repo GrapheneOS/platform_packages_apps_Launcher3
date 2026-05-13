@@ -325,17 +325,17 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 return false;
             }
 
-            boolean inApp = hasAnyFlag(flags, FLAGS_IN_APP);
+            boolean inApp = isInApp(flags);
             boolean stashedInApp = hasAnyFlag(flags, FLAGS_STASHED_IN_APP);
             boolean autoStashInApp = hasAnyFlag(flags, FLAG_STASHED_IN_APP_AUTO);
             boolean stashedLauncherState = hasAnyFlag(flags, FLAG_IN_STASHED_LAUNCHER_STATE);
-            boolean inOverview = hasAnyFlag(flags, FLAG_IN_OVERVIEW);
+            boolean inOverview = isInOverview(flags);
             boolean stashedInOverview = hasAnyFlag(flags, FLAGS_STASHED_IN_OVERVIEW);
             boolean forceStashed = hasAnyFlag(flags, FLAGS_FORCE_STASHED);
 
             boolean result = (inApp && stashedInApp)
                     || (!inApp && stashedLauncherState)
-                    || (isOnHome() && allowAutoStashOnHome() && autoStashInApp)
+                    || (isOnHome(flags) && allowAutoStashOnHome() && autoStashInApp)
                     || (inOverview && stashedInOverview)
                     || forceStashed;
 
@@ -588,7 +588,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public boolean isInApp() {
-        return hasAnyFlag(FLAGS_IN_APP);
+        return isInApp(mState);
+    }
+
+    private boolean isInApp(long flags) {
+        return hasAnyFlag(flags, FLAGS_IN_APP);
     }
 
     public boolean isInAppWithHomeBehindDesktop() {
@@ -597,12 +601,20 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     /** Returns whether the taskbar is currently in overview screen. */
     public boolean isInOverview() {
-        return hasAnyFlag(FLAG_IN_OVERVIEW);
+        return isInOverview(mState);
+    }
+
+    private boolean isInOverview(long flags) {
+        return hasAnyFlag(flags, FLAG_IN_OVERVIEW);
     }
 
     /** Returns whether the taskbar is currently on launcher home screen. */
     public boolean isOnHome() {
-        return !isInOverview() && !isInApp();
+        return isOnHome(mState);
+    }
+
+    private boolean isOnHome(long flags) {
+        return !isInOverview(flags) && !isInApp(flags);
     }
 
     /** Returns whether taskbar is hidden for bubbles. */
