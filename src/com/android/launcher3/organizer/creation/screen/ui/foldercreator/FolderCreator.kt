@@ -27,56 +27,169 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import com.android.launcher3.R
+import com.android.launcher3.organizer.generator.Topic
+
+val LocalIsBlurEnabled = staticCompositionLocalOf { false }
 
 /** Composable that displays a modal bottom sheet for folder creation. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderCreator(viewModel: FolderCreatorViewModel, onDismiss: () -> Unit) {
     val state by viewModel.state.collectAsState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val view = LocalView.current
+    val isBlurEnabled = remember(view) { viewModel.blurHelper.isBlurEnabled(view.context) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colorResource(R.color.materialColorSurfaceContainerLow),
+        containerColor = Color.Transparent,
+        scrimColor = Color.Transparent,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        CompositionLocalProvider(LocalIsBlurEnabled provides isBlurEnabled) {
+            FolderCreatorContent(state, viewModel, onDismiss)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolderCreatorContent(
+    state: FolderCreatorState,
+    viewModel: FolderCreatorViewModel,
+    onDismiss: () -> Unit,
+) {
+    var attemptedAdd by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val blurRadius = remember(density) { with(density) { 60.dp.roundToPx() } }
+    val cornerRadiusPx = remember(density) { with(density) { 28.dp.roundToPx().toFloat() } }
+
+    val isBlurEnabled = LocalIsBlurEnabled.current
+    val blurDrawable =
+        remember(view, isBlurEnabled) {
+            if (isBlurEnabled) {
+                viewModel.blurHelper.createBlurDrawable(view, blurRadius, cornerRadiusPx)
+            } else {
+                null
+            }
+        }
+
+    val se0Argb = colorResource(R.color.customColorSurfaceEffect0).toArgb()
+    val se1Argb = colorResource(R.color.customColorSurfaceEffect1).toArgb()
+    val noBlurFallback = colorResource(R.color.materialColorSurfaceContainerLow)
+    val containerColor =
+        remember(se0Argb, se1Argb, blurDrawable, noBlurFallback) {
+            val composited = Color(ColorUtils.compositeColors(se0Argb, se1Argb))
+            if (blurDrawable == null) {
+                noBlurFallback
+            } else {
+                composited
+            }
+        }
+    val shape = RoundedCornerShape(topStart = cornerRadiusPx, topEnd = cornerRadiusPx)
+
+    Surface(
+        modifier =
+            Modifier.fillMaxWidth().clip(shape).drawBehind {
+                blurDrawable?.let {
+                    it.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                    drawIntoCanvas { canvas -> it.draw(canvas.nativeCanvas) }
+                }
+            },
+        color = containerColor,
+        shape = shape,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BottomSheetDefaults.DragHandle(color = colorResource(R.color.materialColorOutline))
             TitleSection()
             if (state.isLoading) {
                 FolderLoadingRow()
             } else {
-                FolderList(state, viewModel)
-                DuplicatesOption(state, viewModel)
-                BottomActions(state, viewModel, onDismiss)
+                if (state.topics.isEmpty()) {
+                    FolderErrorState()
+                } else {
+                    FolderList(
+                        state = state,
+                        onFolderClick = { topic ->
+                            attemptedAdd = false
+                            viewModel.toggleSelection(topic)
+                        },
+                    )
+                    DuplicatesOption(state, viewModel)
+                    WarningText(
+                        visible = attemptedAdd && state.selectedTopics.isEmpty(),
+                        modifier = Modifier.align(Alignment.Start).padding(start = 24.dp),
+                    )
+                    BottomActions(
+                        state = state,
+                        onDismiss = onDismiss,
+                        onAddClick = {
+                            if (state.selectedTopics.isEmpty()) {
+                                attemptedAdd = true
+                            } else {
+                                viewModel.generateFolders(state.selectedTopics.toList())
+                                onDismiss()
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -84,17 +197,24 @@ fun FolderCreator(viewModel: FolderCreatorViewModel, onDismiss: () -> Unit) {
 
 @Composable
 private fun DuplicatesOption(state: FolderCreatorState, viewModel: FolderCreatorViewModel) {
+    val isBlurEnabled = LocalIsBlurEnabled.current
+    val backgroundColor =
+        if (isBlurEnabled) {
+            colorResource(R.color.customColorSurfaceEffect1)
+        } else {
+            colorResource(R.color.materialColorSurfaceContainer)
+        }
     Row(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(
-                    start = FolderCreatorDimens.RemoveDuplicatesContainerHorizontalPadding,
-                    end = FolderCreatorDimens.RemoveDuplicatesContainerHorizontalPadding,
-                    top = 8.dp,
-                    bottom = 4.dp,
+                    start = FolderCreatorDimens.ListHorizontalPadding,
+                    end = FolderCreatorDimens.ListHorizontalPadding,
+                    top = FolderCreatorDimens.RemoveDuplicatesContainerVerticalPadding,
+                    bottom = FolderCreatorDimens.RemoveDuplicatesContainerVerticalPadding,
                 )
-                .clip(RoundedCornerShape(FolderCreatorDimens.PreviewCornerRadius))
-                .background(colorResource(R.color.materialColorSurfaceContainerHigh))
+                .clip(RoundedCornerShape(28.dp))
+                .background(backgroundColor)
                 .clickable { viewModel.toggleRemoveDuplicates() }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +223,7 @@ private fun DuplicatesOption(state: FolderCreatorState, viewModel: FolderCreator
         Text(
             text = stringResource(R.string.folder_creator_remove_duplicates),
             color = colorResource(R.color.materialColorOnSurface),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
         )
         Checkbox(
@@ -132,27 +252,25 @@ private fun TitleSection() {
 }
 
 @Composable
-private fun FolderList(state: FolderCreatorState, viewModel: FolderCreatorViewModel) {
-    FlowRow(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(
-                    start = FolderCreatorDimens.ListHorizontalPadding,
-                    end = FolderCreatorDimens.ListHorizontalPadding,
+private fun FolderList(state: FolderCreatorState, onFolderClick: (Topic) -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        FlowRow(
+            modifier =
+                Modifier.padding(
                     top = FolderCreatorDimens.ListTopPadding,
                     bottom = FolderCreatorDimens.ListBottomPadding,
                 ),
-        maxItemsInEachRow = 2,
-        horizontalArrangement = Arrangement.spacedBy(FolderCreatorDimens.ListItemSpacing),
-        verticalArrangement = Arrangement.spacedBy(FolderCreatorDimens.ListItemSpacing),
-    ) {
-        state.topics.forEach { topicData ->
-            FolderPreview(
-                modifier = Modifier.weight(1f),
-                topicData,
-                isSelected = state.selectedTopics.contains(topicData.topic),
-                onFolderClick = { viewModel.toggleSelection(topicData.topic) },
-            )
+            maxItemsInEachRow = 2,
+            horizontalArrangement = Arrangement.spacedBy(FolderCreatorDimens.ListItemSpacing),
+            verticalArrangement = Arrangement.spacedBy(FolderCreatorDimens.ListItemSpacing),
+        ) {
+            state.topics.forEach { topicData ->
+                FolderPreview(
+                    topicData = topicData,
+                    isSelected = state.selectedTopics.contains(topicData.topic),
+                    onFolderClick = { onFolderClick(topicData.topic) },
+                )
+            }
         }
     }
 }
@@ -180,6 +298,35 @@ private fun FolderLoadingRow() {
 }
 
 @Composable
+private fun FolderErrorState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.width(200.dp).height(FolderCreatorDimens.ErrorStateHeight),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_error_icon),
+            contentDescription = null,
+            tint = colorResource(R.color.materialColorOnSurface),
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text = stringResource(R.string.folder_creator_error_title),
+            color = colorResource(R.color.materialColorOnSurface),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            text = stringResource(R.string.folder_creator_error_subtitle),
+            color = colorResource(R.color.materialColorOnSurfaceVariant),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 8.dp),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun FolderPreview(
     modifier: Modifier = Modifier,
     topicData: FolderTopicData,
@@ -187,20 +334,24 @@ private fun FolderPreview(
     onFolderClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(FolderCreatorDimens.PreviewCornerRadius)
+    val isBlurEnabled = LocalIsBlurEnabled.current
+    val backgroundColor =
+        if (isBlurEnabled) {
+            colorResource(R.color.customColorSurfaceEffect1)
+        } else {
+            colorResource(R.color.materialColorSurfaceContainer)
+        }
 
     Column(
         modifier =
             modifier
+                .width(FolderCreatorDimens.PreviewWidth)
                 .height(FolderCreatorDimens.PreviewHeight)
                 .clip(shape)
-                .background(colorResource(R.color.materialColorSurfaceContainerHigh))
+                .background(backgroundColor)
                 .then(
                     if (isSelected) {
-                        Modifier.border(
-                            3.dp,
-                            colorResource(R.color.materialColorPrimaryFixed),
-                            shape,
-                        )
+                        Modifier.border(3.dp, colorResource(R.color.materialColorPrimary), shape)
                     } else Modifier
                 )
                 .clickable { onFolderClick.invoke() }
@@ -248,8 +399,8 @@ private fun FolderItem(topicData: FolderTopicData) {
 @Composable
 private fun BottomActions(
     state: FolderCreatorState,
-    viewModel: FolderCreatorViewModel,
     onDismiss: () -> Unit,
+    onAddClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -257,7 +408,7 @@ private fun BottomActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CancelButton(onDismiss = onDismiss)
-        AddButton(state = state, viewModel = viewModel, onDismiss = onDismiss)
+        AddButton(state = state, onAddClick = onAddClick)
     }
 }
 
@@ -271,7 +422,7 @@ private fun CancelButton(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
                 horizontal = FolderCreatorDimens.ButtonHorizontalPadding,
                 vertical = FolderCreatorDimens.ButtonVerticalPadding,
             ),
-        border = BorderStroke(1.dp, colorResource(R.color.materialColorOnPrimary)),
+        border = BorderStroke(1.dp, colorResource(R.color.materialColorSecondary)),
         colors =
             ButtonDefaults.outlinedButtonColors(
                 contentColor = colorResource(R.color.materialColorPrimary)
@@ -289,16 +440,12 @@ private fun CancelButton(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
 private fun AddButton(
     modifier: Modifier = Modifier,
     state: FolderCreatorState,
-    viewModel: FolderCreatorViewModel,
-    onDismiss: () -> Unit,
+    onAddClick: () -> Unit,
 ) {
     Button(
         modifier = modifier,
-        onClick = {
-            viewModel.generateFolders(state.selectedTopics.toList())
-            onDismiss.invoke()
-        },
-        enabled = !state.isLoading && state.selectedTopics.isNotEmpty(),
+        onClick = onAddClick,
+        enabled = !state.isLoading,
         contentPadding =
             PaddingValues(
                 horizontal = FolderCreatorDimens.ButtonHorizontalPadding,
@@ -318,22 +465,50 @@ private fun AddButton(
     }
 }
 
+@Composable
+private fun WarningText(visible: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.alpha(if (visible) 1f else 0f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_error_icon),
+            contentDescription = null,
+            tint = colorResource(R.color.materialColorError),
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text = stringResource(R.string.folder_creator_select_categories_warning),
+            color = colorResource(R.color.materialColorError),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
+    }
+}
+
 private object FolderCreatorDimens {
     // Folder list
     val ListItemSpacing = 8.dp
-    val ListTopPadding = 16.dp
+    val ListTopPadding = 24.dp
     val ListBottomPadding = 0.dp
     val ListHorizontalPadding = 24.dp
+
+    // Loading
     val LoadingIndicatorSize = 80.dp
-    val CombinedLoadingHeight = 170.dp
+    val CombinedLoadingHeight = 314.dp
+
+    // No folders
+    val ErrorStateHeight = 314.dp
 
     // Folder preview
-    val PreviewHeight = 114.dp
+    val PreviewWidth = 178.dp
+    val PreviewHeight = 128.dp
     val PreviewCornerRadius = 24.dp
     val PreviewIconInnerSpacing = 5.dp
 
     // Remove duplicates checkbox
-    val RemoveDuplicatesContainerHorizontalPadding = 24.dp
+    val RemoveDuplicatesContainerVerticalPadding = 16.dp
 
     // Bottom bar buttons
     val ButtonHorizontalPadding = 16.dp
