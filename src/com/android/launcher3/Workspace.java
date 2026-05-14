@@ -2129,7 +2129,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return true;
         }
 
-        if (!(payload instanceof UriListPayload)) {
+        if (!(payload instanceof UriListPayload uriListPayload)) {
             Log.e(TAG, "System-level drag-and-drop did not contain URI list");
             Toast.makeText(mLauncher, R.string.something_went_wrong, Toast.LENGTH_SHORT).show();
             return false;
@@ -2137,7 +2137,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         final CanCopyOrMoveToHomeScreen canCopyOrMoveToHomeScreen =
                 HomeScreenFilesProvider.INSTANCE.get(mLauncher)
-                        .canCopyOrMoveToHomeScreen(((UriListPayload) payload).getUriList());
+                        .canCopyOrMoveToHomeScreen(uriListPayload.getUriList());
 
         if (canCopyOrMoveToHomeScreen.getAllowed()) {
             return true;

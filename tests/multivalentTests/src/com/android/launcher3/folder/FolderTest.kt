@@ -36,13 +36,20 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.OnAlarmListener
 import com.android.launcher3.R
 import com.android.launcher3.celllayout.board.FolderPoint
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DragView
+import com.android.launcher3.dragndrop.SystemDragItemInfo
+import com.android.launcher3.dragndrop.SystemDragItemInfo.EmptyPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload
+import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.folder.Folder.MIN_CONTENT_DIMEN
 import com.android.launcher3.folder.Folder.ON_EXIT_CLOSE_DELAY
 import com.android.launcher3.folder.Folder.SCROLL_LEFT
@@ -69,6 +76,7 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -168,6 +176,21 @@ class FolderTest {
         val willAcceptResult = Folder.willAccept(itemInfo)
 
         assertFalse(willAcceptResult)
+    }
+
+    @Test
+    fun `Test that we conditionally accept system drag payloads`() {
+        val item = SystemDragItemInfo()
+
+        assertFalse(Folder.willAccept(item))
+        assertFalse(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_SYSTEM_DRAG }))
+        assertFalse(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE }))
+        assertFalse(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FOLDER }))
+        assertFalse(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_FOLDER }))
+
+        assertTrue(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_APPLICATION }))
+        assertTrue(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_APP_GROUP }))
+        assertTrue(Folder.willAccept(item.apply { itemTypeHint = ITEM_TYPE_DEEP_SHORTCUT }))
     }
 
     @Test
@@ -667,6 +690,32 @@ class FolderTest {
     }
 
     @Test
+    fun `acceptDrop should conditionally accept system drag payloads`() {
+        val item = SystemDragItemInfo()
+        val dragObject = mock<DragObject>().apply { dragInfo = item }
+
+        assertFalse(folder.acceptDrop(dragObject))
+
+        item.payload = EmptyPayload
+        assertFalse(folder.acceptDrop(dragObject))
+
+        item.payload = mock<UriListPayload>()
+        assertFalse(folder.acceptDrop(dragObject))
+
+        item.payload = ItemInfoPayload(createItemInfo(ITEM_TYPE_FOLDER))
+        assertFalse(folder.acceptDrop(dragObject))
+
+        item.payload = ItemInfoPayload(createItemInfo(ITEM_TYPE_APPLICATION))
+        assertTrue(folder.acceptDrop(dragObject))
+
+        item.payload = ItemInfoPayload(createItemInfo(ITEM_TYPE_APP_GROUP))
+        assertTrue(folder.acceptDrop(dragObject))
+
+        item.payload = ItemInfoPayload(createItemInfo(ITEM_TYPE_DEEP_SHORTCUT))
+        assertTrue(folder.acceptDrop(dragObject))
+    }
+
+    @Test
     fun `rearrangeChildren should return early if content view are not bound`() {
         folder.mContent = Mockito.mock(FolderPagedView::class.java)
         folder.itemsInvalidated = false
@@ -926,6 +975,31 @@ class FolderTest {
         verify(mockCustomEventsTouchHandler, times(1)).onDelegateTouchEvent(motionEvent)
     }
 
+    @Test
+    fun `onDrop should conditionally rewrite drag info for system drag payloads`() {
+        val dragInfo = SystemDragItemInfo()
+        val dragOptions = mock<DragOptions>()
+        val dragObject = mock<DragObject>()
+
+        folder.mContent = mock<FolderPagedView> { on { rankOnCurrentPage(any()) } doReturn true }
+
+        dragObject.dragInfo = dragInfo
+        folder.onDrop(dragObject, dragOptions)
+        assertEquals(dragInfo, dragObject.dragInfo)
+
+        dragInfo.payload = EmptyPayload
+        folder.onDrop(dragObject, dragOptions)
+        assertEquals(dragInfo, dragObject.dragInfo)
+
+        dragInfo.payload = mock<UriListPayload>()
+        folder.onDrop(dragObject, dragOptions)
+        assertEquals(dragInfo, dragObject.dragInfo)
+
+        dragInfo.payload = ItemInfoPayload(itemInfo = mock())
+        folder.onDrop(dragObject, dragOptions)
+        assertEquals((dragInfo.payload as ItemInfoPayload).itemInfo, dragObject.dragInfo)
+    }
+
     fun createFolderInCell(folderPoint: FolderPoint, paramScreenId: Int): FolderInfo =
         FolderInfo().apply {
             screenId = paramScreenId
@@ -941,6 +1015,8 @@ class FolderTest {
                 add(getDefaultWorkspaceItem(paramScreenId))
             }
         }
+
+    private fun createItemInfo(itemType: Int) = mock<ItemInfo>().apply { this.itemType = itemType }
 
     private fun getDefaultWorkspaceItem(paramScreenId: Int): WorkspaceItemInfo =
         WorkspaceItemInfo(app()).apply {

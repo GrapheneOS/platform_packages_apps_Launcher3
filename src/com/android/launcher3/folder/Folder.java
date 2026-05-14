@@ -29,8 +29,6 @@ import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridO
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_LABEL_UPDATED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ITEM_DROP_COMPLETED;
 import static com.android.launcher3.model.data.FolderInfo.willAcceptItemType;
-import static com.android.launcher3.pageindicators.PaginationArrow.DISABLED_ARROW_OPACITY;
-import static com.android.launcher3.pageindicators.PaginationArrow.FULLY_OPAQUE;
 import static com.android.launcher3.testing.shared.TestProtocol.FOLDER_OPENED_MESSAGE;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 
@@ -95,6 +93,9 @@ import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragController.DragSessionListener;
 import com.android.launcher3.dragndrop.DragOptions;
+import com.android.launcher3.dragndrop.SystemDragItemInfo;
+import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload;
+import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload;
 import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.graphics.ThemeManager;
@@ -188,7 +189,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * Checks if {@code o} is an {@link ItemInfo} type that can be placed in folders.
      */
     public static boolean willAccept(Object o) {
-        return o instanceof ItemInfo info && willAcceptItemType(info.itemType);
+        if (!(o instanceof ItemInfo info)) {
+            return false;
+        }
+
+        final int itemType =
+                info instanceof SystemDragItemInfo systemDragInfo
+                    ? Objects.requireNonNullElse(systemDragInfo.getItemTypeHint(), info.itemType)
+                    : info.itemType;
+
+        return willAcceptItemType(itemType);
     }
 
     private Alarm mReorderAlarm = new Alarm(getContext().getMainLooper());
@@ -1057,7 +1067,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     public boolean acceptDrop(DragObject d) {
-        return willAcceptItemType(d.dragInfo.itemType);
+        int itemType = d.dragInfo.itemType;
+        if (d.dragInfo instanceof SystemDragItemInfo systemDragInfo) {
+            final Payload payload = systemDragInfo.getPayload();
+            if (!payload.isAcceptable()) {
+                Log.e(TAG, "System-level drag-and-drop not acceptable");
+                return false;
+            }
+            if (!(payload instanceof ItemInfoPayload itemInfoPayload)) {
+                Log.e(TAG, "System-level drag-and-drop did not contain item info");
+                return false;
+            }
+            itemType = itemInfoPayload.getItemInfo().itemType;
+        }
+        return willAcceptItemType(itemType);
     }
 
     public void onDragEnter(DragObject d) {
@@ -1474,6 +1497,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     public void onDrop(DragObject d, DragOptions options) {
+        if (d.dragInfo instanceof SystemDragItemInfo systemDragInfo
+                && systemDragInfo.getPayload() instanceof ItemInfoPayload payload) {
+            d.dragInfo = payload.getItemInfo();
+        }
+
         // If the icon was dropped while the page was being scrolled, we need to compute
         // the target location again such that the icon is placed of the final page.
         if (!mContent.rankOnCurrentPage(mEmptyCellRank)) {
