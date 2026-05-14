@@ -38,8 +38,8 @@ import com.android.launcher3.tapl.FolderIcon;
 import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.HomeAppIconMenuItem;
+import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.Workspace;
-import com.android.launcher3.util.TestUtil;
 import com.android.launcher3.util.rule.ScreenRecordRule;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
@@ -149,7 +149,7 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     @PortraitLandscape
     @PlatinumTest(focusArea = "launcher")
     public void testDragShortcutToMultipleWorkspaceCells() {
-        Point[] targets = TestUtil.getCornersAndCenterPositions(mLauncher);
+        Point[] targets = getCornersAndCenterPositions(mLauncher);
 
         for (Point target : targets) {
             final HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
@@ -223,7 +223,7 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     @PlatinumTest(focusArea = "launcher")
     public void testDragAppIconToMultipleWorkspaceCells() throws Exception {
         long startTime, endTime, elapsedTime;
-        Point[] targets = TestUtil.getCornersAndCenterPositions(mLauncher);
+        Point[] targets = getCornersAndCenterPositions(mLauncher);
         reinitializeLauncherData(true);
         // test to move a shortcut to other cell.
         final HomeAppIcon launcherTestAppIcon = createShortcutInCenterIfNotExist(TEST_APP_NAME);
@@ -235,5 +235,21 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
             Log.d("testDragAppIconToWorkspaceCellTime",
                     "Milliseconds taken to move shortcut to other cell: " + elapsedTime);
         }
+    }
+
+
+    /**
+     * @return Grid coordinates from the center and corners of the Workspace. Those are not pixels.
+     * See {@link Workspace#getIconGridDimensions()}
+     */
+    public static Point[] getCornersAndCenterPositions(LauncherInstrumentation launcher) {
+        final Point dimensions = launcher.getWorkspace().getIconGridDimensions();
+        return new Point[]{
+                new Point(0, 1),
+                new Point(0, dimensions.y - 2),
+                new Point(dimensions.x - 1, 1),
+                new Point(dimensions.x - 1, dimensions.y - 2),
+                new Point(dimensions.x / 2, dimensions.y / 2)
+        };
     }
 }

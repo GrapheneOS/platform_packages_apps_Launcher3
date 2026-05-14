@@ -52,10 +52,10 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.H
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
-import com.android.launcher3.util.RoboApiWrapper.StaticMockRule
-import com.android.launcher3.util.RoboApiWrapper.staticMockHelper
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.StaticMockRule
+import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
 import java.io.File

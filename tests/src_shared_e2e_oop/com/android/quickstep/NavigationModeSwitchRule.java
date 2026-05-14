@@ -32,9 +32,9 @@ import androidx.annotation.Nullable;
 import androidx.test.uiautomator.UiDevice;
 
 import com.android.launcher3.tapl.LauncherInstrumentation;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.LauncherLeakTracker;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.FailureWatcher;
-import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.systemui.shared.system.QuickStepContract;
 
 import org.junit.rules.TestRule;
@@ -169,7 +169,7 @@ public class NavigationModeSwitchRule implements TestRule {
                     );
 
             launcher.waitForCondition("Couldn't switch to " + overlayPackage,
-                    TestUtil.DEFAULT_UI_TIMEOUT,
+                    TestConstants.DEFAULT_UI_TIMEOUT,
                     () -> launcher.getNavigationModel() == expectedMode);
 
             // Workaround until b/462111080 is fixed. Explicitly start home after switching nav
@@ -178,9 +178,9 @@ public class NavigationModeSwitchRule implements TestRule {
 
             launcher.waitForCondition(
                     () -> "Switching nav mode: " + launcher.getNavigationModeMismatchError(false),
-                    TestUtil.DEFAULT_UI_TIMEOUT,
+                    TestConstants.DEFAULT_UI_TIMEOUT,
                     () -> launcher.getNavigationModeMismatchError(false) == null);
-            AbstractLauncherUiTest.checkDetectedLeaks(launcher);
+            LauncherLeakTracker.checkDetectedLeaks(launcher);
         } catch (Throwable e) {
             if (description != null) {
                 FailureWatcher.onError(launcher, description);

@@ -32,7 +32,8 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.Workspace;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.DummyAppManager;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
@@ -67,11 +68,11 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
     private void verifyAppUninstalledFromAllApps(Workspace workspace, String appName) {
         final HomeAllApps allApps = workspace.switchToAllApps();
         mLauncher.waitForCondition(appName + " app was found on all apps after being uninstalled",
-                TestUtil.DEFAULT_UI_TIMEOUT, () -> allApps.tryGetAppIcon(appName) == null);
+                TestConstants.DEFAULT_UI_TIMEOUT, () -> allApps.tryGetAppIcon(appName) == null);
     }
 
     private void installDummyAppAndWaitForUIUpdate() throws IOException {
-        TestUtil.installDummyApp();
+        DummyAppManager.installDummyAppForUser();
         waitForLauncherUIUpdate();
     }
 
@@ -97,7 +98,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
             verifyAppUninstalledFromAllApps(
                     createShortcutInCenterIfNotExist(DUMMY_APP_NAME).uninstall(), DUMMY_APP_NAME);
         } finally {
-            TestUtil.uninstallDummyApp();
+            DummyAppManager.uninstallDummyApp();
         }
     }
 
@@ -118,7 +119,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
             workspace = allApps.getAppIcon(DUMMY_APP_NAME).uninstall();
             verifyAppUninstalledFromAllApps(workspace, DUMMY_APP_NAME);
         } finally {
-            TestUtil.uninstallDummyApp();
+            DummyAppManager.uninstallDummyApp();
         }
     }
 
@@ -128,7 +129,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
     @Test
     @PlatinumTest(focusArea = "launcher")
     public void uninstallWorkspaceIcon() throws IOException {
-        Point[] gridPositions = TestUtil.getCornersAndCenterPositions(mLauncher);
+        Point[] gridPositions = TaplDragTest.getCornersAndCenterPositions(mLauncher);
         StringBuilder sb = new StringBuilder();
         for (Point p : gridPositions) {
             sb.append(p).append(", ");
@@ -156,7 +157,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
             workspace.verifyWorkspaceAppIconIsGone(
                     DUMMY_APP_NAME + " was expected to disappear after uninstall.", DUMMY_APP_NAME);
         } finally {
-            TestUtil.uninstallDummyApp();
+            DummyAppManager.uninstallDummyApp();
         }
     }
 

@@ -35,7 +35,7 @@ import androidx.test.uiautomator.Until;
 
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewActions;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
@@ -85,7 +85,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         assertTrue(
                 "Test activity didn't open from Overview",
                 mDevice.wait(Until.hasObject(By.pkg(getAppPackageName()).text("TestActivity4")),
-                TestUtil.DEFAULT_UI_TIMEOUT));
+                TestConstants.DEFAULT_UI_TIMEOUT));
 
         // Test dismissing a task.
         final int numTasks = getRecentTaskCount();

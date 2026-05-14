@@ -1,11 +1,18 @@
 android_library {
     name: "launcher-tests-shared-utils",
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
     static_libs: [
         "androidx.annotation_annotation",
         "androidx.test.runner",
         "androidx.test.uiautomator_uiautomator",
         "junit",
+        "launcher-aosp-tapl",
+        "shark-android",
+        "uiautomator-helpers",
+        "truth",
     ],
     platform_apis: true,
 }

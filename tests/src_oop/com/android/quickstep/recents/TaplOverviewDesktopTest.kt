@@ -24,13 +24,11 @@ import androidx.test.uiautomator.Until
 import com.android.internal.R
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
-import com.android.launcher3.util.TestUtil
+import com.android.launcher3.util.TestConstants
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp
-import com.android.launcher3.util.ui.ActivityStartUtils.startAppFast
-import com.android.launcher3.util.ui.ActivityStartUtils.startTestActivity
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape
 import com.android.quickstep.AbstractQuickStepTest
 import com.google.common.truth.Truth.assertThat
@@ -395,7 +393,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .that(
                 mDevice.wait(
                     Until.hasObject(By.pkg(getAppPackageName()).text("TestActivity$index")),
-                    TestUtil.DEFAULT_UI_TIMEOUT,
+                    TestConstants.DEFAULT_UI_TIMEOUT,
                 )
             )
             .isTrue()

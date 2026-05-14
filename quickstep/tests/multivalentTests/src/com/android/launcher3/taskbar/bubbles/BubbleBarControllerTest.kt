@@ -38,9 +38,9 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.DummyAppManager
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Executors.getTaskbarUiThread
-import com.android.launcher3.util.TestUtil
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DIALOG_SHOWING
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
@@ -96,7 +96,7 @@ class BubbleBarControllerTest {
 
     private val activityContext by taskbarUnitTestRule::activityContext
 
-    private val userId = TestUtil.getCurrentUserId()
+    private val userId = DummyAppManager.getCurrentUserId()
 
     private val sharedState = TaskbarSharedState()
 

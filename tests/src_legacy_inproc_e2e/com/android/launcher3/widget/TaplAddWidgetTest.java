@@ -30,7 +30,7 @@ import androidx.test.filters.LargeTest;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.Widget;
 import com.android.launcher3.tapl.WidgetResizeFrame;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.WidgetUtils;
 import com.android.launcher3.util.rule.ShellCommandRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
@@ -74,7 +74,7 @@ public class TaplAddWidgetTest extends AbstractLauncherUiTest<Launcher, View> {
         resizeFrame.dismiss();
 
         final Widget widget = mLauncher.getWorkspace().tryGetWidget(widgetInfo.label,
-                TestUtil.DEFAULT_UI_TIMEOUT);
+                TestConstants.DEFAULT_UI_TIMEOUT);
         assertNotNull("Widget not found on the workspace", widget);
         widget.launch(getAppPackageName());
     }

@@ -31,7 +31,7 @@ import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.TestHelpers;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
-import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.quickstep.util.ExternalDisplayTestRule;
 import com.android.quickstep.views.RecentsView;
@@ -88,7 +88,7 @@ public abstract class AbstractQuickStepTest
     // flakiness.
     protected void waitForRecentsWindowCondition(String
             message, Function<RecentsWindowManager, Boolean> condition) {
-        waitForRecentsWindowCondition(message, condition, TestUtil.DEFAULT_UI_TIMEOUT);
+        waitForRecentsWindowCondition(message, condition, TestConstants.DEFAULT_UI_TIMEOUT);
     }
 
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide
@@ -157,7 +157,7 @@ public abstract class AbstractQuickStepTest
         assertTrue(message, mDevice.wait(
                 Until.hasObject(By.displayId(mDisplayId).pkg(getAppPackageName())
                         .text("TestActivity" + activityNumber)),
-                TestUtil.DEFAULT_UI_TIMEOUT));
+                TestConstants.DEFAULT_UI_TIMEOUT));
     }
 
     protected LaunchedAppState getAndAssertLaunchedApp() {
