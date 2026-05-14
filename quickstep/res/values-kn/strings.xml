@@ -180,12 +180,4 @@
     <string name="nudge_a11y_close" msgid="4513937143817625570">"ಮುಚ್ಚಿರಿ"</string>
     <string name="nudge_a11y_image" msgid="117910310515857252">"ಚಿತ್ರವನ್ನು ನಡ್ಜ್ ಮಾಡಿ"</string>
     <string name="running_app_description" msgid="1309281047289078871">"<xliff:g id="APP_TITLE">%1$s</xliff:g> <xliff:g id="RUNNING_STATE">%2$s</xliff:g>⁠"</string>
-    <string name="ambientcue_first_time_edu_icon_description" msgid="899917821554299010">"ಐಕಾನ್"</string>
-    <string name="ambientcue_first_time_edu_title" msgid="2018548669156363447">"ಉಪಯುಕ್ತ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಿರಿ"</string>
-    <string name="ambientcue_first_time_edu_text" msgid="4645551981871066999">"ನೀವು ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ ಎಂಬುದಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಮಾಹಿತಿ ಮತ್ತು ಕ್ರಿಯೆಗಳನ್ನು ಪೂರ್ವಭಾವಿಯಾಗಿ ಸೂಚಿಸಲು ನಾವು AI ಅನ್ನು ಬಳಸುತ್ತೇವೆ"</string>
-    <string name="underlay_close_button_content_description" msgid="5386282762373529057">"ಮುಚ್ಚಿರಿ"</string>
-    <string name="ambient_cue_expand_action" msgid="3718141784327417087">"ವಿಸ್ತೃತಗೊಳಿಸಿ"</string>
-    <string name="ambient_cue_icon_content_description" msgid="6470228671884918485">"ಆ್ಯಂಬಿಯೆಂಟ್ ಸಲಹೆಗಳ ಐಕಾನ್"</string>
-    <string name="ambientcue_long_press_edu_text" msgid="2399090372677751105">"ಸಲಹೆಗಳನ್ನು ಹೇಗೆ ಜನರೇಟ್ ಮಾಡಲಾಗಿದೆ ಎಂಬುದನ್ನು ನೋಡಲು ಸ್ಪರ್ಶಿಸಿ ಮತ್ತು ಹೋಲ್ಡ್‌ ಮಾಡಿ"</string>
-    <string name="ambient_cue_autofill_action" msgid="5880997492149716614">"ಆಟೋಫಿಲ್ ಮಾಡಿ"</string>
 </resources>
