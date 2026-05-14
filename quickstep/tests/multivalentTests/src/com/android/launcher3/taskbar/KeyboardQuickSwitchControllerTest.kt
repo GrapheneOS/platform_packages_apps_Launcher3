@@ -266,7 +266,8 @@ class KeyboardQuickSwitchControllerTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun launchSingleApp_onDesktop_shouldCallSysUIProxyToMoveToFullscreen() {
+    @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun launchSingleApp_onDesktop_shouldCallSysUIProxyToMoveToFullscreenWithTransition() {
         updateRecentsModel(listOf(createSingleTask(PREVIOUS_TASK_ID)))
         enableDesktopMode()
 
@@ -281,6 +282,27 @@ class KeyboardQuickSwitchControllerTest {
         assertThat(taskIdCaptor.firstValue).isEqualTo(PREVIOUS_TASK_ID)
         assertThat(transitionCaptor.firstValue.remoteTransition)
             .isInstanceOf(SlideInRemoteTransition::class.java)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
+        FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
+    )
+    fun launchSingleApp_onDesktop_shouldCallSysUIProxyToMoveToFullscreen() {
+        updateRecentsModel(listOf(createSingleTask(PREVIOUS_TASK_ID)))
+        enableDesktopMode()
+
+        triggerAltTabAndLaunchFocusedTask()
+
+        verify(systemUiProxySpy)
+            ?.moveToFullscreen(
+                taskIdCaptor.capture(),
+                eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+                transitionCaptor.capture(),
+            )
+        assertThat(taskIdCaptor.firstValue).isEqualTo(PREVIOUS_TASK_ID)
+        assertThat(transitionCaptor.firstValue).isNull()
     }
 
     @Test

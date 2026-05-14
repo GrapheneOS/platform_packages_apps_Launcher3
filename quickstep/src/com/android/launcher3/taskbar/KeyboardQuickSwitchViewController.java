@@ -328,7 +328,9 @@ public class KeyboardQuickSwitchViewController {
             // Use the special API if user wants to switch to a fullscreen app while in desktop.
             UI_HELPER_EXECUTOR.execute(
                     () -> systemUiProxy.moveToFullscreen(taskId,
-                            DesktopModeTransitionSource.KEYBOARD_SHORTCUT, slideInTransition));
+                            DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+                            Flags.enableAltTabDeskSwitchAnimationsInShell() ? /* transition= */ null
+                                    : slideInTransition));
             return true;
         }
 
