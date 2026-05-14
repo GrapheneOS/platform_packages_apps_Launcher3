@@ -94,7 +94,7 @@
     <string name="allset_subtitle_expressive" msgid="419688197551192358">"Desfrute do seu novo <xliff:g id="DEVICE">%1$s</xliff:g>!"</string>
     <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"Deslize rapidamente para cima para começar a usar o <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"Toque para começar a usar o <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
-    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Escolha como navegar"</annotation></string>
+    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Escolher como navegar"</annotation></string>
     <string name="allset_hint_expressive" msgid="756856423510976261">"Deslize rapidamente para cima"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Toque no botão do ecrã principal"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablet"</string>
@@ -180,12 +180,4 @@
     <string name="nudge_a11y_close" msgid="4513937143817625570">"Fechar"</string>
     <string name="nudge_a11y_image" msgid="117910310515857252">"Imagem de chamada de atenção"</string>
     <string name="running_app_description" msgid="1309281047289078871">"<xliff:g id="APP_TITLE">%1$s</xliff:g> <xliff:g id="RUNNING_STATE">%2$s</xliff:g>"</string>
-    <string name="ambientcue_first_time_edu_icon_description" msgid="899917821554299010">"Ícone"</string>
-    <string name="ambientcue_first_time_edu_title" msgid="2018548669156363447">"Receba sugestões úteis"</string>
-    <string name="ambientcue_first_time_edu_text" msgid="4645551981871066999">"Usamos a IA para sugerir proativamente informações e ações relevantes para o que está a fazer no ecrã"</string>
-    <string name="underlay_close_button_content_description" msgid="5386282762373529057">"Fechar"</string>
-    <string name="ambient_cue_expand_action" msgid="3718141784327417087">"expandir"</string>
-    <string name="ambient_cue_icon_content_description" msgid="6470228671884918485">"Ícone de sugestões de ambiente"</string>
-    <string name="ambientcue_long_press_edu_text" msgid="2399090372677751105">"Toque sem soltar para ver como são geradas as sugestões"</string>
-    <string name="ambient_cue_autofill_action" msgid="5880997492149716614">"preencher automaticamente"</string>
 </resources>
