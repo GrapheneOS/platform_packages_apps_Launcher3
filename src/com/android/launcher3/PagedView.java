@@ -484,6 +484,20 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         mPageSwitchListeners.remove(listener);
     }
 
+    /**
+     * Sets the edge effect for the end of the PagedView (right for LTR, left for RTL).
+     */
+    public void setEndEdgeEffect(@Nullable EdgeEffectCompat edgeEffect) {
+        EdgeEffectCompat effect = edgeEffect != null
+                ? edgeEffect
+                : new EdgeEffectCompat(getContext());
+        if (mIsRtl) {
+            mEdgeGlowLeft = effect;
+        } else {
+            mEdgeGlowRight = effect;
+        }
+    }
+
     private void updatePageIndicator() {
         if (mPageIndicator != null) {
             mPageIndicator.setActiveMarker(getNextPage());
@@ -737,7 +751,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         setMeasuredDimension(widthSize, heightSize);
     }
 
-    /** Returns true iff this PagedView's scroll amounts are initialized to each page index. */
+    /** Returns true if this PagedView's scroll amounts are initialized to each page index. */
     protected boolean isPageScrollsInitialized() {
         return mPageScrolls != null && mPageScrolls.length == getChildCount();
     }
