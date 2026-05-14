@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.toComposeRect
 import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.cuebar.ui.viewmodel.IconViewModel
+import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 import com.android.launcher3.Flags.enableCueBarDesktopFormFactor
 import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
@@ -38,10 +39,10 @@ import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_FIRST_TIME_SHOWN_A
 import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_LONG_PRESS_SEEN
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.widgetpicker.ui.ViewModel
-import com.android.quickstep.cuebar.data.ActionModel
+import com.android.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
-import com.android.quickstep.cuebar.logger.AmbientCueLogger
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedFactory

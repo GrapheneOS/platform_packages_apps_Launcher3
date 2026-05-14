@@ -38,8 +38,8 @@ import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
-import com.android.quickstep.cuebar.logger.AmbientCueLoggerImpl
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLoggerImpl
 import com.android.quickstep.cuebar.ui.AmbientCueContainer
 import com.android.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.cuebar.ui.utils.AmbientCueJankMonitor

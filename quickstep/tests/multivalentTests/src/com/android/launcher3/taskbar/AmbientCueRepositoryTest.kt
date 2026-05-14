@@ -54,7 +54,7 @@ import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsPa
 import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
-import com.android.quickstep.cuebar.data.ActionModel
+import com.android.cuebar.data.ActionModel
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
@@ -62,8 +62,8 @@ import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Com
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MR_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.RENDER_IN_CUE_BAR
-import com.android.quickstep.cuebar.logger.AmbientCueAceLogger
-import com.android.quickstep.cuebar.logger.AmbientCueLogger
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLogger
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.util.UUID
