@@ -32,18 +32,25 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.BubbleTextView
+import com.android.launcher3.LauncherSettings
+import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.shortcuts.ShortcutKey
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.SandboxParams
+import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
+import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.DesktopTask
@@ -90,7 +97,8 @@ class TaskbarActivityContextTest {
     @BindValue val activityManagerWrapper: ActivityManagerWrapper = mock()
     @BindValue val desktopState: DesktopState = fakeDesktopState
 
-    @get:Rule(order = 0)
+    @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 1)
     val context =
         TaskbarWindowSandboxContext.create(
             params =
@@ -98,10 +106,9 @@ class TaskbarActivityContextTest {
                     systemUiProxy = it.systemUiProxy
                 }
         )
-
-    @get:Rule(order = 1) val taskbarModeRule = TaskbarModeRule(context)
-    @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
-    @get:Rule(order = 3) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 4) val animatorTestRule = TaskbarAnimatorTestRule(this)
 
     private val activityContext by taskbarUnitTestRule::activityContext
     private val mockRecentsViewInteractor: RecentsViewInteractor = mock()
@@ -578,6 +585,92 @@ class TaskbarActivityContextTest {
 
         verify(systemUiProxy, never()).startLaunchIntentTransition(any(), any(), any())
         verify(activityManagerWrapper, never()).startActivityFromRecents(any<TaskKey>(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    fun launchDesktopApp_deepShortcut_setsAllowIfVisible() {
+        val appInfo =
+            AppInfo().apply {
+                intent = Intent().apply { `package` = "shortcutPackage" }
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val icon = View(context).apply { tag = appInfo }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val bundleCaptor = argumentCaptor<Bundle>()
+        verify(systemUiProxy).startLaunchIntentTransition(any(), bundleCaptor.capture(), any())
+
+        val options = ActivityOptions.fromBundle(bundleCaptor.lastValue)
+        assertThat(options.pendingIntentBackgroundActivityStartMode)
+            .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    fun onTaskbarIconClicked_workspaceItemDeepShortcut_setsAllowIfVisible() {
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply {
+                intent =
+                    Intent().apply {
+                        `package` = "shortcutPackage"
+                        putExtra(ShortcutKey.EXTRA_SHORTCUT_ID, "fake_shortcut_id")
+                    }
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val icon = View(context).apply { tag = workspaceItemInfo }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val bundleCaptor = argumentCaptor<Bundle>()
+        verify(launcherAppsService)
+            .startShortcut(any(), any(), anyOrNull(), bundleCaptor.capture(), any())
+
+        val options = ActivityOptions.fromBundle(bundleCaptor.lastValue)
+        assertThat(options.pendingIntentBackgroundActivityStartMode)
+            .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    fun onTaskbarIconClicked_deepShortcut_triggersBounceAnimationWithoutIndicator() {
+        val workspaceItemInfo =
+            WorkspaceItemInfo().apply {
+                intent =
+                    Intent().apply {
+                        `package` = "shortcutPackage"
+                        putExtra(ShortcutKey.EXTRA_SHORTCUT_ID, "fake_shortcut_id")
+                    }
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val bubbleTextView = getOnTaskbarUiThread {
+            BubbleTextView(activityContext).apply { tag = workspaceItemInfo }
+        }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.onTaskbarIconClicked(bubbleTextView)
+            animatorTestRule.advanceTimeBy(16L)
+        }
+
+        // Verify that deep shortcuts never transition to RUNNING state, keeping indicator hidden
+        assertThat(bubbleTextView.runningAppState)
+            .isEqualTo(BubbleTextView.RunningAppState.NOT_RUNNING)
+        assertThat(bubbleTextView.lineIndicatorWidth).isEqualTo(0f)
+
+        // Verify that the bounce animation was started (translationY is animated to a non-zero
+        // value)
+        val translateY =
+            bubbleTextView.translateDelegate
+                .getTranslationY(MultiTranslateDelegate.INDEX_TASKBAR_APP_RUNNING_STATE_ANIM)
+                .value
+        assertThat(translateY).isNotEqualTo(0f)
     }
 
     private fun createTask(

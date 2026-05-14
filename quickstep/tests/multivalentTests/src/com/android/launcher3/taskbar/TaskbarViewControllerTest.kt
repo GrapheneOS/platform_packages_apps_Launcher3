@@ -23,6 +23,7 @@ import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.BubbleTextView.RunningAppState.MINIMIZED
 import com.android.launcher3.BubbleTextView.RunningAppState.NOT_RUNNING
 import com.android.launcher3.BubbleTextView.RunningAppState.RUNNING
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.statehandlers.DesktopVisibilityController
@@ -383,6 +384,31 @@ class TaskbarViewControllerTest(deviceName: String) {
             )
         val actualDescription = getOnTaskbarUiThread { btv.contentDescription?.toString() }
         assertThat(actualDescription).isEqualTo(expectedDescription)
+    }
+
+    @Test
+    fun getRunningAppState_shortcutItem_returnsNotRunning() {
+        val shortcutItem =
+            createHotseatWorkspaceItem().apply {
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val taskbarView = getOnTaskbarUiThread {
+            taskbarUnitTestRule.activityContext.dragLayer.findViewById<TaskbarView>(
+                R.id.taskbar_view
+            )
+        }
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(arrayOf(shortcutItem), emptyList(), emptyList())
+        }
+
+        val btv = taskbarViewController.iconViews.last() as BubbleTextView
+        // Force it to RUNNING first to verify it changes to NOT_RUNNING
+        runOnTaskbarUiThreadSync {
+            btv.runningAppState = RUNNING
+            taskbarViewController.updateIconViewsRunningStates()
+        }
+
+        assertThat(btv.runningAppState).isEqualTo(NOT_RUNNING)
     }
 
     private fun createTestBtv(tag: Any, runningAppState: RunningAppState): BubbleTextView {

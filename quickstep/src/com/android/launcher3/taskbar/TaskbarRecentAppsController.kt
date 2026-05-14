@@ -23,6 +23,7 @@ import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.graphics.ThemeManager.ThemeChangeListener
 import com.android.launcher3.icons.LauncherIcons
@@ -673,7 +674,7 @@ constructor(
         shownHotseatItems: List<ItemInfo>,
     ): List<ItemInfo> =
         shownHotseatItems.map { itemInfo ->
-            if (itemInfo is TaskItemInfo) {
+            if (itemInfo is TaskItemInfo || itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
                 itemInfo
             } else {
                 val foundTask =

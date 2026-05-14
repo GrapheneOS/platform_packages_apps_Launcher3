@@ -135,6 +135,26 @@ class TaskbarRunningAppStateAnimationControllerTest {
         verifyStateSettled(btv = btv2, state = MINIMIZED)
     }
 
+    @Test
+    fun startBounceAnimation_verifySpringEndState() {
+        // BubbleTextView#runningAppState is initialized to NOT_RUNNING, simulating a shortcut view.
+        runOnTaskbarUiThreadSync {
+            controller.startBounceAnimation(btv)
+            assertThat(controller.isAnimationRunning(btv)).isTrue()
+        }
+
+        // Verify that line indicator remains at NOT_RUNNING state (hidden)
+        verifyLineIndicator(state = NOT_RUNNING)
+
+        // Let the spring animation finish, verifying that end callbacks safely handle null state
+        while (controller.isAnimationRunning(btv)) {
+            runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(FRAME_TIME_MS) }
+        }
+
+        // Verify that the layout settles back to zero and remains hidden
+        verifyStateSettled(state = NOT_RUNNING)
+    }
+
     private fun startStateChange(
         btv: BubbleTextView = this.btv,
         start: RunningAppState,

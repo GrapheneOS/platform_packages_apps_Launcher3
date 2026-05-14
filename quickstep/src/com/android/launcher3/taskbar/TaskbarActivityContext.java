@@ -1280,11 +1280,20 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return opts;
     }
 
-    private ActivityOptionsWrapper getActivityLaunchDesktopOptions() {
+    private ActivityOptionsWrapper getActivityLaunchDesktopOptions(@Nullable ItemInfo item) {
         ActivityOptions options = ActivityOptions.makeRemoteTransition(
                 createDesktopAppLaunchRemoteTransition(
                         AppLaunchType.LAUNCH, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON));
-        return new ActivityOptionsWrapper(options, new RunnableList());
+
+        ActivityOptionsWrapper opts = new ActivityOptionsWrapper(options, new RunnableList());
+        // If the item is a deep shortcut, we need to allow the background activity to start
+        // if the taskbar is visible. This is necessary because the shortcut launch might
+        // be considered a background activity start.
+        if (item != null && item.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
+            opts.options.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE);
+        }
+        return opts;
     }
 
     /**
@@ -2006,6 +2015,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                         } else if (info.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
                             TestLogging.recordEvent(
                                     TestProtocol.SEQUENCE_MAIN, "start: taskbarDeepShortcut");
+                            if (view instanceof BubbleTextView btv) {
+                                mControllers.taskbarViewController.startBounceAnimation(btv);
+                            }
                             String id = info.getDeepShortcutId();
                             String packageName = intent.getPackage();
                             getSystemService(LauncherApps.class)
@@ -2494,7 +2506,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return;
         }
         // There is no task associated with this launch - launch a new task through an intent
-        ActivityOptionsWrapper opts = getActivityLaunchDesktopOptions();
+        ActivityOptionsWrapper opts = getActivityLaunchDesktopOptions(info);
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this,
                 /* requestCode= */ 0,

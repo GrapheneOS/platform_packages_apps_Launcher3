@@ -704,6 +704,45 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         assertThat(hotseatItem1.taskId).isEqualTo(1)
     }
 
+    @Test
+    fun updateHotseatItemInfos_inDesktopMode_hotseatDeepShortcutHasRunningTask_doesNotWrap() {
+        setInDesktopMode(true)
+        updateRecentTasks(
+            runningTasks =
+                listOf(createDesktopTask(tasks = listOf(createTask(id = 1, HOTSEAT_PACKAGE_1)))),
+            recentTaskPackages = emptyList(),
+        )
+
+        val shortcutItem =
+            createItemInfo(HOTSEAT_PACKAGE_1).apply { itemType = ITEM_TYPE_DEEP_SHORTCUT }
+        val normalItem = createItemInfo(HOTSEAT_PACKAGE_2)
+
+        val newHotseatItems =
+            recentAppsController.updateHotseatItemInfos(arrayOf(shortcutItem, normalItem))
+
+        assertThat(newHotseatItems).hasLength(2)
+        assertThat(newHotseatItems[0]).isNotInstanceOf(TaskItemInfo::class.java)
+        assertThat(newHotseatItems[1]).isNotInstanceOf(TaskItemInfo::class.java)
+    }
+
+    @Test
+    fun dedupeHotseatTasks_runningAppWithPinnedDeepShortcut_showsRunningApp() {
+        setInDesktopMode(true)
+        recentAppsController.canShowRunningApps = true
+
+        val shortcutItem =
+            createItemInfo(HOTSEAT_PACKAGE_1).apply { itemType = ITEM_TYPE_DEEP_SHORTCUT }
+
+        recentAppsController.updateHotseatItemInfos(arrayOf(shortcutItem))
+        updateRecentTasks(
+            runningTasks =
+                listOf(createDesktopTask(tasks = listOf(createTask(id = 1, HOTSEAT_PACKAGE_1)))),
+            recentTaskPackages = emptyList(),
+        )
+
+        assertThat(recentAppsController.shownTaskIds).containsExactly(1)
+    }
+
     /**
      * Tests that in desktop mode, when two tasks have the same package name and one is in the
      * hotseat, only the hotseat item represents the app, and no duplicate is shown in recent apps.

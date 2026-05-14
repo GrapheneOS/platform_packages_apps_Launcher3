@@ -981,6 +981,16 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         return false;
     }
 
+    /**
+     * Manually triggers a bounce animation on the given icon view.
+     *
+     * Primarily used to provide visual click feedback for items that lack standard window launch
+     * transitions, such as deep shortcuts.
+     */
+    public void startBounceAnimation(BubbleTextView btv) {
+        mRunningStateController.startBounceAnimation(btv);
+    }
+
     private void updateRunningState(BubbleTextView btv) {
         mRunningStateController.updateRunningState(
                 btv,
