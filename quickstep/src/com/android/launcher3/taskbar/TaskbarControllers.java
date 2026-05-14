@@ -81,7 +81,7 @@ public class TaskbarControllers {
     @Nullable private BackgroundRendererController[] mBackgroundRendererControllers = null;
 
     /** Do not store this controller, as it may change at runtime. */
-    @NonNull public volatile TaskbarUIController uiController = TaskbarUIController.DEFAULT;
+    @NonNull public volatile TaskbarUIController uiController = new TaskbarUIController();
 
     private boolean mAreAllControllersInitialized;
     private final List<Runnable> mPostInitCallbacks = new ArrayList<>();

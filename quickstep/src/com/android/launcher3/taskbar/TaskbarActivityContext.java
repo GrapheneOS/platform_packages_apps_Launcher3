@@ -1340,7 +1340,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         onViewDestroyed();
         removeTaskbarSnapshot();
         mIsDestroyed = true;
-        setUIController(TaskbarUIController.DEFAULT);
+        setUIController(new TaskbarUIController());
         mControllers.onDestroy();
         MAIN_EXECUTOR.execute(() -> {
             mInputConsumerCleanUpSet.forEach(InputConsumer::onConsumerAboutToBeSwitched);

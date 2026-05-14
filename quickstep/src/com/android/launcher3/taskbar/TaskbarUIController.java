@@ -66,8 +66,6 @@ import java.util.stream.Stream;
  * Base class for providing different taskbar UI
  */
 public class TaskbarUIController implements BubbleBarController.BubbleBarLocationListener {
-    public static final TaskbarUIController DEFAULT = new TaskbarUIController();
-
     // Initialized in init.
     protected TaskbarControllers mControllers;
 
