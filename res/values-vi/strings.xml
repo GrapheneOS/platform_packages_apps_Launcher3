@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Di chuyển đến hàng <xliff:g id="NUMBER_0">%1$s</xliff:g> cột <xliff:g id="NUMBER_1">%2$s</xliff:g> tại <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Di chuyển tới vị trí <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Di chuyển tới vị trí mục yêu thích <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"Đã di chuyển mục"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Thêm vào thư mục: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"Thêm vào thư mục <xliff:g id="NAME">%1$s</xliff:g>. Hàng <xliff:g id="NUMBER_0">%2$s</xliff:g>, cột <xliff:g id="NUMBER_1">%3$s</xliff:g> trong <xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -287,11 +291,11 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Đổi tên"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Đổi tên tệp"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Đổi tên thư mục"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Không thể kéo nhiều hơn # tệp cùng một lúc}other{Không thể kéo nhiều hơn # tệp cùng một lúc}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Chỉ có thể kéo các tệp trên thiết bị của bạn vào màn hình chính"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Không thể dán quá # tệp cùng một lúc}other{Không thể dán quá # tệp cùng một lúc}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"Đã xảy ra lỗi"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Tạo màn hình"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Chọn một danh mục để thêm ứng dụng và tiện ích trên điện thoại của bạn"</string>

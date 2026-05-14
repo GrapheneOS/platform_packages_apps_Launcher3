@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"צריך לעבור לשורה <xliff:g id="NUMBER_0">%1$s</xliff:g> ולטור <xliff:g id="NUMBER_1">%2$s</xliff:g> ב-<xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"העברה אל מיקום <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"העברה אל מיקום <xliff:g id="NUMBER">%1$s</xliff:g> במועדפים"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"הפריט הועבר"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"הוספה לתיקייה: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"הוספה לתיקייה: <xliff:g id="NAME">%1$s</xliff:g> שורה <xliff:g id="NUMBER_0">%2$s</xliff:g>, עמודה <xliff:g id="NUMBER_1">%3$s</xliff:g> ב<xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -287,11 +291,11 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"שינוי שם"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"שינוי שם הקובץ"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"שינוי שם התיקיה"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{אי אפשר לגרור יותר מקובץ אחד בכל פעם}one{אי אפשר לגרור יותר מ-# קבצים ביחד}two{אי אפשר לגרור יותר מ-# קבצים ביחד}other{אי אפשר לגרור יותר מ-# קבצים ביחד}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"אפשר לגרור למסך הבית רק קבצים שנמצאים במכשיר"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{אי אפשר להדביק יותר מקובץ אחד (#) בכל פעם}one{אי אפשר להדביק יותר מ-# קבצים בכל פעם}two{אי אפשר להדביק יותר מ-# קבצים בכל פעם}other{אי אפשר להדביק יותר מ-# קבצים בכל פעם}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"משהו השתבש"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"יצירת מסך"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"כדי להוסיף ווידג\'טים ואפליקציות מהטלפון, צריך לבחור קטגוריה"</string>
