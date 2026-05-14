@@ -21,6 +21,7 @@ import com.android.launcher3.taskbar.growth.NudgeController
 import com.android.launcher3.taskbar.handoff.TaskbarHandoffController
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController
 import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController
+import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.systemui.shared.rotation.RotationButtonController
 import java.util.Optional
 import org.junit.After
@@ -32,7 +33,16 @@ import org.mockito.junit.MockitoJUnit
 /**
  * Helper class to extend to get access to all controllers. Gotta be careful of your relationship
  * with this class though, it can be quite... controlling.
+ *
+ * @deprecated Use [TaskbarUnitTestRule] instead.
  */
+@Deprecated(
+    message = "Use TaskbarUnitTestRule instead.",
+    replaceWith = ReplaceWith(
+        expression = "TaskbarUnitTestRule",
+        imports = ["com.android.launcher3.taskbar.rules.TaskbarUnitTestRule"]
+    )
+)
 abstract class TaskbarBaseTestCase {
 
     @get:Rule val mockito = MockitoJUnit.rule()
