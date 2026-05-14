@@ -33,6 +33,7 @@ android_library {
         "src_base/**/*.java",
         "src_base/**/*.kt",
     ],
+    resource_dirs: ["res_base"],
     static_libs: [
         "flag-junit-base",
         "androidx.core_core-animation-testing",
@@ -68,7 +69,6 @@ android_library {
         "mockito",
         "Launcher3QuickStepLib",
     ],
-    visibility: ["//visibility:private"],
     package_name: "com.android.launcher3.tests",
     platform_apis: true,
 }
