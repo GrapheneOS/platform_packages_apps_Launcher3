@@ -16,6 +16,13 @@ flag {
 }
 
 flag {
+    name: "enable_compose_page_indicator"
+    namespace: "launcher3"
+    description: "Enables the Jetpack Compose version of the workspace page indicator."
+    bug: "513238223"
+}
+
+flag {
     name: "enable_compose_for_options_popup_menu_dialog"
     namespace: "launcher"
     description: "Gate the refactor of OptionsPopupDialog to compose."
