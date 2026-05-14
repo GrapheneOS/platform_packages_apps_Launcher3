@@ -70,8 +70,10 @@ import java.util.function.Consumer;
 /**
  * An abstraction of the original Workspace which supports browsing through a
  * sequential list of "pages"
+ *
+ * @param <T> Class that extends View
  */
-public abstract class PagedView<T extends View & PageIndicator> extends ViewGroup {
+public abstract class PagedView<T extends View> extends ViewGroup {
     private static final String TAG = "PagedView";
     private static final boolean DEBUG = false;
     public static final boolean DEBUG_FAILED_QUICKSWITCH = false;
@@ -207,7 +209,9 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     public void initParentViews(View parent) {
         if (mPageIndicatorViewId > -1) {
             mPageIndicator = parent.findViewById(mPageIndicatorViewId);
-            mPageIndicator.setMarkersCount(getChildCount() / getPanelCount());
+            if (mPageIndicator instanceof PageIndicator pi) {
+                pi.setMarkersCount(getChildCount() / getPanelCount());
+            }
         }
     }
 
@@ -499,8 +503,8 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     private void updatePageIndicator() {
-        if (mPageIndicator != null) {
-            mPageIndicator.setActiveMarker(getNextPage());
+        if (mPageIndicator instanceof PageIndicator pi) {
+            pi.setActiveMarker(getNextPage());
         }
     }
     protected void pageBeginTransition() {
@@ -926,8 +930,8 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     private void dispatchPageCountChanged() {
-        if (mPageIndicator != null) {
-            mPageIndicator.setMarkersCount(getChildCount() / getPanelCount());
+        if (mPageIndicator instanceof PageIndicator pi) {
+            pi.setMarkersCount(getChildCount() / getPanelCount());
         }
         // This ensures that when children are added, they get the correct transforms / alphas
         // in accordance with any scroll effects.

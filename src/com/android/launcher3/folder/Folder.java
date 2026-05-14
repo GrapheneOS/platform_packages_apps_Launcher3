@@ -29,6 +29,7 @@ import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridO
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_LABEL_UPDATED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ITEM_DROP_COMPLETED;
 import static com.android.launcher3.model.data.FolderInfo.willAcceptItemType;
+import static com.android.launcher3.pageindicators.PageIndicatorComposeView.replaceWithComposeIfNeeded;
 import static com.android.launcher3.testing.shared.TestProtocol.FOLDER_OPENED_MESSAGE;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 
@@ -108,7 +109,7 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
-import com.android.launcher3.pageindicators.PageIndicatorDots;
+import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.pageindicators.PaginationArrow;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
@@ -227,7 +228,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Thunk
     FolderPagedView mContent;
     private FolderNameEditText mFolderName;
-    private PageIndicatorDots mPageIndicator;
+    private PageIndicator mPageIndicator;
     private PaginationArrow mLeftArrow;
     private PaginationArrow mRightArrow;
 
@@ -342,9 +343,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 paddingLeftRight,
                 0
         );
-        mContent.setFolder(this);
 
-        mPageIndicator = findViewById(R.id.folder_page_indicator);
+        View oldPageIndicator = findViewById(R.id.folder_page_indicator);
+        mPageIndicator = replaceWithComposeIfNeeded(oldPageIndicator);
+
+        mContent.setFolder(this);
         mFooter = findViewById(R.id.folder_footer);
         mFooterHeight = dp.getFolderProfile().getFooterHeightPx();
         mFolderName = findViewById(R.id.folder_name);
