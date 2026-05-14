@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> の行 <xliff:g id="NUMBER_0">%1$s</xliff:g>、列 <xliff:g id="NUMBER_1">%2$s</xliff:g> に移動します"</string>
     <string name="move_to_position" msgid="6750008980455459790">"位置<xliff:g id="NUMBER">%1$s</xliff:g>に移動"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"お気に入りの位置<xliff:g id="NUMBER">%1$s</xliff:g>に移動"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"アイテムを移動しました"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"フォルダ「<xliff:g id="NAME">%1$s</xliff:g>」に追加"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> フォルダに追加します（<xliff:g id="STRING">%4$s</xliff:g>、行 <xliff:g id="NUMBER_0">%2$s</xliff:g>、列 <xliff:g id="NUMBER_1">%3$s</xliff:g>）。"</string>
@@ -287,6 +291,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"名前を変更"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ファイル名の変更"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"フォルダ名の変更"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{一度にドラッグできるファイルは # 個までです}other{一度にドラッグできるファイルは # 個までです}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"ホーム画面にドラッグできるのは、デバイス上のファイルのみです"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{一度に貼り付けられるファイルは # 個までです}other{一度に貼り付けられるファイルは # 個までです}}"</string>

@@ -218,6 +218,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Move to row <xliff:g id="NUMBER_0">%1$s</xliff:g> column <xliff:g id="NUMBER_1">%2$s</xliff:g> in <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Move to position <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Move to favorites position <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"Overflow panel opened"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"Move to overflow apps position <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="item_moved" msgid="4606538322571412879">"Item moved"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Add to folder: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"Add to <xliff:g id="NAME">%1$s</xliff:g> folder. Row <xliff:g id="NUMBER_0">%2$s</xliff:g>, column <xliff:g id="NUMBER_1">%3$s</xliff:g> in <xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -287,6 +289,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Rename"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Rename file"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Rename folder"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Can\'t drag more than # file at once}other{Can\'t drag more than # files at once}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Can only drag files that are on your device to your home screen"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Can\'t paste more than # file at once}other{Can\'t paste more than # files at once}}"</string>

@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Pārvietot uz rindu numur <xliff:g id="NUMBER_0">%1$s</xliff:g>, kolonnu numur <xliff:g id="NUMBER_1">%2$s</xliff:g> šajā ekrānā: <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Pārvietot uz <xliff:g id="NUMBER">%1$s</xliff:g>. pozīciju"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Pārvietot uz <xliff:g id="NUMBER">%1$s</xliff:g>. izlases pozīciju"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"Vienums pārvietots"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Pievienot mapei: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"Pievienojiet mapei “<xliff:g id="NAME">%1$s</xliff:g>”. <xliff:g id="STRING">%4$s</xliff:g>: <xliff:g id="NUMBER_0">%2$s</xliff:g>. rinda, <xliff:g id="NUMBER_1">%3$s</xliff:g>. kolonna."</string>
@@ -287,11 +291,11 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Pārdēvēt"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Pārdēvēt failu"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Mapes pārdēvēšana"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Vienlaikus var vilkt ne vairāk kā # failu.}zero{Vienlaikus var vilkt ne vairāk kā # failus.}one{Vienlaikus var vilkt ne vairāk kā # failu.}other{Vienlaikus var vilkt ne vairāk kā # failus.}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Uz sākuma ekrānu var vilkt tikai failus, kas atrodas jūsu ierīcē."</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Vienlaikus var ielīmēt ne vairāk kā # failu.}zero{Vienlaikus var ielīmēt ne vairāk kā # failus.}one{Vienlaikus var ielīmēt ne vairāk kā # failu.}other{Vienlaikus var ielīmēt ne vairāk kā # failus.}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"Radās problēma"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Ekrāna izveide"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Izvēlieties kategoriju, lai pievienotu lietotnes un logrīkus no sava tālruņa."</string>

@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"გადაიტანეთ მწკრივი #<xliff:g id="NUMBER_0">%1$s</xliff:g> სვეტი #<xliff:g id="NUMBER_1">%2$s</xliff:g> <xliff:g id="STRING">%3$s</xliff:g>-ში"</string>
     <string name="move_to_position" msgid="6750008980455459790">"გადატანა <xliff:g id="NUMBER">%1$s</xliff:g> პოზიციაზე"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"გადატანა რჩეულთა პოზიციაზე <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"ერთეული გადაადგილდა"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"საქაღალდეში დამატება: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> საქაღალდეში დამატება. მწკრივი <xliff:g id="NUMBER_0">%2$s</xliff:g>, სვეტი <xliff:g id="NUMBER_1">%3$s</xliff:g>, <xliff:g id="STRING">%4$s</xliff:g>-ში"</string>
@@ -287,6 +291,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"გადარქმევა"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ფაილის გადარქმევა"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"საქაღალდის გადარქმევა"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ერთდროულად # ფაილზე მეტის გადათრევა შეუძლებელია}other{ერთდროულად # ფაილზე მეტის გადათრევა შეუძლებელია}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"მხოლოდ თქვენს მოწყობილობაში არსებული ფაილების გადატანა შეგიძლიათ მთავარ ეკრანზე"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ერთდროულად # ფაილზე მეტის ჩასმა შეუძლებელია}other{ერთდროულად # ფაილზე მეტის ჩასმა შეუძლებელია}}"</string>

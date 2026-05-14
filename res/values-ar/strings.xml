@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"انتقل إلى الصف <xliff:g id="NUMBER_0">%1$s</xliff:g> العمود <xliff:g id="NUMBER_1">%2$s</xliff:g> في <xliff:g id="STRING">%3$s</xliff:g>."</string>
     <string name="move_to_position" msgid="6750008980455459790">"نقل إلى الموضع <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"نقل إلى الموضع المفضل <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"تم نقل العنصر"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"إضافة إلى المجلد: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"الإضافة إلى مجلد باسم \"<xliff:g id="NAME">%1$s</xliff:g>\" في الصف <xliff:g id="NUMBER_0">%2$s</xliff:g>، والعمود <xliff:g id="NUMBER_1">%3$s</xliff:g>، وفي <xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -287,6 +291,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"إعادة التسمية"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"إعادة تسمية الملف"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"إعادة تسمية المجلد"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{لا يمكن سحب أكثر من ملف واحد في المرة الواحدة}zero{لا يمكن سحب أكثر من # ملف في المرة الواحدة}two{لا يمكن سحب أكثر من ملفَين في المرة الواحدة}few{لا يمكن سحب أكثر من # ملفات في المرة الواحدة}many{لا يمكن سحب أكثر من # ملفًا في المرة الواحدة}other{لا يمكن سحب أكثر من # ملف في المرة الواحدة}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"يمكنك فقط سحب الملفات الموجودة على جهازك إلى شاشتك الرئيسية"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{لا يمكن لصق أكثر من ملف واحد في المرة الواحدة}zero{لا يمكن لصق أكثر من # ملف في المرة الواحدة}two{لا يمكن لصق أكثر من ملفَين في المرة الواحدة}few{لا يمكن لصق أكثر من # ملفات في المرة الواحدة}many{لا يمكن لصق أكثر من # ملفًا في المرة الواحدة}other{لا يمكن لصق أكثر من # ملف في المرة الواحدة}}"</string>

@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> లో <xliff:g id="NUMBER_0">%1$s</xliff:g> అడ్డు వరుస <xliff:g id="NUMBER_1">%2$s</xliff:g>నిలువు వరుసకు తరలించండి"</string>
     <string name="move_to_position" msgid="6750008980455459790">"<xliff:g id="NUMBER">%1$s</xliff:g>వ స్థానానికి తరలించు"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"ఇష్టమైనవిలో <xliff:g id="NUMBER">%1$s</xliff:g>వ స్థానానికి తరలించు"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"అంశం తరలించబడింది"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"ఈ ఫోల్డర్‌కి జోడించండి: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> ఫోల్డర్‌కు జోడించండి. <xliff:g id="STRING">%4$s</xliff:g>‌లో <xliff:g id="NUMBER_0">%2$s</xliff:g> అడ్డు వరుస, <xliff:g id="NUMBER_1">%3$s</xliff:g> నిలువు వరుస"</string>
@@ -287,6 +291,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"పేరు మార్చండి"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ఫైల్ పేరు మార్చండి"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ఫోల్డర్ పేరు మార్చండి"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ఒకసారికి గరిష్ఠంగా # ఫైల్‌ను మాత్రమే లాగగలరు}other{ఒకసారికి గరిష్ఠంగా # ఫైల్స్‌ను మాత్రమే లాగగలరు}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"మీ డివైజ్‌లో ఉన్న ఫైళ్లను మాత్రమే మీ మొదటి స్క్రీన్‌కు లాగగలరు"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ఒకసారికి గరిష్ఠంగా # ఫైల్‌ను మాత్రమే పేస్ట్ చేయగలరు}other{ఒకసారికి గరిష్ఠంగా # ఫైల్స్‌ను మాత్రమే పేస్ట్ చేయగలరు}}"</string>

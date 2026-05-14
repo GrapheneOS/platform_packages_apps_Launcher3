@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> എന്നതിലെ <xliff:g id="NUMBER_1">%2$s</xliff:g>-ാം കോളത്തിലെ <xliff:g id="NUMBER_0">%1$s</xliff:g>-ാം വരിയിലേക്ക് നീക്കുക"</string>
     <string name="move_to_position" msgid="6750008980455459790">"<xliff:g id="NUMBER">%1$s</xliff:g>-ലേക്ക് നീക്കുക"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"ഇഷ്‌ടമുള്ള <xliff:g id="NUMBER">%1$s</xliff:g> സ്ഥാനത്തേക്ക് നീക്കുക"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"ഇനം നീക്കി"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"ഫോൾഡറിൽ ചേർക്കുക: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> ഫോൾഡറിലേക്ക് ചേർക്കുക. <xliff:g id="STRING">%4$s</xliff:g> എന്നതിലെ വരി <xliff:g id="NUMBER_0">%2$s</xliff:g>, കോളം <xliff:g id="NUMBER_1">%3$s</xliff:g>"</string>
@@ -287,6 +291,8 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"പേര് മാറ്റുക"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ഫയലിന്റെ പേര് മാറ്റുക"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ഫോൾഡറിന്റെ പേര് മാറ്റുക"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}other{ഒരേ സമയം #-ൽ ഫയലുകളിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"നിങ്ങളുടെ ഉപകരണത്തിലുള്ള ഫയലുകൾ മാത്രമേ ഹോം സ്ക്രീനിലേക്ക് വലിച്ചിടാനാകൂ"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}other{ഒരേ സമയം # ഫയലുകളിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}}"</string>

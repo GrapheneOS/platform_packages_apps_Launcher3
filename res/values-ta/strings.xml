@@ -218,6 +218,10 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> என்பதில் <xliff:g id="NUMBER_0">%1$s</xliff:g>வது வரிசை <xliff:g id="NUMBER_1">%2$s</xliff:g>வது நெடுவரிசைக்கு நகர்த்தப்படும்"</string>
     <string name="move_to_position" msgid="6750008980455459790">"நிலை <xliff:g id="NUMBER">%1$s</xliff:g>க்கு நகர்த்து"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"விரும்பும் நிலை <xliff:g id="NUMBER">%1$s</xliff:g>க்கு நகர்த்து"</string>
+    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
+    <skip />
+    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
+    <skip />
     <string name="item_moved" msgid="4606538322571412879">"உருப்படி நகர்த்தப்பட்டது"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"இந்த ஃபோல்டரில் சேர்க்கும்: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> உள்ள ஃபோல்டரில் சேர்க்கும். <xliff:g id="STRING">%4$s</xliff:g> இல் <xliff:g id="NUMBER_0">%2$s</xliff:g>வது வரிசை, <xliff:g id="NUMBER_1">%3$s</xliff:g>வது நெடுவரிசை"</string>
@@ -287,11 +291,11 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"பெயர் மாற்று"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ஃபைல் பெயரை மாற்றுதல்"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ஃபோல்டர் பெயரை மாற்றுதல்"</string>
+    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
+    <skip />
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ஒரே நேரத்தில் # ஃபைலுக்கு மேல் இழுக்க முடியாது}other{ஒரே நேரத்தில் # ஃபைல்களுக்கு மேல் இழுக்க முடியாது}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_source (5097361195965192656) -->
-    <skip />
-    <!-- no translation found for home_screen_files_paste_max_batch_size_exceeded (7440426915936264227) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"உங்கள் சாதனத்தில் உள்ள ஃபைல்களை மட்டுமே முகப்புத் திரைக்கு இழுக்க முடியும்"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ஒரே நேரத்தில் # ஃபைலுக்கு மேல் ஒட்ட முடியாது}other{ஒரே நேரத்தில் # ஃபைல்களுக்கு மேல் ஒட்ட முடியாது}}"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"ஏதோ தவறாகிவிட்டது"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"மொபைலில் இருந்து ஆப்ஸையும் விட்ஜெட்களையும் சேர்க்க ஒரு வகையைத் தேர்வுசெய்யுங்கள்"</string>
