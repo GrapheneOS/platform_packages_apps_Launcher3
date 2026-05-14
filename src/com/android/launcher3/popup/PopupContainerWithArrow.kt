@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.PointF
 import android.graphics.Typeface
 import android.os.Handler
+import android.view.InputDevice.SOURCE_MOUSE
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnClickListener
@@ -87,6 +88,11 @@ private constructor(
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (ev.action == MotionEvent.ACTION_DOWN) {
             interceptTouchDown[ev.x] = ev.y
+        }
+        // Mouse drags are instant and don't require touch slop. Intercepting them here will abort
+        // the child's drag listeners.
+        if (Flags.enableCursorDrivenWorkflows() && ev.isFromSource(SOURCE_MOUSE)) {
+            return false
         }
         // Stop sending touch events to deep shortcut views if user moved beyond touch slop.
         return (Utilities.squaredHypot(interceptTouchDown.x - ev.x, interceptTouchDown.y - ev.y) >

@@ -49,11 +49,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -66,7 +68,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.launcher3.Flags
 import com.android.launcher3.R
+import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.deepShortcutAddButtonSize
@@ -109,6 +113,7 @@ fun PopupMenuItem(
 
     var layoutCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var lastTouchOffset by remember { mutableStateOf(Offset.Zero) }
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier.size(popupMenuItemWidth, popupMenuItemHeight),
@@ -146,13 +151,34 @@ fun PopupMenuItem(
                             indication = null,
                             onClick = onClick,
                             onLongClick =
-                                onLongClick?.let {
-                                    {
-                                        val position =
-                                            layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                        onLongClick.invoke(position + lastTouchOffset)
+                                if (!Flags.enableCursorDrivenWorkflows()) {
+                                    onLongClick?.let {
+                                        {
+                                            val position =
+                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
+                                            onLongClick.invoke(position + lastTouchOffset)
+                                        }
                                     }
-                                },
+                                } else null,
+                        )
+                        .then(
+                            if (Flags.enableCursorDrivenWorkflows() && onLongClick != null) {
+                                Modifier.pointerInput(Unit) {
+                                    detectDragGesturesByPointerType(
+                                        onDragStart = { offset, _ ->
+                                            haptic.performHapticFeedback(
+                                                HapticFeedbackType.LongPress
+                                            )
+                                            val position =
+                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
+                                            onLongClick.invoke(position + offset)
+                                        },
+                                        shouldConsumeEvents = false,
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            }
                         )
             ) {
                 Row(
