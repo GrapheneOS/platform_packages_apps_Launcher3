@@ -310,6 +310,12 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
                 EncryptionType.ENCRYPTED,
             )
         @JvmField
+        val RESTORED_SOURCE_DEVICE =
+            nonRestorableItem("restored_source_device", "", EncryptionType.ENCRYPTED)
+        @JvmField
+        val ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED =
+            nonRestorableItem("all_apps_vertical_gesture_edu_required", false)
+        @JvmField
         val NO_DB_FILES_RESTORED =
             nonRestorableItem("no_db_files_restored", false, EncryptionType.DEVICE_PROTECTED)
         @JvmField
@@ -364,9 +370,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         val ALL_APPS_TIP_SHOWN_TIMESTAMPS =
             backedUpItem("launcher.all_apps_tip_shown_timestamps", "")
 
-        @JvmField val ALL_APPS_OPEN_UP_COUNT = backedUpItem("launcher.all_apps_open_up_count", 0)
-
         @JvmField val INITIAL_TIMESTAMP = backedUpItem("launcher.initial_timestamp", 0L)
+
+        @JvmField
+        val NON_RESTORED_INITIAL_TIMESTAMP =
+            nonRestorableItem("launcher.non_restored_initial_timestamp", 0L)
 
         @JvmField val SELECT_TIP_SEEN = backedUpItem("launcher.select_tip_seen", false)
 
