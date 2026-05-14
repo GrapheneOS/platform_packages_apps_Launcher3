@@ -66,6 +66,7 @@ constructor(
                 setVisible(false, false)
             }
     }
+    private var isTakingSnapshot = false
 
     override fun createBlurDrawable(
         view: View,
@@ -102,11 +103,16 @@ constructor(
         val folderVisibility = openedFolder?.visibility ?: View.VISIBLE
         openedFolder?.visibility = View.INVISIBLE
 
-        val dragLayer = activityContext.dragLayer
-        dragLayer.draw(
-            workspaceSnapshot.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
-        )
-        workspaceSnapshot.endRecording()
+        try {
+            val dragLayer = activityContext.dragLayer
+            isTakingSnapshot = true
+            dragLayer.draw(
+                workspaceSnapshot.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
+            )
+            workspaceSnapshot.endRecording()
+        } finally {
+            isTakingSnapshot = false
+        }
 
         folderIcon.folderName.visibility = folderNameVisibility
         folderIcon.setIconVisible(isIconVisible)
@@ -119,7 +125,7 @@ constructor(
     }
 
     override fun drawFolderBlur(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {
-        if (!isBlurEnabled()) {
+        if (!isBlurEnabled() || isTakingSnapshot) {
             return
         }
 
