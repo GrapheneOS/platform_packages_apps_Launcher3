@@ -36,7 +36,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.internal.jank.Cuj;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
@@ -45,7 +44,6 @@ import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.CustomActionsListener;
 import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.util.ContextualSearchInvoker;
-import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
 /**
@@ -79,8 +77,6 @@ public class TaskbarViewCallbacks {
 
     /** Trigger All Apps button click action. */
     public void triggerAllAppsButtonClick(View v) {
-        InteractionJankMonitorWrapper.begin(v, Cuj.CUJ_LAUNCHER_OPEN_ALL_APPS,
-                /* tag= */ "TASKBAR_BUTTON");
         mActivity.getStatsLogManager().logger().log(LAUNCHER_TASKBAR_ALLAPPS_BUTTON_TAP);
         if (mActivity.showDesktopTaskbarForFreeformDisplay()) {
             // If the taskbar can be shown on the home screen, use mAllAppsToggler to toggle all
