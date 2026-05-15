@@ -96,7 +96,7 @@ public class TaskbarControllers {
      *   * Call init
      *   * Call onDestroy
      *   * Add to mControllersToLog
-     *   * Add tests by adding this controller to TaskbarBaseTestCase.kt and extending that class
+     *   * Add tests using TaskbarUnitTestRule, but include a reference in TaskbarBaseTestCase.
      */
     public TaskbarControllers(TaskbarActivityContext taskbarActivityContext,
             TaskbarDragController taskbarDragController,
