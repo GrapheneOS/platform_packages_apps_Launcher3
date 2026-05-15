@@ -16,7 +16,7 @@
 
 package com.android.launcher3.taskbar
 
-import android.graphics.PointF
+import android.graphics.Rect
 import android.os.RemoteException
 import android.util.Log
 import com.android.launcher3.BubbleTextView.RunningAppState
@@ -40,13 +40,13 @@ class TaskbarIconPositionLocator(
     /** Locates taskbar icons. */
     fun interface TaskbarIconLocator {
         /**
-         * Uses the given [callback] to return the taskbar icon position for the given task if that
+         * Uses the given [callback] to return the taskbar icon bounds for the given task if that
          * task is currently minimized.
          *
-         * If the icon isn't found or if the task isn't minimized, [callback] with a [null]
-         * position.
+         * If the icon isn't found or if the task isn't minimized, [callback] is called with [null]
+         * bounds.
          */
-        fun getIconCenterPositionIfTaskMinimized(
+        fun getIconBoundsIfTaskMinimized(
             displayId: Int,
             taskId: Int,
             callbackExecutor: Executor,
@@ -57,7 +57,7 @@ class TaskbarIconPositionLocator(
     /** Callback returning the position of a taskbar icon. */
     fun interface TaskbarIconPositionCallback {
         /** Provides the position of a taskbar icon, or null if none was found. */
-        fun onIconPositionResult(iconCentrePoint: PointF?)
+        fun onIconPositionResult(iconBounds: Rect?)
     }
 
     /**
@@ -74,27 +74,27 @@ class TaskbarIconPositionLocator(
 
     private fun createIconPositionLocator() =
         object : ITaskbarIconPositionLocator.Stub() {
-            override fun getIconCenterPositions(
+            override fun getIconBounds(
                 taskIds: IntArray,
                 displayIds: IntArray,
                 callback: ITaskbarIconPositionCallback,
             ) =
                 getTaskbarUiThread().execute {
-                    val iconPositions = ArrayList<PointF?>(taskIds.size)
-                    for (i in taskIds.indices) {
-                        iconPositions.add(getAppIconCentrePosition(displayIds[i], taskIds[i]))
-                    }
+                    val iconBounds =
+                        taskIds.zip(displayIds) { taskId, displayId ->
+                            getAppIconBounds(displayId, taskId)
+                        }
                     try {
-                        callback.onTaskbarIconPositionResult(iconPositions)
+                        callback.onTaskbarIconBoundsResult(iconBounds)
                     } catch (e: RemoteException) {
                         Log.e(TAG, "Couldn't call onTaskbarIconPositionResult()", e)
                     }
                 }
         }
 
-    private fun getAppIconCentrePosition(displayId: Int, taskId: Int): PointF? =
+    private fun getAppIconBounds(displayId: Int, taskId: Int): Rect? =
         taskbarProvider.getTaskbarForDisplay(displayId)?.let { activityContext ->
-            getAppIconCentrePosition(activityContext, taskId)
+            getAppIconBounds(activityContext, taskId)
         }
 
     companion object {
@@ -104,15 +104,8 @@ class TaskbarIconPositionLocator(
          * Returns the icon position of the task with the given [taskId] on the taskbar represented
          * by [taskbarActivityContext].
          */
-        fun getAppIconCentrePosition(
-            taskbarActivityContext: TaskbarActivityContext,
-            taskId: Int,
-        ): PointF? {
-            val bounds =
-                taskbarActivityContext.controllers.taskbarViewController.getAppIconBounds(taskId)
-                    ?: return null
-            return PointF(bounds.exactCenterX(), bounds.exactCenterY())
-        }
+        fun getAppIconBounds(taskbarActivityContext: TaskbarActivityContext, taskId: Int): Rect? =
+            taskbarActivityContext.controllers.taskbarViewController.getAppIconBounds(taskId)
 
         /** Returns a [TaskbarIconLocator] using the given [TaskbarProvider]. */
         @JvmStatic
@@ -121,7 +114,7 @@ class TaskbarIconPositionLocator(
                 getTaskbarUiThread().execute {
                     val result =
                         taskbarProvider?.let {
-                            getTaskbarIconPositionIfTaskMinimized(
+                            getTaskbarIconBoundsIfTaskMinimized(
                                 it,
                                 displayId = displayId,
                                 taskId = taskId,
@@ -131,11 +124,11 @@ class TaskbarIconPositionLocator(
                 }
             }
 
-        private fun getTaskbarIconPositionIfTaskMinimized(
+        private fun getTaskbarIconBoundsIfTaskMinimized(
             taskbarProvider: TaskbarProvider,
             displayId: Int,
             taskId: Int,
-        ): PointF? {
+        ): Rect? {
             val taskbarActivityContext =
                 taskbarProvider.getTaskbarForDisplay(displayId) ?: return null
             val runningState =
@@ -145,7 +138,7 @@ class TaskbarIconPositionLocator(
             if (runningState != RunningAppState.MINIMIZED) {
                 return null
             }
-            return getAppIconCentrePosition(taskbarActivityContext, taskId)
+            return getAppIconBounds(taskbarActivityContext, taskId)
         }
     }
 }
