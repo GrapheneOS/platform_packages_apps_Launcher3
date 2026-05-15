@@ -756,6 +756,16 @@ flag {
 }
 
 flag {
+  name: "large_screen_popup_menu_animation"
+  namespace: "launcher"
+  description: "Skips the popup menu animation for large screen devices."
+  bug: "511295748"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "enable_previously_appeared_task_view_check"
   namespace: "launcher"
   description: "Enables using the running task view's task ids to check if a task is being refocused rather than resumed"
