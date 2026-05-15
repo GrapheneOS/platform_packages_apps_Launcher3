@@ -27,12 +27,16 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.View;
 
 import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.launcher3.Flags;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.AlphabeticalAppsList;
 import com.android.launcher3.allapps.SearchRecyclerView;
@@ -41,6 +45,7 @@ import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
 import com.android.launcher3.util.UserIconInfo;
@@ -73,6 +78,8 @@ public class ActivityAllAppsContainerViewTest {
 
     @Mock
     private StatsLogManager mStatsLogManager;
+    @Mock
+    private TaskbarInteractor mTaskbarInteractor;
     private AppInfo[] mWorkAppInfo;
     private ActivityAllAppsContainerView<?> mActivityAllAppsContainerView;
     private WorkProfileManager mWorkManager;
@@ -83,6 +90,7 @@ public class ActivityAllAppsContainerViewTest {
     public void setUp() {
         mActivityAllAppsContainerView = new ActivityAllAppsContainerView(mContext);
         mWorkHandle = mockUserRule.findUser(UserIconInfo::isWork);
+        mContext.setMyTaskbarInteractor(mTaskbarInteractor);
 
         mWorkManager = new WorkProfileManager(mActivityAllAppsContainerView,
                 mStatsLogManager, UserCache.getInstance(app));
@@ -123,6 +131,47 @@ public class ActivityAllAppsContainerViewTest {
         /* Assertion */
         awaitTasksCompleted();
         verify(userManager).requestQuietModeEnabled(false, mWorkHandle);
+    }
+
+    @Test
+    public void testSetVisibility_isGone() {
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    public void testSetVisibility_isInvisible() {
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        mActivityAllAppsContainerView.setVisibility(View.INVISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.INVISIBLE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenSurfaceEnabledandTaskbarInteractorNotNull_doesNotChange() {
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenSurfaceEnabledandTaskbarInteractorIsNull_becomesVisible() {
+        mContext.setMyTaskbarInteractor(null);
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenAllAppsSurfaceDisabled_becomesVisible() {
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.VISIBLE);
     }
 
     @Test

@@ -1289,6 +1289,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mTaskbarInteractor = taskbarInteractor;
     }
 
+    @Override
     public @Nullable TaskbarInteractor getTaskbarInteractor() {
         return mTaskbarInteractor;
     }

@@ -226,6 +226,10 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         return op -> null;
     }
 
+    default Object getTaskbarInteractor() {
+        return null;
+    }
+
     /**
      * The all apps container, if it exists in this context.
      */
