@@ -195,7 +195,7 @@ constructor(
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 100,
                 targetScale = 0.75f,
-                interpolator = Interpolators.EMPHASIZED,
+                interpolator = Interpolators.EMPHASIZED_DECELERATE,
             )
     }
 }
