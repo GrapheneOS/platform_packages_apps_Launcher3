@@ -62,9 +62,11 @@ import com.android.launcher3.util.SimpleBroadcastReceiver
 import com.android.launcher3.util.SimpleBroadcastReceiver.Companion.actionsFilter
 import com.android.quickstep.util.SystemActionConstants
 import com.android.quickstep.util.SystemActionConstants.SYSTEM_ACTION_ID_BUBBLE_BAR
+import com.android.wm.shell.Flags
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
+import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import java.io.PrintWriter
 import kotlin.math.max
 
@@ -171,15 +173,31 @@ constructor(
             }
             // Only stash if we're in an app, otherwise we're in home or overview where we should
             // be un-stashed
-            val stash = field == BubbleLauncherState.IN_APP
+            var stash = field == BubbleLauncherState.IN_APP
+
+            val isPinningOverTaskLaunchesEnabled =
+                Flags.enableBubblePinOverTaskReorganization() &&
+                    taskbarInsetsController.context.isBubblePinningEnabled
+
+            if (isPinningOverTaskLaunchesEnabled && bubbleBarViewController.isExpanded) {
+                // If pinning is enabled and the bubble is expanded, do stash the bubble bar
+                // when transitioning into an app.
+                stash = false
+            }
+
             val expand =
-                if (stash) {
-                    // Always collapse when we are stashing
+                if (stash && !isPinningOverTaskLaunchesEnabled) {
+                    // Always collapse when we are stashing, unless pinning is enabled
                     false
                 } else {
-                    // If unstashing, keep the current state
+                    // If unstashing or pinning is enabled, keep the current expanded state
                     bubbleBarViewController.isExpanded
                 }
+            BubbleLog.d(
+                "TransientBubbleStashController bubbleLauncherState=IN_APP stash=%b expand=%b",
+                stash,
+                expand,
+            )
             updateStashedAndExpandedState(stash, expand)
         }
 
