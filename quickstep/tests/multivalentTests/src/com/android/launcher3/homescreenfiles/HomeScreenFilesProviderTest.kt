@@ -27,8 +27,6 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Environment
 import android.os.Process
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
@@ -43,8 +41,6 @@ import android.provider.MediaStore.Files.FileColumns._ID
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
-import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
@@ -106,6 +102,7 @@ class HomeScreenFilesProviderTest {
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var executorService: ScheduledExecutorService
     @Mock private lateinit var fileFactory: (path: String) -> File
+    @Mock private lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
     @Mock private lateinit var orderedExecutorService: ExecutorService
 
@@ -375,14 +372,14 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCanCopyOrMoveToHomeScreenWithCopyPasteDisabled() {
+    fun testCanCopyOrMoveToHomeScreenWithFileOperationServiceProxyDisabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
         testCanCopyOrMoveToHomeScreen()
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCanCopyOrMoveToHomeScreenWithCopyPasteEnabled() {
+    fun testCanCopyOrMoveToHomeScreenWithFileOperationServiceProxyEnabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
         testCanCopyOrMoveToHomeScreen()
     }
 
@@ -409,7 +406,7 @@ class HomeScreenFilesProviderTest {
         // Case: Copyable URI list.
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(contentUri)))
             .isEqualTo(
-                if (enableHomeScreenFilesCopyPaste()) CanCopyOrMoveToHomeScreen.TRUE
+                if (fileOperationServiceProxy.isEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
@@ -426,7 +423,7 @@ class HomeScreenFilesProviderTest {
         // Case: Mixed copy-/move-able URI list.
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
             .isEqualTo(
-                if (enableHomeScreenFilesCopyPaste()) CanCopyOrMoveToHomeScreen.TRUE
+                if (fileOperationServiceProxy.isEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
@@ -448,26 +445,26 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveToHomeScreenWithCopyPasteDisabled() {
+    fun testCopyOrMoveToHomeScreenWithFileOperationServiceProxyDisabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
         testCopyOrMoveToHomeScreen(relativeFolderPath = null)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveToHomeScreenWithCopyPasteEnabled() {
+    fun testCopyOrMoveToHomeScreenWithFileOperationServiceProxyEnabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
         testCopyOrMoveToHomeScreen(relativeFolderPath = null)
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveToHomeScreenFolderWithCopyPasteDisabled() {
+    fun testCopyOrMoveToHomeScreenFolderWithFileOperationServiceProxyDisabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
         testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveToHomeScreenFolderWithCopyPasteEnabled() {
+    fun testCopyOrMoveToHomeScreenFolderWithFileOperationServiceProxyEnabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
         testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
     }
 
@@ -623,14 +620,14 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCanCopyToHomeScreenWithCopyPasteDisabled() {
+    fun testCanCopyToHomeScreenWithFileOperationServiceProxyDisabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
         testCanCopyToHomeScreen(expectCanCopyToHomeScreen = false)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCanCopyToHomeScreenWithCopyPasteEnabled() {
+    fun testCanCopyToHomeScreenWithFileOperationServiceProxyEnabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
         testCanCopyToHomeScreen(expectCanCopyToHomeScreen = true)
     }
 
@@ -678,16 +675,16 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyToHomeScreenWithCopyPasteDisabled() {
+    fun testCopyToHomeScreenWithFileOperationServiceProxyDisabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
         testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
         testCopyToHomeScreen(relativeFolderPath = "relativePath", expectSuccess = false)
     }
 
+    // TODO(b/468079600): Update [expectSuccess] once copy operation is implemented.
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyToHomeScreenWithCopyPasteEnabled() {
-        // TODO(b/468079600): Update [expectSuccess] once copy operation is implemented.
+    fun testCopyToHomeScreenWithFileOperationServiceEnabled() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
         testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
         testCopyToHomeScreen(relativeFolderPath = "relativeFolderPath", expectSuccess = false)
     }
@@ -742,8 +739,9 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyToHomeScreenWithMaxBatchSizeExceeded() {
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
+
         assertEquals(
             List(MAX_BATCH_SIZE + 1) { false },
             provider
@@ -754,6 +752,7 @@ class HomeScreenFilesProviderTest {
                 )
                 .map(CompletableFuture<Boolean>::get),
         )
+
         assertEquals(
             List(MAX_BATCH_SIZE + 1) { false },
             provider
@@ -1373,6 +1372,7 @@ class HomeScreenFilesProviderTest {
             context,
             executorService,
             fileFactory,
+            fileOperationServiceProxy,
             iconProvider,
             context.appComponent.daggerSingletonTracker,
             orderedExecutorService,
@@ -1384,6 +1384,8 @@ class HomeScreenFilesProviderTest {
     private fun initMocks() {
         doReturn(contentResolver).whenever(context).contentResolver
         whenever(fileFactory.invoke(any())).thenAnswer { File(it.getArgument<String>(0)) }
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
+
         initMockContentResolver()
         initMockEnvironment()
         initMockExecutorService()

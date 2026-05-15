@@ -17,7 +17,10 @@
 package com.android.launcher3.homescreenfiles
 
 import android.content.ClipDescription
+import android.content.Context
 import androidx.annotation.VisibleForTesting
+import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import javax.inject.Inject
 
@@ -27,7 +30,15 @@ import javax.inject.Inject
  * temporary solution to be removed in favor of an analogous, yet to be implemented public API.
  */
 @LauncherAppSingleton
-class FileOperationServiceProxy @Inject constructor() {
+class FileOperationServiceProxy
+@Inject
+constructor(@ApplicationContext private val context: Context) {
+
+    /** Returns whether the file operation service proxy is enabled. */
+    val isEnabled: Boolean by lazy {
+        enableHomeScreenFilesCopyPaste() &&
+            context.packageManager.resolveContentProvider(AUTHORITY, 0) != null
+    }
 
     /**
      * Returns whether the file operation service is likely to support the URIs associated with the
@@ -38,6 +49,9 @@ class FileOperationServiceProxy @Inject constructor() {
         description?.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } == true
 
     companion object {
+        @VisibleForTesting
+        const val AUTHORITY = "com.android.documentsui.home_screen_file_operations"
+
         // Used as part of an imperfect proxy to restrict operations from other apps to only those
         // originating from DocsUI. This does NOT establish trust and any usages should degrade
         // gracefully if extras matching this prefix are provided from another app.

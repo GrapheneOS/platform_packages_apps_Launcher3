@@ -41,7 +41,6 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.WorkerThread
 import androidx.core.database.getStringOrNull
-import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
@@ -71,6 +70,7 @@ constructor(
     @ApplicationContext private val context: Context,
     @ThreadPool private val executorService: ScheduledExecutorService,
     @Assisted private val fileFactory: (path: String) -> File,
+    private val fileOperationServiceProxy: FileOperationServiceProxy,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
     @Background private val orderedExecutorService: ExecutorService,
@@ -310,8 +310,7 @@ constructor(
                 )
             }
 
-    // TODO(b/468079600): Also check file manager feature flag once available.
-    override fun canCopyToHomeScreen(): Boolean = enableHomeScreenFilesCopyPaste()
+    override fun canCopyToHomeScreen(): Boolean = fileOperationServiceProxy.isEnabled
 
     override fun canCopyToHomeScreen(uriList: List<Uri>?): CanCopyToHomeScreen =
         when {
