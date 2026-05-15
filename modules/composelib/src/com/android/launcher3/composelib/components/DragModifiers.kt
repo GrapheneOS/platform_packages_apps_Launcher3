@@ -31,10 +31,14 @@ import androidx.compose.ui.input.pointer.positionChange
  *   movement. This provides a standard, snappy desktop drag-and-drop experience.
  * - For [PointerType.Touch] (and others): Behaves like `detectDragGesturesAfterLongPress`,
  *   requiring the user to hold the pointer in place for the long-press timeout before dragging.
+ *
+ * @param shouldConsumeEvents Whether to consume the pointer events. If false, events bubble up to
+ *   the parent view, allowing for a hand-off to a View-based drag system.
  */
 suspend fun PointerInputScope.detectDragGesturesByPointerType(
     onDragStart: (Offset, Boolean) -> Unit,
-    onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit,
+    onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit = { _, _ -> },
+    shouldConsumeEvents: Boolean = true,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
@@ -55,7 +59,9 @@ suspend fun PointerInputScope.detectDragGesturesByPointerType(
                                 viewConfiguration.touchSlop
                         ) {
                             isDragging = true
-                            drag.consume() // Consume the event so other gestures don't use it
+                            if (shouldConsumeEvents) {
+                                drag.consume() // Consume the event so other gestures don't use it
+                            }
                             onDragStart(drag.position, true)
                         }
                     }
@@ -65,7 +71,9 @@ suspend fun PointerInputScope.detectDragGesturesByPointerType(
                         val change = drag.positionChange()
                         if (change.getDistance() > 0f) {
                             onDrag(drag, change)
-                            drag.consume()
+                            if (shouldConsumeEvents) {
+                                drag.consume()
+                            }
                         }
                     }
                 }
@@ -85,7 +93,9 @@ suspend fun PointerInputScope.detectDragGesturesByPointerType(
                         val change = drag.positionChange()
                         if (change.getDistance() > 0f) {
                             onDrag(drag, change)
-                            drag.consume()
+                            if (shouldConsumeEvents) {
+                                drag.consume()
+                            }
                         }
                     }
                 } while (drag != null && drag.pressed)
