@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.TaskKeyUtil
 import com.android.systemui.shared.recents.model.Task
 import java.util.function.Consumer
 import org.junit.Before
@@ -69,13 +70,10 @@ class TaskbarUIControllerTest {
         taskbarUnitTestRule.activityContext.setUIController(taskbarUIController)
 
         taskKey =
-            Task.TaskKey(
-                1,
-                0,
-                Intent(),
-                ComponentName("com.example", "Activity"),
-                Process.myUserHandle().identifier,
-                0L,
+            TaskKeyUtil.createTaskKey(
+                taskId = 1,
+                sourceComponent = ComponentName("com.example", "Activity"),
+                userId = Process.myUserHandle().identifier,
             )
         val taskInfo = ActivityManager.RecentTaskInfo()
         taskInfo.taskId = 1
@@ -90,13 +88,10 @@ class TaskbarUIControllerTest {
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
 
         val localTaskKey =
-            Task.TaskKey(
-                clickedTaskId,
-                0,
-                Intent(),
-                ComponentName("com.example", "Activity"),
-                Process.myUserHandle().identifier,
-                0L,
+            TaskKeyUtil.createTaskKey(
+                taskId = clickedTaskId,
+                sourceComponent = ComponentName("com.example", "Activity"),
+                userId = Process.myUserHandle().identifier,
             )
         val taskInfo = ActivityManager.RecentTaskInfo()
         taskInfo.taskId = clickedTaskId

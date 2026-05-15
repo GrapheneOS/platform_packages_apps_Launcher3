@@ -238,6 +238,7 @@ constructor(
                 /* sourceComponent= */ null,
                 /* userId= */ 0,
                 /* lastActiveTime= */ 0,
+                /* lastFocusedTime= */ 0,
             )
         thumbnailCache.remove(stubKey)
         iconCache.onTaskRemoved(stubKey)

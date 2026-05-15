@@ -50,6 +50,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.wm.shell.Flags.enableShellTopTaskTracking
 import com.android.wm.shell.recents.IRecentTasksListener
+import com.android.wm.shell.shared.ExtraTaskInfo
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_FULLSCREEN
@@ -312,7 +313,8 @@ constructor(
             val taskInfo1 =
                 if (enableShellTopTaskTracking()) rawTask.baseGroupedTask.taskInfo1!!
                 else rawTask.taskInfo1!!
-            val task1 = createTask(taskInfo1, keyOnly, tmpLockedUsers)
+            val extraInfo1 = rawTask.getExtraInfoById(taskInfo1.taskId)
+            val task1 = createTask(taskInfo1, keyOnly, tmpLockedUsers, extraInfo1)
 
             val task2: Task?
             val splitBounds: SplitBounds?
@@ -321,7 +323,8 @@ constructor(
                 val taskInfo2 =
                     if (enableShellTopTaskTracking()) rawTask.baseGroupedTask.taskInfo2!!
                     else rawTask.taskInfo2!!
-                task2 = createTask(taskInfo2, loadKeysOnly, tmpLockedUsers)
+                val extraInfo2 = rawTask.getExtraInfoById(taskInfo2.taskId)
+                task2 = createTask(taskInfo2, loadKeysOnly, tmpLockedUsers, extraInfo2)
                 splitBounds =
                     if (enableShellTopTaskTracking()) rawTask.baseGroupedTask.splitBounds
                     else rawTask.splitBounds
@@ -360,8 +363,9 @@ constructor(
         taskInfo: TaskInfo,
         keyOnly: Boolean,
         lockedUsers: SparseBooleanArray,
+        extraTaskInfo: ExtraTaskInfo?,
     ): Task? {
-        val taskKey = createTaskKey(taskInfo)
+        val taskKey = createTaskKey(taskInfo, extraTaskInfo?.lastFocusedTime)
         if (isTaskAutomated(taskKey)) return null
 
         return if (keyOnly) Task(taskKey)
@@ -375,17 +379,23 @@ constructor(
         return automationRepository.isPackageAutomated(taskKey.userId, taskKey.packageName)
     }
 
-    private fun createTask(taskInfo: TaskInfo, minimizedTaskIds: Set<Int>): Task =
-        Task.from(createTaskKey(taskInfo), taskInfo, false).apply {
+    private fun createTask(
+        taskInfo: TaskInfo,
+        minimizedTaskIds: Set<Int>,
+        extraTaskInfo: ExtraTaskInfo?,
+    ): Task {
+        val taskKey = createTaskKey(taskInfo, extraTaskInfo?.lastFocusedTime)
+        return Task.from(taskKey, taskInfo, false).apply {
             positionInParent = taskInfo.positionInParent
             appBounds = taskInfo.configuration.windowConfiguration.appBounds
             isVisible = taskInfo.isVisible
             isMinimized = minimizedTaskIds.contains(taskInfo.taskId)
         }
+    }
 
-    private fun createTaskKey(taskInfo: TaskInfo): TaskKey {
+    private fun createTaskKey(taskInfo: TaskInfo, lastFocusedTime: Long?): TaskKey {
         val displayId = getRecentsDisplayId(taskInfo.displayId)
-        return TaskKey(taskInfo, displayId)
+        return TaskKey(taskInfo, displayId).apply { this.lastFocusedTime = lastFocusedTime ?: 0 }
     }
 
     /**
@@ -404,7 +414,10 @@ constructor(
         val displayId = recentTaskInfo.deskDisplayId
         val tasks =
             recentTaskInfo.taskInfoList
-                .map { createTask(it, minimizedTaskIds) }
+                .map { taskInfo ->
+                    val extraInfo = recentTaskInfo.getExtraInfoById(taskInfo.taskId)
+                    createTask(taskInfo, minimizedTaskIds, extraInfo)
+                }
                 .filterNot { isTaskAutomated(it.key) }
 
         val currentMax = tasks.maxOfOrNull { it.key.lastActiveTime } ?: 0L

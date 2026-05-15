@@ -50,6 +50,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
@@ -162,6 +163,29 @@ class KeyboardQuickSwitchControllerTest {
         assertThat(isKqsShown).isTrue()
         assertThat(shownTaskIds)
             .containsExactly(RUNNING_TASK_ID, PREVIOUS_TASK_ID, OLDEST_TASK_ID)
+            .inOrder()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING, FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    fun singleAndDesktopTasksPresent_onDesktopWithFlatenningOn_sortByLastFocusedTime() {
+        val desktopTask = createDesktopTask(listOf(RUNNING_TASK_ID, PREVIOUS_TASK_ID))
+        val singleTask = createSingleTask(OLDEST_TASK_ID)
+
+        // Assign lastFocusedTime values inversely to the natural recency implied by the task IDs
+        // (e.g. giving RUNNING_TASK_ID the lowest focus time) to explicitly verify that KQS
+        // prioritizes lastFocusedTime over default task ordering or lastActiveTime.
+        desktopTask.tasks[0].key.lastFocusedTime = 1
+        singleTask.task.key.lastFocusedTime = 2
+        desktopTask.tasks[1].key.lastFocusedTime = 3
+
+        updateRecentsModel(listOf(desktopTask, singleTask))
+
+        triggerAltTab()
+
+        assertThat(isKqsShown).isTrue()
+        assertThat(shownTaskIds)
+            .containsExactly(PREVIOUS_TASK_ID, OLDEST_TASK_ID, RUNNING_TASK_ID)
             .inOrder()
     }
 

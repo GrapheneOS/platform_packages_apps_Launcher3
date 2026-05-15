@@ -46,6 +46,7 @@ import com.android.quickstep.util.SingleTask;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -346,7 +347,8 @@ public final class KeyboardQuickSwitchController implements
     private static Comparator<GroupTask> combinedTasksComparator() {
         return Comparator.comparingLong((GroupTask groupTask) ->
                         groupTask.getTasks().stream()
-                                .map(task -> task.key.lastActiveTime)
+                                .map(task -> Flags.enableDesktopAlttabLastfocusedtime()
+                                        ? task.key.lastFocusedTime : task.key.lastActiveTime)
                                 .max(Comparator.naturalOrder())
                                 // Empty tasks list shouldn't be possible so return -1 in that case.
                                 .orElse(-1L))
