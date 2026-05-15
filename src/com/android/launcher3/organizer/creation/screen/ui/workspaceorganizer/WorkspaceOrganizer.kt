@@ -56,8 +56,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,6 +111,7 @@ fun WorkspaceOrganizer(
                 }
             }
         }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -118,7 +121,7 @@ fun WorkspaceOrganizer(
                     pages = uiState.pages,
                     selectedPageId = uiState.selectedPageId,
                     onMoveSelectedWorkspacePage = onMoveSelectedWorkspacePage,
-                    onRemoveSelectedWorkspacePage = onRemoveSelectedWorkspacePage,
+                    onRemoveSelectedWorkspacePage = { showDeleteDialog = true },
                 )
             }
         },
@@ -154,6 +157,16 @@ fun WorkspaceOrganizer(
             onUnloadPageBitmap = onUnloadPageBitmap,
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
+        )
+    }
+
+    if (showDeleteDialog) {
+        DeleteConfirmationOverlay(
+            onConfirm = {
+                onRemoveSelectedWorkspacePage()
+                showDeleteDialog = false
+            },
+            onCancel = { showDeleteDialog = false },
         )
     }
 }

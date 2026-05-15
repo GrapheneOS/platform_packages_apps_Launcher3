@@ -798,4 +798,11 @@
     <string name="all_apps_edu_popup_feedback_up">Thumbs up</string>
     <!-- Contextual tip feedback down [CHAR LIMIT=30] -->
     <string name="all_apps_edu_popup_feedback_down">Thumbs down</string>
+
+    <!-- Delete Screen Confirmation Dialog -->
+    <string name="delete_screen_title">Delete screen?</string>
+    <string name="delete_screen_body_question">Are you sure you want to delete your screen?</string>
+    <string name="delete_screen_body_confirmation">Confirm or cancel.</string>
+    <string name="delete_screen_cancel">Cancel</string>
+    <string name="delete_screen_confirm">Confirm</string>
 </resources>
