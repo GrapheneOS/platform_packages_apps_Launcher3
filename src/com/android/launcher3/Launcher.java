@@ -396,6 +396,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     private @Nullable SafeCloseable mNaturalScrollingChangedSafeCloseable;
 
     private StartupLatencyLogger mStartupLatencyLogger;
+    private boolean mHasCustomStartupLatency = false;
 
     protected WallpaperThemeManager mWallpaperThemeManager;
 
@@ -2186,7 +2187,10 @@ public class Launcher extends StatefulActivity<LauncherState>
      */
     @TargetApi(Build.VERSION_CODES.S)
     public void bindComplete(int workspaceItemCount, boolean isBindSync) {
-        mStartupLatencyLogger = mStartupLatencyLogger.finishLogs(workspaceItemCount, isBindSync);
+        mStartupLatencyLogger.logWorkspaceLoadStopTime(workspaceItemCount, isBindSync);
+        if (!mHasCustomStartupLatency) {
+            completeStartupLatency();
+        }
     }
 
     /**
@@ -2195,6 +2199,24 @@ public class Launcher extends StatefulActivity<LauncherState>
      * Implementation of the method from LauncherModel.Callbacks.
      */
     public void finishBindingItems(IntSet pagesBoundFirst) {}
+
+    /**
+     * Sets whether this launcher expects a custom startup latency (e.g. for a custom unlock
+     * animation). If true, the subclass is responsible for calling
+     * {@link #completeStartupLatency()} when the custom startup phase completes.
+     */
+    public void setHasCustomStartupLatency(boolean hasCustomLatency) {
+        mHasCustomStartupLatency = hasCustomLatency;
+    }
+
+    /**
+     * Completes the startup latency logging.
+     * This is automatically called in {@link #bindComplete} unless
+     * {@link #setHasCustomStartupLatency} was called with true.
+     */
+    public void completeStartupLatency() {
+        mStartupLatencyLogger = mStartupLatencyLogger.finishLogs();
+    }
 
     private boolean canAnimatePageChange() {
         if (mDragController.isDragging()) {
