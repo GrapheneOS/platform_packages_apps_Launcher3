@@ -30,6 +30,7 @@ import android.view.View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION
 import android.widget.ImageView
 import com.android.launcher3.Flags.enableSystemDragOfWrappedItemInfo
 import com.android.launcher3.dragndrop.BaseItemDragListener.hasInternalMimeTypeForItem
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -41,6 +42,7 @@ import kotlin.math.roundToInt
  * com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG} is enabled.
  *
  * @param context The context for which to handle system-level drag-and-drop.
+ * @param fileOperationServiceProxy The service proxy used to power CUJs for files on home screen.
  * @param systemDragListenerFactory The factory used to create listeners for system-level
  *   drag-and-drop. A unique listener instance is created per handled drag-and-drop sequence.
  * @param isHomeScreenFilesFeatureEnabled Whether the home screen files feature is enabled.
@@ -49,6 +51,7 @@ class SystemDragControllerImpl
 @AssistedInject
 constructor(
     private val context: ActivityContext,
+    private val fileOperationServiceProxy: FileOperationServiceProxy,
     private val systemDragListenerFactory: SystemDragListener.Factory,
     @Assisted private val isHomeScreenFilesFeatureEnabled: Boolean,
     @Assisted private val transactionSupplier: () -> SurfaceControl.Transaction,
@@ -90,11 +93,10 @@ constructor(
         }
 
         // NOTE: This is an imperfect proxy to restrict drags from other apps to only those
-        // originating from DocsUI. This does NOT establish trust and nothing breaks if this proxy
-        // fails or is spoofed by another app; it exists solely to polish the user experience if we
-        // know we likely can't handle the drag payload on drop.
-        // TODO(b/468079600): Remove this check once file copy operations are supported.
-        if (description.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } != true) {
+        // supported by the file operation service. This does NOT establish trust and nothing breaks
+        // if this proxy fails or is spoofed by another app; it exists solely to polish the user
+        // experience if we know we likely can't handle the drag payload on drop.
+        if (!fileOperationServiceProxy.isSupportedUntrusted(description)) {
             return false
         }
 
