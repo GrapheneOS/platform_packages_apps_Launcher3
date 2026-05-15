@@ -19,6 +19,8 @@ package com.android.launcher3.taskbar.bubbles.stashing
 import android.animation.AnimatorSet
 import android.content.Context
 import android.content.Intent
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import android.view.accessibility.AccessibilityManager
@@ -42,6 +44,7 @@ import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.Bubb
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.util.MultiValueAlpha
 import com.android.quickstep.util.SystemActionConstants.SYSTEM_ACTION_ID_BUBBLE_BAR
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
@@ -93,6 +96,8 @@ class TransientBubbleStashControllerTest {
 
     @Mock lateinit var taskbarInsetsController: TaskbarInsetsController
 
+    @Mock lateinit var taskbarActivityContext: com.android.launcher3.taskbar.TaskbarActivityContext
+
     @Mock lateinit var mockA11yManager: AccessibilityManager
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -128,6 +133,7 @@ class TransientBubbleStashControllerTest {
         setUpBubbleBarController()
         setUpStashedHandleView()
         setUpBubbleStashedHandleViewController()
+        whenever(taskbarInsetsController.context).thenReturn(taskbarActivityContext)
         PhysicsAnimatorTestUtils.prepareForTest()
         mTransientBubbleStashController.bubbleBarVerticalCenterForHome = HOTSEAT_VERTICAL_CENTER
         mTransientBubbleStashController.init(
@@ -150,6 +156,58 @@ class TransientBubbleStashControllerTest {
 
         // Then bubble bar view controller is notified
         verify(bubbleBarViewController).onBubbleBarConfigurationChanged(/* animate= */ false)
+    }
+
+    @Test
+    fun setLauncherState_inApp_pinningDisabled_stashesAndCollapses() {
+        whenever(taskbarActivityContext.isBubblePinningEnabled).thenReturn(false)
+        whenever(bubbleBarViewController.hasBubbles()).thenReturn(true)
+        whenever(bubbleBarViewController.isExpanded).thenReturn(true)
+        mTransientBubbleStashController.isStashed = false
+
+        getInstrumentation().runOnMainSync {
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.HOME
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.IN_APP
+        }
+
+        assertThat(mTransientBubbleStashController.isStashed).isTrue()
+        verify(bubbleBarViewController).animateExpanded(eq(false), any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    fun setLauncherState_inApp_pinningEnabled_expanded_doesNotStash() {
+        whenever(taskbarActivityContext.isBubblePinningEnabled).thenReturn(true)
+        whenever(bubbleBarViewController.hasBubbles()).thenReturn(true)
+        whenever(bubbleBarViewController.isExpanded).thenReturn(true)
+        mTransientBubbleStashController.isStashed = false
+
+        getInstrumentation().runOnMainSync {
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.HOME
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.IN_APP
+        }
+
+        assertThat(mTransientBubbleStashController.isStashed).isFalse()
+        // Nothing to animate since the bubble is already expanded.
+        verify(bubbleBarViewController, never()).animateExpanded(any(), any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    fun setLauncherState_inApp_pinningEnabled_notExpanded_stashes() {
+        whenever(taskbarActivityContext.isBubblePinningEnabled).thenReturn(true)
+        whenever(bubbleBarViewController.hasBubbles()).thenReturn(true)
+        whenever(bubbleBarViewController.isExpanded).thenReturn(false)
+        mTransientBubbleStashController.isStashed = false
+
+        getInstrumentation().runOnMainSync {
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.HOME
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.IN_APP
+        }
+
+        assertThat(mTransientBubbleStashController.isStashed).isTrue()
+        // Nothing to animate since the bubble is already stashed
+        verify(bubbleBarViewController, never()).animateExpanded(any(), any())
     }
 
     @Test
