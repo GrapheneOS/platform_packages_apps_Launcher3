@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.workspacefunctions
 
+import android.content.Context
 import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
@@ -38,6 +39,7 @@ import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.testing.FakeModelWriter
 import com.android.launcher3.model.testing.WriterAction
 import com.android.launcher3.organizer.OrganizerTransactionContext
+import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import com.google.common.truth.Truth.assertThat
 import javax.inject.Provider
@@ -85,6 +87,8 @@ class RemoveItemTransactionTest {
                     mock<BgDataModel>(),
                     mock<WorkspaceItemSpaceFinder>(),
                     homeScreenRepository,
+                    mock<Context>(),
+                    mock<WidgetHolderFactory>(),
                 )
             }
         }

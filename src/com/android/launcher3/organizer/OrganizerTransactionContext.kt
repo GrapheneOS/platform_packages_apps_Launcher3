@@ -16,14 +16,20 @@
 
 package com.android.launcher3.organizer
 
+import android.content.Context
+import android.util.Log
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.TransactionContext
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.util.IntSet
+import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
+import com.android.launcher3.widget.WidgetManagerHelper
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -37,6 +43,8 @@ constructor(
     private val bgDataModel: BgDataModel,
     private val spaceFinder: WorkspaceItemSpaceFinder,
     private val homeScreenRepository: HomeScreenRepository,
+    @ApplicationContext private val context: Context,
+    private val widgetHolderFactory: WidgetHolderFactory,
 ) : TransactionContext by delegate {
 
     @AssistedFactory
@@ -55,9 +63,36 @@ constructor(
         val maxScreenId = (0 until screens.size()).maxOfOrNull { screens.get(it) } ?: -1
         val nextScreenId = maxScreenId + 1
 
+        val widgetHelper = WidgetManagerHelper(context)
+        val widgetHolder = widgetHolderFactory.newInstance(context)
+
         for (item in items) {
             item.container = Favorites.CONTAINER_DESKTOP
             item.screenId = nextScreenId
+
+            if (item is LauncherAppWidgetInfo) {
+                val appWidgetId = widgetHolder.allocateAppWidgetId()
+                val providerInfo = widgetHelper.findProvider(item.providerName, item.user)
+                if (providerInfo != null) {
+                    val bound =
+                        widgetHelper.bindAppWidgetIdIfAllowed(appWidgetId, providerInfo, null)
+                    if (bound) {
+                        item.appWidgetId = appWidgetId
+                        item.restoreStatus =
+                            if (providerInfo.configure == null) {
+                                LauncherAppWidgetInfo.RESTORE_COMPLETED
+                            } else {
+                                LauncherAppWidgetInfo.FLAG_UI_NOT_READY
+                            }
+                    } else {
+                        Log.e(TAG, "Failed to bind widget ${item.providerName}")
+                        continue
+                    }
+                } else {
+                    Log.e(TAG, "Provider not found for ${item.providerName}")
+                    continue
+                }
+            }
 
             addItemToDatabase(item)
 
@@ -185,5 +220,9 @@ constructor(
         if (itemsToShift.isNotEmpty()) {
             this.moveItemsInDatabase(itemsToShift, Favorites.CONTAINER_DESKTOP, -1)
         }
+    }
+
+    companion object {
+        private const val TAG = "OrganizerTransactionContext"
     }
 }
