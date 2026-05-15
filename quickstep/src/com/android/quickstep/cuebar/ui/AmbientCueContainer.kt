@@ -55,9 +55,9 @@ import com.android.cuebar.ui.compose.NavBarPill
 import com.android.cuebar.ui.compose.ShortPill
 import com.android.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.cuebar.ui.viewmodel.ActionViewModel
+import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
-import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 
 @Composable
 fun AmbientCueContainer(
@@ -270,7 +270,7 @@ private fun TaskBarAnd3ButtonAmbientCue(
             },
         onClick = { viewModel.onPillClicked() },
         onLongClick = { viewModel.onPillLongClick() },
-        onCloseClick = { viewModel.hide() },
+        onCloseClick = { viewModel.close() },
         onAnimationStateChange = onAnimationStateChange,
     )
 }
@@ -328,7 +328,7 @@ private fun NavBarAmbientCue(
         onInteractiveBoundsMeasured = { bounds -> touchableRegion = bounds },
         onClick = { oneTapEnabled -> viewModel.onPillClicked(oneTapEnabled = oneTapEnabled) },
         onLongClick = { viewModel.onPillLongClick() },
-        onCloseClick = { viewModel.hide() },
+        onCloseClick = { viewModel.close() },
         onCloseEducation = { viewModel.disableFirstTimeHint() },
         onAnimationStateChange = onAnimationStateChange,
     )
@@ -388,7 +388,7 @@ private fun DesktopAmbientCue(
                     shortPillWindowRegion = it.boundsInWindow()
                 },
             onClick = { viewModel.expand() },
-            onCloseClick = { viewModel.hide() },
+            onCloseClick = { viewModel.close() },
             onAnimationStateChange = onAnimationStateChange,
         )
     }
