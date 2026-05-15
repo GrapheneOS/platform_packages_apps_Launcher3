@@ -379,8 +379,9 @@ public class TaskbarDragController extends DragController implements
         // Announce the item's current position in the taskbar when drag starts.
         if (enableTaskbarDragAndDrop()
                 && (!mIsSystemDragInProgress || mTaskbarIsViableTargetForSystemDrag)
+                && mDragObject.dragInfo != null
                 && mDragObject.dragInfo.container == CONTAINER_HOTSEAT
-                && mDragObject.stateAnnouncer != null && mDragObject.dragInfo != null) {
+                && mDragObject.stateAnnouncer != null) {
             mDragObject.stateAnnouncer.announce(mActivity.getString(
                     R.string.move_to_hotseat_position, mDragObject.dragInfo.screenId + 1));
         }
