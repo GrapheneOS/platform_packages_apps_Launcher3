@@ -26,7 +26,9 @@ import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.view.View
-import android.view.flags.Flags.skipDrawingCacheForLayers
+import android.view.View.LAYER_TYPE_HARDWARE
+import android.view.View.LAYER_TYPE_NONE
+import androidx.core.view.allViews
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.Flags.blurOnMoreSurfaces
 import com.android.launcher3.R
@@ -87,7 +89,7 @@ constructor(
     }
 
     override fun prepareToOpenFolder(folder: Folder) {
-        if (!isBlurEnabled() || !skipDrawingCacheForLayers()) {
+        if (!isBlurEnabled()) {
             return
         }
         folderCloseComplete()
@@ -103,14 +105,21 @@ constructor(
         val folderVisibility = openedFolder?.visibility ?: View.VISIBLE
         openedFolder?.visibility = View.INVISIBLE
 
+        var reassignedViews: List<View> = emptyList()
         try {
             val dragLayer = activityContext.dragLayer
             isTakingSnapshot = true
+            // Workaround for using the Picture API to draw hardware layer content when
+            // drawsWithRenderNode is false
+            reassignedViews =
+                activityContext.dragLayer.allViews.filter { it.layerType == LAYER_TYPE_HARDWARE }
+                    .onEach { it.setLayerType(LAYER_TYPE_NONE, null) }.toList()
             dragLayer.draw(
                 workspaceSnapshot.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
             )
             workspaceSnapshot.endRecording()
         } finally {
+            reassignedViews.forEach { v -> v.setLayerType(LAYER_TYPE_HARDWARE, null) }
             isTakingSnapshot = false
         }
 
@@ -134,7 +143,7 @@ constructor(
     }
 
     private fun drawWorkspaceBlur(canvas: Canvas, path: Path?, view: View) {
-        if (!skipDrawingCacheForLayers() || !workspaceBlurRenderNode.hasDisplayList()) {
+        if (!workspaceBlurRenderNode.hasDisplayList()) {
             return
         }
 
