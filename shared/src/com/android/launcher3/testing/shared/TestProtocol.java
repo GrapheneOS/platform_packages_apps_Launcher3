@@ -182,6 +182,11 @@ public final class TestProtocol {
     public static final String REQUEST_MODEL_QUEUE_CLEARED = "model-queue-cleared";
 
     public static boolean sDebugTracing = false;
+    public static final boolean DEBUG_TRACING_TASKBAR_STASH_FAILURE = false;
+
+    public static boolean isTaskbarStashDebugTracingEnabled() {
+        return sDebugTracing && DEBUG_TRACING_TASKBAR_STASH_FAILURE;
+    }
     public static final String REQUEST_ENABLE_DEBUG_TRACING = "enable-debug-tracing";
     public static final String REQUEST_DISABLE_DEBUG_TRACING = "disable-debug-tracing";
 

@@ -401,14 +401,14 @@ public class TaskbarManagerImpl {
                 // The change listener is called on main thread
                 getTaskbarUiThread().execute(() -> {
                     var activityContext = getTaskbarForDisplay(mPrimaryDisplayId);
-                    if (TestProtocol.sDebugTracing) {
+                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                         Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                                 "OnIDPChangeListener: activityContext=" + activityContext
                                         + " modelPropertiesChanged=" + modelPropertiesChanged);
                     }
                     if (activityContext != null && activityContext.getDeviceProfile()
                             != idp.getDeviceProfile(mPrimaryResource.getWindowContext())) {
-                        if (TestProtocol.sDebugTracing) {
+                        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                                     "OnIDPChangeListener: triggering recreateTaskbars");
                         }
@@ -740,7 +740,7 @@ public class TaskbarManagerImpl {
      * In other case (folding/unfolding) we don't need to remove and add window.
      */
     public synchronized void recreateTaskbars() {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                     "recreateTaskbars " + TestProtocol.getStackTrace());
         }
@@ -787,7 +787,7 @@ public class TaskbarManagerImpl {
             // All Apps action is unrelated to navbar unification, so we only need to check DP.
             final boolean isLargeScreenTaskbar = dp != null
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbarForDisplay: caller="
                         + caller
                         + " isTransientTaskbar="

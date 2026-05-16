@@ -712,7 +712,7 @@ public class TaskbarDragController extends DragController implements
 
     @VisibleForTesting
     private void maybeOnDragEnd() {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarDragController.maybeOnDragEnd: "
                     + "isDragging=" + isDragging());
         }
@@ -735,7 +735,7 @@ public class TaskbarDragController extends DragController implements
             // so it should not collapse along with the taskbar.
             boolean droppedOnBubbleBar = isBubbleBarShowingDropTarget();
             if (mReturnAnimator == null) {
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                             "TaskbarDragController.maybeOnDragEnd: stashing taskbar, "
                                     + "droppedOnBubbleBar=" + droppedOnBubbleBar);
@@ -749,7 +749,7 @@ public class TaskbarDragController extends DragController implements
                 );
                 mActivity.getStatsLogManager().logger().withItemInfo(mDragObject.dragInfo)
                         .log(LAUNCHER_APP_LAUNCH_DRAGDROP);
-            } else if (TestProtocol.sDebugTracing) {
+            } else if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarDragController.maybeOnDragEnd: "
                         + "mReturnAnimator is NOT null, skipping stash");
             }

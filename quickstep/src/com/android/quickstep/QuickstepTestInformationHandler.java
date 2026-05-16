@@ -173,7 +173,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED:
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_UNSTASH_TASKBAR_IF_STASHED");
                 }
                 return getTaskbarProperty(
@@ -211,14 +211,14 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT:
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_ENABLE_BLOCK_TIMEOUT");
                 }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(true));
                 return response;
 
             case TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT:
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_DISABLE_BLOCK_TIMEOUT");
                 }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(false));
@@ -297,7 +297,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
             case TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR:
                 Bundle res = getTaskbarProperty(Bundle::putBoolean, t -> t.isTransient(displayId));
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                             "REQUEST_IS_TRANSIENT_TASKBAR: result="
                                     + res.getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD));

@@ -341,7 +341,9 @@ public final class LauncherProcessInfo {
         final boolean result = getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
-        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: result=" + result);
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: result=" + result);
+        }
         return result;
     }
 
@@ -440,7 +442,9 @@ public final class LauncherProcessInfo {
         final boolean result = getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
-        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTaskbarShownOnHome: result=" + result);
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
+            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTaskbarShownOnHome: result=" + result);
+        }
         return result;
     }
 

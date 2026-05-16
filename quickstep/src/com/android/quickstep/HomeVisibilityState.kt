@@ -59,7 +59,7 @@ class HomeVisibilityState {
                         keyguardGoingAwayOrWaking: Boolean,
                         behindDesktop: Boolean,
                     ) {
-                        if (TestProtocol.sDebugTracing) {
+                        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                             Log.d(
                                 TestProtocol.TASKBAR_STASH_FAILURE,
                                 "HomeVisibilityState.onHomeVisibilityChanged: isVisible=$isVisible " +

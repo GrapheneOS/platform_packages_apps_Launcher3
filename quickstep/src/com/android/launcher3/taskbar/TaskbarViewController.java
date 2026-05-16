@@ -1666,7 +1666,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         public void startTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount++;
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
                         + ".startTransition: view=" + view + " type=" + type
                         + " mRunningTransitionsCount=" + mRunningTransitionsCount);
@@ -1680,7 +1680,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         public void endTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount--;
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
                         + ".endTransition: view=" + view + " type=" + type
                         + " mRunningTransitionsCount=" + mRunningTransitionsCount);

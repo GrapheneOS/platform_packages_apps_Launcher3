@@ -72,7 +72,7 @@ constructor(
                 } else {
                     !isPinned
                 }
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(
                     TestProtocol.TASKBAR_STASH_FAILURE,
                     "TaskbarFeatureEvaluator.isTransient: result=$result" +
@@ -104,7 +104,7 @@ constructor(
                 } else {
                     launcherPrefs.get(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE)
                 }
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(
                     TestProtocol.TASKBAR_STASH_FAILURE,
                     "TaskbarFeatureEvaluator.isPinned: result=$result displayId=$displayId " +
