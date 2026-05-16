@@ -19,7 +19,6 @@ package com.android.launcher3.dragndrop
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ContentResolver.SCHEME_CONTENT
-import android.os.PersistableBundle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -41,7 +40,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
-import com.android.launcher3.dragndrop.SystemDragController.Companion.DOCS_UI_EXTRA_PREFIX
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.SandboxApplication
@@ -83,6 +82,7 @@ class SystemDragControllerImplTest {
 
     @Mock private lateinit var mockContext: ActivityContext
     @Mock private lateinit var mockDragEvent: DragEvent
+    @Mock private lateinit var mockFileOperationServiceProxy: FileOperationServiceProxy
     @Mock private lateinit var mockSystemDragListener: SystemDragListener
     @Mock private lateinit var mockSystemDragListenerFactory: SystemDragListener.Factory
     @Mock private lateinit var mockTransactionSupplier: () -> SurfaceControl.Transaction
@@ -92,14 +92,16 @@ class SystemDragControllerImplTest {
     @Before
     fun setUp() {
         initMock(mockContext)
+        initMock(mockFileOperationServiceProxy)
         initMock(mockSystemDragListener)
         initMock(mockSystemDragListenerFactory)
 
         controller =
             SystemDragControllerImpl(
                 mockContext,
+                mockFileOperationServiceProxy,
                 mockSystemDragListenerFactory,
-                /* isHomeScreenFilesFeatureEnabled= */ true,
+                isHomeScreenFilesFeatureEnabled = true,
                 mockTransactionSupplier,
             )
     }
@@ -169,7 +171,6 @@ class SystemDragControllerImplTest {
     fun testDragStart() {
         val clipDescription =
             ClipDescription("", arrayOf("mimeType")).apply {
-                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
                 ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
             }
 
@@ -266,7 +267,6 @@ class SystemDragControllerImplTest {
     fun testDragStartWhenClipDataDoesNotContainContentUri() {
         val clipDescription =
             ClipDescription("", arrayOf("mimeType")).apply {
-                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
                 ClipData(this, ClipData.Item("foo://...".toUri())) // Associate URI.
             }
 
@@ -280,7 +280,7 @@ class SystemDragControllerImplTest {
     }
 
     @Test
-    fun testDragStartWhenClipperExtraIsMissing() {
+    fun testDragStartWhenClipDescriptionIsNotSupported() {
         val clipDescription =
             ClipDescription("", arrayOf("mimeType")).apply {
                 ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
@@ -289,6 +289,7 @@ class SystemDragControllerImplTest {
         whenever(mockDragEvent.action).thenReturn(DragEvent.ACTION_DRAG_STARTED)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
         whenever(mockContext.dragController.isDragging).thenReturn(false)
+        whenever(mockFileOperationServiceProxy.isSupportedUntrusted(any())).thenReturn(false)
 
         // NOTE: Fulfillment is *not* delegated to the system drag listener.
         assertFalse(controller.onDrag(mockDragEvent))
@@ -318,7 +319,6 @@ class SystemDragControllerImplTest {
     private fun testDragStartWhenMimeTypeIsUnsupported(mimeType: String) {
         val clipDescription =
             ClipDescription("", arrayOf(mimeType)).apply {
-                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
                 ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
             }
 
@@ -336,14 +336,14 @@ class SystemDragControllerImplTest {
         controller =
             SystemDragControllerImpl(
                 mockContext,
+                mockFileOperationServiceProxy,
                 mockSystemDragListenerFactory,
-                /* isHomeScreenFilesFeatureEnabled= */ false,
+                isHomeScreenFilesFeatureEnabled = false,
                 mockTransactionSupplier,
             )
 
         val clipDescription =
             ClipDescription("", arrayOf("mimeType")).apply {
-                extras = PersistableBundle().apply { putString("$DOCS_UI_EXTRA_PREFIX...", null) }
                 ClipData(this, ClipData.Item("$SCHEME_CONTENT://...".toUri())) // Associate URI.
             }
 
@@ -459,6 +459,10 @@ class SystemDragControllerImplTest {
         whenever(mockDragController.downPoint).thenReturn(mock())
         mockDragController.mDragObject = mock()
         whenever(mockContext.dragLayer).thenReturn(mock())
+    }
+
+    private fun initMock(mockFileOperationServiceProxy: FileOperationServiceProxy) {
+        whenever(mockFileOperationServiceProxy.isSupportedUntrusted(any())).thenReturn(true)
     }
 
     private fun initMock(mockSystemDragListener: SystemDragListener) {
