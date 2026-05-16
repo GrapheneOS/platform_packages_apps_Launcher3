@@ -283,7 +283,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 R.layout.taskbar_all_apps_button_container);
         mAllAppsButtonTranslationOffset = (int) getResources().getDimension(
                 mAllAppsButtonContainer.getAllAppsButtonTranslationXOffset(
-                        mActivityContext.isTransientTaskbar()));
+                        canTransitionToTransientTaskbar()
+                                || mActivityContext.isTransientTaskbar()));
 
         if (enableTaskbarRemoteApps()) {
             mRemoteAppsButtonContainer = (TaskbarRemoteAppsButtonContainer) inflate(
@@ -1797,17 +1798,23 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      * Returns the space used by the icons.
      */
     private int getIconLayoutWidth() {
-        return getIconLayoutWidth(getNumberOfVisibleIcons());
-    }
-
-    /**
-     * Return the space needed based on the number of taskbar icons supplied vs existing children.
-     */
-    private int getIconLayoutWidth(int expectedNumberOfTaskbarIcons) {
+        // Determine total taskbar content width by summing the width and margins of all
+        // visible icons. getNumberOfVisibleIcons() is guaranteed to return 0 or greater.
+        final int visibleIconCount = getNumberOfVisibleIcons();
         int iconLayoutBoundsWidth =
-                expectedNumberOfTaskbarIcons * (mItemMarginLeftRight * 2 + mIconTouchSize);
+                visibleIconCount * (mItemMarginLeftRight * 2 + mIconTouchSize);
 
-        if (expectedNumberOfTaskbarIcons > 1) {
+        // Checking for != View.GONE is correct here as INVISIBLE views still impact layout size.
+        // The All Apps button is likely always visible or gone, but this is a good defensive check.
+        if (mAllAppsButtonContainer.getVisibility() != View.GONE) {
+            // The All Apps button may have a different width/spacing than a standard icon.
+            // We remove the generic icon size assumed in the initial calculation and add
+            // the actual space required by the All Apps button container.
+            iconLayoutBoundsWidth = iconLayoutBoundsWidth - mIconTouchSize
+                    + mAllAppsButtonContainer.getSpaceNeeded();
+        }
+
+        if (visibleIconCount > 1) {
             // We are removing 4 * mItemMarginLeftRight as there should be no space between
             // All Apps icon, divider icon, and first app icon in taskbar
             iconLayoutBoundsWidth -= mItemMarginLeftRight * 4;
