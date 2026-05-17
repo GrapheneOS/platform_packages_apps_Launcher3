@@ -638,10 +638,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
             if (Flags.enableAutohiddenDesktopTaskbarInsetsFix()
                     && shouldAllowTaskbarToAutoStash()) {
-                return 0;
+                // Use non-zero size so WM can correctly infer that the taskbar/nav bar is present.
+                // This works around an issue where taskbar visibility was not correctly updated
+                // after exiting fullscreen with the app in immersive mode - b/512901206.
+                return 1;
             }
         }
-
 
         if (supportsVisualStashing() && hasAnyFlag(FLAGS_REPORT_STASHED_INSETS_TO_APP)) {
             DeviceProfile dp = mActivity.getDeviceProfile();

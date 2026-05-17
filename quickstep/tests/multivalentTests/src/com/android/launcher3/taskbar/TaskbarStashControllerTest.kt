@@ -1054,7 +1054,7 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
         }
 
-        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(1)
     }
 
     @Test
@@ -1074,7 +1074,7 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
         }
 
-        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(1)
     }
 
     @Test
@@ -1113,7 +1113,7 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
         }
 
-        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(1)
     }
 
     @Test
@@ -1133,7 +1133,7 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
         }
 
-        assertThat(stashController.contentHeightToReportToApps).isEqualTo(0)
+        assertThat(stashController.contentHeightToReportToApps).isEqualTo(1)
     }
 
     @Test
