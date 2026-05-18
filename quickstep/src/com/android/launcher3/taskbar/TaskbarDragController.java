@@ -617,10 +617,7 @@ public class TaskbarDragController extends DragController implements
         }
 
         ClipData clipData = new ClipData(clipDescription, new ClipData.Item(intent));
-        // NOTE: Clip data containing app intent extras is handled by WMShell in such way that it
-        // won't be visible to other applications even if `DRAG_FLAG_GLOBAL` is used.
-        int globalDragFlag = startSystemDragToWMShell ? View.DRAG_FLAG_GLOBAL
-                : View.DRAG_FLAG_GLOBAL_SAME_APPLICATION;
+        int globalDragFlag = View.DRAG_FLAG_GLOBAL_SAME_APPLICATION;
         if (btv.startDragAndDrop(clipData, createSystemDragShadowBuilder(btv),
                 null /* localState */, globalDragFlag | View.DRAG_FLAG_OPAQUE
                         | View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION)) {
@@ -1013,7 +1010,14 @@ public class TaskbarDragController extends DragController implements
         public boolean onDrag(DragEvent event) {
             switch (event.getAction()) {
                 case DragEvent.ACTION_DRAG_STARTED -> {
-                    return supportsDragEvent(event.getClipDescription());
+                    boolean supported = supportsDragEvent(event.getClipDescription());
+                    if (supported) {
+                        mControllers.taskbarAutohideSuspendController.updateFlag(
+                                TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING,
+                                true);
+                        updateTaskbarStashState(/*stash*/ false);
+                    }
+                    return supported;
                 }
                 case DragEvent.ACTION_DRAG_ENTERED -> {
                     if (isDragging()) {
@@ -1052,6 +1056,15 @@ public class TaskbarDragController extends DragController implements
                     // `startDrag()` called when handling `ACTION_DRAG_ENTER`.
                     mDragObject.dragInfo = extractItemInfoFromClipData(event.getClipData());
                     return mDragObject.dragInfo != null;
+                }
+                case DragEvent.ACTION_DRAG_ENDED -> {
+                    if (!isDragging()) {
+                        mControllers.taskbarAutohideSuspendController.updateFlag(
+                                TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING,
+                                false);
+                        updateTaskbarStashState(/*stash*/ true);
+                    }
+                    return true;
                 }
             }
             // NOTE: The rest of events get handled by forwardng them to the drag driver set in
@@ -1096,6 +1109,18 @@ public class TaskbarDragController extends DragController implements
             return description.hasMimeType(BaseItemDragListener.MIME_TYPE_INTERNAL_APP_SHORTCUT)
                     || description.hasMimeType(
                     BaseItemDragListener.MIME_TYPE_INTERNAL_APP_ACTIVITY);
+        }
+
+        private void updateTaskbarStashState(boolean stash) {
+            if (mControllers.taskbarActivityContext.isTransientTaskbar()) {
+                mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(
+                        stash);
+            } else if (mControllers.taskbarActivityContext
+                    .isTaskbarShowingDesktopTasks()
+                    && mControllers.taskbarActivityContext
+                    .shouldAllowTaskbarToAutoStash()) {
+                mControllers.taskbarStashController.updateAndAnimatePinnedTaskbar(stash);
+            }
         }
     }
 

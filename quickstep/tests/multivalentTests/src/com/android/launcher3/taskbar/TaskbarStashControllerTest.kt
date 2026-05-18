@@ -35,6 +35,7 @@ import com.android.launcher3.desktop.DesktopStateProvider.getDesktopState
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.StashedHandleViewController.ALPHA_INDEX_STASHED
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_BUBBLES
+import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_EDU_OPEN
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
@@ -579,6 +580,31 @@ class TaskbarStashControllerTest {
             animatorTestRule.advanceTimeBy(stashController.stashDuration)
         }
         assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testOnTaskbarTimeout_stashingSuspended_doesNotStash() {
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+
+        updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
+        runOnTaskbarUiThreadSync {
+            stashController.updateAndAnimatePinnedTaskbar(false)
+            stashController.updateTaskbarTimeout(false)
+        }
+        assertThat(stashController.timeoutAlarm.alarmPending()).isTrue()
+        assertThat(stashController.isStashed).isFalse()
+
+        // Suspend stashing due to dragging and fire timeout
+        runOnTaskbarUiThreadSync {
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING, true)
+            stashController.timeoutAlarm.finishAlarm()
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+
+        assertThat(stashController.isStashed).isFalse()
     }
 
     @Test
