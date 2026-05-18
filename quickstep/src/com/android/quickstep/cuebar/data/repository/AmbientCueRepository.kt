@@ -76,8 +76,8 @@ import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPro
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
-import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
-import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.clientaction.params.showcards.ShowCardsParams
+import com.android.personalcontext.ace.client.prototype.clientaction.params.textpaste.TextPasteParams
 import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
