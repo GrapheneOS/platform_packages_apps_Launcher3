@@ -54,6 +54,7 @@ import com.android.cuebar.logger.AmbientCueLogger
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
@@ -74,7 +75,6 @@ import com.android.systemui.shared.Flags.FLAG_ENABLE_SAGE
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Before
 import org.junit.Ignore
@@ -83,7 +83,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito.anyInt
-import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -99,17 +98,11 @@ import org.mockito.kotlin.doReturn
 class AmbientCueRepositoryTest {
 
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
-    @get:Rule(order = 1) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
-    @get:Rule(order = 2) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-
-    private val taskbarActivityContext: TaskbarActivityContext
-        get() = taskbarUnitTestRule.activityContext
+    @get:Rule(order = 1) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @Mock private lateinit var mockTaskbarContext: TaskbarActivityContext
     @Mock private lateinit var mockAmbientCueLogger: AmbientCueLogger
     private lateinit var ambientCueAceLogger: AmbientCueAceLogger
-    @Mock private lateinit var mockBgExecutor: Executor
-    @Mock private lateinit var mockUiExecutor: Executor
     @Mock private lateinit var mockAutofillManager: AutofillManager
     @Mock private lateinit var mockPersonalContextManager: PersonalContextManager
     @Mock private lateinit var mockDrawable: Drawable
@@ -138,8 +131,8 @@ class AmbientCueRepositoryTest {
                 mockTaskbarContext,
                 mockAmbientCueLogger,
                 ambientCueAceLogger,
-                mockBgExecutor,
-                mockUiExecutor,
+                IMMEDIATE_EXECUTOR,
+                IMMEDIATE_EXECUTOR,
             )
         `when`(mockDrawable.mutate()).thenReturn(mockMutatedDrawable)
         `when`(mockTaskbarContext.getDrawable(anyInt())).thenReturn(mockDrawable)
@@ -153,18 +146,6 @@ class AmbientCueRepositoryTest {
         `when`(mockTaskbarContext.resources).thenReturn(mockResources)
         doNothing().`when`(mockTaskbarContext).startActivity(any())
         repository = spy(repositoryImpl)
-        doAnswer { invocation ->
-                (invocation.getArgument(0) as Runnable).run()
-                null
-            }
-            .`when`(mockBgExecutor)
-            .execute(any())
-        doAnswer { invocation ->
-                (invocation.getArgument(0) as Runnable).run()
-                null
-            }
-            .`when`(mockUiExecutor)
-            .execute(any())
     }
 
     /** Mocks a ContextInsight with the given ContextHints. */
