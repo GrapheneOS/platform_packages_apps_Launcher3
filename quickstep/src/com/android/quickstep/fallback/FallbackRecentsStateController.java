@@ -52,6 +52,8 @@ import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.anim.PropertySetter;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.states.StateAnimationConfig;
+import com.android.quickstep.split.SplitAnimationTimings;
+import com.android.quickstep.util.AnimUtils;
 import com.android.quickstep.views.AddDesktopButton;
 import com.android.quickstep.views.ClearAllButton;
 import com.android.quickstep.views.RecentsView;
@@ -146,6 +148,10 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
             // TODO (b/246851887): Pass in setter as a NO_ANIM PendingAnimation instead
             PendingAnimation pa = new PendingAnimation(duration);
             mRecentsView.createSplitSelectInitAnimation(pa);
+            SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
+                    mRecentsViewContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
+            mRecentsView.handleDesktopTaskInSplitSelectState(pa,
+                    timings.getDesktopTaskFadeInterpolator());
             setter.add(pa.buildAnim());
         }
 
