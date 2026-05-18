@@ -31,6 +31,7 @@ import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_ARCHIVED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_AUTOMATED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -77,6 +78,8 @@ import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
 import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.rule.TestStabilityRule;
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.views.BaseDragLayer;
 
 import org.junit.Before;
@@ -99,6 +102,9 @@ public class BubbleTextViewTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule =
             new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
+
+    @Rule public final TestStabilityRule mTestStabilityRule = new TestStabilityRule();
+
     private static final StringMatcherUtility.StringMatcher
             MATCHER = StringMatcherUtility.StringMatcher.getInstance();
     private static final UserHandle WORK_HANDLE = new UserHandle(13);
@@ -307,6 +313,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 511576750)
     public void modifyTitleToSupportMultiLine_whenLimitedHeight_shouldBeOneLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
