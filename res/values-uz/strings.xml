@@ -218,10 +218,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> ichidagi <xliff:g id="NUMBER_0">%1$s</xliff:g>-qator <xliff:g id="NUMBER_1">%2$s</xliff:g>-ustuniga oʻting"</string>
     <string name="move_to_position" msgid="6750008980455459790">"<xliff:g id="NUMBER">%1$s</xliff:g>-joyga olish"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Sevimlilarga olish (<xliff:g id="NUMBER">%1$s</xliff:g>)"</string>
-    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
-    <skip />
-    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
-    <skip />
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"Kengaytirilgan panel ochildi"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"Kengaytirilgan ilovalarni <xliff:g id="NUMBER">%1$s</xliff:g>-holatga koʻchirish"</string>
     <string name="item_moved" msgid="4606538322571412879">"Element ko‘chirib o‘tkazildi"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"<xliff:g id="NAME">%1$s</xliff:g> jildiga qo‘shish"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> jildiga qoʻshish. <xliff:g id="STRING">%4$s</xliff:g> ichida <xliff:g id="NUMBER_0">%2$s</xliff:g>-qator, <xliff:g id="NUMBER_1">%3$s</xliff:g>-ustun"</string>
@@ -302,4 +300,12 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Dizaynni tanlang"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Jildlar yaratish"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Bosh ekrandagi takroriy ilovalarni olib tashlash"</string>
+    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <skip />
+    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <skip />
 </resources>

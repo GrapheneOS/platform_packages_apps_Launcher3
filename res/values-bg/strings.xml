@@ -302,4 +302,12 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Изберете оформление"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Създаване на папки"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Премахване на дублиращите се приложения от началния екран"</string>
+    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <skip />
+    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <skip />
 </resources>

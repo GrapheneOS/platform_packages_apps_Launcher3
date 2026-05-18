@@ -218,10 +218,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%1$s</xliff:g> कॉलम <xliff:g id="NUMBER_1">%2$s</xliff:g> पर जाएं"</string>
     <string name="move_to_position" msgid="6750008980455459790">"<xliff:g id="NUMBER">%1$s</xliff:g> स्थिति पर ले जाएं"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"<xliff:g id="NUMBER">%1$s</xliff:g> की पसंदीदा स्थिति पर ले जाएं"</string>
-    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
-    <skip />
-    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
-    <skip />
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"ओवरफ़्लो पैनल खोला गया"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"ओवरफ़्लो ऐप्लिकेशन पैनल पर <xliff:g id="NUMBER">%1$s</xliff:g> पोज़िशन पर ले जाएं"</string>
     <string name="item_moved" msgid="4606538322571412879">"आइटम ले जाया गया"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"फ़ोल्डर में जोड़ें: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाले फ़ोल्डर में जोड़ें. <xliff:g id="STRING">%4$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%2$s</xliff:g>, कॉलम <xliff:g id="NUMBER_1">%3$s</xliff:g>"</string>
@@ -291,8 +289,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"नाम बदलें"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"फ़ाइल का नाम बदलें"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"फ़ोल्डर का नाम बदलें"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"जिन फ़ाइलों के नाम के शुरुआत में . है वे छिपी हुई हैं"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{एक बार में # से ज़्यादा फ़ाइल को खींचकर नहीं छोड़ा जा सकता}one{एक बार में # से ज़्यादा फ़ाइल को खींचकर नहीं छोड़ा जा सकता}other{एक बार में # से ज़्यादा फ़ाइलें खींचकर नहीं छोड़ी जा सकतीं}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"सिर्फ़ आपके डिवाइस पर मौजूद फ़ाइलों को खींचकर होम स्क्रीन पर छोड़ा जा सकता है"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{एक बार में # से ज़्यादा फ़ाइल को नहीं चिपकाया जा सकता}one{एक बार में # से ज़्यादा फ़ाइल को नहीं चिपकाया जा सकता}other{एक बार में # से ज़्यादा फ़ाइलों को नहीं चिपकाया जा सकता}}"</string>
@@ -302,4 +299,12 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"लेआउट चुनें"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"फ़ोल्डर बनाएं"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"होम स्क्रीन पर मौजूद डुप्लीकेट ऐप्लिकेशन हटाएं"</string>
+    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <skip />
+    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <skip />
 </resources>

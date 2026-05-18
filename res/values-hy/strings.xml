@@ -291,8 +291,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Վերանվանել"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Վերանվանել ֆայլը"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Վերանվանել պանակը"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Ֆայլերը, որոնց անվանումը «.»-ով է սկսվում, թաքցված են"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Հնարավոր չէ միաժամանակ # ֆայլից ավել տեղափոխել}one{Հնարավոր չէ միաժամանակ տեղափոխել # ֆայլից ավելին}other{Հնարավոր չէ միաժամանակ տեղափոխել # ֆայլից ավելին}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Միայն ձեր սարքում պահված ֆայլերը կարող եք քաշել և թողնել հիմնական էկրանին"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Հնարավոր չէ միաժամանակ # ֆայլից ավել տեղադրել}one{Հնարավոր չէ միաժամանակ ավելի քան # ֆայլ տեղադրել}other{Հնարավոր չէ միաժամանակ ավելի քան # ֆայլ տեղադրել}}"</string>
@@ -302,4 +301,12 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Ընտրել դասավորություն"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Ստեղծել պանակներ"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Հեռացնել կրկնվող հավելվածները հիմնական էկրանից"</string>
+    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <skip />
+    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <skip />
+    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <skip />
 </resources>
