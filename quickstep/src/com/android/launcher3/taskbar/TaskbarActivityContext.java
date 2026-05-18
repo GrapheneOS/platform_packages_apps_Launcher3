@@ -1918,7 +1918,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return () -> {};
         }
 
-        if (task.key.windowingMode == WINDOWING_MODE_FREEFORM) {
+        GroupTask parent = mControllers.taskbarRecentAppsController
+                .getRunningGroupTaskContainingTask(taskId);
+        if (parent instanceof DesktopTask desk) {
             boolean shouldMinimize = allowMinimize
                     && Flags.enableTaskbarIconDesktopClicks()
                     && mControllers.taskbarDesktopModeController.isTopTask(taskId)
@@ -1930,20 +1932,17 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     return;
                 }
 
-                GroupTask parent = mControllers.taskbarRecentAppsController
-                        .getRunningGroupTaskContainingTask(taskId);
-                if (parent instanceof DesktopTask desk) {
-                    SystemUiProxy.INSTANCE.get(this).activateDesk(desk.getDeskId(),
-                            remoteTransition, taskId, transitionSource);
-                } else {
-                    SystemUiProxy.INSTANCE.get(this).showDesktopApp(taskId, remoteTransition,
-                            toFrontReason);
-                }
+                SystemUiProxy.INSTANCE.get(this).activateDesk(desk.getDeskId(),
+                        remoteTransition, taskId, transitionSource);
             };
         }
 
-        return () -> SystemUiProxy.INSTANCE.get(this).moveToFullscreen(taskId, transitionSource,
-                remoteTransition);
+        return () -> {
+            ActivityOptions activityOptions = makeDefaultActivityOptions(
+                    SPLASH_SCREEN_STYLE_UNDEFINED).options;
+            activityOptions.setRemoteTransition(remoteTransition);
+            mActivityManagerWrapper.startActivityFromRecents(task.key, activityOptions);
+        };
     }
 
     protected void onTaskbarIconClicked(View view) {
