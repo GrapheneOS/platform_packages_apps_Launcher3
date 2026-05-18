@@ -928,17 +928,25 @@ public final class LauncherInstrumentation {
                     if (mIgnoreTaskbarVisibility) {
                         return null;
                     }
-
-                    if (getLauncherProcessInfo().isLargeScreen()
-                            || getLauncherProcessInfo().isInDesktopFirstMode()) {
+                    boolean shouldTaskbarBeShown;
+                    if (!getLauncherProcessInfo().isLargeScreen()) {
+                        // Taskbar is only on large screens
+                        shouldTaskbarBeShown = false;
+                    } else if (!getLauncherProcessInfo().isInDesktopFirstMode()) {
+                        // Taskbar is generally shown on tablet mode.
+                        shouldTaskbarBeShown = true;
+                    } else {
+                        // In desktop-first mode, Taskbar is only permanently shown in desks
+                        // (not during fullscreen app launch).
+                        shouldTaskbarBeShown = getLauncherProcessInfo().getActiveDeskId() != -1;
+                    }
+                    if (shouldTaskbarBeShown && !getLauncherProcessInfo().isTransientTaskbar()) {
                         // Only check that Persistent Taskbar is visible, since Transient Taskbar
                         // may or may not be visible by design.
-                        if (!getLauncherProcessInfo().isTransientTaskbar()) {
-                            waitForSystemLauncherObject(TASKBAR_RES_ID);
-                        }
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
+                        waitForSystemLauncherObject(TASKBAR_RES_ID);
                     }
+                    // If taskbar should not be shown, assume that taskbar is already hidden, as
+                    // hiding taskbar might require some other delay for it to be completely hidden.
                     return null;
                 }
                 default:
