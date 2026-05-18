@@ -449,8 +449,11 @@ android_library {
     static_libs: [
         "SystemUI-statsd",
         "QuickstepResLib",
+        "launcher-quickstep_protolog-groups",
         // Compose dep
         "androidx.compose.runtime_runtime",
+        "androidx.slice_slice-core",
+        "kotlinx_atomicfu",
     ],
     manifest: "quickstep/AndroidManifest.xml",
     platform_apis: true,
