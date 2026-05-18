@@ -831,7 +831,8 @@ object InputConsumerUtils {
         val shouldDefer =
             (!overviewComponentObserver.isHomeAndOverviewSame ||
                 containerInterface.deferStartingActivity(deviceState, event) ||
-                (taskbarManager.getTaskbarForDisplay(event.displayId)?.isCueBarVisible == true))
+                (taskbarManager.getTaskbarForDisplay(event.displayId)?.isCueBarVisible == true) ||
+                (taskbarManager.getTaskbarForDisplay(event.displayId)?.isTaskbarStashed == true))
         val disableHorizontalSwipe =
             deviceState.isInExclusionRegion(event) &&
                 (containerInterface.getCreatedContainer() !is RecentsWindowManager || !isHomeTask)
