@@ -22,6 +22,7 @@ import android.content.Intent
 import android.os.Process
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -55,13 +56,7 @@ class TaskbarUIControllerTest {
     private lateinit var task: Task
     private lateinit var taskKey: Task.TaskKey
 
-    class TestWorkspaceItemInfo : WorkspaceItemInfo() {
-        fun setSupportsMultiInstancePublic(supports: Boolean) {
-            setSupportsMultiInstance(supports)
-        }
-    }
-
-    private val itemInfo = TestWorkspaceItemInfo()
+    private val itemInfo = WorkspaceItemInfo()
 
     private val view by lazy { View(context) }
 
@@ -98,7 +93,8 @@ class TaskbarUIControllerTest {
         taskInfo.id = clickedTaskId
         val localTask = Task.from(localTaskKey, taskInfo, false)
 
-        itemInfo.setSupportsMultiInstancePublic(true)
+        itemInfo.runtimeStatusFlags =
+            itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
 
         taskbarUIController.moveRunningTaskToSplitSelection(localTask, itemInfo, view)
 
@@ -119,7 +115,8 @@ class TaskbarUIControllerTest {
     fun moveRunningTaskToSplitSelection_sameTask_notMultiInstance_fallback() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.setSupportsMultiInstancePublic(false)
+        itemInfo.runtimeStatusFlags =
+            itemInfo.runtimeStatusFlags and ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE.inv()
 
         taskbarUIController.moveRunningTaskToSplitSelection(task, itemInfo, view)
 
@@ -140,7 +137,8 @@ class TaskbarUIControllerTest {
     fun moveRunningTaskToSplitSelection_sameTask_multiInstance_foundTask() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.setSupportsMultiInstancePublic(true)
+        itemInfo.runtimeStatusFlags =
+            itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
 
         val foundTaskInfo = ActivityManager.RecentTaskInfo()
         foundTaskInfo.taskId = 2
@@ -173,7 +171,8 @@ class TaskbarUIControllerTest {
     fun moveRunningTaskToSplitSelection_sameTask_multiInstance_noTaskFound() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.setSupportsMultiInstancePublic(true)
+        itemInfo.runtimeStatusFlags =
+            itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
 
         val intent = Intent("test_action")
         itemInfo.intent = intent
