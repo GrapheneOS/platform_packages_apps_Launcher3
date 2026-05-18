@@ -17,6 +17,7 @@
 package com.android.launcher3.desktop
 
 import android.animation.Animator
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.content.Context
 import android.graphics.PointF
 import android.os.IBinder
@@ -95,6 +96,12 @@ constructor(
             launchChange?.let {
                 transaction.reparent(it.leash, info.rootLeash)
                 transaction.setAlpha(it.leash, 0f)
+            }
+            info.changes.forEach { change ->
+                val isHome = change.taskInfo?.activityType == ACTIVITY_TYPE_HOME
+                if (isHome) {
+                    transaction.setLayer(change.leash, -1)
+                }
             }
             transaction.apply()
             if (
