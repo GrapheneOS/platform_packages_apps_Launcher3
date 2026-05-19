@@ -155,10 +155,6 @@ public final class LauncherInstrumentation {
 
         protected abstract ContainerType getContainerType();
 
-        public boolean isHomeState() {
-            return false;
-        }
-
         /**
          * Asserts that the launcher is in the mode matching 'this' object.
          *
@@ -318,16 +314,6 @@ public final class LauncherInstrumentation {
         return INSTRUMENTATION.getContext();
     }
 
-
-    /**
-     * Gets test information from Launcher.
-     *
-     * @param request The request type.
-     * @return A Bundle containing the requested information.
-     */
-    public Bundle getTestInfo(String request) {
-        return getLauncherProcessInfo().getTestInfo(request);
-    }
     /**
      * Toggle night mode and returns the {@link UiModeManager.NightMode} that this method is
      * switching into.
@@ -1010,16 +996,12 @@ public final class LauncherInstrumentation {
     }
 
     void executeAndWaitForLauncherToYieldFocus(Runnable command, String actionName) {
-        // In Desktop/Freeform mode, the Launcher activity remains visible underneath the freeform
-        // desktop, so it remains in the started state and never receives onStop().
-        // Therefore, we must wait for focus loss instead of activity stop to yield focus if
-        // Home (Launcher workspace/AllApps drawer) is shown behind desktop tasks.
-        boolean shouldWaitForFocusLoss = getLauncherProcessInfo().shouldShowHomeBehindDesktop();
-
-        String messageToWait = shouldWaitForFocusLoss
+        String messageToWait =
+                getLauncherProcessInfo().isInDesktopFirstMode()
+                        && getLauncherProcessInfo().shouldShowHomeBehindDesktop()
                     ? TestProtocol.LAUNCHER_ACTIVITY_LOST_WINDOW_FOCUS_MESSAGE
                     : TestProtocol.LAUNCHER_ACTIVITY_STOPPED_MESSAGE;
-        String errorMessage = shouldWaitForFocusLoss
+        String errorMessage = getLauncherProcessInfo().shouldShowHomeBehindDesktop()
                 ? "Launcher activity did not lose top resumed state"
                 : "Launcher activity didn't stop";
         executeAndWaitForLauncherEvent(

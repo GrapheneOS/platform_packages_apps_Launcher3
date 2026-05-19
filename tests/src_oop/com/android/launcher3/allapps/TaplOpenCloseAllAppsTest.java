@@ -20,7 +20,6 @@ import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
 import android.content.Intent;
@@ -29,7 +28,6 @@ import android.view.View;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.AllApps;
@@ -37,7 +35,6 @@ import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
-import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -45,14 +42,6 @@ import org.junit.Test;
  * The test runs in Out of process (Oop) and in process.
  */
 public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, View> {
-
-    @Before
-    public void setUp() {
-        // TODO(b/461929334): Legacy in-process tests verify LauncherState.ALL_APPS activity state
-        // transitions, but under the all_apps_surface flag All Apps runs in a separate window.
-        // Skip.
-        assumeFalse(Flags.allAppsSurface());
-    }
 
     public static final String READ_DEVICE_CONFIG_PERMISSION =
             "android.permission.READ_DEVICE_CONFIG";

@@ -20,21 +20,19 @@ import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeFalse;
 
 import android.platform.test.annotations.PlatinumTest;
 import android.view.View;
 
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.AppIconMenu;
 import com.android.launcher3.tapl.AppIconMenuItem;
+import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
-import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -43,14 +41,6 @@ import org.junit.Test;
  * we can launch a shortcut from it.
  */
 public class TaplAppIconMenuTest extends AbstractLauncherUiTest<Launcher, View> {
-
-    @Before
-    public void setUp() {
-        // TODO(b/479852246): The separate Taskbar All Apps window structurally active under the
-        // all_apps_surface flag dispatches Taskbar long-press events and can trigger Compose-based
-        // popup initialization crashes in tests. Skip for now.
-        assumeFalse(Flags.allAppsSurface());
-    }
 
     private boolean isOptionsPopupVisible(Launcher launcher) {
         final AbstractFloatingView popup = launcher.getOptionsPopup();
@@ -90,7 +80,7 @@ public class TaplAppIconMenuTest extends AbstractLauncherUiTest<Launcher, View> 
     @Test
     public void testLaunchHomeScreenMenuItem() {
         // Drag the test app icon to home screen and open short cut menu from the icon
-        final AllApps allApps = mLauncher.getWorkspace().switchToAllApps();
+        final HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
         allApps.freeze();
         try {
             allApps.getAppIcon(TEST_APP_NAME).dragToWorkspace(false, false);

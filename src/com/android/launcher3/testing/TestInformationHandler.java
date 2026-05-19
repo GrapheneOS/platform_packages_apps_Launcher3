@@ -54,7 +54,6 @@ import androidx.lifecycle.LifecycleOwner;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Hotseat;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
@@ -275,11 +274,6 @@ public class TestInformationHandler {
                         mContext).getInfoForDisplay(Integer.parseInt(arg));
                 response.putBoolean(TEST_INFO_RESPONSE_FIELD,
                         displayInfo != null && displayInfo.isInDesktopFirstMode());
-                return response;
-            }
-
-            case TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED: {
-                response.putBoolean(TEST_INFO_RESPONSE_FIELD, Flags.allAppsSurface());
                 return response;
             }
 

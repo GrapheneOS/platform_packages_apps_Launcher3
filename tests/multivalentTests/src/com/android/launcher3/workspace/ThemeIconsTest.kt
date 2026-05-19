@@ -45,8 +45,6 @@ import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import org.junit.Assert
-import org.junit.Assume
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,19 +64,6 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @get:Rule(order = 0) var mlimitDevicesRule: LimitDevicesRule = LimitDevicesRule()
     @get:Rule(order = 1)
     val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
-
-    @Before
-    fun setup() {
-        // TODO(b/461929334): Support the separate All Apps Surface topology. This would require:
-        // 1. Fetching views from TaskbarOverlayContext instead of the primary Launcher activity.
-        // 2. Dispatching view queries and actions (e.g. performLongClick) across to
-        // TASKBAR_UI_THREAD.
-        // 3. Using Taskbar-specific accessibility providers for the addToWorkspace interactions.
-        Assume.assumeFalse(
-            "ThemeIconsTest does not support the separate All Apps Surface topology yet",
-            Flags.allAppsSurface(),
-        )
-    }
 
     @Test
     @SkipOnDeviceless
