@@ -25,7 +25,7 @@ import androidx.annotation.StringRes
  * @param labelRes the localized string resource for the topic's display name.
  * @param description a description of the topic.
  */
-data class Topic(val id: String, @StringRes val labelRes: Int, val description: String = "")
+data class Topic(val id: String, @StringRes val labelRes: Int, @StringRes val descriptionRes: Int = 0)
 
 /** Provides topics for the classifier to use. */
 interface TopicProvider {
