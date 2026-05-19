@@ -50,7 +50,7 @@ import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
-import com.android.launcher3.pageindicators.PageIndicatorDots;
+import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.touch.WorkspaceItemCustomActionsListener;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
@@ -67,7 +67,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-public class FolderPagedView extends PagedView<PageIndicatorDots> implements ClipPathView {
+public class FolderPagedView extends PagedView<View> implements ClipPathView {
 
     private static final String TAG = "FolderPagedView";
 
@@ -335,7 +335,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @Override
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
-        if (mMaxScroll > 0) mPageIndicator.setScroll(l, mMaxScroll);
+        if (mMaxScroll > 0 && mPageIndicator instanceof PageIndicator) {
+            ((PageIndicator) mPageIndicator).setScroll(l, mMaxScroll);
+        }
     }
 
     /**

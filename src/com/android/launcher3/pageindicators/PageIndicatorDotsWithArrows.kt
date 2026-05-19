@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import com.android.launcher3.Insettable
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.android.launcher3.pageindicators.PageIndicatorComposeView.Companion.replaceWithComposeIfNeeded
 
 class PageIndicatorDotsWithArrows
 @JvmOverloads
@@ -39,12 +40,15 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var markersCount: Int = 0
     private var activePage: Int = 0
 
+    // TODO(b/394355070): Refactor arrows to Compose to complete the migration of this component.
     init {
         LayoutInflater.from(context).inflate(R.layout.page_indicator_dots_with_arrows, this, true)
         pageIndicatorContentContainer = findViewById(R.id.page_indicator_content_container)
         leftArrow = pageIndicatorContentContainer.findViewById(R.id.left_indicator_arrow)
         rightArrow = pageIndicatorContentContainer.findViewById(R.id.right_indicator_arrow)
-        pageIndicator = pageIndicatorContentContainer.findViewById(R.id.page_indicator_dots)
+        val oldPageIndicator =
+            pageIndicatorContentContainer.findViewById<View>(R.id.page_indicator_dots)
+        pageIndicator = replaceWithComposeIfNeeded(oldPageIndicator)
     }
 
     override fun setScroll(currentScroll: Int, totalScroll: Int) =
