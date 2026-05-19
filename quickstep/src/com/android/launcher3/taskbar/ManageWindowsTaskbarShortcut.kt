@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import androidx.annotation.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.launcher3.AbstractFloatingView
@@ -131,11 +132,10 @@ class ManageWindowsTaskbarShortcut<T>(
                 }
             }
 
-        val onOutsideClickListener = { taskbarShortcutAllWindowsView.animateClose() }
+        val onCloseContainerRequested = { taskbarShortcutAllWindowsView.animateClose() }
 
-        val onCloseClickListener =
+        val onCloseInstanceClickListener =
             { taskId: Int ->
-                taskbarShortcutAllWindowsView.animateClose()
                 ActivityManagerWrapper.getInstance().removeTask(taskId)
             }
 
@@ -145,8 +145,8 @@ class ManageWindowsTaskbarShortcut<T>(
                 controllers.taskbarOverlayController.requestWindow(),
                 taskList,
                 onIconClickListener,
-                onOutsideClickListener,
-                onCloseClickListener,
+                onCloseContainerRequested,
+                onCloseInstanceClickListener,
                 controllers,
             )
 
@@ -191,8 +191,8 @@ class ManageWindowsTaskbarShortcut<T>(
         private val taskbarOverlayContext: TaskbarOverlayContext,
         snapshotList: ArrayList<Pair<Int, Bitmap?>>,
         onIconClickListener: (Int) -> Unit,
-        onOutsideClickListener: () -> Unit,
-        onCloseClickListener: (Int) -> Unit,
+        onCloseContainerRequested: () -> Unit,
+        onCloseInstanceClickListener: (Int) -> Unit,
         private val controllers: TaskbarControllers,
     ) :
         ManageWindowsViewContainer(
@@ -206,8 +206,9 @@ class ManageWindowsTaskbarShortcut<T>(
             createAndShowMenuView(
                 snapshotList,
                 onIconClickListener,
-                onOutsideClickListener,
-                onCloseClickListener
+                onCloseContainerRequested,
+                onCloseInstanceClickListener,
+                /* updateMenuOnInstanceClose= */ true,
             )
             taskbarOverlayContext.dragLayer.addTouchController(this)
             InteractionJankMonitorWrapper.begin(
@@ -234,13 +235,22 @@ class ManageWindowsTaskbarShortcut<T>(
                 AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY,
             )
             val layoutParams =
-                android.widget.FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams(
                     menuView.menuWidth,
                     menuView.scrollableMenuHeight,
                 )
             taskbarOverlayContext.dragLayer?.addView(menuView.scrollableMenuView, layoutParams)
 
             menuView.scrollableMenuView.requestFocus()
+        }
+
+        override fun updateContainerSize() {
+            val layoutParams = menuView.scrollableMenuView.layoutParams
+                as FrameLayout.LayoutParams
+            layoutParams.width = menuView.menuWidth
+            layoutParams.height = menuView.scrollableMenuHeight
+            menuView.scrollableMenuView.layoutParams = layoutParams
+            positionCarouselMenu()
         }
 
         /**
