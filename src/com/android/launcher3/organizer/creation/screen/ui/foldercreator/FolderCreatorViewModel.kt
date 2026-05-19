@@ -29,6 +29,7 @@ import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.generator.CreationSession
 import com.android.launcher3.organizer.generator.Topic
 import com.android.launcher3.organizer.generator.TopicProvider
+import com.android.launcher3.util.SimpleBlurHelper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,7 @@ constructor(
     private val modelWriter: IModelWriter,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
     private val topicProvider: TopicProvider,
+    val blurHelper: SimpleBlurHelper,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FolderCreatorState())

@@ -22,6 +22,8 @@ import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepositoryImp
+import com.android.launcher3.util.SimpleBlurHelper
+import com.android.launcher3.util.SimpleBlurHelperImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -29,6 +31,8 @@ import dagger.Provides
 /** Module providing UI-specific dependencies for the Organizer subgraph. */
 @Module
 abstract class OrganizerModule {
+
+    @Binds abstract fun bindSimpleBlurHelper(impl: SimpleBlurHelperImpl): SimpleBlurHelper
 
     @Binds
     abstract fun bindWidgetsPreviewRepository(

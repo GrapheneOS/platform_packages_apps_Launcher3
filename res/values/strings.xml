@@ -418,7 +418,7 @@
     <!-- Text for settings button [CHAR LIMIT=20]-->
     <string name="settings_home_organizer">Home organizer</string>
     <!-- Text for folder creation [CHAR LIMIT=20]-->
-    <string name="settings_folder_creation" translatable="false">Create Folder</string>
+    <string name="settings_folder_creation" translatable="false">Create App Groups</string>
     <!-- Text for paste button [CHAR LIMIT=20]-->
     <string name="settings_paste_button_text">Paste</string>
 
@@ -781,10 +781,13 @@
     <string name="workspace_functions_app_display_description" translatable="false">[PLACEHOLDER] A tool to manage the Workspace</string>
 
     <!-- Folder Creator -->
-    <string name="folder_creator_title">Create Folders</string>
-    <string name="folder_creator_add" translatable="false">Add</string>
-    <string name="folder_creator_remove_duplicates">Remove duplicate apps on home</string>
+    <string name="folder_creator_title">Select app groups</string>
+    <string name="folder_creator_add" translatable="false">Add to home screen</string>
+    <string name="folder_creator_remove_duplicates">Remove duplicates on home screen</string>
     <string name="folder_creator_cancel" translatable="false">Cancel</string>
+    <string name="folder_creator_select_categories_warning">Select app group categories above</string>
+    <string name="folder_creator_error_title">Oops</string>
+    <string name="folder_creator_error_subtitle">Try downloading more apps to generate app groups</string>
 
     <!-- Show all apps Edu Tip -->
     <!-- Contextual tip title for opening All Apps [CHAR LIMIT=50] -->
