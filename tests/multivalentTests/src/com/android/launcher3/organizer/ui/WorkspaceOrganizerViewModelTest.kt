@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.ui
 
+import android.content.Context
 import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -31,6 +32,7 @@ import com.android.launcher3.model.testing.FakeModelWriter
 import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspacePreviewLoader
+import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +66,8 @@ class WorkspaceOrganizerViewModelTest {
                     mock<BgDataModel>(),
                     mock<WorkspaceItemSpaceFinder>(),
                     homeScreenRepository,
+                    mock<Context>(),
+                    mock<WidgetHolderFactory>(),
                 )
             }
         }
