@@ -38,46 +38,58 @@ import androidx.compose.ui.input.pointer.positionChange
 suspend fun PointerInputScope.detectDragGesturesByPointerType(
     onDragStart: (Offset, Boolean) -> Unit,
     onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit = { _, _ -> },
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
     shouldConsumeEvents: Boolean = true,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        var isDragging = false
+        var wasCancelled = false
+
         if (down.type == PointerType.Mouse) {
             // Mouse: Start dragging immediately as soon as the pointer moves.
             var drag: PointerInputChange? = down
-            var isDragging = false
             do {
                 // Wait for the next pointer event in the stream
                 val event = awaitPointerEvent()
                 drag = event.changes.firstOrNull { it.id == down.id }
 
-                if (drag != null && drag.pressed && !drag.isConsumed) {
-                    // Check if we have moved enough to transition from a "click" to a "drag"
-                    if (!isDragging) {
-                        if (
-                            (drag.position - down.position).getDistance() >
-                                viewConfiguration.touchSlop
-                        ) {
-                            isDragging = true
-                            if (shouldConsumeEvents) {
-                                drag.consume() // Consume the event so other gestures don't use it
+                if (drag != null && !drag.isConsumed) {
+                    if (drag.pressed) {
+                        // Check if we have moved enough to transition from a "click" to a "drag"
+                        if (!isDragging) {
+                            if (
+                                (drag.position - down.position).getDistance() >
+                                    viewConfiguration.touchSlop
+                            ) {
+                                isDragging = true
+                                if (shouldConsumeEvents) {
+                                    drag.consume()
+                                }
+                                onDragStart(drag.position, true)
                             }
-                            onDragStart(drag.position, true)
                         }
-                    }
 
-                    // If we are currently dragging, calculate the movement and fire the callback
-                    if (isDragging) {
-                        val change = drag.positionChange()
-                        if (change.getDistance() > 0f) {
-                            onDrag(drag, change)
-                            if (shouldConsumeEvents) {
-                                drag.consume()
+                        // If we are currently dragging, calculate the movement and fire the
+                        // callback
+                        if (isDragging) {
+                            val change = drag.positionChange()
+                            if (change.getDistance() > 0f) {
+                                onDrag(drag, change)
+                                if (shouldConsumeEvents) {
+                                    drag.consume()
+                                }
                             }
                         }
                     }
+                } else {
+                    wasCancelled = true
                 }
-            } while (drag != null && drag.pressed)
+            } while (drag != null && drag.pressed && !wasCancelled)
+            if (isDragging) {
+                if (wasCancelled) onDragCancel() else onDragEnd()
+            }
         } else {
             // Touch/Stylus: Wait for a long press before allowing a drag.
             val longPress = awaitLongPressOrCancellation(down.id) != null
@@ -85,20 +97,29 @@ suspend fun PointerInputScope.detectDragGesturesByPointerType(
             // If long press was successfully detected, start consuming movement as drag events.
             if (longPress) {
                 onDragStart(down.position, false)
+                isDragging = true
                 var drag: PointerInputChange? = down
                 do {
                     val event = awaitPointerEvent()
                     drag = event.changes.firstOrNull { it.id == down.id }
-                    if (drag != null && drag.pressed && !drag.isConsumed) {
-                        val change = drag.positionChange()
-                        if (change.getDistance() > 0f) {
-                            onDrag(drag, change)
-                            if (shouldConsumeEvents) {
-                                drag.consume()
+                    if (drag != null && !drag.isConsumed) {
+                        if (drag.pressed) {
+                            val change = drag.positionChange()
+                            if (change.getDistance() > 0f) {
+                                onDrag(drag, change)
+                                if (shouldConsumeEvents) {
+                                    drag.consume()
+                                }
                             }
                         }
+                    } else {
+                        wasCancelled = true
                     }
-                } while (drag != null && drag.pressed)
+                } while (drag != null && drag.pressed && !wasCancelled)
+
+                if (isDragging) {
+                    if (wasCancelled) onDragCancel() else onDragEnd()
+                }
             }
         }
     }
