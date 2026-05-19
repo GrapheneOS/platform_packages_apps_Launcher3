@@ -350,7 +350,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mTaskbarFeatureEvaluator = getActivityComponent().getTaskbarFeatureEvaluator();
         mIsTransient = mTaskbarFeatureEvaluator.isTransient();
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: mIsTransient="
                     + mIsTransient + " mIsPinned=" + mIsPinned + " "
                     + TestProtocol.getStackTrace());
@@ -522,7 +522,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     @Override
     public boolean isTransientTaskbar() {
         boolean isTransient = isTransienTaskbarForDeviceProfile(mDeviceProfile);
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: " + isTransient);
         }
         return isTransient;
@@ -531,7 +531,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private boolean isTransienTaskbarForDeviceProfile(DeviceProfile deviceProfile) {
         boolean result = mIsTransient && isPrimaryDisplay()
                 && !isDeviceProfileForPhoneMode(deviceProfile);
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransienTaskbarForDeviceProfile: result="
                     + result
                     + " mIsTransient=" + mIsTransient
@@ -1194,12 +1194,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public void onDragEnd() {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext.onDragEnd");
         }
         // Reverts Taskbar window to its original size
         Runnable resetTaskbarFullscreen = () -> {
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
                         + "resetTaskbarFullscreen runnable executing");
             }
@@ -1207,7 +1207,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         };
         mControllers.bubbleControllers.ifPresentOrElse(
                 bc -> {
-                    if (TestProtocol.sDebugTracing) {
+                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                         Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
                                 + "calling runAfterDropTargetsHidden");
                     }
@@ -1626,7 +1626,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * Updates the TaskbarContainer to MATCH_PARENT vs original Taskbar size.
      */
     public void setTaskbarWindowFullscreen(boolean fullscreen, int flags) {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen: "
                     + "fullscreen=" + fullscreen + " flags=" + flags
                     + " currentTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
@@ -1639,7 +1639,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             mTaskbarFullscreenFlags &= ~flags;
         }
         boolean newIsFullscreen = mTaskbarFullscreenFlags != 0;
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen (post update): "
                     + "new mTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
                     + " wasFullscreen=" + wasFullscreen + " newIsFullscreen=" + newIsFullscreen);

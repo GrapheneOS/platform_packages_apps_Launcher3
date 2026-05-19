@@ -101,7 +101,7 @@ public class TaskbarAutohideSuspendController implements
      * Adds or removes the given flag, then notifies system UI proxy whether to suspend auto-hide.
      */
     public void updateFlag(@AutohideSuspendFlag int flag, boolean enabled) {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(
                     TestProtocol.TASKBAR_STASH_FAILURE,
                     "TaskbarAutohideSuspendController.updateFlag: flag=" + getStateString(flag)

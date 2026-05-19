@@ -427,7 +427,7 @@ public class TaskbarLauncherStateController {
         if (DEBUG) {
             Log.d(TAG, "createAnimToLauncher - FLAG_IN_APP: " + false);
         }
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                     "createAnimToLauncher - FLAG_IN_APP: " + false + " "
                             + TestProtocol.getStackTrace());
@@ -539,7 +539,7 @@ public class TaskbarLauncherStateController {
      * @param enabled Whether to enable the flag
      */
     public void updateStateForFlag(int flag, boolean enabled) {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             String message = "updateStateForFlag: flag="
                     + getStateString(flag) + " enabled=" + enabled + " newState="
                     + getStateString(enabled ? (mState | flag) : (mState & ~flag));
@@ -581,7 +581,7 @@ public class TaskbarLauncherStateController {
         if (mIsDestroyed || !shouldReactToLauncherStateChange()) {
             return null;
         }
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
                     + " start=" + start + " mState=" + getStateString(mState));
         }
@@ -694,7 +694,7 @@ public class TaskbarLauncherStateController {
                     if (DEBUG) {
                         Log.d(TAG, "onAnimationStart - FLAG_IN_APP: " + !isInLauncher);
                     }
-                    if (TestProtocol.sDebugTracing) {
+                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                         Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                                 "onAnimationStart - FLAG_IN_APP: " + !isInLauncher + " "
                                         + TestProtocol.getStackTrace());
@@ -1398,7 +1398,7 @@ public class TaskbarLauncherStateController {
         if (DEBUG) {
             Log.d(TAG, "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp);
         }
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                     "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp + " "
                             + TestProtocol.getStackTrace());

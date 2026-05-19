@@ -123,7 +123,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 public void onHomeVisibilityChanged(boolean isVisible,
                         boolean keyguardGoingAwayOrWaking,
                         boolean behindDesktop) {
-                    if (TestProtocol.sDebugTracing) {
+                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                         Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                                 "LauncherTaskbarUIController.onHomeVisibilityChanged: isVisible="
                                         + isVisible + " behindDesktop=" + behindDesktop);
@@ -170,7 +170,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         mLauncher.setTaskbarInteractor(new TaskbarInteractor(this));
 
         mHomeState.addListener(mVisibilityChangeListener);
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                     "LauncherTaskbarUIController.init: isHomeVisible=" + mHomeState.isHomeVisible()
                             + " isHomeBehindDesktop=" + mHomeState.isHomeBehindDesktop());

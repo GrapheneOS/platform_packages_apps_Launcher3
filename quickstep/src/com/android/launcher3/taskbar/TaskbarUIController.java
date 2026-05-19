@@ -143,7 +143,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     public void onExpandPip() {
         if (mControllers != null) {
             final TaskbarStashController stashController = mControllers.taskbarStashController;
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
                         "onExpandPip - FLAG_IN_APP: " + true + " "
@@ -322,7 +322,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         // When launching from Taskbar, set FLAG_IN_APP immediately to reduce potential visual noise
         // during the app open transition.
         if (mControllers.taskbarStashController != null) {
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
                         "moveRunningTaskToSplitSelection - FLAG_IN_APP: " + true + " "
@@ -410,7 +410,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         // When launching from Taskbar, e.g. from Overview, set FLAG_IN_APP immediately
         // to reduce potential visual noise during the app open transition.
         if (mControllers.taskbarStashController != null) {
-            if (TestProtocol.sDebugTracing) {
+            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                 Log.d(
                         TestProtocol.TASKBAR_STASH_FAILURE,
                         "triggerSecondAppForSplit - FLAG_IN_APP: " + true + " "
@@ -588,7 +588,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * @param isVisible True if launcher is visible, false otherwise.
      */
     public void onLauncherVisibilityChanged(boolean isVisible) {
-        if (TestProtocol.sDebugTracing) {
+        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(
                     TestProtocol.TASKBAR_STASH_FAILURE,
                     "onLauncherVisibilityChanged - FLAG_IN_APP: " + !isVisible + " "

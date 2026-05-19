@@ -252,7 +252,7 @@ public class TestInformationHandler {
                         mContext).getInfoForDisplay(Integer.parseInt(arg));
                 boolean result = displayInfo != null
                                 && displayInfo.getShowDesktopTaskbarForFreeformDisplay();
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                             "REQUEST_TASKBAR_SHOWN_ON_HOME: displayId=" + arg
                                     + " result=" + result);
@@ -286,7 +286,7 @@ public class TestInformationHandler {
                 LauncherDisplayInfo displayInfo = DisplayController.INSTANCE.get(
                         mContext).getInfoForDisplay(displayId);
                 boolean result = TaskbarModeUtil.INSTANCE.get(mContext).isTransient(displayInfo);
-                if (TestProtocol.sDebugTracing) {
+                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
                     Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
                             "REQUEST_IS_TRANSIENT_TASKBAR: displayId=" + displayId + " result="
                                     + result);
