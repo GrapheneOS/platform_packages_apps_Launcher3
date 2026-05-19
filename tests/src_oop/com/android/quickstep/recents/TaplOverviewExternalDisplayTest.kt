@@ -42,7 +42,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
 
     @Test
     @ExternalDisplayTest
-    @ScreenRecord // b/496681402
+    @ScreenRecord // b/512846486
     fun testOpeningCurrentTaskFromOverview() {
         val task = baseContainer.switchToOverview().currentTask
         assertThat(task).isNotNull()
@@ -52,7 +52,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
 
     @Test
     @ExternalDisplayTest
-    @ScreenRecord // b/496681402
+    @ScreenRecord // b/512846486
     fun testStartAppsAndGoToOverview() {
         mLauncher.launchedAppState.switchToOverview()
         assertThat(mLauncher.launcherProcessInfo.recentTasks.size).isEqualTo(2)
@@ -60,7 +60,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
 
     @Test
     @ExternalDisplayTest
-    @ScreenRecord // b/496681402
+    @ScreenRecord // b/512846486
     fun testDismissAllTasksFromOverview() {
         baseContainer.switchToOverview().dismissAllTasks()
         assertThat(mLauncher.launcherProcessInfo.recentTasks).isEmpty()
