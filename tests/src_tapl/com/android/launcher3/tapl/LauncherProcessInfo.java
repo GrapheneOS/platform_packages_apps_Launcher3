@@ -187,7 +187,8 @@ public final class LauncherProcessInfo {
         return getTestInfo(request, arg, null);
     }
 
-    private Bundle getTestInfo(String request) {
+    /** Gets test information from Launcher. */
+    public Bundle getTestInfo(String request) {
         return getTestInfo(request, null, null);
     }
 

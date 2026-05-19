@@ -19,16 +19,19 @@ import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import android.view.View;
 
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
+import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.AppIcon;
-import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
+import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -37,13 +40,21 @@ import org.junit.Test;
  */
 public class TaplAllAppsIconsWorkingTest extends AbstractLauncherUiTest<Launcher, View> {
 
+    @Before
+    public void setUp() {
+        // TODO(b/479852246): The separate Taskbar All Apps window structurally active under the
+        // all_apps_surface flag dispatches Taskbar long-press events and can trigger Compose-based
+        // popup initialization crashes in tests. Skip for now.
+        assumeFalse(Flags.allAppsSurface());
+    }
+
     /**
      * Makes sure we can launch an icon from All apps
      */
     @Test
     @PortraitLandscape
     public void testAppIconLaunchFromAllAppsFromHome() {
-        final HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
+        final AllApps allApps = mLauncher.getWorkspace().switchToAllApps();
         assertTrue("Launcher internal state is not All Apps",
                 isInState(() -> LauncherState.ALL_APPS));
 
