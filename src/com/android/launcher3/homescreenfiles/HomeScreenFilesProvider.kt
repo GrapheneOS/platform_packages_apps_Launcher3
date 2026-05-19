@@ -165,5 +165,8 @@ interface HomeScreenFilesProvider {
 
         /** The maximum batch size for copy/move operations. */
         @JvmField val MAX_BATCH_SIZE = 100
+
+        /** The maximum number of items that can be shown on the home screen. */
+        @JvmField val MAX_ITEM_COUNT = 100
     }
 }

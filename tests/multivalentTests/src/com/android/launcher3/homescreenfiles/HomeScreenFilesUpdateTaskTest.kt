@@ -19,6 +19,9 @@ package com.android.launcher3.homescreenfiles
 import android.content.Context
 import android.net.Uri
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -44,6 +47,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture.supplyAsync
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Predicate
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -67,7 +71,8 @@ import org.mockito.kotlin.whenever
 @RunWith(LauncherMultivalentJUnit::class)
 class HomeScreenFilesUpdateTaskTest {
 
-    @get:Rule val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 1) val flags = SetFlagsRule()
+    @get:Rule(order = 2) val mockito = MockitoJUnit.rule()
 
     @Mock private lateinit var context: Context
     @Mock private lateinit var apps: AllAppsList
@@ -92,6 +97,8 @@ class HomeScreenFilesUpdateTaskTest {
 
     @Before
     fun setUp() {
+        HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = 5
+
         // Mock data model updates.
         whenever(dataModel.updateAndCollectWorkspaceItemInfos(eq(user), any(), anyOrNull()))
             .thenAnswer {
@@ -143,6 +150,11 @@ class HomeScreenFilesUpdateTaskTest {
         // Mock user event logging.
         whenever(statsLogManagerFactory.create(context)).thenReturn(statsLogManager)
         whenever(statsLogManager.logger()).thenReturn(statsLogger)
+    }
+
+    @After
+    fun tearDown() {
+        HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = HomeScreenFilesProvider.MAX_ITEM_COUNT
     }
 
     @Test
@@ -229,6 +241,39 @@ class HomeScreenFilesUpdateTaskTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
+    fun testExecuteDelayedInitWhenMaxItemCountRestrictionsAreImposed() {
+        // Create files.
+        val fileList = buildList {
+            repeat(HomeScreenFilesUpdateTask.MAX_ITEM_COUNT + 1) {
+                add(HomeScreenFile(mock(), "$it.txt", "text/plain", false, user))
+            }
+        }
+
+        // Create file system backed items.
+        val itemList =
+            fileList.mapIndexed { index, file ->
+                createItem(file, isInitialized = false).apply { id = index }
+            }
+
+        // Tag one item as being the newest.
+        // NOTE: The `id` field is a proxy for age.
+        val newestItem = itemList[itemList.size / 2]
+        newestItem.id = Int.MAX_VALUE
+
+        // Mock data model.
+        items.addAll(itemList)
+
+        // Execute delayed initialization.
+        val filesByUri = fileList.associateByUri()
+        val delayedInit = createDelayedInit(filesByUri)
+        createTask(delayedInit).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items).isEqualTo(itemList - newestItem)
+    }
+
+    @Test
     fun testExecuteUpdateWhichAddsAnItem() {
         // Create file system backed items.
         val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
@@ -299,6 +344,41 @@ class HomeScreenFilesUpdateTaskTest {
         }
 
         verifyNoInteractions(statsLogger)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
+    fun testExecuteUpdateWhichAddsItemsWhenMaxItemCountRestrictionsAreImposed() {
+        // Create files.
+        val fileList = buildList {
+            repeat(HomeScreenFilesUpdateTask.MAX_ITEM_COUNT - 1) {
+                add(HomeScreenFile(mock(), "$it.txt", "text/plain", false, user))
+            }
+        }
+
+        // Create file system backed items.
+        val itemList = fileList.map { createItem(it, isInitialized = true) }
+
+        // Mock data model.
+        items.addAll(itemList)
+
+        // Mock space finding.
+        whenever(workspaceItemSpaceFinder.findSpaceForItem(any(), any(), any(), any(), anyOrNull()))
+            .thenAnswer { mock<WorkspaceItemCoordinates>() }
+
+        // Create files to add.
+        val filesToAddList = buildList {
+            repeat(2) { add(HomeScreenFile(mock(), "add$it.txt", "text/plain", false, user)) }
+        }
+
+        // Execute update.
+        val filesByUri = filesToAddList.associateByUri()
+        val update = createUpdate(filesByUri, mock())
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items.dropLast(1)).isEqualTo(itemList)
+        assertThat(items.last().title).isIn(filesToAddList.map(HomeScreenFile::displayName))
     }
 
     @Test
