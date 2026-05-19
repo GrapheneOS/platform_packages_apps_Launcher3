@@ -27,6 +27,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Environment
 import android.os.Process
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
@@ -41,6 +42,7 @@ import android.provider.MediaStore.Files.FileColumns._ID
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
@@ -53,6 +55,7 @@ import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.TestUtil
+import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.util.concurrent.CompletableFuture
@@ -372,18 +375,32 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    fun testCanCopyOrMoveToHomeScreenWithFileOperationServiceProxyDisabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
-        testCanCopyOrMoveToHomeScreen()
+    fun testCanCopyOrMoveToHomeScreen() {
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = false,
+            perfMitigationsEnabled = false,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = false,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = false,
+            perfMitigationsEnabled = true,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = true,
+        )
     }
 
-    @Test
-    fun testCanCopyOrMoveToHomeScreenWithFileOperationServiceProxyEnabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
-        testCanCopyOrMoveToHomeScreen()
-    }
+    private fun testCanCopyOrMoveToHomeScreen(
+        fileOperationServiceProxyEnabled: Boolean,
+        perfMitigationsEnabled: Boolean,
+    ) {
+        flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
 
-    private fun testCanCopyOrMoveToHomeScreen() {
         val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
         val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
         val contentUri = createTestUri(scheme = "content", id = "2")
@@ -406,7 +423,7 @@ class HomeScreenFilesProviderTest {
         // Case: Copyable URI list.
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(contentUri)))
             .isEqualTo(
-                if (fileOperationServiceProxy.isEnabled) CanCopyOrMoveToHomeScreen.TRUE
+                if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
@@ -423,7 +440,7 @@ class HomeScreenFilesProviderTest {
         // Case: Mixed copy-/move-able URI list.
         assertThat(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
             .isEqualTo(
-                if (fileOperationServiceProxy.isEnabled) CanCopyOrMoveToHomeScreen.TRUE
+                if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
             )
 
@@ -436,12 +453,15 @@ class HomeScreenFilesProviderTest {
         )
 
         // Case: Max batch size exceeded URI list.
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED,
-            provider.canCopyOrMoveToHomeScreen(
-                createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)
-            ),
-        )
+        assertThat(
+                provider.canCopyOrMoveToHomeScreen(
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)
+                )
+            )
+            .isEqualTo(
+                if (perfMitigationsEnabled) CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+                else CanCopyOrMoveToHomeScreen.TRUE
+            )
     }
 
     @Test
@@ -596,6 +616,7 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
     fun testCopyOrMoveToHomeScreenWithMaxBatchSizeExceeded() {
         assertEquals(
             List(MAX_BATCH_SIZE + 1) { false },
@@ -620,25 +641,39 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    fun testCanCopyToHomeScreenWithFileOperationServiceProxyDisabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
-        testCanCopyToHomeScreen(expectCanCopyToHomeScreen = false)
+    fun testCanCopyToHomeScreen() {
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = false,
+            perfMitigationsEnabled = false,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = false,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = false,
+            perfMitigationsEnabled = true,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = true,
+        )
     }
 
-    @Test
-    fun testCanCopyToHomeScreenWithFileOperationServiceProxyEnabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
-        testCanCopyToHomeScreen(expectCanCopyToHomeScreen = true)
-    }
+    private fun testCanCopyToHomeScreen(
+        fileOperationServiceProxyEnabled: Boolean,
+        perfMitigationsEnabled: Boolean,
+    ) {
+        flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
 
-    private fun testCanCopyToHomeScreen(expectCanCopyToHomeScreen: Boolean) {
         val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
         val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
         val contentUri = createTestUri(scheme = "content", id = "2")
         val webUri = createTestUri(scheme = "https", id = "3")
 
         // Case: Provider-level support.
-        assertThat(provider.canCopyToHomeScreen()).isEqualTo(expectCanCopyToHomeScreen)
+        assertThat(provider.canCopyToHomeScreen()).isEqualTo(fileOperationServiceProxyEnabled)
 
         // Case: Unsupported URI list.
         assertEquals(CanCopyToHomeScreen.FALSE_UNSPECIFIED, provider.canCopyToHomeScreen(null))
@@ -654,7 +689,7 @@ class HomeScreenFilesProviderTest {
         // Case: Copyable URI list.
         assertThat(provider.canCopyToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
             .isEqualTo(
-                if (expectCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                if (fileOperationServiceProxyEnabled) CanCopyToHomeScreen.TRUE
                 else CanCopyToHomeScreen.FALSE_UNSPECIFIED
             )
 
@@ -663,15 +698,23 @@ class HomeScreenFilesProviderTest {
                 provider.canCopyToHomeScreen(createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE))
             )
             .isEqualTo(
-                if (expectCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
+                if (fileOperationServiceProxyEnabled) CanCopyToHomeScreen.TRUE
                 else CanCopyToHomeScreen.FALSE_UNSPECIFIED
             )
 
         // Case: Max batch size exceeded URI list.
-        assertEquals(
-            CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED,
-            provider.canCopyToHomeScreen(createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)),
-        )
+        assertThat(
+                provider.canCopyToHomeScreen(
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)
+                )
+            )
+            .isEqualTo(
+                when {
+                    perfMitigationsEnabled -> CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+                    fileOperationServiceProxyEnabled -> CanCopyToHomeScreen.TRUE
+                    else -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                }
+            )
     }
 
     @Test
@@ -739,6 +782,7 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
     fun testCopyToHomeScreenWithMaxBatchSizeExceeded() {
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
 

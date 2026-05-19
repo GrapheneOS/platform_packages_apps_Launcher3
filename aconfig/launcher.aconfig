@@ -781,3 +781,13 @@ flag {
   description: "Uses a common, injectable popup controller implementation"
   bug: "510028415"
 }
+
+flag {
+  name: "enable_home_screen_files_perf_mitigations"
+  namespace: "launcher"
+  description: "Enables performance mitigations within the home screen files feature"
+  bug: "503392324"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
