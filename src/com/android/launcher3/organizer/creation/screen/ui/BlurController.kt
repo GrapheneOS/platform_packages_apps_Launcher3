@@ -17,18 +17,23 @@
 package com.android.launcher3.organizer.creation.screen.ui
 
 import android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+import android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND
 import androidx.activity.ComponentActivity
 import com.android.launcher3.R
 
 /** Logic for applying window-level background blurs. */
-class BlurController(protected val activity: ComponentActivity) {
+class BlurController(private val activity: ComponentActivity) {
 
-    protected val maxBlurRadius =
+    private val blurRadius =
         activity.resources.getDimensionPixelSize(R.dimen.home_organizer_background_blur_radius)
 
     fun apply() {
         activity.window.addFlags(FLAG_BLUR_BEHIND)
+        activity.window.addFlags(FLAG_DIM_BEHIND)
         activity.window.attributes =
-            activity.window.attributes.apply { blurBehindRadius = maxBlurRadius }
+            activity.window.attributes.apply {
+                blurBehindRadius = blurRadius
+                dimAmount = 0.4f
+            }
     }
 }
