@@ -30,11 +30,15 @@ import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.android.compose.theme.PlatformTheme
+import com.android.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.cuebar.logger.AmbientCueAceLogger
 import com.android.cuebar.logger.AmbientCueLoggerImpl
+import com.android.cuebar.ui.AmbientCueContainer
 import com.android.cuebar.ui.utils.AmbientCueAnimationState
 import com.android.cuebar.ui.utils.AmbientCueJankMonitor
+import com.android.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.launcher3.Flags.enableCueBarDesktopFormFactor
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -44,9 +48,6 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.cuebar.data.CueBarPrefsImpl
 import com.android.quickstep.cuebar.data.TaskbarSessionInfoImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
-import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.quickstep.cuebar.ui.AmbientCueContainer
-import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
@@ -102,7 +103,8 @@ class CueBarController(private val activity: TaskbarActivityContext) :
                 taskbarSessionInfo = taskbarSessionInfo,
                 ambientCueLogger = ambientCueLogger,
                 ambientCueAceLogger = ambientCueAceLogger,
-                isDesktopFormFactor = activity.isDesktopFormFactor(),
+                isDesktopFormFactor =
+                    activity.isDesktopFormFactor() && enableCueBarDesktopFormFactor(),
                 scope = coroutineScope,
                 uiExecutor = getTaskbarUiThread(),
             )

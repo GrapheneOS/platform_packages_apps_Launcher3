@@ -17,12 +17,12 @@
 package com.android.quickstep.cuebar.data
 
 import android.graphics.Rect
+import com.android.cuebar.data.AmbientCueRepository
 import com.android.cuebar.data.TaskbarSessionInfo
 import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
 import com.android.launcher3.util.ListenableStream
 import com.android.launcher3.util.MutableListenableStream
 import com.android.launcher3.util.SafeCloseable
-import com.android.quickstep.cuebar.data.repository.AmbientCueRepository
 import javax.inject.Inject
 
 class TaskbarSessionInfoImpl
