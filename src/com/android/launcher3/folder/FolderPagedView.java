@@ -197,7 +197,8 @@ public class FolderPagedView extends PagedView<View> implements ClipPathView {
             for (int j = container.getChildCount() - 1; j >= 0; j--) {
                 View iconView = container.getChildAt(j);
                 iconView.setVisibility(View.VISIBLE);
-                if (iconView instanceof BubbleTextView) {
+                if (iconView instanceof BubbleTextView btv) {
+                    btv.reset();
                     mViewCache.recycleView(R.layout.folder_application, iconView);
                 }
             }

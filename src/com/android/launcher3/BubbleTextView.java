@@ -455,6 +455,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         mLineIndicatorWidth = 0;
 
         setTag(null);
+        setIcon(null);
         if (mIconLoadRequest != null) {
             mIconLoadRequest.cancel();
             mIconLoadRequest = null;
@@ -597,14 +598,14 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 && oldIcon.getDelegate() instanceof AutomatedIconDelegate;
         boolean isItemAutomated = Flags.enableAppAutomationIndicator()
                 && (info.runtimeStatusFlags & FLAG_AUTOMATED) != 0;
+        boolean isIconDifferent = oldIcon == null || !oldIcon.isSameInfo(info.bitmap);
 
         if (isItemAutomated)  {
             // If icon is not already animated or underlying bitmap changed then replace it.
-            if (!isOldIconAutomated || !mIcon.isSameInfo(info.bitmap)) {
+            if (!isOldIconAutomated || isIconDifferent) {
                 setIcon(newAutomatedIcon(getContext(), info, getIconCreationFlagsForInfo(info)));
             }
-        } else if (hasPendingAnimationCompleted(mIcon) || !mIcon.isSameInfo(info.bitmap)
-                || isOldIconAutomated) {
+        } else if (hasPendingAnimationCompleted(oldIcon) || isIconDifferent || isOldIconAutomated) {
             // Set new, regular icon if loading completed, no longer automating, or bitmap changed
             setStandardIcon(info);
         }
