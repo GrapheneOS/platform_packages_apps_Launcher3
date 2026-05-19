@@ -137,8 +137,8 @@ class PaginationArrow(context: Context, attrs: AttributeSet) : ImageButton(conte
         const val DISABLED_ARROW_OPACITY = .38f
 
         // alpha ints are 0 - 255; the former being transparent and the latter being fully opaque
-        private const val BACKGROUND_HOVERED_OPACITY = 28 // 11%
-        private const val BACKGROUND_PRESSED_OPACITY = 38 // 15%
+        internal const val BACKGROUND_HOVERED_OPACITY = 28 // 11%
+        internal const val BACKGROUND_PRESSED_OPACITY = 38 // 15%
 
         private const val FOCUS_RING_SIZE_DP = 32f
         private const val FOCUS_RING_STROKE_WIDTH_DP = 3f

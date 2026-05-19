@@ -55,6 +55,7 @@ import android.widget.ScrollView;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.compat.AccessibilityManagerCompat;
+import com.android.launcher3.pageindicators.HorizontalPagerDotsView;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.touch.PagedOrientationHandler;
 import com.android.launcher3.touch.PagedOrientationHandler.ChildBounds;
@@ -208,8 +209,13 @@ public abstract class PagedView<T extends View> extends ViewGroup {
 
     public void initParentViews(View parent) {
         if (mPageIndicatorViewId > -1) {
-            mPageIndicator = parent.findViewById(mPageIndicatorViewId);
-            if (mPageIndicator instanceof PageIndicator pi) {
+            View indicator = parent.findViewById(mPageIndicatorViewId);
+            if (indicator != null) {
+                // We replace the XML-defined view at runtime to avoid duplicating dozens of layout
+                // files during the Compose migration. This centralized factory handles the
+                // View-to-Compose transition while preserving LayoutParams and ID references.
+                PageIndicator pi = HorizontalPagerDotsView.replaceWithComposeIfNeeded(indicator);
+                mPageIndicator = (T) pi;
                 pi.setMarkersCount(getChildCount() / getPanelCount());
             }
         }

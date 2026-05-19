@@ -137,8 +137,8 @@ import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemCoordinates;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.pageindicators.Direction;
 import com.android.launcher3.pageindicators.PageIndicator;
-import com.android.launcher3.pageindicators.PageIndicatorDotsWithArrows;
 import com.android.launcher3.popup.Poppable;
 import com.android.launcher3.popup.Popup;
 import com.android.launcher3.statemanager.StateManager;
@@ -436,14 +436,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Override
     public void initParentViews(View parent) {
         super.initParentViews(parent);
-        if (mPageIndicator instanceof PageIndicatorDotsWithArrows) {
-            ((PageIndicatorDotsWithArrows) mPageIndicator).setOnNextArrowClickedListener(v ->
-                    snapToPage(getCurrentPage() + 1)
-            );
-            ((PageIndicatorDotsWithArrows) mPageIndicator).setOnPrevArrowClickedListener(v ->
-                    snapToPage(getCurrentPage() - 1)
-            );
-        }
+        mPageIndicator.setArrowClickListener(
+                direction -> {
+                    if (direction == Direction.START) {
+                        snapToPage(getCurrentPage() - 1);
+                    } else {
+                        snapToPage(getCurrentPage() + 1);
+                    }
+                });
     }
 
     @Override

@@ -86,6 +86,13 @@ public interface PageIndicator {
     }
 
     /**
+     * Sets a listener to be notified when a pagination arrow is clicked.
+     */
+    default void setArrowClickListener(PageIndicatorArrowClickListener listener) {
+        // No-op by default
+    }
+
+    /**
      * Sets the visibility state of this page indicator.
      * @see android.view.View#setVisibility(int)
      */

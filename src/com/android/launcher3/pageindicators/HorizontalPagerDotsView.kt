@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class PageIndicatorComposeView
+open class HorizontalPagerDotsView
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
     AbstractComposeView(context, attrs, defStyleAttr), PageIndicator {
@@ -76,6 +76,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     // Entry animation support
     private var isEntryAnimationPrepared by mutableStateOf(false)
     private var isEntryAnimationRunning by mutableStateOf(false)
+
+    /**
+     * Whether arrows should be shown regardless of mouse interaction settings. This is useful for
+     * folders where arrows are always visible when there are multiple pages.
+     */
+    var showArrowsByDefault by mutableStateOf(false)
 
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -292,29 +298,50 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             }
         }
 
-        HorizontalPagerDotsCompose(
+        DrawContent(
             numPages = numPages,
             pagerState = pagerState.copy(currentPosition = currentPositionAnimatable.value),
-            dotStyle = DotStyle.default().copy(dotColor = paintColor),
-            getScalingFactor =
-                if (isEntryAnimationPrepared) { i -> entryFactors[i].value } else null,
+            paintColor = paintColor,
             alpha = alpha.value,
-            onActiveDotBoundsChanged = {
-                activeDotBounds = it
-                invalidateOutline()
-            },
+            entryFactors = if (isEntryAnimationPrepared) entryFactors.map { it.value } else null,
+            showArrowsByDefault = showArrowsByDefault,
+        )
+    }
+
+    @Composable
+    protected open fun DrawContent(
+        numPages: Int,
+        pagerState: PagerState,
+        paintColor: Color,
+        alpha: Float,
+        entryFactors: List<Float>?,
+        showArrowsByDefault: Boolean,
+    ) {
+        HorizontalPagerDotsCompose(
+            numPages = numPages,
+            pagerState = pagerState,
+            dotStyle = DotStyle.default().copy(dotColor = paintColor),
+            getScalingFactor = entryFactors?.let { { i -> it[i] } },
+            alpha = alpha,
+            onActiveDotBoundsChanged = { updateActiveDotBounds(it) },
             modifier = Modifier,
         )
     }
 
+    protected fun updateActiveDotBounds(bounds: Rect) {
+        activeDotBounds = bounds
+        invalidateOutline()
+    }
+
     companion object {
         /**
-         * Replaces the [oldView] with a [PageIndicatorComposeView] if the feature flag is enabled.
+         * Replaces the [oldView] with a [HorizontalPagerDotsView] if the feature flag is enabled.
          *
-         * @return the new [PageIndicatorComposeView] if replaced, otherwise the [oldView].
+         * @return the new [HorizontalPagerDotsView] if replaced, otherwise the [oldView].
          */
         @JvmStatic
-        fun replaceWithComposeIfNeeded(oldView: View): PageIndicator {
+        @JvmOverloads
+        fun replaceWithComposeIfNeeded(oldView: View, forceArrows: Boolean = false): PageIndicator {
             val pageIndicator =
                 oldView as? PageIndicator
                     ?: object : PageIndicator {
@@ -335,11 +362,32 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 return pageIndicator
             }
 
+            if (oldView is HorizontalPagerDotsWithArrowsView) {
+                if (forceArrows) {
+                    oldView.showArrowsByDefault = true
+                }
+                return oldView
+            }
+
+            if (oldView is HorizontalPagerDotsView && !forceArrows) {
+                return oldView
+            }
+
             val parent = oldView.parent as? ViewGroup ?: return pageIndicator
             val context = oldView.context
             val index = parent.indexOfChild(oldView)
 
-            val composeView = PageIndicatorComposeView(context)
+            val shouldShowArrows = forceArrows
+            val composeView =
+                if (shouldShowArrows || oldView is PageIndicatorDotsWithArrows) {
+                    HorizontalPagerDotsWithArrowsView(context).apply {
+                        if (shouldShowArrows) {
+                            showArrowsByDefault = true
+                        }
+                    }
+                } else {
+                    HorizontalPagerDotsView(context)
+                }
             composeView.id = oldView.id
             composeView.layoutParams = oldView.layoutParams
             composeView.elevation = oldView.elevation

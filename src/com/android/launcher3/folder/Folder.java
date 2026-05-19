@@ -29,7 +29,7 @@ import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridO
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_LABEL_UPDATED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ITEM_DROP_COMPLETED;
 import static com.android.launcher3.model.data.FolderInfo.willAcceptItemType;
-import static com.android.launcher3.pageindicators.PageIndicatorComposeView.replaceWithComposeIfNeeded;
+import static com.android.launcher3.pageindicators.HorizontalPagerDotsView.replaceWithComposeIfNeeded;
 import static com.android.launcher3.testing.shared.TestProtocol.FOLDER_OPENED_MESSAGE;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 
@@ -109,6 +109,8 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.pageindicators.Direction;
+import com.android.launcher3.pageindicators.HorizontalPagerDotsWithArrowsView;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.pageindicators.PaginationArrow;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
@@ -344,8 +346,28 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 0
         );
 
+        mLeftArrow = findViewById(R.id.left_indicator_arrow);
+        mRightArrow = findViewById(R.id.right_indicator_arrow);
+        mRightArrow.setOnClickListener(
+                v -> mContent.snapToPage(mContent.getCurrentPage() + 1));
+        mLeftArrow.setOnClickListener(
+                v -> mContent.snapToPage(mContent.getCurrentPage() - 1));
+
         View oldPageIndicator = findViewById(R.id.folder_page_indicator);
-        mPageIndicator = replaceWithComposeIfNeeded(oldPageIndicator);
+        mPageIndicator = replaceWithComposeIfNeeded(oldPageIndicator, true);
+        mPageIndicator.setArrowClickListener(
+                direction -> {
+                    if (direction == Direction.START) {
+                        mLeftArrow.performClick();
+                    } else {
+                        mRightArrow.performClick();
+                    }
+                });
+
+        if (mPageIndicator instanceof HorizontalPagerDotsWithArrowsView) {
+            mLeftArrow.setVisibility(GONE);
+            mRightArrow.setVisibility(GONE);
+        }
 
         mContent.setFolder(this);
         mFooter = findViewById(R.id.folder_footer);
@@ -364,13 +386,6 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderName.forceDisableSuggestions(true);
         mKeyboardInsetAnimationCallback = new KeyboardInsetAnimationCallback(this);
         setWindowInsetsAnimationCallback(mKeyboardInsetAnimationCallback);
-
-        mLeftArrow = findViewById(R.id.left_indicator_arrow);
-        mRightArrow = findViewById(R.id.right_indicator_arrow);
-        mRightArrow.setOnClickListener(
-                v -> mContent.snapToPage(mContent.getCurrentPage() + 1));
-        mLeftArrow.setOnClickListener(
-                v -> mContent.snapToPage(mContent.getCurrentPage() - 1));
     }
 
     /**
@@ -378,8 +393,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * arrows if pointer is enabled and indicator is visible.
      */
     public void onIndicatorVisibilityChanged() {
-        mLeftArrow.setVisibility(mPageIndicator.getVisibility());
-        mRightArrow.setVisibility(mPageIndicator.getVisibility());
+        // When using the Compose indicator, arrows are internalized within the Compose view.
+        // We skip updating the legacy arrow views to prevent them from being re-shown.
+        if (!(mPageIndicator instanceof HorizontalPagerDotsWithArrowsView)) {
+            mLeftArrow.setVisibility(mPageIndicator.getVisibility());
+            mRightArrow.setVisibility(mPageIndicator.getVisibility());
+        }
 
         if (mPageIndicator.getVisibility() == View.VISIBLE) {
             ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(
