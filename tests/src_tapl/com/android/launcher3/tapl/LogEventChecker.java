@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 /**
  * Utility class to verify expected events.
  */
-public class LogEventChecker {
+public final class LogEventChecker {
 
     private final LauncherInstrumentation mLauncher;
 

@@ -27,7 +27,7 @@ import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 
 /** The resize frame that is shown for a widget on the workspace. */
-public class WidgetResizeFrame {
+public final class WidgetResizeFrame {
     private static final String WIDGET_HOST_VIEW_CLASS =
             "com.android.launcher3.widget.LauncherAppWidgetHostView";
     private final LauncherInstrumentation mLauncher;

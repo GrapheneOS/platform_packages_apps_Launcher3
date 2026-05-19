@@ -21,7 +21,7 @@ import androidx.test.uiautomator.UiObject2;
 /**
  * View containing Private Space Header.
  */
-public class PrivateSpaceHeader {
+public final class PrivateSpaceHeader {
     private static final String PS_HEADER_TEXT_RES_ID = "ps_container_header";
     private static final String SETTINGS_BUTTON_RES_ID = "ps_settings_button";
     private static final String UNLOCK_BUTTON_VIEW_RES_ID = "ps_lock_unlock_button";

@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 /**
  * Operations on a search web suggestion from the Taskbar qsb.
  */
-public class TaskbarSearchWebSuggestion extends SearchWebSuggestion implements
+public final class TaskbarSearchWebSuggestion extends SearchWebSuggestion implements
         SplitscreenDragSource {
 
     private static final Pattern LONG_CLICK_EVENT = Pattern.compile("onTaskbarItemLongClick");

@@ -20,7 +20,7 @@ import androidx.test.uiautomator.UiObject2;
 /**
  * Operations on search result page opened from Taskbar qsb.
  */
-public class SearchResultFromTaskbarQsb extends SearchResultFromQsb {
+public final class SearchResultFromTaskbarQsb extends SearchResultFromQsb {
 
     private final Taskbar.TaskbarLocation mTaskbarLocation;
 

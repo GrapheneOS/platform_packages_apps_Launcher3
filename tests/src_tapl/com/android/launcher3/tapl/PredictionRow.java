@@ -20,7 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.test.uiautomator.UiObject2;
 
 /** View containing prediction app icons */
-public class PredictionRow {
+public final class PredictionRow {
 
     private static final String PREDICTION_ROW_ID = "prediction_row";
     private static final String PREDICTION_APP_ID = "icon";

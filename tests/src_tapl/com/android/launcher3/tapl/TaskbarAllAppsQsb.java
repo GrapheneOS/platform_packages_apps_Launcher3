@@ -20,7 +20,7 @@ import androidx.test.uiautomator.UiObject2;
 /**
  * Operations on Taskbar AllApp screen qsb.
  */
-public class TaskbarAllAppsQsb extends Qsb {
+public final class TaskbarAllAppsQsb extends Qsb {
 
     private final Taskbar.TaskbarLocation mTaskbarLocation;
 

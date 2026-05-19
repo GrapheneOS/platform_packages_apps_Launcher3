@@ -37,7 +37,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
-public class TestHelpers {
+public final class TestHelpers {
 
     private static final String TAG = "Tapl";
     private static Boolean sIsInLauncherProcess;
