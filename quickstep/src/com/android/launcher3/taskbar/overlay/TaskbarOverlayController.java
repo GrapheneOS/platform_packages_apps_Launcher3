@@ -265,6 +265,7 @@ public final class TaskbarOverlayController
     private boolean canCloseWindow() {
         if (mOverlayContext == null) return true;
         if (AbstractFloatingView.hasOpenView(mOverlayContext, TYPE_ALL)) return false;
+        if (mControllers != null && mControllers.cueBarController.isVisible()) return false;
         return !mOverlayContext.getDragController().isSystemDragInProgress();
     }
 
