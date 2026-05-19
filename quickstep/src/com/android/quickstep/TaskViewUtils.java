@@ -719,7 +719,7 @@ public final class TaskViewUtils {
             windowAnimEndListener = new AnimationSuccessListener() {
                 @Override
                 public void onAnimationStart(Animator animation) {
-                    recentsView.onTaskLaunchedInLiveTileMode();
+                    recentsView.onTaskLaunchedInLiveTileMode(taskView.getGroupTask());
                 }
 
                 // Make sure recents gets fixed up by resetting task alphas and scales, etc.

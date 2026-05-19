@@ -1223,9 +1223,13 @@ public abstract class RecentsView<
         mTaskLaunchListener = taskLaunchListener;
     }
 
-    public void onTaskLaunchedInLiveTileMode() {
+    /**
+     * Called when a task from RecentsView gets launched in live tile mode.
+     * @param task The launched task.
+     */
+    public void onTaskLaunchedInLiveTileMode(GroupTask task) {
         if (mTaskLaunchListener != null) {
-            mTaskLaunchListener.onTaskLaunched();
+            mTaskLaunchListener.onTaskLaunched(task);
             mTaskLaunchListener = null;
         }
     }
@@ -5937,7 +5941,10 @@ public abstract class RecentsView<
     }
 
     public interface TaskLaunchListener {
-        void onTaskLaunched();
+        /**
+         * @param task The launched task.
+         */
+        void onTaskLaunched(GroupTask task);
     }
 
     /**

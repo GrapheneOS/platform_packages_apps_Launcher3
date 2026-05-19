@@ -73,6 +73,7 @@ import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsAnimationCallbacks;
 import com.android.quickstep.RecentsAnimationController;
 import com.android.quickstep.fallback.RecentsState;
+import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.quickstep.window.RecentsWindowManager;
@@ -446,24 +447,39 @@ public class TaskbarLauncherStateController {
             // on MAIN thread. If taskbar's ui thread is executed ahead of main thread,
             // mTaskBarRecentsAnimationListener will be not-null here (as onRecentsAnimationFinished
             // hasn't been triggered to clear it). In this case we should enforce
-            // finishedToApp=false (as launcehr state is not OVERVIEW) to ensure showing hotseat
-            // when UI is returned to home.
+            // finishedToLauncherVisible=true (as launcher state is not OVERVIEW) to ensure showing
+            // hotseat when UI is returned to home.
             mTaskBarRecentsAnimationListener.endGestureStateOverride(
-                    /* finishedToApp= */ false, /* canceled= */ false);
+                    /* finishedToLauncherVisible= */ true, /* finishedToNonEmptyDesk= */ false,
+                    /* canceled= */ false);
         }
         mTaskBarRecentsAnimationListener = new TaskBarRecentsAnimationListener(
                 callbacks, getTaskbarUiThread());
         callbacks.addListener(mTaskBarRecentsAnimationListener);
         RecentsViewInteractor recentsView = mControllers.uiController.getRecentsViewInteractor();
         if (recentsView != null) {
-            recentsView.setTaskLaunchListener(() -> {
+            recentsView.setTaskLaunchListener((task) -> {
                 if (mTaskBarRecentsAnimationListener != null) {
+                    boolean homeShownBehindDesktop =
+                            mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop();
+                    boolean launchingToDesktop = task instanceof DesktopTask;
+                    boolean launchingToEmptyDesk = launchingToDesktop
+                            && task.getTasks().stream().allMatch(it -> it.isMinimized);
+                    // When launching a task from recents, transition can end up with launcher
+                    // visible if launching an empty desktop task with launcher shown behind
+                    // desktop.
+                    boolean finishedToLauncherVisible =
+                            launchingToEmptyDesk && homeShownBehindDesktop;
                     mTaskBarRecentsAnimationListener.endGestureStateOverride(
-                            /* finishedToApp= */ true, /* canceled= */ false);
+                            finishedToLauncherVisible,
+                            /* finishedToNonEmptyDesk= */
+                            launchingToDesktop && !launchingToEmptyDesk,
+                            /* canceled= */ false);
                 }
             });
             recentsView.setTaskLaunchCancelledRunnable(() -> {
-                updateStateForUserFinishedToApp(/* finishedToApp= */ false);
+                updateStateForRecentsTransition(/* finishedToLauncherVisible= */ true,
+                        /* finishedToNonEmptyDesk= */ false);
             });
         }
 
@@ -1340,27 +1356,34 @@ public class TaskbarLauncherStateController {
 
         @Override
         public void onRecentsAnimationCanceled(HashMap<Integer, ThumbnailData> thumbnailDatas) {
-            mExecutor.execute(() -> endGestureStateOverride(!isInLauncher(), /* canceled= */ true));
+            mExecutor.execute(() -> endGestureStateOverride(
+                    /* finishedToLauncherVisible= */ isInLauncher(),
+                    /* finishedToNonEmptyDesk= */ isVisibleBehindDesktop(),
+                    /* canceled= */ true));
         }
 
         @Override
         public void onRecentsAnimationFinished(RecentsAnimationController controller) {
             mExecutor.execute(() -> endGestureStateOverride(
-                    !controller.getFinishTargetIsLauncher(), /* canceled= */ false));
+                    /* finishedToLauncherVisible= */ controller.getFinishTargetIsLauncher(),
+                    /* finishedToNonEmptyDesk= */ isVisibleBehindDesktop(),
+                    /* canceled= */ false));
         }
 
         /**
          * Handles whatever cleanup is needed after the recents animation is completed.
          * NOTE: If {@link #mSkipNextRecentsAnimEnd} is set and we're coming from a non-cancelled
-         * path, this will not call {@link #updateStateForUserFinishedToApp(boolean)}
+         * path, this will not call {@link #updateStateForRecentsTransition(boolean)}
          *
-         * @param finishedToApp {@code true} if the recents animation finished to showing an app and
-         *                      not workspace or overview
-         * @param canceled      {@code true} if the recents animation was canceled instead of
-         *                      finishing
-         *                      to completion
+         * @param finishedToLauncherVisible {@code true} if the launcher is active in the
+         *                                  transition's final state.
+         * @param finishedToNonEmptyDesk True iff final transition state is a desk with at least one
+         *                                task that is not minimized.
+         * @param canceled           {@code true} if the recents animation was canceled instead of
+         *                           finishing to completion
          */
-        private void endGestureStateOverride(boolean finishedToApp, boolean canceled) {
+        private void endGestureStateOverride(boolean finishedToLauncherVisible,
+                boolean finishedToNonEmptyDesk, boolean canceled) {
             mCallbacks.removeListener(this);
             mTaskBarRecentsAnimationListener = null;
             RecentsViewInteractor recentsView =
@@ -1374,36 +1397,41 @@ public class TaskbarLauncherStateController {
                 mSkipNextRecentsAnimEnd = false;
                 return;
             }
-            updateStateForUserFinishedToApp(finishedToApp);
+            updateStateForRecentsTransition(finishedToLauncherVisible, finishedToNonEmptyDesk);
         }
     }
 
     /**
      * Updates the visible state immediately to ensure a seamless handoff.
      *
-     * @param finishedToApp True iff user is in an app.
+     * @param finishedToLauncherVisible True iff launcher is active.
+     * @param finishedToNonEmptyDesk True iff final transition state is a desk with at least one
+     *                                task that is not minimized.
      */
-    private void updateStateForUserFinishedToApp(boolean finishedToApp) {
+    private void updateStateForRecentsTransition(boolean finishedToLauncherVisible,
+            boolean finishedToNonEmptyDesk) {
         // Update the visible state immediately to ensure a seamless handoff
-        boolean launcherVisible = !finishedToApp;
+        boolean homeShownBehindDesktop =
+                mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop();
         updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, false);
-        updateStateForFlag(FLAG_ACTIVE, launcherVisible);
-        if (!finishedToApp) {
-            updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP, false);
-        }
+        updateStateForFlag(FLAG_ACTIVE, finishedToLauncherVisible);
+        updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP,
+                homeShownBehindDesktop && finishedToNonEmptyDesk);
 
         applyState();
 
         TaskbarStashController controller = mControllers.taskbarStashController;
         if (DEBUG) {
-            Log.d(TAG, "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp);
+            Log.d(TAG, "endGestureStateOverride - FLAG_IN_APP: " + !finishedToLauncherVisible);
         }
         if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
             Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "endGestureStateOverride - FLAG_IN_APP: " + finishedToApp + " "
+                    "endGestureStateOverride - FLAG_IN_APP: " + !finishedToLauncherVisible + " "
                             + TestProtocol.getStackTrace());
         }
-        controller.updateStateForFlag(FLAG_IN_APP, finishedToApp);
+        controller.updateStateForFlag(FLAG_IN_APP, !finishedToLauncherVisible);
+        controller.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
+                homeShownBehindDesktop && finishedToNonEmptyDesk);
         controller.applyState();
     }
 
