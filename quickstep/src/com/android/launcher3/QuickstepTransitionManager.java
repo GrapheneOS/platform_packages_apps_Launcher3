@@ -70,6 +70,7 @@ import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_SCREEN_PEEKING;
 import static com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius;
 import static com.android.systemui.shared.system.QuickStepContract.supportsRoundedCornersOnWindows;
+import static com.android.window.flags.Flags.disableHomeAnimationWhenSlidingToDesk;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
 
@@ -345,6 +346,11 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 @Override
                 public void onHomeVisibilityChanged(boolean isVisible,
                         boolean keyguardGoingAwayOrWaking, boolean behindDesktop) {
+                    if (disableHomeAnimationWhenSlidingToDesk() && behindDesktop) {
+                        // When sliding in to a desk (from fullscreen) we don't want to animate
+                        Log.v(TAG, "Skipping home reveal animation as home is behind the desktop");
+                        return;
+                    }
                     if (isVisible && mLauncher.isInState(NORMAL) && !mIsLauncherAnimating
                             && !keyguardGoingAwayOrWaking) {
                         mIsLauncherAnimating = true;
