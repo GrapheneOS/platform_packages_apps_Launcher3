@@ -2372,34 +2372,45 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     if (foundTask != null) {
                         AsyncView<TaskView> asyncTaskView =
                                 recents.getTaskViewByTaskId(foundTask.key.id);
-                        asyncTaskView.postCallback((foundTaskView) -> {
-                            if (foundTaskView.isVisibleToUser()
+                        asyncTaskView.postCallbackWithNull((foundTaskView) -> {
+                            if (foundTaskView != null
+                                    && foundTaskView.isVisibleToUser()
                                     && !(foundTaskView instanceof DesktopTaskView)) {
                                 TestLogging.recordEvent(
                                         TestProtocol.SEQUENCE_MAIN, "start: taskbarAppIcon");
                                 foundTaskView.launchWithAnimation();
+                            } else {
+                                performFallbackLaunch(
+                                        recents, launchingIconView, itemInfos, foundTask);
                             }
                         });
 
-                    }
-
-                    if (isLaunchingAppPair) {
-                        // Finish recents animation if it's running before launching to ensure
-                        // we get both leashes for the animation
-                        mControllers.uiController.setSkipNextRecentsAnimEnd();
-                        recents.switchToScreenshot(() ->
-                                recents.finishRecentsAnimation(true /*toHome*/,
-                                        false /*shouldPip*/,
-                                        () -> recents.launchAppPair((AppPairIcon) launchingIconView,
-                                                        -1 /*cuj*/)));
                     } else {
-                        Runnable launchTask =
-                                () -> startItemInfoActivity(itemInfos.get(0), foundTask);
-                        runAfterReturningToDesktopIfInOverview(
-                                recents, launchTask, getTaskbarUiThread());
+                        performFallbackLaunch(recents, launchingIconView, itemInfos, null);
                     }
                 }
         );
+    }
+
+    private void performFallbackLaunch(RecentsViewInteractor recents,
+            @Nullable View launchingIconView, List<? extends ItemInfo> itemInfos,
+            @Nullable Task foundTask) {
+        boolean isLaunchingAppPair = itemInfos.size() == 2;
+        if (isLaunchingAppPair) {
+            // Finish recents animation if it's running before launching to ensure
+            // we get both leashes for the animation
+            mControllers.uiController.setSkipNextRecentsAnimEnd();
+            recents.switchToScreenshot(() ->
+                    recents.finishRecentsAnimation(true /*toHome*/,
+                            false /*shouldPip*/,
+                            () -> recents.launchAppPair((AppPairIcon) launchingIconView,
+                                            -1 /*cuj*/)));
+        } else {
+            Runnable launchTask =
+                    () -> startItemInfoActivity(itemInfos.get(0), foundTask);
+            runAfterReturningToDesktopIfInOverview(
+                    recents, launchTask, getTaskbarUiThread());
+        }
     }
 
     /**
