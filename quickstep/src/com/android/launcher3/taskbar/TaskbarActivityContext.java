@@ -1289,9 +1289,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     private ActivityOptionsWrapper getActivityLaunchDesktopOptions(@Nullable ItemInfo item) {
-        ActivityOptions options = ActivityOptions.makeRemoteTransition(
-                createDesktopAppLaunchRemoteTransition(
-                        AppLaunchType.LAUNCH, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON));
+        ActivityOptions options;
+        if (enableTaskbarDeskToFullscreenSwitch()) {
+            options = ActivityOptions.makeBasic();
+        } else {
+            options = ActivityOptions.makeRemoteTransition(
+                    createDesktopAppLaunchRemoteTransition(
+                            AppLaunchType.LAUNCH, Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON));
+        }
 
         ActivityOptionsWrapper opts = new ActivityOptionsWrapper(options, new RunnableList());
         // If the item is a deep shortcut, we need to allow the background activity to start
