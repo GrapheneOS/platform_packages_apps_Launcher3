@@ -289,8 +289,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Rename"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Rename file"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Rename folder"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Files with . at the beginning of their name are hidden"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Can\'t drag more than # file at once}other{Can\'t drag more than # files at once}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Can only drag files that are on your device to your home screen"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Can\'t paste more than # file at once}other{Can\'t paste more than # files at once}}"</string>
@@ -300,4 +299,8 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Choose layout"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Create Folders"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Remove duplicate apps on home"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Trying to find your apps?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Swipe up from the middle of your home screen to see all your apps"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Thumbs up"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Thumbs down"</string>
 </resources>

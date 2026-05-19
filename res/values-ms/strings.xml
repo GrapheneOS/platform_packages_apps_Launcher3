@@ -291,8 +291,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Namakan semula"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Namakan semula fail"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Namakan semula folder"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Fail dengan . pada permulaan nama fail disembunyikan"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Tidak dapat menyeret lebih daripada # fail serentak}other{Tidak dapat menyeret lebih daripada # fail serentak}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Hanya boleh menyeret fail yang terdapat pada peranti anda kepada skrin utama anda"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Tidak dapat menampalkan lebih daripada # fail serentak}other{Tidak dapat menampalkan lebih daripada # fail serentak}}"</string>
@@ -302,4 +301,8 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Pilih reka letak"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Buat Folder"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Alih keluar apl pendua pada skrin utama"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Cuba mencari apl anda?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Leret ke atas dari bahagian tengah skrin utama anda untuk melihat semua apl anda"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Menyukai"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Tidak menyukai"</string>
 </resources>

@@ -302,4 +302,8 @@
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Izbira postavitve"</string>
     <string name="folder_creator_title" msgid="5157207545010335282">"Ustvarjanje map"</string>
     <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Odstranite podvojene aplikacije na začetnem zaslonu"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Iščete aplikacije?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Na sredini začetnega zaslona povlecite gor, da si ogledate vse aplikacije"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Všeč mi je"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Ni mi všeč"</string>
 </resources>
