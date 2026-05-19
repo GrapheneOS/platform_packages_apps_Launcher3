@@ -70,6 +70,7 @@ class TaplTestTaskbarIconDrag : AbstractQuickStepTest() {
     }
 
     @Test
+    @DesktopStability(flavors = LOCAL, bug = 512503491)
     fun testAppIconDragOnOverviewFromTaskBarToBubbleBar() {
         val overview = mLauncher.workspace.switchToOverview()
         mLauncher.launcherProcessInfo.showTaskbarIfHidden()
