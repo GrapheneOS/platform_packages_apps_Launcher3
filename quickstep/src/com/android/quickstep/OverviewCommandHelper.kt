@@ -66,6 +66,7 @@ import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.TaskView
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.ThumbnailData
+import com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
 import com.android.wm.shell.Flags.enableShellTopTaskTracking
 import java.io.PrintWriter
@@ -95,6 +96,7 @@ constructor(
     @ElapsedRealtimeLong private val elapsedRealtime: () -> Long,
     private val systemUiProxy: SystemUiProxy,
     private val latencyTracker: LatencyTracker,
+    private val taskUtils: TaskUtils,
 ) {
     private val coroutineScope =
         CoroutineScope(SupervisorJob() + dispatcherProvider.lightweightBackground)
@@ -498,15 +500,18 @@ constructor(
                 }
             }
 
-            TOGGLE_WITH_FOCUS ->
+            TOGGLE_WITH_FOCUS -> {
                 // When Recents is not currently visible, the command's type is SHOW
                 // when overview is triggered via the keyboard overview button or Action+Tab
                 // keys (Not Alt+Tab which is KQS). The overview button on-screen in 3-button
                 // nav is TYPE_TOGGLE.
                 keyboardFocusTask = KeyboardFocusTask.ExpectedCurrentTask
+                taskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS)
+            }
 
             TOGGLE,
-            TOGGLE_OVERVIEW_PREVIOUS -> {}
+            TOGGLE_OVERVIEW_PREVIOUS ->
+                taskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS)
         }
 
         recentsView?.setKeyboardFocusTask(keyboardFocusTask)
@@ -533,7 +538,6 @@ constructor(
             // If successfully switched, wait until animation finishes
             return false
         }
-
         return startRecentsTransitionWithEndTarget(
             command,
             onCallbackResult,
