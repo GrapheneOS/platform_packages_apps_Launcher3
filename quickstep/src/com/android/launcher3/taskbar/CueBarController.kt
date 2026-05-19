@@ -37,9 +37,12 @@ import com.android.cuebar.ui.utils.AmbientCueJankMonitor
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
 import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.quickstep.cuebar.data.CueBarPrefsImpl
+import com.android.quickstep.cuebar.data.TaskbarSessionInfoImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.quickstep.cuebar.ui.AmbientCueContainer
@@ -76,6 +79,9 @@ class CueBarController(private val activity: TaskbarActivityContext) :
             getTaskbarUiThread(),
         )
     private val ambientCueInteractor = AmbientCueInteractor(ambientCueRepository)
+    private val taskbarSessionInfo = TaskbarSessionInfoImpl(ambientCueRepository)
+    private val cueBarPrefs =
+        CueBarPrefsImpl(LauncherPrefs.get(activity), activity.appComponent.daggerSingletonTracker)
     private val lp =
         InsettableFrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -92,11 +98,12 @@ class CueBarController(private val activity: TaskbarActivityContext) :
     var ambientCueViewModel =
         AmbientCueViewModel(
                 ambientCueInteractor = ambientCueInteractor,
-                launcherPrefs = LauncherPrefs.get(activity),
-                scope = coroutineScope,
+                cueBarPrefs = cueBarPrefs,
+                taskbarSessionInfo = taskbarSessionInfo,
                 ambientCueLogger = ambientCueLogger,
                 ambientCueAceLogger = ambientCueAceLogger,
                 isDesktopFormFactor = activity.isDesktopFormFactor(),
+                scope = coroutineScope,
                 uiExecutor = getTaskbarUiThread(),
             )
             .apply {
@@ -216,6 +223,7 @@ class CueBarController(private val activity: TaskbarActivityContext) :
         cleanUpOverlay()
         taskbarControllers.sharedState?.cueBarVisible = false
         ambientCueViewModel.deactivate()
+        taskbarSessionInfo.close()
         ambientCueRepository.disconnectFromAce()
         coroutineScope.cancel()
     }

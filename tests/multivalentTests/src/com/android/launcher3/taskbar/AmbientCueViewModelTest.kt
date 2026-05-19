@@ -28,14 +28,17 @@ import android.service.personalcontext.insight.interaction.InsightEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.cuebar.data.ActionModel
 import com.android.cuebar.data.AmbientCueActions
+import com.android.cuebar.data.CueBarPrefs
 import com.android.cuebar.data.IconModel
 import com.android.cuebar.logger.AceLoggingContext
+import com.android.cuebar.data.TaskbarSessionInfo
 import com.android.cuebar.logger.AmbientCueAceLogger
 import com.android.cuebar.logger.AmbientCueLogger
 import com.android.cuebar.ui.viewmodel.PillStyleViewModel
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.util.MutableListenableRef
+import com.android.launcher3.util.MutableListenableStream
 import com.android.launcher3.util.OnboardingPrefs
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
@@ -60,6 +63,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,7 +73,8 @@ class AmbientCueViewModelTest {
     @get:Rule(order = 0) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @Mock private lateinit var mockInteractor: AmbientCueInteractor
-    @Mock private lateinit var mockLauncherPrefs: LauncherPrefs
+    @Mock private lateinit var mockCueBarPrefs: CueBarPrefs
+    @Mock private lateinit var mockTaskbarSessionInfo: TaskbarSessionInfo
     @Mock private lateinit var mockAmbientCueLogger: AmbientCueLogger
     @Mock private lateinit var mockAmbientCueAceLogger: AmbientCueAceLogger
     @Mock private lateinit var mockIconModel: IconModel
@@ -96,6 +101,7 @@ class AmbientCueViewModelTest {
     private val frontTaskPackageNameRef = MutableListenableRef("com.example")
     private val isTestModeRef = MutableListenableRef(false)
     private val ambientCueTimeoutMsRef = MutableListenableRef(30000)
+    private val sessionChangesStream = MutableListenableStream<Unit>()
 
     private lateinit var viewModel: AmbientCueViewModel
 
@@ -122,17 +128,40 @@ class AmbientCueViewModelTest {
         `when`(mockInteractor.isTestMode).thenReturn(isTestModeRef)
         `when`(mockInteractor.ambientCueTimeoutMs).thenReturn(ambientCueTimeoutMsRef)
 
-        // Mock LauncherPrefs for onboarding
-        `when`(mockLauncherPrefs.get(OnboardingPrefs.AMBIENT_CUE_FIRST_TIME_SHOWN_AT))
-            .thenReturn(-1L)
-        `when`(mockLauncherPrefs.get(OnboardingPrefs.AMBIENT_CUE_LONG_PRESS_SEEN)).thenReturn(true)
+        // Mock CueBarPrefs for onboarding
+        `when`(mockCueBarPrefs.firstTimeShownAt).thenReturn(-1L)
+        `when`(mockCueBarPrefs.longPressSeen).thenReturn(true)
+        `when`(mockCueBarPrefs.changes).thenReturn(MutableListenableStream())
+
+        // Stub TaskbarSessionInfo properties to answer from real references
+        `when`(mockTaskbarSessionInfo.isOccludedBySystemUi).thenAnswer { isOccludedRef.value }
+        `when`(mockTaskbarSessionInfo.isAmbientCueEnabled).thenAnswer {
+            isAmbientCueEnabledRef.value
+        }
+        `when`(mockTaskbarSessionInfo.isGestureNav).thenAnswer { isGestureNavRef.value }
+        `when`(mockTaskbarSessionInfo.isTaskBarVisible).thenAnswer { isTaskBarVisibleRef.value }
+        `when`(mockTaskbarSessionInfo.recentsButtonPosition).thenAnswer {
+            recentsButtonPositionRef.value
+        }
+        `when`(mockTaskbarSessionInfo.globallyFocusedTaskId).thenAnswer {
+            globallyFocusedTaskIdRef.value
+        }
+        `when`(mockTaskbarSessionInfo.isImeVisible).thenAnswer { isImeVisibleRef.value }
+        `when`(mockTaskbarSessionInfo.frontTaskPackageName).thenAnswer {
+            frontTaskPackageNameRef.value
+        }
+        `when`(mockTaskbarSessionInfo.ambientCueTimeoutMs).thenAnswer {
+            ambientCueTimeoutMsRef.value.toLong()
+        }
+        `when`(mockTaskbarSessionInfo.changes).thenReturn(sessionChangesStream)
     }
 
     private fun setupViewModel(isDesktopFormFactor: Boolean = false) {
         viewModel =
             AmbientCueViewModel(
                 mockInteractor,
-                mockLauncherPrefs,
+                mockCueBarPrefs,
+                mockTaskbarSessionInfo,
                 mockAmbientCueLogger,
                 mockAmbientCueAceLogger,
                 isDesktopFormFactor,
@@ -150,10 +179,12 @@ class AmbientCueViewModelTest {
 
     private fun updateImeVisible(isVisible: Boolean) {
         isImeVisibleRef.dispatchValue(isVisible)
+        sessionChangesStream.dispatchValue(Unit)
     }
 
     private fun updateOccluded(isOccluded: Boolean) {
         isOccludedRef.dispatchValue(isOccluded)
+        sessionChangesStream.dispatchValue(Unit)
     }
 
     private fun updateDeactivated(isDeactivated: Boolean) {
@@ -162,6 +193,7 @@ class AmbientCueViewModelTest {
 
     private fun updateGloballyFocusedTaskId(taskId: Int) {
         globallyFocusedTaskIdRef.dispatchValue(taskId)
+        sessionChangesStream.dispatchValue(Unit)
     }
 
     private fun createMockAction(
