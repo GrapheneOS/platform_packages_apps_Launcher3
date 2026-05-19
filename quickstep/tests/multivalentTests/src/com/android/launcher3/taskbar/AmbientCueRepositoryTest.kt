@@ -59,8 +59,8 @@ import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toCon
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
-import com.android.personalcontext.ace.client.prototype.clientaction.ShowCardsParams
-import com.android.personalcontext.ace.client.prototype.clientaction.TextPasteParams
+import com.android.personalcontext.ace.client.prototype.clientaction.params.showcards.ShowCardsParams
+import com.android.personalcontext.ace.client.prototype.clientaction.params.textpaste.TextPasteParams
 import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
@@ -780,8 +780,7 @@ class AmbientCueRepositoryTest {
         `when`(publishedInsight.insight).thenReturn(mockInsight)
         repository.onInsightReceived(publishedInsight, mock(RenderToken::class.java))
 
-        val textPasteParams = mock(TextPasteParams::class.java)
-        `when`(textPasteParams.text).thenReturn(text)
+        val textPasteParams = TextPasteParams(text)
 
         val displayDetails = mockInsightDisplayDetails()
         val clientActionInsight =
@@ -799,8 +798,7 @@ class AmbientCueRepositoryTest {
 
     @Test
     fun onInsightEgressed_clientActionInsight_textPasteParams_emptyText_noAutofill() {
-        val textPasteParams = mock(TextPasteParams::class.java)
-        `when`(textPasteParams.text).thenReturn("")
+        val textPasteParams = TextPasteParams("")
         val displayDetails = mockInsightDisplayDetails()
         val clientActionInsight =
             ClientActionInsight(
