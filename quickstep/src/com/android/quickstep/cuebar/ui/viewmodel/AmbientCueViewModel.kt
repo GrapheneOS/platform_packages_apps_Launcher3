@@ -152,13 +152,25 @@ constructor(
         }
     }
 
-    fun hide() {
-        ambientCueInteractor.setDeactivated(true)
-        isExpanded = false
-        pendingUnfilteredActions = null
+    /**
+     * Closes the ambient cue, treating it as a user-initiated close action. This deactivates the
+     * cue, collapses it, suppresses future first-time education hints, and logs the close event.
+     */
+    fun close() {
+        hide()
         disableFirstTimeHint()
         ambientCueLogger.setClickedCloseButtonStatus()
         ambientCueInteractor.reportCloseEvent(currentSessionContext)
+    }
+
+    /**
+     * Hides the ambient cue internally without treating it as a user close action. This deactivates
+     * the cue and collapses it, but does not log a close event or affect onboarding hints.
+     */
+    private fun hide() {
+        ambientCueInteractor.setDeactivated(true)
+        isExpanded = false
+        pendingUnfilteredActions = null
     }
 
     fun onInsightEgressed(insight: ContextInsight) {
@@ -443,6 +455,7 @@ constructor(
                         },
                         onPerformSecondaryAction = {
                             action.onPerformSecondaryAction()
+                            hide()
                             launcherPrefs.put(AMBIENT_CUE_LONG_PRESS_SEEN, false)
                         },
                         actionType =

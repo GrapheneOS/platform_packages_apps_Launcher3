@@ -294,10 +294,10 @@ class AmbientCueViewModelTest {
     }
 
     @Test
-    fun hide_setsDeactivated_becomesInvisible() = runTest {
+    fun close_setsDeactivated_becomesInvisible() = runTest {
         setupViewModel()
         updateActions(listOf(createMockAction("Action")))
-        viewModel.hide()
+        viewModel.close()
 
         verify(mockInteractor).setDeactivated(true)
         verify(mockInteractor).reportCloseEvent(anyOrNull())
@@ -548,13 +548,13 @@ class AmbientCueViewModelTest {
 
     @Test
     @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
-    fun hide_clearsPendingActions() = runTest {
+    fun close_clearsPendingActions() = runTest {
         setupViewModel()
         updateActions(listOf(createMockAction("Action 1")))
         viewModel.expand()
         updateActions(listOf(createMockAction("Action 2")))
 
-        viewModel.hide()
+        viewModel.close()
         viewModel.onCollapseAnimationCompleted()
 
         // Should NOT have updated to Action 2 because it was cleared
@@ -563,13 +563,13 @@ class AmbientCueViewModelTest {
     }
 
     @Test
-    fun hide_resetsExpandedState() = runTest {
+    fun close_resetsExpandedState() = runTest {
         setupViewModel()
         updateActions(listOf(createMockAction("Action")))
         viewModel.expand()
         assertThat(viewModel.isExpanded).isTrue()
 
-        viewModel.hide()
+        viewModel.close()
 
         assertThat(viewModel.isExpanded).isFalse()
     }
