@@ -33,7 +33,6 @@ import android.platform.test.annotations.PlatinumTest;
 import android.util.Log;
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.AppIconMenuItem;
@@ -64,7 +63,7 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     @Before
     @Override
     public void setUp() throws Exception {
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         super.setUp();
     }
 

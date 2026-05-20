@@ -23,7 +23,6 @@ import static org.junit.Assume.assumeFalse;
 
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.AllApps;
@@ -45,7 +44,7 @@ public class TaplAllAppsIconsWorkingTest extends AbstractLauncherUiTest<Launcher
         // TODO(b/479852246): The separate Taskbar All Apps window structurally active under the
         // all_apps_surface flag dispatches Taskbar long-press events and can trigger Compose-based
         // popup initialization crashes in tests. Skip for now.
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
     }
 
     /**

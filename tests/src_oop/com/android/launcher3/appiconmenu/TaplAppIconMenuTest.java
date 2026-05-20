@@ -26,7 +26,6 @@ import android.platform.test.annotations.PlatinumTest;
 import android.view.View;
 
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.AppIconMenu;
@@ -49,7 +48,7 @@ public class TaplAppIconMenuTest extends AbstractLauncherUiTest<Launcher, View> 
         // TODO(b/479852246): The separate Taskbar All Apps window structurally active under the
         // all_apps_surface flag dispatches Taskbar long-press events and can trigger Compose-based
         // popup initialization crashes in tests. Skip for now.
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
     }
 
     private boolean isOptionsPopupVisible(Launcher launcher) {

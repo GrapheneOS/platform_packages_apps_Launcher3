@@ -30,7 +30,6 @@ import android.platform.test.annotations.PlatinumTest;
 import android.platform.test.rule.SkipOnDesktop;
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.tapl.AllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
@@ -55,7 +54,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
 
     @Before
     public void setUp() {
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
     }
 
     /**

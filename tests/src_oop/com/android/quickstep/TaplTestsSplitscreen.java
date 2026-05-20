@@ -29,7 +29,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.SplitScreenSelect;
 import com.android.launcher3.tapl.Taskbar;
@@ -73,7 +72,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
 
     @Test
     public void testSplitAppFromHomeWithItself() throws Exception {
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
 

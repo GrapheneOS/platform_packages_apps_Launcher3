@@ -29,7 +29,6 @@ import android.view.View;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.AllApps;
@@ -51,7 +50,7 @@ public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, V
         // TODO(b/461929334): Legacy in-process tests verify LauncherState.ALL_APPS activity state
         // transitions, but under the all_apps_surface flag All Apps runs in a separate window.
         // Skip.
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
     }
 
     public static final String READ_DEVICE_CONFIG_PERMISSION =

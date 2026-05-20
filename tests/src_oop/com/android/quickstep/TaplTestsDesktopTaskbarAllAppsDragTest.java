@@ -29,7 +29,6 @@ import static org.junit.Assume.assumeFalse;
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.util.rule.SetPropRule;
 import com.android.quickstep.NavigationModeSwitchRule.NavigationModeSwitch;
@@ -61,7 +60,7 @@ public class TaplTestsDesktopTaskbarAllAppsDragTest extends AbstractTaplTestsTas
 
     @Override
     public void setUp() throws Exception {
-        assumeFalse(Flags.allAppsSurface());
+        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         Assume.assumeTrue(
                 "Ignoring test because device does not support desktop mode",
                 DesktopModeStatus.canEnterDesktopMode(getTargetContext()));

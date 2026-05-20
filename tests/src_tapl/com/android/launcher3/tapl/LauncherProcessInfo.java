@@ -454,6 +454,11 @@ public final class LauncherProcessInfo {
         return getTestInfoBoolean(TestProtocol.REQUEST_SHOULD_SHOW_HOME_BEHIND_DESKTOP);
     }
 
+    /** Returns true if the separate All Apps surface is enabled in Launcher. */
+    public boolean isAllAppsSurfaceEnabled() {
+        return getTestInfoBoolean(TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED);
+    }
+
     public boolean isImeDocked() {
         return getTestInfoBoolean(TestProtocol.REQUEST_TASKBAR_IME_DOCKED);
     }
