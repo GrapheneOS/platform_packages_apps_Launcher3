@@ -18,13 +18,17 @@ package com.android.launcher3.homescreenfiles
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.os.UserHandle
 import android.util.Log
+import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.Flags.enableHomeScreenFilesPerfMitigations
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
+import com.android.launcher3.R
 import com.android.launcher3.Workspace
+import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.logging.StatsLogManager
@@ -42,6 +46,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 
 /**
  * Represents an update to file items shown on the home screen.
@@ -107,6 +113,7 @@ data class HomeScreenFilesUpdate(
  * @param context The application context used for stats logging.
  * @param iconCache The cache used to resolve file item icons.
  * @param idp The device profile used to conditionally reserve space for the search container.
+ * @param uiExecutorService The executor service for performing work on the UI thread.
  * @param update The update to file items to be processed.
  * @param workspaceItemSpaceFinder The finder used to place any newly created file items.
  * @param statsLogManagerFactory The manager factory used for stats logging.
@@ -117,6 +124,7 @@ constructor(
     @ApplicationContext private val context: Context,
     private val iconCache: IconCache,
     private val idp: InvariantDeviceProfile,
+    @Ui private val uiExecutorService: ExecutorService,
     @Assisted @get:VisibleForTesting val update: HomeScreenFilesUpdate,
     private val workspaceItemSpaceFinder: WorkspaceItemSpaceFinder,
     private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
@@ -243,8 +251,8 @@ constructor(
             }
         }
 
-        // TODO(b/5033923240): Record metrics to track how restrictions are imposed.
-        // TODO(b/5033923240): Show rate-limited toast to the user.
+        // TODO(b/5033923240): Record metrics to track how often restrictions are imposed.
+        MaxItemCountExceededToast.showRateLimited(context, uiExecutorService)
     }
 
     private fun processAddedItems(
@@ -336,5 +344,33 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(update: HomeScreenFilesUpdate): HomeScreenFilesUpdateTask
+    }
+}
+
+/**
+ * Helper to show a rate-limited toast when the max number of items that can be shown on the home
+ * screen has been exceeded. Rate-limiting prevents the user from being spammed by the toast while
+ * performing bulk file management operations.
+ */
+@VisibleForTesting
+object MaxItemCountExceededToast {
+
+    @VisibleForTesting val SHOW_TIMEOUT_MILLIS = TimeUnit.MINUTES.toMillis(5L)
+    @VisibleForTesting var lastShownUptimeMillis = -1L
+
+    @Synchronized
+    fun showRateLimited(context: Context, uiExecutorService: ExecutorService) {
+        val uptimeMillis = SystemClock.uptimeMillis()
+        if (uptimeMillis >= lastShownUptimeMillis + SHOW_TIMEOUT_MILLIS) {
+            lastShownUptimeMillis = uptimeMillis
+            uiExecutorService.execute {
+                Toast.makeText(
+                        context,
+                        R.string.home_screen_files_max_item_count_exceeded,
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+            }
+        }
     }
 }

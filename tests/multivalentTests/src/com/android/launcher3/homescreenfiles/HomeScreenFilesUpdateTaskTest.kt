@@ -21,10 +21,12 @@ import android.net.Uri
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.widget.Toast
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
+import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.WorkspaceLayoutManager.FIRST_SCREEN_ID
 import com.android.launcher3.icons.BitmapInfo
@@ -43,19 +45,23 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.FlagOp
 import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
+import com.android.launcher3.util.StaticMockRule
+import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.google.common.truth.Truth.assertThat
+import com.google.common.util.concurrent.MoreExecutors
 import java.util.concurrent.CompletableFuture.supplyAsync
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Predicate
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Answers
+import org.mockito.Answers.RETURNS_SELF
 import org.mockito.Mock
-import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
@@ -71,8 +77,10 @@ import org.mockito.kotlin.whenever
 @RunWith(LauncherMultivalentJUnit::class)
 class HomeScreenFilesUpdateTaskTest {
 
+    private val toast = staticMockHelper<Toast>()
+
     @get:Rule(order = 1) val flags = SetFlagsRule()
-    @get:Rule(order = 2) val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 2) val mockito = StaticMockRule(toast)
 
     @Mock private lateinit var context: Context
     @Mock private lateinit var apps: AllAppsList
@@ -86,8 +94,7 @@ class HomeScreenFilesUpdateTaskTest {
     @Mock private lateinit var workspaceItemSpaceFinder: WorkspaceItemSpaceFinder
     @Mock private lateinit var statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory
     @Mock private lateinit var statsLogManager: StatsLogManager
-    @Mock(answer = Answers.RETURNS_SELF)
-    private lateinit var statsLogger: StatsLogManager.StatsLogger
+    @Mock(answer = RETURNS_SELF) private lateinit var statsLogger: StatsLogManager.StatsLogger
 
     private val iconsByUri = mutableMapOf<Uri, BitmapInfo>()
     private val items = mutableListOf<ItemInfo>()
@@ -98,6 +105,7 @@ class HomeScreenFilesUpdateTaskTest {
     @Before
     fun setUp() {
         HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = 5
+        MaxItemCountExceededToast.lastShownUptimeMillis = -1L
 
         // Mock data model updates.
         whenever(dataModel.updateAndCollectWorkspaceItemInfos(eq(user), any(), anyOrNull()))
@@ -155,6 +163,7 @@ class HomeScreenFilesUpdateTaskTest {
     @After
     fun tearDown() {
         HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = HomeScreenFilesProvider.MAX_ITEM_COUNT
+        MaxItemCountExceededToast.lastShownUptimeMillis = -1L
     }
 
     @Test
@@ -264,6 +273,18 @@ class HomeScreenFilesUpdateTaskTest {
         // Mock data model.
         items.addAll(itemList)
 
+        // Mock toast creation.
+        val maxItemCountExceededToast = mock<Toast>()
+        toast
+            .whenever {
+                Toast.makeText(
+                    eq(context),
+                    eq(R.string.home_screen_files_max_item_count_exceeded),
+                    eq(Toast.LENGTH_SHORT),
+                )
+            }
+            .thenReturn(maxItemCountExceededToast)
+
         // Execute delayed initialization.
         val filesByUri = fileList.associateByUri()
         val delayedInit = createDelayedInit(filesByUri)
@@ -271,6 +292,12 @@ class HomeScreenFilesUpdateTaskTest {
 
         // Verify expected data model modifications.
         assertThat(items).isEqualTo(itemList - newestItem)
+
+        // Verify expected toast.
+        // TODO(b/515066335): Fix this assertion in Robolectric.
+        if (!isRunningInRobolectric) {
+            verify(maxItemCountExceededToast).show()
+        }
     }
 
     @Test
@@ -366,6 +393,18 @@ class HomeScreenFilesUpdateTaskTest {
         whenever(workspaceItemSpaceFinder.findSpaceForItem(any(), any(), any(), any(), anyOrNull()))
             .thenAnswer { mock<WorkspaceItemCoordinates>() }
 
+        // Mock toast creation.
+        val maxItemCountExceededToast = mock<Toast>()
+        toast
+            .whenever {
+                Toast.makeText(
+                    eq(context),
+                    eq(R.string.home_screen_files_max_item_count_exceeded),
+                    eq(Toast.LENGTH_SHORT),
+                )
+            }
+            .thenReturn(maxItemCountExceededToast)
+
         // Create files to add.
         val filesToAddList = buildList {
             repeat(2) { add(HomeScreenFile(mock(), "add$it.txt", "text/plain", false, user)) }
@@ -379,6 +418,12 @@ class HomeScreenFilesUpdateTaskTest {
         // Verify expected data model modifications.
         assertThat(items.dropLast(1)).isEqualTo(itemList)
         assertThat(items.last().title).isIn(filesToAddList.map(HomeScreenFile::displayName))
+
+        // Verify expected toast.
+        // TODO(b/515066335): Fix this assertion in Robolectric.
+        if (!isRunningInRobolectric) {
+            verify(maxItemCountExceededToast).show()
+        }
     }
 
     @Test
@@ -474,6 +519,59 @@ class HomeScreenFilesUpdateTaskTest {
         verifyNoInteractions(statsLogger)
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
+    fun testMaxItemCountExceededToastShowRateLimited() {
+        // TODO(b/515066335): Fix this test in Robolectric.
+        assumeFalse("Static mocking toasts does not work in Robolectric", isRunningInRobolectric)
+
+        // Mock data model.
+        items.addAll(
+            buildList {
+                repeat(HomeScreenFilesUpdateTask.MAX_ITEM_COUNT) {
+                    add(
+                        createItem(
+                            HomeScreenFile(mock(), "$it.txt", "text/plain", false, user),
+                            isInitialized = true,
+                        )
+                    )
+                }
+            }
+        )
+
+        // Mock toast creation.
+        val maxItemCountExceededToast = mock<Toast>()
+        toast
+            .whenever {
+                Toast.makeText(
+                    eq(context),
+                    eq(R.string.home_screen_files_max_item_count_exceeded),
+                    eq(Toast.LENGTH_SHORT),
+                )
+            }
+            .thenReturn(maxItemCountExceededToast)
+
+        // Create file to add.
+        val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
+        val filesByUri = listOf(fileToAdd).associateByUri()
+
+        // Execute update and verify expected toast.
+        createTask(createUpdate(filesByUri, mock())).execute()
+        verify(maxItemCountExceededToast).show()
+
+        // Execute another update and verify toast is rate-limited.
+        createTask(createUpdate(filesByUri, mock())).execute()
+        verifyNoMoreInteractions(maxItemCountExceededToast)
+
+        // "Advance clock".
+        MaxItemCountExceededToast.lastShownUptimeMillis -=
+            MaxItemCountExceededToast.SHOW_TIMEOUT_MILLIS
+
+        // Execute another update and verify expected toast.
+        createTask(createUpdate(filesByUri, mock())).execute()
+        verify(maxItemCountExceededToast, times(2)).show()
+    }
+
     private fun createDelayedInit(filesByUri: Map<Uri, HomeScreenFile>) =
         createUpdate(filesByUri, HomeScreenFilesUpdate.Extras.builder().isDelayedInit(true).build())
 
@@ -499,6 +597,7 @@ class HomeScreenFilesUpdateTaskTest {
             context,
             iconCache,
             idp,
+            MoreExecutors.newDirectExecutorService(),
             update,
             workspaceItemSpaceFinder,
             statsLogManagerFactory,
