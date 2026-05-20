@@ -26,7 +26,48 @@ public class HomeAllApps extends AllApps {
         super(launcher);
     }
 
+    /**
+     * Swipes up or down to dismiss to Workspace.
+     *
+     * @param swipeDown Swipe all apps down to dismiss, otherwise swipe up to dismiss by going home.
+     * @return the Workspace object.
+     */
+    @NonNull
+    public Workspace switchToWorkspace(boolean swipeDown) {
+        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
+             LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker()
+                             .addContextLayer("switch from all apps to workspace")) {
+            UiObject2 allAppsContainer = verifyActiveContainer();
 
+            final int startX = allAppsContainer.getVisibleCenter().x;
+            final int startY = swipeDown ? getTopVisibleIconBounds(allAppsContainer).centerY()
+                    : mLauncher.getDevice().getDisplayHeight();
+            final int endY =
+                    swipeDown ? mLauncher.getDevice().getDisplayHeight() : getTopVisibleIconBounds(
+                            allAppsContainer).centerY();
+            LauncherInstrumentation.log(
+                    "switchToWorkspace: startY = " + startY + ", endY = " + endY
+                            + ", slop = " + mLauncher.getTouchSlop()
+                            + ", swipeDown = " + swipeDown);
+
+            mLauncher.swipeToState(
+                    startX,
+                    startY,
+                    startX,
+                    endY,
+                    5 /* steps */,
+                    NORMAL_STATE_ORDINAL,
+                    swipeDown ? LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER
+                            : LauncherInstrumentation.GestureScope.EXPECT_PILFER);
+
+            try (LauncherInstrumentation.Closable c1 =
+                         mLauncher.getContextTracker().addContextLayer(
+                    "swiped to workspace")) {
+                return mLauncher.getWorkspace();
+            }
+        }
+    }
 
     @Override
     protected LauncherInstrumentation.ContainerType getContainerType() {
@@ -76,7 +117,18 @@ public class HomeAllApps extends AllApps {
         return true;
     }
 
-
+    /** Send the "back" gesture to go to workspace. */
+    public Workspace pressBackToWorkspace() {
+        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "press back from all apps to workspace")) {
+            mLauncher.runToState(
+                    () -> mLauncher.pressBackImpl(),
+                    NORMAL_STATE_ORDINAL,
+                    "pressing back");
+            return new Workspace(mLauncher);
+        }
+    }
 
     @Override
     protected void touchOutside(boolean tapRight, UiObject2 container) {

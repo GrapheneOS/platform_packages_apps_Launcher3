@@ -18,7 +18,6 @@ package com.android.launcher3;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeFalse;
 
 import android.content.Intent;
 import android.platform.test.annotations.LargeTest;
@@ -54,9 +53,6 @@ public class LauncherIntentTest extends BaseLauncherActivityTest<Launcher> {
     @SkipOnDeviceless // timing out
     @Test
     public void testAllAppsIntent() {
-        // If this flag is enabled, All Apps is in the Taskbar Overlay window rather than Launcher.
-        assumeFalse(Flags.allAppsSurface());
-
         // Try executing ALL_APPS intent
         getLauncherActivity().executeOnLauncher(launcher -> launcher.onNewIntent(allAppsIntent));
         // A-Z view with Main adapter should be loaded

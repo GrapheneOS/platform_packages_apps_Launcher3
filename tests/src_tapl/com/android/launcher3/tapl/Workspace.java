@@ -82,7 +82,7 @@ public final class Workspace extends Home {
      * @return the All Apps object.
      */
     @NonNull
-    public AllApps switchToAllApps() {
+    public HomeAllApps switchToAllApps() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer(
@@ -118,14 +118,7 @@ public final class Workspace extends Home {
 
             try (LauncherInstrumentation.Closable c1 =
                          mLauncher.getContextTracker().addContextLayer("swiped to all apps")) {
-                boolean isAllAppsSurfaceEnabled = mLauncher.getTestInfo(
-                                TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED)
-                        .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-                if (isAllAppsSurfaceEnabled) {
-                    return new TaskbarAllApps(mLauncher, Taskbar.TaskbarLocation.HOME);
-                } else {
-                    return new HomeAllApps(mLauncher);
-                }
+                return new HomeAllApps(mLauncher);
             }
         }
     }
@@ -143,12 +136,8 @@ public final class Workspace extends Home {
                 < mLauncher.getLauncherProcessInfo().getRealDisplaySize().x / 2;
     }
 
-    /**
-     * Opens the Launcher all apps page with the meta keyboard shortcut.
-     *
-     * @return The AllApps object.
-     */
-    public AllApps openAllAppsFromKeyboardShortcut() {
+    /** Opens the Launcher all apps page with the meta keyboard shortcut. */
+    public HomeAllApps openAllAppsFromKeyboardShortcut() {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("open all apps search")) {
@@ -159,14 +148,7 @@ public final class Workspace extends Home {
                     "pressing keyboard shortcut");
             try (LauncherInstrumentation.Closable c1 =
                          mLauncher.getContextTracker().addContextLayer("pressed meta key")) {
-                boolean isAllAppsSurfaceEnabled = mLauncher.getTestInfo(
-                                TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED)
-                        .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
-                if (isAllAppsSurfaceEnabled) {
-                    return new TaskbarAllApps(mLauncher, Taskbar.TaskbarLocation.HOME);
-                } else {
-                    return new HomeAllApps(mLauncher);
-                }
+                return new HomeAllApps(mLauncher);
             }
         }
     }
@@ -493,10 +475,13 @@ public final class Workspace extends Home {
      * @param launcher              the root TAPL instrumentation object of {@link
      *                              LauncherInstrumentation} type.
      * @param homeAppIcon           to be uninstalled.
+     * @param launcher              the root TAPL instrumentation object of {@link
+     *                              LauncherInstrumentation} type.
+     * @param homeAppIcon           to be uninstalled.
      * @param expectLongClickEvents the runnable to be executed to verify expected longclick event.
      * @return validated workspace after the existing appIcon being uninstalled.
      */
-    static Workspace uninstallAppIcon(LauncherInstrumentation launcher, AppIcon homeAppIcon,
+    static Workspace uninstallAppIcon(LauncherInstrumentation launcher, HomeAppIcon homeAppIcon,
             Runnable expectLongClickEvents) {
         try (LauncherInstrumentation.Closable c = launcher.getContextTracker().addContextLayer(
                 "uninstalling app icon")) {

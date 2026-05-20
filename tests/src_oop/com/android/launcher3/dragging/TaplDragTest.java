@@ -25,7 +25,6 @@ import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeFalse;
 
 import android.graphics.Point;
 import android.os.SystemClock;
@@ -33,20 +32,18 @@ import android.platform.test.annotations.PlatinumTest;
 import android.util.Log;
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
-import com.android.launcher3.tapl.AllApps;
-import com.android.launcher3.tapl.AppIconMenuItem;
 import com.android.launcher3.tapl.Folder;
 import com.android.launcher3.tapl.FolderIcon;
+import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
+import com.android.launcher3.tapl.HomeAppIconMenuItem;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.Workspace;
 import com.android.launcher3.util.rule.ScreenRecordRule;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
-import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -60,13 +57,6 @@ import org.junit.Test;
  *    * Can drag an icon on the Workspace to other positions of the Workspace.
  */
 public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
-
-    @Before
-    @Override
-    public void setUp() throws Exception {
-        assumeFalse(Flags.allAppsSurface());
-        super.setUp();
-    }
 
     /**
      * Adds two icons to the Workspace and combines them into a folder, then makes sure the icons
@@ -130,12 +120,12 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     @PlatinumTest(focusArea = "launcher")
     public void testDragShortcut() {
 
-        final AllApps allApps = mLauncher
+        final HomeAllApps allApps = mLauncher
                 .getWorkspace()
                 .switchToAllApps();
         allApps.freeze();
         try {
-            final AppIconMenuItem menuItem = allApps
+            final HomeAppIconMenuItem menuItem = allApps
                     .getAppIcon(TEST_APP_NAME)
                     .openDeepShortcutMenu()
                     .getMenuItem(0);
@@ -162,7 +152,7 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
         Point[] targets = getCornersAndCenterPositions(mLauncher);
 
         for (Point target : targets) {
-            final AllApps allApps = mLauncher.getWorkspace().switchToAllApps();
+            final HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
             allApps.freeze();
             try {
                 allApps.getAppIcon(TEST_APP_NAME)
@@ -209,7 +199,7 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     @PortraitLandscape
     public void testDragAppIcon() {
 
-        final AllApps allApps = mLauncher.getWorkspace().switchToAllApps();
+        final HomeAllApps allApps = mLauncher.getWorkspace().switchToAllApps();
         allApps.freeze();
         try {
             allApps.getAppIcon(TEST_APP_NAME).dragToWorkspace(false, false);

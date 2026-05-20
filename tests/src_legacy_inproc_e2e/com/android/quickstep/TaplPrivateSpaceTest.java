@@ -30,7 +30,6 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.LauncherInstrumentation;
@@ -62,11 +61,6 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
 
     @Override
     public void setUp() throws Exception {
-        // TODO(b/461929334): Legacy in-process tests attempt to look up Private Space container
-        // elements inside the standard Launcher activity's All Apps view, which is blocked under
-        // the all_apps_surface flag. Skip until Private Space is fully supported in Taskbar
-        // All Apps.
-        assumeFalse(Flags.allAppsSurface());
         super.setUp();
         createAndStartPrivateProfileUser();
 

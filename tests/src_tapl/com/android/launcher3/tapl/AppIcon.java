@@ -32,13 +32,12 @@ import androidx.test.uiautomator.UiObject2;
 import com.android.launcher3.testing.shared.TestProtocol;
 
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
  * App icon, whether in all apps, workspace or the taskbar.
  */
-public abstract class AppIcon extends Launchable implements WorkspaceDragSource {
+public abstract class AppIcon extends Launchable {
 
     AppIcon(LauncherInstrumentation launcher, UiObject2 icon) {
         super(launcher, icon);
@@ -183,60 +182,5 @@ public abstract class AppIcon extends Launchable implements WorkspaceDragSource 
         StringBuilder regexBuldier = new StringBuilder("\\s*");
         appName.chars().forEach(letter -> regexBuldier.append((char) letter).append("\\s*"));
         return Pattern.compile(regexBuldier.toString());
-    }
-
-    @Override
-    public Launchable getLaunchable() {
-        return this;
-    }
-
-    /**
-     * Uninstall the appIcon by dragging it to the 'uninstall' drop point of the drop_target_bar.
-     *
-     * @return validated workspace after the existing appIcon being uninstalled.
-     */
-    public Workspace uninstall() {
-        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
-                     "uninstalling app icon")) {
-            return Workspace.uninstallAppIcon(
-                    mLauncher, this,
-                    this::addExpectedEventsForLongClick
-            );
-        }
-    }
-
-    /**
-     * Drag an object to the given cell in hotseat. The target cell should be expected to be empty.
-     *
-     * @param cellInd zero based index number of the hotseat cells.
-     * @return the workspace app icon.
-     */
-    @NonNull
-    public WorkspaceAppIcon dragToHotseat(int cellInd) {
-        final String appName = getIconName();
-        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
-             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
-                     String.format("want to drag the icon to hotseat cell %d", cellInd))
-        ) {
-            final Supplier<Point> dest = () -> Workspace.getHotseatCellCenter(mLauncher, cellInd);
-
-            Workspace.dragIconToHotseat(
-                    mLauncher,
-                    this,
-                    dest,
-                    () -> addExpectedEventsForLongClick(),
-                    /*expectDropEvents= */ null);
-            try (LauncherInstrumentation.Closable ignore = mLauncher.getContextTracker()
-                    .addContextLayer("dragged")) {
-                WorkspaceAppIcon appIcon =
-                        (WorkspaceAppIcon) mLauncher.getWorkspace().getHotseatAppIcon(appName);
-                mLauncher.assertTrue(
-                        String.format("The %s icon should be in the hotseat cell %d.", appName,
-                                cellInd),
-                        appIcon.isInHotseatCell(cellInd));
-                return appIcon;
-            }
-        }
     }
 }
