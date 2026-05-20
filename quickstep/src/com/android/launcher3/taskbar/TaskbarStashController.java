@@ -1851,15 +1851,14 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     private void onTaskbarTimeout(Alarm alarm) {
-        if (mActivity.isTransientTaskbar()
-                && mControllers.taskbarAutohideSuspendController
-                    .isTransientTaskbarStashingSuspended()) {
+        if (!shouldAllowTaskbarToAutoStash()
+                || mControllers.taskbarAutohideSuspendController
+                        .isTransientTaskbarStashingSuspended()) {
             return;
         }
         if (mActivity.isTransientTaskbar()) {
             updateAndAnimateTransientTaskbarForTimeout();
-        } else if (shouldAllowTaskbarToAutoStash()
-                && !mControllers.taskbarAutohideSuspendController.isHoveredOnPinnedTaskbar()) {
+        } else if (!mControllers.taskbarAutohideSuspendController.isHoveredOnPinnedTaskbar()) {
             updateAndAnimatePinnedTaskbarForTimeout();
         }
     }
