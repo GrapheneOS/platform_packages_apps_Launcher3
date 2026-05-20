@@ -163,8 +163,12 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     private final AnimatedFloat mTaskbarIconScaleForPinning = new AnimatedFloat(
             this::updateTaskbarIconsScale);
 
-    private final AnimatedFloat mTaskbarIconTranslationXForPinning = new AnimatedFloat(
-            () -> updateTaskbarIconTranslationXForPinning());
+    private final AnimatedFloat mTaskbarIconTranslationXForPinning =
+            new AnimatedFloat(
+                    () -> {
+                        updateTaskbarIconTranslationXForBubbleBar();
+                        updateTaskbarIconTranslationXForPinning();
+                    });
 
     private final AnimatedFloat mIconsTranslationXForNavbar = new AnimatedFloat(
             this::updateTranslationXForNavBar);
@@ -627,11 +631,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         }
     }
 
-    void updateTaskbarIconTranslationXForPinning() {
-        updateTaskbarIconTranslationXForPinning(/* updateShiftXForBubbleBar = */ true);
+    void updateTaskbarIconTranslationXForBubbleBar() {
+        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null) {
+            cancelCurrentTranslationXAnimation();
+            float scale = mTaskbarIconTranslationXForPinning.value;
+            int translationXForTransientTaskbar =
+                    mBubbleControllers.bubbleBarViewController
+                            .getTransientTaskbarTranslationXForBubbleBar(mCurrentBubbleBarLocation);
+            float currentTranslationXForTransientTaskbar =
+                    mapRange(scale, translationXForTransientTaskbar, 0);
+            mTranslationXForBubbleBar.updateValue(currentTranslationXForTransientTaskbar);
+        }
     }
 
-    void updateTaskbarIconTranslationXForPinning(boolean updateShiftXForBubbleBar) {
+    void updateTaskbarIconTranslationXForPinning() {
         if (mActivity.isThreeButtonNav()) return;
         View[] iconViews = mTaskbarView.getIconViews();
         float scale = mTaskbarIconTranslationXForPinning.value;
@@ -639,15 +652,6 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(true));
         float persistentTaskbarAllAppsOffset = mActivity.getResources().getDimension(
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(false));
-        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null
-                && updateShiftXForBubbleBar) {
-            cancelCurrentTranslationXAnimation();
-            int translationXForTransientTaskbar = mBubbleControllers.bubbleBarViewController
-                    .getTransientTaskbarTranslationXForBubbleBar(mCurrentBubbleBarLocation);
-            float currentTranslationXForTransientTaskbar = mapRange(scale,
-                    translationXForTransientTaskbar, 0);
-            mTranslationXForBubbleBar.updateValue(currentTranslationXForTransientTaskbar);
-        }
         float allAppIconTranslateRange = mapRange(scale, transientTaskbarAllAppsOffset,
                 persistentTaskbarAllAppsOffset);
         // Task icons are laid out so the taskbar content is centered. The taskbar width (used for

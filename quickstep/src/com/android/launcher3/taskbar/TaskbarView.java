@@ -1815,6 +1815,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             mIconLayoutBounds.left = center - distanceFromCenter;
         }
 
+        mControllerCallbacks.onPostLayoutChildren();
+
         if (!sTmpRect.equals(mIconLayoutBounds)) {
             mControllerCallbacks.notifyIconLayoutBoundsChanged();
         }
