@@ -24,7 +24,7 @@ import androidx.test.uiautomator.UiObject2;
 /**
  * View containing Private Space elements.
  */
-public class PrivateSpaceContainer {
+public final class PrivateSpaceContainer {
     private static final String PS_HEADER_RES_ID = "ps_header_layout";
     private static final String INSTALL_APP_TITLE = "Install";
     private static final String ADD_APP_TITLE = "Add";

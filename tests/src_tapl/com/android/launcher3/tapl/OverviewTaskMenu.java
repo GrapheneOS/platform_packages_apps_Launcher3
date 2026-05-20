@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Represents the menu of an overview task. */
-public class OverviewTaskMenu {
+public final class OverviewTaskMenu {
 
     private final LauncherInstrumentation mLauncher;
     private final UiObject2 mMenu;

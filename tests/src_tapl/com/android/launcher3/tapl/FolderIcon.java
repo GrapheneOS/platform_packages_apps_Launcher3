@@ -26,7 +26,7 @@ import com.android.launcher3.testing.shared.TestProtocol;
 /**
  * Folder Icon, an app folder in workspace.
  */
-public class FolderIcon implements IconDragTarget {
+public final class FolderIcon implements IconDragTarget {
 
     protected final UiObject2 mObject;
     protected final LauncherInstrumentation mLauncher;

@@ -20,7 +20,7 @@ import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORD
 import androidx.annotation.NonNull;
 import androidx.test.uiautomator.UiObject2;
 
-public class HomeAllApps extends AllApps {
+public final class HomeAllApps extends AllApps {
 
     HomeAllApps(LauncherInstrumentation launcher) {
         super(launcher);

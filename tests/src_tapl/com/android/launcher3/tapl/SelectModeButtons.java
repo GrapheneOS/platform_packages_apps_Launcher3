@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 /**
  * View containing select mode buttons
  */
-public class SelectModeButtons {
+public final class SelectModeButtons {
     private final UiObject2 mSelectModeButtons;
     private final LauncherInstrumentation mLauncher;
     private static final Pattern EVENT_ALT_ESC_UP = Pattern.compile(

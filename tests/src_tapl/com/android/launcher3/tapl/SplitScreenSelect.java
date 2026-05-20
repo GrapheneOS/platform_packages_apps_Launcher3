@@ -22,7 +22,7 @@ import com.android.launcher3.tapl.LauncherInstrumentation.ContainerType;
  * Represents a special state in Overview where the initial split app is shoved to the side and a
  * second split app can be selected.
  */
-public class SplitScreenSelect extends Overview {
+public final class SplitScreenSelect extends Overview {
 
     SplitScreenSelect(LauncherInstrumentation launcher) {
         super(launcher);

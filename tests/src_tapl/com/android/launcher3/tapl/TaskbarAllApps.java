@@ -23,7 +23,7 @@ import com.android.launcher3.tapl.Taskbar.TaskbarLocation;
 /**
  * Operations on AllApps opened from the Taskbar.
  */
-public class TaskbarAllApps extends AllApps {
+public final class TaskbarAllApps extends AllApps {
 
     private final TaskbarLocation mTaskbarLocation;
 

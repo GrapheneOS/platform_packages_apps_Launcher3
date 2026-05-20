@@ -21,7 +21,7 @@ import android.graphics.Rect;
 import androidx.annotation.NonNull;
 import androidx.test.uiautomator.UiObject2;
 
-public class Folder {
+public final class Folder {
 
     protected static final String FOLDER_CONTENT_RES_ID = "folder_content";
 

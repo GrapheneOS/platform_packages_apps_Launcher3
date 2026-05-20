@@ -22,7 +22,7 @@ import androidx.test.uiautomator.UiObject2;
 /**
  * View containing overview actions
  */
-public class OverviewActions {
+public final class OverviewActions {
     private final UiObject2 mOverviewActions;
     private final LauncherInstrumentation mLauncher;
 
