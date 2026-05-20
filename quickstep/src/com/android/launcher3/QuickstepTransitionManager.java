@@ -527,23 +527,19 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
      * The app launch runner picks an animation based on the view type (e.g. icon, widget).
      *
      * However, for cross-display moves, we need to pick a different animation based on the
-     * (dynamic) TransitionInfo content. This is controlled by the
-     * enableCrossDisplaysAppLaunchTransition flag.
+     * (dynamic) TransitionInfo content.
      *
-     * If the flag is enabled, the returned transition will:
+     * The returned transition will:
      * 1. Check if the transition is a cross-display move, and if so, use the cross-display
      *    animation.
      * 2. Otherwise, use the default app launch animation from the runner.
-     *
-     * If the flag is disabled, this will always return the default app launch animation.
      */
     private IRemoteTransition createAppLaunchRemoteTransition(
             RemoteAnimationRunnerCompat defaultAppLaunchRunner,
             Runnable onEndCallback
     ) {
         IRemoteTransition defaultAppLaunchTransition = defaultAppLaunchRunner.toRemoteTransition();
-        if (!com.android.window.flags.Flags.enableCrossDisplaysAppLaunchTransition()
-                || com.android.window.flags.Flags.crossDisplayTransitionV2()) {
+        if (com.android.window.flags.Flags.crossDisplayTransitionV2()) {
             return defaultAppLaunchTransition;
         }
 
@@ -1529,8 +1525,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
          * launch happens via a different means (e.g. desktop mode), we also need to handle the
          * cross-display move via a remote transition.
          */
-        if (com.android.window.flags.Flags.enableCrossDisplaysAppLaunchTransition()
-                && !com.android.window.flags.Flags.crossDisplayTransitionV2()) {
+        if (!com.android.window.flags.Flags.crossDisplayTransitionV2()) {
             mMoveDisplayTransition = new RemoteTransition(new MoveDisplayChangeRunner(this),
                     mLauncher.getIApplicationThread(), "QuickstepDisplayMove");
             TransitionFilter changeCheck = new TransitionFilter();
