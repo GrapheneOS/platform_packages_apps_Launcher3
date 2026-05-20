@@ -64,6 +64,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.automation.AutomationRepository;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.dagger.ApplicationContext;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.folder.FolderNameInfos;
 import com.android.launcher3.folder.FolderNameProvider;
 import com.android.launcher3.homescreenfiles.HomeScreenFile;
@@ -432,6 +433,13 @@ public class LoaderTask implements Runnable {
             memoryLogger.clearLogs();
             if (mIsRestoreFromBackup) {
                 mPrefs.putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(false));
+                // For desktop devices, we want to always display workspace labels.
+                // Reset the preference here after restore so that if the user later
+                // restores from this desktop to a phone, they don't inherit a hidden
+                // label setting that they couldn't change on desktop.
+                if (DefaultsValueProvider.get(mContext).getWorkspaceItemsLabelAlwaysVisible()) {
+                    mPrefs.put(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN, false);
+                }
                 if (restoreEventLogger != null) {
                     restoreEventLogger.reportLauncherRestoreResults();
                 }
