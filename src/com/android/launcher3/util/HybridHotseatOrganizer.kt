@@ -110,7 +110,7 @@ class HybridHotseatOrganizer(
 
     @JvmOverloads
     fun fillGapsWithPrediction(animate: Boolean = false) {
-        if (pauseFlags != 0) {
+        if (pauseFlags != 0 || loadingCheck.invoke()) {
             return
         }
 
