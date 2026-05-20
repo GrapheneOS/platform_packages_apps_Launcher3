@@ -128,7 +128,7 @@ public class TaskbarAutohideSuspendController implements
 
     private boolean shouldImmediateHideOnFlagChange(int changedFlag) {
         boolean immediate = (changedFlag & (FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR
-                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN)) != 0;
+                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN | FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS)) != 0;
         return enableDesktopTaskbarInFullscreenMode() && immediate;
     }
 

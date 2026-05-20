@@ -1675,7 +1675,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         // The primary display's transient Taskbar flag isn't applicable for connected displays.
         if (hasAnyFlag(changedFlags, FLAG_STASHED_IN_APP_AUTO)
-                && mActivity.isPrimaryDisplay()) {
+                && mActivity.isPrimaryDisplay()
+                && mActivity.isTransientTaskbar()) {
             mActivity.getStatsLogManager().logger().log(hasAnyFlag(FLAG_STASHED_IN_APP_AUTO)
                     ? LAUNCHER_TRANSIENT_TASKBAR_HIDE
                     : LAUNCHER_TRANSIENT_TASKBAR_SHOW);

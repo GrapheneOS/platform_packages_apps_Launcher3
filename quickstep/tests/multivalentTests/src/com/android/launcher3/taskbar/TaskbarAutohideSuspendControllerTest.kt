@@ -16,9 +16,15 @@
 
 package com.android.launcher3.taskbar
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_DESKTOP_MODE
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_BUBBLES
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING
+import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS
+import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TOUCHING
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR
@@ -26,10 +32,14 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.rule.ScreenRecordRule
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +51,8 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class TaskbarAutohideSuspendControllerTest {
 
-    @get:Rule(order = 0)
+    @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 1)
     val context =
         TaskbarWindowSandboxContext.create(
             params =
@@ -51,13 +62,17 @@ class TaskbarAutohideSuspendControllerTest {
                         .notifyTaskbarAutohideSuspend(anyOrNull())
                 }
         )
-    @get:Rule(order = 1) val animatorTestRule = TaskbarAnimatorTestRule(this)
-    @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
-    @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 2) val animatorTestRule = TaskbarAnimatorTestRule(this)
+    @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 5) val screenRecordRule = ScreenRecordRule()
 
     private val autohideSuspendController by
         taskbarUnitTestRule.delegate { it.taskbarAutohideSuspendController }
     private val stashController by taskbarUnitTestRule.delegate { it.taskbarStashController }
+
+    private val desktopVisibilityController: DesktopVisibilityController
+        get() = DesktopVisibilityController.INSTANCE[context]
 
     private var latestSuspendNotification: Boolean? = null
 
@@ -159,5 +174,67 @@ class TaskbarAutohideSuspendControllerTest {
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR, false)
         }
         assertThat(autohideSuspendController.shouldForceVisible()).isFalse()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    @ScreenRecordRule.ScreenRecord
+    fun testHoverExit_desktopTaskbarMode_hoveringIconsFlag_setsTimeoutToZero() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        com.android.launcher3.LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+        // Simulate hover enter on icon
+        runOnTaskbarUiThreadSync {
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, true)
+        }
+
+        // Verify that taskbar is unstashed
+        assertThat(stashController.isStashed).isFalse()
+
+        // Simulate hover exit from icon
+        runOnTaskbarUiThreadSync {
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, false)
+        }
+
+        // Verify that alarm timeout was set to 0 (immediate hide)
+        assertThat(stashController.timeoutAlarm.getLastSetTimeout()).isEqualTo(0)
+
+        // Finish alarm to trigger immediate hide
+        runOnTaskbarUiThreadSync { stashController.timeoutAlarm.finishAlarm() }
+        assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    @ScreenRecordRule.ScreenRecord
+    fun testHoverExit_desktopTaskbarMode_pinnedTaskbarFlag_setsTimeoutToZero() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        com.android.launcher3.LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+
+        runOnTaskbarUiThreadSync {
+            autohideSuspendController.updateFlag(
+                FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
+                true,
+            )
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        runOnTaskbarUiThreadSync {
+            autohideSuspendController.updateFlag(
+                FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
+                false,
+            )
+        }
+        assertThat(stashController.timeoutAlarm.getLastSetTimeout()).isEqualTo(0)
+
+        runOnTaskbarUiThreadSync { stashController.timeoutAlarm.finishAlarm() }
+        assertThat(stashController.isStashed).isTrue()
     }
 }
