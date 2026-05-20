@@ -46,6 +46,7 @@ import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
 
@@ -2169,6 +2170,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     mLauncher,
                     R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
                     HomeScreenFilesProvider.MAX_BATCH_SIZE);
+            mStatsLogManager
+                    .logger()
+                    .log(LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED);
         } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_SOURCE) {
             log = "System-level drag-and-drop contained unsupported source(s)";
             toast = mLauncher.getString(

@@ -33,6 +33,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FO
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.util.ClipboardUtil
@@ -136,6 +137,9 @@ class HomeScreenFilesUtils {
                             HomeScreenFilesProvider.MAX_BATCH_SIZE,
                         ),
                     )
+                    activityContext.statsLogManager
+                        .logger()
+                        .log(LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED)
                 } else {
                     Log.e(TAG, "Cannot paste due to unspecified reason")
                     showToast(activityContext, R.string.something_went_wrong)

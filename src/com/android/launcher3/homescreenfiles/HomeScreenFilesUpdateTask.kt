@@ -33,6 +33,7 @@ import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_MAX_ITEM_COUNT_EXCEEDED
 import com.android.launcher3.model.AllAppsList
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelTaskController
@@ -251,8 +252,11 @@ constructor(
             }
         }
 
-        // TODO(b/5033923240): Record metrics to track how often restrictions are imposed.
-        MaxItemCountExceededToast.showRateLimited(context, uiExecutorService)
+        MaxItemCountExceededToast.showRateLimited(
+            context,
+            statsLogManagerFactory,
+            uiExecutorService,
+        )
     }
 
     private fun processAddedItems(
@@ -359,18 +363,30 @@ object MaxItemCountExceededToast {
     @VisibleForTesting var lastShownUptimeMillis = -1L
 
     @Synchronized
-    fun showRateLimited(context: Context, uiExecutorService: ExecutorService) {
+    fun showRateLimited(
+        context: Context,
+        statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
+        uiExecutorService: ExecutorService,
+    ) {
         val uptimeMillis = SystemClock.uptimeMillis()
-        if (uptimeMillis >= lastShownUptimeMillis + SHOW_TIMEOUT_MILLIS) {
-            lastShownUptimeMillis = uptimeMillis
-            uiExecutorService.execute {
-                Toast.makeText(
-                        context,
-                        R.string.home_screen_files_max_item_count_exceeded,
-                        Toast.LENGTH_SHORT,
-                    )
-                    .show()
-            }
+        if (uptimeMillis < lastShownUptimeMillis + SHOW_TIMEOUT_MILLIS) {
+            return
+        }
+
+        lastShownUptimeMillis = uptimeMillis
+
+        statsLogManagerFactory
+            .create(context)
+            .logger()
+            .log(LAUNCHER_HOME_SCREEN_FILES_MAX_ITEM_COUNT_EXCEEDED)
+
+        uiExecutorService.execute {
+            Toast.makeText(
+                    context,
+                    R.string.home_screen_files_max_item_count_exceeded,
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
         }
     }
 }
