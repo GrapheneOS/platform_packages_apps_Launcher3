@@ -131,14 +131,14 @@ private fun OrganizerActionButton(
         onClick = onClick,
         modifier =
             Modifier.background(
-                colorResource(R.color.customColorSurfaceEffect1),
+                colorResource(R.color.materialColorSecondaryFixed),
                 shape = OrganizerActionButtons.circleShape,
             ),
     ) {
         Icon(
             icon,
             contentDescription = contentDescription,
-            tint = colorResource(R.color.materialColorOnSurface),
+            tint = colorResource(R.color.materialColorOnSecondaryFixed),
         )
     }
 }
