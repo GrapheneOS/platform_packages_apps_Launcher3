@@ -158,6 +158,13 @@ public final class TaskbarAllAppsController {
         }
     }
 
+    /** Closes the All Apps slide-in view. */
+    public void close(boolean animate) {
+        if (mSlideInView != null) {
+            mSlideInView.close(animate);
+        }
+    }
+
     /**
      * Sets the slide-in progress of the all apps view.
      *
