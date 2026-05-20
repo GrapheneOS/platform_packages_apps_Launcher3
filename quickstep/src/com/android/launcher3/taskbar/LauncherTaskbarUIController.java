@@ -450,9 +450,14 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      * app launch animation.
      */
     public void setIgnoreInAppFlagForSync(boolean enabled) {
-        if (mControllers != null
-                && mControllers.taskbarStashController != null) {
-            mControllers.taskbarStashController.updateStateForFlag(FLAG_IGNORE_IN_APP, enabled);
+        if (mControllers != null) {
+            TaskbarStashController stashController = mControllers.taskbarStashController;
+            if (stashController != null) {
+                stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, enabled);
+                if (!enabled) {
+                    stashController.applyState();
+                }
+            }
         }
     }
 
