@@ -143,6 +143,8 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Predviđena aplikacija: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Strana %1$d od %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Početni ekran %1$d od %2$d"</string>
+    <!-- no translation found for page_indicator_description (1876831508665405067) -->
+    <skip />
     <string name="workspace_new_page" msgid="257366611030256142">"Nova stranica početnog ekrana"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Aktivno"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minimizirano"</string>
@@ -218,10 +220,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Premještanje u red <xliff:g id="NUMBER_0">%1$s</xliff:g>, kolonu <xliff:g id="NUMBER_1">%2$s</xliff:g> na <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Pomjeri stavku na poziciju <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Pomjeri stavku na poziciju <xliff:g id="NUMBER">%1$s</xliff:g> među omiljenim"</string>
-    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
-    <skip />
-    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
-    <skip />
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"Otvorena je preklopna ploča"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"Premještanje na <xliff:g id="NUMBER">%1$s</xliff:g>. poziciju aplikacija na preklopnoj ploči"</string>
     <string name="item_moved" msgid="4606538322571412879">"Stavka je premještena"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Dodaj u folder: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"Dodaj u folder: <xliff:g id="NAME">%1$s</xliff:g> <xliff:g id="NUMBER_0">%2$s</xliff:g>. red, <xliff:g id="NUMBER_1">%3$s</xliff:g>. kolona na poziciji <xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -291,8 +291,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Promijeni naziv"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Promjena naziva fajla"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Preimenovanje foldera"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Fajlovi s tačkom na početku naziva su sakriveni"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Nije moguće prevući više od # fajla odjednom}one{Nije moguće prevući više od # fajla odjednom}few{Nije moguće prevući više od # fajla odjednom}other{Nije moguće prevući više od # fajlova odjednom}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Na početni ekran možete prevući samo fajlove koji se nalaze na uređaju"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Nije moguće zalijepiti više od # fajla odjednom}one{Nije moguće zalijepiti više od # fajla odjednom}few{Nije moguće zalijepiti više od # fajla odjednom}other{Nije moguće zalijepiti više od # fajlova odjednom}}"</string>
@@ -300,14 +299,18 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Kreirajte ekran"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Odaberite kategoriju da dodate aplikacije i vidžete s telefona"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Odaberite raspored"</string>
-    <string name="folder_creator_title" msgid="5157207545010335282">"Kreirajte foldere"</string>
-    <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Uklonite duplikate aplikacija na početnom ekranu"</string>
-    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <!-- no translation found for folder_creator_title (4030254299988927842) -->
     <skip />
-    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
     <skip />
+    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
+    <skip />
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Pokušavate li pronaći aplikacije?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Prikaz svih aplikacija prevlačenjem nagore sa sredine početnog ekrana"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Oznaka \"Sviđa mi se\""</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Oznaka \"Ne sviđa mi se\""</string>
 </resources>
