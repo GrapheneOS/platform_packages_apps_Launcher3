@@ -42,4 +42,6 @@
 
     </com.android.quickstep.views.DesktopTaskContentView>
 
+    <include layout="@layout/task_dismiss_button" />
+
 </com.android.quickstep.views.DesktopTaskView>

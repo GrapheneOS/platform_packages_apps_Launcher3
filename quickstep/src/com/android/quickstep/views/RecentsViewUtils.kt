@@ -292,8 +292,11 @@ constructor(
         displayController.getInfoForDisplay(displayId)?.isInDesktopFirstMode == true
 
     /** Returns false if it is the last desktop on desktop-first. Otherwise,returns true. */
+    fun canDismissDesktopTaskViews() = !isInDesktopFirstMode() || getDesktopTaskViewCount() > 1
+
+    /** Returns false if it is the last desktop on desktop-first. Otherwise,returns true. */
     fun canRemoveTaskView(taskView: TaskView) =
-        !isInDesktopFirstMode() || taskView !is DesktopTaskView || getDesktopTaskViewCount() > 1
+        taskView !is DesktopTaskView || canDismissDesktopTaskViews()
 
     /** Returns true if RecentsView is interactive. */
     fun isInteractive() =

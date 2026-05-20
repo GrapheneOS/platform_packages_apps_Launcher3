@@ -134,8 +134,8 @@ object TaskUiStateMapper {
                 )
         }
 
-    fun toTaskDismissButtonState(isDesktopTaskView: Boolean, onClickClose: () -> Unit) =
-        if (!isDesktopTaskView) {
+    fun toTaskDismissButtonState(canDimissTask: Boolean, onClickClose: () -> Unit) =
+        if (canDimissTask) {
             TaskDismissButtonState.Enabled(onClickClose)
         } else TaskDismissButtonState.Disabled
 }

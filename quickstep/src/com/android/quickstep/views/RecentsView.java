@@ -1150,6 +1150,7 @@ public abstract class RecentsView<
                 clearAndRecycleTaskView((TaskView) child);
             }
         }
+        mRecentsViewModel.updateCanDismissDesktopTask(mUtils.canDismissDesktopTaskViews());
         traceEnd(Trace.TRACE_TAG_APP);
     }
 
@@ -1185,6 +1186,7 @@ public abstract class RecentsView<
         if (mEmptyRecentsMessageView == null) {
             updateEmptyMessage();
         }
+        mRecentsViewModel.updateCanDismissDesktopTask(mUtils.canDismissDesktopTaskViews());
         traceEnd(Trace.TRACE_TAG_APP);
     }
 

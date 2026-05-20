@@ -93,4 +93,8 @@ constructor(
     fun setRunningTaskShowScreenshot(showScreenshot: Boolean) {
         recentsViewData.runningTaskShowScreenshot.value = showScreenshot
     }
+
+    fun updateCanDismissDesktopTask(canDismiss: Boolean) {
+        recentsViewData.canDismissDesktopTask.value = canDismiss
+    }
 }

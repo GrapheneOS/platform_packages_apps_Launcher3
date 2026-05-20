@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -72,12 +73,18 @@ constructor(
 
     private val taskModels =
         taskIds.flatMapLatest { ids ->
-            // Combine Tasks requests
-            val taskFlows =
-                ids.map { id ->
-                    getTaskUseCase(id).distinctUntilChanged().map { taskModel -> id to taskModel }
-                }
-            combine(taskFlows) { taskArray -> taskArray }
+            if (ids.isEmpty()) {
+                flowOf(emptyArray<Pair<Int, TaskModel?>>())
+            } else {
+                // Combine Tasks requests
+                val taskFlows =
+                    ids.map { id ->
+                        getTaskUseCase(id).distinctUntilChanged().map { taskModel ->
+                            id to taskModel
+                        }
+                    }
+                combine(taskFlows) { taskArray -> taskArray }
+            }
         }
 
     val state: Flow<TaskTileUiState> =
@@ -89,13 +96,15 @@ constructor(
                 recentsViewData.overlayEnabled,
                 recentsViewData.settledFullyVisibleTaskIds,
                 recentsViewData.centralTaskIds,
+                recentsViewData.canDismissDesktopTask,
             ) {
                 taskModels: Array<Pair<Int, TaskModel?>>,
                 runningTaskIds: Set<Int>,
                 runningTaskShowScreenshot: Boolean,
                 isOverlayEnabled: Boolean,
                 settledFullyVisibleTaskIds: Set<Int>,
-                centralTaskIds: Set<Int> ->
+                centralTaskIds: Set<Int>,
+                canDismissDesktopTask: Boolean ->
                 val taskIds = taskModels.map { it.first }.toSet()
                 val isCentralTask = taskIds == centralTaskIds
                 val overlayEnabled =
@@ -107,8 +116,9 @@ constructor(
                     }
                 val isLiveTile = runningTaskIds == taskIds && !runningTaskShowScreenshot
                 val taskData = mapToTaskData(taskModels, isLiveTile)
+                val canDismissTask = taskViewType != TaskViewType.DESKTOP || canDismissDesktopTask
 
-                mapToTaskTile(taskData, overlayEnabled, isCentralTask)
+                mapToTaskTile(taskData, overlayEnabled, isCentralTask, canDismissTask)
             }
             .distinctUntilChanged()
             .debounce { state ->
@@ -205,6 +215,7 @@ constructor(
         tasks: List<TaskData>,
         overlayEnabled: Boolean,
         isCentralTask: Boolean,
+        canDismissTask: Boolean,
     ): TaskTileUiState {
         val firstThumbnailData = (tasks.firstOrNull() as? TaskData.Data)?.thumbnailData
         return TaskTileUiState(
@@ -213,6 +224,7 @@ constructor(
             sysUiStatusNavFlags = getSysUiStatusNavFlagsUseCase(firstThumbnailData),
             taskOverlayEnabled = overlayEnabled,
             isCentralTask = isCentralTask,
+            canDismissTask = canDismissTask,
         )
     }
 

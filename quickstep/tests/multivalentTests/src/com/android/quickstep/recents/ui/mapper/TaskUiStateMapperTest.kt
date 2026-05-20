@@ -24,7 +24,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT
@@ -334,10 +333,10 @@ class TaskUiStateMapperTest {
     }
 
     @Test
-    fun toTaskDismissButtonState_showDismissButton() {
+    fun toTaskDismissButtonState_canDismissTask_showDismissButton() {
         val result =
             TaskUiStateMapper.toTaskDismissButtonState(
-                isDesktopTaskView = false,
+                canDimissTask = true,
                 onClickClose = CLOSE_CALLBACK,
             )
 
@@ -345,10 +344,10 @@ class TaskUiStateMapperTest {
     }
 
     @Test
-    fun toTaskDismissButtonState_isDesktopTaskView_hideDismissButton() {
+    fun toTaskDismissButtonState_cannotDismissTask_hideDismissButton() {
         val result =
             TaskUiStateMapper.toTaskDismissButtonState(
-                isDesktopTaskView = true,
+                canDimissTask = false,
                 onClickClose = CLOSE_CALLBACK,
             )
         assertThat(result).isEqualTo(TaskDismissButtonState.Disabled)

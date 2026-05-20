@@ -518,6 +518,7 @@ constructor(
             // transition
             hoverBorderAnimator.setBorderVisibility(visible = field && isHovered, animated = false)
             focusBorderAnimator.setBorderVisibility(visible = field && isFocused, animated = false)
+            setTaskDismissButtonVisibility(visible = field && isHovered)
 
             taskContentViews.forEach { taskContentView -> taskContentView.borderEnabled = value }
         }
@@ -615,14 +616,14 @@ constructor(
                 MotionEvent.ACTION_HOVER_ENTER -> {
                     getThumbnailBounds(thumbnailBounds)
                     hoverBorderVisible = event.isWithinThumbnailBounds()
-                    showTaskDismissButton()
+                    setTaskDismissButtonVisibility(true)
                 }
                 MotionEvent.ACTION_HOVER_MOVE ->
                     hoverBorderVisible = event.isWithinThumbnailBounds()
                 MotionEvent.ACTION_HOVER_EXIT -> {
                     hoverBorderVisible = false
                     if (taskDismissButton?.isHovered == false) {
-                        hideTaskDismissButton()
+                        setTaskDismissButtonVisibility(false)
                     }
                 }
                 else -> {}
@@ -633,6 +634,10 @@ constructor(
 
     open fun initialiseInjectables(component: ActivityContextComponent) {
         component.inject(this)
+    }
+
+    private fun setTaskDismissButtonVisibility(visible: Boolean) {
+        if (visible) showTaskDismissButton() else hideTaskDismissButton()
     }
 
     private fun showTaskDismissButton() {
@@ -935,17 +940,16 @@ constructor(
                 ) {
                     container.digitalWellBeingToast.initialize()
                 }
-
-                val dismissTaskViewOnClick: () -> Unit = {
-                    recentsView?.dismissTaskView(container.taskView, /* removeTask= */ true)
-                }
-                setTaskDismissButtonState(
-                    TaskUiStateMapper.toTaskDismissButtonState(
-                        (type == TaskViewType.DESKTOP),
-                        dismissTaskViewOnClick,
-                    )
-                )
             }
+            val dismissTaskViewOnClick: () -> Unit = {
+                recentsView?.dismissTaskView(this, /* removeTask= */ true)
+            }
+            setTaskDismissButtonState(
+                TaskUiStateMapper.toTaskDismissButtonState(
+                    canDimissTask = state.canDismissTask,
+                    onClickClose = dismissTaskViewOnClick,
+                )
+            )
         }
 
     private fun setTaskDismissButtonState(state: TaskDismissButtonState) {
@@ -1249,18 +1253,22 @@ constructor(
     protected open fun setIconState(container: TaskContainer, state: TaskData?) =
         traceSection("TaskView.setIconState") {
             if (state is TaskData.Data) {
-                setIcon(container.iconView, state.icon)
+                setAppChipIcon(container.iconView, state.icon)
+                setAppChipClickEnabled(container.iconView, true)
                 container.iconView.setText(state.title)
             } else {
-                setIcon(container.iconView, null)
+                setAppChipIcon(container.iconView, null)
+                setAppChipClickEnabled(container.iconView, false)
                 container.iconView.setText(null)
             }
         }
 
-    protected fun setIcon(iconView: IconAppChipView, icon: Drawable?) {
+    protected fun setAppChipIcon(iconView: IconAppChipView, icon: Drawable?) =
+        iconView.setDrawable(icon)
+
+    protected fun setAppChipClickEnabled(iconView: IconAppChipView, enabled: Boolean) {
         with(iconView) {
-            if (icon != null) {
-                setDrawable(icon)
+            if (enabled) {
                 setOnClickListener {
                     if (!confirmSecondSplitSelectApp()) {
                         showTaskMenu(this)
@@ -1271,9 +1279,8 @@ constructor(
                     showTaskMenu(this)
                 }
             } else {
-                setDrawable(null)
                 setOnClickListener(null)
-                setOnLongClickListener(null)
+                onLongClickListener = null
             }
         }
     }
