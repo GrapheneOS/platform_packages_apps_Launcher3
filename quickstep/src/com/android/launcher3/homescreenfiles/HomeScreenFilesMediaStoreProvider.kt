@@ -41,6 +41,7 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.WorkerThread
 import androidx.core.database.getStringOrNull
+import com.android.launcher3.Flags.enableHomeScreenFilesPerfMitigations
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
@@ -264,7 +265,8 @@ constructor(
     override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): CanCopyOrMoveToHomeScreen =
         when {
             uriList.isNullOrEmpty() -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
-            uriList.size > MAX_BATCH_SIZE -> CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+            enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE ->
+                CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
             uriList.all(::canCopyOrMoveToHomeScreen) -> CanCopyOrMoveToHomeScreen.TRUE
             else -> CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
         }
@@ -283,7 +285,10 @@ constructor(
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
-                if (uriList.isEmpty() || uriList.size > MAX_BATCH_SIZE) {
+                if (uriList.isEmpty()) {
+                    return@also
+                }
+                if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
                     futures.forEach { it.complete(false) }
                     return@also
                 }
@@ -315,7 +320,8 @@ constructor(
     override fun canCopyToHomeScreen(uriList: List<Uri>?): CanCopyToHomeScreen =
         when {
             uriList.isNullOrEmpty() -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
-            uriList.size > MAX_BATCH_SIZE -> CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+            enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE ->
+                CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
             uriList.all(::canCopyToHomeScreen) -> CanCopyToHomeScreen.TRUE
             else -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
         }
@@ -329,7 +335,10 @@ constructor(
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
-                if (uriList.isEmpty() || uriList.size > MAX_BATCH_SIZE) {
+                if (uriList.isEmpty()) {
+                    return@also
+                }
+                if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
                     futures.forEach { it.complete(false) }
                     return@also
                 }
