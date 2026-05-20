@@ -24,6 +24,7 @@ import static com.android.launcher3.LauncherState.HINT_STATE;
 import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
+import static com.android.launcher3.MotionEventsUtils.isTrackpadThreeFingerSwipe;
 import static com.android.launcher3.Utilities.EDGE_NAV_BAR;
 import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.util.NavigationMode.THREE_BUTTONS;
@@ -290,7 +291,7 @@ public class NoButtonNavbarToOverviewTouchController extends PortraitStatesTouch
 
         float upDisplacement = -yDisplacement;
         if (mShouldEnableTouchpadGestures
-                && mIsTrackpadSwipe && !mStartedOverview
+                && isTrackpadThreeFingerSwipe(event) && !mStartedOverview
                 && upDisplacement >= mTrackpadOverviewThreshold) {
             setupOverviewModeTransition();
         }
