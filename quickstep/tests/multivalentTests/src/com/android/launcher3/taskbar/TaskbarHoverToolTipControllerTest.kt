@@ -155,6 +155,44 @@ class TaskbarHoverToolTipControllerTest {
             iconView.dispatchGenericMotionEvent(HOVER_ENTER)
         }
         assertThat(isHoverToolTipOpen).isFalse()
+        // Autohide should still be suspended even if the tooltip is not shown
+        assertThat(autohideSuspendController.isTransientTaskbarStashingSuspended).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            // Dispatch HOVER_EXIT to verify it doesn't crash and resets the suspend flag
+            iconView.dispatchGenericMotionEvent(HOVER_EXIT)
+        }
+        assertThat(isHoverToolTipOpen).isFalse()
+        assertThat(autohideSuspendController.isTransientTaskbarStashingSuspended).isFalse()
+    }
+
+    @Test
+    fun onHover_nullHoverView_doesNotRevealTooltip() {
+        runOnTaskbarUiThreadSync {
+            val container = FrameLayout(taskbarContext)
+            taskbarContext.dragLayer.addView(container)
+
+            // Instantiate the controller with a null hover view.
+            val controller = TaskbarHoverToolTipController(taskbarContext, container, null)
+
+            // Simulate hover enter event.
+            controller.onHover(container, HOVER_ENTER)
+
+            // Verify that the tooltip is not shown and no crash occurs.
+            assertThat(isHoverToolTipOpen).isFalse()
+        }
+    }
+
+    @Test
+    fun onHover_hoverExitWithoutHoverEnter_doesNotCrash() {
+        runOnTaskbarUiThreadSync {
+            // Dispatch HOVER_EXIT without a prior HOVER_ENTER.
+            iconView.dispatchGenericMotionEvent(HOVER_EXIT)
+        }
+
+        // Verify state remains unchanged and safe
+        assertThat(isHoverToolTipOpen).isFalse()
+        assertThat(autohideSuspendController.isTransientTaskbarStashingSuspended).isFalse()
     }
 
     @Test
