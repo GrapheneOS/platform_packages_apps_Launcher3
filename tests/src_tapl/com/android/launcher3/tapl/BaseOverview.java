@@ -24,7 +24,6 @@ import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.eventListToString;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.tapl.LauncherInstrumentation.log;
-import static com.android.launcher3.tapl.OverviewTask.TASK_START_EVENT;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.testLogD;
@@ -32,7 +31,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.testLogD;
 import static org.junit.Assert.assertEquals;
 
 import android.graphics.Rect;
-import android.view.KeyEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -41,7 +39,6 @@ import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
 
-import com.android.launcher3.tapl.Taskbar.TaskbarLocation;
 import com.android.launcher3.testing.shared.TestProtocol;
 
 import java.util.ArrayList;
@@ -721,14 +718,27 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     }
 
     /**
+     * Represents the possible states to transition to from Overview.
+     */
+    public enum ToState {
+        HOME,
+        APP,
+        DESK
+    }
+
+    /**
      * Presses the esc key to dismiss Overview.
      */
-    public Workspace dismissByEscKey() {
+    public Workspace dismissByEscKey(ToState toState) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
+            if (toState == ToState.DESK) {
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+            }
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_ALT_ESC_UP);
-            mLauncher.runToState(
+            mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.getDevice().pressKeyCode(KEYCODE_ESCAPE),
-                    NORMAL_STATE_ORDINAL, "pressing esc key");
+                    "pressing esc key",
+                    toState);
             try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                     "pressed esc key")) {
                 return mLauncher.getWorkspace();

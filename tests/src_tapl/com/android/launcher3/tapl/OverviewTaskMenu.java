@@ -16,6 +16,7 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.LauncherInstrumentation.eventListToString;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_MODAL_TASK_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_SPLIT_SELECT_ORDINAL;
@@ -108,8 +109,8 @@ public final class OverviewTaskMenu {
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("App info")).click(),
                     "tapped app info menu item",
-                    /* isSwitchingToDesk= */
-                    mLauncher.getLauncherProcessInfo().isInDesktopFirstMode());
+                    mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()
+                            ? ToState.DESK : ToState.APP);
 
             try (LauncherInstrumentation.Closable c1 =
                          mLauncher.getContextTracker().addContextLayer(
@@ -151,7 +152,7 @@ public final class OverviewTaskMenu {
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.findObjectInContainer(mMenu, By.text("Desktop")).click(),
                     "tapped desktop menu item",
-                    /* isSwitchingToDesk= */ true);
+                    ToState.DESK);
 
             try (LauncherInstrumentation.Closable ignored2 =
                          mLauncher.getContextTracker().addContextLayer(

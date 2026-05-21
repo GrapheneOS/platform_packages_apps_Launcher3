@@ -16,6 +16,7 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DEFAULT;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DESKTOP;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.SPLIT_BOTTOM_OR_RIGHT;
@@ -298,7 +299,8 @@ public final class OverviewTask {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
             }
             mLauncher.executeAndWaitForOverviewExit(
-                    action, actionName, isDesktopTask);
+                    action, actionName,
+                    isDesktopTask ? ToState.DESK : ToState.APP);
 
             if (mOverview.getContainerType()
                     == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {
@@ -431,7 +433,7 @@ public final class OverviewTask {
             mLauncher.executeAndWaitForOverviewExit(
                     thumbnailView::click,
                     "clicking on a desktop thumbnail view",
-                    /* isSwitchingToDesk= */ true);
+                    ToState.DESK);
             return new LaunchedAppState(mLauncher, /* inDesktopMode= */ true);
         }
     }
@@ -467,7 +469,7 @@ public final class OverviewTask {
                                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
                     },
                     "tapping on the empty space in the desktop task view",
-                    /* isSwitchingToDesk= */ true);
+                    ToState.DESK);
             return new LaunchedAppState(mLauncher, /* inDesktopMode= */ true);
         }
     }
