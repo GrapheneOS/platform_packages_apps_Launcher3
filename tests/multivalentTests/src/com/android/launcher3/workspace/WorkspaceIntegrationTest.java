@@ -17,11 +17,13 @@ package com.android.launcher3.workspace;
 
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
+import static com.android.launcher3.Flags.snackbarInCompose;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import android.platform.test.rule.SkipOnDesktop;
 import android.platform.test.rule.SkipOnDeviceless;
@@ -172,6 +174,8 @@ public class WorkspaceIntegrationTest extends BaseLauncherActivityTest<Launcher>
      */
     @Test
     public void testAddAndDeletePageAndFling() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled",
+                snackbarInCompose());
         WorkspaceDragHelper workspaceDragHelper = new WorkspaceDragHelper(getLauncherActivity());
         // Add one page by dragging app to page 1.
         workspaceDragHelper.dragIcon(

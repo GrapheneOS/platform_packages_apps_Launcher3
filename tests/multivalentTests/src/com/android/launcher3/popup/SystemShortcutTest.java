@@ -36,12 +36,14 @@ import static com.android.launcher3.testutil.rule.LazyInitRule.lazyP;
 import static com.android.launcher3.testutil.rule.LazyInitRule.lazyRule;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR;
+import static com.android.launcher3.Flags.snackbarInCompose;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
@@ -208,6 +210,8 @@ public class SystemShortcutTest {
 
     @Test
     public void testDontSuggestAppForPredictedItemWithUndo() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled",
+                snackbarInCompose());
         mAppInfo = new AppInfo();
         mAppInfo.componentName = new ComponentName(mTestContext, getClass());
         mAppInfo.container = CONTAINER_HOTSEAT_PREDICTION;

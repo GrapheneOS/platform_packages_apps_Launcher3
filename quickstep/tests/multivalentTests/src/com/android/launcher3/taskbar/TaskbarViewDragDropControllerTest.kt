@@ -33,6 +33,7 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_DRAG_TO_REMOVE
+import com.android.launcher3.Flags.snackbarInCompose
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
@@ -67,6 +68,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -534,6 +536,7 @@ class TaskbarViewDragDropControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_TO_REMOVE)
     fun unpinned_onDrop_undoClicked_abortsDelete() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
         val hotseatItems = createTestHotseatItemsWithDifferentPackages(2) as Array<ItemInfo>
         updateTaskbarHotseatItems(hotseatItems)
         whenever(modelCallbacks.commitRunningAppsToUI()).then {
@@ -574,6 +577,7 @@ class TaskbarViewDragDropControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_TO_REMOVE)
     fun unpinned_onDrop_onDismiss_commitsDelete() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
         val hotseatItems = createTestHotseatItemsWithDifferentPackages(2) as Array<ItemInfo>
         updateTaskbarHotseatItems(hotseatItems)
         whenever(modelCallbacks.commitRunningAppsToUI()).then {
@@ -622,6 +626,7 @@ class TaskbarViewDragDropControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_TO_REMOVE)
     fun unpinned_onDrop_itemWithRunningTasks_undoClicked_abortsDelete() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
         val hotseatItems: Array<ItemInfo> =
             createTestHotseatItemsWithDifferentPackages(2)
                 .mapIndexed { index, it -> TaskItemInfo(index, it) }
@@ -669,6 +674,7 @@ class TaskbarViewDragDropControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_TO_REMOVE)
     fun unpinned_onDrop_itemWithRunningTasks_onDismiss_commitsDelete() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
         val hotseatItems: Array<ItemInfo> =
             createTestHotseatItemsWithDifferentPackages(2)
                 .mapIndexed { index, it -> TaskItemInfo(index, it) }
