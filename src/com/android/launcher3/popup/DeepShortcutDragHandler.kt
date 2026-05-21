@@ -20,5 +20,9 @@ import com.android.launcher3.model.data.ItemInfoWithIcon
 
 /** Interface for handling drag operations on deep shortcuts. */
 interface DeepShortcutDragHandler {
-    fun onDeepShortcutLongPress(itemInfo: ItemInfoWithIcon, touchPoint: PointF)
+    fun onDeepShortcutLongPress(
+        itemInfo: ItemInfoWithIcon,
+        touchPoint: PointF,
+        isMouseDrag: Boolean,
+    )
 }

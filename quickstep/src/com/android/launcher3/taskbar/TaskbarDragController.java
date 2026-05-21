@@ -195,7 +195,24 @@ public class TaskbarDragController extends DragController implements
      * @return Whether {@link View#startDragAndDrop} started successfully.
      */
     public boolean startDragOnLongClick(View view) {
-        return startDragOnLongClick(view, null, null);
+        return startDragOnLongClick(view, null, null, new DragOptions());
+    }
+
+    /**
+     * Attempts to start a drag and drop operation for the given view.
+     *
+     * @param view The view on which the drag operation is being initiated.
+     * @param iconShift The offset of the icon from the view's origin, used for animating the drag
+     *                  preview's initial position.
+     * @param dragOptions The options that configure how the drag should behave.
+     * @return {@code true} if the drag operation was successfully started, {@code false} if it was
+     *         disallowed or the view was invalid.
+     */
+    public boolean startDragOnLongClickWithOptions(
+            View view,
+            @Nullable Point iconShift,
+            DragOptions dragOptions) {
+        return startDragOnLongClick(view, null, iconShift, dragOptions);
     }
 
     /** Starts a drag for the provided shortcutView */
@@ -204,7 +221,7 @@ public class TaskbarDragController extends DragController implements
         return startDragOnLongClick(
                 shortcutView.getBubbleText(),
                 new ShortcutDragPreviewProvider(shortcutView.getIconView(), iconShift),
-                iconShift);
+                iconShift, new DragOptions());
     }
 
     private void updateIsDragging() {
@@ -224,7 +241,8 @@ public class TaskbarDragController extends DragController implements
     private boolean startDragOnLongClick(
             View view,
             @Nullable DragPreviewProvider dragPreviewProvider,
-            @Nullable Point iconShift) {
+            @Nullable Point iconShift,
+            DragOptions dragOptions) {
         if (view instanceof BubbleTextHolder) {
             view = ((BubbleTextHolder) view).getBubbleText();
         }
@@ -233,7 +251,7 @@ public class TaskbarDragController extends DragController implements
         }
         TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onTaskbarItemLongClick");
         return startDragWithOptions((BubbleTextView) view, dragPreviewProvider, iconShift,
-                new DragOptions());
+                dragOptions);
     }
 
     /**

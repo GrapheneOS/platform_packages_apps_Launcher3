@@ -89,7 +89,7 @@ fun ComposePopup(
     viewModel: PopupViewModel,
     onClickListener: (PopupClickEvent) -> Unit,
     onAddIconClick: ((ItemInfoWithIcon) -> Unit)?,
-    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset) -> Unit,
+    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
     onMaxHeightMeasured: ((Int) -> Unit)?,
 ) {
     val state = viewModel.state
@@ -149,7 +149,7 @@ private fun ComposePopupContent(
     targetState: PopupUiState,
     onClickListener: (PopupClickEvent) -> Unit,
     onAddIconClick: ((ItemInfoWithIcon) -> Unit)?,
-    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset) -> Unit,
+    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
     onMaxHeightMeasured: ((Int) -> Unit)?,
 ) {
     val density = LocalDensity.current
@@ -367,7 +367,7 @@ fun ExpandableHybridPopup(
     onToggle: (ExpandedSection) -> Unit,
     onClickListener: (PopupClickEvent) -> Unit,
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
-    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset) -> Unit,
+    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
 ) {
     val systemTransitionState = remember { MutableTransitionState(isSystemShortcutsExpanded) }
     LaunchedEffect(isSystemShortcutsExpanded) {
@@ -504,7 +504,7 @@ private fun DeepShortcutsContent(
     deepShortcuts: List<ItemInfoWithIcon?>,
     onClick: (PopupClickEvent) -> Unit,
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
-    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset) -> Unit,
+    onDeepShortcutLongPress: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.testTag(DEEP_SHORTCUTS_CONTAINER)) {
         deepShortcuts.forEach { shortcut ->
@@ -512,7 +512,9 @@ private fun DeepShortcutsContent(
                 shortcut = shortcut,
                 onClick = onClick,
                 onAddButtonClick = onAddButtonClick,
-                onLongClick = { item, offset -> onDeepShortcutLongPress(item, offset) },
+                onLongClick = { item, offset, isMouseDrag ->
+                    onDeepShortcutLongPress(item, offset, isMouseDrag)
+                },
             )
         }
     }

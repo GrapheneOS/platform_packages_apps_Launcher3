@@ -19,6 +19,7 @@ import android.graphics.PointF
 import android.view.LayoutInflater
 import android.view.View
 import com.android.launcher3.R
+import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.DeepShortcutDragHandler
@@ -29,7 +30,11 @@ import com.android.launcher3.views.BaseDragLayer
 /** Handles dragging deep shortcuts from the taskbar. */
 class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
     DeepShortcutDragHandler {
-    override fun onDeepShortcutLongPress(itemInfo: ItemInfoWithIcon, touchPoint: PointF) {
+    override fun onDeepShortcutLongPress(
+        itemInfo: ItemInfoWithIcon,
+        touchPoint: PointF,
+        isMouseDrag: Boolean,
+    ) {
         if (context.dragController.isDragging) {
             return
         }
@@ -58,6 +63,10 @@ class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
             }
         context.dragLayer.addView(shortcutView, lp)
 
-        (context.dragController as TaskbarDragController).startDragOnLongClick(shortcutView)
+        (context.dragController as TaskbarDragController).startDragOnLongClickWithOptions(
+            shortcutView,
+            /*iconShift*/ null,
+            DragOptions().apply { this.isMouseDrag = isMouseDrag },
+        )
     }
 }

@@ -34,7 +34,11 @@ class LauncherDeepShortcutDragHandler(
     private val container: PopupContainer<*>,
 ) : DeepShortcutDragHandler {
 
-    override fun onDeepShortcutLongPress(itemInfo: ItemInfoWithIcon, touchPoint: PointF) {
+    override fun onDeepShortcutLongPress(
+        itemInfo: ItemInfoWithIcon,
+        touchPoint: PointF,
+        isMouseDrag: Boolean,
+    ) {
         if (!ItemLongClickListener.canStartDrag(launcher)) {
             return
         }
@@ -68,7 +72,7 @@ class LauncherDeepShortcutDragHandler(
             container,
             itemInfo,
             previewProvider,
-            DragOptions(),
+            DragOptions().apply { this.isMouseDrag = isMouseDrag },
         )
 
         // TODO: support dragging from within folder without having to close it

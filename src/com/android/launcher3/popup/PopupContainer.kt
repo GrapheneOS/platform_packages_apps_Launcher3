@@ -227,11 +227,12 @@ open class PopupContainer<T : ActivityContext>(
                                     folder?.close(true)
                                 }
                             else null,
-                        onDeepShortcutLongPress = { itemInfoWithIcon, offset ->
+                        onDeepShortcutLongPress = { itemInfoWithIcon, offset, isMouseDrag ->
                             val touchPoint = PointF(offset.x, offset.y)
                             deepShortcutDragHandler?.onDeepShortcutLongPress(
                                 itemInfoWithIcon,
                                 touchPoint,
+                                isMouseDrag,
                             )
                         },
                         onMaxHeightMeasured = { maxHeightPx -> positionAndShow(maxHeightPx) },

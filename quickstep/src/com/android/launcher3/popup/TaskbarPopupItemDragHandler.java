@@ -20,6 +20,7 @@ import android.graphics.Point;
 import android.view.MotionEvent;
 import android.view.View;
 
+import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.taskbar.BaseTaskbarContext;
 
@@ -27,6 +28,7 @@ public class TaskbarPopupItemDragHandler implements PopupItemDragHandler {
 
     protected final Point mIconLastTouchPos = new Point();
     private final BaseTaskbarContext mContext;
+    private boolean mIsMouseDrag;
 
     public TaskbarPopupItemDragHandler(BaseTaskbarContext context) {
         mContext = context;
@@ -40,6 +42,7 @@ public class TaskbarPopupItemDragHandler implements PopupItemDragHandler {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_MOVE:
                 mIconLastTouchPos.set((int) ev.getX(), (int) ev.getY());
+                mIsMouseDrag = ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE;
                 break;
         }
         return false;
@@ -59,7 +62,9 @@ public class TaskbarPopupItemDragHandler implements PopupItemDragHandler {
                 .getTaskbarProfile()
                 .getIconSize();
 
-        mContext.getDragController().startDragOnLongClick(sv, iconShift);
+        DragOptions dragOptions = new DragOptions();
+        dragOptions.isMouseDrag = mIsMouseDrag;
+        mContext.getDragController().startDragOnLongClickWithOptions(sv, iconShift, dragOptions);
         return false;
     }
 }

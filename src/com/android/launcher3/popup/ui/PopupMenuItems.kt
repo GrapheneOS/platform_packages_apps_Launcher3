@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -104,7 +105,7 @@ fun PopupMenuItem(
     title: String,
     itemContentDescription: String,
     onClick: () -> Unit,
-    onLongClick: ((Offset) -> Unit)? = null,
+    onLongClick: ((Offset, Boolean) -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     val rowInteractionSource = remember { MutableInteractionSource() }
@@ -113,6 +114,7 @@ fun PopupMenuItem(
 
     var layoutCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var lastTouchOffset by remember { mutableStateOf(Offset.Zero) }
+    var lastPointerType by remember { mutableStateOf(PointerType.Touch) }
     val haptic = LocalHapticFeedback.current
 
     Surface(
@@ -142,6 +144,7 @@ fun PopupMenuItem(
                                     val change = event.changes.firstOrNull()
                                     if (change != null && change.pressed) {
                                         lastTouchOffset = change.position
+                                        lastPointerType = change.type
                                     }
                                 }
                             }
@@ -156,7 +159,10 @@ fun PopupMenuItem(
                                         {
                                             val position =
                                                 layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                            onLongClick.invoke(position + lastTouchOffset)
+                                            onLongClick.invoke(
+                                                position + lastTouchOffset,
+                                                lastPointerType == PointerType.Mouse,
+                                            )
                                         }
                                     }
                                 } else null,
@@ -165,13 +171,13 @@ fun PopupMenuItem(
                             if (Flags.enableCursorDrivenWorkflows() && onLongClick != null) {
                                 Modifier.pointerInput(Unit) {
                                     detectDragGesturesByPointerType(
-                                        onDragStart = { offset, _ ->
+                                        onDragStart = { offset, isMouseDrag ->
                                             haptic.performHapticFeedback(
                                                 HapticFeedbackType.LongPress
                                             )
                                             val position =
                                                 layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                            onLongClick.invoke(position + offset)
+                                            onLongClick.invoke(position + offset, isMouseDrag)
                                         },
                                         shouldConsumeEvents = false,
                                     )
@@ -319,13 +325,13 @@ fun DeepShortcutMenuItem(
     shortcut: ItemInfoWithIcon?,
     onClick: (PopupClickEvent) -> Unit,
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
-    onLongClick: (ItemInfoWithIcon, Offset) -> Unit,
+    onLongClick: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
 ) {
     val iconComposable: @Composable () -> Unit
     val itemTitle: String
     val itemContentDescription: String
     val itemOnClick: () -> Unit
-    val itemOnLongClick: ((Offset) -> Unit)?
+    val itemOnLongClick: ((Offset, Boolean) -> Unit)?
     val itemTrailingContent: @Composable (() -> Unit)?
     var iconWindowBounds by remember { mutableStateOf(Rect()) }
 
@@ -356,7 +362,9 @@ fun DeepShortcutMenuItem(
             )
         }
         itemOnClick = { onClick(DeepShortcutClickEvent(shortcut, iconWindowBounds)) }
-        itemOnLongClick = { screenOffset -> onLongClick(shortcut, screenOffset) }
+        itemOnLongClick = { screenOffset, isMouseDrag ->
+            onLongClick(shortcut, screenOffset, isMouseDrag)
+        }
         itemTrailingContent =
             if (onAddButtonClick != null && addInteractionSource != null) {
                 {
