@@ -52,6 +52,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.savedstate.SavedStateRegistryOwner;
 
@@ -578,12 +579,18 @@ public interface ActivityContext extends SavedStateRegistryOwner {
 
     /** Closes the closeable when this context is destroyed */
     default void closeOnDestroy(SafeCloseable closeable) {
-        getUiExecutor().execute(() -> getLifecycle().addObserver(new DefaultLifecycleObserver() {
-            @Override
-            public void onDestroy(@NonNull LifecycleOwner owner) {
+        getUiExecutor().execute(() -> {
+            if (getLifecycle().getCurrentState() == Lifecycle.State.DESTROYED) {
                 closeable.close();
+            } else {
+                getLifecycle().addObserver(new DefaultLifecycleObserver() {
+                    @Override
+                    public void onDestroy(@NonNull LifecycleOwner owner) {
+                        closeable.close();
+                    }
+                });
             }
-        }));
+        });
     }
 
     /** Returns permissions obtained from the specified drag event. */
