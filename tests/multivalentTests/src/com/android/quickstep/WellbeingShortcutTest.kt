@@ -209,6 +209,7 @@ class WellbeingShortcutTest {
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
             digitalWellBeingToast = null,
             taskOverlayFactory,
+            mock<FullscreenDrawParams>(),
         )
 
     private fun createTaskViewMock(): TaskView {

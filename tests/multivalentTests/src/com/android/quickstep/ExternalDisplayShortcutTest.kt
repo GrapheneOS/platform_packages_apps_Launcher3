@@ -179,6 +179,7 @@ class ExternalDisplayShortcutTest {
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
             digitalWellBeingToast = null,
             overlayFactory,
+            mock<FullscreenDrawParams>(),
         )
 
     private fun createTaskViewMock(): TaskView {

@@ -253,6 +253,7 @@ class DesktopShortcutTest {
             stagePosition,
             digitalWellBeingToast = null,
             overlayFactory,
+            mock<FullscreenDrawParams>(),
         )
 
     private fun createTaskViewMock(): TaskView {
