@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Flags
+import com.android.launcher3.Flags.snackbarInCompose
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.UndoDeleteController
@@ -50,6 +51,7 @@ import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.StringSubject
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -102,6 +104,7 @@ class ItemDeleteHandlerTest {
 
     @Before
     fun setup() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
         homeScreenFilesProvider = spy(HomeScreenFilesNoOpProvider())
         // Late initialization of `PopupDataSource` is required because some of the created
         // `PopupData` use feature flags.

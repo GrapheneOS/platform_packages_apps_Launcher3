@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Flags.snackbarInCompose
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
@@ -36,6 +37,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +55,8 @@ class SnackbarIntegrationTest {
 
     @Before
     fun setUp() {
+        assumeFalse("b/515107977: `snackbar_in_compose` is enabled", snackbarInCompose())
+
         launcherActivity.initializeActivity()
         launcherActivity.waitAndGet("Get launcher") {
             launcher = it
