@@ -760,7 +760,7 @@
     <!-- Title for the screen to create new workspace screens using the organizer. [CHAR_LIMIT=40] -->
     <string name="organizer_create_screen_title">Create screen</string>
     <string name="organizer_create_screen_loading_title" translatable="false">Creating...</string>
-    <string name="organizer_create_screen_description" >Choose a category to add apps and widgets from your phone</string>
+    <string name="organizer_create_screen_description" >Choose a category to add apps\nand widgets from your phone</string>
 
     <!-- Description for the back button in the organizer screen. [CHAR_LIMIT=300] -->
     <string name="organizer_back_button_content_description" translatable="false"> Back button </string>

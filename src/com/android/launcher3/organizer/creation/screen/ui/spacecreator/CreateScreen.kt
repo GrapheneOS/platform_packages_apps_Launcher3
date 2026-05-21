@@ -22,38 +22,40 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.R
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
 import com.android.launcher3.organizer.generator.Topic
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateScreen(
     onArrowBack: () -> Unit,
@@ -61,44 +63,41 @@ fun CreateScreen(
     onNavigateToChooser: (topic: Topic) -> Unit,
 ) {
     val state by viewModel.createScreenState.collectAsStateWithLifecycle()
+    CreateScreenUi(
+        state = state,
+        onArrowBack = onArrowBack,
+        onNavigateToChooser = onNavigateToChooser,
+    )
+}
+
+@Composable
+fun CreateScreenUi(
+    state: CreateScreenState,
+    onArrowBack: () -> Unit,
+    onNavigateToChooser: (topic: Topic) -> Unit,
+) {
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = {
-            CenterAlignedTopAppBar(
-                modifier = Modifier.padding(CreateScreenDimens.contentSidePadding),
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                title = {
-                    Text(
-                        text = stringResource(R.string.organizer_create_screen_title),
-                        color = colorResource(R.color.materialColorOnSurface),
-                    )
-                },
-                navigationIcon = { OrganizerBackButton(onArrowBack) },
-            )
-        },
         content = { padding ->
             CreateScreenContent(
                 padding = padding,
                 topics = state.topics,
                 onTopicClick = { topic -> onNavigateToChooser.invoke(topic) },
+                onArrowBack = onArrowBack,
             )
         },
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CreateScreenContent(
     padding: PaddingValues,
     topics: List<TopicData>,
     onTopicClick: (topic: Topic) -> Unit,
+    onArrowBack: () -> Unit,
 ) {
     if (topics.isEmpty()) return
-    val mainTopicData = topics[0]
-    val otherTopicsData = topics.drop(1)
     Column(
         modifier =
             Modifier.padding(padding)
@@ -108,33 +107,32 @@ fun CreateScreenContent(
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(modifier = Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)) {
+            Box(modifier = Modifier.align(Alignment.CenterStart)) {
+                OrganizerBackButton(onArrowBack)
+            }
+            Text(
+                text = stringResource(R.string.organizer_create_screen_title),
+                color = Color.White,
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         Text(
-            modifier =
-                Modifier.padding(
-                    top = CreateScreenDimens.textDescriptionTopBottomPadding,
-                    bottom = CreateScreenDimens.textDescriptionTopBottomPadding,
-                    start = CreateScreenDimens.textDescriptionLeftRightPadding,
-                    end = CreateScreenDimens.textDescriptionLeftRightPadding,
-                ),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             text = stringResource(R.string.organizer_create_screen_description),
             textAlign = TextAlign.Center,
-            color = CreateScreenDimens.textColor,
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
         )
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(CreateScreenDimens.topicSpacing),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier.weight(1f),
         ) {
-            item(span = { GridItemSpan(this.maxLineSpan) }) {
-                TopicPreview(
-                    topic = mainTopicData.topic,
-                    icons = mainTopicData.icons,
-                    onTopicClick = onTopicClick,
-                    numberOfIconsToShow = 5,
-                )
-            }
-
-            items(otherTopicsData.size) { i ->
-                val topicData = otherTopicsData[i]
+            items(topics.size) { i ->
+                val topicData = topics[i]
                 TopicPreview(
                     topic = topicData.topic,
                     icons = topicData.icons,
@@ -151,55 +149,108 @@ fun TopicPreview(
     icons: List<Bitmap>,
     onTopicClick: (topic: Topic) -> Unit,
     modifier: Modifier = Modifier,
-    numberOfIconsToShow: Int = 3,
+    numberOfIconsToShow: Int = 4,
 ) {
     Column(
-        modifier = modifier.height(CreateScreenDimens.topicHeight),
+        modifier = modifier.clickable(onClick = { onTopicClick(topic) }),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        Row(
+        FlowRow(
             modifier =
                 Modifier.clip(RoundedCornerShape(CreateScreenDimens.topicRadius))
-                    .clickable(onClick = { onTopicClick(topic) })
-                    .align(Alignment.CenterHorizontally)
                     .background(
                         color = CreateScreenDimens.topicPreviewBackgroundColor,
-                        RoundedCornerShape(CreateScreenDimens.topicRadius),
+                        shape = RoundedCornerShape(CreateScreenDimens.topicRadius),
                     )
-                    .padding(CreateScreenDimens.topicPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(vertical = CreateScreenDimens.topicPadding, horizontal = 40.dp),
+            maxItemsInEachRow = 2,
+            horizontalArrangement =
+                Arrangement.spacedBy(CreateScreenDimens.topicSpacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(CreateScreenDimens.topicSpacing),
         ) {
-            repeat(numberOfIconsToShow) { index ->
-                if (index < icons.size) {
+            repeat(numberOfIconsToShow) { i ->
+                if (i < icons.size) {
                     Image(
-                        bitmap = icons[index].asImageBitmap(),
+                        bitmap = icons[i].asImageBitmap(),
                         contentDescription = null,
                         modifier = Modifier.size(CreateScreenDimens.iconSize).clip(CircleShape),
                     )
                 } else {
-                    Box(
-                        modifier =
-                            Modifier.size(CreateScreenDimens.iconSize)
-                                .background(Color.Gray.copy(alpha = 0.3f), CircleShape)
-                    )
+                    // This is to maintain the 4 item grid layout if less than 4 icons
+                    Box(modifier = Modifier.size(CreateScreenDimens.iconSize))
                 }
             }
         }
-        Text(text = stringResource(topic.labelRes), color = CreateScreenDimens.textColor)
+        Text(
+            text = stringResource(topic.labelRes),
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+        )
     }
 }
 
 // TODO(b/493996430): Remove hardcoded dimensions and move them to resources.
 object CreateScreenDimens {
-    val iconSize = 41.dp
+    val iconSize = 40.dp
     val topicPadding = 20.dp
-    val topicRadius = 24.dp
-    val topicHeight = 116.dp
-    val textDescriptionTopBottomPadding = 32.dp
-    val textDescriptionLeftRightPadding = 16.dp
+    val topicRadius = 60.dp
     val contentEndStartPadding = 16.dp
-    val topicSpacing = 4.dp
-    val contentSidePadding = 24.dp
-    val topicPreviewBackgroundColor = Color(0x52FFFFFF)
-    val textColor = Color.White
+    val topicSpacing = 8.dp
+    val topicPreviewBackgroundColor = Color.White.copy(alpha = 0.32f)
+}
+
+@Preview(name = "CreateScreen UI", showBackground = true)
+@Composable
+private fun CreateScreenPreview() {
+    val mockIcons =
+        listOf(
+                "#4285F4".toColorInt(),
+                "#EA4335".toColorInt(),
+                "#FBBC05".toColorInt(),
+                "#34A853".toColorInt(),
+            )
+            .map { color -> createBitmap(100, 100).apply { eraseColor(color) } }
+
+    val sampleTopics =
+        listOf(
+            TopicData(
+                Topic("MOST_USED", R.string.topic_category_most_used),
+                icons = mockIcons.subList(0, 3),
+            ),
+            TopicData(Topic("GAMES", R.string.topic_category_games), icons = mockIcons),
+            TopicData(
+                Topic("SOCIAL", R.string.topic_category_social),
+                icons = mockIcons.subList(1, 3),
+            ),
+            TopicData(
+                Topic("PRODUCTIVITY", R.string.topic_category_productivity),
+                icons = mockIcons,
+            ),
+            TopicData(Topic("NEWS", R.string.topic_category_news), icons = mockIcons),
+            TopicData(Topic("SOCIAL", R.string.topic_category_social), icons = mockIcons),
+            TopicData(Topic("AUDIO", R.string.topic_category_audio), icons = mockIcons),
+        )
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors =
+                            listOf(
+                                Color(0xFF003344),
+                                Color(0xFF2B354D),
+                                Color(0xFF882255),
+                                Color(0xFF001122),
+                            )
+                    )
+                )
+    ) {
+        CreateScreenUi(
+            state = CreateScreenState(topics = sampleTopics),
+            onArrowBack = {},
+            onNavigateToChooser = {},
+        )
+    }
 }
