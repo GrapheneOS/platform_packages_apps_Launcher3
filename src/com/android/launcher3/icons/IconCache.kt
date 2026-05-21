@@ -322,7 +322,7 @@ constructor(
         if (info.isFileSystemItem()) {
             val hsf = info.homeScreenFile
             if (hsf == null) {
-                info.bitmap = getDefaultIcon(info.user)
+                info.bitmap = BitmapInfo.LOW_RES_INFO
             } else {
                 val entry =
                     cacheLocked(
@@ -332,6 +332,9 @@ constructor(
                         HomeScreenFilesCachingLogic,
                         lookupFlag,
                     )
+                if (isDefaultIcon(entry.bitmap, info.user)) {
+                    entry.bitmap = BitmapInfo.LOW_RES_INFO
+                }
                 applyCacheEntry(entry, info)
             }
         } else if (info.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
