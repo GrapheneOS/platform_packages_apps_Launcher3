@@ -52,7 +52,6 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.H
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
-import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -70,7 +69,7 @@ class HomeScreenFilesMediaStoreProvider
 constructor(
     @ApplicationContext private val context: Context,
     @ThreadPool private val executorService: ScheduledExecutorService,
-    @Assisted private val fileFactory: (path: String) -> File,
+    private val fileFactory: FileFactory,
     private val fileOperationServiceProxy: FileOperationServiceProxy,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
@@ -245,7 +244,7 @@ constructor(
                         // NOTE: Insertion into the media store doesn't guarantee the creation of
                         // the new folder on the file system because it is empty. To ensure new
                         // folder creation, we must do so explicitly using file system operations.
-                        val folder = fileFactory.invoke(c.getString(c.getColumnIndexOrThrow(DATA)))
+                        val folder = fileFactory.create(c.getString(c.getColumnIndexOrThrow(DATA)))
                         if (!folder.exists() && !folder.mkdirs()) {
                             Log.e(TAG, "Unable to create new folder due to 'File#mkdirs()' failure")
                             return@use false
@@ -534,7 +533,7 @@ constructor(
                                         displayName = it.getString(displayNameColumnIndex),
                                         mimeType = mimeType,
                                         isDirectory =
-                                            fileFactory.invoke(it.getString(dataColumnIndex)).let {
+                                            fileFactory.create(it.getString(dataColumnIndex)).let {
                                                 file ->
                                                 // Defer to [mimeType] when the file does not yet
                                                 // exist.
@@ -579,7 +578,7 @@ constructor(
                                 displayName = it.getString(displayNameColumnIndex),
                                 mimeType = mimeType,
                                 isDirectory =
-                                    fileFactory.invoke(it.getString(dataColumnIndex)).let { f ->
+                                    fileFactory.create(it.getString(dataColumnIndex)).let { f ->
                                         // Defer to [mimeType] when the file does not yet exist.
                                         (f.exists() && f.isDirectory) || (mimeType == MIME_TYPE_DIR)
                                     },
@@ -744,6 +743,6 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(fileFactory: (path: String) -> File): HomeScreenFilesMediaStoreProvider
+        fun create(): HomeScreenFilesMediaStoreProvider
     }
 }

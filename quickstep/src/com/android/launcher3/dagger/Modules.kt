@@ -98,7 +98,6 @@ import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
-import java.io.File
 import java.util.function.Consumer
 import javax.inject.Named
 
@@ -297,7 +296,7 @@ interface HomeScreenFilesModule {
         fun provideHomeScreenFilesProvider(
             factory: HomeScreenFilesMediaStoreProvider.Factory
         ): HomeScreenFilesProvider =
-            if (HomeScreenFilesUtils.isFeatureEnabled) factory.create(::File)
+            if (HomeScreenFilesUtils.isFeatureEnabled) factory.create()
             else HomeScreenFilesNoOpProvider()
     }
 }
