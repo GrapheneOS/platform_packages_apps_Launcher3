@@ -48,6 +48,8 @@ abstract class GroupTask(
 
     fun containsTask(taskId: Int) = tasks.any { it.key.id == taskId }
 
+    fun getTaskById(taskId: Int) = tasks.firstOrNull { it.key.id == taskId }
+
     /**
      * Returns true if a task in this group has a package name that matches the given `packageName`.
      */

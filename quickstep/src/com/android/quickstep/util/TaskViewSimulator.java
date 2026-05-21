@@ -22,6 +22,7 @@ import static com.android.launcher3.states.RotationHelper.deltaRotation;
 import static com.android.launcher3.touch.PagedOrientationHandler.MATRIX_POST_TRANSLATE;
 import static com.android.quickstep.util.RecentsOrientedState.postDisplayRotation;
 import static com.android.quickstep.util.RecentsOrientedState.preDisplayRotation;
+import static com.android.window.flags.Flags.enableRectMaximizedWindows;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
@@ -53,6 +54,7 @@ import com.android.quickstep.FallbackWindowInterface;
 import com.android.quickstep.FullscreenDrawParams;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
+import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.recents.utilities.PreviewPositionHelper;
 import com.android.wm.shell.shared.split.SplitBounds;
@@ -101,6 +103,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
     public final AnimatedFloat taskSecondaryTranslation = new AnimatedFloat();
     public final AnimatedFloat taskGridTranslationX = new AnimatedFloat();
     public final AnimatedFloat taskGridTranslationY = new AnimatedFloat();
+    private float mWindowCornerRadius;
 
     // Carousel properties
     public final AnimatedFloat carouselScale = new AnimatedFloat();
@@ -139,12 +142,20 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
                 () -> new RecentsOrientedState(context, sizeStrategy));
         mOrientationState.setGestureActive(true);
         mCurrentFullscreenParams = mIsDesktopTask
-                ? new DesktopFullscreenDrawParams(context)
+                ? createDesktopFullscreenDrawParams(context)
                 : new FullscreenDrawParams(context);
         mOrientationStateId = mOrientationState.getStateId();
         Resources resources = context.getResources();
         mIsRecentsRtl = mOrientationState.getOrientationHandler().getRecentsRtlSetting(resources);
         carouselScale.value = 1f;
+    }
+
+    private DesktopFullscreenDrawParams createDesktopFullscreenDrawParams(Context context) {
+        if (enableRectMaximizedWindows()) {
+            return new DesktopFullscreenDrawParams(
+                    context, /* windowCornerRadiusProvider= */ c -> mWindowCornerRadius);
+        }
+        return new DesktopFullscreenDrawParams(context);
     }
 
     /**
@@ -239,8 +250,12 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
      * in split screen
      *
      * @param splitInfo set to {@code null} when not in staged split mode
+     * @param task set to {@code null} when not in a desk
      */
-    public void setPreview(RemoteAnimationTarget runningTarget, SplitBounds splitInfo) {
+    public void setPreview(
+            RemoteAnimationTarget runningTarget,
+            @Nullable SplitBounds splitInfo,
+            @Nullable Task task) {
         mSplitBounds = splitInfo;
         if (mSplitBounds == null) {
             setPreviewBounds(
@@ -256,6 +271,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
             mPositionHelper.setSplitBounds(mSplitBounds, mSplitPosition);
         }
         calculateTaskSize();
+        setWindowCornerRadius(task != null ? task.cornerRadius : runningTarget.cornerRadius);
     }
 
     /**
@@ -268,6 +284,15 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
 
         mThumbnailPosition.set(bounds);
         mLayoutValid = false;
+    }
+
+    private void setWindowCornerRadius(float windowCornerRadius) {
+        if (!enableRectMaximizedWindows()) {
+            return;
+        }
+
+        mWindowCornerRadius = windowCornerRadius;
+        mCurrentFullscreenParams.updateCornerRadius(mContext);
     }
 
     /**

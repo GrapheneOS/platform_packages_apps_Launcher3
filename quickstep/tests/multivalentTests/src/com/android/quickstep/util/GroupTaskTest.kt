@@ -95,6 +95,20 @@ class GroupTaskTest {
     }
 
     @Test
+    fun testGetTaskById() {
+        val taskId1 = 1
+        val task1 = createTask(taskId1, INVALID_DISPLAY)
+        val taskId2 = 2
+        val task2 = createTask(taskId2, INVALID_DISPLAY)
+        val task = DesktopTask(deskId = 0, DEFAULT_DISPLAY, listOf(task1, task2))
+        assertThat(task.getTaskById(taskId1)).isEqualTo(task1)
+        assertThat(task.getTaskById(taskId2)).isEqualTo(task2)
+
+        val taskId3 = 3
+        assertThat(task.getTaskById(taskId3)).isNull()
+    }
+
+    @Test
     fun testDesktopTask_matchesDisplayId() {
         val task1 = DesktopTask(deskId = 0, DEFAULT_DISPLAY, listOf(createTask(1, INVALID_DISPLAY)))
         assertThat(task1.matchesDisplayId(DEFAULT_DISPLAY)).isTrue()

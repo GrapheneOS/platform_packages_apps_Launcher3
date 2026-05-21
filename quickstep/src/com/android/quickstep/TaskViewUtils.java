@@ -205,7 +205,8 @@ public final class TaskViewUtils {
         if (taskView.isRunningTask() && recentsViewHandles != null) {
             // If we have a valid task ID to reorder to front, we need to check if its
             // RemoteTargetHandle exists for animations.
-            if (appearedTaskId != INVALID_TASK_ID && taskView instanceof DesktopTaskView) {
+            if (appearedTaskId != INVALID_TASK_ID
+                    && taskView instanceof DesktopTaskView desktopTaskView) {
                 // First, get the first (or null) RemoteTargetHandle associated with the ID.
                 RemoteTargetHandle activatedMinimizedHandle =
                         RemoteTargetHandleUtilKt.getRemoteTargetHandle(
@@ -219,14 +220,15 @@ public final class TaskViewUtils {
                             context,
                             recentsView.getContainerInterface(),
                             targets,
-                            transitionInfo);
+                            transitionInfo,
+                            desktopTaskView.getDesktopTask());
 
                     // Init the new TaskViewSimulator at the front of recentsViewHandles before we
                     // set the recents rotation to ensure we have the proper orientation.
                     initTaskViewSimulatorsForRemoteTargetHandles(
                             List.of(recentsViewHandles[0]), dp, recentsView, taskView, out);
 
-                    ((DesktopTaskView) taskView).setRemoteTargetHandles(recentsViewHandles);
+                    desktopTaskView.setRemoteTargetHandles(recentsViewHandles);
                 }
 
                 RemoteTargetHandle reorderToFrontHandle =
@@ -246,12 +248,14 @@ public final class TaskViewUtils {
             boolean forDesktop = taskView instanceof DesktopTaskView;
             RemoteTargetGluer gluer = new RemoteTargetGluer(taskView.getContext(),
                     recentsView.getContainerInterface(), targets, forDesktop);
-            if (forDesktop) {
-                remoteTargetHandles = gluer.assignTargetsForDesktop(targets, transitionInfo);
-                ((DesktopTaskView) taskView).setRemoteTargetHandles(remoteTargetHandles);
-            } else if (taskView.containsMultipleTasks()) {
+            if (taskView instanceof DesktopTaskView desktopTaskView) {
+                remoteTargetHandles = gluer.assignTargetsForDesktop(
+                        targets, transitionInfo, desktopTaskView.getDesktopTask());
+                desktopTaskView.setRemoteTargetHandles(remoteTargetHandles);
+            } else if (taskView.containsMultipleTasks()
+                        && (taskView instanceof GroupedTaskView groupedTaskView)) {
                 remoteTargetHandles = gluer.assignTargetsForSplitScreen(targets,
-                        ((GroupedTaskView) taskView).getSplitBoundsConfig());
+                        groupedTaskView.getSplitBoundsConfig());
             } else {
                 remoteTargetHandles = gluer.assignTargets(targets);
             }

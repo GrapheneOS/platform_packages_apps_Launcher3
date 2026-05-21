@@ -1109,7 +1109,8 @@ public abstract class AbsSwipeUpHandler<
                 forDesktop = false;
             }
         if (forDesktop) {
-            mRemoteTargetHandles = mTargetGluer.assignTargetsForDesktop(targets, transitionInfo);
+            mRemoteTargetHandles = mTargetGluer.assignTargetsForDesktop(
+                    targets, transitionInfo, /* desktopTask= */ null);
         } else {
             int untrimmedAppCount = mRemoteTargetHandles.length;
             mRemoteTargetHandles = mTargetGluer.assignTargetsForSplitScreen(targets);

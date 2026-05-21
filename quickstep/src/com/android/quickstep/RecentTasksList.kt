@@ -369,7 +369,10 @@ constructor(
         if (isTaskAutomated(taskKey)) return null
 
         return if (keyOnly) Task(taskKey)
-        else Task.from(taskKey, taskInfo, /* isLocked= */ lockedUsers[taskKey.userId])
+        else
+            Task.from(taskKey, taskInfo, /* isLocked= */ lockedUsers[taskKey.userId]).apply {
+                cornerRadius = extraTaskInfo?.cornerRadius ?: 0f
+            }
     }
 
     private fun isTaskAutomated(taskKey: TaskKey): Boolean {
@@ -390,6 +393,7 @@ constructor(
             appBounds = taskInfo.configuration.windowConfiguration.appBounds
             isVisible = taskInfo.isVisible
             isMinimized = minimizedTaskIds.contains(taskInfo.taskId)
+            cornerRadius = extraTaskInfo?.cornerRadius ?: 0f
         }
     }
 
