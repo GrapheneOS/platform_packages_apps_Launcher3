@@ -107,3 +107,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "reject_overview_to_home_gesture"
+    namespace: "launcher_overview"
+    description: "Reject home gesture in desktop mode from Overview."
+    bug: "491395249"
+}

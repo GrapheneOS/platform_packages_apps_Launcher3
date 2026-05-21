@@ -242,7 +242,8 @@ public class NoButtonNavbarToOverviewTouchController extends PortraitStatesTouch
         mCurrentAnimation.getTarget().addListener(newSingleUseCancelListener(() ->
                 mLauncher.getStateManager().goToState(OVERVIEW, true, forSuccessCallback(() -> {
                     mOverviewResistYAnim = AnimatorControllerWithResistance
-                            .createRecentsResistanceFromOverviewAnim(mLauncher, null)
+                            .createRecentsResistanceFromOverviewAnim(mLauncher,
+                                    null, /* isDesktopMode */ false)
                             .createPlaybackController();
                     mReachedOverview = true;
                     maybeSwipeInteractionToOverviewComplete();

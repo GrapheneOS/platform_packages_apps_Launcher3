@@ -27,6 +27,7 @@ import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_GESTURE;
 import static com.android.launcher3.util.NavigationMode.THREE_BUTTONS;
+import static com.android.launcher3.util.OverviewReleaseFlags.rejectOverviewToHomeGesture;
 import static com.android.launcher3.util.ScrollableLayoutManager.PREDICTIVE_BACK_MIN_SCALE;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
 
@@ -155,8 +156,8 @@ public class NavBarToHomeTouchController implements TouchController,
         final PendingAnimation builder = new PendingAnimation(accuracy);
         if (mStartState.isRecentsViewVisible) {
             RecentsView recentsView = mLauncher.getOverviewPanel();
-            AnimatorControllerWithResistance.createRecentsResistanceFromOverviewAnim(mLauncher,
-                    builder);
+            AnimatorControllerWithResistance.createRecentsResistanceFromOverviewAnim(
+                    mLauncher, builder, shouldRejectHomeGesture());
 
             builder.addOnFrameCallback(recentsView::redrawLiveTile);
 
@@ -195,9 +196,10 @@ public class NavBarToHomeTouchController implements TouchController,
         boolean fling = mSwipeDetector.isFling(velocity);
         float progress = mCurrentAnimation.getProgressFraction();
         float interpolatedProgress = PULLBACK_INTERPOLATOR.getInterpolation(progress);
-        boolean success = interpolatedProgress >= SUCCESS_TRANSITION_PROGRESS
+        boolean gestureMetThreshold = interpolatedProgress >= SUCCESS_TRANSITION_PROGRESS
                 || (velocity < 0 && fling);
-        if (success) {
+
+        if (gestureMetThreshold && !shouldRejectHomeGesture()) {
             RecentsView recentsView = mLauncher.getOverviewPanel();
             recentsView.switchToScreenshot(null,
                     () -> recentsView.finishRecentsAnimation(true /* toHome */, null));
@@ -265,6 +267,17 @@ public class NavBarToHomeTouchController implements TouchController,
                 .withSrcState(mStartState.statsLogOrdinal)
                 .withDstState(mEndState.statsLogOrdinal)
                 .log(LAUNCHER_HOME_GESTURE);
+    }
+
+    private boolean shouldRejectHomeGesture() {
+        if (!rejectOverviewToHomeGesture()) {
+            return false;
+        }
+        boolean isDesktopMode = DisplayController.getInfo(mLauncher).isInDesktopFirstMode();
+        boolean isOverview = mStartState.isInOverview();
+        boolean isHomeBehindDesktop = mLauncher.shouldShowHomeBehindDesktop();
+
+        return isDesktopMode && isOverview && isHomeBehindDesktop;
     }
 
     @Override
