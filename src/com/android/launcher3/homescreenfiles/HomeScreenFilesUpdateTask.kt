@@ -21,6 +21,7 @@ import android.net.Uri
 import android.os.UserHandle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import com.android.launcher3.Flags.enableHomeScreenFilesPerfMitigations
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.Workspace
@@ -124,6 +125,9 @@ constructor(
     companion object {
         private const val TAG = "HomeScreenFilesUpdateTask"
         private const val HOME_SCREEN_FILE_ICON_SPAN = 1
+
+        // NOTE: This value is only modifiable for testing purposes.
+        @VisibleForTesting var MAX_ITEM_COUNT = HomeScreenFilesProvider.MAX_ITEM_COUNT
     }
 
     override fun execute(
@@ -134,6 +138,7 @@ constructor(
         val filesByUri = update.filesByUri.get()
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
         val deletedItems = mutableSetOf<Int>()
+        val existingItems = mutableListOf<ItemInfo>()
         val isDelayedInit = update.extras.isDelayedInit
 
         dataModel
@@ -144,6 +149,8 @@ constructor(
                     if (!itemInfo.isFileSystemItem()) {
                         return@updateAndCollectWorkspaceItemInfos false
                     }
+
+                    existingItems.add(itemInfo)
 
                     val uri = itemInfo.intent?.data
                     val file = if (uri != null) filesByUri[uri] else null
@@ -175,7 +182,11 @@ constructor(
                     return@updateAndCollectWorkspaceItemInfos true
                 },
             )
-            .also { updatedItems ->
+            .also {
+                val updatedItems = it.toMutableList()
+                if (enableHomeScreenFilesPerfMitigations()) {
+                    enforceMaxItemCount(addedItems, deletedItems, existingItems, updatedItems)
+                }
                 processUpdatedItems(updatedItems, taskController)
                 processDeletedItems(deletedItems, taskController)
                 processAddedItems(addedItems, update.extras, taskController)
@@ -193,6 +204,47 @@ constructor(
                         .log(LAUNCHER_HOME_SCREEN_FILES_COUNT)
                 }
         }
+    }
+
+    // NOTE: We intentionally do *not* back-fill when deleting items mid-session because doing so
+    // might break CUJs like "restore from trash". Instead, back-filling will only happen during
+    // data model initialization.
+    private fun enforceMaxItemCount(
+        addedItems: MutableList<HomeScreenFile>,
+        deletedItems: MutableSet<Int>,
+        existingItems: MutableList<ItemInfo>,
+        updatedItems: MutableList<ItemInfo>,
+    ) {
+        val itemCount = existingItems.size + addedItems.size - deletedItems.size
+        if (itemCount <= MAX_ITEM_COUNT) {
+            return
+        }
+
+        var didSortExistingItems = false
+        val excessItemCount = itemCount - MAX_ITEM_COUNT
+
+        Log.i(TAG, "Dropping $excessItemCount item(s) to satisfy max item count restriction")
+
+        repeat(excessItemCount) {
+            if (addedItems.isNotEmpty()) {
+                addedItems.removeLast()
+                return@repeat
+            }
+            if (existingItems.isNotEmpty()) {
+                if (!didSortExistingItems) {
+                    // NOTE: The `id` field is a proxy for age.
+                    existingItems.sortBy(ItemInfo::id)
+                    didSortExistingItems = true
+                }
+                val existingItem = existingItems.removeLast()
+                deletedItems.add(existingItem.id)
+                updatedItems.remove(existingItem)
+                return@repeat
+            }
+        }
+
+        // TODO(b/5033923240): Record metrics to track how restrictions are imposed.
+        // TODO(b/5033923240): Show rate-limited toast to the user.
     }
 
     private fun processAddedItems(
