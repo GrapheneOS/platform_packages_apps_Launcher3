@@ -81,6 +81,7 @@ import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
 import com.android.window.flags.Flags.FLAG_ENABLE_TASKBAR_OVERFLOW
+import com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.desktopmode.IDesktopTaskListener
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
@@ -863,7 +864,7 @@ class TaskbarOverflowTest {
 
     @Test
     @TaskbarMode(PINNED)
-    fun pinnedAppIconWithFullscreenTaskDoesntHaveClosePopupOption() {
+    fun pinnedAppIconWithFullscreenTaskClosePopupOption() {
         // Create two hotseat items with a task for both of them respectively.
         var hotseatItems =
             createHotseatItems(2).mapIndexed { idx, item -> TaskItemInfo(idx, item) }.toTypedArray()
@@ -885,7 +886,11 @@ class TaskbarOverflowTest {
                     .createCloseAppTaskbarShortcutFactory()
                     ?.getShortcut(taskbarContext, hotseatIcon!!.tag as ItemInfo, hotseatIcon!!)
         }
-        assertThat(shortcut).isNull()
+        if (enableDesktopTaskbarInFullscreenMode()) {
+            assertThat(shortcut).isNotNull()
+        } else {
+            assertThat(shortcut).isNull()
+        }
     }
 
     @Test
