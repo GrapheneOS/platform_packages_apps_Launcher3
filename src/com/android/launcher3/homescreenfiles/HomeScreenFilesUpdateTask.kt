@@ -17,9 +17,7 @@
 package com.android.launcher3.homescreenfiles
 
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
-import android.os.UserHandle
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
@@ -27,7 +25,6 @@ import com.android.launcher3.Flags.enableHomeScreenFilesPerfMitigations
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.R
-import com.android.launcher3.Workspace
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
@@ -40,73 +37,13 @@ import com.android.launcher3.model.ModelTaskController
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
-import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.IntSet
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
-
-/**
- * Represents an update to file items shown on the home screen.
- *
- * If this update is a delayed initialization of all file items, any files absent from the update
- * will be removed from the workspace. Additionally, any file items which have already been
- * initialized as indicated by the absence of the [FLAG_DISABLED_FILE_SYSTEM_NOT_READY] runtime
- * status flag are ignored.
- *
- * @param filesByUri The collection of file items that were updated.
- * @param user The user for which file items were updated.
- * @param extras Used to apply special behaviors/properties when updating the launcher model.
- */
-data class HomeScreenFilesUpdate(
-    val filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
-    val user: UserHandle,
-    val extras: Extras,
-) {
-    /**
-     * Used to apply special behaviors/properties when updating the launcher model.
-     *
-     * @param findSpaceStartingFrom Coords passed to [WorkspaceItemSpaceFinder] when adding items.
-     * @param isDelayedInit Whether this update is a delayed initialization of all file items.
-     */
-    data class Extras
-    private constructor(
-        val findSpaceStartingFrom: WorkspaceItemCoordinates,
-        val isDelayedInit: Boolean,
-    ) {
-        companion object {
-            @JvmStatic fun builder() = Builder()
-        }
-
-        private constructor(
-            builder: Builder
-        ) : this(builder.findSpaceStartingFrom, builder.isDelayedInit)
-
-        // NOTE: We use the builder pattern because [Extras] are predominantly created from Java
-        // which does not benefit from kotlin's support for default arguments. Using @JvmOverloads
-        // would be onerous as the number of possible extras continues to grow.
-        class Builder {
-            var findSpaceStartingFrom: WorkspaceItemCoordinates =
-                WorkspaceItemCoordinates(screenId = Workspace.FIRST_SCREEN_ID, cellX = 0, cellY = 0)
-                private set
-
-            var isDelayedInit: Boolean = false
-                private set
-
-            fun build() = Extras(this)
-
-            fun isDelayedInit(v: Boolean) = apply { isDelayedInit = v }
-
-            fun findSpaceStartingFrom(v: WorkspaceItemCoordinates) = apply {
-                findSpaceStartingFrom = v
-            }
-        }
-    }
-}
 
 /**
  * A task which processes updates to file items shown on the home screen.
