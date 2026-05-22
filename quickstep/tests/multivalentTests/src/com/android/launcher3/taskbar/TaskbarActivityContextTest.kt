@@ -754,6 +754,8 @@ class TaskbarActivityContextTest {
                     android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
             )
             .isNotEqualTo(0)
+        assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+            .isNotEqualTo(0)
     }
 
     @Test
@@ -773,6 +775,8 @@ class TaskbarActivityContextTest {
                 lp.inputFeatures and
                     android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
             )
+            .isEqualTo(0)
+        assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
             .isEqualTo(0)
     }
 }
