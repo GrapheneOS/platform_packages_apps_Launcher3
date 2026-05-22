@@ -153,7 +153,7 @@ class DesktopAppLaunchAnimatorHelper(
                 launchType.boundsAnimationParams, // launchType.boundsAnimationParams,
                 change,
                 transaction,
-                launchIconPos,
+                targetBottomPosition = launchIconPos,
                 // Override alpha to full opacity if there's no alpha animation.
                 alphaOverride = if (launchType.alphaDuration == null) 1f else null,
             )

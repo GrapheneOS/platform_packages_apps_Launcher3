@@ -109,9 +109,9 @@ constructor(
                     taskInfo.taskId,
                     uiExecutor,
                     TaskbarIconPositionLocator.TaskbarIconPositionCallback { iconBounds ->
-                        val centerPoint =
-                            iconBounds?.let { PointF(it.exactCenterX(), it.exactCenterY()) }
-                        runAnimators(info, safeTransitionFinishedCallback, centerPoint)
+                        val topCenterPoint =
+                            iconBounds?.let { PointF(it.exactCenterX(), it.top.toFloat()) }
+                        runAnimators(info, safeTransitionFinishedCallback, topCenterPoint)
                     },
                 )
             }
@@ -188,7 +188,7 @@ constructor(
         private val fullOpacityUnminimizeBoundsAnimationDef =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 300,
-                targetOffsetYDp = -50f,
+                targetOffsetYDp = -10f,
                 targetScale = 0.2f,
                 interpolator = Interpolators.EMPHASIZED_DECELERATE,
             )
