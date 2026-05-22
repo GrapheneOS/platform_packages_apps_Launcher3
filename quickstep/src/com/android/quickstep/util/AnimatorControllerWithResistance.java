@@ -50,6 +50,7 @@ public class AnimatorControllerWithResistance {
         FROM_APP(0.75f, 0.5f, 1f, false),
         FROM_APP_TABLET(1f, 0.7f, 1f, true),
         FROM_OVERVIEW(1f, 0.75f, 0.5f, false),
+        FROM_OVERVIEW_DESKTOP(1f, 0.95f, 0.15f, false),
         FROM_HOME(1f, 0.85f, 0.5f, false);
 
         RecentsResistanceParams(float scaleStartResist, float scaleMaxResist,
@@ -262,9 +263,14 @@ public class AnimatorControllerWithResistance {
     /**
      * Helper method to update or create a PendingAnimation suitable for animating
      * a RecentsView interaction that started from the overview state.
+     *
+     * @param launcher       The Quickstep Launcher activity instance.
+     * @param resistanceAnim Optional pending animation to update with resistance parameters.
+     * @param isDesktopMode  Whether to use a stiffer resistance profile for rejected desktop home
+     *                       gestures.
      */
     public static PendingAnimation createRecentsResistanceFromOverviewAnim(
-            Launcher launcher, @Nullable PendingAnimation resistanceAnim) {
+            Launcher launcher, @Nullable PendingAnimation resistanceAnim, boolean isDesktopMode) {
         RecentsView recentsView = launcher.getOverviewPanel();
         RecentsParams params = new RecentsParams(
                         launcher,
@@ -274,7 +280,8 @@ public class AnimatorControllerWithResistance {
                         RECENTS_SCALE_PROPERTY,
                         recentsView,
                         TASK_SECONDARY_TRANSLATION,
-                        RecentsResistanceParams.FROM_OVERVIEW)
+                        isDesktopMode ? RecentsResistanceParams.FROM_OVERVIEW_DESKTOP
+                            : RecentsResistanceParams.FROM_OVERVIEW)
                 .setResistAnim(resistanceAnim)
                 .setStartScale(recentsView.getScaleX());
         return createRecentsResistanceAnim(params);

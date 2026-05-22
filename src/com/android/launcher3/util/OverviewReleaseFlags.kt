@@ -47,4 +47,6 @@ object OverviewReleaseFlags {
     @JvmStatic fun delayHandoffRecentsTargets() = Flags.delayHandoffRecentsTargets()
 
     @JvmStatic fun refactorEmptyDeskLaunch() = Flags.refactorEmptyDeskLaunch()
+
+    @JvmStatic fun rejectOverviewToHomeGesture() = Flags.rejectOverviewToHomeGesture()
 }
