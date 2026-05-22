@@ -75,6 +75,15 @@
         android:name="com.android.documentsui.LAUNCH_FILE_MANAGER"
         android:featureFlag="com.android.launcher3.show_files_on_home_screen" />
 
+    <!--
+        Permission required to proxy file operation requests needed to power CUJs for files on
+        home screen to the service provided by DocumentsUI - the default Files app on desktop
+        devices.
+    -->
+    <uses-permission
+        android:name="com.android.documentsui.HOME_SCREEN_FILE_OPERATIONS"
+        android:featureFlag="com.android.launcher3.show_files_on_home_screen" />
+
     <application android:backupAgent="com.android.launcher3.LauncherBackupAgent"
          android:enableOnBackInvokedCallback="true"
          android:fullBackupOnly="true"

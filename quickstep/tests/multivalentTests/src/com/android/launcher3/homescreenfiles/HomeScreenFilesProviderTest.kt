@@ -104,7 +104,7 @@ class HomeScreenFilesProviderTest {
     private val context: SandboxApplication by contextSpy
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var executorService: ScheduledExecutorService
-    @Mock private lateinit var fileFactory: (path: String) -> File
+    @Mock private lateinit var fileFactory: FileFactory
     @Mock private lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
     @Mock private lateinit var orderedExecutorService: ExecutorService
@@ -344,7 +344,7 @@ class HomeScreenFilesProviderTest {
         // Mock folder creation success/failure.
         whenever(folder.exists()).thenReturn(false)
         whenever(folder.mkdirs()).thenReturn(folderCreationSucceeds)
-        whenever(fileFactory.invoke(data)).thenReturn(folder)
+        whenever(fileFactory.create(data)).thenReturn(folder)
 
         // Init [provider].
         clearInvocations(context)
@@ -524,7 +524,7 @@ class HomeScreenFilesProviderTest {
                 }
                 return@thenAnswer answer
             }
-        whenever(fileFactory.invoke(any())).thenAnswer { invocation ->
+        whenever(fileFactory.create(any())).thenAnswer { invocation ->
             val file = mock<File>()
             val isDirectory = invocation.getArgument<String>(0) == "$path/Folder"
             whenever(file.exists()).thenReturn(true)
@@ -1427,7 +1427,7 @@ class HomeScreenFilesProviderTest {
 
     private fun initMocks() {
         doReturn(contentResolver).whenever(context).contentResolver
-        whenever(fileFactory.invoke(any())).thenAnswer { File(it.getArgument<String>(0)) }
+        whenever(fileFactory.create(any())).thenAnswer { File(it.getArgument<String>(0)) }
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
 
         initMockContentResolver()
