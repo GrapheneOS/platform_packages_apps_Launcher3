@@ -143,6 +143,8 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"ແອັບທີ່ຄາດເດົາໄວ້: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"ໜ້າ %1$d ຈາກ %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"ໜ້າຈໍຫຼັກ %1$d ໃນ %2$d"</string>
+    <!-- no translation found for page_indicator_description (1876831508665405067) -->
+    <skip />
     <string name="workspace_new_page" msgid="257366611030256142">"ໜ້າ​ຂອງ​ໜ້າ​ຈໍ​ຫຼັກ​ໃໝ່"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"ນຳໃຊ້ຢູ່"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"ຫຍໍ້ລົງແລ້ວ"</string>
@@ -218,10 +220,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"ຍ້າຍໄປແຖວ <xliff:g id="NUMBER_0">%1$s</xliff:g> ຖັນ <xliff:g id="NUMBER_1">%2$s</xliff:g> ໃນ <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"ຍ້າຍ​ໄປ​ໃສ່​ຕຳ​ແໜ່ງ <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"ຍ້າຍ​ໄປ​ໃສ່​ຕຳ​ແໜ່ງ​ທີ່​ມັກ <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
-    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
-    <skip />
-    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
-    <skip />
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"ເປີດແຜງເພີ່ມເຕີມແລ້ວ"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"ເລື່ອນໄປຫາແອັບເພີ່ມເຕີມຕຳແໜ່ງທີ <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="item_moved" msgid="4606538322571412879">"ຍ້າຍ​ລາຍ​ການ​ແລ້ວ"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"ເພີ່ມ​ໃສ່​ໂຟ​ລ​ເດີ: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"ເພີ່ມໃສ່ໃນໂຟນເດີ <xliff:g id="NAME">%1$s</xliff:g>. ແຖວ <xliff:g id="NUMBER_0">%2$s</xliff:g>, ຖັນ <xliff:g id="NUMBER_1">%3$s</xliff:g> ໃນ <xliff:g id="STRING">%4$s</xliff:g>"</string>
@@ -291,8 +291,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"ປ່ຽນຊື່"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"ປ່ຽນຊື່ໄຟລ໌"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ປ່ຽນຊື່ໂຟນເດີ"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"ໄຟລ໌ທີ່ມີ . ນຳໜ້າຊື່ຈະຖືກເຊື່ອງໄວ້"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ບໍ່ສາມາດລາກໄດ້ຫຼາຍກວ່າ # ໄຟລ໌ໃນເທື່ອດຽວ}other{ບໍ່ສາມາດລາກໄດ້ຫຼາຍກວ່າ # ໄຟລ໌ໃນເທື່ອດຽວ}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"ສາມາດລາກໄດ້ສະເພາະໄຟລ໌ທີ່ຢູ່ໃນອຸປະກອນຂອງທ່ານໄປໃສ່ໂຮມສະກຣີນຂອງທ່ານເທົ່ານັ້ນ"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ບໍ່ສາມາດວາງໄດ້ຫຼາຍກວ່າ # ໄຟລ໌ໃນເທື່ອດຽວ}other{ບໍ່ສາມາດວາງໄດ້ຫຼາຍກວ່າ # ໄຟລ໌ໃນເທື່ອດຽວ}}"</string>
@@ -300,14 +299,18 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ສ້າງໜ້າຈໍ"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"ເລືອກໝວດໝູ່ເພື່ອເພີ່ມແອັບ ແລະ ວິດເຈັດຈາກໂທລະສັບຂອງທ່ານ"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"ເລືອກໂຄງຮ່າງ"</string>
-    <string name="folder_creator_title" msgid="5157207545010335282">"ສ້າງໂຟນເດີ"</string>
-    <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"ລຶບແອັບທີ່ຊ້ຳກັນຢູ່ໜ້າຫຼັກອອກ"</string>
-    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <!-- no translation found for folder_creator_title (4030254299988927842) -->
     <skip />
-    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
     <skip />
+    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
+    <skip />
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"ກຳລັງພະຍາຍາມຊອກຫາແອັບຂອງທ່ານຢູ່ບໍ?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"ປັດຂຶ້ນຈາກກາງໂຮມສະກຣີນຂອງທ່ານເພື່ອເບິ່ງແອັບທັງໝົດຂອງທ່ານ"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"ມັກ"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"ບໍ່ມັກ"</string>
 </resources>

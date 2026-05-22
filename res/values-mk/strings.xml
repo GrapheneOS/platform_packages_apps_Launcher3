@@ -143,6 +143,8 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Предвидена апликација: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Страница %1$d од %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Екран на почетна страница %1$d од %2$d"</string>
+    <!-- no translation found for page_indicator_description (1876831508665405067) -->
+    <skip />
     <string name="workspace_new_page" msgid="257366611030256142">"Нова страница на почетен екран"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Активно"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Минимизирано"</string>
@@ -291,8 +293,7 @@
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Преименувај"</string>
     <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Преименувајте ја датотеката"</string>
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Преименувајте ја папката"</string>
-    <!-- no translation found for home_screen_files_rename_dialog_warning_hidden_file (5042662033890429193) -->
-    <skip />
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Датотеките со . на почетокот на нивното име се скриени"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Не може да повлечете повеќе од # датотека одеднаш}one{Не може да повлечете повеќе од # датотека одеднаш}other{Не може да повлечете повеќе од # датотеки одеднаш}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"На почетниот екран може да повлечете само датотеки што се на вашиот уред"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Не може да залепите повеќе од # датотека одеднаш}one{Не може да залепите повеќе од # датотека одеднаш}other{Не може да залепите повеќе од # датотеки одеднаш}}"</string>
@@ -300,14 +301,18 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Создајте екран"</string>
     <string name="organizer_create_screen_description" msgid="3224132391919219061">"Изберете категорија за да додавате апликации и виџети од телефонот"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Изберете распоред"</string>
-    <string name="folder_creator_title" msgid="5157207545010335282">"Создајте папки"</string>
-    <string name="folder_creator_remove_duplicates" msgid="2683174370736570962">"Отстранете ги дупликат апликациите на почетниот екран"</string>
-    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
+    <!-- no translation found for folder_creator_title (4030254299988927842) -->
     <skip />
-    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
+    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
+    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
     <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
+    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
     <skip />
+    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
+    <skip />
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Се обидувате да ги најдете вашите апликации?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Повлечете нагоре од средината на почетниот екран за да ги видите сите ваши апликации"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Ми се допаѓа"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Не ми се допаѓа"</string>
 </resources>
