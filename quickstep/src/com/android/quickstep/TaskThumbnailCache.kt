@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
+import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableLowResThumbnailPreloading
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
@@ -219,6 +220,14 @@ constructor(
         // Default to low resolution.
         val lowResolution =
             if (enableLowResThumbnailPreloading()) true else !highResLoadingState.isEnabled
+
+        if (Flags.forceReloadStaleThumbnails() && isTopTask(task.key)) {
+            // Remove thumbnail task from the cache so that it a snapshot can be retaken for the
+            // top task.
+            cache.remove(task.key)
+            task.thumbnail = null
+        }
+
         val taskThumbnail = task.thumbnail
         if (
             taskThumbnail?.thumbnail != null && (!taskThumbnail.reducedResolution || lowResolution)
@@ -228,7 +237,6 @@ constructor(
             callback.accept(taskThumbnail)
             return null
         }
-
         return getThumbnailInBackground(task.key, lowResolution, callback)
     }
 
@@ -269,10 +277,14 @@ constructor(
         val request =
             CancellableTask(
                 {
-                    val thumbnailData =
-                        activityManagerWrapper.getTaskThumbnail(key.id, lowResolution)
-                    if (thumbnailData.thumbnail != null) thumbnailData
-                    else activityManagerWrapper.takeTaskThumbnail(key.id)
+                    if (Flags.forceReloadStaleThumbnails() && isTopTask(key)) {
+                        activityManagerWrapper.takeTaskThumbnail(key.id)
+                    } else {
+                        val thumbnailData =
+                            activityManagerWrapper.getTaskThumbnail(key.id, lowResolution)
+                        if (thumbnailData.thumbnail != null) thumbnailData
+                        else activityManagerWrapper.takeTaskThumbnail(key.id)
+                    }
                 },
                 Executors.MAIN_EXECUTOR,
                 Consumer { result: ThumbnailData ->
@@ -323,6 +335,12 @@ constructor(
         if (resId == Resources.ID_NULL) return false
 
         return resources.getFloat(resId) > 0
+    }
+
+    /** Returns whether or not the given task is the top task (current running task). */
+    private fun isTopTask(key: TaskKey): Boolean {
+        val topTask = activityManagerWrapper.runningTask
+        return topTask != null && topTask.taskId == key.id && topTask.userId == key.userId
     }
 
     companion object {

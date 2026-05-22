@@ -783,6 +783,16 @@ flag {
 }
 
 flag {
+    name: "force_reload_stale_thumbnails"
+    namespace: "launcher"
+    description: "Enables forcing the system to take fresh snapshots for stale tasks in the multi-instance picker."
+    bug: "507944741"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "enable_home_screen_files_perf_mitigations"
   namespace: "launcher"
   description: "Enables performance mitigations within the home screen files feature"
