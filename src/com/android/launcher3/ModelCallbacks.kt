@@ -193,6 +193,7 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
         val deviceProfile = launcher.deviceProfile
         launcher.workspace.restoreInstanceStateForRemainingPages()
         workspaceLoading = false
+        hybridHotseatOrganizer?.fillGapsWithPrediction(true)
         launcher.processActivityResult()
         val currentPage =
             if (pagesBoundFirst != null && !pagesBoundFirst.isEmpty)
