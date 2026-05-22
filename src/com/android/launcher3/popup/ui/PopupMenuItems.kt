@@ -369,6 +369,10 @@ fun DeepShortcutMenuItem(
                             Modifier.size(deepShortcutAddButtonSize).clearAndSetSemantics {
                                 contentDescription = addButtonContentDesc
                                 role = Role.Button
+                                onClick {
+                                    onAddButtonClick(shortcut)
+                                    true
+                                }
                             },
                         shape = CircleShape,
                         color =
