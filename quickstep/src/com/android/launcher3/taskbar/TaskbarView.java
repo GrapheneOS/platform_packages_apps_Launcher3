@@ -458,6 +458,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         mAllAppsButtonContainer.setUpCallbacks(callbacks);
         setHoverListenerForIcon(mAllAppsButtonContainer);
+        if (mTaskbarDividerContainer != null) {
+            setHoverListenerForIcon(mTaskbarDividerContainer);
+        }
         if (mTaskbarRecentsOverflowView != null) {
             mTaskbarRecentsOverflowView.setOnClickListener(
                     mControllerCallbacks.getRecentsOverflowOnClickListener());
