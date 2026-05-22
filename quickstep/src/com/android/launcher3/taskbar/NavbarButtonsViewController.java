@@ -359,7 +359,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             // A11y and IME Switcher buttons overlap on phone mode, show only a11y if both visible.
             mPropertyHolders.add(new StatePropertyHolder(mImeSwitcherButton,
                     flags -> (flags & FLAG_IME_SWITCHER_BUTTON_VISIBLE) != 0
-                            && !(isPhoneMode && (flags & FLAG_A11Y_VISIBLE) != 0)));
+                            && !(isPhoneMode && (flags & FLAG_A11Y_VISIBLE) != 0)
+                            && (flags & FLAG_CUEBAR_VISIBLE) == 0));
         } else {
             mPropertyHolders.add(new StatePropertyHolder(
                     mControllers.taskbarDragLayerController.getImeBgTaskbar(),
