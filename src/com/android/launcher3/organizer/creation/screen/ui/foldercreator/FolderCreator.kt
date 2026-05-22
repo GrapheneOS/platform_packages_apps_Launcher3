@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import com.android.launcher3.R
 import com.android.launcher3.organizer.generator.Topic
+import com.android.launcher3.util.SimpleBlurHelper
 
 val LocalIsBlurEnabled = staticCompositionLocalOf { false }
 
@@ -100,19 +101,30 @@ fun FolderCreator(viewModel: FolderCreatorViewModel, onDismiss: () -> Unit) {
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         CompositionLocalProvider(LocalIsBlurEnabled provides isBlurEnabled) {
-            FolderCreatorContent(state, viewModel, onDismiss)
+            FolderCreatorContent(
+                state = state,
+                blurHelper = viewModel.blurHelper,
+                onTopicClick = { topic -> viewModel.toggleSelection(topic) },
+                onToggleRemoveDuplicates = { viewModel.toggleRemoveDuplicates() },
+                onAddClick = { topics -> viewModel.generateFolders(topics) },
+                onDismiss = onDismiss,
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FolderCreatorContent(
+fun FolderCreatorContent(
     state: FolderCreatorState,
-    viewModel: FolderCreatorViewModel,
+    blurHelper: SimpleBlurHelper,
+    onTopicClick: (Topic) -> Unit,
+    onToggleRemoveDuplicates: () -> Unit,
+    onAddClick: (List<Topic>) -> Unit,
     onDismiss: () -> Unit,
+    initialAttemptedAdd: Boolean = false,
 ) {
-    var attemptedAdd by remember { mutableStateOf(false) }
+    var attemptedAdd by remember { mutableStateOf(initialAttemptedAdd) }
     val view = LocalView.current
     val density = LocalDensity.current
     val blurRadius = remember(density) { with(density) { 60.dp.roundToPx() } }
@@ -122,7 +134,7 @@ private fun FolderCreatorContent(
     val blurDrawable =
         remember(view, isBlurEnabled) {
             if (isBlurEnabled) {
-                viewModel.blurHelper.createBlurDrawable(view, blurRadius, cornerRadiusPx)
+                blurHelper.createBlurDrawable(view, blurRadius, cornerRadiusPx)
             } else {
                 null
             }
@@ -169,10 +181,10 @@ private fun FolderCreatorContent(
                         state = state,
                         onFolderClick = { topic ->
                             attemptedAdd = false
-                            viewModel.toggleSelection(topic)
+                            onTopicClick(topic)
                         },
                     )
-                    DuplicatesOption(state, viewModel)
+                    DuplicatesOption(state, onToggleRemoveDuplicates)
                     WarningText(
                         visible = attemptedAdd && state.selectedTopics.isEmpty(),
                         modifier = Modifier.align(Alignment.Start).padding(start = 24.dp),
@@ -184,7 +196,7 @@ private fun FolderCreatorContent(
                             if (state.selectedTopics.isEmpty()) {
                                 attemptedAdd = true
                             } else {
-                                viewModel.generateFolders(state.selectedTopics.toList())
+                                onAddClick(state.selectedTopics.toList())
                                 onDismiss()
                             }
                         },
@@ -196,7 +208,7 @@ private fun FolderCreatorContent(
 }
 
 @Composable
-private fun DuplicatesOption(state: FolderCreatorState, viewModel: FolderCreatorViewModel) {
+private fun DuplicatesOption(state: FolderCreatorState, onToggleRemoveDuplicates: () -> Unit) {
     val isBlurEnabled = LocalIsBlurEnabled.current
     val backgroundColor =
         if (isBlurEnabled) {
@@ -215,7 +227,7 @@ private fun DuplicatesOption(state: FolderCreatorState, viewModel: FolderCreator
                 )
                 .clip(RoundedCornerShape(28.dp))
                 .background(backgroundColor)
-                .clickable { viewModel.toggleRemoveDuplicates() }
+                .clickable { onToggleRemoveDuplicates() }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -228,7 +240,7 @@ private fun DuplicatesOption(state: FolderCreatorState, viewModel: FolderCreator
         )
         Checkbox(
             checked = state.removeDuplicates,
-            onCheckedChange = { viewModel.toggleRemoveDuplicates() },
+            onCheckedChange = { onToggleRemoveDuplicates() },
             colors =
                 CheckboxDefaults.colors(
                     checkedColor = colorResource(R.color.materialColorPrimary),
@@ -496,10 +508,10 @@ private object FolderCreatorDimens {
 
     // Loading
     val LoadingIndicatorSize = 80.dp
-    val CombinedLoadingHeight = 314.dp
+    val CombinedLoadingHeight = 352.dp
 
     // No folders
-    val ErrorStateHeight = 314.dp
+    val ErrorStateHeight = 352.dp
 
     // Folder preview
     val PreviewWidth = 178.dp
