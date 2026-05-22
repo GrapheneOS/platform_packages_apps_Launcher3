@@ -360,7 +360,9 @@ private fun WorkspaceOrganizerPage(
             Image(
                 it.asImageBitmap(),
                 contentDescription = "Previous workspace",
-                modifier = Modifier.fillMaxSize(),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .clip(RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)),
             )
         }
     }
