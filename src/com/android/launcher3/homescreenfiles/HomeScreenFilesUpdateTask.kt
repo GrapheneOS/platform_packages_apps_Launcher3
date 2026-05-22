@@ -297,7 +297,7 @@ constructor(
 object MaxItemCountExceededToast {
 
     @VisibleForTesting val SHOW_TIMEOUT_MILLIS = TimeUnit.MINUTES.toMillis(5L)
-    @VisibleForTesting var lastShownUptimeMillis = -1L
+    @VisibleForTesting var lastShownUptimeMillis = Long.MIN_VALUE
 
     @Synchronized
     fun showRateLimited(

@@ -45,7 +45,6 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.FlagOp
 import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.LauncherMultivalentJUnit
-import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.google.common.truth.Truth.assertThat
@@ -55,7 +54,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Predicate
 import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -105,7 +103,7 @@ class HomeScreenFilesUpdateTaskTest {
     @Before
     fun setUp() {
         HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = 5
-        MaxItemCountExceededToast.lastShownUptimeMillis = -1L
+        MaxItemCountExceededToast.lastShownUptimeMillis = Long.MIN_VALUE
 
         // Mock data model updates.
         whenever(dataModel.updateAndCollectWorkspaceItemInfos(eq(user), any(), anyOrNull()))
@@ -163,7 +161,7 @@ class HomeScreenFilesUpdateTaskTest {
     @After
     fun tearDown() {
         HomeScreenFilesUpdateTask.MAX_ITEM_COUNT = HomeScreenFilesProvider.MAX_ITEM_COUNT
-        MaxItemCountExceededToast.lastShownUptimeMillis = -1L
+        MaxItemCountExceededToast.lastShownUptimeMillis = Long.MIN_VALUE
     }
 
     @Test
@@ -294,10 +292,7 @@ class HomeScreenFilesUpdateTaskTest {
         assertThat(items).isEqualTo(itemList - newestItem)
 
         // Verify expected toast.
-        // TODO(b/515066335): Fix this assertion in Robolectric.
-        if (!isRunningInRobolectric) {
-            verify(maxItemCountExceededToast).show()
-        }
+        verify(maxItemCountExceededToast).show()
     }
 
     @Test
@@ -420,10 +415,7 @@ class HomeScreenFilesUpdateTaskTest {
         assertThat(items.last().title).isIn(filesToAddList.map(HomeScreenFile::displayName))
 
         // Verify expected toast.
-        // TODO(b/515066335): Fix this assertion in Robolectric.
-        if (!isRunningInRobolectric) {
-            verify(maxItemCountExceededToast).show()
-        }
+        verify(maxItemCountExceededToast).show()
     }
 
     @Test
@@ -522,9 +514,6 @@ class HomeScreenFilesUpdateTaskTest {
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
     fun testMaxItemCountExceededToastShowRateLimited() {
-        // TODO(b/515066335): Fix this test in Robolectric.
-        assumeFalse("Static mocking toasts does not work in Robolectric", isRunningInRobolectric)
-
         // Mock data model.
         items.addAll(
             buildList {
