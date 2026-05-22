@@ -75,6 +75,7 @@ import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * A data source which integrates with a Launcher instance
@@ -89,6 +90,11 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     public static final int IME_PROGRESS_INDEX = 5;
 
     public static final int DISPLAY_PROGRESS_COUNT = 6;
+
+    // Subset of the above index values where we should treat the background as solid.
+    // This transitions 3 button nav to its in-app color rather than white or black.
+    private static final Set<Integer> IN_APP_PROGRESS_INCLUDE_BACKGROUND_COLOR =
+            Set.of(ALL_APPS_PAGE_PROGRESS_INDEX);
 
     private final AnimatedFloat mTaskbarInAppDisplayProgress = new AnimatedFloat(
             this::onInAppDisplayProgressChanged);
@@ -569,8 +575,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                         .getTaskbarNavButtonTranslationYForInAppDisplay()
                         .updateValue(getDeviceProfile().getTaskbarOffsetY()
                                 * mTaskbarInAppDisplayProgress.value);
-                mControllers.navbarButtonsViewController
-                        .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
+                if (IN_APP_PROGRESS_INCLUDE_BACKGROUND_COLOR.contains(progressIndex)) {
+                    mControllers.navbarButtonsViewController
+                            .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
+                }
             }
         }
         if (isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
