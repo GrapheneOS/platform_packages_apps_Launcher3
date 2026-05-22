@@ -920,6 +920,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         int windowFlags = 0;
         if (!android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             windowFlags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        } else {
+            windowFlags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         }
         if (!isTransientTaskbar() && !isTaskbarShowingDesktopTasks()) {
             // Allow apps to receive swipe events from non-transient taskbar (e.g. 3 button nav).
