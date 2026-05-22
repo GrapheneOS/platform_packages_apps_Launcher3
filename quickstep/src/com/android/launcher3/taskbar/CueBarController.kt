@@ -30,6 +30,10 @@ import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.android.compose.theme.PlatformTheme
+import com.android.cuebar.logger.AmbientCueAceLogger
+import com.android.cuebar.logger.AmbientCueLoggerImpl
+import com.android.cuebar.ui.utils.AmbientCueAnimationState
+import com.android.cuebar.ui.utils.AmbientCueJankMonitor
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherPrefs
@@ -38,11 +42,7 @@ import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
-import com.android.cuebar.logger.AmbientCueAceLogger
-import com.android.cuebar.logger.AmbientCueLoggerImpl
 import com.android.quickstep.cuebar.ui.AmbientCueContainer
-import com.android.cuebar.ui.utils.AmbientCueAnimationState
-import com.android.cuebar.ui.utils.AmbientCueJankMonitor
 import com.android.quickstep.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
@@ -300,7 +300,11 @@ class CueBarController(private val activity: TaskbarActivityContext) :
      * bounds of the pill-shaped CueBar are added to the [region].
      */
     fun addTouchableRegion(region: Region) {
-        if (cueBar == null || cueBar?.visibility != View.VISIBLE) {
+        if (
+            cueBar == null ||
+                cueBar?.visibility != View.VISIBLE ||
+                ambientCueViewModel.isFadingForEgress
+        ) {
             return
         }
         val boundsToUse = pillBoundsInWindow

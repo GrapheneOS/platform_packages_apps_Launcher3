@@ -810,9 +810,12 @@ class AmbientCueRepositoryTest {
             )
         val insight = clientActionInsight.toContextInsight()
 
-        repository.onInsightEgressed(insight)
+        val loggingContext = repository.actions.value.loggingContext
+        repository.onInsightEgressed(insight, loggingContext)
 
         verify(mockAutofillManager).autofillRemoteApp(autofillId, text, token, 123)
+        assertThat(repository.actions.value.actions).isEmpty()
+        assertThat(repository.actions.value.loggingContext).isEqualTo(loggingContext)
     }
 
     @Test
@@ -827,7 +830,7 @@ class AmbientCueRepositoryTest {
             )
         val insight = clientActionInsight.toContextInsight()
 
-        repository.onInsightEgressed(insight)
+        repository.onInsightEgressed(insight, null)
 
         verify(mockAutofillManager, never()).autofillRemoteApp(any(), any(), any(), anyInt())
     }
@@ -850,7 +853,7 @@ class AmbientCueRepositoryTest {
             )
         val insight = clientActionInsight.toContextInsight()
 
-        repository.onInsightEgressed(insight)
+        repository.onInsightEgressed(insight, null)
 
         verify(mockAutofillManager, never()).autofillRemoteApp(any(), any(), any(), anyInt())
     }
@@ -878,9 +881,12 @@ class AmbientCueRepositoryTest {
         `when`(publishedInsight.insight).thenReturn(mockInsight)
         repository.onInsightReceived(publishedInsight, mock(RenderToken::class.java))
 
-        repository.onInsightEgressed(mockInsight)
+        val loggingContext = repository.actions.value.loggingContext
+        repository.onInsightEgressed(mockInsight, loggingContext)
 
         verify(mockAutofillManager).autofillRemoteApp(autofillId, titleText, token, 123)
+        assertThat(repository.actions.value.actions).isEmpty()
+        assertThat(repository.actions.value.loggingContext).isEqualTo(loggingContext)
     }
 
     @Test
