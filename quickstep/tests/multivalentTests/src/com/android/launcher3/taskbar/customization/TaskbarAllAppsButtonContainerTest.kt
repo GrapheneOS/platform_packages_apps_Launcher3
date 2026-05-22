@@ -18,13 +18,17 @@ package com.android.launcher3.taskbar.customization
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.ColorStateList
 import android.content.res.Resources
+import android.graphics.Color
 import android.graphics.Rect
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.R
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarViewCallbacks
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
@@ -40,7 +44,9 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -163,6 +169,92 @@ class TaskbarAllAppsButtonContainerTest {
         assertCenteringApplied(container, actualPadding)
     }
 
+    @Test
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testColors_initiallyInactive() {
+        stubColors()
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+
+        assertThat(container.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
+    }
+
+    @Test
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testColors_setAppsViewActive_updatesColors() {
+        stubColors()
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+        val spiedContainer = spy(container)
+
+        // Set active
+        getOnTaskbarUiThread { spiedContainer.setAppsViewActive(true) }
+        assertThat(spiedContainer.backgroundTintList).isEqualTo(ACTIVE_BG_TINT)
+        verify(spiedContainer).setForegroundTint(ACTIVE_FG_TINT)
+
+        // Set inactive
+        getOnTaskbarUiThread { spiedContainer.setAppsViewActive(false) }
+        assertThat(spiedContainer.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
+        verify(spiedContainer).setForegroundTint(INACTIVE_FG_TINT)
+    }
+
+    @Test
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testSetUpCallbacks_allAppsClosed_initializesInactive() {
+        stubColors()
+        val allAppsController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
+        runOnTaskbarUiThreadSync {
+            if (allAppsController.isOpen) {
+                allAppsController.toggle()
+            }
+        }
+        assertThat(allAppsController.isOpen).isFalse()
+
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+        val mockCallbacks = mock<TaskbarViewCallbacks>()
+
+        getOnTaskbarUiThread { container.setUpCallbacks(mockCallbacks) }
+
+        assertThat(container.isAppsViewActiveForTesting()).isFalse()
+        assertThat(container.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
+    }
+
+    @Test
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testSetUpCallbacks_allAppsOpen_initializesActive() {
+        stubColors()
+        val allAppsController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
+        runOnTaskbarUiThreadSync {
+            if (!allAppsController.isOpen) {
+                allAppsController.toggle()
+            }
+        }
+        assertThat(allAppsController.isOpen).isTrue()
+
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+        val mockCallbacks = mock<TaskbarViewCallbacks>()
+
+        getOnTaskbarUiThread { container.setUpCallbacks(mockCallbacks) }
+
+        assertThat(container.isAppsViewActiveForTesting()).isTrue()
+        assertThat(container.backgroundTintList).isEqualTo(ACTIVE_BG_TINT)
+    }
+
+    private fun stubColors() {
+        doReturn(ACTIVE_BG_TINT)
+            .whenever(spiedResources)
+            .getColorStateList(eq(R.color.taskbar_all_apps_button_background_tint_active), any())
+        doReturn(INACTIVE_BG_TINT)
+            .whenever(spiedResources)
+            .getColorStateList(eq(R.color.taskbar_all_apps_button_background_tint_inactive), any())
+        doReturn(ACTIVE_FG_TINT)
+            .whenever(spiedResources)
+            .getColor(eq(R.color.taskbar_all_apps_button_icon_tint_active), any())
+        doReturn(INACTIVE_FG_TINT)
+            .whenever(spiedResources)
+            .getColor(eq(R.color.taskbar_all_apps_button_icon_tint_inactive), any())
+    }
+
     private fun loadAndStubCustomDrawable(targetResId: Int, customTestResId: Int): Rect {
         val testApkContext = InstrumentationRegistry.getInstrumentation().context
         val customDrawable =
@@ -197,5 +289,10 @@ class TaskbarAllAppsButtonContainerTest {
                 .test_transient_taskbar_all_apps_button_bg_asymmetric
         val EXTREME_TEST_BG =
             com.android.launcher3.tests.R.drawable.test_transient_taskbar_all_apps_button_bg_extreme
+
+        val ACTIVE_BG_TINT = ColorStateList.valueOf(Color.RED)
+        val INACTIVE_BG_TINT = ColorStateList.valueOf(Color.BLUE)
+        val ACTIVE_FG_TINT = Color.GREEN
+        val INACTIVE_FG_TINT = Color.YELLOW
     }
 }

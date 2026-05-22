@@ -18,6 +18,8 @@ package com.android.launcher3.taskbar.allapps;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_TASKBAR_ALL_APPS;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
+import android.view.View;
+
 import androidx.annotation.Nullable;
 
 import com.android.internal.jank.Cuj;
@@ -30,6 +32,7 @@ import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.TaskbarSharedState;
 import com.android.launcher3.taskbar.TaskbarStashController;
 import com.android.launcher3.taskbar.TaskbarUiState;
+import com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
@@ -112,6 +115,13 @@ final class TaskbarAllAppsViewController {
         });
     }
 
+    private void updateAllAppsButtonState(boolean active) {
+        View allAppsButton = mTaskbarControllers.taskbarViewController.getAllAppsButtonView();
+        if (allAppsButton instanceof TaskbarAllAppsButtonContainer asContainer) {
+            asContainer.setAppsViewActive(active);
+        }
+    }
+
     class TaskbarAllAppsCallbacks implements AllAppsTransitionListener {
         private final TaskbarSearchSessionController mSearchSessionController;
 
@@ -133,6 +143,7 @@ final class TaskbarAllAppsViewController {
 
         @Override
         public void onAllAppsTransitionStart(boolean toAllApps) {
+            updateAllAppsButtonState(toAllApps);
             mSearchSessionController.onAllAppsTransitionStart(toAllApps);
             if (toAllApps
                     && mShowKeyboard

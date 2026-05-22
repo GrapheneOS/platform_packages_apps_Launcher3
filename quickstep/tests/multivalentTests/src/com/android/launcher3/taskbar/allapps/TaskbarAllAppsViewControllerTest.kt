@@ -27,22 +27,25 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO
 import com.android.launcher3.taskbar.TaskbarUiState
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsControllerTest.Companion.TEST_PREDICTED_APPS
+import com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT
+import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.google.common.truth.Truth.assertThat
-import org.mockito.Mockito.reset
-import org.mockito.junit.MockitoJUnit
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.reset
+import org.mockito.junit.MockitoJUnit
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarAllAppsViewControllerTest {
@@ -106,6 +109,26 @@ class TaskbarAllAppsViewControllerTest {
         runOnTaskbarUiThreadSync { viewController.show(false) }
         runOnTaskbarUiThreadSync { viewController.close(false) }
         assertThat(stashController.isStashed).isFalse()
+    }
+
+    @Test
+    @TaskbarMode(TRANSIENT)
+    fun testShow_updatesAllAppsButtonState() {
+        val viewController = createViewController()
+        val allAppsButton =
+            taskbarUnitTestRule.activityContext.controllers.taskbarViewController
+                .getAllAppsButtonView()
+
+        val buttonContainer = allAppsButton as TaskbarAllAppsButtonContainer
+        assertThat(buttonContainer.isAppsViewActiveForTesting()).isFalse()
+
+        runOnTaskbarUiThreadSync { viewController.show(false) }
+        RoboApiWrapper.waitForLooperSync(getTaskbarUiThread().looper)
+        assertThat(buttonContainer.isAppsViewActiveForTesting()).isTrue()
+
+        runOnTaskbarUiThreadSync { viewController.close(false) }
+        RoboApiWrapper.waitForLooperSync(getTaskbarUiThread().looper)
+        assertThat(buttonContainer.isAppsViewActiveForTesting()).isFalse()
     }
 
     @Test
