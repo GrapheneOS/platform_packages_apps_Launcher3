@@ -164,6 +164,10 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                             .showDesktopTaskbarForFreeformDisplay(any())
                     }
                     context.appComponent.displayController.notifyConfigChange(DEFAULT_DISPLAY)
+                    val displayId = context.displayId
+                    if (displayId != DEFAULT_DISPLAY) {
+                        context.appComponent.displayController.notifyConfigChange(displayId)
+                    }
                 }
 
                 base.evaluate()

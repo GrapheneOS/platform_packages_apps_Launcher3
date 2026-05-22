@@ -143,6 +143,13 @@ public class TaskbarViewCallbacks {
         };
     }
 
+    /** Returns on click listener for the taskbar divider view. */
+    public View.OnClickListener getTaskbarDividerOnClickListener() {
+        return v -> {
+            mActivity.collapseSysUiPanels();
+        };
+    }
+
     public View.OnLongClickListener getIconOnLongClickListener() {
         return mControllers.taskbarDragController::startDragOnLongClick;
     }
