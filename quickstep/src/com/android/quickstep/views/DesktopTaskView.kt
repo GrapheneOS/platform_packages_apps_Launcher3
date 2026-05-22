@@ -66,6 +66,7 @@ import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.RecentsOrientedState
 import com.android.quickstep.util.getRemoteTargetHandle
+import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
 import kotlin.math.roundToInt
 
@@ -77,11 +78,34 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         type = TaskViewType.DESKTOP,
         thumbnailFullscreenParams = DesktopFullscreenDrawParams(context),
     ) {
-    val desktopTask: DesktopTask?
-        get() = groupTask as? DesktopTask
+    private val boundDesktopTask: DesktopTask?
+        get() = boundGroupTask as? DesktopTask
 
     val deskId
-        get() = desktopTask?.deskId ?: DesktopVisibilityController.INACTIVE_DESK_ID
+        get() = boundDesktopTask?.deskId ?: DesktopVisibilityController.INACTIVE_DESK_ID
+
+    override val displayId: Int
+        get() = boundDesktopTask?.displayId ?: INVALID_DISPLAY
+
+    /**
+     * A deep copy of the [boundDesktopTask] with an updated state reflecting events such as
+     * unminimizing or drag-and-drop operations.
+     */
+    override val groupTask: DesktopTask?
+        get() =
+            boundDesktopTask?.let { desktopTask ->
+                DesktopTask(
+                    desktopTask.deskId,
+                    desktopTask.displayId,
+                    desktopTask.tasks.map {
+                        Task(it).apply {
+                            if (key.id == taskIdReorderToFront) {
+                                isMinimized = false
+                            }
+                        }
+                    },
+                )
+            }
 
     val selectedTaskId: Int?
         get() =
@@ -150,9 +174,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
         }
 
-    override val displayId: Int
-        get() = desktopTask?.displayId ?: INVALID_DISPLAY
-
     override fun initialiseInjectables(component: ActivityContextComponent) {
         component.inject(this)
     }
@@ -169,7 +190,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
     }
 
-    fun areAllTasksMinimized() = desktopTask?.tasks?.all { it.isMinimized } == true
+    fun areAllTasksMinimized() = groupTask?.tasks?.all { it.isMinimized } == true
 
     private fun positionTaskWindows(updateLayout: Boolean = false) {
         if (taskContainers.isEmpty()) {
@@ -344,7 +365,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         orientedState: RecentsOrientedState,
         taskOverlayFactory: TaskOverlayFactory,
     ) {
-        this.groupTask = desktopTask
+        this.boundGroupTask = desktopTask
         // Minimized tasks are shown in Overview when exploded view is enabled.
         val tasks = desktopTask.tasks
         if (DEBUG) {
@@ -479,7 +500,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         } else {
             launchDesktopFromRecents()
         }
-        Log.d(TAG, "launchTaskWithDesktopController: $desktopTask, withRemoteTransition: $animated")
+        Log.d(TAG, "launchTaskWithDesktopController: $groupTask, withRemoteTransition: $animated")
 
         // Callbacks get run from recentsView for case when recents animation already running
         recentsView.addSideTaskLaunchCallback(endCallback)

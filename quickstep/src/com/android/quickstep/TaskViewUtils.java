@@ -221,7 +221,7 @@ public final class TaskViewUtils {
                             recentsView.getContainerInterface(),
                             targets,
                             transitionInfo,
-                            desktopTaskView.getDesktopTask());
+                            desktopTaskView.getGroupTask());
 
                     // Init the new TaskViewSimulator at the front of recentsViewHandles before we
                     // set the recents rotation to ensure we have the proper orientation.
@@ -250,7 +250,7 @@ public final class TaskViewUtils {
                     recentsView.getContainerInterface(), targets, forDesktop);
             if (taskView instanceof DesktopTaskView desktopTaskView) {
                 remoteTargetHandles = gluer.assignTargetsForDesktop(
-                        targets, transitionInfo, desktopTaskView.getDesktopTask());
+                        targets, transitionInfo, desktopTaskView.getGroupTask());
                 desktopTaskView.setRemoteTargetHandles(remoteTargetHandles);
             } else if (taskView.containsMultipleTasks()
                         && (taskView instanceof GroupedTaskView groupedTaskView)) {
