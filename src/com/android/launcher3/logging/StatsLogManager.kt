@@ -707,6 +707,12 @@ constructor(
         LAUNCHER_TASKBAR_MORE_OPTIONS_A11Y_BUTTON_TAP(2584),
         @UiEvent(doc = "User tapped uninstall in the context menu of an Allapps item.")
         LAUNCHER_ALLAPPS_UNINSTALL_TAP(2724),
+        @UiEvent(doc = "User added more files to the home screen than can be shown")
+        LAUNCHER_HOME_SCREEN_FILES_MAX_ITEM_COUNT_EXCEEDED(2766),
+        @UiEvent(doc = "User attempted to drag too many files to the home screen at once")
+        LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED(2767),
+        @UiEvent(doc = "User attempted to paste too many files to the home screen at once")
+        LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED(2768),
         // ADD MORE
     }
 
