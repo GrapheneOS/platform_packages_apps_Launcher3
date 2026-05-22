@@ -28,13 +28,16 @@ import com.android.launcher3.taskbar.NavbarButtonsViewController.ALPHA_INDEX_KEY
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.THREE_BUTTONS
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.users.UserType
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.google.common.truth.Truth.assertThat
@@ -208,5 +211,66 @@ class NavbarButtonsViewControllerTest {
             navbarButtonsViewController.setCueBarVisible(isVisible)
             animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
         }
+    }
+
+    @Test
+    @TaskbarMode(TRANSIENT)
+    fun transientTaskbar_imeVisibleAndDocked_imeBgTaskbarNotHidden() {
+        runOnTaskbarUiThreadSync {
+            taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.updateStateForSysuiFlags(
+                SYSUI_STATE_IME_VISIBLE.toLong(),
+                false,
+            )
+            animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
+        }
+        val imeBgAlpha =
+            taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
+        assertThat(imeBgAlpha).isEqualTo(1f)
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    fun persistentTaskbar_imeVisibleAndDocked_imeBgTaskbarHidden() {
+        runOnTaskbarUiThreadSync {
+            taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.updateStateForSysuiFlags(
+                SYSUI_STATE_IME_VISIBLE.toLong(),
+                false,
+            )
+            animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
+        }
+        val imeBgAlpha =
+            taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
+        assertThat(imeBgAlpha).isZero()
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    fun persistentTaskbar_imeNotVisible_imeBgTaskbarNotHidden() {
+        runOnTaskbarUiThreadSync {
+            taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.updateStateForSysuiFlags(0L, false)
+            animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
+        }
+        val imeBgAlpha =
+            taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
+        assertThat(imeBgAlpha).isEqualTo(1f)
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    fun persistentTaskbar_imeVisibleAndNotDocked_imeBgTaskbarNotHidden() {
+        runOnTaskbarUiThreadSync {
+            taskbarActivityContext.setImeDockedOverrideForTest(false)
+            navbarButtonsViewController.updateStateForSysuiFlags(
+                SYSUI_STATE_IME_VISIBLE.toLong(),
+                false,
+            )
+            animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
+        }
+        val imeBgAlpha =
+            taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
+        assertThat(imeBgAlpha).isEqualTo(1f)
     }
 }
