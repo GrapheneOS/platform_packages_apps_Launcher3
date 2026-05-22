@@ -20,12 +20,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.launcher3.util.TestConstants
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch
+import org.junit.Assume.assumeFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
+
+    @Before
+    fun skipOnDesktop() {
+        // TODO(b/461929334): Taskbar drag and drop testing is not yet fully supported in TAPL
+        // when All Apps runs in a separate overlay window. Skip under all_apps_surface flag.
+        assumeFalse(mLauncher.launcherProcessInfo.isAllAppsSurfaceEnabled())
+    }
 
     fun testLaunchAppInSplitscreen_fromTaskbarAllApps() {
         taskbar

@@ -192,6 +192,12 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     @Override
     protected boolean isOfType(int type) {
+        if (type == TYPE_REBIND_SAFE) {
+            // Taskbar All Apps is considered rebind-safe only when it is fully open.
+            // This prevents the overlay container from being prematurely closed or glitched
+            // during transient taskbar lifecycle events (e.g., stash/unstash, IME changes).
+            return isOpen() && mTranslationShift == TRANSLATION_SHIFT_OPENED;
+        }
         return (type & TYPE_TASKBAR_ALL_APPS) != 0;
     }
 

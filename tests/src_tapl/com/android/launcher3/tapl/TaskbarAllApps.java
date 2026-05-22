@@ -72,7 +72,12 @@ public final class TaskbarAllApps extends AllApps {
 
     @Override
     protected void verifyVisibleContainerOnDismiss() {
-        mLauncher.getLaunchedAppState().assertTaskbarVisible();
+        if (mTaskbarLocation == Taskbar.TaskbarLocation.HOME) {
+            // This method runs a verification that workspace is visible.
+            mLauncher.getWorkspace();
+        } else {
+            mLauncher.getLaunchedAppState().assertTaskbarVisible();
+        }
     }
 
     @Override

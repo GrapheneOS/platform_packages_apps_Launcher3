@@ -48,7 +48,7 @@ public class TestStabilityRule implements TestRule {
                     + ")$");
     private static final Pattern PLATFORM_BUILD =
             Pattern.compile("^("
-                    + "(?<commandLine>eng\\..+)|"
+                    + "(?<commandLine>eng(\\..+)?)|"
                     + "(?<presubmit>P[0-9]+)|"
                     + "(?<postsubmit>[0-9]+)"
                     + ")$");

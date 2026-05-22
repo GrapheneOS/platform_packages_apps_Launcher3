@@ -39,6 +39,8 @@ import android.window.OnBackAnimationCallback;
 import androidx.annotation.IntDef;
 
 import com.android.launcher3.anim.PendingAnimation;
+import com.android.launcher3.testing.TestLogging;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchController;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
@@ -198,6 +200,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
     @Override
     public void onBackInvoked() {
         close(true);
+        TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onBackInvoked");
     }
 
     @Override

@@ -36,6 +36,8 @@ import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiObject2;
 
+import com.android.launcher3.testing.shared.TestProtocol;
+
 import org.junit.Assert;
 
 import java.util.List;
@@ -52,6 +54,8 @@ public final class Taskbar {
         LAUNCHED_APP,
         /** Overview screen with recent apps. */
         OVERVIEW,
+        /** Home screen. */
+        HOME,
     }
 
     private final LauncherInstrumentation mLauncher;
@@ -172,11 +176,17 @@ public final class Taskbar {
      * Opens either Home all apps or Taskbar all apps depending on context.
      */
     public AllApps openAllApps() {
-        // The HomeAllApps only appears in an empty desk with taskbar visible.
-        if (mLaunchedAppState != null &&
-            mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop() &&
-            mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1 &&
-            mLaunchedAppState.getFreeformWindowCount() == 0) {
+        boolean isAllAppsSurfaceEnabled = mLauncher.getTestInfo(
+                        TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED)
+                .getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD);
+
+        // The HomeAllApps only appears in an empty desk with taskbar visible,
+        // and only when the separate taskbar all apps surface is disabled.
+        if (!isAllAppsSurfaceEnabled
+                && mLaunchedAppState != null
+                && mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                && mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1
+                && mLaunchedAppState.getFreeformWindowCount() == 0) {
             return openAllAppsOnHome();
         } else {
             return openAllAppsOnTaskbar();
