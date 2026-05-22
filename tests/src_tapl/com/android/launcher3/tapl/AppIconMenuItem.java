@@ -27,7 +27,7 @@ import com.android.launcher3.testing.shared.TestProtocol;
 /**
  * Menu item in an app icon menu.
  */
-public abstract class AppIconMenuItem extends Launchable implements WorkspaceDragSource {
+public abstract class AppIconMenuItem extends Launchable {
 
     AppIconMenuItem(LauncherInstrumentation launcher, UiObject2 shortcut) {
         super(launcher, shortcut);
@@ -62,10 +62,5 @@ public abstract class AppIconMenuItem extends Launchable implements WorkspaceDra
     @Override
     protected String launchableType() {
         return "app icon menu item";
-    }
-
-    @Override
-    public Launchable getLaunchable() {
-        return this;
     }
 }

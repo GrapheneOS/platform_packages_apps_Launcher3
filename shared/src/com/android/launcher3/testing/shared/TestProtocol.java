@@ -228,9 +228,6 @@ public final class TestProtocol {
     public static final String REQUEST_IS_IN_DESKTOP_FIRST_MODE =
             "display_is_in_desktop_first_mode";
 
-    public static final String REQUEST_IS_ALL_APPS_SURFACE_ENABLED =
-            "is_all_apps_surface_enabled";
-
     public static final String REQUEST_ENABLE_REGISTER_EVENT_NOT_FROM_TEST =
             "enable_register_event_not_from_test";
 
