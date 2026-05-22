@@ -108,6 +108,15 @@ class RecentsViewModelTest {
     }
 
     @Test
+    fun updateCanDismissDesktopTask_propagatesToRecentsViewData() = runTest {
+        systemUnderTest.updateCanDismissDesktopTask(true)
+        assertThat(recentsViewData.canDismissDesktopTask.first()).isTrue()
+
+        systemUnderTest.updateCanDismissDesktopTask(false)
+        assertThat(recentsViewData.canDismissDesktopTask.first()).isFalse()
+    }
+
+    @Test
     fun waitForThumbnailsToUpdate() = runTest {
         // Given taskRepository with visible 2 tasks containing thumbnailData
         val thumbnailData1 = createThumbnailData().apply { snapshotId = 1 }

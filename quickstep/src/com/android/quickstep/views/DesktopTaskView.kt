@@ -356,7 +356,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         iconView =
             (findViewById<IconAppChipView>(R.id.icon)).apply {
-                setIcon(
+                setAppChipIcon(
                     this,
                     ResourcesCompat.getDrawable(
                         context.resources,
@@ -364,6 +364,10 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                         context.theme,
                     ),
                 )
+                setAppChipClickEnabled(this, false)
+                hideExpandArrow()
+                isEnabled = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setText(resources.getText(R.string.recent_task_desktop))
             }
         iconTouchDelegate = TransformingTouchDelegate(iconView)
@@ -394,13 +398,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 )
             }
         onBind(orientedState, taskOverlayFactory)
-    }
-
-    override fun onBind(
-        orientedState: RecentsOrientedState,
-        taskOverlayFactory: TaskOverlayFactory,
-    ) {
-        super.onBind(orientedState, taskOverlayFactory)
     }
 
     override fun onRecycle() {
@@ -515,7 +512,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     override fun addChildrenForAccessibility(outChildren: ArrayList<View>) {
         super.addChildrenForAccessibility(outChildren)
-        addAccessibleChildToList(iconView, outChildren)
         addAccessibleChildToList(backgroundView, outChildren)
     }
 
@@ -530,10 +526,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             views.add(this)
         }
 
-        // 2. Add the icon view.
-        iconView.addFocusables(views, direction, focusableMode)
-
-        // 3. Add the individual task thumbnails in top-to-bottom, left-to-right tabbing order.
+        // 2. Add the individual task thumbnails in top-to-bottom, left-to-right tabbing order.
         taskContainers
             .asSequence()
             .map { it.taskContentView }

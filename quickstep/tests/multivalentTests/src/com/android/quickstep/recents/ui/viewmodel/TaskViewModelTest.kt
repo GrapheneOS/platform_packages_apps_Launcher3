@@ -40,7 +40,6 @@ import com.android.quickstep.recents.domain.usecase.IsThumbnailValidUseCase
 import com.android.quickstep.recents.viewmodel.RecentsViewData
 import com.android.quickstep.views.TaskViewType
 import com.android.systemui.shared.recents.model.Task
-import com.android.systemui.shared.recents.model.Task.*
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
@@ -157,6 +156,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -180,6 +180,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -210,6 +211,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -233,6 +235,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -255,6 +258,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -273,6 +277,7 @@ class TaskViewModelTest {
                     sysUiStatusNavFlags = FLAGS_APPEARANCE_LIGHT_THEME,
                     taskOverlayEnabled = false,
                     isCentralTask = false,
+                    canDismissTask = false,
                 )
             assertThat(sut.state.first()).isEqualTo(expectedResult)
         }
@@ -360,6 +365,37 @@ class TaskViewModelTest {
             recentsViewData.centralTaskIds.value = setOf(TASK_MODEL_3.id)
 
             assertThat(sut.state.first().isCentralTask).isFalse()
+        }
+
+    @Test
+    fun state_emitsEmptyTasks_when_boundAsDesktopWithNoTasks() =
+        testScope.runTest {
+            sut.bind(TaskViewType.DESKTOP)
+
+            val state = sut.state.first()
+            assertThat(state.tasks).isEmpty()
+        }
+
+    @Test
+    fun canDismissTask_isPropagated_when_boundAsDesktopWithNoTasks() =
+        testScope.runTest {
+            sut.bind(TaskViewType.DESKTOP)
+
+            recentsViewData.canDismissDesktopTask.value = true
+            assertThat(sut.state.first().canDismissTask).isTrue()
+
+            recentsViewData.canDismissDesktopTask.value = false
+            assertThat(sut.state.first().canDismissTask).isFalse()
+        }
+
+    @Test
+    fun canDismissTask_isAlwaysTrue_when_boundAsNonDesktopTask() =
+        testScope.runTest {
+            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            recentsViewData.canDismissDesktopTask.value = false
+
+            val state = sut.state.first()
+            assertThat(state.canDismissTask).isTrue()
         }
 
     @Test

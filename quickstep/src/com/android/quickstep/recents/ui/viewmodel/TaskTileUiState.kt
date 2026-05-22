@@ -38,6 +38,7 @@ data class TaskTileUiState(
     val sysUiStatusNavFlags: Int,
     val taskOverlayEnabled: Boolean,
     val isCentralTask: Boolean,
+    val canDismissTask: Boolean = true,
 )
 
 sealed class TaskData {
