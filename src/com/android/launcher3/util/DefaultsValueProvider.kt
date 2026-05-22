@@ -48,6 +48,9 @@ interface DefaultsValueProvider {
     /** Returns whether we should animate the popup menu. */
     val animatePopupMenu: Boolean
 
+    /** Returns whether workspace item labels should always be visible. */
+    val workspaceItemsLabelAlwaysVisible: Boolean
+
     companion object {
         @JvmStatic
         fun get(context: Context): DefaultsValueProvider =
@@ -73,4 +76,7 @@ constructor(protected val displayController: DisplayController) : DefaultsValueP
     // are established.
     override val animatePopupMenu: Boolean
         get() = !Flags.largeScreenPopupMenuAnimation() || !isOnDesktop
+
+    override val workspaceItemsLabelAlwaysVisible: Boolean
+        get() = isOnDesktop
 }
