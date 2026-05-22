@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar
 
 import android.content.Context
+import android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
 import android.os.UserHandle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -593,9 +594,15 @@ constructor(
         if (!canShowRecentApps || allRecentTasks.isEmpty()) {
             return emptyList()
         }
+        val tasksIncludedInRecents =
+            allRecentTasks.filter {
+                it !is SingleTask ||
+                    !it.task.key.isTopActivityTransparent ||
+                    it.task.key.baseIntent.flags and FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS == 0
+            }
         // Dedupe tasks with multiple instances, keeping the most recent one, in order to avoid the
         // ambiguity of having the same icon repeated. Apply this filter to the current task too.
-        var nextShownTasks = takeLatestTaskInstances(allRecentTasks).dropLast(1)
+        var nextShownTasks = takeLatestTaskInstances(tasksIncludedInRecents).dropLast(1)
         nextShownTasks = dedupeHotseatTasks(nextShownTasks, shownHotseatItems)
 
         // Desktop tasks are always at the beginning of list, so sort to integrate them.

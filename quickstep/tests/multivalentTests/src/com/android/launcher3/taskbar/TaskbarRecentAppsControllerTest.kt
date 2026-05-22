@@ -21,6 +21,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Bitmap.Config
@@ -1909,6 +1910,28 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             recentTasks = listOf(dt, t1, t2, currentTask),
         )
         assertThat(recentAppsController.shownTasks).containsExactly(dt, t2).inOrder()
+    }
+
+    @Test
+    fun onRecentTasksChanged_notInDesktopMode_currentTaskTransparentAndExcludedFromRecents_taskExcluded() {
+        setInDesktopMode(false)
+
+        // Previous task. Shown to the user.
+        val t1 = SingleTask(createTask(id = 1, RECENT_PACKAGE_1))
+        // Current task below transparent task. Not shown to user.
+        val t2 = SingleTask(createTask(id = 2, RECENT_PACKAGE_2))
+        // Transparent and excluded from Recents task above t2. Not shown to user.
+        val t3 =
+            SingleTask(
+                createTask(id = 3, RECENT_PACKAGE_3).apply {
+                    key.isTopActivityTransparent = true
+                    key.baseIntent.addFlags(FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+                }
+            )
+        val recentTasks = listOf(t1, t2, t3)
+
+        updateRecentTasksInternal(runningTasks = emptyList(), recentTasks = recentTasks)
+        assertThat(recentAppsController.shownTaskIds).containsExactly(1)
     }
 
     @Test
