@@ -216,7 +216,7 @@ private fun ExpandableWidgetAppHeader(
         onClick = { onWidgetAppClick(widgetApp) },
         shape =
             when {
-                isFirst && isLast && !expanded -> WidgetAppsListDimensions.largeShape
+                isFirst && isLast -> WidgetAppsListDimensions.largeShape
                 isFirst -> WidgetAppsListDimensions.topLargeShape
                 isLast -> WidgetAppsListDimensions.bottomLargeShape
                 else -> WidgetAppsListDimensions.smallShape
