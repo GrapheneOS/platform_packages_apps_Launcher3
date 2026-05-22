@@ -61,11 +61,6 @@ public class TaplPrivateSpaceTest extends AbstractQuickStepTest {
 
     @Override
     public void setUp() throws Exception {
-        // TODO(b/461929334): Legacy in-process tests attempt to look up Private Space container
-        // elements inside the standard Launcher activity's All Apps view, which is blocked under
-        // the all_apps_surface flag. Skip until Private Space is fully supported in Taskbar
-        // All Apps.
-        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         super.setUp();
         createAndStartPrivateProfileUser();
 

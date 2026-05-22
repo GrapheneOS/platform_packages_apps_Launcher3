@@ -18,8 +18,6 @@ package com.android.quickstep;
 import static com.android.launcher3.util.TestConstants.AppNames.TEST_APP_NAME;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
-import static org.junit.Assume.assumeFalse;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
@@ -76,7 +74,6 @@ public class TaplTestsTaskbar extends AbstractTaplTestsTaskbar {
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.ALL)
     @DesktopStability(flavors = LOCAL, bug = 486279914)
     public void testOpenMenu_fromTaskbarAllApps() {
-        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         getTaskbar().openAllApps().getAppIcon(TEST_APP_NAME).openMenu();
     }
 
@@ -84,7 +81,6 @@ public class TaplTestsTaskbar extends AbstractTaplTestsTaskbar {
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.ALL)
     @DesktopStability(flavors = LOCAL, bug = 486279914)
     public void testLaunchShortcut_fromTaskbarAllApps() {
-        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
         getTaskbar().openAllApps()
                 .getAppIcon(TEST_APP_NAME)
                 .openDeepShortcutMenu()

@@ -187,8 +187,7 @@ public final class LauncherProcessInfo {
         return getTestInfo(request, arg, null);
     }
 
-    /** Gets test information from Launcher. */
-    public Bundle getTestInfo(String request) {
+    private Bundle getTestInfo(String request) {
         return getTestInfo(request, null, null);
     }
 
@@ -452,11 +451,6 @@ public final class LauncherProcessInfo {
     /** Whether the homescreen is always shown behind freeform windows in desktop mode. */
     boolean shouldShowHomeBehindDesktop() {
         return getTestInfoBoolean(TestProtocol.REQUEST_SHOULD_SHOW_HOME_BEHIND_DESKTOP);
-    }
-
-    /** Returns true if the separate All Apps surface is enabled in Launcher. */
-    public boolean isAllAppsSurfaceEnabled() {
-        return getTestInfoBoolean(TestProtocol.REQUEST_IS_ALL_APPS_SURFACE_ENABLED);
     }
 
     public boolean isImeDocked() {

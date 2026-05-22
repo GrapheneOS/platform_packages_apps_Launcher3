@@ -35,7 +35,6 @@ interface SearchInputSource {
             launcher.executeAndWaitForLauncherEvent(
                     () -> {
                         UiObject2 editText = launcher.waitForLauncherObject(INPUT_RES);
-                        editText.click();
                         launcher.waitForObjectFocused(editText, "search input");
                         editText.setText(input);
                     },

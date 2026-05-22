@@ -23,15 +23,13 @@ import static com.android.launcher3.util.TestConstants.AppNames.TEST_APP_NAME;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assume.assumeFalse;
-
 import android.graphics.Point;
 import android.platform.test.annotations.PlatinumTest;
 import android.platform.test.rule.SkipOnDesktop;
 import android.view.View;
 
 import com.android.launcher3.Launcher;
-import com.android.launcher3.tapl.AllApps;
+import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.Workspace;
 import com.android.launcher3.util.DummyAppManager;
@@ -39,7 +37,6 @@ import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
-import org.junit.Before;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -51,11 +48,6 @@ import java.util.Arrays;
  */
 @SkipOnDesktop  // There is no hotseat and remove/uninstall drop targets on desktop.
 public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, View> {
-
-    @Before
-    public void setUp() {
-        assumeFalse(mLauncher.getLauncherProcessInfo().isAllAppsSurfaceEnabled());
-    }
 
     /**
      * Deletes app both built-in and user-installed from the Workspace and makes sure it's no longer
@@ -74,7 +66,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
     }
 
     private void verifyAppUninstalledFromAllApps(Workspace workspace, String appName) {
-        final AllApps allApps = workspace.switchToAllApps();
+        final HomeAllApps allApps = workspace.switchToAllApps();
         mLauncher.waitForCondition(appName + " app was found on all apps after being uninstalled",
                 TestConstants.DEFAULT_UI_TIMEOUT, () -> allApps.tryGetAppIcon(appName) == null);
     }
@@ -123,7 +115,7 @@ public class TaplUninstallRemoveTest extends AbstractLauncherUiTest<Launcher, Vi
         installDummyAppAndWaitForUIUpdate();
         try {
             Workspace workspace = mLauncher.getWorkspace();
-            final AllApps allApps = workspace.switchToAllApps();
+            final HomeAllApps allApps = workspace.switchToAllApps();
             workspace = allApps.getAppIcon(DUMMY_APP_NAME).uninstall();
             verifyAppUninstalledFromAllApps(workspace, DUMMY_APP_NAME);
         } finally {
