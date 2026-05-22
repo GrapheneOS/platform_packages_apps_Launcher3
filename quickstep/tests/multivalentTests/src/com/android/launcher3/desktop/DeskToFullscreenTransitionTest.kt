@@ -17,6 +17,8 @@
 package com.android.launcher3.desktop
 
 import android.app.ActivityManager
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
@@ -25,9 +27,12 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.os.IBinder
 import android.util.ArrayMap
+import android.view.Display
 import android.view.SurfaceControl
+import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_NONE
 import android.view.WindowManager.TRANSIT_OPEN
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.IRemoteTransitionFinishedCallback
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
@@ -54,13 +59,21 @@ import org.mockito.Mockito.verify
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class DeskToFullscreenTransitionTest {
 
-    private val displayInfo = createLauncherDisplayInfo(DISPLAY_WIDTH, DISPLAY_HEIGHT)
-    private val displayController = mock<DisplayController> { on { info } doReturn displayInfo }
+    private val displayInfoDefault =
+        createLauncherDisplayInfo(DISPLAY_WIDTH, DISPLAY_HEIGHT, isDesktopFirst = false)
+    private val displayInfoDesktopFirst =
+        createLauncherDisplayInfo(DISPLAY_WIDTH, DISPLAY_HEIGHT, isDesktopFirst = true)
+    private val displayController =
+        mock<DisplayController> {
+            on { info } doReturn displayInfoDefault
+            on { getInfoForDisplay(Display.DEFAULT_DISPLAY) } doReturn displayInfoDefault
+        }
     private val mockStartTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val animatorTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
@@ -173,7 +186,204 @@ class DeskToFullscreenTransitionTest {
         verify(mockFinishCallback).onTransitionFinished(anyOrNull(), any())
     }
 
-    private fun createLauncherDisplayInfo(width: Int, height: Int): LauncherDisplayInfo {
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenNoDesk_notDesktopFirst_returnsFalse() {
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenNoDesk_desktopFirst_returnsFalse() {
+        displayController.stub {
+            on { getInfoForDisplay(Display.DEFAULT_DISPLAY) } doReturn displayInfoDesktopFirst
+        }
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenAndDesk_notDesktopFirst_returnsTrue() {
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(taskId = DESK_ID, windowingMode = WINDOWING_MODE_FREEFORM)
+                    )
+                )
+                addChange(
+                    createChange(createTaskInfo(taskId = DESK_CHILD_ID1, parentTaskId = DESK_ID))
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenAndDesk_desktopFirst_returnsTrue() {
+        displayController.stub {
+            on { getInfoForDisplay(Display.DEFAULT_DISPLAY) } doReturn displayInfoDesktopFirst
+        }
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(taskId = DESK_ID, windowingMode = WINDOWING_MODE_FREEFORM)
+                    )
+                )
+                addChange(
+                    createChange(createTaskInfo(taskId = DESK_CHILD_ID1, parentTaskId = DESK_ID))
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenAndHomeClosing_notDesktopFirst_returnsFalse() {
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = HOME_ID,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                            activityType = ACTIVITY_TYPE_HOME,
+                        ),
+                        transitMode = TRANSIT_TO_BACK,
+                    )
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenAndHomeClosing_desktopFirst_returnsTrue() {
+        val infoClose =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = HOME_ID,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                            activityType = ACTIVITY_TYPE_HOME,
+                        ),
+                        transitMode = TRANSIT_CLOSE,
+                    )
+                )
+            }
+        displayController.stub {
+            on { getInfoForDisplay(Display.DEFAULT_DISPLAY) } doReturn displayInfoDesktopFirst
+        }
+
+        val resultClose =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(infoClose, displayController)
+        assertThat(resultClose).isTrue()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenAndHomeMovingBack_desktopFirst_true() {
+        val infoToBack =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = HOME_ID,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                            activityType = ACTIVITY_TYPE_HOME,
+                        ),
+                        transitMode = TRANSIT_TO_BACK,
+                    )
+                )
+            }
+        displayController.stub {
+            on { getInfoForDisplay(Display.DEFAULT_DISPLAY) } doReturn displayInfoDesktopFirst
+        }
+
+        val resultToBack =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(infoToBack, displayController)
+        assertThat(resultToBack).isTrue()
+    }
+
+    private fun createLauncherDisplayInfo(
+        width: Int,
+        height: Int,
+        isDesktopFirst: Boolean = false,
+    ): LauncherDisplayInfo {
         val context = mock<Context>()
         val size = Point(width, height)
         val cachedDisplayInfo = CachedDisplayInfo(size, 0)
@@ -186,6 +396,7 @@ class DeskToFullscreenTransitionTest {
                 on { getNavigationMode(context) } doReturn NavigationMode.NO_BUTTON
                 on { getRealBounds(context, cachedDisplayInfo) } doReturn windowBounds
                 on { estimateInternalDisplayBounds(context) } doReturn boundsMap
+                on { isDisplayDesktopFirst(context) } doReturn isDesktopFirst
             }
 
         return LauncherDisplayInfo(
@@ -200,11 +411,15 @@ class DeskToFullscreenTransitionTest {
         taskId: Int,
         parentTaskId: Int = -1,
         windowingMode: Int = WINDOWING_MODE_FREEFORM,
+        activityType: Int = ACTIVITY_TYPE_UNDEFINED,
+        displayId: Int = Display.DEFAULT_DISPLAY,
     ): ActivityManager.RunningTaskInfo {
         return ActivityManager.RunningTaskInfo().apply {
             this.taskId = taskId
             this.parentTaskId = parentTaskId
             this.configuration.windowConfiguration.windowingMode = windowingMode
+            this.configuration.windowConfiguration.activityType = activityType
+            this.displayId = displayId
         }
     }
 
@@ -223,6 +438,7 @@ class DeskToFullscreenTransitionTest {
         const val ANIMATION_DELAY = 5L
         const val FULLSCREEN_ID1 = 10
         const val DESK_ID = 11
+        const val HOME_ID = 12
         const val DESK_CHILD_ID1 = 1001
         const val DISPLAY_WIDTH = 1920
         const val DISPLAY_HEIGHT = 1080
