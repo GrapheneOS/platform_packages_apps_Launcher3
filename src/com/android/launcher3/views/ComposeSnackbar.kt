@@ -19,16 +19,23 @@ package com.android.launcher3.views
 import android.content.Context
 import android.view.View
 import androidx.annotation.MainThread
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -47,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -112,74 +118,90 @@ fun SnackbarView(
 
     val isHovered by interactionSource.collectIsHoveredAsState()
 
-    val animationDuration =
-        if (visible) ComposeSnackbar.SHOW_ANIMATION_DURATION_MS
-        else ComposeSnackbar.HIDE_ANIMATION_DURATION_MS
-
-    val alpha by
-        animateFloatAsState(
-            targetValue = if (visible) 1f else 0f,
-            animationSpec = tween(animationDuration, easing = LinearEasing),
-            label = "snackbar_alpha",
-            finishedListener = { if (it == 0f) onDismissAnimationFinished() },
-        )
-    val scale by
-        animateFloatAsState(
-            targetValue = if (visible) 1f else 0.9f,
-            animationSpec = tween(animationDuration, easing = FastOutSlowInEasing),
-            label = "snackbar_scale",
-        )
+    val transitionState = remember { MutableTransitionState(false).apply { targetState = true } }
+    LaunchedEffect(visible) { transitionState.targetState = visible }
+    LaunchedEffect(transitionState.isIdle, transitionState.currentState) {
+        if (transitionState.isIdle && !transitionState.currentState) {
+            onDismissAnimationFinished()
+        }
+    }
 
     LaunchedEffect(isHovered) { onHoverChanged(isHovered) }
 
-    Surface(
-        shape = RoundedCornerShape(radius),
-        color = backgroundColor,
-        shadowElevation = dimensionResource(R.dimen.snackbar_elevation),
+    Box(
         modifier =
-            Modifier.testTag("snackbar_surface")
-                .padding(horizontal = padding)
+            Modifier.padding(horizontal = padding)
                 .height(snackbarHeight)
                 .widthIn(
                     min = (screenWidth - 2 * maxMargin).coerceAtMost(absoluteMaxWidth),
                     max = (screenWidth - 2 * minMargin).coerceAtMost(absoluteMaxWidth),
                 )
-                .graphicsLayer {
-                    this.alpha = alpha
-                    this.scaleX = scale
-                    this.scaleY = scale
-                    this.transformOrigin = TransformOrigin(0.5f, 1f)
-                }
-                .hoverable(interactionSource = interactionSource),
     ) {
-        CompositionLocalProvider(
-            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+        AnimatedVisibility(
+            visibleState = transitionState,
+            enter =
+                fadeIn(tween(ComposeSnackbar.SHOW_ANIMATION_DURATION_MS, easing = LinearEasing)) +
+                    scaleIn(
+                        animationSpec =
+                            tween(
+                                ComposeSnackbar.SHOW_ANIMATION_DURATION_MS,
+                                easing = FastOutSlowInEasing,
+                            ),
+                        initialScale = ComposeSnackbar.ANIMATION_INITIAL_SCALE,
+                        transformOrigin = TransformOrigin(0.5f, 1f),
+                    ),
+            exit =
+                fadeOut(tween(ComposeSnackbar.HIDE_ANIMATION_DURATION_MS, easing = LinearEasing)) +
+                    scaleOut(
+                        animationSpec =
+                            tween(
+                                ComposeSnackbar.HIDE_ANIMATION_DURATION_MS,
+                                easing = FastOutSlowInEasing,
+                            ),
+                        targetScale = ComposeSnackbar.ANIMATION_INITIAL_SCALE,
+                        transformOrigin = TransformOrigin(0.5f, 1f),
+                    ),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                shape = RoundedCornerShape(radius),
+                color = backgroundColor,
+                shadowElevation = dimensionResource(R.dimen.snackbar_elevation),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .testTag("snackbar_surface")
+                        .hoverable(interactionSource = interactionSource),
             ) {
-                Text(
-                    text = request.labelString.toString(),
-                    style = textStyle,
-                    color = labelColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = padding),
-                )
-
-                if (actionText != null) {
-                    TextButton(
-                        onClick = onActionClicked,
-                        modifier = Modifier.testTag("snackbar_action_button"),
-                        contentPadding = PaddingValues(horizontal = padding),
+                CompositionLocalProvider(
+                    LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = actionText,
-                            style = textStyle.copy(letterSpacing = 0.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor,
+                            text = request.labelString.toString(),
+                            style = textStyle,
+                            color = labelColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = padding),
                         )
+
+                        if (actionText != null) {
+                            TextButton(
+                                onClick = onActionClicked,
+                                modifier = Modifier.testTag("snackbar_action_button"),
+                                contentPadding = PaddingValues(horizontal = padding),
+                            ) {
+                                Text(
+                                    text = actionText,
+                                    style = textStyle.copy(letterSpacing = 0.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentColor,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -190,6 +212,7 @@ fun SnackbarView(
 object ComposeSnackbar {
     internal const val SHOW_ANIMATION_DURATION_MS = 200
     internal const val HIDE_ANIMATION_DURATION_MS = 100
+    internal const val ANIMATION_INITIAL_SCALE = 0.9f
     private val viewModelMap = WeakHashMap<ActivityContext, ComposeSnackbarViewModel>()
 
     @MainThread
