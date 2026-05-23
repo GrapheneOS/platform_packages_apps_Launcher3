@@ -36,7 +36,6 @@ import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.recents.ui.viewmodel.GroupedTaskViewModel
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.RecentsOrientedState
-import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.util.SplitCornerRadiusUtil.getGroupedTaskCornerRadii
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
@@ -120,7 +119,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         orientedState: RecentsOrientedState,
         taskOverlayFactory: TaskOverlayFactory,
     ) {
-        this.groupTask = splitTask
+        this.boundGroupTask = splitTask
         taskContainers =
             listOf(
                 createTaskContainer(
@@ -349,11 +348,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         val dividerRadius = thumbnailFullscreenParams.currentDividerInnerCornerRadius
 
         val (topLeftRadii, bottomRightRadii) =
-            getGroupedTaskCornerRadii(
-                !splitBounds.appsStackedVertically,
-                taskRadius,
-                dividerRadius,
-            )
+            getGroupedTaskCornerRadii(!splitBounds.appsStackedVertically, taskRadius, dividerRadius)
 
         leftTopTaskContainer.taskContentView.cornerRadii = topLeftRadii
         rightBottomTaskContainer.taskContentView.cornerRadii = bottomRightRadii

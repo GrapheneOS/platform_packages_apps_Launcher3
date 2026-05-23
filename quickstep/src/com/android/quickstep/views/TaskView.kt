@@ -132,7 +132,10 @@ constructor(
     val type: TaskViewType = TaskViewType.SINGLE,
     protected val thumbnailFullscreenParams: FullscreenDrawParams = FullscreenDrawParams(context),
 ) : FrameLayout(context, attrs), ViewPool.Reusable {
-    var groupTask: GroupTask? = null
+    protected var boundGroupTask: GroupTask? = null
+    /** Returns the current state of Task representing this [TaskView]. */
+    open val groupTask: GroupTask?
+        get() = boundGroupTask
 
     val taskIds: IntArray
         /** Returns a copy of integer array containing taskIds of all tasks in the TaskView. */
@@ -748,7 +751,7 @@ constructor(
         isBeingDismissed = false
         resetPersistentViewTransforms()
 
-        groupTask = null
+        boundGroupTask = null
         viewModel.unbind()
         attachAlpha = 1f
         splitAlpha = 1f
@@ -1061,7 +1064,7 @@ constructor(
         orientedState: RecentsOrientedState,
         taskOverlayFactory: TaskOverlayFactory,
     ) {
-        this.groupTask = singleTask
+        this.boundGroupTask = singleTask
         taskContainers =
             listOf(
                 createTaskContainer(
