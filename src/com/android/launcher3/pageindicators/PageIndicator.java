@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.pageindicators;
 
+import com.android.launcher3.composelib.components.PageIndicatorArrowClickListener;
+
 /**
  * Base class for a page indicator.
  */

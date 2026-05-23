@@ -26,15 +26,15 @@ android_library {
     name: "launcher3-composelib-components",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
-    srcs: [
-        "src/com/android/launcher3/composelib/components/Animations.kt",
-        "src/com/android/launcher3/composelib/components/BorderOnFocus.kt",
-        "src/com/android/launcher3/composelib/components/DragModifiers.kt",
-    ],
+    resource_dirs: ["res"],
+    srcs: ["src/**/*.kt"],
     static_libs: [
         "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "androidx.compose.animation_animation-core",
+        "androidx.compose.ui_ui-geometry",
     ],
 }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.pageindicators
+package com.android.launcher3.composelib.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,10 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.launcher3.R
 
 /**
  * A Jetpack Compose implementation of a page indicator that includes left and right arrows for
@@ -113,9 +111,6 @@ fun HorizontalPagerDotsWithArrows(
 }
 
 private object IndicatorDimens {
-    val touchboxSize: Dp
-        @Composable get() = dimensionResource(R.dimen.folder_arrow_touchbox_length)
-
-    val compensation: Dp
-        @Composable get() = dimensionResource(R.dimen.folder_arrow_margin_compensation)
+    val touchboxSize: Dp = 48.dp
+    val compensation: Dp = (-8).dp
 }

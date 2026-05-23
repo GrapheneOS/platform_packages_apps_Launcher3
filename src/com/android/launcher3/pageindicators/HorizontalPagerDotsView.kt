@@ -43,6 +43,10 @@ import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.android.launcher3.Flags
 import com.android.launcher3.R
+import com.android.launcher3.composelib.components.DotStyle
+import com.android.launcher3.composelib.components.HorizontalPagerDotsCompose
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath
+import com.android.launcher3.composelib.components.PagerState
 import com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Themes

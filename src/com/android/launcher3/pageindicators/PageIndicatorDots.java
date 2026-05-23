@@ -17,18 +17,18 @@
 package com.android.launcher3.pageindicators;
 
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.DOT_ALPHA_FRACTION;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.ENTER_ANIMATION_DURATION;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.ENTER_ANIMATION_OVERSHOOT_TENSION;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.ENTER_ANIMATION_STAGGERED_DELAY;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.ENTER_ANIMATION_START_DELAY;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceAdjustment;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceLeftAdjustment;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceRightAdjustment;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateDotAlpha;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateDotWidth;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateProgress;
-import static com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateScaleAdjustment;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.DOT_ALPHA_FRACTION;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.ENTER_ANIMATION_DURATION;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.ENTER_ANIMATION_OVERSHOOT_TENSION;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.ENTER_ANIMATION_STAGGERED_DELAY;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.ENTER_ANIMATION_START_DELAY;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceAdjustment;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceLeftAdjustment;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceRightAdjustment;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateDotAlpha;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateDotWidth;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateProgress;
+import static com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateScaleAdjustment;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;

@@ -26,6 +26,8 @@ import android.widget.LinearLayout
 import com.android.launcher3.Insettable
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.android.launcher3.composelib.components.Direction
+import com.android.launcher3.composelib.components.PageIndicatorArrowClickListener
 
 class PageIndicatorDotsWithArrows
 @JvmOverloads

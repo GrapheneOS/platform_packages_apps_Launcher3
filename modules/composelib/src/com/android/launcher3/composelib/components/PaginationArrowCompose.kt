@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.pageindicators
+package com.android.launcher3.composelib.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,11 +35,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import com.android.launcher3.R
+import androidx.compose.ui.unit.dp
+import com.android.launcher3.composelib.R
 
 /**
  * A Jetpack Compose version of the pagination arrow used in folders and workspace.
@@ -59,6 +59,9 @@ fun PaginationArrowCompose(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     backgroundColor: Color = Color.Transparent,
+    disabledArrowOpacity: Float = 0.38f,
+    backgroundPressedOpacity: Float = 38f / 255f,
+    backgroundHoveredOpacity: Float = 28f / 255f,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -74,11 +77,11 @@ fun PaginationArrowCompose(
             stringResource(R.string.paginate_right)
         }
 
-    val arrowAlpha = if (enabled) 1f else PaginationArrow.DISABLED_ARROW_OPACITY
+    val arrowAlpha = if (enabled) 1f else disabledArrowOpacity
     val bgAlpha =
         when {
-            isPressed -> PaginationArrow.BACKGROUND_PRESSED_OPACITY / 255f
-            isHovered -> PaginationArrow.BACKGROUND_HOVERED_OPACITY / 255f
+            isPressed -> backgroundPressedOpacity
+            isHovered -> backgroundHoveredOpacity
             else -> 0f
         }
 
@@ -118,12 +121,7 @@ fun PaginationArrowCompose(
 }
 
 private object ArrowDimens {
-    val touchboxSize: Dp
-        @Composable get() = dimensionResource(R.dimen.folder_arrow_touchbox_length)
-
-    val compensation: Dp
-        @Composable get() = dimensionResource(R.dimen.folder_arrow_margin_compensation)
-
-    val iconLength: Dp
-        @Composable get() = dimensionResource(R.dimen.folder_arrow_icon_length)
+    val touchboxSize: Dp = 48.dp
+    val compensation: Dp = (-8).dp
+    val iconLength: Dp = 24.dp
 }

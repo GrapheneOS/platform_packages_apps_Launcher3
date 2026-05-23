@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.pageindicators
+package com.android.launcher3.composelib.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -35,18 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import com.android.launcher3.R
-import com.android.launcher3.pageindicators.PageIndicatorDots.getExpectedHeight
-import com.android.launcher3.pageindicators.PageIndicatorDots.getExpectedWidth
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.DOT_ALPHA_FRACTION
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceAdjustment
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceLeftAdjustment
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateBounceRightAdjustment
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateDotAlpha
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateDotWidth
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateProgress
-import com.android.launcher3.pageindicators.PageIndicatorDotsMath.calculateScaleAdjustment
-import com.android.launcher3.util.Themes
+import com.android.launcher3.composelib.R
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.DOT_ALPHA_FRACTION
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceAdjustment
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceLeftAdjustment
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateBounceRightAdjustment
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateDotAlpha
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateDotWidth
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateProgress
+import com.android.launcher3.composelib.components.PageIndicatorDotsMath.calculateScaleAdjustment
 import kotlin.math.max
 
 /**
@@ -85,8 +83,8 @@ fun HorizontalPagerDotsCompose(
     val circleGapPx = diameterPx + gapWidthPx
 
     // Calculate total width using same logic as legacy View.onMeasure (Int precision)
-    val totalWidthPx = getExpectedWidth(numPages, dotRadiusPx, gapWidthPx)
-    val totalHeightPx = getExpectedHeight(dotRadiusPx)
+    val totalWidthPx = PageIndicatorDimensions.getExpectedWidth(numPages, dotRadiusPx, gapWidthPx)
+    val totalHeightPx = PageIndicatorDimensions.getExpectedHeight(dotRadiusPx)
 
     val localizedDescription = stringResource(R.string.page_indicator_description)
     val localizedState =
@@ -336,11 +334,27 @@ data class DotStyle(
             val dotRadiusPx = resources.getDimension(R.dimen.page_indicator_dot_size) / 2f
             val gapWidthPx = resources.getDimension(R.dimen.page_indicator_gap_width)
 
+            val isDark = isSystemInDarkTheme()
+            val defaultColor = if (isDark) Color.White else Color.Black
+
             return DotStyle(
                 dotRadius = with(density) { dotRadiusPx.toDp() },
                 gapWidth = with(density) { gapWidthPx.toDp() },
-                dotColor = Color(Themes.getAttrColor(context, R.attr.pageIndicatorDotColor)),
+                dotColor = defaultColor,
             )
         }
+    }
+}
+
+internal object PageIndicatorDimensions {
+    private const val HEIGHT_MULTIPLIER = 4
+
+    fun getExpectedWidth(numPages: Int, dotRadius: Float, gapWidth: Float): Float {
+        if (numPages < 2) return 4 * dotRadius
+        return ((numPages - 1) * gapWidth) + ((1 + numPages) * dotRadius * 2)
+    }
+
+    fun getExpectedHeight(dotRadius: Float): Float {
+        return HEIGHT_MULTIPLIER * dotRadius
     }
 }

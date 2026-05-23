@@ -30,6 +30,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.android.launcher3.composelib.components.Direction
+import com.android.launcher3.composelib.components.DotStyle
+import com.android.launcher3.composelib.components.HorizontalPagerDotsWithArrows
+import com.android.launcher3.composelib.components.PageIndicatorArrowClickListener
+import com.android.launcher3.composelib.components.PagerState
 import com.android.launcher3.util.Themes
 
 /**
