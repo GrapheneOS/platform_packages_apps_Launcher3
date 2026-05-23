@@ -94,6 +94,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     @SuppressLint("ClickableViewAccessibility")
     fun setUpCallbacks(callbacks: TaskbarViewCallbacks?) {
+        setOnClickListener(callbacks?.taskbarDividerOnClickListener)
         setOnLongClickListener(callbacks?.taskbarDividerLongClickListener)
         setOnTouchListener(callbacks?.taskbarDividerRightClickListener)
     }
