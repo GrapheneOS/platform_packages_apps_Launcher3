@@ -61,12 +61,6 @@ public final class FeatureFlags {
             270391397, "ENABLE_DEVICE_SEARCH_PERFORMANCE_LOGGING", DISABLED,
             "Allows on device search in all apps logging");
 
-    // TODO(Block 16): Clean up flags
-    // Aconfig migration complete for ENABLE_EXPANDING_PAUSE_WORK_BUTTON.
-    public static final BooleanFlag ENABLE_EXPANDING_PAUSE_WORK_BUTTON = getDebugFlag(270390779,
-            "ENABLE_EXPANDING_PAUSE_WORK_BUTTON", DISABLED,
-            "Expand and collapse pause work button while scrolling");
-
     public static final BooleanFlag INJECT_FALLBACK_APP_CORPUS_RESULTS = getReleaseFlag(270391706,
             "INJECT_FALLBACK_APP_CORPUS_RESULTS", DISABLED,
             "Inject fallback app corpus result when AiAi fails to return it.");
