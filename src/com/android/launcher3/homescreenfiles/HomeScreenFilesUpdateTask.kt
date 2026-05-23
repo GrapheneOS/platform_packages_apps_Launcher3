@@ -85,7 +85,7 @@ constructor(
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
         val deletedItems = mutableSetOf<Int>()
         val existingItems = mutableListOf<ItemInfo>()
-        val isDelayedInit = update.extras.isDelayedInit
+        val isDelayedInit = update.isDelayedInit
 
         dataModel
             .updateAndCollectWorkspaceItemInfos(

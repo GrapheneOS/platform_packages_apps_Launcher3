@@ -1374,7 +1374,7 @@ class HomeScreenFilesProviderTest {
             .invoke(
                 argThat {
                     filesByUri.get() == mapOf(expectedUri to expectedFile) &&
-                        !extras.isDelayedInit &&
+                        !isDelayedInit &&
                         user == expectedUser
                 }
             )

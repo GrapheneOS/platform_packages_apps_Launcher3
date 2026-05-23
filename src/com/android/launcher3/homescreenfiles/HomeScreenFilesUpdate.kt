@@ -24,59 +24,81 @@ import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYST
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import java.util.concurrent.CompletableFuture
 
-/**
- * Represents an update to file items shown on the home screen.
- *
- * If this update is a delayed initialization of all file items, any files absent from the update
- * will be removed from the workspace. Additionally, any file items which have already been
- * initialized as indicated by the absence of the [FLAG_DISABLED_FILE_SYSTEM_NOT_READY] runtime
- * status flag are ignored.
- *
- * @param filesByUri The collection of file items that were updated.
- * @param user The user for which file items were updated.
- * @param extras Used to apply special behaviors/properties when updating the launcher model.
- */
-data class HomeScreenFilesUpdate(
+/** Represents an update to file items shown on the home screen. */
+data class HomeScreenFilesUpdate
+private constructor(
     val filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
     val user: UserHandle,
     val extras: Extras,
+    val isDelayedInit: Boolean,
 ) {
+    companion object {
+        /**
+         * Creates an update for a delayed initialization of all items shown on the home screen.
+         *
+         * Any files absent from the update will be removed from the workspace. Additionally, any
+         * file items which have already been initialized as indicated by the absence of the
+         * [FLAG_DISABLED_FILE_SYSTEM_NOT_READY] runtime status flag are ignored.
+         *
+         * @param filesByUri The collection of file items that were updated.
+         * @param user The user for which file items were updated.
+         */
+        @JvmStatic
+        fun createDelayedInit(
+            filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
+            user: UserHandle,
+        ) =
+            HomeScreenFilesUpdate(
+                extras = Extras.builder().build(),
+                filesByUri = filesByUri,
+                isDelayedInit = true,
+                user = user,
+            )
+
+        /**
+         * Creates an update for a single item shown on the home screen.
+         *
+         * @param filesByUri The collection of file items that were updated.
+         * @param user The user for which file items were updated.
+         */
+        // TODO(b/482073141): Update to accept only a single [Pair<Uri, HomeScreenFile>].
+        @JvmStatic
+        fun createIncrementalUpdate(
+            filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
+            user: UserHandle,
+            extras: Extras,
+        ) =
+            HomeScreenFilesUpdate(
+                extras = extras,
+                filesByUri = filesByUri,
+                isDelayedInit = false,
+                user = user,
+            )
+    }
+
     /**
      * Used to apply special behaviors/properties when updating the launcher model.
      *
      * @param findSpaceStartingFrom Coords passed to [WorkspaceItemSpaceFinder] when adding items.
-     * @param isDelayedInit Whether this update is a delayed initialization of all file items.
      */
-    data class Extras
-    private constructor(
-        val findSpaceStartingFrom: WorkspaceItemCoordinates,
-        val isDelayedInit: Boolean,
-    ) {
+    data class Extras private constructor(val findSpaceStartingFrom: WorkspaceItemCoordinates) {
         companion object {
             @JvmStatic fun builder() = Builder()
         }
 
-        private constructor(
-            builder: Builder
-        ) : this(builder.findSpaceStartingFrom, builder.isDelayedInit)
+        private constructor(builder: Builder) : this(builder.findSpaceStartingFrom)
 
         // NOTE: We use the builder pattern because [Extras] are predominantly created from Java
         // which does not benefit from kotlin's support for default arguments. Using @JvmOverloads
         // would be onerous as the number of possible extras continues to grow.
         class Builder {
-            var findSpaceStartingFrom: WorkspaceItemCoordinates =
-                WorkspaceItemCoordinates(screenId = Workspace.FIRST_SCREEN_ID, cellX = 0, cellY = 0)
-                private set
-
-            var isDelayedInit: Boolean = false
+            var findSpaceStartingFrom = WorkspaceItemCoordinates(Workspace.FIRST_SCREEN_ID)
                 private set
 
             fun build() = Extras(this)
 
-            fun isDelayedInit(v: Boolean) = apply { isDelayedInit = v }
-
-            fun findSpaceStartingFrom(v: WorkspaceItemCoordinates) = apply {
-                findSpaceStartingFrom = v
+            fun findSpaceStartingFrom(value: WorkspaceItemCoordinates) = apply {
+                findSpaceStartingFrom = value
             }
         }
     }

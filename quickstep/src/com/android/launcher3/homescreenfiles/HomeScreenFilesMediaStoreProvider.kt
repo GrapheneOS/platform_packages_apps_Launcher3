@@ -117,7 +117,7 @@ constructor(
                             val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
 
                             updates.dispatchValue(
-                                HomeScreenFilesUpdate(
+                                HomeScreenFilesUpdate.createIncrementalUpdate(
                                     supplyAsync({ query(uri) }, executorService).thenApply { file ->
                                         buildMap {
                                             put(uri, file)

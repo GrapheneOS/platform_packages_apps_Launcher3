@@ -324,12 +324,9 @@ public class LoaderTask implements Runnable {
                 mHomeScreenFilesQueryResult.thenRunAsync(() ->
                     mModel.enqueueModelUpdateTask(
                             mHomeScreenFilesUpdateTask.create(
-                                    new HomeScreenFilesUpdate(
+                                    HomeScreenFilesUpdate.createDelayedInit(
                                             mHomeScreenFilesQueryResult,
-                                            Process.myUserHandle(),
-                                            HomeScreenFilesUpdate.Extras.builder()
-                                                    .isDelayedInit(true)
-                                                    .build()))),
+                                            Process.myUserHandle()))),
                     THREAD_POOL_EXECUTOR);
 
         if (!mParams.getLoadNonWorkspaceItems()) {

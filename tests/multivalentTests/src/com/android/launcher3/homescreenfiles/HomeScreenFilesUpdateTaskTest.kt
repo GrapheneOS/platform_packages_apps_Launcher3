@@ -332,7 +332,7 @@ class HomeScreenFilesUpdateTaskTest {
         // Execute update.
         val filesByUri = listOf(fileToAdd).associateByUri()
         val update =
-            createUpdate(
+            createIncrementalUpdate(
                 filesByUri,
                 HomeScreenFilesUpdate.Extras.builder()
                     .findSpaceStartingFrom(
@@ -412,7 +412,7 @@ class HomeScreenFilesUpdateTaskTest {
 
         // Execute update.
         val filesByUri = filesToAddList.associateByUri()
-        val update = createUpdate(filesByUri, mock())
+        val update = createIncrementalUpdate(filesByUri, mock())
         createTask(update).execute()
 
         // Verify expected data model modifications.
@@ -439,7 +439,7 @@ class HomeScreenFilesUpdateTaskTest {
         // Execute update.
         val filesByUri = listOf(fileToAdd).associateByUri()
         val update =
-            createUpdate(
+            createIncrementalUpdate(
                 filesByUri,
                 HomeScreenFilesUpdate.Extras.builder()
                     .findSpaceStartingFrom(
@@ -479,7 +479,7 @@ class HomeScreenFilesUpdateTaskTest {
 
         // Execute update.
         val filesByUri = mapOf(fileToDelete.uri to null)
-        val update = createUpdate(filesByUri)
+        val update = createIncrementalUpdate(filesByUri)
         createTask(update).execute()
 
         // Verify expected data model modifications.
@@ -503,7 +503,7 @@ class HomeScreenFilesUpdateTaskTest {
         // Execute update.
         fileToUpdate = fileToUpdate.copy(displayName = "updated.txt")
         val filesByUri = listOf(fileToUpdate).associateByUri()
-        val update = createUpdate(filesByUri)
+        val update = createIncrementalUpdate(filesByUri)
         createTask(update).execute()
 
         // Verify expected data model modifications.
@@ -556,11 +556,11 @@ class HomeScreenFilesUpdateTaskTest {
         val filesByUri = listOf(fileToAdd).associateByUri()
 
         // Execute update and verify expected toast.
-        createTask(createUpdate(filesByUri, mock())).execute()
+        createTask(createIncrementalUpdate(filesByUri, mock())).execute()
         verify(maxItemCountExceededToast).show()
 
         // Execute another update and verify toast is rate-limited.
-        createTask(createUpdate(filesByUri, mock())).execute()
+        createTask(createIncrementalUpdate(filesByUri, mock())).execute()
         verifyNoMoreInteractions(maxItemCountExceededToast)
 
         // "Advance clock".
@@ -568,12 +568,17 @@ class HomeScreenFilesUpdateTaskTest {
             MaxItemCountExceededToast.SHOW_TIMEOUT_MILLIS
 
         // Execute another update and verify expected toast.
-        createTask(createUpdate(filesByUri, mock())).execute()
+        createTask(createIncrementalUpdate(filesByUri, mock())).execute()
         verify(maxItemCountExceededToast, times(2)).show()
     }
 
     private fun createDelayedInit(filesByUri: Map<Uri, HomeScreenFile>) =
-        createUpdate(filesByUri, HomeScreenFilesUpdate.Extras.builder().isDelayedInit(true).build())
+        HomeScreenFilesUpdate.createDelayedInit(supplyAsync { filesByUri }, user)
+
+    private fun createIncrementalUpdate(
+        filesByUri: Map<Uri, HomeScreenFile?>,
+        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
+    ) = HomeScreenFilesUpdate.createIncrementalUpdate(supplyAsync { filesByUri }, user, extras)
 
     private fun createItem(file: HomeScreenFile, isInitialized: Boolean = true) =
         WorkspaceItemInfo().apply {
@@ -602,11 +607,6 @@ class HomeScreenFilesUpdateTaskTest {
             workspaceItemSpaceFinder,
             statsLogManagerFactory,
         )
-
-    private fun createUpdate(
-        filesByUri: Map<Uri, HomeScreenFile?>,
-        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
-    ) = HomeScreenFilesUpdate(supplyAsync { filesByUri }, user, extras)
 
     private fun HomeScreenFilesUpdateTask.execute() = execute(taskController, dataModel, apps)
 

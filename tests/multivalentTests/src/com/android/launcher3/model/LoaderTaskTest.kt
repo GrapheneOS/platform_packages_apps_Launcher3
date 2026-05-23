@@ -617,7 +617,7 @@ class LoaderTaskTest {
         // Then.
         val task = argumentCaptor<HomeScreenFilesUpdateTask>()
         verify(launcherModel).enqueueModelUpdateTask(task.capture())
-        assertTrue(task.firstValue.update.extras.isDelayedInit)
+        assertTrue(task.firstValue.update.isDelayedInit)
     }
 
     @LauncherAppSingleton
