@@ -83,6 +83,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     init {
         contentDescription = context.getString(R.string.all_apps_button_label)
+        isAppsViewActive = activityContext.controllers?.taskbarAllAppsController?.isOpen ?: false
         setUpIcon()
     }
 
@@ -150,8 +151,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         ) {
             allAppsButtonTouchDelayMs = contextualSearchStateManager.lpnhDurationMillis.get()
         }
-        isAppsViewActive = activityContext.controllers?.taskbarAllAppsController?.isOpen ?: false
-        updateColors()
     }
 
     @DrawableRes
