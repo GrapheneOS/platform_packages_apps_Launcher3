@@ -80,7 +80,7 @@ constructor(
         ambientCueRepository.reportCloseEvent(loggingContext)
     }
 
-    fun onInsightEgressed(insight: ContextInsight) {
-        ambientCueRepository.onInsightEgressed(insight)
+    fun onInsightEgressed(insight: ContextInsight, loggingContext: AceLoggingContext?) {
+        ambientCueRepository.onInsightEgressed(insight, loggingContext)
     }
 }

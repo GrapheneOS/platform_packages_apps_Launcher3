@@ -86,6 +86,10 @@ constructor(
     var pillStyle: PillStyleViewModel by mutableStateOf(PillStyleViewModel.Uninitialized)
         private set
 
+    /** Indicates if the cuebar is currently fading out due to an egress (paste) event. */
+    var isFadingForEgress: Boolean by mutableStateOf(false)
+        private set
+
     // Hold the IME-filtered actions for the UI
     var actions: List<ActionViewModel> by mutableStateOf(emptyList())
         private set
@@ -171,10 +175,19 @@ constructor(
         ambientCueInteractor.setDeactivated(true)
         isExpanded = false
         pendingUnfilteredActions = null
+        currentSessionContext = null
     }
 
     fun onInsightEgressed(insight: ContextInsight) {
-        ambientCueInteractor.onInsightEgressed(insight)
+        val loggingContext = currentSessionContext
+        // Trigger fade out of AmbientCueContainer
+        isFadingForEgress = true
+        scope.launch {
+            delay(INSIGHT_EGRESS_DELAY_MS)
+            withContext(uiExecutor.asCoroutineDispatcher()) {
+                ambientCueInteractor.onInsightEgressed(insight, loggingContext)
+            }
+        }
     }
 
     private val listeners = mutableListOf<SafeCloseable>()
@@ -361,6 +374,9 @@ constructor(
         }
 
         if (oldVisibility != isVisible) {
+            if (isVisible) {
+                isFadingForEgress = false
+            }
             onVisibilityChanged(isVisible)
         }
     }
@@ -381,7 +397,7 @@ constructor(
         val newActions = actionsBundle.actions
         Log.d(TAG, "onUnfilteredActionsChange: $actionsBundle")
 
-        if (enableSage() && isExpanded) {
+        if (enableSage() && isExpanded && !isFadingForEgress) {
             Log.d(TAG, "Ignoring new actions while expanded")
             pendingUnfilteredActions = actionsBundle
             return
@@ -547,6 +563,7 @@ constructor(
         private val ONBOARDING_DELAY = 7.days
         @VisibleForTesting const val ACTIONS_DEBOUNCE_MS = 300L
         @VisibleForTesting const val PENDING_ACTIONS_DELAY_MS = 2000L
+        @VisibleForTesting const val INSIGHT_EGRESS_DELAY_MS = 200L
         private const val INVALID_TASK_ID = ActivityTaskManager.INVALID_TASK_ID
     }
 }

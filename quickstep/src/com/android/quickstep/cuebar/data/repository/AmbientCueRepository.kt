@@ -145,7 +145,7 @@ interface AmbientCueRepository {
 
     fun reportCloseEvent(loggingContext: AceLoggingContext?)
 
-    fun onInsightEgressed(insight: ContextInsight)
+    fun onInsightEgressed(insight: ContextInsight, loggingContext: AceLoggingContext?)
 
     /** Triggers a dummy insight for TAPL/Scenario testing. */
     @VisibleForTesting fun injectTestInsightForCueBar()
@@ -254,6 +254,10 @@ constructor(
     override fun updateActions(actionsBundle: AmbientCueActions) {
         Log.d(TAG, "updateActions: DISPATCHING: $actionsBundle")
         _actions.dispatchValue(actionsBundle)
+    }
+
+    private fun clearActions(loggingContext: AceLoggingContext?) {
+        updateActions(AmbientCueActions(emptyList(), loggingContext))
     }
 
     private fun isAmbientCueSettingEnabled(): Boolean {
@@ -539,39 +543,34 @@ constructor(
                 val clientSessionId = showCardParams?.clientSessionId
                 val cardIds = showCardParams?.selectedCardIds
                 val liveDataQueryBundle = showCardParams?.liveDataQueryBundle
-                if (
-                    clientSessionId.isNullOrEmpty() ||
-                        cardIds.isNullOrEmpty() ||
-                        liveDataQueryBundle == null
-                ) {
-                    Log.w(
-                        TAG,
-                        "ClientActionInsight is missing clientSessionId, cardIds, or liveDataQueryBundle",
-                    )
+                if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
+                    Log.w(TAG, "ClientActionInsight is missing clientSessionId or cardIds")
                     return emptyList()
+                }
+                if (liveDataQueryBundle == null) {
+                    Log.i(TAG, "Optional liveDataQueryBundle is null in ClientActionInsight")
                 }
                 richCardContextHint = RichCardHint(clientSessionId, cardIds).toContextHint()
                 actionType = CARD_ACTION_TYPE_NAME
                 onPerformAction = {
-                    try {
-                        val options =
-                            BroadcastOptions.makeBasic().apply { setShareIdentityEnabled(true) }
-
-                        liveDataQueryBundle
-                            .getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
-                            ?.let { intent ->
-                                intent.putExtra(
-                                    CLIENT_SESSION_ID_KEY,
-                                    richCardContextHint?.hintId.toString(),
-                                )
-
+                    liveDataQueryBundle
+                        ?.getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
+                        ?.apply {
+                            putExtra(CLIENT_SESSION_ID_KEY, richCardContextHint?.hintId.toString())
+                        }
+                        ?.let { intent ->
+                            try {
+                                val options =
+                                    BroadcastOptions.makeBasic().apply {
+                                        setShareIdentityEnabled(true)
+                                    }
                                 weakTaskbarActivityContext
                                     .get()
                                     ?.sendBroadcast(intent, null, options.toBundle())
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Failed to launch; broadcast failed", e)
                             }
-                    } catch (e: PendingIntent.CanceledException) {
-                        Log.e(TAG, "Failed to launch; PendingIntent is Canceled", e)
-                    }
+                        }
                     Log.i(TAG, "ClientActionInsight ActionModel performed.")
                 }
             }
@@ -655,7 +654,7 @@ constructor(
      *
      * @param insight The [ContextInsight] that was egressed.
      */
-    override fun onInsightEgressed(insight: ContextInsight) {
+    override fun onInsightEgressed(insight: ContextInsight, loggingContext: AceLoggingContext?) {
         val textToPaste =
             when {
                 insight is DisplayInsight -> insight.details.title.toString()
@@ -695,6 +694,9 @@ constructor(
             return
         }
 
+        // Immediately update to an empty actions list hide the CueBar upon text pasted in the
+        // message text field.
+        clearActions(loggingContext)
         autofillManager?.autofillRemoteApp(autofillId, textToPaste, activityToken, taskId)
             ?: Log.w(TAG, "Cannot perform autofill: autofillManager is null")
     }

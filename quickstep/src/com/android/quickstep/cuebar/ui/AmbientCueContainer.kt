@@ -19,6 +19,8 @@ package com.android.quickstep.cuebar.ui
 import android.content.res.Configuration
 import android.view.Surface.ROTATION_270
 import android.view.Surface.ROTATION_90
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,6 +74,7 @@ fun AmbientCueContainer(
     val expanded = viewModel.isExpanded
     val actions = viewModel.actions
     val pillStyle = viewModel.pillStyle
+    val isFadingForEgress = viewModel.isFadingForEgress
 
     LaunchedEffect(expanded) {
         if (expanded) {
@@ -81,12 +84,24 @@ fun AmbientCueContainer(
         }
     }
 
+    val alphaAnimatable = remember { Animatable(1f) }
+
+    LaunchedEffect(isFadingForEgress) {
+        if (isFadingForEgress) {
+            alphaAnimatable.animateTo(0f, animationSpec = tween(durationMillis = 200))
+        } else {
+            alphaAnimatable.snapTo(1f)
+        }
+    }
+
     DisposableEffect(viewModel) { onDispose { viewModel.cancelClick() } }
 
     Box(
-        modifier.clickable(enabled = expanded, indication = null, interactionSource = null) {
-            viewModel.collapse()
-        }
+        modifier
+            .graphicsLayer { this.alpha = alphaAnimatable.value }
+            .clickable(enabled = expanded, indication = null, interactionSource = null) {
+                viewModel.collapse()
+            }
     ) {
         when (pillStyle) {
             is PillStyleViewModel.NavBarPillStyle -> {

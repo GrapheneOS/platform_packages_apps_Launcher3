@@ -21,10 +21,15 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.service.personalcontext.RenderToken
+import android.service.personalcontext.insight.ContextInsight
+import android.service.personalcontext.insight.PublishedContextInsight
+import android.service.personalcontext.insight.interaction.InsightEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.cuebar.data.ActionModel
 import com.android.cuebar.data.AmbientCueActions
 import com.android.cuebar.data.IconModel
+import com.android.cuebar.logger.AceLoggingContext
 import com.android.cuebar.logger.AmbientCueAceLogger
 import com.android.cuebar.logger.AmbientCueLogger
 import com.android.cuebar.ui.viewmodel.PillStyleViewModel
@@ -50,6 +55,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -583,6 +590,57 @@ class AmbientCueViewModelTest {
         viewModel.onPillClicked(oneTapEnabled = false)
 
         assertThat(viewModel.isExpanded).isTrue()
+    }
+
+    @Test
+    fun onInsightEgressed_keepsTransparent_andHidesOnInvalidation() = runTest {
+        setupViewModel()
+
+        // Setup active logging context
+        val mockPublishedInsight = mock(PublishedContextInsight::class.java)
+        val mockRenderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
+        val activeActions = AmbientCueActions(listOf(createMockAction("Action")), loggingContext)
+
+        // Dispatch active actions (starts session)
+        actionsRef.dispatchValue(activeActions)
+        updateGloballyFocusedTaskId(TASK_ID)
+        viewModel.expand() // Start expanded
+        assertThat(viewModel.isVisible).isTrue()
+        assertThat(viewModel.isExpanded).isTrue()
+
+        val mockInsight = mock(ContextInsight::class.java)
+        viewModel.onInsightEgressed(mockInsight)
+
+        // 1. Verify it enters fading state but does NOT hide or collapse yet
+        assertThat(viewModel.isFadingForEgress).isTrue()
+        assertThat(viewModel.isVisible).isTrue()
+        assertThat(viewModel.isExpanded).isTrue()
+
+        // Advance virtual time until all egress delays complete and paste is triggered
+        testScheduler.advanceUntilIdle()
+        verify(mockInteractor).onInsightEgressed(mockInsight, loggingContext)
+        verify(mockInteractor, never()).setDeactivated(true) // No deactivation called
+
+        // 2. Simulate system invalidation (empty actions with cached context) arriving
+        actionsRef.dispatchValue(AmbientCueActions(emptyList(), loggingContext))
+        testScheduler.advanceTimeBy(AmbientCueViewModel.ACTIONS_DEBOUNCE_MS + 50)
+
+        // 3. Verify it finally hides and collapses, and resets fading state
+        assertThat(viewModel.isVisible).isFalse()
+        assertThat(viewModel.isExpanded).isFalse()
+        // Verify fading state stays true while hidden to keep exit slide invisible
+        assertThat(viewModel.isFadingForEgress).isTrue()
+
+        // 4. Verify it reports the EVENT_HIDE event using the preserved loggingContext
+        verify(mockAmbientCueAceLogger)
+            .reportInsightEvent(InsightEvent.EVENT_HIDE, mockPublishedInsight, mockRenderToken)
+
+        // 5. Verify isFadingForEgress is reset to false when a new insight arrives (and becomes
+        // visible again)
+        actionsRef.dispatchValue(activeActions)
+        assertThat(viewModel.isVisible).isTrue()
+        assertThat(viewModel.isFadingForEgress).isFalse()
     }
 
     companion object {
