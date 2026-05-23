@@ -148,7 +148,11 @@ constructor(
         }
 
         workspaceBlurRenderNode.translationX = -view.left.toFloat()
-        workspaceBlurRenderNode.translationY = -view.top.toFloat()
+        // Cannot use Folder#getTranslationY() directly because we reset it to 0 before animating
+        // in KeyboardInsetAnimationCallback. Each of the frame of the animation setTranslationY(),
+        // but that doesn't trigger a BackgroundBlurDrawable update. The best solution here is to
+        // to set the final translationY in onApplyWindowInsets and call it a day.
+        workspaceBlurRenderNode.translationY = -view.top.toFloat() - folderTranslationYFromIme
 
         if (path != null && !path.isEmpty) {
             workspaceBlurRenderNodeOutline.setPath(path)
@@ -162,6 +166,7 @@ constructor(
                 cornerRadius,
             )
         }
+        workspaceBlurRenderNodeOutline.offset(0, folderTranslationYFromIme.toInt())
         workspaceBlurRenderNode.setOutline(workspaceBlurRenderNodeOutline)
         workspaceBlurRenderNode.setClipToOutline(true)
 

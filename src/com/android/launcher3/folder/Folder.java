@@ -557,6 +557,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                         - mFolderName.getPaddingBottom());
             }
         }
+        if (mBlurBackgroundHelper.isBlurEnabled()) {
+            mBlurBackgroundHelper.setFolderTranslationYFromIme(getTranslationY());
+            invalidate();
+        }
 
         return windowInsets;
     }
