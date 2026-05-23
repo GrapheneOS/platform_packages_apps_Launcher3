@@ -67,7 +67,7 @@ public class FallbackTaskbarUIController
                         }
                         // Handle tapping on live tile.
                         recentsViewInteractor.setTaskLaunchListener(toState == RecentsState.DEFAULT
-                                ? (() -> animateToRecentsState(RecentsState.BACKGROUND_APP))
+                                ? ((task) -> animateToRecentsState(RecentsState.BACKGROUND_APP))
                                 : null);
                     });
                 }

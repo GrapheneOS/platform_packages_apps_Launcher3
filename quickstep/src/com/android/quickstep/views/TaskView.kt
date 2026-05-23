@@ -1419,7 +1419,7 @@ constructor(
             start()
         }
         Log.d(TAG, "launchAsLiveTile - composeRecentsLaunchAnimator: $groupTask}")
-        recentsView.onTaskLaunchedInLiveTileMode()
+        recentsView.onTaskLaunchedInLiveTileMode(groupTask)
         return runnableList
     }
 
@@ -1453,7 +1453,7 @@ constructor(
                 recentsView.runningTaskViewId != -1 &&
                     recentsView.mRecentsAnimationController != null
             ) {
-                recentsView.onTaskLaunchedInLiveTileMode()
+                recentsView.onTaskLaunchedInLiveTileMode(groupTask)
 
                 // Return a fresh callback in the live tile case, so that it's not accidentally
                 // triggered by QuickstepTransitionManager.AppLaunchAnimationRunner.

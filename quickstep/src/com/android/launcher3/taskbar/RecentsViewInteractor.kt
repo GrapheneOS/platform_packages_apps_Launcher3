@@ -93,8 +93,8 @@ class RecentsViewInteractor(private val recentsView: RecentsView<*, *>) {
     fun setTaskLaunchListener(taskLaunchListener: RecentsView.TaskLaunchListener?) {
         val wrapperListener =
             if (taskLaunchListener != null)
-                RecentsView.TaskLaunchListener {
-                    getTaskbarUiThread().execute { taskLaunchListener.onTaskLaunched() }
+                RecentsView.TaskLaunchListener { task: GroupTask ->
+                    getTaskbarUiThread().execute { taskLaunchListener.onTaskLaunched(task) }
                 }
             else null
         mainExecutor.execute { recentsView.setTaskLaunchListener(wrapperListener) }
