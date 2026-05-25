@@ -148,7 +148,6 @@ import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Named
-import javax.inject.Provider
 
 /**
  * Class that will manage RecentsView lifecycle within a window and interface correctly where
@@ -333,7 +332,7 @@ constructor(
                 if (recentsView?.hasOngoingTaskViewLaunch() == true) return
                 if (!isStarted) return
                 RecentsWindowProtoLogProxy.logOnTaskMovedToFront(displayId, taskInfo)
-                stateManager.moveToRestState(/* isAnimated= */ true)
+                stateManager.moveToRestState(/* isAnimated= */ false)
             }
         }
 
