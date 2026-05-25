@@ -55,6 +55,7 @@ import com.android.launcher3.widgetpicker.shared.model.WidgetUserProfiles
 import com.android.launcher3.widgetpicker.ui.CreateButtonProvider
 import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -236,6 +237,29 @@ class LandingScreenTest {
             .onNode(hasContentDescription(app1Widget, substring = true))
             .assertDoesNotExist()
     }
+
+    @Test
+    fun onSelectedSubSectionChange_resetsSelectedAppIds() =
+        testScope.runTest {
+            val appId = PERSONAL_TEST_APPS[0].id
+
+            // Initially we are on FEATURED tab. Switch to BROWSE and set an app.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.BROWSE)
+            viewModel.onSelectedPersonalAppToggle(appId)
+            assertThat(viewModel.selectedPersonalAppId).isEqualTo(appId)
+
+            // Switch to WORK tab. Personal app selection should be cleared.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.WORK)
+            assertThat(viewModel.selectedPersonalAppId).isNull()
+
+            // Set an app in WORK tab.
+            viewModel.onSelectedWorkAppToggle(appId)
+            assertThat(viewModel.selectedWorkAppId).isEqualTo(appId)
+
+            // Switch to FEATURED tab. Work app selection should be cleared.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.FEATURED)
+            assertThat(viewModel.selectedWorkAppId).isNull()
+        }
 
     @Composable
     private fun LandingScreenTestContent(isCompact: Boolean) {
