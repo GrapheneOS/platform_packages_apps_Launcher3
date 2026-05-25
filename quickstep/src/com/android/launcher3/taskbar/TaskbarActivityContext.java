@@ -2249,12 +2249,22 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     : null;
         }
 
+        boolean isEmptyDeskHome = showDesktopTaskbarForFreeformDisplay()
+                && mControllers.uiController.isOnHomeScreen();
+        boolean isInDesktopMode = isInDesktopMode() || isEmptyDeskHome;
         if (enableShellSlideInForRunningTaskFromTaskbar() && isDesktopWindowingSingleTask(task)
-                && !isInDesktopMode()) {
+                && !isInDesktopMode) {
             // Don't use RemoteTransition here so the Shell's slide in implementation is used for
             // fullscreen to desk slide in.
             return null;
         }
+
+        if (enableTaskbarDeskToFullscreenSwitch() && isInDesktopMode) {
+            // Let the Shell animate a switch from desktop mode to whatever task we're launching. It
+            // may result to a desk slide-in/out animation.
+            return null;
+        }
+
         // When expecting to change between desktop mode and fullscreen app or split tasks, use
         // slide animation.
         if (task instanceof SingleTask || task instanceof SplitTask) {

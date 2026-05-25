@@ -31,6 +31,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
+import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherSettings
@@ -228,6 +229,95 @@ class TaskbarActivityContextTest {
             activityOptionsCaptor.lastValue.remoteTransition.remoteTransition
                 is SlideInRemoteTransition
         )
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH,
+        Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+    )
+    fun runningFullscreenTaskbarIconClicked_onFreeFormDisplay_doNotSlideIn() {
+        val singleFullscreenTask = SingleTask(createTask("fakePackage1", WINDOWING_MODE_FULLSCREEN))
+        val icon = View(context).apply { tag = singleFullscreenTask }
+
+        val spyActivityContext = spy(activityContext)
+        doReturn(true).whenever(spyActivityContext).isInDesktopMode()
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFullscreenTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskKeyCaptor = argumentCaptor<TaskKey>()
+        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(activityManagerWrapper)
+            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
+        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
+        assertThat(activityOptionsCaptor.lastValue.remoteTransition).isNull()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH,
+        Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+    )
+    fun runningSplitTaskbarIconClicked_onFreeFormDisplay_doNotSlideIn() {
+        val leftTask = createTask("splitTaskLeft", WINDOWING_MODE_FULLSCREEN)
+        val rightTask = createTask("splitTaskRight", WINDOWING_MODE_FULLSCREEN)
+        val splitTask = SplitTask(leftTask, rightTask, null)
+        val icon = View(context).apply { tag = splitTask }
+
+        val spyActivityContext = spy(activityContext)
+        doReturn(true).whenever(spyActivityContext).isInDesktopMode()
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskCaptor = argumentCaptor<SplitTask>()
+        val transitionCaptor = argumentCaptor<RemoteTransition>()
+        verify(uiController).launchSplitTasks(taskCaptor.capture(), transitionCaptor.capture())
+        assertThat(taskCaptor.lastValue).isEqualTo(splitTask)
+        assertThat(transitionCaptor.lastValue).isNull()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH,
+        Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+    )
+    fun runningFullscreenTaskbarIconClicked_onEmptyHomeFreeformDisplay_doNotSlideIn() {
+        val singleFullscreenTask = SingleTask(createTask("fakePackage1", WINDOWING_MODE_FULLSCREEN))
+        val icon = View(context).apply { tag = singleFullscreenTask }
+
+        val spyActivityContext = spy(activityContext)
+        doReturn(false).whenever(spyActivityContext).isInDesktopMode()
+        doReturn(true).whenever(spyActivityContext).showDesktopTaskbarForFreeformDisplay()
+        whenever(uiController.isOnHomeScreen).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(singleFullscreenTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        val taskKeyCaptor = argumentCaptor<TaskKey>()
+        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
+        verify(activityManagerWrapper)
+            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
+        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
+        assertThat(activityOptionsCaptor.lastValue.remoteTransition).isNull()
     }
 
     /**
