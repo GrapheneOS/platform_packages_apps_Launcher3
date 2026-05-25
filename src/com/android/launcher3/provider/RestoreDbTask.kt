@@ -124,6 +124,7 @@ constructor(
         restoreEventLogger.sendMetricsForFailedMigration(
             controller.getTable(),
             RestoreError.PROFILE_NOT_RESTORED,
+            selectionStr,
         )
         val itemsDeletedCount =
             restoreDbTaskWriteDao.deleteItemsFromUnrestoredProfiles(profileMapping.keys)

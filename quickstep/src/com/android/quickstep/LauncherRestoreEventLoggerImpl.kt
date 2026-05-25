@@ -9,6 +9,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.FileLog
 import javax.inject.Inject
 
 /**
@@ -16,9 +17,8 @@ import javax.inject.Inject
  * restore Launcher workspace from a backup. This implementation accesses SystemApis so is only
  * available to QuickStep/NexusLauncher.
  */
-class LauncherRestoreEventLoggerImpl
-@Inject
-constructor(@ApplicationContext private val context: Context) : LauncherRestoreEventLogger() {
+class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext context: Context) :
+    LauncherRestoreEventLogger(context) {
     companion object {
         const val TAG = "LauncherRestoreEventLoggerImpl"
 
@@ -36,6 +36,8 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     val restoreEventLogger: BackupRestoreEventLogger = BackupManager(context).delayedRestoreLogger
 
+    private fun getMetadataPrefix() = "[isDeferred=$isDeferred] "
+
     /**
      * For logging when multiple items of a given data type failed to restore.
      *
@@ -48,6 +50,7 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
         count: Int,
         @BackupRestoreError error: String?,
     ) {
+        FileLog.e(TAG, "${getMetadataPrefix()}Failed to restore $count $dataType: $error")
         restoreEventLogger.logItemsRestoreFailed(dataType, count, error)
     }
 
@@ -58,6 +61,7 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
      * @param count the number of data items restored.
      */
     override fun logLauncherItemsRestored(@BackupRestoreDataType dataType: String, count: Int) {
+        FileLog.d(TAG, "${getMetadataPrefix()}Successfully restored $count $dataType")
         restoreEventLogger.logItemsRestored(dataType, count)
     }
 
@@ -77,6 +81,10 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
      * @param count number of items that restored.
      */
     override fun logFavoritesItemsRestored(favoritesId: Int, count: Int) {
+        FileLog.d(
+            TAG,
+            "${getMetadataPrefix()}Successfully restored $count items of type $favoritesId",
+        )
         restoreEventLogger.logItemsRestored(favoritesIdToDataType(favoritesId), count)
     }
 
@@ -90,6 +98,7 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
         favoritesId: Int,
         @BackupRestoreError error: String?,
     ) {
+        FileLog.e(TAG, "${getMetadataPrefix()}Failed to restore item type $favoritesId: $error")
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), 1, error)
     }
 
@@ -105,11 +114,11 @@ constructor(@ApplicationContext private val context: Context) : LauncherRestoreE
         count: Int,
         @BackupRestoreError error: String?,
     ) {
-        restoreEventLogger.logItemsRestoreFailed(
-            favoritesIdToDataType(favoritesId),
-            count,
-            error,
+        FileLog.e(
+            TAG,
+            "${getMetadataPrefix()}Failed to restore $count items of type $favoritesId: $error",
         )
+        restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), count, error)
     }
 
     /**
