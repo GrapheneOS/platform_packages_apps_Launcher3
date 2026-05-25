@@ -289,7 +289,15 @@ constructor(
 
     /** Callback to handle changes to currently showing sub section. */
     fun onSelectedSubSectionChange(selected: LandingScreenSubSection) {
-        selectedSubSection = selected
+        if (selected != selectedSubSection) {
+            if (selected != LandingScreenSubSection.BROWSE) {
+                selectedPersonalAppId = null
+            }
+            if (selected != LandingScreenSubSection.WORK) {
+                selectedWorkAppId = null
+            }
+            selectedSubSection = selected
+        }
     }
 
     /** A factory that should be injected whenever [LandingScreenViewModel] is required. */
@@ -349,18 +357,14 @@ data class FeaturedWidgetsState(
  *
  * @param previews previews per widget (keyed by its id)
  */
-@Stable
-@Immutable
-data class PreviewsState(val previews: Map<WidgetId, WidgetPreview> = emptyMap())
+@Stable @Immutable data class PreviewsState(val previews: Map<WidgetId, WidgetPreview> = emptyMap())
 
 /**
  * State class holding app icons shown in a specific section (featured, browse, etc.)
  *
  * @param icons icons per app (keyed by its app id)
  */
-@Stable
-@Immutable
-data class AppIconsState(val icons: Map<WidgetAppId, WidgetAppIcon> = emptyMap())
+@Stable @Immutable data class AppIconsState(val icons: Map<WidgetAppId, WidgetAppIcon> = emptyMap())
 
 /** Multiple sub-sections within the landing page. */
 enum class LandingScreenSubSection {
