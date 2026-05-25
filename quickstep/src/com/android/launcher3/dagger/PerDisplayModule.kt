@@ -42,7 +42,6 @@ import com.android.launcher3.util.LooperExecutor
 import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
-import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.quickstep.window.RecentsWindowTracker
 import dagger.Binds
@@ -156,13 +155,6 @@ object PerDisplayRepositoriesModule {
 
     @Provides
     @LauncherAppSingleton
-    fun provideWidgetPickerTrackerRepo(
-        repositoryFactory: PerDisplayComponentRepository.Factory<WidgetPickerTracker>
-    ): PerDisplayRepository<WidgetPickerTracker> =
-        repositoryFactory.create("WidgetPickerTrackerRepo") { it.widgetPickerTracker }
-
-    @Provides
-    @LauncherAppSingleton
     @DisplaysWithDecorations
     fun provideDisplaysWithDecorationsLifecycleManager(
         displaysWithDecorationsRepository: DisplaysWithDecorationsRepository
@@ -223,10 +215,6 @@ object PerDisplayScopedProviderModule {
     @Provides
     fun provideRecentsWindowTracker(component: PerDisplayComponent): RecentsWindowTracker =
         component.recentsWindowTracker
-
-    @Provides
-    fun provideWidgetPickerTracker(component: PerDisplayComponent): WidgetPickerTracker =
-        component.widgetPickerTracker
 
     @Provides
     fun provideTaskbarFeatureEvaluator(

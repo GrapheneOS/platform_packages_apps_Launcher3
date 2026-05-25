@@ -233,9 +233,6 @@ public final class LauncherActivityInterface extends
         if (isInMinusOne()) {
             return launcher;
         }
-        if (launcher.getActivityComponent().getWidgetPickerTracker().isWidgetPickerOpen()) {
-            return launcher;
-        }
 
         return null;
     }

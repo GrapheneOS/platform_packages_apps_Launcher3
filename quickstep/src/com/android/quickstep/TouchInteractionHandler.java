@@ -93,7 +93,6 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.ActiveTrackpadList;
 import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.ContextualSearchStateManager;
-import com.android.quickstep.util.WidgetPickerTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.quickstep.window.RecentsWindowSwipeHandler;
@@ -138,7 +137,6 @@ public class TouchInteractionHandler extends ContextWrapper {
     private final PerDisplayRepository<RecentsAnimationDeviceState> mDeviceStateRepository;
     private final PerDisplayRepository<TaskAnimationManager> mTaskAnimationManagerRepository;
     private final PerDisplayRepository<RecentsWindowManager> mRecentsWindowManagerRepository;
-    private final PerDisplayRepository<WidgetPickerTracker> mWidgetPickerTrackerRepository;
 
     private final InputConsumerController mInputConsumer;
     private final Choreographer mMainChoreographer;
@@ -177,7 +175,6 @@ public class TouchInteractionHandler extends ContextWrapper {
             PerDisplayRepository<TaskAnimationManager> taskAnimationManagerRepository,
             PerDisplayRepository<RotationTouchHelper> rotationTouchHelperRepository,
             PerDisplayRepository<RecentsWindowManager> recentsWindowManagerRepository,
-            PerDisplayRepository<WidgetPickerTracker> widgetPickerTrackerRepository,
             @Ui CoroutineDispatcher uiCoroutineDispatcher,
             LockedUserState lockedUserState,
             ScreenOnTracker screenOnTracker,
@@ -204,7 +201,6 @@ public class TouchInteractionHandler extends ContextWrapper {
         mTaskAnimationManagerRepository = taskAnimationManagerRepository;
         mRotationTouchHelperRepository = rotationTouchHelperRepository;
         mRecentsWindowManagerRepository = recentsWindowManagerRepository;
-        mWidgetPickerTrackerRepository = widgetPickerTrackerRepository;
         mDisplayModelFactory = displayModelFactory;
         mUiCoroutineDispatcher = uiCoroutineDispatcher;
         mLockedUserState = lockedUserState;
@@ -453,12 +449,6 @@ public class TouchInteractionHandler extends ContextWrapper {
             return;
         }
 
-        WidgetPickerTracker widgetPickerTracker = mWidgetPickerTrackerRepository.get(displayId);
-        if (widgetPickerTracker == null) {
-            Log.d(TAG, "WidgetPickerTracker not available for displayId " + displayId);
-            return;
-        }
-
         InputResource inputResource = getInputResource(displayId);
         if (inputResource == null) {
             Log.d(TAG, "InputResource not available for displayId " + displayId);
@@ -589,8 +579,7 @@ public class TouchInteractionHandler extends ContextWrapper {
                         rotationTouchHelper,
                         mDesktopState,
                         desktopVisibilityController.isInDesktopMode(displayId),
-                        desktopVisibilityController.isInDesktopModeAndNotInOverview(displayId),
-                        widgetPickerTracker);
+                        desktopVisibilityController.isInDesktopModeAndNotInOverview(displayId));
                 inputResource.uncheckedConsumer = inputResource.consumer;
             } else if ((deviceState.isFullyGesturalNavMode() || isTrackpadMultiFingerSwipe(event))
                     && deviceState.canTriggerAssistantAction(event)) {

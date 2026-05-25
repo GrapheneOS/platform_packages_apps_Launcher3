@@ -49,7 +49,6 @@ import com.android.quickstep.views.KeyboardFocusTask
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewUtils
 import com.android.quickstep.views.TaskView
-import com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -108,7 +107,6 @@ class OverviewCommandHelperTest {
     private val systemUiProxy: SystemUiProxy = mock()
     private val overviewComponentObserver = mock<OverviewComponentObserver>()
     private val latencyTracker: LatencyTracker = mock()
-    private val taskUtils: TaskUtils = mock()
 
     private fun setupDefaultDisplay() {
         whenever(displayRepository.displayIds).thenReturn(MutableStateFlow(setOf(DEFAULT_DISPLAY)))
@@ -151,7 +149,6 @@ class OverviewCommandHelperTest {
                     elapsedRealtime = ::elapsedRealtime,
                     systemUiProxy = systemUiProxy,
                     latencyTracker = latencyTracker,
-                    taskUtils = taskUtils,
                 )
             )
     }
@@ -328,17 +325,6 @@ class OverviewCommandHelperTest {
             sut.addCommand(CommandType.TOGGLE_OVERVIEW_PREVIOUS)!!
             runCurrent()
             verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
-            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
-        }
-
-    @Test
-    fun recentViewNotVisible_toggle_goToOverview() =
-        testScope.runTest {
-            whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
-            sut.addCommand(CommandType.TOGGLE)!!
-            runCurrent()
-            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
-            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
         }
 
     @Test
@@ -486,7 +472,6 @@ class OverviewCommandHelperTest {
             sut.addCommand(CommandType.TOGGLE_WITH_FOCUS)!!
             runCurrent()
             verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
-            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
         }
 
     @Test

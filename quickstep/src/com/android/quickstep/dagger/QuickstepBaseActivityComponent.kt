@@ -23,7 +23,6 @@ import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.quickstep.fallback.FallbackActivityRecentsView
 import com.android.quickstep.fallback.FallbackWindowRecentsView
 import com.android.quickstep.split.SplitFromRunningTaskController
-import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.GroupedTaskView
 import com.android.quickstep.views.LauncherRecentsView
@@ -31,7 +30,6 @@ import com.android.quickstep.views.TaskView
 
 /** Activity Quickstep base component for Dagger injection. */
 interface QuickstepBaseActivityComponent : BaseActivityContextComponent {
-    fun getWidgetPickerTracker(): WidgetPickerTracker
 
     fun createTaskbarSearchSessionController(): TaskbarSearchSessionController
 
