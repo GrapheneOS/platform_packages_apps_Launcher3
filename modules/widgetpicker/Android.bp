@@ -21,9 +21,8 @@ package {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_dagger_annotations",
-    package_name: "com.android.launcher3.widgetpicker.annotations",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
@@ -56,9 +55,8 @@ android_library {
 }
 
 // Data types that are accessible & potentially provided by hosts using the widget picker library
-android_library {
+java_library {
     name: "widget_picker_shared_data_types",
-    package_name: "com.android.launcher3.widgetpicker.shared",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
@@ -70,9 +68,8 @@ android_library {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_data_repositories",
-    package_name: "com.android.launcher3.widgetpicker.data",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
@@ -85,9 +82,8 @@ android_library {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_domain_layer",
-    package_name: "com.android.launcher3.widgetpicker.domain",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     plugins: ["dagger2-compiler"],
@@ -104,9 +100,8 @@ android_library {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_ui_data_types",
-    package_name: "com.android.launcher3.widgetpicker.ui.model",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
@@ -165,9 +160,8 @@ android_library {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_event_listeners",
-    package_name: "com.android.launcher3.widgetpicker.event_listeners",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
@@ -178,9 +172,8 @@ android_library {
     ],
 }
 
-android_library {
+java_library {
     name: "widget_picker_cui_reporter",
-    package_name: "com.android.launcher3.widgetpicker.cui_reporter",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
