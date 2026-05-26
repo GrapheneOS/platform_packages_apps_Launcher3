@@ -32,6 +32,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.android.launcher3.util.LauncherModelHelper
 import com.android.launcher3.util.rule.SetPropRule
+import com.android.launcher3.util.rule.TestStabilityRule
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
+import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.quickstep.integration.BaseTaskbarIntegrationTest
 import com.android.quickstep.taskbar.util.IntegrationNavigationModeSwitchRule
 import com.android.quickstep.taskbar.util.IntegrationNavigationModeSwitchRule.NavigationModeSwitch
@@ -55,6 +58,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     var mSetPropRule: SetPropRule =
         SetPropRule(DesktopModeStatus.ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP, "true")
 
+    @get:Rule val testStabilityRule = TestStabilityRule()
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     var mOriginalWindowingMode = WindowConfiguration.WINDOWING_MODE_UNDEFINED
@@ -102,6 +106,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 486279458)
     fun testTaskbarOnHome() {
         // Go home - taskbar should be visible in desktop-first display context.
         uiDevice.pressHome()
@@ -137,12 +142,14 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 486279458)
     fun testTaskbarOnHome_three_buttons() {
         testTaskbarOnHome()
     }
 
     @Test
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForFullscreenApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -168,12 +175,14 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForFullscreenApp_three_buttons() {
         testTaskbarForFullscreenApp()
     }
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.ZERO_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForDesktopMode() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -208,6 +217,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
 
     @Test
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForDesktopMode_three_buttons() {
         testTaskbarForDesktopMode()
     }
@@ -215,6 +225,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarPinnedIconClickMinimizesSingleInstanceApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
@@ -239,6 +250,7 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     @NavigationModeSwitch
+    @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarUnpinnedIconClickMinimizesSingleInstanceApp() {
         clearAllRecentTasks()
         uiDevice.pressHome()
