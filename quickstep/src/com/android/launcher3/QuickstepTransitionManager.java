@@ -55,6 +55,7 @@ import static com.android.launcher3.Utilities.mapBoundToRange;
 import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
 import static com.android.launcher3.desktop.DesktopAppLaunchTransitionManager.createDesktopAppLaunchRemoteTransition;
 import static com.android.launcher3.desktop.DesktopAppLaunchTransitionManager.isDesktopAppLaunch;
+import static com.android.launcher3.desktop.DeskToFullscreenTransition.isDeskToFullscreenTransition;
 import static com.android.launcher3.taskbar.TaskbarStashController.TASKBAR_STASH_DURATION_WITHOUT_ICON_ALIGNMENT;
 import static com.android.launcher3.testing.shared.TestProtocol.WALLPAPER_OPEN_ANIMATION_FINISHED_MESSAGE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
@@ -71,6 +72,7 @@ import static com.android.systemui.shared.system.QuickStepContract.getWindowCorn
 import static com.android.systemui.shared.system.QuickStepContract.supportsRoundedCornersOnWindows;
 import static com.android.window.flags.Flags.disableHomeAnimationWhenSlidingToDesk;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
+import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -81,6 +83,7 @@ import android.app.ActivityOptions;
 import android.app.WindowConfiguration;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Matrix;
 import android.graphics.Point;
@@ -131,7 +134,9 @@ import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
+import com.android.launcher3.desktop.DeskToFullscreenTransition;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.remoteanimations.AnimOpenProperties;
@@ -179,6 +184,7 @@ import com.android.systemui.shared.system.QuickStepContract;
 import com.android.wm.shell.shared.compat.AnimatedSurface;
 import com.android.wm.shell.shared.compat.AnimatedSurfaceUtils;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
+
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -553,6 +559,12 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     if (CrossDisplayMoveTransition.isCrossDisplayMove(info)) {
                         Log.d(TAG, "Handling launch as a cross display move transition");
                         return crossDisplayMoveTransition;
+                    } else if (enableTaskbarDeskToFullscreenSwitch()
+                            && isDeskToFullscreenTransition(info)) {
+                        // TODO: b/498465274 - move this to the Shell.
+                        Log.d(TAG, "Handling launch as a desk to fullscreen transition");
+                        return createDeskToFullscreenRemoteTransition(
+                                mLauncher.getApplicationContext(), onEndCallback);
                     } else if (isDesktopAppLaunch(mLauncher.getApplicationContext(), info)) {
                         Log.d(TAG, "Handling launch as a Desktop app launch transition");
                         TaskbarInteractor taskbarInteractor = mLauncher.getTaskbarInteractor();
@@ -568,6 +580,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     }
                 });
         return IRemoteTransitionEx.toWeakRef(mAppLaunchTransition);
+    }
+
+    private IRemoteTransition createDeskToFullscreenRemoteTransition(
+            Context context, Runnable onEndCallback) {
+        return new DeskToFullscreenTransition(
+                DisplayController.INSTANCE.get(context),
+                onEndCallback,
+                MAIN_EXECUTOR);
     }
 
     /**
