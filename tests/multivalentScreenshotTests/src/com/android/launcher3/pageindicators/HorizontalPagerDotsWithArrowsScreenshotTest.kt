@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
+import com.android.launcher3.composelib.components.DotStyle
+import com.android.launcher3.composelib.components.HorizontalPagerDotsWithArrows
+import com.android.launcher3.composelib.components.PagerState
 import com.android.launcher3.imagecomparison.ComposableBasedImageTest
 import org.junit.Test
 import org.junit.runner.RunWith

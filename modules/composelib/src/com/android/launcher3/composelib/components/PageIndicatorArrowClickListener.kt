@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.pageindicators
+package com.android.launcher3.composelib.components
 
 interface PageIndicatorArrowClickListener {
     fun onArrowClick(direction: Direction)

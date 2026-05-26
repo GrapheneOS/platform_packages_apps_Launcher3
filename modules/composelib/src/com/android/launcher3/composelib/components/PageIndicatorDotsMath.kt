@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.pageindicators
+package com.android.launcher3.composelib.components
 
 import kotlin.math.abs
 import kotlin.math.max
