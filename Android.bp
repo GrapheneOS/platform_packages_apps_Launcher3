@@ -457,6 +457,7 @@ android_library {
     ],
     manifest: "quickstep/AndroidManifest.xml",
     platform_apis: true,
+    enable_ksp: true,
     plugins: ["dagger2-compiler"],
     min_sdk_version: "current",
     // TODO(b/319712088): re-enable use_resource_processor
