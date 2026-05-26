@@ -593,6 +593,13 @@ flag {
 }
 
 flag {
+    name: "condo_planner_functions"
+    namespace: "launcher"
+    description: "Gates the registration of workspace AppFunctions for the condo planner."
+    bug: "450695990"
+}
+
+flag {
   name: "double_tap_to_sleep"
   namespace: "launcher"
   description: "Enables double tap to sleep gesture on launcher"
