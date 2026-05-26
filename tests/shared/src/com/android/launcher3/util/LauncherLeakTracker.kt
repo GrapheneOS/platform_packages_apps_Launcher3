@@ -19,7 +19,6 @@ package com.android.launcher3.util
 import android.os.Debug
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemProperties
 import android.util.Log
 import androidx.lifecycle.LifecycleRegistry
 import androidx.test.platform.app.InstrumentationRegistry
@@ -87,10 +86,6 @@ object LauncherLeakTracker {
     /** Detects UI surface leaks and throws an exception if a leak is found. */
     @JvmStatic
     fun checkDetectedLeaks(launcher: LauncherInstrumentation) {
-        // Temporarily disable memory leak checks for desktop runs, b/502907429.
-
-        if (SystemProperties.get("ro.build.characteristics").contains("desktop")) return
-
         if (sUiSurfaceLeakReported) return
 
         // Check whether activity leak detector has found leaked activities.
