@@ -401,10 +401,11 @@ class HomeScreenFilesProviderTest {
         flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
 
-        val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
-        val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
-        val contentUri = createTestUri(scheme = "content", id = "2")
-        val webUri = createTestUri(scheme = "https", id = "3")
+        val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
+        val usbUri = createExternalStorageProviderUri("usb", "relativePath", "2")
+        val mediaStoreUri = createExternalPrimaryMediaStoreUri(3L)
+        val contentUri = createTestUri(scheme = "content", id = "4")
+        val webUri = createTestUri(scheme = "https", id = "5")
 
         // Case: Unsupported URI list.
         assertEquals(
@@ -421,7 +422,7 @@ class HomeScreenFilesProviderTest {
         )
 
         // Case: Copyable URI list.
-        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(contentUri)))
+        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(usbUri, contentUri)))
             .isEqualTo(
                 if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
@@ -438,7 +439,11 @@ class HomeScreenFilesProviderTest {
         )
 
         // Case: Mixed copy-/move-able URI list.
-        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
+        assertThat(
+                provider.canCopyOrMoveToHomeScreen(
+                    listOf(espUri, usbUri, mediaStoreUri, contentUri)
+                )
+            )
             .isEqualTo(
                 if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
                 else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
@@ -492,11 +497,13 @@ class HomeScreenFilesProviderTest {
     private fun testCopyOrMoveToHomeScreen(relativeFolderPath: String?) {
         val relativePath = "$HOME_SCREEN_FOLDER_RELATIVE_PATH${relativeFolderPath ?: ""}"
 
-        val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
-        val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
-        val mediaStoreUriResolvedFromEsp = createExternalPrimaryMediaStoreUri(2L)
-        val mediaStoreFolderUri = createExternalPrimaryMediaStoreUri(3L)
-        val contentUri = createTestUri(scheme = "content", id = "4")
+        val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
+        val usbUri = createExternalStorageProviderUri("usb", "relativePath", "2")
+        val mediaStoreUri = createExternalPrimaryMediaStoreUri(3L)
+        val mediaStoreUriResolvedFromEsp = createExternalPrimaryMediaStoreUri(4L)
+        val mediaStoreUriResolvedFromUsb = createExternalPrimaryMediaStoreUri(5L)
+        val mediaStoreFolderUri = createExternalPrimaryMediaStoreUri(6L)
+        val contentUri = createTestUri(scheme = "content", id = "7")
 
         // Mock attempts to resolve media store URIs.
         mediaStore
@@ -504,8 +511,10 @@ class HomeScreenFilesProviderTest {
             .thenAnswer { invocation ->
                 when (invocation.getArgument<Uri>(1)) {
                     espUri -> mediaStoreUriResolvedFromEsp
+                    usbUri -> mediaStoreUriResolvedFromUsb
                     mediaStoreUri -> mediaStoreUri
                     mediaStoreUriResolvedFromEsp -> mediaStoreUriResolvedFromEsp
+                    mediaStoreUriResolvedFromUsb -> mediaStoreUriResolvedFromUsb
                     mediaStoreFolderUri -> mediaStoreFolderUri
                     else -> null
                 }
@@ -544,7 +553,8 @@ class HomeScreenFilesProviderTest {
             .thenAnswer { invocation ->
                 when (invocation.getArgument<Uri>(0)) {
                     mediaStoreUri,
-                    mediaStoreUriResolvedFromEsp -> {
+                    mediaStoreUriResolvedFromEsp,
+                    mediaStoreUriResolvedFromUsb -> {
                         assertThat(invocation.getArgument<ContentValues>(1))
                             .isEqualTo(ContentValues().apply { put(RELATIVE_PATH, relativePath) })
                         1
@@ -577,6 +587,7 @@ class HomeScreenFilesProviderTest {
         val expectSuccessByUri =
             listOf(
                 TestCase(espUri, expectSuccess = true),
+                TestCase(usbUri, expectSuccess = false),
                 TestCase(mediaStoreUri, expectSuccess = true),
                 TestCase(mediaStoreUri, expectSuccess = false),
                 TestCase(mediaStoreFolderUri, expectSuccess = true),
@@ -667,10 +678,11 @@ class HomeScreenFilesProviderTest {
         flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
 
-        val espUri = createExternalStorageProviderUri("externalRelativePath", "externalDisplayName")
-        val mediaStoreUri = createExternalPrimaryMediaStoreUri(1L)
-        val contentUri = createTestUri(scheme = "content", id = "2")
-        val webUri = createTestUri(scheme = "https", id = "3")
+        val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
+        val usbUri = createExternalStorageProviderUri("usb", "relativePath", "2")
+        val mediaStoreUri = createExternalPrimaryMediaStoreUri(3L)
+        val contentUri = createTestUri(scheme = "content", id = "4")
+        val webUri = createTestUri(scheme = "https", id = "5")
 
         // Case: Provider-level support.
         assertThat(provider.canCopyToHomeScreen()).isEqualTo(fileOperationServiceProxyEnabled)
@@ -687,7 +699,7 @@ class HomeScreenFilesProviderTest {
         )
 
         // Case: Copyable URI list.
-        assertThat(provider.canCopyToHomeScreen(listOf(espUri, mediaStoreUri, contentUri)))
+        assertThat(provider.canCopyToHomeScreen(listOf(espUri, usbUri, mediaStoreUri, contentUri)))
             .isEqualTo(
                 if (fileOperationServiceProxyEnabled) CanCopyToHomeScreen.TRUE
                 else CanCopyToHomeScreen.FALSE_UNSPECIFIED
@@ -747,10 +759,11 @@ class HomeScreenFilesProviderTest {
         val expectSuccessByUri =
             listOf(
                 TestCase(createExternalPrimaryMediaStoreUri(1L), expectSuccess),
-                TestCase(createExternalStorageProviderUri("path", "2"), expectSuccess),
-                TestCase(createTestUri(scheme = "content", id = "3"), expectSuccess),
-                TestCase(createTestUri(scheme = "file", id = "4"), expectSuccess = false),
-                TestCase(createTestUri(scheme = "https", id = "5"), expectSuccess = false),
+                TestCase(createExternalPrimaryStorageProviderUri("path", "2"), expectSuccess),
+                TestCase(createExternalStorageProviderUri("usb", "path", "3"), expectSuccess),
+                TestCase(createTestUri(scheme = "content", id = "4"), expectSuccess),
+                TestCase(createTestUri(scheme = "file", id = "5"), expectSuccess = false),
+                TestCase(createTestUri(scheme = "https", id = "6"), expectSuccess = false),
             )
 
         // Attempt to copy URIs to home screen.
@@ -1374,7 +1387,7 @@ class HomeScreenFilesProviderTest {
             .invoke(
                 argThat {
                     filesByUri.get() == mapOf(expectedUri to expectedFile) &&
-                        !extras.isDelayedInit &&
+                        !isDelayedInit &&
                         user == expectedUser
                 }
             )
@@ -1405,10 +1418,21 @@ class HomeScreenFilesProviderTest {
     private fun createExternalPrimaryMediaStoreUriList(size: Int) =
         List(size) { index -> createExternalPrimaryMediaStoreUri(id = index.toLong()) }
 
-    private fun createExternalStorageProviderUri(relativePath: String, displayName: String) =
+    private fun createExternalPrimaryStorageProviderUri(relativePath: String, displayName: String) =
+        createExternalStorageProviderUri(
+            DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID,
+            relativePath,
+            displayName,
+        )
+
+    private fun createExternalStorageProviderUri(
+        rootId: String,
+        relativePath: String,
+        displayName: String,
+    ) =
         DocumentsContract.buildDocumentUri(
             /*authority=*/ EXTERNAL_STORAGE_PROVIDER_AUTHORITY,
-            /*documentId=*/ "primary:$relativePath%3F$displayName",
+            /*documentId=*/ "$rootId:$relativePath%3F$displayName",
         )
 
     private fun createProvider() =

@@ -116,7 +116,7 @@ constructor(
                             val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
 
                             updates.dispatchValue(
-                                HomeScreenFilesUpdate(
+                                HomeScreenFilesUpdate.createIncrementalUpdate(
                                     supplyAsync({ query(uri) }, executorService).thenApply { file ->
                                         buildMap {
                                             put(uri, file)
@@ -275,7 +275,7 @@ constructor(
 
     /** NOTE: Currently only URIs which can be resolved by the media store are supported. */
     private fun canMoveToHomeScreen(uri: Uri): Boolean =
-        isExternalStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
+        isExternalPrimaryStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
 
     override fun copyOrMoveToHomeScreen(
         uriList: List<Uri>,
@@ -729,13 +729,16 @@ constructor(
                 runCatching { MediaStore.getVolumeName(uri) == VOLUME_EXTERNAL_PRIMARY }
                     .getOrDefault(false)
 
+        private fun isExternalPrimaryStorageProviderUri(uri: Uri?) =
+            isContentUri(uri) &&
+                uri?.authority == DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY &&
+                runCatching { DocumentsContract.getDocumentId(uri).split(":").firstOrNull() }
+                    .map { it == DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID }
+                    .getOrDefault(false)
+
         private fun isExternalStorageDirectoryMounted() =
             Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
                 Environment.MEDIA_MOUNTED
-
-        private fun isExternalStorageProviderUri(uri: Uri?) =
-            isContentUri(uri) &&
-                uri?.authority == DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
 
         private fun Uri.hasIdSegment(): Boolean =
             runCatching { ContentUris.parseId(this) != -1L }.getOrDefault(false)
