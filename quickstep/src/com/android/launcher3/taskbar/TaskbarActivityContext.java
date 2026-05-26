@@ -55,8 +55,9 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_D
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
-import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
+import static com.android.window.flags.Flags.enableShellSlideInForRunningTaskFromTaskbar;
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
+import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
 import static com.android.wm.shell.Flags.enableTinyTaskbar;
@@ -2248,6 +2249,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     : null;
         }
 
+        if (enableShellSlideInForRunningTaskFromTaskbar() && isDesktopWindowingSingleTask(task)
+                && !isInDesktopMode()) {
+            // Don't use RemoteTransition here so the Shell's slide in implementation is used for
+            // fullscreen to desk slide in.
+            return null;
+        }
         // When expecting to change between desktop mode and fullscreen app or split tasks, use
         // slide animation.
         if (task instanceof SingleTask || task instanceof SplitTask) {

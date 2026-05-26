@@ -265,6 +265,42 @@ class TaskbarActivityContextTest {
     }
 
     /**
+     * Verifies that clicking a taskbar icon for an app already running in desktop while in
+     * fullscreen mode does not provide custom (remote) slide in animation.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        com.android.window.flags.Flags.FLAG_ENABLE_SHELL_SLIDE_IN_FOR_RUNNING_TASK_FROM_TASKBAR,
+    )
+    fun onTaskbarIconClicked_runningFreeformTask_fromFullscreen_shellSlideInEnabled_transitionIsNull() {
+        val task = createTask("freeformapppackage", WINDOWING_MODE_FREEFORM)
+        val desktopTask = DesktopTask(deskId = 0, context.displayId, listOf(task))
+        val icon = View(context).apply { tag = SingleTask(desktopTask.tasks.last()) }
+
+        val spyActivityContext = spy(activityContext)
+        whenever(spyActivityContext.isInDesktopMode).thenReturn(false)
+
+        runOnTaskbarUiThreadSync {
+            spyActivityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(desktopTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            spyActivityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+
+        verify(systemUiProxy)
+            .activateDesk(
+                eq(0),
+                /* transition = */ eq(null),
+                eq(task.key.id),
+                eq(DesktopModeTransitionSource.TASKBAR),
+            )
+    }
+
+    /**
      * Verifies that clicking a taskbar icon with a [TaskItemInfo] tag for an app already running in
      * fullscreen while in desktop mode correctly uses the startActivityFromRecents API.
      */
