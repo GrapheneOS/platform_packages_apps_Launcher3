@@ -33,7 +33,6 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDG
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.R
 import com.android.launcher3.SecondaryDropTarget
-import com.android.launcher3.Utilities
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.allapps.PrivateProfileManager
 import com.android.launcher3.dagger.ApplicationContext
@@ -49,9 +48,7 @@ import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut.BubbleActivityStarter
 import com.android.launcher3.popup.SystemShortcut.TaskbarBubbleActivityStarter
-import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.ApiWrapper
-import com.android.launcher3.util.PackageManagerHelper
 import com.android.launcher3.util.PendingRequestArgs
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.Snackbar
@@ -61,7 +58,7 @@ import javax.inject.Inject
 
 object PopupDataSource : PopupDataMapper {
 
-    internal val removeDataSource =
+    val removeDataSource =
         PopupData(
             iconResId = R.drawable.ic_remove_no_shadow,
             labelResId = R.string.remove_system_shortcut_label,
@@ -260,33 +257,6 @@ object UnusedShortcuts {
             labelResId = R.string.action_add_to_workspace,
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             popupAction = handleAddToHomeScreenFromAllApps,
-        )
-
-    // Handle action from tapping app info shortcut.
-    private val handleAppInfo =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            val sourceBounds = Utilities.getViewBounds(view)
-            val options: ActivityOptionsWrapper =
-                activityContext.getActivityLaunchOptions(view, itemInfo)
-
-            // Dismiss the taskMenu when the app launch animation is complete
-            options.onEndCallback.add { dismissTaskMenuView(activityContext) }
-            PackageManagerHelper.startDetailsActivityForInfo(
-                view.context,
-                itemInfo,
-                sourceBounds,
-                options.toBundle(),
-            )
-        }
-
-    // Popup data for app info shortcut.
-    val appInfoPopupData =
-        PopupData(
-            iconResId = R.drawable.info_24px,
-            labelResId = R.string.app_info_drop_target_label,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            eventId = LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_APP_INFO_TAP,
-            popupAction = handleAppInfo,
         )
 
     // Handle action from tapping private profile install shortcut.

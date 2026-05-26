@@ -190,7 +190,10 @@ import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.PinRequestHelper;
+import com.android.launcher3.popup.LauncherDeepShortcutDragHandler;
+import com.android.launcher3.popup.LauncherPopupItemDragHandler;
 import com.android.launcher3.popup.PopupContainer;
+import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.popup.WorkspaceLongPressOptions;
@@ -347,8 +350,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     private IModelWriter mModelWriter;
     private LauncherAccessibilityDelegate mAccessibilityDelegate;
 
-    private PopupController<Launcher> mPopupControllerForHomeScreenItems;
-    private PopupController<Launcher> mPopupControllerForAppIcons;
+    private PopupController mPopupControllerForHomeScreenItems;
+    private PopupController mPopupControllerForAppIcons;
 
     private WidgetPickerDataProvider mWidgetPickerDataProvider;
 
@@ -442,11 +445,10 @@ public class Launcher extends StatefulActivity<LauncherState>
             mStateManager);
 
         mPopupControllerForHomeScreenItems =
-                PopupController.PopupControllerFactory.createPopupController(
-                        getActivityComponent().getPopupDataRepository(),
-                        getDragController());
+                PopupController.PopupControllerFactory.createPopupController(this);
         mPopupControllerForAppIcons = PopupController.PopupControllerFactory
-                .createPopupController();
+                .createPopupControllerForAppIcons(this);
+
         mWidgetPickerDataProvider = new WidgetPickerDataProvider();
         PillColorProvider.getInstance(mWorkspace.getContext()).registerObserver();
 
@@ -2193,6 +2195,16 @@ public class Launcher extends StatefulActivity<LauncherState>
     /** Called after an item is pinned using the context menu. */
     public void onItemPinnedFromContextMenu() {}
 
+    @Override
+    public void configurePopupContainer(PopupContainer<?> popup, ItemInfo itemInfo) {
+        if (popup instanceof PopupContainerWithArrow<?> arrowPopup
+                && (!(itemInfo instanceof ItemInfoWithIcon ii)
+                        || (ii.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0)) {
+            arrowPopup.setItemDragHandler(new LauncherPopupItemDragHandler(this, arrowPopup));
+        }
+        popup.setDeepShortcutDragHandler(new LauncherDeepShortcutDragHandler(this, popup));
+    }
+
     /**
      * @param packageUser if null, refreshes all widgets and shortcuts, otherwise only
      *                    refreshes the widgets and shortcuts associated with the given package/user
@@ -2587,11 +2599,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         return mStateManager;
     }
 
-    public PopupController<Launcher> getPopupControllerForHomeScreenItems() {
+    public PopupController getPopupControllerForHomeScreenItems() {
         return mPopupControllerForHomeScreenItems;
     }
 
-    public PopupController<Launcher> getPopupControllerForAppIcons() {
+    public PopupController getPopupControllerForAppIcons() {
         return mPopupControllerForAppIcons;
     }
 

@@ -28,11 +28,9 @@ import static com.android.window.flags.Flags.enableOverflowButtonForTaskbarPinne
 
 import android.content.Intent;
 import android.content.pm.LauncherApps;
-import android.graphics.Point;
 import android.os.UserHandle;
 import android.util.Pair;
 import android.util.SparseArray;
-import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.AnyThread;
@@ -60,10 +58,9 @@ import com.android.launcher3.popup.PopupContainer;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.popup.PopupEvent;
-import com.android.launcher3.popup.PopupItemDragHandler;
 import com.android.launcher3.popup.SystemShortcut;
+import com.android.launcher3.popup.TaskbarPopupItemDragHandler;
 import com.android.launcher3.popup.ui.PopupItem;
-import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.splitscreen.SplitShortcut;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.ShortcutUtil;
@@ -239,6 +236,9 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     @Nullable
     @Override
     public Popup show(@NonNull View view) {
+        if (PopupController.shouldUseInjectablePopupController()) {
+            return mContext.getActivityComponent().getPopupController().show(view);
+        }
         if (view instanceof FolderIcon folder) {
             return showPopupContainerForFolder(folder);
         }
@@ -311,7 +311,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             // TODO (b/198438631): configure for taskbar/context
             container.populateAndShowRows(deepShortcutCount, systemShortcuts);
         }
-        container.setPopupItemDragHandler(new TaskbarPopupItemDragHandler());
+        container.setItemDragHandler(new TaskbarPopupItemDragHandler(mContext));
         context.getDragController().addDragSessionListener(container);
         container.requestFocus();
 
@@ -356,49 +356,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         logEvent(context.getStatsLogManager(), itemInfo.itemType, PopupEvent.OPEN);
 
         return container;
-    }
-
-    private class TaskbarPopupItemDragHandler implements
-            PopupItemDragHandler {
-
-        protected final Point mIconLastTouchPos = new Point();
-
-        TaskbarPopupItemDragHandler() {}
-
-        @Override
-        public boolean onTouch(View view, MotionEvent ev) {
-            // Touched a shortcut, update where it was touched so we can drag from there on
-            // long click.
-            switch (ev.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_MOVE:
-                    mIconLastTouchPos.set((int) ev.getX(), (int) ev.getY());
-                    break;
-            }
-            return false;
-        }
-
-        @Override
-        public boolean onLongClick(View v) {
-            // Return early if not the correct view
-            if (!(v.getParent() instanceof DeepShortcutView)) return false;
-
-            DeepShortcutView sv = (DeepShortcutView) v.getParent();
-            sv.setWillDrawIcon(false);
-
-            // Move the icon to align with the center-top of the touch point
-            Point iconShift = new Point();
-            iconShift.x = mIconLastTouchPos.x - sv.getIconCenter().x;
-            iconShift.y = mIconLastTouchPos.y
-                    - mContext.getDeviceProfile()
-                    .getTaskbarProfile()
-                    .getIconSize();
-
-            ((TaskbarDragController) ActivityContext.lookupContext(
-                    v.getContext()).getDragController()).startDragOnLongClick(sv, iconShift);
-
-            return false;
-        }
     }
 
     /**

@@ -118,7 +118,9 @@ class SingleTask(task: Task) :
                     it.user == taskUser && it.targetPackage == taskComponentName.packageName
                 }
 
-        return foundAppInfo?.makeWorkspaceItem(context)
+        return if (foundAppInfo != null) {
+            createTaskItemInfo(this, foundAppInfo.makeWorkspaceItem(context))
+        } else null
     }
 }
 

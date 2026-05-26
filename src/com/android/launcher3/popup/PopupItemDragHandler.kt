@@ -35,8 +35,7 @@ import com.android.launcher3.touch.ItemLongClickListener
 interface PopupItemDragHandler : OnLongClickListener, OnTouchListener
 
 /** Drag and drop handler for popup items in Launcher activity */
-class LauncherPopupItemDragHandler
-internal constructor(
+class LauncherPopupItemDragHandler(
     private val mLauncher: Launcher,
     private val mContainer: PopupContainerWithArrow<*>,
 ) : PopupItemDragHandler {

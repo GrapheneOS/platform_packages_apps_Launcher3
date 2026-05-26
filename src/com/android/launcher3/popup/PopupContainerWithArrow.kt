@@ -81,7 +81,6 @@ private constructor(
     private var currentHeight = 0f
 
     var itemDragHandler: PopupItemDragHandler? = null
-        private set
 
     var widgetContainer: ViewGroup? = null
 
@@ -97,10 +96,6 @@ private constructor(
         // Stop sending touch events to deep shortcut views if user moved beyond touch slop.
         return (Utilities.squaredHypot(interceptTouchDown.x - ev.x, interceptTouchDown.y - ev.y) >
             Utilities.squaredTouchSlop(context))
-    }
-
-    fun setPopupItemDragHandler(popupItemDragHandler: PopupItemDragHandler?) {
-        itemDragHandler = popupItemDragHandler
     }
 
     fun configureForLauncher(launcher: Launcher, itemInfo: ItemInfo) {

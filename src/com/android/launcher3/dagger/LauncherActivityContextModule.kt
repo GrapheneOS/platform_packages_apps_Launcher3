@@ -19,22 +19,18 @@ import com.android.launcher3.Flags
 import com.android.launcher3.WorkspaceSelectionManager
 import com.android.launcher3.WorkspaceSelectionManagerImpl
 import com.android.launcher3.WorkspaceSelectionManagerStub
-import com.android.launcher3.popup.AppWidgetSystemShortcuts
-import com.android.launcher3.popup.FileSystemShortcuts
-import com.android.launcher3.popup.PopupDataMapper
-import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
-import com.android.launcher3.popup.PopupDataSource
+import com.android.launcher3.popup.PopupController
+import com.android.launcher3.popup.PopupControllerImpl
 import com.android.launcher3.views.ActivityContext
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import dagger.multibindings.IntoSet
-import dagger.multibindings.Multibinds
-import javax.inject.Named
 
 /** A Module that contains [ActivityContext] related bindings */
 @Module(includes = [ActivityContextModule::class, AppActivityContextModule::class])
 abstract class LauncherActivityContextModule {
-    @Multibinds @Named(POPUP_DATA_MAPPER) abstract fun popDataMappers(): Set<PopupDataMapper>
+
+    @Binds abstract fun bindPopupController(impl: PopupControllerImpl): PopupController
 
     companion object {
 
@@ -50,24 +46,5 @@ abstract class LauncherActivityContextModule {
                 WorkspaceSelectionManagerStub()
             }
         }
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun defaultPopupDataSource(): PopupDataMapper = PopupDataSource
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun provideFilePopupDataMapper(fileShortcuts: FileSystemShortcuts): PopupDataMapper =
-            fileShortcuts
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun appWidgetPopupDataMapper(): PopupDataMapper = AppWidgetSystemShortcuts
     }
 }

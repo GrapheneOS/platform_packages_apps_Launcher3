@@ -81,6 +81,7 @@ import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.model.repository.StringCacheRepository;
+import com.android.launcher3.popup.PopupContainer;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.statehandlers.BaseDepthController;
 import com.android.launcher3.touch.CustomActionsListener;
@@ -550,6 +551,9 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         return LauncherAppState.getInstance(asContext()).getModel().getWriter(
                 false, this, null);
     }
+
+    /** Configures a popup before it is shown on this surface */
+    default void configurePopupContainer(PopupContainer<?> popup, ItemInfo itemInfo) { }
 
     /**
      * Returns the controller for managing undo delete operations.

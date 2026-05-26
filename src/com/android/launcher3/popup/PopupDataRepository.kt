@@ -50,5 +50,6 @@ constructor(
 
     companion object {
         const val POPUP_DATA_MAPPER = "POPUP_DATA_MAPPER"
+        const val ICON_POPUP_DATA_MAPPER = "ICON_POPUP_DATA_MAPPER"
     }
 }
