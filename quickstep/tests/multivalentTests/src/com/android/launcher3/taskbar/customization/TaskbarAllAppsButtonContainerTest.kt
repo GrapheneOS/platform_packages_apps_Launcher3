@@ -198,7 +198,7 @@ class TaskbarAllAppsButtonContainerTest {
 
     @Test
     @TaskbarMode(Mode.TRANSIENT)
-    fun testSetUpCallbacks_allAppsClosed_initializesInactive() {
+    fun testInit_allAppsClosed_initializesInactive() {
         stubColors()
         val allAppsController =
             taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
@@ -209,10 +209,8 @@ class TaskbarAllAppsButtonContainerTest {
         }
         assertThat(allAppsController.isOpen).isFalse()
 
+        // Initialization happens during construction
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
-        val mockCallbacks = mock<TaskbarViewCallbacks>()
-
-        getOnTaskbarUiThread { container.setUpCallbacks(mockCallbacks) }
 
         assertThat(container.isAppsViewActiveForTesting()).isFalse()
         assertThat(container.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
@@ -220,7 +218,7 @@ class TaskbarAllAppsButtonContainerTest {
 
     @Test
     @TaskbarMode(Mode.TRANSIENT)
-    fun testSetUpCallbacks_allAppsOpen_initializesActive() {
+    fun testInit_allAppsOpen_initializesActive() {
         stubColors()
         val allAppsController =
             taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
@@ -231,10 +229,8 @@ class TaskbarAllAppsButtonContainerTest {
         }
         assertThat(allAppsController.isOpen).isTrue()
 
+        // Initialization happens during construction
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
-        val mockCallbacks = mock<TaskbarViewCallbacks>()
-
-        getOnTaskbarUiThread { container.setUpCallbacks(mockCallbacks) }
 
         assertThat(container.isAppsViewActiveForTesting()).isTrue()
         assertThat(container.backgroundTintList).isEqualTo(ACTIVE_BG_TINT)
