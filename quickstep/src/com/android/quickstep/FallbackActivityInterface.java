@@ -205,11 +205,13 @@ public final class FallbackActivityInterface extends
 
     @Override
     public @Nullable ThreadedAnimator getParallelAnimationToGestureEndTarget(
-            GestureEndTarget endTarget, long duration, RecentsAnimationCallbacks callbacks) {
+            GestureEndTarget endTarget,
+            long duration,
+            @Nullable RecentsAnimationCallbacks callbacks) {
         TaskbarInteractor interactor = getTaskbarInteractor();
         ThreadedAnimator superAnimator = super.getParallelAnimationToGestureEndTarget(
                 endTarget, duration, callbacks);
-        if (interactor == null) {
+        if (interactor == null || callbacks == null) {
             return superAnimator;
         }
         ThreadedAnimator taskbarAnimator = interactor.getParallelAnimationToGestureEndTarget(

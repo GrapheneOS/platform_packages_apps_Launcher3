@@ -38,6 +38,7 @@ import android.animation.ValueAnimator;
 import android.os.SystemProperties;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
@@ -423,8 +424,9 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      */
     @Override
     public ThreadedAnimator getParallelAnimationToGestureEndTarget(
-            GestureState.GestureEndTarget gestureEndTarget, long duration,
-            RecentsAnimationCallbacks callbacks) {
+            GestureState.GestureEndTarget gestureEndTarget,
+            long duration,
+            @NonNull RecentsAnimationCallbacks callbacks) {
         LauncherActivityInterface activityInterface =
                 LauncherActivityInterface.INSTANCE.get(mControllers.taskbarActivityContext);
         return enableTaskbarUiThread() ?
