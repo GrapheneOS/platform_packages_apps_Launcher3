@@ -74,7 +74,6 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 486280556)
     @Ignore("b/505402461 - Re-enable once the test is fixed.")
     public void goToOverviewFromHome() {
         startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
@@ -88,7 +87,6 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
     //@NavigationModeSwitch
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 486280556)
     public void goToOverviewFromApp() {
         startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
 

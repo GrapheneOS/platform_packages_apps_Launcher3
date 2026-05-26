@@ -16,7 +16,6 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
-import static com.android.launcher3.Utilities.isRunningInTestHarness;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
@@ -138,10 +137,8 @@ public class FallbackTaskbarUIController
         // Force stash taskbar (disallow unstashing) when:
         // - only if we are on primary display.
         // - in a 3P launcher or overview task.
-        // - not running in a test harness (unstash is needed for tests)
         boolean forceStash = mControllers.taskbarActivityContext.isPrimaryDisplay()
-                && isIn3pHomeOrRecents()
-                && !isRunningInTestHarness();
+                && isIn3pHomeOrRecents();
         TaskbarStashController stashController = mControllers.taskbarStashController;
         // Set both FLAG_IN_STASHED_LAUNCHER_STATE and FLAG_IN_APP to ensure the state is respected.
         // For all other states, just use the current stashed-in-app setting (e.g. if long clicked).
