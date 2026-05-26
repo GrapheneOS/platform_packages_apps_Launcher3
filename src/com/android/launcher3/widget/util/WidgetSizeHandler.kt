@@ -18,7 +18,9 @@ package com.android.launcher3.widget.util
 
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY
 import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_SIZES
+import android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_SEARCHBOX
 import android.content.Context
 import android.graphics.Rect
 import android.os.Bundle
@@ -74,6 +76,7 @@ constructor(
                 )
                 // Used to disable the preview when qsb is masked in extreme battery saver mode.
                 putBoolean(USE_DISABLED_PREVIEW_WHEN_MASKED, true)
+                putInt(OPTION_APPWIDGET_HOST_CATEGORY, WIDGET_CATEGORY_SEARCHBOX)
             }
         }
     }
@@ -92,11 +95,13 @@ constructor(
             val sizeOptions = widgetSizeOptionsProvider.invoke()
             val widgetOptions = widgetManager.getAppWidgetOptions(widgetId)
             if (
-                (sizeOptions.getWidgetSizeList() != widgetOptions.getWidgetSizeList()) ||
-                    (sizeOptions.getBoolean(MONO_THEME_ENABLED) !=
-                        widgetOptions.getBoolean(MONO_THEME_ENABLED)) ||
-                    (sizeOptions.getBoolean(USE_DISABLED_PREVIEW_WHEN_MASKED) !=
-                        widgetOptions.getBoolean(USE_DISABLED_PREVIEW_WHEN_MASKED))
+                sizeOptions.isDifferentFrom(
+                    widgetOptions,
+                    { getWidgetSizeList() },
+                    { getBoolean(MONO_THEME_ENABLED) },
+                    { getBoolean(USE_DISABLED_PREVIEW_WHEN_MASKED) },
+                    { getInt(OPTION_APPWIDGET_HOST_CATEGORY) },
+                )
             )
                 widgetManager.updateAppWidgetOptions(widgetId, sizeOptions)
         }
@@ -142,6 +147,13 @@ constructor(
         const val USE_DISABLED_PREVIEW_WHEN_MASKED = "useDisabledPreviewWhenMasked"
 
         fun Bundle.getWidgetSizeList() = getParcelableArrayList<SizeF>(OPTION_APPWIDGET_SIZES)
+
+        private fun Bundle.isDifferentFrom(
+            other: Bundle,
+            vararg properties: Bundle.() -> Any?,
+        ): Boolean {
+            return properties.any { prop -> prop(this) != prop(other) }
+        }
 
         /**
          * Returns the min and max widths and heights given a list of sizes, in dp.
