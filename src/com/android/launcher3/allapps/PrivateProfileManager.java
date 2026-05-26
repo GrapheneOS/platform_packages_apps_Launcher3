@@ -246,6 +246,13 @@ public class PrivateProfileManager extends UserProfileManager {
             postUnlock();
         } else if (previousState == STATE_ENABLED && updatedState == STATE_DISABLED){
             executeLock();
+        } else if (previousState == STATE_UNKNOWN && updatedState == STATE_ENABLED) {
+            // When views are recreated (e.g. during theme change) while Private Space is already
+            // unlocked, the adapter initially configures private space with STATE_UNKNOWN and omits
+            // apps. Triggering onAppsUpdated() immediately displays private apps without an unlock
+            // transition animation. Note: STATE_UNKNOWN -> STATE_DISABLED does not require an
+            // update, as the initial STATE_UNKNOWN adapter setup correctly excludes private apps.
+            mAllApps.getPersonalAppList().onAppsUpdated();
         }
         addPrivateSpaceDecorator();
         Trace.endSection();
@@ -357,6 +364,11 @@ public class PrivateProfileManager extends UserProfileManager {
     public void bindPrivateSpaceHeaderViewElements(RelativeLayout parent) {
         mPSHeader = parent;
         Log.d(TAG, "bindPrivateSpaceHeaderViewElements: " + "Binding private space.");
+        if (getCurrentState() == STATE_UNKNOWN) {
+            boolean isEnabled = !mAllApps.getAppsStore()
+                    .hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED);
+            setCurrentState(isEnabled ? STATE_ENABLED : STATE_DISABLED);
+        }
         updateView();
         if (mOnPSHeaderAdded != null) {
             mUiExecutor.execute(mOnPSHeaderAdded);
@@ -693,15 +705,13 @@ public class PrivateProfileManager extends UserProfileManager {
             Log.d(TAG, "updatePrivateStateAnimator: settingsCog visibility: "
                     + mPrivateSpaceSettingsButton.getVisibility()
                     + " settingsCogAlpha: " + mPrivateSpaceSettingsButton.getAlpha());
-            if (!expand) {
-                // Call onAppsUpdated() because it may be canceled when this animation occurs.
-                if (!Utilities.isRunningInTestHarness()) {
-                    mAllApps.getPersonalAppList().onAppsUpdated();
-                }
-                if (isPrivateSpaceHidden()) {
-                    // TODO (b/325455879): Figure out if we can avoid this.
-                    getMainRecyclerView().getAdapter().notifyDataSetChanged();
-                }
+            // Call onAppsUpdated() because it may be canceled when this animation occurs.
+            if (!Utilities.isRunningInTestHarness()) {
+                mAllApps.getPersonalAppList().onAppsUpdated();
+            }
+            if (!expand && isPrivateSpaceHidden()) {
+                // TODO (b/325455879): Figure out if we can avoid this.
+                getMainRecyclerView().getAdapter().notifyDataSetChanged();
             }
         }));
         if (expand) {
