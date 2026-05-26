@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Iradokitako aplikazioa: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"%1$d/%2$d orria"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"%1$d/%2$d orri nagusi"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"Orri-adierazlea"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Orri nagusiaren orri berria"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Aktibo"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minimizatuta"</string>
@@ -220,10 +219,8 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Joan <xliff:g id="NUMBER_0">%1$s</xliff:g>garren errenkadako <xliff:g id="NUMBER_1">%2$s</xliff:g>garren zutabera, <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Eraman <xliff:g id="NUMBER">%1$s</xliff:g>. postura"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Eraman gogokoen <xliff:g id="NUMBER">%1$s</xliff:g>. postura"</string>
-    <!-- no translation found for hotseat_overflow_opened (1273604341120684925) -->
-    <skip />
-    <!-- no translation found for move_to_hotseat_overflow_position (4304953075135620079) -->
-    <skip />
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"Ireki da luzapen-panela"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"Eraman luzapen-aplikazioen <xliff:g id="NUMBER">%1$s</xliff:g>garren posiziora"</string>
     <string name="item_moved" msgid="4606538322571412879">"Elementua mugitu da"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Gehitu <xliff:g id="NAME">%1$s</xliff:g> karpetan"</string>
     <string name="add_to_folder_with_position" msgid="4457486890869662">"Gehitu <xliff:g id="NAME">%1$s</xliff:g> karpetan. <xliff:g id="NUMBER_0">%2$s</xliff:g>garren errenkadan, <xliff:g id="NUMBER_1">%3$s</xliff:g>garren zutabean, <xliff:g id="STRING">%4$s</xliff:g> kokapenean."</string>
@@ -297,26 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Ezin dira # fitxategi baino gehiago arrastatu aldi berean}other{Ezin dira # fitxategi baino gehiago arrastatu aldi berean}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Gailuko fitxategiak soilik arrasta daitezke orri nagusira"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Ezin da itsatsi # fitxategi baino gehiago aldi berean}other{Ezin dira itsatsi # fitxategi baino gehiago aldi berean}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Arazoren bat izan da"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Sortzeko pantaila"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Aukeratu kategoria bat telefonoko aplikazioak eta widgetak gehitzeko"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Aukeratu diseinua"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
-    <!-- no translation found for triggering_launcher_all_apps_title_text (7182409765229660719) -->
-    <skip />
-    <!-- no translation found for triggering_launcher_all_apps_description_text (542153561988284184) -->
-    <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_up (3447427690426531881) -->
-    <skip />
-    <!-- no translation found for all_apps_edu_popup_feedback_down (8868061881717961362) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"Hautatu aplikazio taldeak"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Kendu orri nagusiko bikoiztuak"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Hautatu aplikazio taldeen kategoriak goian"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Ene"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Aplikazio taldeak sortzeko, deskargatu aplikazio gehiago"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Aplikazioak aurkitu nahian zabiltza?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Pasatu hatza orri nagusiaren erdialdetik gora aplikazio guztiak ikusteko"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Gustatu zait"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Ez zait gustatu"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Pantaila ezabatu nahi duzu?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Ziur pantaila ezabatu nahi duzula?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Berretsi edo utzi bertan behera."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Utzi"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Berretsi"</string>
 </resources>

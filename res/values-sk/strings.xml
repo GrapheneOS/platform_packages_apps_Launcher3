@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Predpokladaná aplikácia: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Stránka %1$d z %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Plocha %1$d z %2$d"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"Indikátor stránky"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Nová stránka plochy"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Aktívne"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minimalizované"</string>
@@ -295,22 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Naraz môžete presunúť maximálne # súbor}few{Naraz môžete presunúť maximálne # súbory}many{Can\'t drag more than # files at once}other{Naraz môžete presunúť maximálne # súborov}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Na plochu môžete presúvať iba súbory, ktoré sú vo vašom zariadení"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Naraz môžete prilepiť maximálne # súbor}few{Naraz môžete prilepiť maximálne # súbory}many{Can\'t paste more than # files at once}other{Naraz môžete prilepiť maximálne # súborov}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Niečo sa pokazilo"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Vytvoriť obrazovku"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Vyberte kategóriu, do ktorej chcete pridať aplikácie a widgety z telefónu"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Vyberte rozloženie"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"Vyberte skupiny aplikácií"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Odstrániť duplikáty na ploche"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Vyberte kategórie skupín aplikácií vyššie"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Ojoj"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Ak chcete generovať skupiny aplikácií, skúste si stiahnuť ďalšie aplikácie"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Hľadáte svoje aplikácie?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Ak chcete vidieť všetky aplikácie, potiahnite na ploche zo stredu obrazovky nahor"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Palec hore"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Palec dole"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Chcete odstrániť obrazovku?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Naozaj chcete odstrániť obrazovku?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Potvrďte alebo zrušte."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Zrušiť"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Potvrdiť"</string>
 </resources>

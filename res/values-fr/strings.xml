@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Application prédite : <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Page %1$d sur %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Écran d\'accueil %1$d sur %2$d"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"Indicateur de page"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Nouvelle page d\'écran d\'accueil"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Actif"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minimisé"</string>
@@ -295,22 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Impossible de faire glisser plus de # fichier à la fois}one{Impossible de faire glisser plus de # fichier à la fois}other{Impossible de faire glisser plus de # fichiers à la fois}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Vous ne pouvez faire glisser vers l\'écran d\'accueil que les fichiers qui se trouvent sur votre appareil"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Impossible de coller plus de # fichier à la fois}one{Impossible de coller plus de # fichier à la fois}other{Impossible de coller plus de # fichiers à la fois}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Un problème est survenu"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Créer un écran"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Choisissez une catégorie pour ajouter des applis et des widgets depuis votre téléphone"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Choisir une mise en page"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"Sélectionner des groupes d\'applis"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Supprimer des applis en double sur l\'écran d\'accueil"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Sélectionner des catégories de groupes d\'applis ci-dessus"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Petit problème…"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Essayez de télécharger d\'autres applis pour générer des groupes d\'applis"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Vous cherchez vos applis ?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Depuis le milieu de l\'écran d\'accueil, balayez vers le haut pour voir toutes vos applis"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"J\'aime"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Je n\'aime pas"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Supprimer l\'écran ?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Voulez-vous vraiment supprimer votre écran ?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Confirmer ou annuler."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Annuler"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Confirmer"</string>
 </resources>
