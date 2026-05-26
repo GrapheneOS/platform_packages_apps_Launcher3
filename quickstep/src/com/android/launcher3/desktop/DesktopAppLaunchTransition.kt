@@ -111,12 +111,14 @@ constructor(
             ) {
                 runAnimators(info, safeTransitionFinishedCallback, launchIconPos = null)
             } else {
-                taskbarIconLocator.getIconCenterPositionIfTaskMinimized(
+                taskbarIconLocator.getIconBoundsIfTaskMinimized(
                     taskInfo.displayId,
                     taskInfo.taskId,
                     uiExecutor,
-                    TaskbarIconPositionLocator.TaskbarIconPositionCallback { iconCentrePoint ->
-                        runAnimators(info, safeTransitionFinishedCallback, iconCentrePoint)
+                    TaskbarIconPositionLocator.TaskbarIconPositionCallback { iconBounds ->
+                        val centerPoint =
+                            iconBounds?.let { PointF(it.exactCenterX(), it.exactCenterY()) }
+                        runAnimators(info, safeTransitionFinishedCallback, centerPoint)
                     },
                 )
             }

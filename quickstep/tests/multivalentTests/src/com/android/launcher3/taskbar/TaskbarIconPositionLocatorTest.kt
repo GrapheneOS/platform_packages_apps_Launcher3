@@ -16,7 +16,6 @@
 
 package com.android.launcher3.taskbar
 
-import android.graphics.PointF
 import android.graphics.Rect
 import android.platform.test.flag.junit.SetFlagsRule
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
@@ -74,14 +73,14 @@ class TaskbarIconPositionLocatorTest : TaskbarBaseTestCase() {
         val taskIds = intArrayOf(1)
         val displayIds = intArrayOf(2)
 
-        arg.firstValue.getIconCenterPositions(taskIds, displayIds, iconPositionCallback)
+        arg.firstValue.getIconBounds(taskIds, displayIds, iconPositionCallback)
         getTaskbarUiThread().waitForIdleSync()
 
-        verify(iconPositionCallback).onTaskbarIconPositionResult(eq(listOf(null)))
+        verify(iconPositionCallback).onTaskbarIconBoundsResult(eq(listOf(null)))
     }
 
     @Test
-    fun getIconCenterPositions_noBoundsForTask_callsCallback() {
+    fun getIconBounds_noBoundsForTask_callsCallback() {
         val arg = argumentCaptor<ITaskbarIconPositionLocator>()
         iconPositionLocator.registerForSysUi()
         verify(sysUiProxy).setTaskbarIconPositionLocator(arg.capture())
@@ -89,14 +88,14 @@ class TaskbarIconPositionLocatorTest : TaskbarBaseTestCase() {
         val displayIds = intArrayOf(2)
         whenever(taskbarViewController.getAppIconBounds(anyInt())).thenReturn(null)
 
-        arg.firstValue.getIconCenterPositions(taskIds, displayIds, iconPositionCallback)
+        arg.firstValue.getIconBounds(taskIds, displayIds, iconPositionCallback)
         getTaskbarUiThread().waitForIdleSync()
 
-        verify(iconPositionCallback).onTaskbarIconPositionResult(eq(listOf(null)))
+        verify(iconPositionCallback).onTaskbarIconBoundsResult(eq(listOf(null)))
     }
 
     @Test
-    fun getIconCenterPositions_boundsExistForTask_callsCallback() {
+    fun getIconBounds_boundsExistForTask_callsCallback() {
         val arg = argumentCaptor<ITaskbarIconPositionLocator>()
         iconPositionLocator.registerForSysUi()
         verify(sysUiProxy).setTaskbarIconPositionLocator(arg.capture())
@@ -105,10 +104,9 @@ class TaskbarIconPositionLocatorTest : TaskbarBaseTestCase() {
         val taskRect = Rect(1, 2, 3, 4)
         whenever(taskbarViewController.getAppIconBounds(anyInt())).thenReturn(taskRect)
 
-        arg.firstValue.getIconCenterPositions(taskIds, displayIds, iconPositionCallback)
+        arg.firstValue.getIconBounds(taskIds, displayIds, iconPositionCallback)
         getTaskbarUiThread().waitForIdleSync()
 
-        val expectedPos = PointF(2f, 3f) // x=centreOf(1,3), y=centreOf(2,4)
-        verify(iconPositionCallback).onTaskbarIconPositionResult(eq(listOf(expectedPos)))
+        verify(iconPositionCallback).onTaskbarIconBoundsResult(eq(listOf(taskRect)))
     }
 }
