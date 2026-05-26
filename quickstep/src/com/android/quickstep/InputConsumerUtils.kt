@@ -46,7 +46,6 @@ import com.android.quickstep.util.ActiveGestureErrorDetector
 import com.android.quickstep.util.ActiveGestureLog
 import com.android.quickstep.util.ActiveGestureLog.CompoundString
 import com.android.quickstep.util.ActiveGestureProtoLogProxy
-import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.system.InputChannelCompat
@@ -80,7 +79,6 @@ object InputConsumerUtils {
         desktopState: DesktopState,
         isInDesktopMode: Boolean,
         isInDesktopModeAndNotInOverview: Boolean,
-        widgetPickerTracker: WidgetPickerTracker,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         val tac = taskbarManager.getTaskbarForDisplay(event.displayId)
         val bubbleControllers = tac?.bubbleControllers
@@ -186,7 +184,6 @@ object InputConsumerUtils {
                     desktopState,
                     isInDesktopMode,
                     isInDesktopModeAndNotInOverview,
-                    widgetPickerTracker,
                 )
         } else {
             reasonString =
@@ -505,7 +502,6 @@ object InputConsumerUtils {
         desktopState: DesktopState,
         isInDesktopMode: Boolean,
         isInDesktopModeAndNotInOverview: Boolean,
-        widgetPickerTracker: WidgetPickerTracker,
     ): InputConsumer where T : RecentsViewContainer, T : StatefulContainer<S> {
         if (deviceState.isKeyguardShowingOccluded) {
             // This handles apps showing over the lockscreen (e.g. camera)
@@ -530,11 +526,11 @@ object InputConsumerUtils {
 
         val runningTask = gestureState.runningTask
         val containerInterface = gestureState.getContainerInterface<S, T>()
-        // Use launcher input consumer for share sheets and widget picker which open on top of home
+        // Use launcher input consumer for sharesheets on top of home.
         val forceLauncherInputConsumer =
             containerInterface.isStarted() &&
-                (runningTask?.isRootChooseActivity == true ||
-                    widgetPickerTracker.isWidgetPickerOpen)
+                runningTask != null &&
+                runningTask.isRootChooseActivity
 
         if (!Flags.enableShellTopTaskTracking()) {
             // In the case where we are in an excluded, translucent overlay, ignore it and treat the

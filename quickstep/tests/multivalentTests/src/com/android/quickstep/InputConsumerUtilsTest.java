@@ -93,7 +93,6 @@ import com.android.quickstep.inputconsumers.SysUiOverlayInputConsumer;
 import com.android.quickstep.inputconsumers.TrackpadStatusBarInputConsumer;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.NavBarPosition;
-import com.android.quickstep.util.WidgetPickerTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.systemui.shared.system.InputChannelCompat;
 import com.android.systemui.shared.system.InputMonitorCompat;
@@ -152,7 +151,6 @@ public class InputConsumerUtilsTest {
     @NonNull @Mock private DeviceProperties mDeviceProperties;
     @NonNull @Mock private TaskbarConfiguration mTaskbarConfiguration;
     @NonNull @Mock private TaskAnimationManager mTaskAnimationManager;
-    @NonNull @Mock private WidgetPickerTracker mWidgetPickerTracker;
 
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -363,18 +361,6 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
-    public void testNewBaseConsumer_widgetPickerIsOpen_returnsLauncherInputConsumer() {
-        when(mContainerInterface.isResumed()).thenReturn(true);
-        when(mWidgetPickerTracker.isWidgetPickerOpen()).thenReturn(true);
-        when(mRunningTask.isHomeTask()).thenReturn(true);
-
-        assertCorrectInputConsumer(
-                this::createBaseInputConsumer,
-                LauncherInputConsumer.class,
-                InputConsumer.TYPE_LAUNCHER);
-    }
-
-    @Test
     public void testNewBaseConsumer_shellInDesktop_homeNotVisible_returnsLauncherInputConsumer() {
         when(mContainerInterface.isResumed()).thenReturn(true);
         mIsInDesktopModeAndNotInOverview = true;
@@ -445,10 +431,7 @@ public class InputConsumerUtilsTest {
                                 mRotationTouchHelper,
                                 mDesktopState,
                                 mIsInDesktopMode,
-                                mIsInDesktopModeAndNotInOverview,
-                                mWidgetPickerTracker
-                        )
-        );
+                                mIsInDesktopModeAndNotInOverview));
 
         mouseEvent.recycle();
     }
@@ -481,9 +464,7 @@ public class InputConsumerUtilsTest {
                                 mRotationTouchHelper,
                                 mDesktopState,
                                 mIsInDesktopMode,
-                                mIsInDesktopModeAndNotInOverview,
-                                mWidgetPickerTracker
-                        ),
+                                mIsInDesktopModeAndNotInOverview),
                 OtherActivityInputConsumer.class,
                 InputConsumer.TYPE_OTHER_ACTIVITY);
 
@@ -786,8 +767,7 @@ public class InputConsumerUtilsTest {
                 mRotationTouchHelper,
                 mDesktopState,
                 mIsInDesktopMode,
-                mIsInDesktopModeAndNotInOverview,
-                mWidgetPickerTracker);
+                mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
 
@@ -814,8 +794,7 @@ public class InputConsumerUtilsTest {
                 mRotationTouchHelper,
                 mDesktopState,
                 mIsInDesktopMode,
-                mIsInDesktopModeAndNotInOverview,
-                mWidgetPickerTracker);
+                mIsInDesktopModeAndNotInOverview);
 
         event.recycle();
 
