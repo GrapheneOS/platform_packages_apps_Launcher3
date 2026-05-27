@@ -280,6 +280,14 @@ public class TaskbarLauncherStateController {
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, false);
                     applyState();
                     updateOverviewDragState(finalState);
+
+                    // Ensure the All Apps slide-in view is fully closed if we complete the
+                    // transition to a non-AllApps state.
+                    if (Flags.allAppsSurface()
+                            && finalState != LauncherState.ALL_APPS
+                            && mControllers.taskbarAllAppsController.isOpen()) {
+                        mControllers.taskbarAllAppsController.close(/* animate= */ false);
+                    }
                 }
             };
     private @Nullable SafeCloseable mStateListenerClosable;
@@ -752,7 +760,18 @@ public class TaskbarLauncherStateController {
         if (handleOpenFloatingViews && isInLauncher) {
             // If the allAppsSurface() flag is enabled, don't animate if state transition is active.
             boolean animate = !Flags.allAppsSurface() || !isStateTransitionToAllAppsInProgress();
-            AbstractFloatingView.closeAllOpenViews(mControllers.taskbarActivityContext, animate);
+            if (Flags.allAppsSurface()) {
+                // Close all open views except the All Apps overlay window and its proxy view.
+                // The overlay window's slide-down will be driven by the state transition progress.
+                AbstractFloatingView.closeAllOpenViewsExcept(
+                        mControllers.taskbarActivityContext,
+                        animate,
+                        AbstractFloatingView.TYPE_TASKBAR_ALL_APPS
+                                | AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY);
+            } else {
+                AbstractFloatingView.closeAllOpenViews(
+                        mControllers.taskbarActivityContext, animate);
+            }
         }
 
         if (hasAnyFlag(changedFlags, FLAG_TASKBAR_HIDDEN) && !hasAnyFlag(FLAG_TASKBAR_HIDDEN)) {

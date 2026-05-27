@@ -19,6 +19,7 @@ package com.android.launcher3.taskbar
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.Flags
 import com.android.launcher3.Hotseat
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherInteractor
@@ -159,6 +160,38 @@ class TaskbarLauncherStateControllerTest {
         }
 
         assertThat(taskbarStashController.isInApp).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testCancelGestureTransition_doesNotCloseSlideInViewImmediately() {
+        val launcherInteractor = initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE)
+
+        val listenerCaptor = argumentCaptor<StateManager.StateListener<LauncherState>>()
+        verify(launcherInteractor).addStateListener(listenerCaptor.capture(), any())
+        val stateListener = listenerCaptor.firstValue
+
+        val allAppsController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
+
+        // 1. Simulate swipe-up transition to ALL_APPS starting
+        runOnTaskbarUiThreadSync { stateListener.onStateTransitionStart(LauncherState.ALL_APPS) }
+        assertThat(allAppsController.isOpen).isTrue()
+
+        // 2. Simulate transition to NORMAL starts (gesture cancelled)
+        runOnTaskbarUiThreadSync { stateListener.onStateTransitionStart(LauncherState.NORMAL) }
+
+        // 3. Advance animator time to let any scheduled close animations execute
+        runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(250L) }
+
+        // 4. Verify overlay is still open (driven by progress, not closed by close animation)
+        assertThat(allAppsController.isOpen).isTrue()
+
+        // 5. Simulate transition completed to NORMAL
+        runOnTaskbarUiThreadSync { stateListener.onStateTransitionComplete(LauncherState.NORMAL) }
+
+        // 6. Verify overlay is now fully closed
+        assertThat(allAppsController.isOpen).isFalse()
     }
 
     /** Initializes the controller for a wake transition with a transit taskbar and bubbles. */
