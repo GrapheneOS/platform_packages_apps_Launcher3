@@ -22,7 +22,6 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Process
 import android.util.Log
-import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -90,9 +89,13 @@ constructor(
      */
     @Throws(Exception::class)
     fun sanitizeDB(db: SQLiteDatabase): Int {
-        logFavoritesTable(db, "Old Launcher Database before sanitizing:")
         // Primary user ids
         val myProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
+        LauncherRestoreEventLogger.logFavoritesTable(
+            db,
+            "[$TAG] Old Launcher Database before sanitizing:",
+            myProfileId = myProfileId,
+        )
         val oldProfileId = getDefaultProfileId(db)
         FileLog.d(TAG, "sanitizeDB: myProfileId= $myProfileId, oldProfileId= $oldProfileId")
         val oldManagedProfileIds = getManagedProfileIds(db, oldProfileId)
@@ -120,7 +123,12 @@ constructor(
 
         // Delete all entries which do not belong to any restored profile(s).
         val selectionStr = "profileId NOT IN (${profileMapping.keys.joinToString()})"
-        logFavoritesTable(db, "items to delete from unrestored profiles:", selectionStr)
+        LauncherRestoreEventLogger.logFavoritesTable(
+            db,
+            "[$TAG] items to delete from unrestored profiles:",
+            selection = selectionStr,
+            myProfileId = myProfileId,
+        )
         restoreEventLogger.sendMetricsForFailedMigration(
             controller.getTable(),
             RestoreError.PROFILE_NOT_RESTORED,
@@ -271,24 +279,6 @@ constructor(
         const val APPWIDGET_OLD_IDS: String = "appwidget_old_ids"
         const val APPWIDGET_IDS: String = "appwidget_ids"
 
-        @VisibleForTesting
-        val DB_COLUMNS_TO_LOG: Array<String> =
-            arrayOf(
-                "profileId",
-                "title",
-                "itemType",
-                "screen",
-                "container",
-                "cellX",
-                "cellY",
-                "spanX",
-                "spanY",
-                "intent",
-                "appWidgetProvider",
-                "appWidgetId",
-                "restored",
-            )
-
         private fun maybeOverrideShortcuts(
             context: Context,
             controller: ModelDbController,
@@ -341,58 +331,6 @@ constructor(
 
         private fun getTelephonyIntentSQLLiteSelection(packages: Collection<String>) =
             packages.joinToString(" OR ") { "intent LIKE '%' || '$it' || '%' " }
-
-        /**
-         * Queries and logs the items from the Favorites table in the launcher db. This is to
-         * understand why items might be missing during the restore process for Launcher.
-         *
-         * @param database The Launcher db to query from.
-         * @param logHeader First line in log statement, used to explain what is being logged.
-         * @param whereClause The SELECT statement to query items.
-         * @param profileIds The profile ID's for each user profile.
-         */
-        fun logFavoritesTable(
-            database: SQLiteDatabase,
-            logHeader: String,
-            selection: String? = null,
-        ) {
-            try {
-                database
-                    .query(
-                        /* table */ TABLE_NAME,
-                        /* columns */ DB_COLUMNS_TO_LOG,
-                        /* selection */ selection,
-                        /* selection args */ null,
-                        /* groupBy */ null,
-                        /* having */ null,
-                        /* orderBy */ null,
-                    )
-                    .use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val columnNames = cursor.columnNames
-                            val stringBuilder = StringBuilder(logHeader + "\n")
-                            do {
-                                for (columnName in columnNames) {
-                                    stringBuilder
-                                        .append(columnName)
-                                        .append("=")
-                                        .append(cursor.getString(cursor.getColumnIndex(columnName)))
-                                        .append(" ")
-                                }
-                                stringBuilder.append("\n")
-                            } while (cursor.moveToNext())
-                            FileLog.d(TAG, stringBuilder.toString())
-                        } else {
-                            FileLog.d(
-                                TAG,
-                                "logFavoritesTable: No items found from query for \"$logHeader\"",
-                            )
-                        }
-                    }
-            } catch (e: Exception) {
-                FileLog.e(TAG, "logFavoritesTable: Error reading from database", e)
-            }
-        }
 
         /**
          * Queries and reports the count of each itemType to be removed due to unrestored profiles.

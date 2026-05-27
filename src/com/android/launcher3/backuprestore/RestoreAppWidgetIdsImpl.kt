@@ -30,7 +30,6 @@ import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.IRestoreDbTaskWriteDao
-import com.android.launcher3.provider.RestoreDbTask
 import com.android.launcher3.provider.RestoreStateManager
 import javax.inject.Inject
 
@@ -153,7 +152,10 @@ constructor(
             }
         }
 
-        RestoreDbTask.logFavoritesTable(controller.db, "launcher db after remap widget ids")
+        LauncherRestoreEventLogger.logFavoritesTable(
+            controller.db,
+            "[$TAG] launcher db after remap widget ids",
+        )
         LauncherAppState.INSTANCE[context].model.reloadIfActive("restoreAppWidgetIds")
     }
 
