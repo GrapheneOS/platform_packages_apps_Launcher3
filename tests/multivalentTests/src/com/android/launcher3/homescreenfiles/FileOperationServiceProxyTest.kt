@@ -19,19 +19,22 @@ package com.android.launcher3.homescreenfiles
 import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.pm.PackageManager
+import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.Environment
 import android.os.Handler
 import android.os.Message
 import android.os.Messenger
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.annotation.StringRes
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
+import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
@@ -49,6 +52,7 @@ import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
+import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import org.junit.Assert.assertFalse
@@ -93,37 +97,57 @@ class FileOperationServiceProxyTest {
     fun setUp() {
         app = lazyInitRule.get()
         initMocks()
-        proxy = FileOperationServiceProxy(app, executor, fileFactory, messengerFactory)
+        proxy = createProxy()
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testIsEnabledWhenCopyPasteIsDisabledAndContentProviderExists() {
-        testIsEnabled(contentProviderExists = true, expectEnabled = false)
+    fun testIsEnabled() {
+        // Case: Content provider is absent.
+        testIsEnabled(
+            contentProviderPackageName = null,
+            copyPasteEnabled = true,
+            expectEnabled = false,
+        )
+
+        // Case: Content provider is unverified.
+        testIsEnabled(
+            contentProviderPackageName = "imposter",
+            copyPasteEnabled = true,
+            expectEnabled = false,
+        )
+
+        val fileOperationServicePackageName =
+            getString(R.string.file_operation_service_package_name)
+
+        // Case: Content provider is verified but feature flag is disabled.
+        testIsEnabled(
+            contentProviderPackageName = fileOperationServicePackageName,
+            copyPasteEnabled = false,
+            expectEnabled = false,
+        )
+
+        // Case: Content provider is verified and feature flag is enabled.
+        testIsEnabled(
+            contentProviderPackageName = fileOperationServicePackageName,
+            copyPasteEnabled = true,
+            expectEnabled = true,
+        )
     }
 
-    @Test
-    @DisableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testIsEnabledWhenCopyPasteIsDisabledAndContentProviderDoesNotExist() {
-        testIsEnabled(contentProviderExists = false, expectEnabled = false)
-    }
+    private fun testIsEnabled(
+        contentProviderPackageName: String?,
+        copyPasteEnabled: Boolean,
+        expectEnabled: Boolean,
+    ) {
+        flags.setFlags(copyPasteEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
 
-    @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testIsEnabledWhenCopyPasteIsEnabledAndContentProviderExists() {
-        testIsEnabled(contentProviderExists = true, expectEnabled = true)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testIsEnabledWhenCopyPasteIsEnabledAndContentProviderDoesNotExist() {
-        testIsEnabled(contentProviderExists = false, expectEnabled = false)
-    }
-
-    private fun testIsEnabled(contentProviderExists: Boolean, expectEnabled: Boolean) {
         whenever(packageManager.resolveContentProvider(AUTH, 0))
-            .thenReturn(if (contentProviderExists) mock() else null)
-        assertThat(proxy.isEnabled).isEqualTo(expectEnabled)
+            .thenReturn(
+                if (contentProviderPackageName.isNullOrEmpty()) null
+                else mock<ProviderInfo>().apply { packageName = contentProviderPackageName }
+            )
+
+        assertThat(createProxy().isEnabled).isEqualTo(expectEnabled)
     }
 
     @Test
@@ -251,10 +275,17 @@ class FileOperationServiceProxyTest {
         assertTrue(proxy.isSupportedUntrusted(description))
     }
 
+    private fun createProxy() =
+        FileOperationServiceProxy(app, executor, fileFactory, messengerFactory)
+
+    private fun getString(@StringRes resId: Int) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
+
     private fun initMocks() {
         initMockApp()
         initMockExecutor()
         initMockFileFactory()
+        initMockPackageManager()
     }
 
     private fun initMockApp() {
@@ -276,5 +307,11 @@ class FileOperationServiceProxyTest {
                 .absolutePath
 
         whenever(fileFactory.create(tempDirAbsolutePath)).thenReturn(tempDir)
+    }
+
+    private fun initMockPackageManager() {
+        val providerInfo = mock<ProviderInfo>()
+        providerInfo.packageName = getString(R.string.file_operation_service_package_name)
+        whenever(packageManager.resolveContentProvider(AUTH, 0)).thenReturn(providerInfo)
     }
 }

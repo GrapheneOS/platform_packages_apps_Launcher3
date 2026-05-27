@@ -30,6 +30,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.os.BundleCompat
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
+import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -54,8 +55,18 @@ constructor(
 
     /** Returns whether the file operation service proxy is enabled. */
     val isEnabled: Boolean by lazy {
-        enableHomeScreenFilesCopyPaste() &&
-            context.packageManager.resolveContentProvider(AUTH, 0) != null
+        if (!enableHomeScreenFilesCopyPaste()) {
+            return@lazy false
+        }
+
+        val packageName = context.getString(R.string.file_operation_service_package_name)
+        if (packageName.isEmpty()) {
+            return@lazy false
+        }
+
+        // NOTE: This is a load-bearing check to ensure that we are proxying calls to the file
+        // operation service that we expect and not to an imposter.
+        context.packageManager.resolveContentProvider(AUTH, 0)?.packageName == packageName
     }
 
     /**
