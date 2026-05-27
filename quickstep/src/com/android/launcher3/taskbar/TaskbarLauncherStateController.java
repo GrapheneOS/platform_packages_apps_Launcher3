@@ -30,6 +30,7 @@ import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_W
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_FOR_BUBBLES;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO;
 import static com.android.launcher3.taskbar.TaskbarStashController.UNLOCK_TRANSITION_MEMOIZATION_MS;
 import static com.android.launcher3.taskbar.TaskbarViewController.ALPHA_INDEX_HOME;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
@@ -676,6 +677,9 @@ public class TaskbarLauncherStateController {
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(FLAG_IN_OVERVIEW,
                 mLauncherState == LauncherState.OVERVIEW);
+        if (mLauncherState == LauncherState.OVERVIEW) {
+            stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, false);
+        }
 
         // Update taskbar stash flag here since we are skipping the playStateTransitionAnim below
         if (isPersistent) {
