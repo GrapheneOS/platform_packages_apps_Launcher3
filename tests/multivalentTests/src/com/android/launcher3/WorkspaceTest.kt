@@ -51,6 +51,7 @@ import com.android.launcher3.LauncherState.NORMAL
 import com.android.launcher3.LauncherState.SPRING_LOADED
 import com.android.launcher3.celllayout.CellInfo
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
+import com.android.launcher3.celllayout.ItemConfiguration
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DragView
@@ -62,6 +63,7 @@ import com.android.launcher3.dragndrop.SystemDragItemInfo.UriListPayload
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.homescreenfiles.HomeScreenFile
+import com.android.launcher3.homescreenfiles.HomeScreenFilesNoOpIconProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -115,6 +117,7 @@ class WorkspaceTest {
     @Before
     fun setUp() {
         whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
+        whenever(homeScreenFilesProvider.iconProvider).thenReturn(HomeScreenFilesNoOpIconProvider())
         app.initDaggerComponent(mutatedComponentBuilder())
     }
 
@@ -685,6 +688,112 @@ class WorkspaceTest {
         whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(uriList))
             .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED)
         testAcceptDrop(itemInfo, expectAcceptance = false)
+    }
+
+    @Test
+    fun testCellLayout_deferResetSolution() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val workspace = launcher.workspace
+            val targetCellLayout =
+                (0 until workspace.childCount)
+                    .map { workspace.getChildAt(it) }
+                    .filterIsInstance<CellLayout>()
+                    .first()
+
+            // 1. Verify initial state
+            assertThat(targetCellLayout.deferResetSolution).isFalse()
+
+            // 2. Set defer reset solution to true
+            targetCellLayout.setDeferResetSolution(true)
+            assertThat(targetCellLayout.deferResetSolution).isTrue()
+
+            // 3. Simulate an existing drag solution and verify onDragExit() preserves it when
+            // deferred
+            val mockSolution = ItemConfiguration()
+            ReflectionHelpers.setField(targetCellLayout, "mPreviousSolution", mockSolution)
+
+            targetCellLayout.onDragExit()
+            val preservedSolution =
+                ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
+            assertThat(preservedSolution).isNotNull()
+            assertThat(preservedSolution).isEqualTo(mockSolution)
+
+            // 4. Call clearPreviousDragSolution() and verify cleanup
+            targetCellLayout.clearPreviousDragSolution()
+            val clearedSolution =
+                ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
+            assertThat(clearedSolution).isNull()
+            assertThat(targetCellLayout.deferResetSolution).isFalse()
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_FILE_SYSTEM_FOLDERS_AS_DROP_TARGETS)
+    fun testDragFilesFolderOverAppIconAndDrop_preservesReorderSolution() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val workspace = launcher.workspace
+            val targetCellLayout =
+                (0 until workspace.childCount)
+                    .map { workspace.getChildAt(it) }
+                    .filterIsInstance<CellLayout>()
+                    .first()
+
+            // 1. Add an app icon to CellLayout at cell (1, 1)
+            val appIconInfo =
+                createWorkspaceItemInfo(ITEM_TYPE_APPLICATION).apply {
+                    cellX = 1
+                    cellY = 1
+                    spanX = 1
+                    spanY = 1
+                }
+            val appIconView = View(launcher).apply { tag = appIconInfo }
+            val lp = CellLayoutLayoutParams(1, 1, 1, 1)
+            targetCellLayout.shortcutsAndWidgets.addView(appIconView, lp)
+
+            // 2. Create DragObject for a Files folder
+            val filesFolderUri = createUniqueMediaStoreUri()
+            val filesFolderDragObject =
+                createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER, filesFolderUri).apply {
+                    // Set pixel coordinates directly over cell (1, 1)
+                    val center = IntArray(2)
+                    targetCellLayout.regionToCenterPoint(1, 1, 1, 1, center)
+                    x = center[0]
+                    y = center[1]
+                    dragView =
+                        mock<DragView>().apply {
+                            whenever(dragRegion).thenReturn(Rect(0, 0, 50, 50))
+                        }
+                }
+            launcher.dragController.mDragObject = filesFolderDragObject
+
+            // 3. Start drag session and simulate dragging over the app icon
+            val options = DragOptions()
+            workspace.onDragSessionStart(filesFolderDragObject, options)
+            workspace.onDragStart(filesFolderDragObject, options)
+            workspace.onDragEnter(filesFolderDragObject)
+            workspace.onDragOver(filesFolderDragObject)
+
+            // Verify that dragOver calculated a reorder solution (MODE_SHOW_REORDER_HINT)
+            val cachedSolution =
+                ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
+            assertThat(cachedSolution).isNotNull()
+
+            // 4. Simulate DragController.drop() which first sets dragComplete = true then calls
+            // onDragExit()
+            filesFolderDragObject.dragComplete = true
+            workspace.onDragExit(filesFolderDragObject)
+            val solutionAfterDragExit =
+                ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
+            assertThat(solutionAfterDragExit).isNotNull()
+            assertThat(solutionAfterDragExit).isEqualTo(cachedSolution)
+
+            // 5. Simulate Workspace.onDrop() which performs reorder using the preserved solution
+            // CellLayout.performReorder automatically resets mPreviousSolution to null upon drop
+            workspace.onDrop(filesFolderDragObject, options)
+            val solutionAfterDrop =
+                ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
+            assertThat(solutionAfterDrop).isNull()
+        }
     }
 
     private fun testAcceptDrop(dragInfo: ItemInfo, expectAcceptance: Boolean) {
