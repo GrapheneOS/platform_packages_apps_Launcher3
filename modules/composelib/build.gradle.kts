@@ -31,6 +31,7 @@ android {
         named("main") {
             java.setSrcDirs(listOf("$composeLibDir/src"))
             manifest.srcFile("$composeLibDir/AndroidManifest.xml")
+            res.setSrcDirs(listOf("$composeLibDir/res"))
         }
     }
 }
