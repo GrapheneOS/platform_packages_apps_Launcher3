@@ -172,6 +172,8 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverla
 
 import com.google.android.msdl.data.model.MSDLToken;
 
+import kotlin.Pair;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -181,6 +183,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * The workspace is a wide area with a wallpaper and a finite number of pages.
@@ -2371,14 +2374,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         requireNonNull(HomeScreenFilesUtilsKt.getHomeScreenFile(dropOverInfo))
                                 .getDisplayName();
 
+                final HomeScreenFilesUpdate.Extras extras =
+                        HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
+                                        dropOverInfo.screenId, dropOverInfo.cellX,
+                                        dropOverInfo.cellY, dropOverInfo.container))
+                                .build();
+
                 final List<CompletableFuture<Boolean>> results =
                         HomeScreenFilesProvider.INSTANCE.get(mLauncher)
-                                .copyOrMoveToHomeScreen(uriList,
-                                        HomeScreenFilesUpdate.Extras.builder()
-                                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
-                                                        dropOverInfo.screenId, dropOverInfo.cellX,
-                                                        dropOverInfo.cellY, dropOverInfo.container))
-                                                .build(),
+                                .copyOrMoveToHomeScreen(
+                                        uriList.stream()
+                                                .map(uri -> new Pair<>(uri, extras))
+                                                .collect(Collectors.toList()),
                                         relativeFolderPath);
 
                 FutureUtilKt.runOnFirstFailure(
@@ -3388,7 +3396,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 resetTransitionTransform();
             }
 
-            final View firstItemView = view;
             final ItemInfo firstItemInfo = info;
             systemDragUriListPayload.ifPresent((payload) -> {
 
@@ -3399,13 +3406,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // (2) the creation of new workspace items for any additionally dropped URIs.
                 List<Uri> uriList = requireNonNull(payload.getUriList());
                 HomeScreenFilesProvider provider = HomeScreenFilesProvider.INSTANCE.get(mLauncher);
+                HomeScreenFilesUpdate.Extras extras =
+                        HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
+                                        firstItemInfo.screenId, firstItemInfo.cellX,
+                                        firstItemInfo.cellY, firstItemInfo.container))
+                                .build();
+
                 List<CompletableFuture<Boolean>> results =
-                        provider.copyOrMoveToHomeScreen(uriList,
-                                HomeScreenFilesUpdate.Extras.builder()
-                                        .findSpaceStartingFrom(new WorkspaceItemCoordinates(
-                                                firstItemInfo.screenId, firstItemInfo.cellX,
-                                                firstItemInfo.cellY, firstItemInfo.container))
-                                        .build(),
+                        provider.copyOrMoveToHomeScreen(
+                                uriList.stream()
+                                        .map(uri -> new Pair<>(uri, extras))
+                                        .collect(Collectors.toList()),
                                 /*relativeFolderPath=*/ null);
 
                 FutureUtilKt.runOnFirstFailure(

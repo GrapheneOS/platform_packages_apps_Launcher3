@@ -243,7 +243,7 @@ class WorkspaceLongPressOptionsTest {
                     if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
                     else CanCopyToHomeScreen.FALSE_UNSPECIFIED
                 }
-            on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
+            on { copyToHomeScreen(any(), anyOrNull()) } doAnswer
                 {
                     val size = it.getArgument<List<Uri>>(0).size
                     List(size) { CompletableFuture() }
@@ -278,12 +278,17 @@ class WorkspaceLongPressOptionsTest {
         } else {
             assertWithMessage("No option for paste found").that(pasteOption).isNotNull()
             pasteOption!!.popupAction.invoke(launcher, ItemInfo(), mock())
+
+            val extras =
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
+                    .build()
+
             verify(homeScreenFilesProvider)
                 .copyToHomeScreen(
-                    uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
-                        .build(),
+                    uriList
+                        .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+                        .map { uri -> uri to extras },
                     relativeFolderPath = null,
                 )
         }

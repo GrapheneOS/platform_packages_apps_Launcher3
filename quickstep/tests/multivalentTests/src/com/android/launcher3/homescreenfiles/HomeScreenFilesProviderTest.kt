@@ -594,14 +594,16 @@ class HomeScreenFilesProviderTest {
                 TestCase(contentUri, expectSuccess = false),
             )
 
+        // Create extras for each URI.
+        val extrasByUri: Map<Uri, HomeScreenFilesUpdate.Extras> =
+            expectSuccessByUri.map(TestCase::uri).distinct().associateWith { mock() }
+
         // Attempt to copy or move URIs to home screen.
-        val extras = mock<HomeScreenFilesUpdate.Extras>()
         assertEquals(
             expectSuccessByUri.map(TestCase::expectSuccess),
             provider
                 .copyOrMoveToHomeScreen(
-                    expectSuccessByUri.map(TestCase::uri),
-                    extras,
+                    expectSuccessByUri.map { it.uri to extrasByUri.getValue(it.uri) },
                     relativeFolderPath,
                 )
                 .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
@@ -613,17 +615,15 @@ class HomeScreenFilesProviderTest {
         verify(executorService, times(1)).execute(any())
         verifyNoMoreInteractions(executorService)
 
-        // Verify [extras] propagation.
+        // Verify extras propagation.
         val contentObserver = captureContentObserver()
-        expectSuccessByUri
-            .filter(TestCase::expectSuccess)
-            .map(TestCase::uri)
-            .map { MediaStore.getMediaUri(context, it) }
-            .forEachIndexed { index, uri ->
-                contentObserver.dispatchChange(false, uri, NOTIFY_UPDATE)
-                orderedExecutorServiceRunnableList.executeAllAndClear()
-                assertEquals(extras, updates[index].extras)
-            }
+        expectSuccessByUri.filter(TestCase::expectSuccess).forEachIndexed { index, testCase ->
+            val uri = testCase.uri
+            val mediaStoreUri = MediaStore.getMediaUri(context, uri)
+            contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_UPDATE)
+            orderedExecutorServiceRunnableList.executeAllAndClear()
+            assertThat(updates[index].extras).isSameInstanceAs(extrasByUri.getValue(uri))
+        }
     }
 
     @Test
@@ -633,8 +633,9 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyOrMoveToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
-                    mock<HomeScreenFilesUpdate.Extras>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
+                        uri to mock<HomeScreenFilesUpdate.Extras>()
+                    },
                     relativeFolderPath = null,
                 )
                 .map(CompletableFuture<Boolean>::get),
@@ -643,8 +644,9 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyOrMoveToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
-                    mock<HomeScreenFilesUpdate.Extras>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
+                        uri to mock<HomeScreenFilesUpdate.Extras>()
+                    },
                     "relativeFolderPath",
                 )
                 .map(CompletableFuture<Boolean>::get),
@@ -766,12 +768,19 @@ class HomeScreenFilesProviderTest {
                 TestCase(createTestUri(scheme = "https", id = "6"), expectSuccess = false),
             )
 
+        // Create extras for each URI.
+        val extrasByUri: Map<Uri, HomeScreenFilesUpdate.Extras> =
+            expectSuccessByUri.map(TestCase::uri).distinct().associateWith { mock() }
+
         // Attempt to copy URIs to home screen.
         val extras = mock<HomeScreenFilesUpdate.Extras>()
         assertEquals(
             expectSuccessByUri.map(TestCase::expectSuccess),
             provider
-                .copyToHomeScreen(expectSuccessByUri.map(TestCase::uri), extras, relativeFolderPath)
+                .copyToHomeScreen(
+                    expectSuccessByUri.map { it.uri to extrasByUri.getValue(it.uri) },
+                    relativeFolderPath,
+                )
                 .also { orderedExecutorServiceRunnableList.executeAllAndClear() }
                 .map(CompletableFuture<Boolean>::get),
         )
@@ -781,17 +790,15 @@ class HomeScreenFilesProviderTest {
         verify(executorService, times(1)).execute(any())
         verifyNoMoreInteractions(executorService)
 
-        // Verify [extras] propagation.
+        // Verify extras propagation.
         val contentObserver = captureContentObserver()
-        expectSuccessByUri
-            .filter(TestCase::expectSuccess)
-            .map(TestCase::uri)
-            .map { MediaStore.getMediaUri(context, it) }
-            .forEachIndexed { index, uri ->
-                contentObserver.dispatchChange(false, uri, NOTIFY_INSERT)
-                orderedExecutorServiceRunnableList.executeAllAndClear()
-                assertEquals(extras, updates[index].extras)
-            }
+        expectSuccessByUri.filter(TestCase::expectSuccess).forEachIndexed { index, testCase ->
+            val uri = testCase.uri
+            val mediaStoreUri = MediaStore.getMediaUri(context, uri)
+            contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_INSERT)
+            orderedExecutorServiceRunnableList.executeAllAndClear()
+            assertThat(updates[index].extras).isSameInstanceAs(extrasByUri.getValue(uri))
+        }
     }
 
     @Test
@@ -803,8 +810,9 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
-                    mock<HomeScreenFilesUpdate.Extras>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
+                        uri to mock<HomeScreenFilesUpdate.Extras>()
+                    },
                     relativeFolderPath = null,
                 )
                 .map(CompletableFuture<Boolean>::get),
@@ -814,8 +822,9 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
-                    mock<HomeScreenFilesUpdate.Extras>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
+                        uri to mock<HomeScreenFilesUpdate.Extras>()
+                    },
                     "relativeFolderPath",
                 )
                 .map(CompletableFuture<Boolean>::get),
