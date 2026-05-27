@@ -31,7 +31,6 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
-import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.Snackbar
@@ -191,14 +190,9 @@ constructor(
         }
         val moveToTrashResultHandler: (String?) -> Unit = { trashPath ->
             if (trashPath != null) {
-                // Add the cell coordinates of the workspace item so that the item can be restored
-                // to the original location if possible.
+                // Attempt to restore items to their original location if possible.
                 val extras =
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(
-                            WorkspaceItemCoordinates(item.screenId, item.cellX, item.cellY)
-                        )
-                        .build()
+                    HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(item).build()
                 Snackbar.show(
                     activityContext,
                     activityContext

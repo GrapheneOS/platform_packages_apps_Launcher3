@@ -99,7 +99,17 @@ constructor(
                     existingItems.add(itemInfo)
 
                     val uri = itemInfo.intent?.data
-                    val file = if (uri != null) filesByUri[uri] else null
+                    val placeholderItemId = update.extras.placeholderItemId
+
+                    val file =
+                        when {
+                            // NOTE: Placeholders are only used for incremental updates.
+                            placeholderItemId != ItemInfo.NO_ID &&
+                                itemInfo.id == placeholderItemId &&
+                                filesByUri.size == 1 -> filesByUri.values.first()
+                            uri != null -> filesByUri[uri]
+                            else -> null
+                        }
 
                     if (file == null) {
                         // NOTE: File items which are absent from an update should only result in
