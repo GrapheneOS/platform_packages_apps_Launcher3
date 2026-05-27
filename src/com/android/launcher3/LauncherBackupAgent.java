@@ -8,7 +8,6 @@ import android.app.backup.BackupDataOutput;
 import android.os.ParcelFileDescriptor;
 
 import com.android.launcher3.logging.FileLog;
-import com.android.launcher3.provider.RestoreDbTask;
 import com.android.launcher3.provider.RestoreStateManager;
 
 import java.io.File;

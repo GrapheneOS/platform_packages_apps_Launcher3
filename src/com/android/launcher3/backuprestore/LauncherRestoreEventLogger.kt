@@ -1,14 +1,23 @@
 package com.android.launcher3.backuprestore
 
+import android.content.Context
+import android.provider.Settings
 import androidx.annotation.StringDef
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.dagger.ApplicationContext
 import javax.inject.Inject
 
 /**
  * Wrapper for logging Restore event metrics for both success and failure to restore the Launcher
  * workspace from a backup.
  */
-open class LauncherRestoreEventLogger @Inject constructor() {
+open class LauncherRestoreEventLogger
+@Inject
+constructor(@ApplicationContext protected val context: Context) {
+
+    protected val isDeferred: Boolean by lazy {
+        Settings.Secure.getInt(context.contentResolver, "user_setup_complete", 0) != 0
+    }
 
     /** Enumeration of potential errors returned to calls of pause/resume app updates. */
     @Retention(AnnotationRetention.SOURCE)
