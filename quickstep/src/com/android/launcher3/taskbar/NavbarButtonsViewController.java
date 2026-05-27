@@ -80,6 +80,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemProperties;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.Property;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -1408,9 +1409,19 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         mHitboxExtender.onAnimationProgressToOverview(alignment);
     }
 
+    // TODO: Can be removed after 26Q2 release.
+    private boolean shouldSkipBubbleBarLocationUpdate(BubbleBarLocation location) {
+        return mControllers.bubbleControllers.isPresent() && location == BubbleBarLocation.DEFAULT
+                && !mControllers.bubbleControllers.get().bubbleBarViewController.hasBubbles();
+    }
+
     /** Adjusts navigation buttons layout accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationUpdated(BubbleBarLocation location) {
+        if (shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w("NavbarButtonsViewController", "Skipping bubble bar location update.");
+            return;
+        }
         boolean locationUpdated = location != mBubbleBarTargetLocation;
         if (locationUpdated) {
             cancelExistingNavBarAnimation();
@@ -1428,7 +1439,10 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     /** Animates navigation buttons accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
-        if (location == mBubbleBarTargetLocation) return;
+        if (location == mBubbleBarTargetLocation || shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w("NavbarButtonsViewController", "Skipping bubble bar location update.");
+            return;
+        }
         cancelExistingNavBarAnimation();
         mBubbleBarTargetLocation = location;
         int finalX = getNavBarTranslationX(location);
