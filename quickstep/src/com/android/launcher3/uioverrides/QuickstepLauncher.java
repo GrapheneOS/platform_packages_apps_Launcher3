@@ -53,7 +53,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
 import static com.android.launcher3.popup.PinToTaskbarShortcut.getPinShortcutFactoryFromLauncher;
-import static com.android.launcher3.popup.QuickstepSystemShortcut.getSplitSelectShortcutByPosition;
 import static com.android.launcher3.popup.SystemShortcut.ADD_TO_HOME_SCREEN;
 import static com.android.launcher3.popup.SystemShortcut.APP_INFO;
 import static com.android.launcher3.popup.SystemShortcut.APP_LOCK;
@@ -151,6 +150,7 @@ import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.proxy.ProxyActivityStarter;
+import com.android.launcher3.splitscreen.SplitShortcut;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.LauncherDepthController;
 import com.android.launcher3.statemanager.StateManager;
@@ -557,7 +557,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     0, getPinShortcutFactoryFromLauncher(maxPinnableCount, supportPinAppsOverflow));
         }
 
-        shortcuts.addAll(getSplitShortcuts());
+        shortcuts.add(SplitShortcut.SHORTCUT_FACTORY);
         shortcuts.add(WIDGETS);
         shortcuts.add(INSTALL);
         // TODO(b/444744861): Update private space apps to have its own container.
@@ -594,27 +594,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     private boolean canPinAppWithContextMenu() {
         return DesktopVisibilityController.INSTANCE.get(this).isInDesktopMode(getDisplayId())
                 || mTaskbarUiState.getShowDesktopTaskbarForFreeformDisplay();
-    }
-
-    private List<SystemShortcut.Factory<QuickstepLauncher>> getSplitShortcuts() {
-        if (!mDeviceProfile.getDeviceProperties().isLargeScreen()
-                || mSplitSelectStateController.isSplitSelectActive()) {
-            return Collections.emptyList();
-        }
-        if (getDisplayId() != DEFAULT_DISPLAY
-                && !DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue()) {
-            return Collections.emptyList();
-        }
-        RecentsView recentsView = getOverviewPanel();
-        // TODO(b/266482558): Pull it out of PagedOrentationHandler for split from workspace.
-        List<SplitPositionOption> positions =
-                recentsView.getPagedOrientationHandler().getSplitPositionOptions(
-                        mDeviceProfile);
-        List<SystemShortcut.Factory<QuickstepLauncher>> splitShortcuts = new ArrayList<>();
-        for (SplitPositionOption position : positions) {
-            splitShortcuts.add(getSplitSelectShortcutByPosition(position));
-        }
-        return splitShortcuts;
     }
 
     private enum KeepClearAreaUpdateReason {
@@ -851,6 +830,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     mDeviceProfile.getWorkspaceProfile().getIconSizePx());
         }
         return ret;
+    }
+
+    @Override
+    public SplitPositionOption getSupportedSplitPosition() {
+        if (!mDeviceProfile.getDeviceProperties().isLargeScreen()
+                || mSplitSelectStateController.isSplitSelectActive()) {
+            return null;
+        }
+        if (getDisplayId() != DEFAULT_DISPLAY
+                && !DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue()) {
+            return null;
+        }
+        RecentsView recentsView = getOverviewPanel();
+        // TODO(b/266482558): Pull it out of PagedOrentationHandler for split from workspace.
+        return recentsView.getPagedOrientationHandler().getSplitPositionOption(mDeviceProfile);
     }
 
     @Override
@@ -1318,10 +1312,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             dx += (int) mDeviceProfile.getHotseatAdjustedTranslation(asContext(), itemInfo.cellX);
         }
         targetRect.offset(dx, 0);
-    }
-
-    public SplitToWorkspaceController getSplitToWorkspaceController() {
-        return mSplitToWorkspaceController;
     }
 
     @Override

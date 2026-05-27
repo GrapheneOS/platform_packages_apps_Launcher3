@@ -73,8 +73,6 @@ import com.android.launcher3.views.BaseDragLayer;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -720,7 +718,7 @@ public final class Utilities {
      * Returns a list of screen-splitting options depending on the device orientation (split top for
      * portrait, split right for landscape)
      */
-    public static List<SplitPositionOption> getSplitPositionOptions(
+    public static SplitPositionOption getSplitPositionOption(
             DeviceProfile dp) {
         int splitIconRes;
         if (dp.getSysuiProfile().isLeftRightSplit()) {
@@ -731,12 +729,12 @@ public final class Utilities {
         int stagePosition = dp.getSysuiProfile().isLeftRightSplit()
                 ? STAGE_POSITION_BOTTOM_OR_RIGHT
                 : STAGE_POSITION_TOP_OR_LEFT;
-        return Collections.singletonList(new SplitPositionOption(
+        return new SplitPositionOption(
                 splitIconRes,
                 R.string.recent_task_option_split_screen,
                 stagePosition,
                 STAGE_TYPE_MAIN
-        ));
+        );
     }
 
     /** Logs the Scale and Translate properties of a matrix. Ignores skew and perspective. */

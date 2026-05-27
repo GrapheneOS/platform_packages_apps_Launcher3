@@ -62,8 +62,6 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Represents a system shortcut that can be shown for a recent task. Appears as a single entry in
@@ -319,12 +317,9 @@ public interface TaskShortcutFactory {
                 return null;
             }
 
-            return orientationHandler.getSplitPositionOptions(deviceProfile)
-                    .stream()
-                    .map((Function<SplitPositionOption, SystemShortcut>) option ->
-                            new SplitSelectSystemShortcut(container, taskContainer, taskView,
-                                    option))
-                    .collect(Collectors.toList());
+            return Collections.singletonList(new SplitSelectSystemShortcut(
+                    container, taskContainer, taskView,
+                    orientationHandler.getSplitPositionOption(deviceProfile)));
         }
     };
 

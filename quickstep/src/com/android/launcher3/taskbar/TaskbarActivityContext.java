@@ -190,6 +190,7 @@ import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SettingsCache;
+import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitSelectSource;
 import com.android.launcher3.util.TraceHelper;
 import com.android.launcher3.util.VibratorWrapper;
@@ -1877,6 +1878,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             mControllers.navbarButtonsViewController.moveNavButtonsBackToTaskbarWindow();
         }
         setTaskbarWindowFocusable(focusable, true /* imeFocusable */);
+    }
+
+    @Override
+    public SplitPositionOption getSupportedSplitPosition() {
+        return mControllers.uiController.getSupportedSplitPosition();
     }
 
     @Override

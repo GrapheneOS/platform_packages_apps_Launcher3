@@ -39,8 +39,7 @@ public final class Utilities {
         controllers.taskbarDragController.setDisallowLongClick(disallowLongClick);
         controllers.taskbarAllAppsController.setDisallowGlobalDrag(disallowGlobalDrag);
         controllers.taskbarAllAppsController.setDisallowLongClick(disallowLongClick);
-        controllers.taskbarPopupController.setAllowInitialSplitSelection(
-                allowInitialSplitSelection);
+        controllers.uiController.setAllowInitialSplitSelection(allowInitialSplitSelection);
     }
 
     /**

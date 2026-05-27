@@ -23,13 +23,9 @@ import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import static com.android.launcher3.model.data.AppInfo.COMPONENT_KEY_COMPARATOR;
 import static com.android.launcher3.model.data.AppInfo.PACKAGE_KEY_COMPARATOR;
 import static com.android.launcher3.popup.PopupEventLoggerKt.logEvent;
-import static com.android.launcher3.util.SplitConfigurationOptions.getLogEventForPosition;
 import static com.android.window.flags.Flags.enableOverflowButtonForTaskbarPinnedItems;
 
-import android.content.Intent;
-import android.content.pm.LauncherApps;
 import android.os.UserHandle;
-import android.util.Pair;
 import android.util.SparseArray;
 import android.view.View;
 
@@ -38,13 +34,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.internal.logging.InstanceId;
-import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
-import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.model.data.AppInfo;
@@ -64,10 +57,7 @@ import com.android.launcher3.popup.ui.PopupItem;
 import com.android.launcher3.splitscreen.SplitShortcut;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.ShortcutUtil;
-import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.views.ActivityContext;
-import com.android.quickstep.SystemUiProxy;
-import com.android.quickstep.util.LogUtils;
 import com.android.quickstep.util.SingleTask;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
@@ -100,7 +90,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
 
     // Initialized in init.
     private TaskbarControllers mControllers;
-    private boolean mAllowInitialSplitSelection;
     private AppInfo[] mAppInfosList = AppInfo.EMPTY_ARRAY;
     // Saves the ItemInfos in the hotseat without the predicted items.
     private final Object mTaskbarInfoListLock = new Object();
@@ -132,10 +121,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         mManageWindowsTaskbarShortcut = null;
     }
 
-    public void setAllowInitialSplitSelection(boolean allowInitialSplitSelection) {
-        mAllowInitialSplitSelection = allowInitialSplitSelection;
-    }
-
     // Create a Stream of all applicable system shortcuts
     @VisibleForTesting
     Stream<SystemShortcut.Factory<BaseTaskbarContext>> getSystemShortcuts() {
@@ -154,9 +139,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 return UNINSTALL_APP.getShortcut(context, itemInfo, originalView);
             });
         }
-        if (canShowSplitScreenOptions()) {
-            shortcuts.addAll(mControllers.uiController.getSplitMenuOptions().toList());
-        }
+        shortcuts.add(SplitShortcut.getShortcutFactory());
         if (mControllers.taskbarActivityContext.areAppBubblesSupported()) {
             shortcuts.add(BUBBLE);
         }
@@ -359,19 +342,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     }
 
     /**
-     * Creates a factory function representing a single "split position" menu item ("Split left,"
-     * "Split right," or "Split top").
-     * @param position A SplitPositionOption representing whether we are splitting top, left, or
-     *                 right.
-     * @return A factory function to be used in populating the long-press menu.
-     */
-    SystemShortcut.Factory<BaseTaskbarContext> createSplitShortcutFactory(
-            SplitPositionOption position) {
-        return (context, itemInfo, originalView) -> new TaskbarSplitShortcut(context, itemInfo,
-                originalView, position, mAllowInitialSplitSelection);
-    }
-
-    /**
      * Set the list of AppInfos to be able to pull from later
      */
     public void setApps(AppInfo[] apps) {
@@ -553,78 +523,5 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         return enableOverflowButtonForTaskbarPinnedItems();
     }
 
-    /**
-     * Returns whether the Taskbar context menu supports showing split screen options.
-     */
-    public boolean canShowSplitScreenOptions() {
-        return mControllers.taskbarStashController.isInOverview()
-                || !mControllers.taskbarDesktopModeController
-                .shouldShowDesktopTasksInTaskbar(mContext.getDisplayId());
-    }
-
-    /**
-     * A single menu item ("Split left," "Split right," or "Split top") that executes a split
-     * from the taskbar, as if the user performed a drag and drop split.
-     * Includes an onClick method that initiates the actual split.
-     */
-    private static class TaskbarSplitShortcut extends
-             SplitShortcut<BaseTaskbarContext> {
-        /**
-         * If {@code true}, clicking this shortcut will not attempt to start a split app directly,
-         * but be the first app in split selection mode
-         */
-        private final boolean mAllowInitialSplitSelection;
-
-        TaskbarSplitShortcut(BaseTaskbarContext context, ItemInfo itemInfo, View originalView,
-                SplitPositionOption position, boolean allowInitialSplitSelection) {
-            super(context, itemInfo, originalView, position);
-            mAllowInitialSplitSelection = allowInitialSplitSelection;
-        }
-
-        @Override
-        public void onClick(View view) {
-            // Add callbacks depending on what type of Taskbar context we're in (Taskbar or AllApps)
-            mTarget.onSplitScreenMenuButtonClicked();
-            AbstractFloatingView.closeAllOpenViews(mTarget);
-
-            // Depending on what app state we're in, we either want to initiate the split screen
-            // staging process or immediately launch a split with an existing app.
-            // - Initiate the split screen staging process
-             if (mAllowInitialSplitSelection) {
-                 super.onClick(view);
-                 return;
-             }
-
-            // - Immediately launch split with the running app
-            Pair<InstanceId, com.android.launcher3.logging.InstanceId> instanceIds =
-                    LogUtils.getShellShareableInstanceId();
-            mTarget.getStatsLogManager().logger()
-                    .withItemInfo(mItemInfo)
-                    .withInstanceId(instanceIds.second)
-                    .log(getLogEventForPosition(getPosition().stagePosition));
-
-            if (mItemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
-                WorkspaceItemInfo workspaceItemInfo = (WorkspaceItemInfo) mItemInfo;
-                SystemUiProxy.INSTANCE.get(mTarget).startShortcut(
-                        workspaceItemInfo.getIntent().getPackage(),
-                        workspaceItemInfo.getDeepShortcutId(),
-                        getPosition().stagePosition,
-                        null,
-                        workspaceItemInfo.user,
-                        instanceIds.first);
-            } else {
-                SystemUiProxy.INSTANCE.get(mTarget).startIntent(
-                        mTarget.getSystemService(LauncherApps.class).getMainActivityLaunchIntent(
-                                mItemInfo.getIntent().getComponent(),
-                                null,
-                                mItemInfo.user),
-                        mItemInfo.user.getIdentifier(),
-                        new Intent(),
-                        getPosition().stagePosition,
-                        null,
-                        instanceIds.first);
-            }
-        }
-    }
 }
 

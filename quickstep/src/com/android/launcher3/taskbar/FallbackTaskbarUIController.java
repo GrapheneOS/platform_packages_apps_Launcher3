@@ -26,10 +26,10 @@ import android.animation.Animator;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.util.ImmediateAnimator;
+import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.FallbackActivityInterface;
@@ -40,7 +40,6 @@ import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.views.RecentsViewContainer;
 
 import java.io.PrintWriter;
-import java.util.stream.Stream;
 
 /**
  * A data source which integrates with the fallback RecentsActivity instance (for 3P launchers).
@@ -163,13 +162,10 @@ public class FallbackTaskbarUIController
     }
 
     @Override
-    Stream<SystemShortcut.Factory<BaseTaskbarContext>> getSplitMenuOptions() {
-        if (isIn3pHomeOrRecents()) {
-            // Split from Taskbar is not supported in fallback launcher, so return empty stream
-            return Stream.empty();
-        } else {
-            return super.getSplitMenuOptions();
-        }
+    public SplitPositionOption getSupportedSplitPosition() {
+        // Split from Taskbar is not supported in fallback launcher, so return empty stream
+        if (isIn3pHomeOrRecents()) return null;
+        return super.getSupportedSplitPosition();
     }
 
     private boolean isIn3pHomeOrRecents() {
