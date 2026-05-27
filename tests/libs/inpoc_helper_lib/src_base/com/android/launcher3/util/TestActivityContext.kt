@@ -21,6 +21,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Point
 import android.view.View
+import android.view.View.AccessibilityDelegate
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.CellLayout
 import com.android.launcher3.CellLayoutContainer
@@ -53,43 +54,49 @@ constructor(
     /** Store the full stacktrace so that any leak can be traced from a heap dump */
     val creationStack = Exception("TestActivityContext Creation stack").stackTraceToString()
 
-    private val myDeviceProfile: DeviceProfile by lazy {
-        InvariantDeviceProfile.INSTANCE.get(base).getDeviceProfile(base).deepCopy()
-    }
     private val myDragLayer: BaseDragLayer<TestActivityContext> by lazy {
         SimpleDragLayer(this, null)
     }
+
+    override fun getDragLayer() = myDragLayer
+
+    private val myDeviceProfile: DeviceProfile by lazy {
+        InvariantDeviceProfile.INSTANCE.get(base).getDeviceProfile(base).deepCopy()
+    }
+
+    override fun getDeviceProfile() = myDeviceProfile
 
     private val myAppsView: AllAppsView by lazy {
         MAIN_EXECUTOR.submit<AllAppsView> { AllAppsView(this) }.get()
     }
 
-    private val myDragController: DragController by lazy { DragController(this) }
+    override fun getAppsView() = myAppsView
 
     private val myWidgetPickerDataProvider = WidgetPickerDataProvider()
 
-    var myTaskbarInteractor: TaskbarInteractor? = null
-
-    override fun getDragLayer() = myDragLayer
-
-    override fun getDeviceProfile() = myDeviceProfile
-
-    override fun getAppsView() = myAppsView
-
     override fun getWidgetPickerDataProvider() = myWidgetPickerDataProvider
+
+    var myTaskbarInteractor: TaskbarInteractor? = null
 
     override fun getTaskbarInteractor() = myTaskbarInteractor
 
     /** Override required to allow spying */
     override fun getStatsLogManager() = super.getStatsLogManager()
 
-    /** Override required to allow spying */
-    override fun getAccessibilityDelegate() = super.getAccessibilityDelegate()
+    var myAccessibilityDelegate: AccessibilityDelegate? = null
+
+    override fun getAccessibilityDelegate() = myAccessibilityDelegate
+
+    private val myDragController: DragController by lazy { DragController(this) }
 
     override fun getDragController(): DragController = myDragController
 
     /** Override required to allow spying */
     override fun getModelWriter() = super.getModelWriter()
+
+    var myContent = LauncherBindableItemsContainer { null }
+
+    override fun getContent(): LauncherBindableItemsContainer = myContent
 
     /** Create CellLayouts to be used in Unit testing by overriding grid properties */
     @JvmOverloads

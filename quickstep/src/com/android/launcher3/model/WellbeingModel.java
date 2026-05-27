@@ -162,10 +162,8 @@ public final class WellbeingModel implements SafeCloseable {
         updateAllPackages();
     }
 
-    @MainThread
-    private SystemShortcut getShortcutForApp(String packageName, int userId,
-            Context context, ItemInfo info, View originalView) {
-        Preconditions.assertUIThread();
+    /** Returns the remote action to pause an app if it is available */
+    public RemoteAction getActionForApp(String packageName, int userId) {
         // Work profile apps are not recognized by digital wellbeing.
         if (userId != UserHandle.myUserId()) {
             if (DEBUG) Log.w(TAG, "getShortcutForApp [" + packageName + "]: not current user");
@@ -174,18 +172,25 @@ public final class WellbeingModel implements SafeCloseable {
 
         synchronized (mModelLock) {
             String actionId = mPackageToActionId.get(packageName);
-            final RemoteAction action = actionId != null ? mActionIdMap.get(actionId) : null;
-            if (action == null) {
-                if (DEBUG) Log.w(TAG, "getShortcutForApp [" + packageName + "]: no action");
-                return null;
-            }
-            if (DEBUG) {
-                Log.w(TAG,
-                        "getShortcutForApp [" + packageName + "]: action: '" + action.getTitle()
-                                + "'");
-            }
-            return new RemoteActionShortcut(action, context, info, originalView);
+            return actionId != null ? mActionIdMap.get(actionId) : null;
         }
+    }
+
+    @MainThread
+    private SystemShortcut getShortcutForApp(String packageName, int userId,
+            Context context, ItemInfo info, View originalView) {
+        Preconditions.assertUIThread();
+        final RemoteAction action = getActionForApp(packageName, userId);
+        if (action == null) {
+            if (DEBUG) Log.w(TAG, "getShortcutForApp [" + packageName + "]: no action");
+            return null;
+        }
+        if (DEBUG) {
+            Log.w(TAG,
+                    "getShortcutForApp [" + packageName + "]: action: '" + action.getTitle()
+                            + "'");
+        }
+        return new RemoteActionShortcut(action, context, info, originalView);
     }
 
     private Uri.Builder apiBuilder() {

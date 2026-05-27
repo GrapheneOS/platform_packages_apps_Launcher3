@@ -17,14 +17,11 @@
 package com.android.launcher3.popup
 
 import android.content.Context
-import android.content.Intent
-import android.os.Process
 import android.util.Log
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.DrawableRes
 import com.android.launcher3.AbstractFloatingView
-import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.Flags.enableHomeScreenFilesRenaming
 import com.android.launcher3.LauncherConstants
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
@@ -32,9 +29,6 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.R
-import com.android.launcher3.SecondaryDropTarget
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
-import com.android.launcher3.allapps.PrivateProfileManager
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
@@ -45,15 +39,9 @@ import com.android.launcher3.homescreenfiles.isFileSystemItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
-import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.popup.SystemShortcut.BubbleActivityStarter
-import com.android.launcher3.popup.SystemShortcut.TaskbarBubbleActivityStarter
-import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.PendingRequestArgs
 import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.views.Snackbar
 import com.android.launcher3.widget.LauncherAppWidgetHostView
-import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import javax.inject.Inject
 
 object PopupDataSource : PopupDataMapper {
@@ -231,185 +219,4 @@ constructor(
         } else {
             null
         }
-}
-
-object UnusedShortcuts {
-
-    private val handleAddToHomeScreenFromAllApps =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            AbstractFloatingView.closeAllOpenViews(activityContext)
-            val launcherAccessibilityDelegate =
-                activityContext.accessibilityDelegate as LauncherAccessibilityDelegate
-            launcherAccessibilityDelegate.addToWorkspace(itemInfo, /* accessibility= */ false)
-            /*finishCallback=*/ {
-                activityContext.statsLogManager
-                    .logger()
-                    .withItemInfo(itemInfo)
-                    .log(LauncherEvent.LAUNCHER_TAP_TO_ADD_TO_HOME_SCREEN_FROM_ALL_APPS)
-            }
-            Unit
-        }
-
-    // Popup data for add to home screen from all apps shortcut.
-    val addToHomeScreenFromAllAppsPopupData =
-        PopupData(
-            iconResId = R.drawable.ic_plus,
-            labelResId = R.string.action_add_to_workspace,
-            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-            popupAction = handleAddToHomeScreenFromAllApps,
-        )
-
-    // Handle action from tapping private profile install shortcut.
-    private val handlePrivateProfileInstall =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            val privateProfileManager: PrivateProfileManager =
-                activityContext.appsView.privateProfileManager
-            val intent =
-                ApiWrapper.INSTANCE[view.context].getAppMarketActivityIntent(
-                    itemInfo.targetComponent?.packageName,
-                    privateProfileManager.profileUser,
-                )
-            activityContext.startActivitySafely(view, intent, itemInfo)
-            AbstractFloatingView.closeAllOpenViews(activityContext)
-        }
-
-    // Popup data for private profile install shortcut.
-    val privateProfileInstallPopupData =
-        PopupData(
-            iconResId = R.drawable.ic_remove_no_shadow,
-            labelResId = R.string.remove_drop_target_label,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            eventId = LauncherEvent.LAUNCHER_PRIVATE_SPACE_INSTALL_SYSTEM_SHORTCUT_TAP,
-            popupAction = handlePrivateProfileInstall,
-        )
-
-    // Handles action from tapping install shortcut.
-    private val handleInstall =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            val intent =
-                ApiWrapper.INSTANCE[view.context].getAppMarketActivityIntent(
-                    itemInfo.targetComponent?.packageName,
-                    Process.myUserHandle(),
-                )
-            activityContext.startActivitySafely(view, intent, itemInfo)
-            AbstractFloatingView.closeAllOpenViews(activityContext)
-        }
-
-    // Popup data for install shortcut.
-    val installPopupData =
-        PopupData(
-            iconResId = R.drawable.ic_install_no_shadow,
-            labelResId = R.string.install_drop_target_label,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            popupAction = handleInstall,
-        )
-
-    // Handles action from tapping "don't suggest app" shortcut.
-    private val handleDontSuggestApp =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            dismissTaskMenuView(activityContext)
-            Snackbar.show(
-                activityContext,
-                view.context.getString(R.string.item_removed),
-                R.string.undo,
-                {},
-                {
-                    activityContext.statsLogManager
-                        .logger()
-                        .withItemInfo(itemInfo)
-                        .log(LauncherEvent.LAUNCHER_DISMISS_PREDICTION_UNDO)
-                },
-            )
-        }
-
-    // Popup data the "don't suggest app" shortcut.
-    val dontSuggestAppPopupData =
-        PopupData(
-            iconResId = R.drawable.ic_block_no_shadow,
-            labelResId = R.string.dismiss_prediction_label,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            eventId = LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP,
-            popupAction = handleDontSuggestApp,
-        )
-
-    // Handles action when tapping uninstall app shortcut.
-    private val handleUninstallApp =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-            dismissTaskMenuView(activityContext)
-            val componentName = SecondaryDropTarget.getUninstallTarget(view.context, itemInfo)
-            SecondaryDropTarget.performUninstall(view.context, componentName, itemInfo)
-            Unit
-        }
-
-    // Popup data for uninstall app shortcut.
-    val uninstallAppPopupData =
-        PopupData(
-            iconResId = R.drawable.ic_uninstall_no_shadow,
-            labelResId = R.string.uninstall_private_system_shortcut_label,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            eventId = LauncherEvent.LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP,
-            popupAction = handleUninstallApp,
-        )
-
-    // Handles action when tapping bubble shortcut.
-    private val handleBubbleShortcut =
-        { activityContext: ActivityContext, itemInfo: ItemInfo, _: View ->
-            val starter: BubbleActivityStarter = activityContext as BubbleActivityStarter
-
-            dismissTaskMenuView(activityContext)
-            showBubbleShortcut(starter, itemInfo)
-        }
-
-    private fun showBubbleShortcut(starter: BubbleActivityStarter, itemInfo: ItemInfo) {
-        fun ItemInfo.getEntryPoint() =
-            when {
-                isInAllApps -> EntryPoint.ALL_APPS_ICON_MENU
-                isInHotseat ->
-                    if (starter is TaskbarBubbleActivityStarter) {
-                        EntryPoint.TASKBAR_ICON_MENU
-                    } else {
-                        EntryPoint.HOTSEAT_ICON_MENU
-                    }
-                else -> EntryPoint.LAUNCHER_ICON_MENU
-            }
-
-        // TODO: handle GroupTask (single) items so that recent items in taskbar work
-        if (itemInfo is WorkspaceItemInfo) {
-            val shortcutInfo = itemInfo.deepShortcutInfo
-            if (shortcutInfo != null) {
-                starter.showShortcutBubble(shortcutInfo, itemInfo.getEntryPoint())
-                return
-            }
-        }
-
-        // If we're here check for an intent
-        if (itemInfo.intent != null) {
-            val intent = Intent(itemInfo.intent)
-            if (intent.getPackage() == null) {
-                intent.setPackage(itemInfo.getTargetPackage())
-            }
-            starter.showAppBubble(intent, itemInfo.user, itemInfo.getEntryPoint())
-        } else {
-            Log.w(TAG, "unable to bubble, no intent: $itemInfo")
-        }
-    }
-
-    // Popup data for bubble shortcut
-    val bubblePopupData =
-        PopupData(
-            iconResId = R.drawable.ic_bubble_button,
-            labelResId = R.string.bubble,
-            category = PopupCategory.SYSTEM_SHORTCUT,
-            popupAction = handleBubbleShortcut,
-        )
-
-    private fun dismissTaskMenuView(activityContext: ActivityContext) {
-        AbstractFloatingViewHelper.closeOpenViews(
-            activityContext,
-            true,
-            AbstractFloatingView.TYPE_ALL and AbstractFloatingView.TYPE_REBIND_SAFE.inv(),
-        )
-    }
-
-    private const val TAG = "FileSystemShortcuts"
 }

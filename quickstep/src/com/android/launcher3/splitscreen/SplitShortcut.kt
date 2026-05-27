@@ -21,13 +21,43 @@ import android.view.View
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.popup.PopupCategory
+import com.android.launcher3.popup.PopupData
+import com.android.launcher3.popup.PopupDataMapper
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.SplitConfigurationOptions.SplitSelectSource
 import com.android.launcher3.views.ActivityContext
+import javax.inject.Inject
 
 /** Shortcut to allow starting split. */
-class SplitShortcut {
+class SplitShortcut @Inject constructor(private val activity: ActivityContext) : PopupDataMapper {
+
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
+        val parsedInfo = resolveParsedItemInfo(itemInfo) ?: return null
+        val position = activity.supportedSplitPosition ?: return null
+
+        return listOf(
+            PopupData(
+                iconResId = position.iconResId,
+                labelResId = position.textResId,
+                category = PopupCategory.SYSTEM_SHORTCUT,
+                type = "split_screen",
+                popupAction = { _, _, view ->
+                    activity.startSplitSelection(
+                        SplitSelectSource(
+                            view,
+                            parsedInfo.iconProvider.newIcon(activity.asContext()),
+                            parsedInfo.intent,
+                            position,
+                            itemInfo,
+                            SplitConfigurationOptions.getLogEventForPosition(position.stagePosition),
+                        )
+                    )
+                },
+            )
+        )
+    }
 
     private data class ParsedItemInfo(val intent: Intent, val iconProvider: ItemInfoWithIcon)
 
