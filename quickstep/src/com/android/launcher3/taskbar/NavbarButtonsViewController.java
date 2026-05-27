@@ -1410,7 +1410,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     }
 
     // TODO: Can be removed after 26Q2 release.
-    private boolean shouldSkipBubbleBarLocationUpdate(BubbleBarLocation location) {
+    public boolean shouldSkipBubbleBarLocationUpdate(BubbleBarLocation location) {
         return mControllers.bubbleControllers.isPresent() && location == BubbleBarLocation.DEFAULT
                 && !mControllers.bubbleControllers.get().bubbleBarViewController.hasBubbles();
     }

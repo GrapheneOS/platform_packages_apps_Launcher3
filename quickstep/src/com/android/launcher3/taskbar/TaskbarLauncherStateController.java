@@ -1306,6 +1306,10 @@ public class TaskbarLauncherStateController {
 
     /** Updates launcher home screen appearance accordingly to the bubble bar location. */
     public void onBubbleBarLocationChanged(@Nullable BubbleBarLocation location, boolean animate) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w(TAG, "Skipping bubble bar location update.");
+            return;
+        }
         mBubbleBarLocation = location;
         if (location == null) {
             // bubble bar is not present, hence no location, resetting the hotseat
