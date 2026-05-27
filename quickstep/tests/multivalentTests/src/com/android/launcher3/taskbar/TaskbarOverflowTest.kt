@@ -916,8 +916,8 @@ class TaskbarOverflowTest {
     }
 
     /**
-     * Verifies that when the taskbar overflows in Desktop Mode, only single tasks
-     * are included in the overflow UI.
+     * Verifies that when the taskbar overflows in Desktop Mode, only single tasks are included in
+     * the overflow UI.
      */
     @Test
     @TaskbarMode(PINNED)
@@ -926,9 +926,10 @@ class TaskbarOverflowTest {
             taskbarContext.dragLayer.findViewById<TaskbarView>(R.id.taskbar_view)
         }
 
-        val desktopTask = TaskbarViewTestUtil.createDesktopTask(
-            tasks = listOf(TaskbarViewTestUtil.createTask(id = 10, packageName = "fakePackage"))
-        )
+        val desktopTask =
+            TaskbarViewTestUtil.createDesktopTask(
+                tasks = listOf(TaskbarViewTestUtil.createTask(id = 10, packageName = "fakePackage"))
+            )
         val dummyTask = TaskbarViewTestUtil.createSingleTask(id = 11, packageName = "dummyPackage")
         val splitTask = TaskbarViewTestUtil.createSplitTask(id1 = 12, id2 = 13)
 
