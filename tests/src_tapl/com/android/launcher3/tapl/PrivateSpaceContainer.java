@@ -33,23 +33,22 @@ public final class PrivateSpaceContainer {
     private final LauncherInstrumentation mLauncher;
     private final UiObject2 mAppListRecycler;
     private final AllApps mAppList;
-    private final boolean mPrivateSpaceEnabled;
+    private final boolean mPrivateSpaceLocked;
 
     PrivateSpaceContainer(LauncherInstrumentation launcherInstrumentation,
-            UiObject2 appListRecycler, AllApps appList, boolean privateSpaceEnabled) {
+            UiObject2 appListRecycler, AllApps appList, boolean privateSpaceLocked) {
         mLauncher = launcherInstrumentation;
         mAppListRecycler = appListRecycler;
         mAppList = appList;
-        mPrivateSpaceEnabled = privateSpaceEnabled;
+        mPrivateSpaceLocked = privateSpaceLocked;
 
-        if (mPrivateSpaceEnabled) {
-            verifyHeaderIsPresent();
-            verifyInstallAppButtonIsPresent();
-            verifyDividerIsPresent();
-        } else {
-            verifyHeaderIsPresent();
+        verifyHeaderIsPresent();
+        if (mPrivateSpaceLocked) {
             verifyInstallAppButtonIsNotPresent();
             verifyDividerIsNotPresent();
+        } else {
+            verifyInstallAppButtonIsPresent();
+            verifyDividerIsPresent();
         }
     }
 
@@ -58,7 +57,7 @@ public final class PrivateSpaceContainer {
     private void verifyHeaderIsPresent() {
         final UiObject2 psHeader = mLauncher.waitForObjectInContainer(mAppListRecycler,
                 PS_HEADER_RES_ID);
-        new PrivateSpaceHeader(mLauncher, psHeader, mPrivateSpaceEnabled);
+        new PrivateSpaceHeader(mLauncher, psHeader, mPrivateSpaceLocked);
     }
 
 
