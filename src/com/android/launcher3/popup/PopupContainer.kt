@@ -18,7 +18,6 @@ package com.android.launcher3.popup
 
 import android.animation.AnimatorSet
 import android.content.Context
-import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Trace
 import android.view.MotionEvent
@@ -227,12 +226,10 @@ open class PopupContainer<T : ActivityContext>(
                                     folder?.close(true)
                                 }
                             else null,
-                        onDeepShortcutLongPress = { itemInfoWithIcon, offset, isMouseDrag ->
-                            val touchPoint = PointF(offset.x, offset.y)
+                        onDeepShortcutLongPress = { itemInfoWithIcon, event ->
                             deepShortcutDragHandler?.onDeepShortcutLongPress(
                                 itemInfoWithIcon,
-                                touchPoint,
-                                isMouseDrag,
+                                event,
                             )
                         },
                         onMaxHeightMeasured = { maxHeightPx -> positionAndShow(maxHeightPx) },

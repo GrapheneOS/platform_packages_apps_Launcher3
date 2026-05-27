@@ -25,6 +25,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.popup.ui.DeepShortcutPressEvent
 import com.android.launcher3.shortcuts.ShortcutDragPreviewProvider
 import com.android.launcher3.touch.ItemLongClickListener
 
@@ -36,8 +37,7 @@ class LauncherDeepShortcutDragHandler(
 
     override fun onDeepShortcutLongPress(
         itemInfo: ItemInfoWithIcon,
-        touchPoint: PointF,
-        isMouseDrag: Boolean,
+        event: DeepShortcutPressEvent,
     ) {
         if (!ItemLongClickListener.canStartDrag(launcher)) {
             return
@@ -50,8 +50,8 @@ class LauncherDeepShortcutDragHandler(
         launcher.dragLayer.getLocationInWindow(dragLayerPositionInWindow)
         val touchPointInDragLayer =
             PointF(
-                touchPoint.x - dragLayerPositionInWindow[0],
-                touchPoint.y - dragLayerPositionInWindow[1],
+                event.offset.x - dragLayerPositionInWindow[0],
+                event.offset.y - dragLayerPositionInWindow[1],
             )
 
         val iconSize = launcher.deviceProfile.workspaceProfile.iconSizePx
@@ -72,7 +72,7 @@ class LauncherDeepShortcutDragHandler(
             container,
             itemInfo,
             previewProvider,
-            DragOptions().apply { this.isMouseDrag = isMouseDrag },
+            DragOptions().apply { isMouseDrag = event.isMouseDrag },
         )
 
         // TODO: support dragging from within folder without having to close it

@@ -17,6 +17,7 @@
 package com.android.launcher3.popup.ui
 
 import android.graphics.Rect
+import androidx.compose.ui.geometry.Offset
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.PopupCategory
 
@@ -29,6 +30,9 @@ data class SystemShortcutClickEvent(val item: PopupItem) : PopupClickEvent
 /** Represents a click on a deep shortcut. */
 data class DeepShortcutClickEvent(val item: ItemInfoWithIcon?, val iconBounds: Rect) :
     PopupClickEvent
+
+/** Represents a press on a deep shortcut. */
+data class DeepShortcutPressEvent(val offset: Offset, val isMouseDrag: Boolean)
 
 /** Data class which stores all the values we need to create a long press menu shortcut. */
 data class PopupItem(

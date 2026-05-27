@@ -105,7 +105,7 @@ fun PopupMenuItem(
     title: String,
     itemContentDescription: String,
     onClick: () -> Unit,
-    onLongClick: ((Offset, Boolean) -> Unit)? = null,
+    onLongClick: ((DeepShortcutPressEvent) -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     val rowInteractionSource = remember { MutableInteractionSource() }
@@ -160,8 +160,10 @@ fun PopupMenuItem(
                                             val position =
                                                 layoutCoordinates?.positionInWindow() ?: Offset.Zero
                                             onLongClick.invoke(
-                                                position + lastTouchOffset,
-                                                lastPointerType == PointerType.Mouse,
+                                                DeepShortcutPressEvent(
+                                                    position + lastTouchOffset,
+                                                    lastPointerType == PointerType.Mouse,
+                                                )
                                             )
                                         }
                                     }
@@ -177,7 +179,12 @@ fun PopupMenuItem(
                                             )
                                             val position =
                                                 layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                            onLongClick.invoke(position + offset, isMouseDrag)
+                                            onLongClick.invoke(
+                                                DeepShortcutPressEvent(
+                                                    position + offset,
+                                                    isMouseDrag,
+                                                )
+                                            )
                                         },
                                         shouldConsumeEvents = false,
                                     )
@@ -325,13 +332,13 @@ fun DeepShortcutMenuItem(
     shortcut: ItemInfoWithIcon?,
     onClick: (PopupClickEvent) -> Unit,
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
-    onLongClick: (ItemInfoWithIcon, Offset, Boolean) -> Unit,
+    onLongClick: (ItemInfoWithIcon, DeepShortcutPressEvent) -> Unit,
 ) {
     val iconComposable: @Composable () -> Unit
     val itemTitle: String
     val itemContentDescription: String
     val itemOnClick: () -> Unit
-    val itemOnLongClick: ((Offset, Boolean) -> Unit)?
+    val itemOnLongClick: ((DeepShortcutPressEvent) -> Unit)?
     val itemTrailingContent: @Composable (() -> Unit)?
     var iconWindowBounds by remember { mutableStateOf(Rect()) }
 
@@ -362,9 +369,7 @@ fun DeepShortcutMenuItem(
             )
         }
         itemOnClick = { onClick(DeepShortcutClickEvent(shortcut, iconWindowBounds)) }
-        itemOnLongClick = { screenOffset, isMouseDrag ->
-            onLongClick(shortcut, screenOffset, isMouseDrag)
-        }
+        itemOnLongClick = { event -> onLongClick(shortcut, event) }
         itemTrailingContent =
             if (onAddButtonClick != null && addInteractionSource != null) {
                 {

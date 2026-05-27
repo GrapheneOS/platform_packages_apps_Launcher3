@@ -15,14 +15,10 @@
  */
 package com.android.launcher3.popup
 
-import android.graphics.PointF
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.popup.ui.DeepShortcutPressEvent
 
 /** Interface for handling drag operations on deep shortcuts. */
 interface DeepShortcutDragHandler {
-    fun onDeepShortcutLongPress(
-        itemInfo: ItemInfoWithIcon,
-        touchPoint: PointF,
-        isMouseDrag: Boolean,
-    )
+    fun onDeepShortcutLongPress(itemInfo: ItemInfoWithIcon, event: DeepShortcutPressEvent)
 }
