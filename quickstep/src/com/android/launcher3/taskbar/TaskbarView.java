@@ -1116,8 +1116,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     recentTasks.subList(startIndex, endIndex));
             if (mIsRtl) Collections.reverse(overflownRecents);
             mTaskbarRecentsOverflowView.setItems(
-                    overflownRecents.stream().map(
-                            t -> new TaskWrapper(mActivityContext, ((SingleTask) t))).toList());
+                    overflownRecents.stream()
+                            .filter(t -> t instanceof SingleTask)
+                            .map(t -> new TaskWrapper(mActivityContext, (SingleTask) t))
+                            .toList());
             overflownRecentsSet = new ArraySet<>(overflownRecents);
         } else {
             overflownRecentsSet = Collections.emptySet();

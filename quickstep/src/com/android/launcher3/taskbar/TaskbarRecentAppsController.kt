@@ -123,7 +123,7 @@ constructor(
     // Keeps track of the order in which running tasks appear.
     private var orderedRunningTaskIds = emptyList<Int>()
     var shownTasks: List<GroupTask> = emptyList()
-        private set
+        @VisibleForTesting set
 
     val shownTaskIds: List<Int>
         get() = shownTasks.flatMap { shownTask -> shownTask.tasks }.map { it.key.id }
@@ -310,7 +310,12 @@ constructor(
             return
 
         if (previousShownTasks.isNotEmpty()) {
-            shownTasks = previousShownTasks
+            shownTasks =
+                if (controllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar()) {
+                    previousShownTasks.filterIsInstance<SingleTask>()
+                } else {
+                    previousShownTasks
+                }
             fetchIcons()
         }
         orderedRunningTaskIds =
