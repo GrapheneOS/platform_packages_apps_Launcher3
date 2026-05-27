@@ -29,23 +29,23 @@ public final class PrivateSpaceHeader {
     private static final String LOCK_TEXT_RES_ID = "lock_text";
 
     private final UiObject2 mPrivateSpaceHeader;
-    private final boolean mPrivateSpaceEnabled;
+    private final boolean mPrivateSpaceLocked;
     private final LauncherInstrumentation mLauncher;
 
     PrivateSpaceHeader(LauncherInstrumentation launcherInstrumentation,
-            UiObject2 privateSpaceHeader, boolean privateSpaceEnabled) {
+                    UiObject2 privateSpaceHeader, boolean privateSpaceLocked) {
         mLauncher = launcherInstrumentation;
         mPrivateSpaceHeader = privateSpaceHeader;
-        mPrivateSpaceEnabled =  privateSpaceEnabled;
+        mPrivateSpaceLocked = privateSpaceLocked;
         verifyPrivateSpaceHeaderState();
     }
 
     /** Verify elements in Private Space Header as per state */
     private void verifyPrivateSpaceHeaderState() {
-        if (mPrivateSpaceEnabled) {
-            verifyUnlockedState();
-        } else {
-            verifyLockedState();
+            if (mPrivateSpaceLocked) {
+                    verifyLockedState();
+            } else {
+                verifyUnlockedState();
         }
     }
 

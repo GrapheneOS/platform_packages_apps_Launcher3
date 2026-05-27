@@ -429,7 +429,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     public PrivateSpaceContainer getPrivateSpaceUnlockedView() {
         final UiObject2 allAppsContainer = verifyActiveContainer();
         final UiObject2 appListRecycler = getAppListRecycler(allAppsContainer);
-        return new PrivateSpaceContainer(mLauncher, appListRecycler, this, true);
+        return new PrivateSpaceContainer(mLauncher, appListRecycler, this, false);
     }
 
     /** Returns PrivateSpaceContainer in locked state, if present in view. */
@@ -437,7 +437,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
     public PrivateSpaceContainer getPrivateSpaceLockedView() {
         final UiObject2 allAppsContainer = verifyActiveContainer();
         final UiObject2 appListRecycler = getAppListRecycler(allAppsContainer);
-        return new PrivateSpaceContainer(mLauncher, appListRecycler, this, false);
+        return new PrivateSpaceContainer(mLauncher, appListRecycler, this, true);
     }
 
     /**
