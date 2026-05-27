@@ -16,13 +16,16 @@
 
 package com.android.launcher3.desktop
 
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.IBinder
 import android.util.Log
 import android.view.SurfaceControl
+import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransitionStub
@@ -136,11 +139,25 @@ constructor(
 
         /**
          * Checks whether provided [TransitionInfo] should be animated as desk-to-fullscreen
-         * transition.
+         * transition considering whether a display is desktop-first.
          */
         @JvmStatic
-        fun isDeskToFullscreenTransition(info: TransitionInfo): Boolean =
-            getDeskToFullscreenChanges(info).let { it != null && it.deskChange != null }
+        fun isDeskToFullscreenTransition(
+            info: TransitionInfo,
+            displayController: DisplayController,
+        ): Boolean {
+            val changes = getDeskToFullscreenChanges(info) ?: return false
+            val displayId = requireNotNull(changes.fullscreenChange.taskInfo).displayId
+            val isDesktopFirst =
+                displayController.getInfoForDisplay(displayId)?.isInDesktopFirstMode ?: false
+            return changes.deskChange != null || (isDesktopFirst && info.hasClosingHomeChange())
+        }
+
+        private fun TransitionInfo.hasClosingHomeChange(): Boolean =
+            changes.any { change ->
+                change.taskInfo.let { it != null && it.activityType == ACTIVITY_TYPE_HOME } &&
+                    (change.mode == TRANSIT_TO_BACK || change.mode == TRANSIT_CLOSE)
+            }
 
         /**
          * Resolves [DeskToFullscreenBoundsChange] for the [SlideInFromDeskToFullscreenAnimator].

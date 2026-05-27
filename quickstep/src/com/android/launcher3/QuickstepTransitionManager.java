@@ -55,7 +55,6 @@ import static com.android.launcher3.Utilities.mapBoundToRange;
 import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
 import static com.android.launcher3.desktop.DesktopAppLaunchTransitionManager.createDesktopAppLaunchRemoteTransition;
 import static com.android.launcher3.desktop.DesktopAppLaunchTransitionManager.isDesktopAppLaunch;
-import static com.android.launcher3.desktop.DeskToFullscreenTransition.isDeskToFullscreenTransition;
 import static com.android.launcher3.taskbar.TaskbarStashController.TASKBAR_STASH_DURATION_WITHOUT_ICON_ALIGNMENT;
 import static com.android.launcher3.testing.shared.TestProtocol.WALLPAPER_OPEN_ANIMATION_FINISHED_MESSAGE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
@@ -576,6 +575,11 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     }
                 });
         return IRemoteTransitionEx.toWeakRef(mAppLaunchTransition);
+    }
+
+    private boolean isDeskToFullscreenTransition(TransitionInfo info) {
+        return DeskToFullscreenTransition.isDeskToFullscreenTransition(info,
+                DisplayController.INSTANCE.get(mLauncher));
     }
 
     private IRemoteTransition createDeskToFullscreenRemoteTransition(
