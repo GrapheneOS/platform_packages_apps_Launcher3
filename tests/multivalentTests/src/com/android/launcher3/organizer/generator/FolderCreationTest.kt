@@ -16,7 +16,6 @@
 
 package com.android.launcher3.organizer.generator
 
-import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -48,7 +47,6 @@ import org.mockito.kotlin.whenever
 class FolderCreationTest {
 
     private val launcherApps: LauncherApps = mock()
-    private val usageStatsManager: UsageStatsManager = mock()
     private val activityInfoMap = mutableMapOf<ComponentName, LauncherActivityInfo>()
 
     private val appComponent: LauncherAppComponent = mock()
@@ -69,9 +67,6 @@ class FolderCreationTest {
         whenever(launcherApp.appComponent).thenReturn(appComponent)
 
         whenever(context.getSystemService(LauncherApps::class.java)).thenReturn(launcherApps)
-        whenever(context.getSystemService(UsageStatsManager::class.java))
-            .thenReturn(usageStatsManager)
-        whenever(usageStatsManager.queryAndAggregateUsageStats(any(), any())).thenReturn(emptyMap())
 
         whenever(launcherApps.resolveActivity(any(), any())).thenAnswer { invocation ->
             val intent = invocation.arguments[0] as Intent
@@ -115,13 +110,7 @@ class FolderCreationTest {
         mockAppCategory(3, "pkg.game3", ApplicationInfo.CATEGORY_GAME)
 
         // Create session
-        val classifier =
-            CompositeClassifier(
-                listOf(
-                    PackageManagerItemInfoClassifier(context),
-                    MostUsedItemInfoClassifier(context),
-                )
-            )
+        val classifier = PackageManagerItemInfoClassifier(context)
         val session = FolderCreationSession(context, appsListRepository, classifier, topicProvider)
 
         // 1. Classification
@@ -168,13 +157,7 @@ class FolderCreationTest {
         mockAppCategory(6, "pkg.social3", ApplicationInfo.CATEGORY_SOCIAL)
 
         // Create session
-        val classifier =
-            CompositeClassifier(
-                listOf(
-                    PackageManagerItemInfoClassifier(context),
-                    MostUsedItemInfoClassifier(context),
-                )
-            )
+        val classifier = PackageManagerItemInfoClassifier(context)
         val session = FolderCreationSession(context, appsListRepository, classifier, topicProvider)
 
         // 1. Classification

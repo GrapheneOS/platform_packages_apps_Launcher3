@@ -16,10 +16,8 @@
 
 package com.android.launcher3.organizer.dagger
 
-import com.android.launcher3.organizer.generator.CompositeClassifier
 import com.android.launcher3.organizer.generator.DefaultTopicProvider
 import com.android.launcher3.organizer.generator.ItemInfoClassifier
-import com.android.launcher3.organizer.generator.MostUsedItemInfoClassifier
 import com.android.launcher3.organizer.generator.PackageManagerItemInfoClassifier
 import com.android.launcher3.organizer.generator.TopicProvider
 import dagger.Binds
@@ -40,11 +38,8 @@ abstract class GeneratorModule {
         @OrganizerScope
         fun provideLauncherClassifier(
             packageManagerItemInfoClassifier: PackageManagerItemInfoClassifier,
-            mostUsedItemInfoClassifier: MostUsedItemInfoClassifier,
         ): ItemInfoClassifier {
-            return CompositeClassifier(
-                listOf(packageManagerItemInfoClassifier, mostUsedItemInfoClassifier)
-            )
+            return packageManagerItemInfoClassifier
         }
     }
 }

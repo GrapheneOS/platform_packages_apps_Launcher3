@@ -64,20 +64,22 @@ constructor(
         val topics = topicProvider.getTopics()
 
         val classifiedApps = classifier.classify(items = apps, topics = topics)
-        val packageToTopic =
-            classifiedApps.associateBy({ it.itemInfo.targetComponent?.packageName }, { it.topic })
+        val packageToTopics =
+            classifiedApps.groupBy({ it.itemInfo.targetComponent?.packageName }, { it.topic })
         val widgets =
-            widgetPreviewRepository.getAvailableWidgets().mapNotNull { widgetInfo ->
+            widgetPreviewRepository.getAvailableWidgets().flatMap { widgetInfo ->
                 val pkg = widgetInfo.provider.packageName
-                val topic = packageToTopic[pkg] ?: return@mapNotNull null
+                val topicsForPkg = packageToTopics[pkg] ?: return@flatMap emptyList<TopicClassifiedItem>()
 
-                val widgetItem =
-                    LauncherAppWidgetInfo(/* appWidgetId= */ -1, /* providerInfo= */ widgetInfo)
-                        .apply {
-                            spanX = widgetInfo.spanX
-                            spanY = widgetInfo.spanY
-                        }
-                TopicClassifiedItem(widgetItem, topic)
+                topicsForPkg.map { topic ->
+                    val widgetItem =
+                        LauncherAppWidgetInfo(/* appWidgetId= */ -1, /* providerInfo= */ widgetInfo)
+                            .apply {
+                                spanX = widgetInfo.spanX
+                                spanY = widgetInfo.spanY
+                            }
+                    TopicClassifiedItem(widgetItem, topic)
+                }
             }
 
         topicClassifiedItems = classifiedApps + widgets
