@@ -154,12 +154,14 @@ class HomeScreenFilesUtils {
             // provided that no further touch interaction occurs during the async operation.
             launcher?.resetLastTouchUpTime()
 
+            val extras =
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(WorkspaceItemCoordinates(currentScreenId))
+                    .build()
+
             provider
                 .copyToHomeScreen(
-                    contentUriList,
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(WorkspaceItemCoordinates(currentScreenId))
-                        .build(),
+                    contentUriList.map { uri -> uri to extras },
                     relativeFolderPath = item?.homeScreenFile?.displayName,
                 )
                 .runOnFirstFailure { showToast(activityContext, R.string.something_went_wrong) }

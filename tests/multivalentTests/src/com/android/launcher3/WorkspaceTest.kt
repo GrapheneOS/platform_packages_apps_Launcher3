@@ -268,17 +268,19 @@ class WorkspaceTest {
             )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
-                    listOf(uri),
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(
-                            WorkspaceItemCoordinates(
-                                dropOverInfo.screenId,
-                                dropOverInfo.cellX,
-                                dropOverInfo.cellY,
-                                dropOverInfo.container,
-                            )
-                        )
-                        .build(),
+                    listOf(
+                        uri to
+                            HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(
+                                    WorkspaceItemCoordinates(
+                                        dropOverInfo.screenId,
+                                        dropOverInfo.cellX,
+                                        dropOverInfo.cellY,
+                                        dropOverInfo.container,
+                                    )
+                                )
+                                .build()
+                    ),
                     displayName,
                 )
 
@@ -293,17 +295,19 @@ class WorkspaceTest {
             )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
-                    listOf(uri),
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(
-                            WorkspaceItemCoordinates(
-                                dropOverInfo.screenId,
-                                dropOverInfo.cellX,
-                                dropOverInfo.cellY,
-                                dropOverInfo.container,
-                            )
-                        )
-                        .build(),
+                    listOf(
+                        uri to
+                            HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(
+                                    WorkspaceItemCoordinates(
+                                        dropOverInfo.screenId,
+                                        dropOverInfo.cellX,
+                                        dropOverInfo.cellY,
+                                        dropOverInfo.container,
+                                    )
+                                )
+                                .build()
+                    ),
                     displayName,
                 )
 
@@ -318,17 +322,19 @@ class WorkspaceTest {
             )
             verify(homeScreenFilesProvider, times)
                 .copyOrMoveToHomeScreen(
-                    listOf(uri),
-                    HomeScreenFilesUpdate.Extras.builder()
-                        .findSpaceStartingFrom(
-                            WorkspaceItemCoordinates(
-                                dropOverInfo.screenId,
-                                dropOverInfo.cellX,
-                                dropOverInfo.cellY,
-                                dropOverInfo.container,
-                            )
-                        )
-                        .build(),
+                    listOf(
+                        uri to
+                            HomeScreenFilesUpdate.Extras.builder()
+                                .findSpaceStartingFrom(
+                                    WorkspaceItemCoordinates(
+                                        dropOverInfo.screenId,
+                                        dropOverInfo.cellX,
+                                        dropOverInfo.cellY,
+                                        dropOverInfo.container,
+                                    )
+                                )
+                                .build()
+                    ),
                     displayName,
                 )
 
@@ -339,7 +345,7 @@ class WorkspaceTest {
             assertFalse(
                 workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
             )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any(), any())
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
         }
     }
 

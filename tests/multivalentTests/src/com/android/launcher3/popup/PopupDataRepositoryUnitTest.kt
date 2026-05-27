@@ -370,18 +370,20 @@ class PopupDataRepositoryUnitTest {
                         eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
                     )
 
-                    whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any(), any()))
-                        .thenAnswer { invocation ->
-                            val size = invocation.getArgument<List<Uri>>(0).size
-                            List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
-                        }
+                    whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any())).thenAnswer {
+                        val size = it.getArgument<List<Uri>>(0).size
+                        List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
+                    }
 
                     popupAction.invoke(ctx, item, view)
 
+                    val extras = HomeScreenFilesUpdate.Extras.builder().build()
+
                     verify(homeScreenFilesProvider)
                         .copyToHomeScreen(
-                            uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
-                            HomeScreenFilesUpdate.Extras.builder().build(),
+                            uriList
+                                .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+                                .map { uri -> uri to extras },
                             file.displayName,
                         )
                 }

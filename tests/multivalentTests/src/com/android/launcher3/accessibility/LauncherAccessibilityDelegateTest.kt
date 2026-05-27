@@ -487,7 +487,7 @@ class LauncherAccessibilityDelegateTest {
                     if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
                     else CanCopyToHomeScreen.FALSE_UNSPECIFIED
                 }
-            on { copyToHomeScreen(any(), any(), anyOrNull()) } doAnswer
+            on { copyToHomeScreen(any(), anyOrNull()) } doAnswer
                 {
                     val size = it.getArgument<List<Uri>>(0).size
                     List(size) { CompletableFuture<Boolean>() }
@@ -516,11 +516,16 @@ class LauncherAccessibilityDelegateTest {
         // Verify action performance.
         assertTrue(delegate.performAction(host, itemInfo, PASTE, /* fromKeyboard= */ true))
 
+        // Cache expected extras.
+        val extras =
+            HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(currentScreen).build()
+
         // Verify home screen provider interactions.
         verify(homeScreenFilesProvider)
             .copyToHomeScreen(
-                uriList.filter { it.scheme == ContentResolver.SCHEME_CONTENT },
-                HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(currentScreen).build(),
+                uriList
+                    .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+                    .map { uri -> uri to extras },
                 relativeFolderPath = itemInfo?.homeScreenFile!!.displayName,
             )
     }

@@ -278,8 +278,7 @@ constructor(
         isExternalPrimaryStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
 
     override fun copyOrMoveToHomeScreen(
-        uriList: List<Uri>,
-        extras: HomeScreenFilesUpdate.Extras,
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
@@ -298,7 +297,7 @@ constructor(
                         // This also prevents us from starving the [executorService] thread pool
                         // which is used to fetch the file metadata needed for updating the launcher
                         // model.
-                        uriList.forEachIndexed { i, uri ->
+                        uriList.forEachIndexed { i, (uri, extras) ->
                             futures[i].complete(
                                 when {
                                     canMoveToHomeScreen(uri) ->
@@ -328,8 +327,7 @@ constructor(
     private fun canCopyToHomeScreen(uri: Uri): Boolean = canCopyToHomeScreen() && isContentUri(uri)
 
     override fun copyToHomeScreen(
-        uriList: List<Uri>,
-        extras: HomeScreenFilesUpdate.Extras,
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
@@ -347,7 +345,7 @@ constructor(
                         // [android.content.Context.FileService] that we will be migrating to. This
                         // also prevents us from starving the [executorService] thread pool which is
                         // used to fetch the file metadata needed for updating the launcher model.
-                        uriList.forEachIndexed { i, uri ->
+                        uriList.forEachIndexed { i, (uri, extras) ->
                             futures[i].complete(
                                 when {
                                     canCopyToHomeScreen(uri) ->

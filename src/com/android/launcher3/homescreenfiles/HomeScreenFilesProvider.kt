@@ -69,16 +69,15 @@ interface HomeScreenFilesProvider {
     /**
      * Attempts to asynchronously copy or move all URIs in the specified list to the home screen.
      *
-     * @param uriList The list of URIs to copy or move.
-     * @param extras The extras to be applied when adding items to the launcher model.
+     * @param uriList The list of URIs to copy or move paired with the extras to be applied when
+     *   adding items to the launcher model.
      * @param relativeFolderPath If specified, URIs will be copied or moved to
      *   [HOME_SCREEN_FOLDER_RELATIVE_PATH]/{relativeFolderPath}.
      * @return List of futures indicating the success or failure of each copy or move attempt.
      *   Futures are provided in the same order as the original list of URIs.
      */
     fun copyOrMoveToHomeScreen(
-        uriList: List<Uri>,
-        extras: HomeScreenFilesUpdate.Extras,
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>>
 
@@ -103,16 +102,15 @@ interface HomeScreenFilesProvider {
     /**
      * Attempts to asynchronously copy all URIs in the specified list to the home screen.
      *
-     * @param uriList The list of URIs to copy.
-     * @param extras The extras to be applied when adding items to the launcher model.
+     * @param uriList The list of URIs to copy paired with the extras to be applied when adding
+     *   items to the launcher model.
      * @param relativeFolderPath If specified, URIs will be copied to
      *   [HOME_SCREEN_FOLDER_RELATIVE_PATH]/{relativeFolderPath}.
      * @return List of futures indicating the success or failure of each copy attempt. Futures are
      *   provided in the same order as the original list of URIs.
      */
     fun copyToHomeScreen(
-        uriList: List<Uri>,
-        extras: HomeScreenFilesUpdate.Extras,
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>>
 
