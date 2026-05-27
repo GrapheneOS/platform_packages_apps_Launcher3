@@ -39,6 +39,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer
@@ -95,18 +96,34 @@ class ManageWindowsTaskbarShortcut<T>(
      * thumbnails and positions it appropriately.
      */
     private fun createAndShowTaskShortcutView(tasks: List<Task>, pendingTaskIds: MutableSet<Int>) {
-        val taskList = arrayListOf<Pair<Int, Bitmap?>>()
+        val taskMap = mutableMapOf<Int, Bitmap>()
         tasks.forEach { task ->
             recentsModel.thumbnailCache.getThumbnailInBackground(task) {
                 thumbnailData: ThumbnailData ->
                 pendingTaskIds.remove(task.key.id)
                 // Add the current pair of task id and ThumbnailData to the list of all tasks
-                if (thumbnailData.thumbnail != null) {
-                    taskList.add(task.key.id to thumbnailData.thumbnail)
+                thumbnailData.thumbnail?.let { thumbnail ->
+                    taskMap[task.key.id] = thumbnail
                 }
                 // If the set is empty, all thumbnails have been fetched
-                if (pendingTaskIds.isEmpty() && taskList.isNotEmpty()) {
-                    getTaskbarUiThread().execute { createAndPositionTaskbarShortcut(taskList) }
+                if (pendingTaskIds.isEmpty()) {
+                    val taskList =
+                        ArrayList<Pair<Int, Bitmap?>>(
+                            tasks
+                                .sortedByDescending {
+                                    if (Flags.enableDesktopAlttabLastfocusedtime()) {
+                                        it.key.lastFocusedTime
+                                    } else {
+                                        it.key.lastActiveTime
+                                    }
+                                }
+                                .mapNotNull { t ->
+                                    taskMap[t.key.id]?.let { bitmap -> Pair(t.key.id, bitmap) }
+                                }
+                        )
+                    if (taskList.isNotEmpty()) {
+                        getTaskbarUiThread().execute { createAndPositionTaskbarShortcut(taskList) }
+                    }
                 }
             }
         }
