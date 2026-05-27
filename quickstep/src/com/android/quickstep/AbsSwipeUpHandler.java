@@ -72,6 +72,7 @@ import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent
 import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHOLD;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
 import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
+import static com.android.window.flags.Flags.gestureNavFlingToRecents;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 
@@ -89,6 +90,7 @@ import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.IBinder;
+import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Pair;
 import android.util.TimeUtils;
@@ -218,6 +220,9 @@ public abstract class AbsSwipeUpHandler<
 
     // Fraction of the scroll and transform animation in which the current task fades out
     private static final float KQS_TASK_FADE_ANIMATION_FRACTION = 0.4f;
+
+    private static final float MAX_ANGLE_FOR_QUICK_SWITCH = 30.0f;
+    private static final float MAX_ANGLE_FOR_RECENTS_FALLBACK = 45.0f;
 
     protected final RecentsAnimationDeviceState mDeviceState;
     protected final BaseContainerInterface<STATE, RECENTS_CONTAINER> mContainerInterface;
@@ -1495,28 +1500,90 @@ public abstract class AbsSwipeUpHandler<
         return REJECT_HOME;
     }
 
+    // TODO(b/503887416): remove before advancing the flag
+    private float getMaxAngleForQuickSwitch() {
+        int heightPxProp = SystemProperties.getInt("persist.debug.quickswitch.height_px", -1);
+        if (heightPxProp < 0 && mDp != null) {
+            float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
+            return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
+        }
+        return MAX_ANGLE_FOR_QUICK_SWITCH;
+    }
+
+    // TODO(b/503887416): remove before advancing the flag
+    private float getMaxAngleForRecentsFallback() {
+        int heightPxProp = SystemProperties.getInt("persist.debug.recents.height_px", -1);
+        if (heightPxProp < 0 && mDp != null) {
+            float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
+            return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
+        }
+        return MAX_ANGLE_FOR_RECENTS_FALLBACK;
+    }
+
+    /**
+     * Calculates the {@link GestureEndTarget} when the user flings the finger. This is used for
+     * high-velocity gestures where the system must choose between switching to a new/previous task
+     * (horizontal intent) or going home/overview (vertical intent) based on the final velocity
+     * vectors and calculated swipe angle.
+     *
+     * @param velocity The X and Y components of the velocity (in px/ms) in the physical screen
+     *                 coordinate system, computed by {@link android.view.VelocityTracker} based
+     *                 on the recent motion points just prior to the moment the gesture ends
+     *                 (e.g. finger release).
+     * @param endVelocity The normalized velocity (in px/ms) along the axis orthogonal to the
+     *                    nav bar, calculated based on the recent motion points just prior to the
+     *                    gesture's end. A negative value indicates movement towards the center
+     *                    of the screen.
+     * @param reasonString The log string to append the classification reason to.
+     */
     private GestureEndTarget calculateEndTargetForFlingY(
             PointF velocity, float endVelocity, ActiveGestureLog.CompoundString reasonString) {
         // If swiping at a diagonal, base end target on the faster velocity direction.
         ActiveGestureLog.CompoundString isScrollingToNewTaskReason =
                 ActiveGestureLog.CompoundString.newEmptyString();
         final boolean isScrollingToNewTask = isScrollingToNewTask(isScrollingToNewTaskReason);
-        final boolean willGoToNewTask =
-                isScrollingToNewTask && Math.abs(velocity.x) > Math.abs(endVelocity);
         final boolean isSwipeUp = endVelocity < 0;
 
-        reasonString.append("willGoToNewTask = %b, "
-                        + "isSwipeUp = %b "
+        final float absVelocityX = Math.abs(velocity.x);
+        final float absVelocityY = Math.abs(endVelocity);
+        final boolean willGoToNewTask;
+
+        if (gesturePapercutsPart1() && gestureNavFlingToRecents()) {
+            final float angle = (float) Math.toDegrees(Math.atan2(absVelocityY, absVelocityX));
+
+            final float maxAngleForQuickSwitch = getMaxAngleForQuickSwitch();
+            final float maxAngleForRecentsFallback = getMaxAngleForRecentsFallback();
+
+            if (isScrollingToNewTask
+                    && isSwipeUp
+                    && angle > maxAngleForQuickSwitch
+                    && angle <= maxAngleForRecentsFallback) {
+                reasonString.append("isScrollingToNewTask = true, isSwipeUp = true, "
+                        + "diagonal fallback to RECENTS [angle=%f]", angle);
+                return RECENTS;
+            }
+
+            willGoToNewTask = isScrollingToNewTask && angle <= maxAngleForQuickSwitch;
+
+            reasonString.append("willGoToNewTask = %b, "
+                            + "angle = %f, ",
+                    willGoToNewTask, angle);
+        } else {
+            willGoToNewTask = isScrollingToNewTask && absVelocityX > absVelocityY;
+
+            reasonString.append("willGoToNewTask = %b, ", willGoToNewTask);
+        }
+
+        reasonString.append("isSwipeUp = %b "
                         + "[isScrollingToNewTask = %b [",
-                        willGoToNewTask,
                         isSwipeUp,
                         isScrollingToNewTask)
                 .append(isScrollingToNewTaskReason)
                 .append("], "
-                                + "Math.abs(velocity.x) = %fdp/ms, "
-                                + "Math.abs(endVelocity) = %fdp/ms]",
-                        Math.abs(velocity.x),
-                        Math.abs(endVelocity));
+                                + "absVelocityX = %fdp/ms, "
+                                + "absVelocityY = %fdp/ms]",
+                        absVelocityX,
+                        absVelocityY);
 
         if (!isSwipeUp) {
             Integer destinationPage = mRecentsView == null
@@ -1526,8 +1593,6 @@ public abstract class AbsSwipeUpHandler<
             final boolean isCenteredOnNewTask = destinationPage != null
                     && runningTaskIndex != null
                     && !destinationPage.equals(runningTaskIndex);
-            GestureEndTarget endTarget =
-                    willGoToNewTask || isCenteredOnNewTask ? NEW_TASK : LAST_TASK;
 
             reasonString.append("; isCenteredOnNewTask = %s "
                     + "[mRecentsView.getDestinationPage = %s, "
@@ -1535,13 +1600,24 @@ public abstract class AbsSwipeUpHandler<
                     isCenteredOnNewTask,
                     destinationPage,
                     runningTaskIndex);
-
-            return endTarget;
+            return willGoToNewTask || isCenteredOnNewTask ? NEW_TASK : LAST_TASK;
         }
-
         return willGoToNewTask ? NEW_TASK : getHomeTarget();
     }
 
+    /**
+     * Calculates the {@link GestureEndTarget} for slow, non-fling gestures (drag and release).
+     * The decision is based on horizontal list movement, motion pauses (Overview intent),
+     * and the calculated swipe angle to prevent accidental task switches.
+     *
+     * @param velocity The X and Y components of the velocity (in px/ms) in the physical screen
+     *                 coordinate system, computed by {@link android.view.VelocityTracker} based
+     *                 on the recent motion points just prior to the moment the gesture ends
+     *                 (e.g. finger release).
+     * @param horizontalTouchSlopPassed Whether the horizontal touch slop was passed during the
+     *                                   gesture.
+     * @param reasonString The log string to append the classification reason to.
+     */
     private GestureEndTarget calculateEndTargetForNonFling(
             PointF velocity,
             boolean horizontalTouchSlopPassed,
