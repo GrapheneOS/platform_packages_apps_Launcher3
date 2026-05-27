@@ -915,6 +915,39 @@ class TaskbarOverflowTest {
         assertThat(shortcut).isNull()
     }
 
+    /**
+     * Verifies that when the taskbar overflows in Desktop Mode, only single tasks
+     * are included in the overflow UI.
+     */
+    @Test
+    @TaskbarMode(PINNED)
+    fun desktopTaskOverflowShouldIncludeOnlySingleTasks() {
+        val taskbarView = getOnTaskbarUiThread {
+            taskbarContext.dragLayer.findViewById<TaskbarView>(R.id.taskbar_view)
+        }
+
+        val desktopTask = TaskbarViewTestUtil.createDesktopTask(
+            tasks = listOf(TaskbarViewTestUtil.createTask(id = 10, packageName = "fakePackage"))
+        )
+        val dummyTask = TaskbarViewTestUtil.createSingleTask(id = 11, packageName = "dummyPackage")
+        val splitTask = TaskbarViewTestUtil.createSplitTask(id1 = 12, id2 = 13)
+
+        runOnTaskbarUiThreadSync {
+            recentAppsController.shownTasks = listOf(desktopTask, dummyTask, splitTask)
+            taskbarViewController.limitMaxTaskbarIconsNum(2)
+        }
+
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(
+                createHotseatItems(4),
+                recentAppsController.shownTasks,
+                emptyList(),
+            )
+        }
+
+        assertThat(overflowItems).containsExactly(11)
+    }
+
     private fun setUpTaskbarAndModelCallback(hotseatItems: Array<WorkspaceItemInfo>): TaskbarView {
         context.preloadModelData(*hotseatItems)
         val taskbarView: TaskbarView =

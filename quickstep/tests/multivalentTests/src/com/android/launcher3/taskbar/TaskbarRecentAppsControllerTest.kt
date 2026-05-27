@@ -2429,6 +2429,52 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         verify(mockIconFactory, times(1)).createBadgedIconBitmap(anyOrNull(), any())
     }
 
+    /**
+     * Verifies that when TaskbarRecentAppsController is initialized in Desktop Mode,
+     * the previous tasks (recent tasks from shared state before taskbar re/creation) are filtered to only contain single tasks.
+     */
+    @Test
+    fun init_inDesktopMode_filtersPreviousShownTasksCorrectly() {
+        setInDesktopMode(true)
+
+        val desktopTask = createDesktopTask(
+            tasks = listOf(createTask(id = 10, packageName = "fakePackage"))
+        )
+        val dummyTask = createSingleTask(id = 11, packageName = "dummyPackage")
+        val splitTask = createSplitTask(id1 = 12, id2 = 13)
+
+        recentAppsController.init(
+            taskbarControllers,
+            listOf(desktopTask, dummyTask, splitTask)
+        )
+
+        val actualIds = recentAppsController.shownTasks.flatMap { it.tasks }.map { it.key.id }
+        assertThat(actualIds).containsExactly(11)
+    }
+
+    /**
+     * Verifies that when TaskbarRecentAppsController is initialized in Tablet Mode,
+     * the previous tasks (recent tasks from shared state before taskbar re/creation) are not filtered.
+     */
+    @Test
+    fun init_inTabletMode_doesNotFilterPreviousShownTasks() {
+        setInDesktopMode(false)
+
+        val desktopTask = createDesktopTask(
+            tasks = listOf(createTask(id = 10, packageName = "fakePackage"))
+        )
+        val dummyTask = createSingleTask(id = 11, packageName = "dummyPackage")
+        val splitTask = createSplitTask(id1 = 12, id2 = 13)
+
+        recentAppsController.init(
+            taskbarControllers,
+            listOf(desktopTask, dummyTask, splitTask)
+        )
+
+        val actualIds = recentAppsController.shownTasks.flatMap { it.tasks }.map { it.key.id }
+        assertThat(actualIds).containsExactly(10, 11, 12, 13).inOrder()
+    }
+
     // TODO(b/432489023): Unify these two helpers into a single GroupTask-based implementation once
     // the desktop taskbar feature is fully verified.
     private fun prepareHotseatAndRunningAndRecentApps(
