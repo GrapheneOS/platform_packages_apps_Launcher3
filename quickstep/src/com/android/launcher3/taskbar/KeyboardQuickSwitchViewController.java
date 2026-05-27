@@ -209,6 +209,7 @@ public class KeyboardQuickSwitchViewController {
         }
         mControllerCallbacks.onCloseStarted();
         if (!animate) {
+            InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
             InteractionJankMonitorWrapper.begin(
                     mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
             onCloseComplete();
