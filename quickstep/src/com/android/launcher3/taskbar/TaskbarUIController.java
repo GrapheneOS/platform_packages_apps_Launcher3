@@ -673,7 +673,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     public @Nullable ThreadedAnimator getParallelAnimationToGestureEndTarget(
             GestureState.GestureEndTarget endTarget,
             long duration,
-            RecentsAnimationCallbacks callbacks) {
+            @NonNull RecentsAnimationCallbacks callbacks) {
         return null;
     }
 }

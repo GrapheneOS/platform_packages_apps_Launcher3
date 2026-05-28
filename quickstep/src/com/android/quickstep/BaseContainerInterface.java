@@ -301,8 +301,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
      * an optional additional animation with the same duration.
      */
     public @Nullable ThreadedAnimator getParallelAnimationToGestureEndTarget(
-            GestureState.GestureEndTarget endTarget, long duration,
-            RecentsAnimationCallbacks callbacks) {
+            GestureState.GestureEndTarget endTarget,
+            long duration,
+            @Nullable RecentsAnimationCallbacks callbacks) {
         if (endTarget == RECENTS) {
             CONTAINER_TYPE container = getCreatedContainer();
             if (container == null) {

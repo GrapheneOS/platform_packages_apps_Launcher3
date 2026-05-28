@@ -23,6 +23,7 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
 import android.animation.Animator;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.popup.SystemShortcut;
@@ -110,7 +111,7 @@ public class FallbackTaskbarUIController
     public ThreadedAnimator getParallelAnimationToGestureEndTarget(
             GestureState.GestureEndTarget endTarget,
             long duration,
-            RecentsAnimationCallbacks callbacks) {
+            @NonNull RecentsAnimationCallbacks callbacks) {
         if (mControllers.taskbarActivityContext.isPhoneMode()) {
             return null;
         }

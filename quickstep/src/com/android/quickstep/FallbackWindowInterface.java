@@ -235,11 +235,13 @@ public final class FallbackWindowInterface extends BaseWindowInterface {
 
     @Override
     public @Nullable ThreadedAnimator getParallelAnimationToGestureEndTarget(
-            GestureEndTarget endTarget, long duration, RecentsAnimationCallbacks callbacks) {
+            GestureEndTarget endTarget,
+            long duration,
+            @Nullable RecentsAnimationCallbacks callbacks) {
         TaskbarInteractor taskbarInteractor = getTaskbarInteractor();
         ThreadedAnimator superAnimator = super.getParallelAnimationToGestureEndTarget(
                 endTarget, duration, callbacks);
-        if (taskbarInteractor == null) {
+        if (taskbarInteractor == null || callbacks == null) {
             return superAnimator;
         }
         ThreadedAnimator taskbarAnimator =
