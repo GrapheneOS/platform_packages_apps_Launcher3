@@ -16,8 +16,10 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.ClipDescription
 import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -30,7 +32,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.os.BundleCompat
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
-import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -59,14 +60,19 @@ constructor(
             return@lazy false
         }
 
-        val packageName = context.getString(R.string.file_operation_service_package_name)
-        if (packageName.isEmpty()) {
-            return@lazy false
-        }
-
         // NOTE: This is a load-bearing check to ensure that we are proxying calls to the file
         // operation service that we expect and not to an imposter.
-        context.packageManager.resolveContentProvider(AUTH, 0)?.packageName == packageName
+        runCatching {
+                with(context.packageManager) {
+                    resolveContentProvider(AUTH, 0)?.packageName?.let { packageName ->
+                        checkPermission(MANAGE_DOCUMENTS, packageName)
+                    } == PERMISSION_GRANTED
+                }
+            }
+            .getOrElse {
+                Log.e(TAG, "Failed to verify file operation service", it)
+                false
+            }
     }
 
     /**

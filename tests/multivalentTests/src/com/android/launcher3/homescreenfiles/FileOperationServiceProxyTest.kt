@@ -16,6 +16,7 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.pm.PackageManager
@@ -29,12 +30,9 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import androidx.annotation.StringRes
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
-import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
-import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
@@ -104,38 +102,31 @@ class FileOperationServiceProxyTest {
     fun testIsEnabled() {
         // Case: Content provider is absent.
         testIsEnabled(
-            contentProviderPackageName = null,
+            contentProviderVerified = null,
             copyPasteEnabled = true,
             expectEnabled = false,
         )
 
         // Case: Content provider is unverified.
         testIsEnabled(
-            contentProviderPackageName = "imposter",
+            contentProviderVerified = false,
             copyPasteEnabled = true,
             expectEnabled = false,
         )
 
-        val fileOperationServicePackageName =
-            getString(R.string.file_operation_service_package_name)
-
         // Case: Content provider is verified but feature flag is disabled.
         testIsEnabled(
-            contentProviderPackageName = fileOperationServicePackageName,
+            contentProviderVerified = true,
             copyPasteEnabled = false,
             expectEnabled = false,
         )
 
         // Case: Content provider is verified and feature flag is enabled.
-        testIsEnabled(
-            contentProviderPackageName = fileOperationServicePackageName,
-            copyPasteEnabled = true,
-            expectEnabled = true,
-        )
+        testIsEnabled(contentProviderVerified = true, copyPasteEnabled = true, expectEnabled = true)
     }
 
     private fun testIsEnabled(
-        contentProviderPackageName: String?,
+        contentProviderVerified: Boolean?,
         copyPasteEnabled: Boolean,
         expectEnabled: Boolean,
     ) {
@@ -143,8 +134,14 @@ class FileOperationServiceProxyTest {
 
         whenever(packageManager.resolveContentProvider(AUTH, 0))
             .thenReturn(
-                if (contentProviderPackageName.isNullOrEmpty()) null
-                else mock<ProviderInfo>().apply { packageName = contentProviderPackageName }
+                if (contentProviderVerified == null) null
+                else mock<ProviderInfo>().apply { packageName = FILE_OPERATION_SERVICE_PKG_NAME }
+            )
+
+        whenever(packageManager.checkPermission(MANAGE_DOCUMENTS, FILE_OPERATION_SERVICE_PKG_NAME))
+            .thenReturn(
+                if (contentProviderVerified == true) PackageManager.PERMISSION_GRANTED
+                else PackageManager.PERMISSION_DENIED
             )
 
         assertThat(createProxy().isEnabled).isEqualTo(expectEnabled)
@@ -278,9 +275,6 @@ class FileOperationServiceProxyTest {
     private fun createProxy() =
         FileOperationServiceProxy(app, executor, fileFactory, messengerFactory)
 
-    private fun getString(@StringRes resId: Int) =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
-
     private fun initMocks() {
         initMockApp()
         initMockExecutor()
@@ -291,7 +285,6 @@ class FileOperationServiceProxyTest {
     private fun initMockApp() {
         whenever(app.contentResolver).thenReturn(contentResolver)
         whenever(app.packageManager).thenReturn(packageManager)
-        whenever(packageManager.resolveContentProvider(AUTH, 0)).thenReturn(mock())
     }
 
     private fun initMockExecutor() {
@@ -311,7 +304,13 @@ class FileOperationServiceProxyTest {
 
     private fun initMockPackageManager() {
         val providerInfo = mock<ProviderInfo>()
-        providerInfo.packageName = getString(R.string.file_operation_service_package_name)
+        providerInfo.packageName = FILE_OPERATION_SERVICE_PKG_NAME
         whenever(packageManager.resolveContentProvider(AUTH, 0)).thenReturn(providerInfo)
+        whenever(packageManager.checkPermission(MANAGE_DOCUMENTS, FILE_OPERATION_SERVICE_PKG_NAME))
+            .thenReturn(PackageManager.PERMISSION_GRANTED)
+    }
+
+    companion object {
+        private const val FILE_OPERATION_SERVICE_PKG_NAME = "com.foo.bar"
     }
 }

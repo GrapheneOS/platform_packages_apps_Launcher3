@@ -225,7 +225,4 @@
         <item>widget_configure</item>
     </string-array>
 
-    <!-- Package for file operation service. -->
-    <string name="file_operation_service_package_name" translatable="false"></string>
-
 </resources>
