@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"আপনার প্রয়োজন হতে পারে এমন অ্যাপ: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"%2$dটির মধ্যে %1$dটি পৃষ্ঠা"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"%2$dটির %1$d নম্বর হোম স্ক্রিন"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"পৃষ্ঠার ইন্ডিকেটর"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"নতুন হোম স্ক্রীনের পৃষ্ঠা"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"অ্যাক্টিভ"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"ছোট করা হয়েছে"</string>
@@ -295,22 +294,23 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{একবারে #টির বেশি ফাইল টেনে আনা যাবে না}one{একবারে #টির বেশি ফাইল টেনে আনা যাবে না}other{একবারে #টির বেশি ফাইল টেনে আনা যাবে না}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"শুধু আপনার ডিভাইসে থাকা ফাইল হোম স্ক্রিনে টেনে আনতে পারবেন"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{একবারে #টির বেশি ফাইল পেস্ট করা যাবে না}one{একবারে #টির বেশি ফাইল পেস্ট করা যাবে না}other{একবারে #টির বেশি ফাইল পেস্ট করা যাবে না}}"</string>
+    <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"হোম স্ক্রিনে আরও ফাইল দেখানো যাচ্ছে না"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"কোনও সমস্যা হয়েছে"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"স্ক্রিন তৈরি করুন"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"আপনার ফোন থেকে অ্যাপ ও উইজেট যোগ করতে কোনও বিভাগ বেছে নিন"</string>
+    <string name="organizer_create_screen_description" msgid="6627332625811690387">"আপনার ফোন থেকে অ্যাপ\nও উইজেট যোগ করতে কোনও বিভাগ বেছে নিন"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"লেআউট বেছে নিন"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"অ্যাপ গ্রুপ বেছে নিন"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"হোম স্ক্রিন থেকে ডুপ্লিকেট সরান"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"উপরে অ্যাপ গ্রুপ বিভাগ বেছে নিন"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"ওহো"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"অ্যাপ গ্রুপ জেনারেট করতে আরও অ্যাপ ডাউনলোড করার চেষ্টা করুন"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"আপনার অ্যাপ খুঁজে পাওয়ার চেষ্টা করছেন?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"সব অ্যাপ দেখতে আপনার হোম স্ক্রিনের মাঝখান থেকে উপরের দিকে সোয়াইপ করুন"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"পছন্দ"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"অপছন্দ"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"স্ক্রিন মুছবেন?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"আপনি কি সত্যিই নিজের স্ক্রিন মুছে ফেলতে চান?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"কনফার্ম করুন বা বাতিল করুন।"</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"বাতিল করুন"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"কনফার্ম করুন"</string>
 </resources>

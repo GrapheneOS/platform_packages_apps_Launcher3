@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Appförslag: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Sidan %1$d av %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Startskärmen %1$d av %2$d"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"Sidindikator"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Ny sida på startskärmen"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Aktivt"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minimerat"</string>
@@ -295,22 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Det går inte att dra fler än # fil åt gången}other{Det går inte att dra fler än # filer åt gången}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Kan bara dra filer som finns på enheten till startskärmen"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Det går inte att klistra in fler än # fil åt gången}other{Det går inte att klistra in fler än # filer åt gången}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Något gick fel"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Skapa skärm"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Välj en kategori för att lägga till appar och widgetar från telefonen"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Välj layout"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"Välj appgrupper"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Ta bort dubbletter på startskärmen"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Välj kategorier för appgrupper ovan"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Hoppsan"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Testa att ladda ned fler appar för att generera appgrupper"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Försöker du hitta dina appar?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Svep uppåt från mitten av startskärmen för att se alla dina appar"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Gillar"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Gillar inte"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Vill du radera skärmen?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Vill du radera skärmen?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Bekräfta eller avbryt."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Avbryt"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Bekräfta"</string>
 </resources>

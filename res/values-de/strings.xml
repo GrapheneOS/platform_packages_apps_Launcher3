@@ -294,22 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Du kannst nur # Datei auf einmal ziehen}other{Du kannst nur # Dateien auf einmal ziehen}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Nur Dateien, die sich auf deinem Gerät befinden, können auf den Startbildschirm gezogen werden"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Du kannst höchstens # Datei zur selben Zeit einfügen}other{Du kannst höchstens # Dateien zur selben Zeit einfügen}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Ein Fehler ist aufgetreten"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Bildschirm erstellen"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Wähle eine Kategorie aus, um Apps und Widgets von deinem Smartphone hinzuzufügen"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Layout auswählen"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"App-Gruppen auswählen"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Duplikate auf dem Startbildschirm entfernen"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"App-Gruppenkategorien oben auswählen"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Hoppla"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Wenn du App-Gruppen erstellen möchtest, lade weitere Apps herunter"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Du suchst nach einer App?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Wische auf deinem Startbildschirm von der Mitte nach oben, um alle Apps zu sehen"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Mag ich"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Mag ich nicht"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Bildschirm löschen?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Möchtest du deinen Bildschirm wirklich löschen?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Bestätigen oder abbrechen."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Abbrechen"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Bestätigen"</string>
 </resources>

@@ -143,8 +143,7 @@
     <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Tillaga að forriti: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Síða %1$d af %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Heimaskjár %1$d af %2$d"</string>
-    <!-- no translation found for page_indicator_description (1876831508665405067) -->
-    <skip />
+    <string name="page_indicator_description" msgid="1876831508665405067">"Síðuvísir"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Ný síða á heimaskjá"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Virkt"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Minnkað"</string>
@@ -295,22 +294,25 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Ekki er hægt að draga fleiri en # skrá í einu}one{Ekki er hægt að draga fleiri en # skrá í einu}other{Ekki er hægt að draga fleiri en # skrár í einu}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Getur aðeins dregið skrár sem eru í tækinu þínu yfir á heimaskjáinn"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Ekki er hægt að líma fleiri en # skrá í einu}one{Ekki er hægt að líma fleiri en # skrá í einu}other{Ekki er hægt að líma fleiri en # skrár í einu}}"</string>
+    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
+    <skip />
     <string name="something_went_wrong" msgid="1492883246069060632">"Eitthvað fór úrskeiðis"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Búa til skjá"</string>
-    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Veldu flokk til að bæta forritum og græjum úr símanum þínum við"</string>
+    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
+    <skip />
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Velja uppsetningu"</string>
-    <!-- no translation found for folder_creator_title (4030254299988927842) -->
-    <skip />
-    <!-- no translation found for folder_creator_remove_duplicates (6159939432602202122) -->
-    <skip />
-    <!-- no translation found for folder_creator_select_categories_warning (7030845034502181631) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_title (693654695806283442) -->
-    <skip />
-    <!-- no translation found for folder_creator_error_subtitle (3789963433595654) -->
-    <skip />
+    <string name="folder_creator_title" msgid="4030254299988927842">"Velja forritahópa"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Fjarlægja afrit á heimaskjá"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Veldu flokka forritahópa hér að ofan"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Úbbs"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Prófaðu að sækja fleiri forrit til að búa til forritahópa"</string>
     <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Ertu að leita að forritunum þínum?"</string>
     <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Strjúktu upp frá miðjum heimaskjánum til að sjá öll forritin þín"</string>
     <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"Þumall upp"</string>
     <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Þumall niður"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Eyða skjá?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Ertu viss um að þú viljir eyða skjánum?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Staðfestu eða hættu við."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Hætta við"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Staðfesta"</string>
 </resources>
