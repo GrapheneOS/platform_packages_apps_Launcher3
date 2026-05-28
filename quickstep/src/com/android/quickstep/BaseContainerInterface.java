@@ -371,7 +371,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             // In the case where home is always shown behind desktop, ensure that we reset to
             // Normal home state, and set `activityVisible` to false so we don't animate home
             // because home is already showing.
-            if (getDesktopState(context).getShouldShowHomeBehindDesktop()) {
+            if (getDesktopState(context).shouldShowHomeBehindDesktop(context.getDisplayId())) {
                 endTarget = HOME;
                 activityVisible = false;
             }

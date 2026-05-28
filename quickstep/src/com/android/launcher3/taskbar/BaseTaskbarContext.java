@@ -153,7 +153,7 @@ public abstract class BaseTaskbarContext extends BaseContext
 
     @Override
     public boolean shouldShowHomeBehindDesktop() {
-        return getDesktopState(this).getShouldShowHomeBehindDesktop();
+        return getDesktopState(this).shouldShowHomeBehindDesktop(getDisplayId());
     }
 
     /**
