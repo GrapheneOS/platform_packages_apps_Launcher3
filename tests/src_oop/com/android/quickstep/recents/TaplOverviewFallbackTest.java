@@ -37,7 +37,6 @@ import com.android.launcher3.tapl.BaseOverview;
 import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.util.TestConstants;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.AbstractQuickStepTest;
 
 import org.junit.Before;
@@ -94,12 +93,10 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 486280556)
     public void testOverview() throws Exception {
         startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
         startTestActivity(9, /* forceFullScreen= */ true);
         startTestActivity(2, /* forceFullScreen= */ true);
-        assertEquals("Expected 3 apps in the task list", 3, getRecentTaskCount());
 
         BaseOverview overview = mLauncher.goHomeFor3PLauncher().switchToOverview();
 
@@ -108,6 +105,11 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
         overview.getVisibleTaskByName("Calculator");
 
         overview.flingBackward();
+        if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
+            // If in desktop first mode, the rightmost task is desktop.
+            assertTrue("Rightmost task is not desktop", overview.getCurrentTask().isDesktop());
+            overview.scrollForwardByOneTask();
+        }
         overview.getVisibleTaskByName("TestActivity2");
 
         // Test opening a task.
@@ -118,10 +120,9 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
         // Test dismissing a task.
         final int numTasks = getRecentTaskCount();
-        assertEquals("Expected 3 apps in the task list", 3, numTasks);
         overview = mLauncher.goHomeFor3PLauncher().switchToOverview();
-        OverviewTask task = overview.getCurrentTask();
-        assertNotNull("overview.getCurrentTask() returned null", task);
+        OverviewTask task = overview.scrollAndGetFirstFullscreenTask();
+        assertNotNull("overview.scrollAndGetFirstFullscreenTask() returned null", task);
         task.dismiss();
 
         assertEquals("Dismissing a task didn't remove 1 task from Overview",
