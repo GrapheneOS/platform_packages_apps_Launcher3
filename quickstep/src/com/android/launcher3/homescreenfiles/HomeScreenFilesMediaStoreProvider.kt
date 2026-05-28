@@ -117,12 +117,8 @@ constructor(
 
                             updates.dispatchValue(
                                 HomeScreenFilesUpdate.createIncrementalUpdate(
-                                    supplyAsync({ query(uri) }, executorService).thenApply { file ->
-                                        buildMap {
-                                            put(uri, file)
-                                            uriAlias?.run { put(this, file) }
-                                        }
-                                    },
+                                    uri,
+                                    supplyAsync({ query(uri) }, executorService),
                                     Process.myUserHandle(),
                                     inProgressChangeExtras.remove(uri)
                                         ?: uriAlias?.run(inProgressChangeExtras::remove)

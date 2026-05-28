@@ -102,9 +102,27 @@ class HomeScreenFilesUtils {
         @JvmStatic
         @JvmOverloads
         fun canPasteFromClipboard(context: Context, itemInfo: ItemInfo? = null): Boolean =
-            itemInfo?.isFileSystemFolderItem() != false &&
-                HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen() &&
-                ClipboardUtil.clipboardContainsContentUri(context) == true
+            when {
+                itemInfo?.isFileSystemFolderItem() == false -> {
+                    Log.i(TAG, "Paste not supported by item info")
+                    false
+                }
+                !FileOperationServiceProxy.INSTANCE[context].isSupportedUntrusted(
+                    ClipboardUtil.getClipDescription(context)
+                ) -> {
+                    Log.i(TAG, "Paste not supported by file operation service proxy")
+                    false
+                }
+                !HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen() -> {
+                    Log.i(TAG, "Paste not supported by home screen files provider")
+                    false
+                }
+                ClipboardUtil.clipboardContainsContentUri(context) != true -> {
+                    Log.i(TAG, "Paste not supported for clipboard contents")
+                    false
+                }
+                else -> true
+            }
 
         /** Attempts to paste files from the clipboard to the given context/item. */
         @JvmStatic

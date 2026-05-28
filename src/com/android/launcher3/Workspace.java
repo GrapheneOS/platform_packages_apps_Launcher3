@@ -173,6 +173,7 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverla
 import com.google.android.msdl.data.model.MSDLToken;
 
 import kotlin.Pair;
+import kotlin.collections.CollectionsKt;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -3398,26 +3399,24 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             final ItemInfo firstItemInfo = info;
             systemDragUriListPayload.ifPresent((payload) -> {
+                List<Uri> uriList = requireNonNull(payload.getUriList());
+                List<HomeScreenFilesUpdate.Extras> extrasList = new ArrayList<>(uriList.size());
+
+                for (int i = 0; i < uriList.size(); ++i) {
+                    extrasList.add(HomeScreenFilesUpdate.Extras.builder()
+                            .findSpaceStartingFrom(firstItemInfo)
+                            .placeholderItemId(i == 0 ? firstItemInfo.id : ItemInfo.NO_ID)
+                            .build());
+                }
 
                 // After having created the workspace item for the first URI dropped in a system-
                 // level drag-and-drop sequence, attempt to copy or move all dropped URIs to the
                 // home screen folder in the local file system. This will result in:
                 // (1) an update to the created workspace item for the first dropped URI, and
                 // (2) the creation of new workspace items for any additionally dropped URIs.
-                List<Uri> uriList = requireNonNull(payload.getUriList());
-                HomeScreenFilesProvider provider = HomeScreenFilesProvider.INSTANCE.get(mLauncher);
-                HomeScreenFilesUpdate.Extras extras =
-                        HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
-                                        firstItemInfo.screenId, firstItemInfo.cellX,
-                                        firstItemInfo.cellY, firstItemInfo.container))
-                                .build();
-
                 List<CompletableFuture<Boolean>> results =
-                        provider.copyOrMoveToHomeScreen(
-                                uriList.stream()
-                                        .map(uri -> new Pair<>(uri, extras))
-                                        .collect(Collectors.toList()),
+                        HomeScreenFilesProvider.INSTANCE.get(mLauncher).copyOrMoveToHomeScreen(
+                                CollectionsKt.zip(uriList, extrasList),
                                 /*relativeFolderPath=*/ null);
 
                 FutureUtilKt.runOnFirstFailure(

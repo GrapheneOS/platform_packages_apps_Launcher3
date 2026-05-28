@@ -35,6 +35,7 @@ import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.ADD_TO_
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.COPY
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.PASTE
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
@@ -68,6 +69,7 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -84,6 +86,7 @@ class LauncherAccessibilityDelegateTest {
     @get:Rule val mockito = MockitoJUnit.rule()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
+    @BindValue @Mock lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
     @Mock private lateinit var dropTargetBar: DropTargetBar
@@ -446,6 +449,7 @@ class LauncherAccessibilityDelegateTest {
         )
     }
 
+    // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testSupportsPaste(
         itemInfo: ItemInfo?,
         clipboardContainsContentUri: Boolean,
@@ -478,6 +482,9 @@ class LauncherAccessibilityDelegateTest {
                     }
             },
         )
+
+        // Mock file operation service proxy.
+        fileOperationServiceProxy.stub { on { isSupportedUntrusted(anyOrNull()) } doReturn true }
 
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {

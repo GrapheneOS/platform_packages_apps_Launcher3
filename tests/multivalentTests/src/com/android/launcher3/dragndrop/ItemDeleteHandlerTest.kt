@@ -39,7 +39,6 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesNoOpProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
-import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
@@ -159,11 +158,7 @@ class ItemDeleteHandlerTest {
             snackbar.actionView.performClick()
 
             val expectedExtras =
-                HomeScreenFilesUpdate.Extras.builder()
-                    .findSpaceStartingFrom(
-                        WorkspaceItemCoordinates(item.screenId, item.cellX, item.cellY)
-                    )
-                    .build()
+                HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(item).build()
             verify(homeScreenFilesProvider, times(1))
                 .restoreFromTrash(eq("/new/path/in/trash"), eq(expectedExtras))
             verifyNoMoreInteractions(homeScreenFilesProvider)

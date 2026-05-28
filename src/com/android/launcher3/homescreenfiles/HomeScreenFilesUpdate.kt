@@ -20,6 +20,7 @@ import android.net.Uri
 import android.os.UserHandle
 import com.android.launcher3.Workspace
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import java.util.concurrent.CompletableFuture
@@ -58,19 +59,20 @@ private constructor(
         /**
          * Creates an update for a single item shown on the home screen.
          *
-         * @param filesByUri The collection of file items that were updated.
-         * @param user The user for which file items were updated.
+         * @param uri The URI of the file item that was updated.
+         * @param file The file item that was updated.
+         * @param user The user for which a file item was updated.
          */
-        // TODO(b/482073141): Update to accept only a single [Pair<Uri, HomeScreenFile>].
         @JvmStatic
         fun createIncrementalUpdate(
-            filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
+            uri: Uri,
+            file: CompletableFuture<HomeScreenFile?>,
             user: UserHandle,
             extras: Extras,
         ) =
             HomeScreenFilesUpdate(
                 extras = extras,
-                filesByUri = filesByUri,
+                filesByUri = file.thenApply { mapOf(uri to it) },
                 isDelayedInit = false,
                 user = user,
             )
@@ -80,13 +82,20 @@ private constructor(
      * Used to apply special behaviors/properties when updating the launcher model.
      *
      * @param findSpaceStartingFrom Coords passed to [WorkspaceItemSpaceFinder] when adding items.
+     * @param placeholderItemId Identifier for a placeholder item to update when updating items.
      */
-    data class Extras private constructor(val findSpaceStartingFrom: WorkspaceItemCoordinates) {
+    data class Extras
+    private constructor(
+        val findSpaceStartingFrom: WorkspaceItemCoordinates,
+        val placeholderItemId: Int,
+    ) {
         companion object {
             @JvmStatic fun builder() = Builder()
         }
 
-        private constructor(builder: Builder) : this(builder.findSpaceStartingFrom)
+        private constructor(
+            builder: Builder
+        ) : this(builder.findSpaceStartingFrom, builder.placeholderItemId)
 
         // NOTE: We use the builder pattern because [Extras] are predominantly created from Java
         // which does not benefit from kotlin's support for default arguments. Using @JvmOverloads
@@ -95,11 +104,26 @@ private constructor(
             var findSpaceStartingFrom = WorkspaceItemCoordinates(Workspace.FIRST_SCREEN_ID)
                 private set
 
+            var placeholderItemId = ItemInfo.NO_ID
+                private set
+
             fun build() = Extras(this)
+
+            fun findSpaceStartingFrom(value: ItemInfo) =
+                findSpaceStartingFrom(
+                    WorkspaceItemCoordinates(
+                        cellX = value.cellX,
+                        cellY = value.cellY,
+                        container = value.container,
+                        screenId = value.screenId,
+                    )
+                )
 
             fun findSpaceStartingFrom(value: WorkspaceItemCoordinates) = apply {
                 findSpaceStartingFrom = value
             }
+
+            fun placeholderItemId(value: Int) = apply { placeholderItemId = value }
         }
     }
 }

@@ -68,7 +68,6 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
 import com.android.launcher3.util.ReflectionHelpers
@@ -271,14 +270,7 @@ class WorkspaceTest {
                     listOf(
                         uri to
                             HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(
-                                    WorkspaceItemCoordinates(
-                                        dropOverInfo.screenId,
-                                        dropOverInfo.cellX,
-                                        dropOverInfo.cellY,
-                                        dropOverInfo.container,
-                                    )
-                                )
+                                .findSpaceStartingFrom(dropOverInfo)
                                 .build()
                     ),
                     displayName,
@@ -298,14 +290,7 @@ class WorkspaceTest {
                     listOf(
                         uri to
                             HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(
-                                    WorkspaceItemCoordinates(
-                                        dropOverInfo.screenId,
-                                        dropOverInfo.cellX,
-                                        dropOverInfo.cellY,
-                                        dropOverInfo.container,
-                                    )
-                                )
+                                .findSpaceStartingFrom(dropOverInfo)
                                 .build()
                     ),
                     displayName,
@@ -325,14 +310,7 @@ class WorkspaceTest {
                     listOf(
                         uri to
                             HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(
-                                    WorkspaceItemCoordinates(
-                                        dropOverInfo.screenId,
-                                        dropOverInfo.cellX,
-                                        dropOverInfo.cellY,
-                                        dropOverInfo.container,
-                                    )
-                                )
+                                .findSpaceStartingFrom(dropOverInfo)
                                 .build()
                     ),
                     displayName,

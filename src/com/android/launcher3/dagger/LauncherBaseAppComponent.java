@@ -34,6 +34,7 @@ import com.android.launcher3.graphics.GlowMaskCache;
 import com.android.launcher3.graphics.GridCustomizationsProxy;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.graphics.theme.ThemePreference;
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider;
 import com.android.launcher3.icons.IconChangeTracker;
 import com.android.launcher3.icons.LauncherIcons.IconPool;
@@ -157,6 +158,7 @@ public interface LauncherBaseAppComponent {
 
     NotificationRepository getNotificationRepository();
     HomeScreenFilesProvider getHomeScreenFilesProvider();
+    FileOperationServiceProxy getFileOperationServiceProxy();
 
     /** Preferences for icon theme */
     ThemePreference getThemePreference();
