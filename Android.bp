@@ -324,6 +324,7 @@ android_app {
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     target_sdk_version: "current",
+    enable_ksp: true,
     plugins: ["dagger2-compiler"],
     privileged: true,
     system_ext_specific: true,
@@ -414,6 +415,7 @@ android_library {
         // Compose dep
         "androidx.compose.runtime_runtime",
     ],
+    enable_ksp: true,
     plugins: [
         "androidx.room_room-compiler-plugin",
         "dagger2-compiler",
