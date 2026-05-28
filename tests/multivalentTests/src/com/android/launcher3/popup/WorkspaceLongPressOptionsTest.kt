@@ -33,6 +33,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -69,6 +70,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.whenever
 
@@ -92,6 +94,7 @@ class WorkspaceLongPressOptionsTest {
     @get:Rule val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
+    @BindValue @Mock lateinit var fileOperationPackageProxy: FileOperationServiceProxy
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
     var targetContext: Context = getInstrumentation().targetContext
@@ -203,6 +206,7 @@ class WorkspaceLongPressOptionsTest {
         )
     }
 
+    // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testLongPressPasteOption(
         clipboardContainsContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
@@ -234,6 +238,9 @@ class WorkspaceLongPressOptionsTest {
                     }
             },
         )
+
+        // Mock file operation service proxy.
+        fileOperationPackageProxy.stub { on { isSupportedUntrusted(anyOrNull()) } doReturn true }
 
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {

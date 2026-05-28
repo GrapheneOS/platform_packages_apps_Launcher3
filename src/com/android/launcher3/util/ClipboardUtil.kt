@@ -17,6 +17,7 @@
 package com.android.launcher3.util
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -35,14 +36,16 @@ object ClipboardUtil {
      */
     @JvmStatic
     fun clipboardContainsContentUri(context: Context): Boolean? =
+        getClipDescription(context)?.run(ApiWrapper.INSTANCE[context]::containsContentUri)
+
+    /** Returns the current clip description from the clipboard. */
+    @JvmStatic
+    fun getClipDescription(context: Context): ClipDescription? =
         runCatching {
-                context
-                    .getSystemService(ClipboardManager::class.java)
-                    ?.primaryClipDescription
-                    ?.run(ApiWrapper.INSTANCE[context]::containsContentUri)
+                context.getSystemService(ClipboardManager::class.java)?.primaryClipDescription
             }
             .getOrElse {
-                Log.e(TAG, "Failed to verify whether clipboard contains content URI", it)
+                Log.e(TAG, "Failed to retrieve clip description from clipboard", it)
                 null
             }
 

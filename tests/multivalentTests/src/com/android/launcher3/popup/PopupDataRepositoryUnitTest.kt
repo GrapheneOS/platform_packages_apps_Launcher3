@@ -36,6 +36,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_QSB
 import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dragndrop.ItemDeleteHandler
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
@@ -85,6 +86,7 @@ class PopupDataRepositoryUnitTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
+    @BindValue @Mock lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
     @BindValue @Mock lateinit var itemDeleteHandler: ItemDeleteHandler
 
@@ -267,6 +269,7 @@ class PopupDataRepositoryUnitTest {
         )
     }
 
+    // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testPopupDataForFileSystemItem(
         file: HomeScreenFile,
         supportsCopyPaste: Boolean,
@@ -284,6 +287,7 @@ class PopupDataRepositoryUnitTest {
             }
 
         whenever(apiWrapper.containsContentUri(any())).thenReturn(true)
+        whenever(fileOperationServiceProxy.isSupportedUntrusted(anyOrNull())).thenReturn(true)
 
         val uriList =
             listOf(

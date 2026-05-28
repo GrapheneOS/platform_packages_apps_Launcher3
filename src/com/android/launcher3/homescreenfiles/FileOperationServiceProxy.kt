@@ -33,7 +33,9 @@ import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LooperExecutor
 import java.util.concurrent.CompletableFuture
 import javax.inject.Inject
@@ -171,6 +173,9 @@ constructor(
 
     companion object {
         private const val TAG = "FileOperationServiceProxy"
+
+        @JvmField
+        val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getFileOperationServiceProxy)
 
         @VisibleForTesting const val ARG_CALLBACK = "callback"
         @VisibleForTesting const val ARG_URIS = "uris"
