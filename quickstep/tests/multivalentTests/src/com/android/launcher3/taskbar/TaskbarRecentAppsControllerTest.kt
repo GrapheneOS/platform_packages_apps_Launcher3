@@ -41,6 +41,7 @@ import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.Flags
+import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_UI_THREAD
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
@@ -2430,46 +2431,53 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     }
 
     /**
-     * Verifies that when TaskbarRecentAppsController is initialized in Desktop Mode,
-     * the previous tasks (recent tasks from shared state before taskbar re/creation) are filtered to only contain single tasks.
+     * Verifies that when TaskbarRecentAppsController is initialized in Desktop Mode, the previous
+     * tasks (recent tasks from shared state before taskbar re/creation) are filtered to only
+     * contain single tasks.
      */
     @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
     fun init_inDesktopMode_filtersPreviousShownTasksCorrectly() {
         setInDesktopMode(true)
 
-        val desktopTask = createDesktopTask(
-            tasks = listOf(createTask(id = 10, packageName = "fakePackage"))
-        )
+        val desktopTask =
+            createDesktopTask(tasks = listOf(createTask(id = 10, packageName = "fakePackage")))
         val dummyTask = createSingleTask(id = 11, packageName = "dummyPackage")
         val splitTask = createSplitTask(id1 = 12, id2 = 13)
 
-        recentAppsController.init(
-            taskbarControllers,
-            listOf(desktopTask, dummyTask, splitTask)
-        )
+        doAnswer { taskListChangeId }
+            .whenever(mockRecentsModel)
+            .getTasks(any(), any<Consumer<List<GroupTask>>>())
+
+        recentAppsController.init(taskbarControllers, listOf(desktopTask, dummyTask, splitTask))
+
+        waitForTaskbarUiThreadSync()
 
         val actualIds = recentAppsController.shownTasks.flatMap { it.tasks }.map { it.key.id }
         assertThat(actualIds).containsExactly(11)
     }
 
     /**
-     * Verifies that when TaskbarRecentAppsController is initialized in Tablet Mode,
-     * the previous tasks (recent tasks from shared state before taskbar re/creation) are not filtered.
+     * Verifies that when TaskbarRecentAppsController is initialized in Tablet Mode, the previous
+     * tasks (recent tasks from shared state before taskbar re/creation) are not filtered.
      */
     @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
     fun init_inTabletMode_doesNotFilterPreviousShownTasks() {
         setInDesktopMode(false)
 
-        val desktopTask = createDesktopTask(
-            tasks = listOf(createTask(id = 10, packageName = "fakePackage"))
-        )
+        val desktopTask =
+            createDesktopTask(tasks = listOf(createTask(id = 10, packageName = "fakePackage")))
         val dummyTask = createSingleTask(id = 11, packageName = "dummyPackage")
         val splitTask = createSplitTask(id1 = 12, id2 = 13)
 
-        recentAppsController.init(
-            taskbarControllers,
-            listOf(desktopTask, dummyTask, splitTask)
-        )
+        doAnswer { taskListChangeId }
+            .whenever(mockRecentsModel)
+            .getTasks(any(), any<Consumer<List<GroupTask>>>())
+
+        recentAppsController.init(taskbarControllers, listOf(desktopTask, dummyTask, splitTask))
+
+        waitForTaskbarUiThreadSync()
 
         val actualIds = recentAppsController.shownTasks.flatMap { it.tasks }.map { it.key.id }
         assertThat(actualIds).containsExactly(10, 11, 12, 13).inOrder()
