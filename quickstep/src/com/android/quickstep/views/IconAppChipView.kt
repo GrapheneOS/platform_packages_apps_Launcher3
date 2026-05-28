@@ -638,11 +638,11 @@ constructor(
     fun reset() {
         setText(null)
         setDrawable(null)
-        iconArrowView?.visibility = VISIBLE
+        setIsExpandArrowVisible(false)
     }
 
-    fun hideExpandArrow() {
-        iconArrowView?.visibility = GONE
+    fun setIsExpandArrowVisible(visible: Boolean) {
+        iconArrowView?.visibility = if (visible) VISIBLE else GONE
     }
 
     enum class AppChipStatus {
