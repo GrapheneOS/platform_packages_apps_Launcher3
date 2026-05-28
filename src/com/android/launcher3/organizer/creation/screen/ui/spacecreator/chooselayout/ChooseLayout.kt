@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,18 +35,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -69,8 +66,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
+import com.android.launcher3.composelib.components.HorizontalPagerDotsWithArrows
+import com.android.launcher3.composelib.components.PagerState as LibPagerState
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -81,79 +81,123 @@ import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutC
 import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutComposeSize
 import com.android.launcher3.organizer.creation.screen.ui.components.ItemLocation
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
-import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import com.android.launcher3.widgetpicker.shared.model.WidgetSizeInfo
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ChooseLayout(viewModel: SpaceCreatorViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
+fun ChooseLayout(
+    state: ChooseLayoutState,
+    onLayoutSelected: (Int) -> Unit,
+    getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
+    onAdd: () -> Unit,
+    onBack: () -> Unit,
+) {
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = {
-            CenterAlignedTopAppBar(
-                modifier = Modifier.padding(ChooseLayoutDimens.contentSidePadding),
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                title = {
-                    Text(
-                        text = stringResource(R.string.organizer_choose_layout_title),
-                        color = colorResource(R.color.materialColorOnSurface),
-                    )
-                },
-                navigationIcon = { OrganizerBackButton(onBack) },
-            )
-        },
-        bottomBar = {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth().padding(bottom = ChooseLayoutDimens.contentSidePadding),
-                contentAlignment = Alignment.Center,
+        content = { padding ->
+            Column(
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AddButton {
-                    viewModel.addSelectedLayoutToWorkspace()
-                    onAdd.invoke()
+                TitleBar(onBack)
+
+                val gridSize =
+                    CellLayoutComposeSize(
+                        x = state.chooseLayoutGridSize.x,
+                        y = state.chooseLayoutGridSize.y,
+                    )
+
+                val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+                val context = LocalContext.current
+                val workspaceProfile =
+                    remember(context) {
+                        InvariantDeviceProfile.INSTANCE.get(context)
+                            .getDeviceProfile(context)
+                            .workspaceProfile
+                    }
+                val cellAspectRatio =
+                    remember(workspaceProfile) {
+                        workspaceProfile.cellWidthPx.toFloat() /
+                            workspaceProfile.cellHeightPx.toFloat()
+                    }
+
+                val cardSize =
+                    remember(screenWidth, cellAspectRatio, gridSize) {
+                        ChooseLayoutMath.calculateCardSize(
+                            screenWidth = screenWidth,
+                            cellAspectRatio = cellAspectRatio,
+                            gridColumns = gridSize.x,
+                            gridRows = gridSize.y,
+                        )
+                    }
+
+                val contentPadding =
+                    (LocalConfiguration.current.screenWidthDp.dp - cardSize.outerWidth) / 2
+                val pagerState = rememberPagerState { state.layouts.size }
+
+                LaunchedEffect(pagerState) {
+                    snapshotFlow { pagerState.settledPage }
+                        .collect { index -> onLayoutSelected(index) }
+                }
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        contentPadding = PaddingValues(horizontal = contentPadding),
+                        pageSpacing = ChooseLayoutDimens.carouselItemSpacing,
+                        beyondViewportPageCount = 1,
+                    ) { i ->
+                        LayoutPreview(
+                            itemsInScreen = state.layouts[i],
+                            gridSize = gridSize,
+                            width = cardSize.innerWidth,
+                            height = cardSize.innerHeight,
+                            getWidgetPreviewInfo = getWidgetPreviewInfo,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowPager))
+                    PaginationDots(pagerState)
+                    Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowDots))
+                    AddButton(onAdd)
                 }
             }
         },
-        content = { padding -> ChooseLayoutContent(padding = padding, viewModel = viewModel) },
     )
 }
 
 @Composable
-fun ChooseLayoutContent(padding: PaddingValues, viewModel: SpaceCreatorViewModel) {
-    val pagerState = rememberPagerState { viewModel.chooseLayoutState.layouts.size }
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val contentPadding = (screenWidth - ChooseLayoutDimens.itemWidth) / 2
-
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
-            .collect { index -> viewModel.setSelectedLayout(index) }
-    }
-    Column(
-        modifier = Modifier.padding(padding).fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+fun TitleBar(onBack: () -> Unit) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = ChooseLayoutDimens.contentSidePadding)
+                .padding(top = 8.dp)
+                .height(64.dp)
     ) {
-        HorizontalPager(
-            state = pagerState,
-            contentPadding = PaddingValues(horizontal = contentPadding),
-            pageSpacing = ChooseLayoutDimens.carouselItemSpacing,
-            beyondViewportPageCount = 1,
-        ) { i ->
-            LayoutPreview(viewModel.chooseLayoutState.layouts[i], viewModel)
-        }
-        PaginationDots(pagerState)
+        Box(modifier = Modifier.align(Alignment.CenterStart)) { OrganizerBackButton(onBack) }
+        Text(
+            text = stringResource(R.string.organizer_choose_layout_title),
+            color = Color.White,
+            style = MaterialTheme.typography.headlineLargeEmphasized,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
 @Composable
-fun LayoutPreview(itemsInScreen: List<ItemInfo>, viewModel: SpaceCreatorViewModel) {
+fun LayoutPreview(
+    itemsInScreen: List<ItemInfo>,
+    gridSize: CellLayoutComposeSize,
+    width: Dp,
+    height: Dp,
+    getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
+) {
     Row(
         Modifier.wrapContentSize()
             .background(
@@ -162,19 +206,19 @@ fun LayoutPreview(itemsInScreen: List<ItemInfo>, viewModel: SpaceCreatorViewMode
             )
     ) {
         CellLayoutCompose(
-            width = ChooseLayoutDimens.itemWidth,
-            height = ChooseLayoutDimens.itemHeight,
-            gridSize =
-                CellLayoutComposeSize(
-                    x = viewModel.chooseLayoutState.chooseLayoutGridSize.x,
-                    y = viewModel.chooseLayoutState.chooseLayoutGridSize.y,
-                ),
+            width = width,
+            height = height,
+            gridSize = gridSize,
             spacing =
                 CellLayoutComposeItemSpacing(
                     ChooseLayoutDimens.cellItemSpacing,
                     ChooseLayoutDimens.cellItemSpacing,
                 ),
-            modifier = Modifier.padding(ChooseLayoutDimens.carouselPadding),
+            modifier =
+                Modifier.padding(
+                    horizontal = ChooseLayoutDimens.previewInsetHorizontal,
+                    vertical = ChooseLayoutDimens.previewInsetVertical,
+                ),
         ) {
             for (itemInfo in itemsInScreen) {
                 when (itemInfo) {
@@ -192,7 +236,12 @@ fun LayoutPreview(itemsInScreen: List<ItemInfo>, viewModel: SpaceCreatorViewMode
                                 Modifier.width(size.width).height(size.height),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                WidgetItemPreview(itemInfo, size.width, size.height, viewModel)
+                                WidgetItemPreview(
+                                    itemInfo,
+                                    size.width,
+                                    size.height,
+                                    getWidgetPreviewInfo,
+                                )
                             }
                         }
                     }
@@ -227,7 +276,7 @@ private fun WidgetItemPreview(
     widgetItemInfo: LauncherAppWidgetInfo,
     width: Dp,
     height: Dp,
-    viewModel: SpaceCreatorViewModel,
+    getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
 ) {
     val density = LocalDensity.current
     val widthPx = with(density) { width.toPx() }.toInt()
@@ -236,7 +285,7 @@ private fun WidgetItemPreview(
 
     val widgetPreviewInfo =
         produceState<DatabaseWidgetPreviewLoader.WidgetPreviewInfo?>(initialValue = null) {
-            value = viewModel.getWidgetPreviewInfo(widgetId)
+            value = getWidgetPreviewInfo(widgetId)
         }
 
     Box(Modifier.width(width).height(height), contentAlignment = Alignment.Center) {
@@ -318,83 +367,75 @@ fun FolderPreviewIcon(item: FolderInfo, width: Dp, height: Dp) {
 
 @Composable
 fun PaginationDots(pagerState: PagerState) {
-    val tint = colorResource(R.color.materialColorPrimary)
     val scope = rememberCoroutineScope()
-    Row(
-        Modifier.width(ChooseLayoutDimens.paginationDotsWidth)
-            .height(ChooseLayoutDimens.paginationDotsHeight)
-            .padding(all = 0.dp),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        IconButton(
-            onClick = {
-                scope.launch {
-                    if (pagerState.currentPage > 0) {
-                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                    }
-                }
-            }
+    val composelibPagerState =
+        remember(
+            pagerState.currentPage,
+            pagerState.currentPageOffsetFraction,
+            pagerState.settledPage,
+            pagerState.targetPage,
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Preview layout",
-                tint = tint,
+            LibPagerState(
+                previousPosition = pagerState.settledPage,
+                finalPosition = pagerState.targetPage,
+                currentPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction,
             )
         }
-        IconButton(
-            onClick = {
-                scope.launch {
-                    if (pagerState.currentPage < pagerState.pageCount - 1) {
-                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                    }
+
+    HorizontalPagerDotsWithArrows(
+        numPages = pagerState.pageCount,
+        pagerState = composelibPagerState,
+        onPrevClick = {
+            scope.launch {
+                if (pagerState.currentPage > 0) {
+                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
                 }
             }
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Next layout",
-                tint = tint,
-            )
-        }
-    }
+        },
+        onNextClick = {
+            scope.launch {
+                if (pagerState.currentPage < pagerState.pageCount - 1) {
+                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                }
+            }
+        },
+        arrowColor = colorResource(R.color.materialColorPrimary),
+        showArrows = pagerState.pageCount > 1,
+        modifier = Modifier.wrapContentSize().height(ChooseLayoutDimens.paginationDotsHeight),
+    )
 }
 
 @Composable
 fun AddButton(onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier =
-            Modifier.background(
-                    color = colorResource(R.color.materialColorOnPrimary),
-                    shape = ChooseLayoutDimens.addButtonShape,
-                )
-                .width(ChooseLayoutDimens.addButtonWidth)
-                .height(ChooseLayoutDimens.addButtonHeight),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = colorResource(R.color.materialColorSecondaryContainer),
+                contentColor = colorResource(R.color.materialColorOnSecondaryContainer),
+            ),
+        modifier = Modifier.height(ChooseLayoutDimens.addButtonHeight),
+        shape = ChooseLayoutDimens.addButtonShape,
     ) {
         Text(
-            "Add",
+            text = stringResource(R.string.organizer_add_layout_button_text),
             style = MaterialTheme.typography.titleMedium,
-            color = colorResource(R.color.materialColorOnSurface),
         )
     }
 }
 
-// TODO(b/493996430): Remove hardcoded dimensions and move them to resources.
 object ChooseLayoutDimens {
-    val iconSize = 41.dp
-    val itemWidth = 312.00003.dp
-    val itemHeight = 580.dp
-    val carouselPadding = 15.14563.dp
+    val previewInsetHorizontal = 16.dp
+    val previewInsetVertical = 28.dp
     val carouselItemSpacing = 16.dp
     val contentSidePadding = 24.dp
-    val textColor = Color.White
-    val addButtonWidth = 80.dp
     val addButtonHeight = 56.dp
     val addButtonShape = RoundedCornerShape(size = 100.dp)
-    val paginationDotsWidth = 140.dp
     val paginationDotsHeight = 48.dp
-    val circleShape = RoundedCornerShape(size = 360.dp)
     val previewPageBackgroundColor = 0x52FFFFFF
-    val previewCornerSize = 16.dp
-    val cellItemSpacing = 4.dp
+    val previewCornerSize = 28.dp
+    val cellItemSpacing = 16.dp
+    val outerCardWidthRatio = 0.757f
+    val spacerBelowPager = 24.dp
+    val spacerBelowDots = 32.dp
 }
