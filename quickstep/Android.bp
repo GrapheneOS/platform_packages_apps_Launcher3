@@ -21,33 +21,3 @@ filegroup {
     name: "launcher3-quickstep-manifest",
     srcs: ["AndroidManifest.xml"],
 }
-
-filegroup {
-    name: "launcher3-quickstep-robo-src",
-    path: "tests/multivalentTests",
-    srcs: [
-        "tests/multivalentTests/src/**/*.aidl",
-        "tests/multivalentTests/src/**/*.java",
-        "tests/multivalentTests/src/**/*.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher3-quickstep-tests-src",
-    path: "tests",
-    srcs: [
-        "tests/multivalentTests/src/**/*.aidl",
-        "tests/multivalentTests/src/**/*.java",
-        "tests/multivalentTests/src/**/*.kt",
-        "tests/src/**/*.java",
-        "tests/src/**/*.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher3-quickstep-screenshot-tests-src",
-    path: "tests/multivalentScreenshotTests",
-    srcs: [
-        "tests/multivalentScreenshotTests/src/**/*.kt",
-    ],
-}

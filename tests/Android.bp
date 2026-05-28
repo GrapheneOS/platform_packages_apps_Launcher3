@@ -57,9 +57,10 @@ filegroup {
 
 filegroup {
     name: "launcher3-screenshot-tests-src",
-    path: "multivalentScreenshotTests",
+    path: "screenshotTests",
     srcs: [
-        "multivalentScreenshotTests/src/**/*.kt",
+        "screenshotTests/src/**/*.kt",
+        "screenshotTests/src/**/*.java",
     ],
 }
 
