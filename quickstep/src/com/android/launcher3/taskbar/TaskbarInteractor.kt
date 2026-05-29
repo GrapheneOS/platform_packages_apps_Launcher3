@@ -17,13 +17,11 @@
 package com.android.launcher3.taskbar
 
 import android.animation.AnimatorSet
-import android.util.SparseArray
 import android.view.View
 import android.view.ViewRootImpl
 import androidx.annotation.AnyThread
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherState
-import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.taskbar.TaskbarIconPositionLocator.Companion.createTaskbarIconLocator
 import com.android.launcher3.util.AsyncView
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -43,15 +41,6 @@ import javax.annotation.concurrent.ThreadSafe
  */
 @ThreadSafe
 class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
-
-    /** SparseArray of all pinned apps on the taskbar. */
-    @get:AnyThread
-    val pinnedApps: SparseArray<ItemInfo>
-        get() = taskbarUIController.allPinnedApps
-
-    @get:AnyThread
-    val supportsPinnedAppsOverflow
-        get() = TaskbarPopupController.canPinAppsOverflow()
 
     @AnyThread
     fun setUserIsNotGoingHome(isNotGoingHome: Boolean) {
@@ -228,9 +217,6 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
             false
         }
     }
-
-    @AnyThread
-    fun getMaxPinnableCount() = taskbarUIController.taskbarSpecsEvaluator.maxPinnableCount
 
     @AnyThread
     fun findMatchingAsyncView(v: View): AsyncView<View> {

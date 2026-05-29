@@ -34,7 +34,6 @@ import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.model.data.TaskItemInfo.Companion.isSameItem
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarControllers.LoggableTaskbarController
-import com.android.launcher3.taskbar.TaskbarPopupController.canPinAppWithContextMenu
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.Preconditions
 import com.android.launcher3.util.SafeCloseable
@@ -551,7 +550,7 @@ constructor(
                     .filter {
                         it is SingleTask &&
                             it.task.key.id in deduplicatedRunningTasks.map { it.task.key.id } &&
-                            (!canPinAppWithContextMenu(activityContext) ||
+                            (!activityContext.isTaskbarShowingDesktopTasks ||
                                 hotseatApps.none { hotseatItem ->
                                     it.containsPackage(
                                         hotseatItem.targetPackage,

@@ -51,7 +51,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
-import static com.android.launcher3.popup.PinToTaskbarShortcut.getPinShortcutFactoryFromLauncher;
 import static com.android.launcher3.popup.SystemShortcut.ADD_TO_HOME_SCREEN;
 import static com.android.launcher3.popup.SystemShortcut.APP_INFO;
 import static com.android.launcher3.popup.SystemShortcut.APP_LOCK;
@@ -97,7 +96,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.util.SparseArray;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
@@ -545,18 +543,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     public Stream<SystemShortcut.Factory> getSupportedShortcuts(ItemInfo itemInfo) {
         // Order matters as it affects order of appearance in popup container
         List<SystemShortcut.Factory> shortcuts = new ArrayList(Arrays.asList(
+                getActivityComponent().getPinToTaskbarShortcut(),
                 APP_INFO, WellbeingModel.SHORTCUT_FACTORY, mHotseatPredictionController));
         int container = itemInfo.container;
-        if (canPinAppWithContextMenu()
-                && DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay()
-                && canContainerHavePinContextMenu(container)) {
-            TaskbarInteractor ti = mTaskbarInteractor;
-            int maxPinnableCount = ti != null ? ti.getMaxPinnableCount() : -1;
-            boolean supportPinAppsOverflow = ti != null && ti.getSupportsPinnedAppsOverflow();
-            shortcuts.add(
-                    0, getPinShortcutFactoryFromLauncher(maxPinnableCount, supportPinAppsOverflow));
-        }
-
         shortcuts.add(SplitShortcut.SHORTCUT_FACTORY);
         shortcuts.add(WIDGETS);
         shortcuts.add(INSTALL);
@@ -582,18 +571,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             shortcuts.add(APP_LOCK);
         }
         return shortcuts.stream();
-    }
-
-    private boolean canContainerHavePinContextMenu(int container) {
-        return container == CONTAINER_ALL_APPS
-                || container == CONTAINER_ALL_APPS_PREDICTION
-                || container == CONTAINER_DESKTOP
-                || container > 0; // container > 0 means the app is inside a folder.
-    }
-
-    private boolean canPinAppWithContextMenu() {
-        return DesktopVisibilityController.INSTANCE.get(this).isInDesktopMode(getDisplayId())
-                || mTaskbarUiState.getShowDesktopTaskbarForFreeformDisplay();
     }
 
     private enum KeepClearAreaUpdateReason {
@@ -656,12 +633,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 mHotseatPredictionController.setPredictedItems(info);
                 break;
         }
-    }
-
-    @Override
-    public void onItemPinnedFromContextMenu() {
-        super.onItemPinnedFromContextMenu();
-        mHotseatPredictionController.onItemPinnedFromContextMenu();
     }
 
     @Override
@@ -1522,13 +1493,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 getDeviceProfile().toSmallString());
         SystemUiProxy.INSTANCE.get(this).setLauncherAppIconSize(
                 mDeviceProfile.getWorkspaceProfile().getIconSizePx());
-    }
-
-    @Override
-    public SparseArray<ItemInfo> getPinnedItems() {
-        TaskbarInteractor ti = mTaskbarInteractor;
-        if (ti == null) return super.getPinnedItems();
-        return ti.getPinnedApps();
     }
 
     /**

@@ -27,7 +27,6 @@ import android.content.Intent;
 import android.content.pm.LauncherApps;
 import android.util.Log;
 import android.util.Pair;
-import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
 import android.window.RemoteTransition;
@@ -96,11 +95,6 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
 
     protected TaskbarSpecsEvaluator getTaskbarSpecsEvaluator() {
         return mControllers.taskbarActivityContext.getTaskbarSpecsEvaluator();
-    }
-
-    @AnyThread
-    protected SparseArray<ItemInfo> getAllPinnedApps() {
-        return mControllers.taskbarPopupController.getTaskbarInfoList();
     }
 
     protected boolean isTaskbarTouchable() {
@@ -679,14 +673,6 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      */
     public void setSkipLauncherVisibilityChange(boolean skip) {
         mSkipLauncherVisibilityChange = skip;
-    }
-
-    /**
-     * @return whether the context menu option to pin an app to the taskbar is enabled.
-     */
-    public boolean canPinAppWithContextMenu() {
-        return TaskbarPopupController.canPinAppWithContextMenu(
-                mControllers.taskbarActivityContext);
     }
 
     /** Sets whether the hotseat is stashed */

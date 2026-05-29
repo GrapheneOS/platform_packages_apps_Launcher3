@@ -17,19 +17,16 @@
 package com.android.launcher3.taskbar
 
 import android.content.ComponentName
-import android.content.Intent
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import android.util.SparseArray
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
-import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_UI_THREAD
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
@@ -39,14 +36,12 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.popup.PinToTaskbarShortcut
 import com.android.launcher3.popup.SystemShortcut.BubbleShortcut
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatFolderItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecents
-import com.android.launcher3.taskbar.TaskbarViewTestUtil.createTestWorkspaceItem
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ComponentKey
@@ -59,12 +54,10 @@ import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -114,7 +107,6 @@ class TaskbarPopupControllerTest {
                     .toTypedArray()
             )
         }
-        popupController.taskbarInfoList = SparseArray()
         val recentItems = createRecents(2)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(hotseatItems, recentItems, emptyList())
@@ -149,6 +141,7 @@ class TaskbarPopupControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun showForIcon_folderItem() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         assertThat(hasPopupMenu()).isFalse()
         runOnTaskbarUiThreadSync { popupController.show(folderIcon) }
         assertThat(hasPopupMenu()).isTrue()
@@ -242,164 +235,6 @@ class TaskbarPopupControllerTest {
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
-    @Test
-    fun createPinShortcut_appAlreadyPinned_returnsUnpinShortcut() {
-        val hotseatItems = SparseArray<ItemInfo>()
-        val appUser = android.os.Process.myUserHandle()
-        val appAIntent = Intent().setComponent(ComponentName("com.example.app", "AppAActivity"))
-
-        val itemFromAllApps =
-            createTestWorkspaceItem(
-                0,
-                "AppA",
-                appAIntent,
-                appUser,
-                LauncherSettings.Favorites.CONTAINER_ALL_APPS,
-            )
-
-        val pinnedItemInHotseat =
-            createTestWorkspaceItem(
-                1,
-                "AppA",
-                appAIntent,
-                appUser,
-                LauncherSettings.Favorites.CONTAINER_HOTSEAT,
-            )
-
-        hotseatItems.put(0, pinnedItemInHotseat)
-        popupController.taskbarInfoList = hotseatItems
-        val allAppsAppIcon = Mockito.mock(BubbleTextView::class.java)
-
-        val shortcut =
-            popupController.createPinShortcut(taskbarContext, itemFromAllApps, allAppsAppIcon)
-        Assert.assertNotNull("Shortcut should not be null", shortcut)
-        Assert.assertTrue(
-            "Shortcut should be PinToTaskbarShortcut",
-            shortcut is PinToTaskbarShortcut<*>,
-        )
-        Assert.assertFalse((shortcut as PinToTaskbarShortcut<*>).isPin)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
-    fun createPinShortcut_appAlreadyPinned_withUiThreadEnabled_returnsUnpinShortcut() {
-        val hotseatItems = SparseArray<ItemInfo>()
-        val appUser = android.os.Process.myUserHandle()
-        val appAIntent = Intent().setComponent(ComponentName("com.example.app", "AppAActivity"))
-
-        val itemFromAllApps =
-            createTestWorkspaceItem(
-                0,
-                "AppA",
-                appAIntent,
-                appUser,
-                LauncherSettings.Favorites.CONTAINER_ALL_APPS,
-            )
-
-        val pinnedItemInHotseat =
-            createTestWorkspaceItem(
-                1,
-                "AppA",
-                appAIntent,
-                appUser,
-                LauncherSettings.Favorites.CONTAINER_HOTSEAT,
-            )
-
-        hotseatItems.put(0, pinnedItemInHotseat)
-        popupController.taskbarInfoList = hotseatItems
-        val allAppsAppIcon = Mockito.mock(BubbleTextView::class.java)
-
-        val shortcut =
-            popupController.createPinShortcut(taskbarContext, itemFromAllApps, allAppsAppIcon)
-        Assert.assertNotNull("Shortcut should not be null", shortcut)
-        Assert.assertTrue(
-            "Shortcut should be PinToTaskbarShortcut",
-            shortcut is PinToTaskbarShortcut<*>,
-        )
-        Assert.assertFalse((shortcut as PinToTaskbarShortcut<*>).isPin)
-    }
-
-    @Test
-    fun createPinShortcut_folderAlreadyPinned_returnsUnpinShortcut() {
-        val hotseatItems = SparseArray<ItemInfo>()
-        val pinnedFolder =
-            createHotseatFolderItem().apply {
-                container = LauncherSettings.Favorites.CONTAINER_HOTSEAT
-            }
-
-        hotseatItems.put(0, pinnedFolder)
-        popupController.taskbarInfoList = hotseatItems
-        val folderIcon = Mockito.mock(FolderIcon::class.java)
-
-        val shortcut = popupController.createPinShortcut(taskbarContext, pinnedFolder, folderIcon)
-        Assert.assertNotNull("Shortcut should not be null", shortcut)
-        Assert.assertTrue(
-            "Shortcut should be PinToTaskbarShortcut",
-            shortcut is PinToTaskbarShortcut<*>,
-        )
-        Assert.assertFalse((shortcut as PinToTaskbarShortcut<*>).isPin)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
-    fun setTaskbarInfoList_withUiThreadEnabled_clonesList() {
-        // Verifies that setTaskbarInfoList clones the input list when UI thread is enabled.
-        val originalList = SparseArray<ItemInfo>()
-        val item = createHotseatWorkspaceItem()
-        originalList.put(0, item)
-
-        popupController.taskbarInfoList = originalList
-
-        // Modify the original list after setting it.
-        originalList.remove(0)
-
-        // The internal list should not be affected.
-        val internalList = popupController.taskbarInfoList
-        assertThat(internalList.size()).isEqualTo(1)
-        assertThat(internalList.get(0)).isEqualTo(item)
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
-    fun setTaskbarInfoList_withUiThreadDisabled_doesNotCloneList() {
-        // Verifies that setTaskbarInfoList uses the same list reference when UI thread is disabled.
-        val originalList = SparseArray<ItemInfo>()
-        val item = createHotseatWorkspaceItem()
-        originalList.put(0, item)
-
-        popupController.taskbarInfoList = originalList
-
-        // Modify the original list after setting it.
-        originalList.remove(0)
-
-        // The internal list should be affected.
-        val internalList = popupController.taskbarInfoList
-        assertThat(internalList.size()).isEqualTo(0)
-    }
-
-    @Test
-    fun getTaskbarInfoList_returnsClonedList() {
-        // Verifies that getTaskbarInfoList always returns a defensive copy.
-        val originalList = SparseArray<ItemInfo>()
-        val item = createHotseatWorkspaceItem()
-        originalList.put(0, item)
-        popupController.taskbarInfoList = originalList
-
-        val retrievedList1 = popupController.taskbarInfoList
-        val retrievedList2 = popupController.taskbarInfoList
-
-        // Verify it's a clone and we get a new instance each time.
-        assertThat(retrievedList1).isNotSameInstanceAs(retrievedList2)
-
-        // Modify the retrieved list.
-        retrievedList1.remove(0)
-
-        // Verify the internal list is not modified by getting it again.
-        val internalList = popupController.taskbarInfoList
-        assertThat(internalList.size()).isEqualTo(1)
-        assertThat(internalList.get(0)).isEqualTo(item)
-    }
-
     private fun hasTaskbarDragView(): Boolean {
         return getOnTaskbarUiThread {
             val dragView: DragView? =
@@ -423,22 +258,6 @@ class TaskbarPopupControllerTest {
                 )
             popup?.close(false)
         }
-    }
-
-    @Test
-    fun createPinShortcut_forAllAppsPredictedApp_returnsShortcut() {
-        val item = ItemInfo()
-        item.container = LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION
-        val shortcut =
-            popupController.createPinShortcut(
-                taskbarContext,
-                item,
-                Mockito.mock(BubbleTextView::class.java),
-            )
-        Assert.assertNotNull(
-            "Pin shortcut should be available for predicted All Apps items",
-            shortcut,
-        )
     }
 
     @Test
