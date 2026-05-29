@@ -46,6 +46,7 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo.Companion.FLAG_THEMED
 import com.android.launcher3.icons.BitmapInfo.DrawableCreationFlags
+import com.android.launcher3.icons.FastBitmapDrawable
 import com.android.launcher3.taskbar.TaskWrapper
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarOverflowView
@@ -248,6 +249,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             val taskIcon = bitmapInfo?.newIcon(activityContext, creationFlags, iconShape)
 
             val task = groupTask.task
+            if (taskIcon is FastBitmapDrawable) {
+                taskIcon.hoverScaleEnabledForDisplay = false
+            }
             btv.applyIconAndLabel(taskIcon, task.title, task.titleDescription)
             btv.tag = groupTask
         }
@@ -261,6 +265,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
                 if (Flags.enableLauncherIconShapes()) themeManager.iconShapeData.value else null
             val taskIcon = desktopTask.icon?.newIcon(activityContext, creationFlags = 0, iconShape)
             val label = activityContext.getString(R.string.recent_task_desktop)
+            if (taskIcon is FastBitmapDrawable) {
+                taskIcon.hoverScaleEnabledForDisplay = false
+            }
             btv.applyIconAndLabel(taskIcon, label, label)
             btv.tag = desktopTask
         }

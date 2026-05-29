@@ -75,6 +75,7 @@ import com.android.launcher3.folder.PreviewBackground;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.BitmapInfo.DrawableCreationFlags;
+import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.icons.IconShape;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.CollectionInfo;
@@ -1491,6 +1492,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 .map(bi -> bi.newIcon(mActivityContext, creationFlags, iconShape))
                 .orElse(null);
 
+        if (taskIcon instanceof FastBitmapDrawable fbd) {
+            fbd.setHoverScaleEnabledForDisplay(false);
+        }
         btv.applyIconAndLabel(taskIcon, task.title, task.titleDescription);
         btv.setTag(singleTask);
         traceEnd(TRACE_TAG_APP);
@@ -1510,6 +1514,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 .orElse(null);
 
         String label = mActivityContext.getString(R.string.recent_task_desktop);
+        if (taskIcon instanceof FastBitmapDrawable fbd) {
+            fbd.setHoverScaleEnabledForDisplay(false);
+        }
         btv.applyIconAndLabel(taskIcon, label, label);
         btv.setTag(desktopTask);
         traceEnd(TRACE_TAG_APP);
