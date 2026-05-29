@@ -294,12 +294,10 @@
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{За один раз можно перетащить только # файл.}one{За один раз можно перетащить только # файл.}few{За один раз можно перетащить только # файла.}many{За один раз можно перетащить только # файлов.}other{За один раз можно перетащить только # файла.}}"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"На главный экран можно перетаскивать только файлы, которые хранятся на устройстве."</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{За один раз можно вставить только # файл.}one{За один раз можно вставить только # файл.}few{За один раз можно вставить только # файла.}many{За один раз можно вставить только # файлов.}other{За один раз можно вставить только # файла.}}"</string>
-    <!-- no translation found for home_screen_files_max_item_count_exceeded (8522012527005198607) -->
-    <skip />
+    <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"На главном экране не осталось места для файлов."</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"Что-то пошло не так."</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Создайте экран"</string>
-    <!-- no translation found for organizer_create_screen_description (6627332625811690387) -->
-    <skip />
+    <string name="organizer_create_screen_description" msgid="6627332625811690387">"Выберите категорию, чтобы добавить приложения и виджеты с телефона.\n"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Выберите макет"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Выберите группы приложений"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Удалить дублирующиеся приложения на главном экране"</string>
