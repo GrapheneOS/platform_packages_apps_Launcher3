@@ -25,7 +25,6 @@ import android.util.Log;
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.NavigationModeSwitchRule.NavigationModeSwitch;
 
 import org.junit.Before;
@@ -56,28 +55,24 @@ public class TaplStartLauncherViaGestureTests extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.THREE_BUTTON)
     @Stability(flavors = LOCAL | PLATFORM_POSTSUBMIT) // b/481414987
-    @DesktopStability(flavors = LOCAL, bug = 486281085)
     public void testStressPressHome() {
         runTest(TestCase.TO_HOME);
     }
 
     @Test
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.ZERO_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 486281085)
     public void testStressSwipeHome() {
         runTest(TestCase.TO_HOME);
     }
 
     @Test
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.THREE_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 486281085)
     public void testStressPressOverview() {
         runTest(TestCase.TO_OVERVIEW);
     }
 
     @Test
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.ZERO_BUTTON)
-    @DesktopStability(flavors = LOCAL, bug = 486281085)
     public void testStressSwipeToOverview() {
         runTest(TestCase.TO_OVERVIEW);
     }
