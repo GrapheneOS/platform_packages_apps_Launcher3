@@ -96,6 +96,7 @@ import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SplitConfigurationOptions;
+import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.SystemUiController;
 import com.android.launcher3.util.ViewCache;
 import com.android.launcher3.util.WeakCleanupSet;
@@ -169,6 +170,11 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     default void startSplitSelection(
             SplitConfigurationOptions.SplitSelectSource splitSelectSource) {
         // Overridden, intentionally empty
+    }
+
+    @Nullable
+    default SplitPositionOption getSupportedSplitPosition() {
+        return null;
     }
 
     /**

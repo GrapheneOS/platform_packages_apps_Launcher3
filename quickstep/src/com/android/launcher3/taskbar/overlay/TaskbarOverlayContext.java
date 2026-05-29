@@ -42,6 +42,7 @@ import com.android.launcher3.taskbar.allapps.TaskbarSearchSessionController;
 import com.android.launcher3.taskbar.bubbles.DragToBubbleController;
 import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.util.NavigationMode;
+import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitSelectSource;
 import com.android.launcher3.util.WindowBlurState;
 import com.android.systemui.shared.system.BlurUtils;
@@ -166,6 +167,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     @Override
     public CustomActionsListener getAllAppsItemCustomActionsListener() {
         return new TaskbarCustomActionsListener(this);
+    }
+
+    @Override
+    public SplitPositionOption getSupportedSplitPosition() {
+        return mUiController.getSupportedSplitPosition();
     }
 
     @Override

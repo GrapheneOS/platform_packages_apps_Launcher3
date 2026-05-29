@@ -22,6 +22,7 @@ import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.quickstep.RecentsActivity
 import com.android.quickstep.fallback.RecentsState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,7 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
         super.setup()
         whenever(recentsActivity.stateManager).thenReturn(stateManager)
         fallbackTaskbarUIController = FallbackTaskbarUIController(recentsActivity)
+        taskbarControllers.uiController = fallbackTaskbarUIController
 
         // Capture registered state listener to send events to in our tests
         val captor = argumentCaptor<StateManager.StateListener<RecentsState>>()
@@ -64,7 +66,7 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
             verify(taskbarDragController, times(1)).setDisallowLongClick(false)
             verify(taskbarAllAppsController, times(1)).setDisallowLongClick(false)
             // verify split selection enabled
-            verify(taskbarPopupController, times(1)).setAllowInitialSplitSelection(true)
+            assertThat(fallbackTaskbarUIController.allowInitialSplitSelection).isTrue()
         }
     }
 
@@ -79,7 +81,7 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
             verify(taskbarDragController, times(1)).setDisallowLongClick(true)
             verify(taskbarAllAppsController, times(1)).setDisallowLongClick(true)
             // verify split selection enabled
-            verify(taskbarPopupController, times(1)).setAllowInitialSplitSelection(false)
+            assertThat(fallbackTaskbarUIController.allowInitialSplitSelection).isFalse()
         }
     }
 }

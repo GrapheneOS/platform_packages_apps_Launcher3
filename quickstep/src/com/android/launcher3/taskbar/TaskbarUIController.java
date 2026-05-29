@@ -20,10 +20,13 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
+import static com.android.launcher3.util.SplitConfigurationOptions.getLogEventForPosition;
 import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
 
 import android.content.Intent;
+import android.content.pm.LauncherApps;
 import android.util.Log;
+import android.util.Pair;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -34,21 +37,26 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.internal.logging.InstanceId;
+import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherState;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
-import com.android.launcher3.popup.SystemShortcut;
+import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.AsyncView;
 import com.android.launcher3.util.SplitConfigurationOptions;
+import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.RecentsAnimationCallbacks;
+import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.GroupTask;
+import com.android.quickstep.util.LogUtils;
 import com.android.quickstep.util.SplitTask;
 import com.android.quickstep.views.TaskContainer;
 import com.android.quickstep.views.TaskView;
@@ -60,7 +68,6 @@ import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 /**
  * Base class for providing different taskbar UI
@@ -70,6 +77,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     protected TaskbarControllers mControllers;
 
     protected boolean mSkipLauncherVisibilityChange;
+    private boolean mAllowInitialSplitSelection;
 
     @CallSuper
     protected void init(TaskbarControllers taskbarControllers) {
@@ -197,6 +205,14 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         return mControllers.taskbarActivityContext.getTaskbarFeatureEvaluator();
     }
 
+    public void setAllowInitialSplitSelection(boolean allowInitialSplitSelection) {
+        mAllowInitialSplitSelection = allowInitialSplitSelection;
+    }
+
+    public boolean getAllowInitialSplitSelection() {
+        return mAllowInitialSplitSelection;
+    }
+
     /**
      * @param ev MotionEvent in screen coordinates.
      * @return Whether any Taskbar item could handle the given MotionEvent if given the chance.
@@ -293,11 +309,22 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         return null;
     }
 
-    public void startSplitSelection(SplitConfigurationOptions.SplitSelectSource splitSelectSource) {
+    @Nullable
+    public SplitPositionOption getSupportedSplitPosition() {
+        if (mControllers == null) return null;
+        boolean canShowSplitOptions = mControllers.taskbarStashController.isInOverview()
+                || !mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar(
+                mControllers.taskbarActivityContext.getDisplayId());
+
+        if (!canShowSplitOptions) return null;
+        return com.android.launcher3.Utilities.getSplitPositionOption(
+                mControllers.taskbarActivityContext.getDeviceProfile());
+    }
+
+    private void startInitialSplitSelection(
+            SplitConfigurationOptions.SplitSelectSource splitSelectSource) {
         RecentsViewInteractor recentsView = getRecentsViewInteractor();
-        if (recentsView == null) {
-            return;
-        }
+        if (recentsView == null) return;
 
         recentsView.findLastActiveTasksAndRunCallback(
                 EMPTY_FILTER,
@@ -312,6 +339,52 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
                     recentsView.initiateSplitSelect(splitSelectSource);
                 }
         );
+    }
+
+    /** Starts split selection */
+    public void startSplitSelection(SplitConfigurationOptions.SplitSelectSource splitSelectSource) {
+        TaskbarActivityContext target = mControllers.taskbarActivityContext;
+
+        // Add callbacks depending on what type of Taskbar context we're in (Taskbar or AllApps)
+        target.onSplitScreenMenuButtonClicked();
+        AbstractFloatingView.closeAllOpenViews(target);
+
+        if (mAllowInitialSplitSelection) {
+            startInitialSplitSelection(splitSelectSource);
+            return;
+        }
+
+        ItemInfo itemInfo = splitSelectSource.getItemInfo();
+
+        // - Immediately launch split with the running app
+        Pair<InstanceId, com.android.launcher3.logging.InstanceId> instanceIds =
+                LogUtils.getShellShareableInstanceId();
+        target.getStatsLogManager().logger()
+                .withItemInfo(itemInfo)
+                .withInstanceId(instanceIds.second)
+                .log(getLogEventForPosition(splitSelectSource.position.stagePosition));
+
+        if (itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
+            WorkspaceItemInfo workspaceItemInfo = (WorkspaceItemInfo) itemInfo;
+            SystemUiProxy.INSTANCE.get(target).startShortcut(
+                    workspaceItemInfo.getIntent().getPackage(),
+                    workspaceItemInfo.getDeepShortcutId(),
+                    splitSelectSource.position.stagePosition,
+                    null,
+                    workspaceItemInfo.user,
+                    instanceIds.first);
+        } else {
+            SystemUiProxy.INSTANCE.get(target).startIntent(
+                    target.getSystemService(LauncherApps.class).getMainActivityLaunchIntent(
+                            itemInfo.getIntent().getComponent(),
+                            null,
+                            itemInfo.user),
+                    itemInfo.user.getIdentifier(),
+                    new Intent(),
+                    splitSelectSource.position.stagePosition,
+                    null,
+                    instanceIds.first);
+        }
     }
 
     /**
@@ -557,19 +630,6 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * Refreshes the resumed state of this ui controller.
      */
     public void refreshResumedState() {}
-
-    /**
-     * Returns a stream of split screen menu options appropriate to the device.
-     */
-    Stream<SystemShortcut.Factory<BaseTaskbarContext>> getSplitMenuOptions() {
-        if (mControllers == null) {
-            return Stream.empty();
-        }
-        return Utilities
-                .getSplitPositionOptions(mControllers.taskbarActivityContext.getDeviceProfile())
-                .stream()
-                .map(mControllers.taskbarPopupController::createSplitShortcutFactory);
-    }
 
     /** Adjusts the hotseat for the bubble bar. */
     public void adjustHotseatForBubbleBar(boolean isBubbleBarVisible) {}

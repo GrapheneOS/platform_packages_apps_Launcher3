@@ -42,6 +42,7 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.splitscreen.SplitShortcut;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ShortcutUtil;
@@ -107,19 +108,17 @@ public class TaskbarShortcutMenuAccessibilityDelegate
         }
 
         TaskbarControllers controllers = mContext.getControllers();
-        if (controllers.taskbarPopupController.canShowSplitScreenOptions()) {
-            boolean supportsSplitScreen = true;
-            if (item instanceof ItemInfoWithIcon info) {
-                supportsSplitScreen = !info.isNonResizeable();
-            }
-            if (supportsSplitScreen && controllers.uiController.getSplitMenuOptions()
-                    .findAny().isPresent()) {
-                // If split options are available, TalkBack supports BOTH top/left and bottom/right
-                // targets because the user initiates the split into one of these sides, and then
-                // chooses the second app.
-                out.add(mActions.get(MOVE_TO_TOP_OR_LEFT));
-                out.add(mActions.get(MOVE_TO_BOTTOM_OR_RIGHT));
-            }
+        boolean supportsSplitScreen = true;
+        if (item instanceof ItemInfoWithIcon info) {
+            supportsSplitScreen = !info.isNonResizeable();
+        }
+        if (supportsSplitScreen
+                && SplitShortcut.SHORTCUT_FACTORY.getShortcut(mContext, item, host) != null) {
+            // If split options are available, TalkBack supports BOTH top/left and bottom/right
+            // targets because the user initiates the split into one of these sides, and then
+            // chooses the second app.
+            out.add(mActions.get(MOVE_TO_TOP_OR_LEFT));
+            out.add(mActions.get(MOVE_TO_BOTTOM_OR_RIGHT));
         }
 
         if (mContext.areAppBubblesSupported()) {
