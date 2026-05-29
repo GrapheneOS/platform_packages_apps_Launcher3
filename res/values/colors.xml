@@ -21,29 +21,17 @@
     <!-- The color tints to apply to the text and drag view when hovering
          over the delete target or the info target -->
     <color name="delete_target_hover_tint">#FFC1C1C1</color>
-    <color name="uninstall_target_hover_tint">#FFF0592B</color>
 
     <color name="focused_background">#80c6c5c5</color>
-
-    <color name="default_shadow_color_no_alpha">#FF000000</color>
-
-    <color name="spring_loaded_panel_color">#40FFFFFF</color>
-    <color name="spring_loaded_highlighted_panel_border_color">#FFF</color>
-
-    <!-- Popup container -->
-    <color name="notification_icon_default_color">#757575</color> <!-- Gray 600 -->
 
     <color name="icon_background">#E0E0E0</color> <!-- Gray 300 -->
 
     <color name="popup_color_primary_light">#FFF</color>
     <color name="popup_color_secondary_light">#F1F3F4</color>
     <color name="popup_color_tertiary_light">#E0E0E0</color> <!-- Gray 300 -->
-    <color name="popup_text_color_light">#1F1F1F</color>
-    <color name="popup_color_neutral_dark">#3C4043</color> <!-- Gray 800 -->
     <color name="popup_color_primary_dark">#3C4043</color> <!-- Gray 800 -->
     <color name="popup_color_secondary_dark">#202124</color>
     <color name="popup_color_tertiary_dark">#757575</color> <!-- Gray 600 -->
-    <color name="popup_text_color_dark">#E3E3E3</color>
 
     <color name="popup_shade_first_light">#F9F9F9</color>
     <color name="popup_shade_second_light">#F1F1F1</color>
@@ -73,9 +61,6 @@
 
     <color name="folder_preview_light">#7FCFFF</color>
     <color name="folder_preview_dark">#1E1F20</color>
-
-    <color name="pagination_indicator_dot_color_light">#0B57D0</color>
-    <color name="pagination_indicator_dot_color_dark">#A8C7FA</color>
 
     <color name="page_indicator_arrow_bg_light">#000000</color>
     <color name="page_indicator_arrow_bg_dark">#FFFFFF</color>
@@ -119,13 +104,6 @@
 
     <color name="widget_picker_blur_fallback">@android:color/system_accent2_200</color>
     <color name="widget_picker_blur_fg">@color/blur_shade_panel_fg</color>
-    <color name="widget_picker_header_background_color">#C2E7FF</color>
-    <color name="widget_picker_selected_tab_text_color">#FFFFFF</color>
-    <color name="widget_picker_suggestions_icon_background_color">#FFFFFF</color>
-    <color name="widget_picker_suggestions_icon_color">#0B57D0</color>
-    <color name="widget_picker_tab_background_selected">#0B57D0</color>
-    <color name="widget_picker_tab_background_unselected">#E3E3E3</color>
-    <color name="widget_picker_unselected_tab_text_color">#444746</color>
 
     <color name="widget_picker_blur_bg">@color/blur_shade_panel_bg</color>
     <color name="widget_picker_sheet_background_bottom_layer">@android:color/transparent</color>
@@ -155,8 +133,6 @@
     <color name="widget_picker_expandable_list_items_background">@color/materialColorSurfaceBright</color>
     <color name="widget_picker_expand_icon_button_background">@color/materialColorSecondaryContainer</color>
     <color name="widget_picker_expand_icon_button_color">@color/materialColorOnSecondaryContainer</color>
-    <color name="widget_picker_expand_button_background_color">@color/widget_picker_secondary_surface_color</color>
-    <color name="widget_picker_expand_button_text_color">@color/widget_picker_header_app_title_color</color>
     <color name="widget_picker_clickable_list_header_background">@color/materialColorSecondaryContainer</color>
     <color name="widget_picker_widgets_container_background">@color/materialColorSurfaceBright</color>
     <color name="widget_picker_featured_header_icon_background">@color/materialColorSurfaceBright</color>
