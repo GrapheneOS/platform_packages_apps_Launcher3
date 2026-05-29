@@ -104,9 +104,14 @@ class OrganizerActivity : ComponentActivity() {
                     val spaceViewModel: SpaceCreatorViewModel =
                         viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
                     ChooseLayout(
-                        viewModel = spaceViewModel,
+                        state = spaceViewModel.chooseLayoutState,
+                        onLayoutSelected = { index -> spaceViewModel.setSelectedLayout(index) },
+                        getWidgetPreviewInfo = { id -> spaceViewModel.getWidgetPreviewInfo(id) },
+                        onAdd = {
+                            spaceViewModel.addSelectedLayoutToWorkspace()
+                            finish()
+                        },
                         onBack = { navController.popBackStack() },
-                        onAdd = { finish() },
                     )
                 }
             }
