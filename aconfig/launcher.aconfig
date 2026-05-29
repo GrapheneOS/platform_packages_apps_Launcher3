@@ -30,13 +30,6 @@ flag {
 }
 
 flag {
-    name: "enable_expanding_pause_work_button"
-    namespace: "launcher"
-    description: "Expand and collapse pause work button while scrolling."
-    bug: "270390779"
-}
-
-flag {
     name: "enable_twoline_allapps"
     namespace: "launcher"
     description: "Enables two line label inside all apps."
