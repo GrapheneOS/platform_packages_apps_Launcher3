@@ -924,14 +924,14 @@ constructor(
     }
 
     fun getKeyboardFocusTaskView(): TaskView? =
-        when (val keyboardFocusTask = keyboardFocusTask) {
+        when (keyboardFocusTask) {
             is KeyboardFocusTask.Unfocused -> null
             is KeyboardFocusTask.CurrentPageTaskView -> recentsView.currentPageTaskView
             is KeyboardFocusTask.ExpectedCurrentTask ->
                 getExpectedCurrentTask(recentsView.runningTaskView)
-            is KeyboardFocusTask.TaskViewWithIds ->
-                recentsView.getTaskViewByTaskIds(keyboardFocusTask.taskIds.toIntArray())
         }
+
+    fun getSnappedTaskView() = getKeyboardFocusTaskView() ?: recentsView.nextPageTaskView
 
     /**
      * Handle when the Delete key is presses. It can be one of the three following cases:
@@ -958,8 +958,6 @@ constructor(
             }
         }
     }
-
-    fun isKeyboardTaskFocusPending() = keyboardFocusTask !is KeyboardFocusTask.Unfocused
 
     fun getAlternatePageWithSameScroll(page: Int): Int {
         val pageScroll = recentsView.getScrollForPage(page)

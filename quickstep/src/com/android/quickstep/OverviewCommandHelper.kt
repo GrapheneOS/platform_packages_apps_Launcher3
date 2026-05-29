@@ -451,17 +451,11 @@ constructor(
                 ) {
                     return true
                 }
-                val focusedTaskIds =
-                    try {
-                        taskbarInteractor.launchFocusedTask().get()
-                    } catch (e: Exception) {
-                        null
-                    }
-                keyboardFocusTask =
-                    if (focusedTaskIds == null) KeyboardFocusTask.Unfocused
-                    else KeyboardFocusTask.TaskViewWithIds(focusedTaskIds)
+                try {
+                    taskbarInteractor.launchFocusedTask().get()
+                } catch (_: Exception) {}
 
-                if (keyboardFocusTask is KeyboardFocusTask.Unfocused) return true
+                return true
             }
 
             SHOW_ALT_TAB ->
@@ -766,9 +760,6 @@ constructor(
 
     private fun onRecentsViewFocusUpdated(command: CommandInfo) {
         val recentsView: RecentsView<*, *> = getVisibleRecentsView(command.displayId) ?: return
-        if (command.type == HIDE_ALT_TAB && keyboardFocusTask !is KeyboardFocusTask.Unfocused) {
-            recentsView.currentPage = recentsView.indexOfChild(recentsView.keyboardFocusTaskView)
-        }
         keyboardFocusTask = KeyboardFocusTask.Unfocused
         recentsView.setKeyboardFocusTask(KeyboardFocusTask.Unfocused)
     }

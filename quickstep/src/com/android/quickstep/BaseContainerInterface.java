@@ -309,15 +309,12 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             if (container == null) {
                 return null;
             }
-            RecentsView recentsView = container.getOverviewPanel();
             STATE_TYPE state = stateFromGestureEndTarget(endTarget);
             ScrimView scrimView = container.getScrimView();
             ObjectAnimator animScrim = ObjectAnimator.ofArgb(scrimView, VIEW_BACKGROUND_COLOR,
                     getOverviewScrimColorForState(container, state));
             animScrim.setDuration(duration);
-            animScrim.setInterpolator(
-                    recentsView == null || !recentsView.isKeyboardTaskFocusPending()
-                            ? LINEAR : INSTANT);
+            animScrim.setInterpolator(LINEAR);
             return new ImmediateAnimator(animScrim);
         }
         return null;

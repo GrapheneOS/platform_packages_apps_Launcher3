@@ -568,8 +568,6 @@ public abstract class RecentsView<
     private int mOverScrollShift = 0;
     private long mScrollLastHapticTimestamp;
 
-    private int mKeyboardTaskFocusSnapAnimationDuration;
-
     protected Map<TaskView, Integer> mTaskViewsDismissPrimaryTranslations = new HashMap<>();
 
     /**
@@ -3013,8 +3011,7 @@ public abstract class RecentsView<
         int largeTaskWidthAndSpacing = 0;
         int snappedTaskRowWidth = 0;
         int expectedSnapReferenceTaskRowWidth = 0;
-        TaskView snappedTaskView = isKeyboardTaskFocusPending()
-                ? getKeyboardFocusTaskView() : getNextPageTaskView();
+        TaskView snappedTaskView = mUtils.getSnappedTaskView();
         TaskView homeTaskView = getHomeTaskView();
         boolean encounteredHomeTaskView = false;
         // Determine the first grid task, or the last desktop task when there are no grid tasks, and
@@ -5293,19 +5290,6 @@ public abstract class RecentsView<
     }
 
     /**
-     * Returns how many pixels the running task is offset on the currently laid out dominant axis
-     * specifically during a Keyboard task focus.
-     */
-    public int getScrollOffsetForKeyboardTaskFocus() {
-        if (!isKeyboardTaskFocusPending()) {
-            return getScrollOffset(getRunningTaskIndex());
-        }
-        return getPagedOrientationHandler().getPrimaryScroll(this)
-                - getScrollForPage(indexOfChild(getKeyboardFocusTaskView()))
-                + getScrollOffset(getRunningTaskIndex());
-    }
-
-    /**
      * Sets whether or not we should clamp the scroll offset.
      * This is used to avoid x-axis movement when swiping up transient taskbar.
      * Should only be set at the beginning and end of the gesture, otherwise a jump may occur.
@@ -5738,42 +5722,10 @@ public abstract class RecentsView<
         return mUtils.getKeyboardFocusTaskView();
     }
 
-    /** Returns whether this RecentsView will be scrolling to a child view for a focus request */
-    public boolean isKeyboardTaskFocusPending() {
-        return mUtils.isKeyboardTaskFocusPending();
-    }
-
-    private boolean isKeyboardTaskFocusPendingForChild(View child) {
-        return isKeyboardTaskFocusPending() && getKeyboardFocusTaskView() == child;
-    }
-
-    @Override
-    protected int getSnapAnimationDuration() {
-        return isKeyboardTaskFocusPending()
-                ? mKeyboardTaskFocusSnapAnimationDuration : super.getSnapAnimationDuration();
-    }
-
-    @Override
-    protected void onVelocityValuesUpdated() {
-        super.onVelocityValuesUpdated();
-        mKeyboardTaskFocusSnapAnimationDuration =
-                getResources().getInteger(R.integer.config_keyboardTaskFocusSnapAnimationDuration);
-    }
-
     @Override
     protected boolean shouldHandleRequestChildFocus(View child) {
-        // If we are already scrolling to a task view and we aren't focusing to this child from
-        // keyboard quick switch, then the focus request has already been handled
-        return mScroller.isFinished() || isKeyboardTaskFocusPendingForChild(child);
-    }
-
-    @Override
-    public void requestChildFocus(View child, View focused) {
-        if (isKeyboardTaskFocusPendingForChild(child)) {
-            updateGridProperties();
-            updateScrollSynchronously();
-        }
-        super.requestChildFocus(child, focused);
+        // If we are already scrolling to a task view, the focus request has already been handled.
+        return mScroller.isFinished();
     }
 
     protected void dispatchScrollChanged() {

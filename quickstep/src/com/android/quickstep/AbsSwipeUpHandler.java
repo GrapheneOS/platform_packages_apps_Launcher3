@@ -25,7 +25,6 @@ import static android.widget.Toast.LENGTH_SHORT;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.EMPHASIZED;
-import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.BaseActivity.EVENT_STARTED;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_STATE_HANDLER;
@@ -98,7 +97,6 @@ import android.util.TimeUtils;
 import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.RemoteAnimationTarget;
-import android.view.SurfaceControl;
 import android.view.View;
 import android.view.View.OnApplyWindowInsetsListener;
 import android.view.ViewGroup;
@@ -172,7 +170,6 @@ import com.android.quickstep.util.SurfaceTransaction;
 import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.SwipePipToHomeAnimator;
 import com.android.quickstep.util.TaskViewSimulator;
-import com.android.quickstep.util.TransformParams;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskContainer;
@@ -1065,8 +1062,7 @@ public abstract class AbsSwipeUpHandler<
         }
         mLauncherTransitionController.setProgress(
                 // Immediately finish the grid transition
-                isKeyboardTaskFocusPending()
-                        ? 1f : Math.max(getCurrentShiftValue(), getScaleProgressDueToScroll()),
+                Math.max(getCurrentShiftValue(), getScaleProgressDueToScroll()),
                 mDragLengthFactor);
     }
 
@@ -1749,7 +1745,7 @@ public abstract class AbsSwipeUpHandler<
         }
         Interpolator interpolator;
         STATE state = mContainerInterface.stateFromGestureEndTarget(endTarget);
-        if (isKeyboardTaskFocusPending() || endTarget == RECENTS) {
+        if (endTarget == RECENTS) {
             interpolator = EMPHASIZED;
         } else if (state.displayOverviewTasksAsGrid(mDp)) {
             interpolator = ACCELERATE_DECELERATE;
@@ -2826,11 +2822,7 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private boolean shouldLinkRecentsViewScroll() {
-        return mRecentsViewScrollLinked && !isKeyboardTaskFocusPending();
-    }
-
-    private boolean isKeyboardTaskFocusPending() {
-        return mRecentsView != null && mRecentsView.isKeyboardTaskFocusPending();
+        return mRecentsViewScrollLinked;
     }
 
     private void onRecentsViewScroll() {
@@ -3144,50 +3136,6 @@ public abstract class AbsSwipeUpHandler<
         mContextInitListener.register(reasonString);
     }
 
-    private boolean shouldFadeOutTargetsForKeyboardQuickSwitch(
-            TransformParams transformParams,
-            TaskViewSimulator taskViewSimulator,
-            float progress) {
-        // Do not fade out if the focus isn't changing to a different task.
-        if (mRecentsView != null && mRecentsView.getKeyboardFocusTaskView()
-                == mRecentsView.getCurrentPageTaskView()) {
-            return false;
-        }
-        RemoteAnimationTargets targets = transformParams.getTargetSet();
-        boolean fadeAppTargets = isKeyboardTaskFocusPending()
-                && targets != null
-                && targets.apps != null
-                && targets.apps.length > 0;
-        float fadeProgress = Utilities.mapBoundToRange(
-                progress,
-                /* lowerBound= */ 0f,
-                /* upperBound= */ KQS_TASK_FADE_ANIMATION_FRACTION,
-                /* toMin= */ 0f,
-                /* toMax= */ 1f,
-                LINEAR);
-        if (!fadeAppTargets || Float.compare(fadeProgress, 1f) == 0) {
-            return false;
-        }
-        SurfaceTransaction surfaceTransaction =
-                transformParams.createSurfaceParams(taskViewSimulator);
-        SurfaceControl.Transaction transaction = surfaceTransaction.getTransaction();
-
-        for (RemoteAnimationTarget app : targets.apps) {
-            transaction.setAlpha(app.leash, 1f - fadeProgress);
-            transaction.setPosition(app.leash,
-                    /* x= */ app.startBounds.left
-                            + (
-                            mContainer.getDeviceProfile().getOverviewProfile().getPageSpacing()
-                            * (mRecentsView.isRtl() ? fadeProgress : -fadeProgress)),
-                    /* y= */ 0f);
-            transaction.setScale(app.leash, 1f, 1f);
-            taskViewSimulator.taskPrimaryTranslation.value =
-                    mRecentsView.getScrollOffsetForKeyboardTaskFocus();
-            taskViewSimulator.apply(transformParams, surfaceTransaction);
-        }
-        return true;
-    }
-
     /**
      * Applies the transform on the recents animation
      */
@@ -3217,12 +3165,7 @@ public abstract class AbsSwipeUpHandler<
                 if (setRecentsScroll) {
                     taskViewSimulator.setScroll(scrollOffset);
                 }
-                TransformParams transformParams = remoteHandle.getTransformParams();
-                if (shouldFadeOutTargetsForKeyboardQuickSwitch(
-                        transformParams, taskViewSimulator, progress)) {
-                    continue;
-                }
-                taskViewSimulator.apply(transformParams);
+                taskViewSimulator.apply(remoteHandle.getTransformParams());
             }
         }
     }
