@@ -46,14 +46,16 @@ internal class AllRunningTasksFilter(private val desktopModeCompatPolicy: Deskto
         return tasks.flatMap { groupTask ->
             when (groupTask) {
                 is DesktopTask -> {
+                    // Redundant check because freeform desktop tasks can never be transparent
+                    // overlays (which must be fullscreen). Kept for backward compatibility.
                     filterTransparentOverlay(groupTask.tasks, desktopModeCompatPolicy).map { task ->
                         SingleTask(task)
                     }
                 }
                 is SingleTask -> {
-                    listOf(groupTask).filter {
-                        it.task.key.windowingMode == WINDOWING_MODE_FULLSCREEN
-                    }
+                    filterTransparentOverlay(listOf(groupTask.task), desktopModeCompatPolicy)
+                        .filter { it.key.windowingMode == WINDOWING_MODE_FULLSCREEN }
+                        .map { SingleTask(it) }
                 }
                 is SplitTask -> {
                     groupTask.tasks.map { task -> SingleTask(task) }

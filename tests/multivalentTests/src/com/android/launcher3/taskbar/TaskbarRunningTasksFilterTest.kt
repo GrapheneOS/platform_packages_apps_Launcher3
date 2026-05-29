@@ -107,6 +107,36 @@ class TaskbarRunningTasksFilterTest {
     }
 
     /**
+     * Case: SingleTask in AllRunningTasksFilter. Verifies that transparent overlays running in
+     * fullscreen mode are filtered out, while non-transparent fullscreen tasks are kept.
+     */
+    @Test
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun allRunningFilter_process_singleTask_fullscreen_filtersTransparentOverlays() {
+        val filter = factory.getFilter()
+        val transparentTask =
+            createSingleTask(
+                id = 1,
+                packageName = "transparentPkg",
+                windowingMode = WINDOWING_MODE_FULLSCREEN,
+            )
+        val normalTask =
+            createSingleTask(
+                id = 2,
+                packageName = "normalPkg",
+                windowingMode = WINDOWING_MODE_FULLSCREEN,
+            )
+
+        whenever(desktopModeCompatPolicy.isTransparentOverlay(any(), any(), any()))
+            .thenReturn(true) //  transparent overlay
+            .thenReturn(false) //  normal task
+
+        val result = filter.process(listOf(transparentTask, normalTask))
+
+        assertThat(result).containsExactly(normalTask)
+    }
+
+    /**
      * Case: SingleTask in AllRunningTasksFilter. Verifies that SingleTasks NOT in fullscreen mode
      * (i.e. they are in windowing mode) are IGNORED.
      */
