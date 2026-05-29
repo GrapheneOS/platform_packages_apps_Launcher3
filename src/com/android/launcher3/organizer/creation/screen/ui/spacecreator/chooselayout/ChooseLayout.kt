@@ -45,23 +45,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -124,13 +122,30 @@ fun ChooseLayout(
                             workspaceProfile.cellHeightPx.toFloat()
                     }
 
+                val density = LocalDensity.current
+                val (cellLayoutBorderSpaceHorizontal, cellLayoutBorderSpaceVertical) =
+                    remember(density, workspaceProfile) {
+                        with(density) {
+                            workspaceProfile.cellLayoutBorderSpacePx.x.toDp() to
+                                workspaceProfile.cellLayoutBorderSpacePx.y.toDp()
+                        }
+                    }
+
                 val cardSize =
-                    remember(screenWidth, cellAspectRatio, gridSize) {
+                    remember(
+                        screenWidth,
+                        cellAspectRatio,
+                        gridSize,
+                        cellLayoutBorderSpaceHorizontal,
+                        cellLayoutBorderSpaceVertical,
+                    ) {
                         ChooseLayoutMath.calculateCardSize(
                             screenWidth = screenWidth,
                             cellAspectRatio = cellAspectRatio,
                             gridColumns = gridSize.x,
                             gridRows = gridSize.y,
+                            cellLayoutBorderSpaceHorizontal = cellLayoutBorderSpaceHorizontal,
+                            cellLayoutBorderSpaceVertical = cellLayoutBorderSpaceVertical,
                         )
                     }
 
@@ -158,6 +173,11 @@ fun ChooseLayout(
                             gridSize = gridSize,
                             width = cardSize.innerWidth,
                             height = cardSize.innerHeight,
+                            spacing =
+                                CellLayoutComposeItemSpacing(
+                                    cellLayoutBorderSpaceHorizontal,
+                                    cellLayoutBorderSpaceVertical,
+                                ),
                             getWidgetPreviewInfo = getWidgetPreviewInfo,
                         )
                     }
@@ -196,6 +216,7 @@ fun LayoutPreview(
     gridSize: CellLayoutComposeSize,
     width: Dp,
     height: Dp,
+    spacing: CellLayoutComposeItemSpacing,
     getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
 ) {
     Row(
@@ -209,11 +230,7 @@ fun LayoutPreview(
             width = width,
             height = height,
             gridSize = gridSize,
-            spacing =
-                CellLayoutComposeItemSpacing(
-                    ChooseLayoutDimens.cellItemSpacing,
-                    ChooseLayoutDimens.cellItemSpacing,
-                ),
+            spacing = spacing,
             modifier =
                 Modifier.padding(
                     horizontal = ChooseLayoutDimens.previewInsetHorizontal,
@@ -308,61 +325,25 @@ private fun WidgetItemPreview(
 
 @Composable
 fun AppIcon(item: WorkspaceItemInfo, width: Dp, height: Dp) {
-    var sizeScale by remember { mutableStateOf(Size(1f, 1f)) }
-    val density = LocalDensity.current
-    Box(
-        Modifier.graphicsLayer {
-            scaleX = sizeScale.width
-            scaleY = sizeScale.height
-        }
-    ) {
-        AndroidView(
-            modifier =
-                Modifier.onSizeChanged {
-                    if (it.width == 0 || it.height == 0) return@onSizeChanged
-                    val minScale =
-                        minOf(
-                            with(density) { width.toPx() } / it.width,
-                            with(density) { height.toPx() } / it.height,
-                        )
-                    sizeScale = Size(minScale, minScale)
-                },
-            factory = { context ->
-                (LayoutInflater.from(Launcher.ACTIVITY_TRACKER.getCreatedContext())
-                        .inflate(R.layout.app_icon, LinearLayout(context), false) as BubbleTextView)
-                    .apply { applyFromWorkspaceItem(item) }
-            },
-        )
-    }
+    AndroidView(
+        modifier = Modifier.scaleToFit(width, height),
+        factory = { context ->
+            (LayoutInflater.from(Launcher.ACTIVITY_TRACKER.getCreatedContext())
+                    .inflate(R.layout.app_icon, LinearLayout(context), false) as BubbleTextView)
+                .apply { applyFromWorkspaceItem(item) }
+        },
+    )
 }
 
 @Composable
 fun FolderPreviewIcon(item: FolderInfo, width: Dp, height: Dp) {
-    var sizeScale by remember { mutableStateOf(Size(1f, 1f)) }
-    val density = LocalDensity.current
-    Box(
-        Modifier.graphicsLayer {
-            scaleX = sizeScale.width
-            scaleY = sizeScale.height
-        }
-    ) {
-        AndroidView(
-            modifier =
-                Modifier.onSizeChanged {
-                    if (it.width == 0 || it.height == 0) return@onSizeChanged
-                    val minScale =
-                        minOf(
-                            with(density) { width.toPx() } / it.width,
-                            with(density) { height.toPx() } / it.height,
-                        )
-                    sizeScale = Size(minScale, minScale)
-                },
-            factory = {
-                val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()
-                FolderIcon.inflateFolderAndIcon(R.layout.folder_icon, launcher, null, item)
-            },
-        )
-    }
+    AndroidView(
+        modifier = Modifier.scaleToFit(width, height),
+        factory = { _ ->
+            val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()
+            FolderIcon.inflateFolderAndIcon(R.layout.folder_icon, launcher, null, item)
+        },
+    )
 }
 
 @Composable
@@ -434,8 +415,41 @@ object ChooseLayoutDimens {
     val paginationDotsHeight = 48.dp
     val previewPageBackgroundColor = 0x52FFFFFF
     val previewCornerSize = 28.dp
-    val cellItemSpacing = 16.dp
     val outerCardWidthRatio = 0.757f
     val spacerBelowPager = 24.dp
     val spacerBelowDots = 32.dp
 }
+
+/**
+ * A custom layout modifier that measures the child at its natural size, scales its visual
+ * representation to fit inside target dimensions, and reports the scaled boundaries to the parent
+ * in a single layout pass.
+ */
+fun Modifier.scaleToFit(targetWidth: Dp, targetHeight: Dp): Modifier =
+    this.layout { measurable, constraints ->
+        // 1. Measure the child view at its natural, unconstrained bounds
+        val placeable = measurable.measure(Constraints())
+        if (placeable.width == 0 || placeable.height == 0) {
+            return@layout layout(0, 0) {}
+        }
+
+        // 2. Calculate the required uniform scale factor to fit within target bounds
+        val targetWidthPx = targetWidth.toPx()
+        val targetHeightPx = targetHeight.toPx()
+
+        val scaleX = targetWidthPx / placeable.width
+        val scaleY = targetHeightPx / placeable.height
+        val scale = minOf(scaleX, scaleY)
+
+        val finalWidth = (placeable.width * scale).toInt()
+        val finalHeight = (placeable.height * scale).toInt()
+
+        // 3. Report the scaled layout dimensions to parent and place with graphics layer scale
+        layout(finalWidth, finalHeight) {
+            placeable.placeWithLayer(0, 0) {
+                this.scaleX = scale
+                this.scaleY = scale
+                this.transformOrigin = TransformOrigin(0f, 0f) // Scale from top-left origin
+            }
+        }
+    }
