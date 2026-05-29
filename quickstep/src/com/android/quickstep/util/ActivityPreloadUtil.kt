@@ -23,7 +23,6 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
-import com.android.launcher3.display.DisplayController
 import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LockedUserState
@@ -42,7 +41,6 @@ constructor(
     private val lockedUserState: LockedUserState,
     private val deviceStateRepo: PerDisplayRepository<RecentsAnimationDeviceState>,
     private val overviewComponentObserver: PostUnlockObject<OverviewComponentObserver>,
-    private val displayController: DisplayController,
     @Ui private val uiExecutor: Executor,
     private val activityManagerWrapper: ActivityManagerWrapper,
     private val restoreStateManager: RestoreStateManager,
@@ -85,15 +83,6 @@ constructor(
                         ?.createdContainer != null
             )
                 return
-
-            if (
-                displayController.getInfoForDisplay(context.displayId)?.isInDesktopFirstMode ==
-                    true && !overviewComponentObserver.isHomeAndOverviewSame
-            ) {
-                // TODO(b/505433044): Re-enable preloading of  RecentsActivity in desktop-first mode
-                // once WM side is fixed.
-                return
-            }
 
             val overviewIntent = Intent(overviewComponentObserver.overviewIntentIgnoreSysUiState)
             uiExecutor.execute {

@@ -21,8 +21,6 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.displaylib.PerDisplayRepository
-import com.android.launcher3.display.DisplayController
-import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.PostUnlockObject
@@ -52,7 +50,6 @@ class ActivityPreloadUtilTest {
     private val overviewComponentObserverPostUnlockObject =
         mock<PostUnlockObject<OverviewComponentObserver>>()
     private val overviewComponentObserver = mock<OverviewComponentObserver>()
-    private val displayController = mock<DisplayController>()
     private val uiExecutor = Executor { it.run() }
     private val activityManagerWrapper = mock<ActivityManagerWrapper>()
     private val restoreStateManager = mock<RestoreStateManager>()
@@ -77,7 +74,6 @@ class ActivityPreloadUtilTest {
                 lockedUserState,
                 deviceStateRepo,
                 overviewComponentObserverPostUnlockObject,
-                displayController,
                 uiExecutor,
                 activityManagerWrapper,
                 restoreStateManager,
@@ -117,16 +113,6 @@ class ActivityPreloadUtilTest {
     @Test
     fun skipPreloadWhenRestoreDbTaskPending() {
         whenever(restoreStateManager.isPending()).thenReturn(true)
-        sut.preloadOverviewForTIS(context, fromInit = false)
-        verify(activityManagerWrapper, never()).preloadRecentsActivity(any())
-    }
-
-    @Test
-    fun skipPreloadInDesktopFirstMode() {
-        val displayInfo =
-            mock<LauncherDisplayInfo>().apply { whenever(isInDesktopFirstMode).thenReturn(true) }
-        whenever(displayController.getInfoForDisplay(DISPLAY_ID)).thenReturn(displayInfo)
-        whenever(overviewComponentObserver.isHomeAndOverviewSame).thenReturn(false)
         sut.preloadOverviewForTIS(context, fromInit = false)
         verify(activityManagerWrapper, never()).preloadRecentsActivity(any())
     }
