@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
@@ -429,6 +430,7 @@ private fun FloatingMenu(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DeleteWorkspace(onDeleteClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -462,7 +464,7 @@ private fun DeleteWorkspace(onDeleteClick: () -> Unit) {
             Text(
                 text = "Delete",
                 color = colorResource(R.color.materialColorOnTertiaryFixedVariant),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleSmallEmphasized,
             )
         }
     }
