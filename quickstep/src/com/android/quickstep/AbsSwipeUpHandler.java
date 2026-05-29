@@ -73,6 +73,7 @@ import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHO
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
 import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
 import static com.android.window.flags.Flags.gestureNavFlingToRecents;
+import static com.android.window.flags.Flags.navbarRecentsHandleFade;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 
@@ -1358,6 +1359,12 @@ public abstract class AbsSwipeUpHandler<
                 hideDimLayer(/*immediate*/ true);
                 break;
             case RECENTS:
+                if (gesturePapercutsPart1() && navbarRecentsHandleFade()) {
+                    // Early detach the nav bar if endTarget is determined as RECENTS
+                    if (mRecentsAnimationController != null) {
+                        mRecentsAnimationController.detachNavigationBarFromApp(true);
+                    }
+                }
                 hideDimLayer(/*immediate*/ false);
                 break;
             case NEW_TASK:
@@ -2672,8 +2679,10 @@ public abstract class AbsSwipeUpHandler<
 
     private void finishCurrentTransitionToRecents() {
         mStateCallback.setStateOnUiThread(STATE_CURRENT_TASK_FINISHED);
-        if (mRecentsAnimationController != null) {
-            mRecentsAnimationController.detachNavigationBarFromApp(true);
+        if (!gesturePapercutsPart1() || !navbarRecentsHandleFade()) {
+            if (mRecentsAnimationController != null) {
+                mRecentsAnimationController.detachNavigationBarFromApp(true);
+            }
         }
     }
 
