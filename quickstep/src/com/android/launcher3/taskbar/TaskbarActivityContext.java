@@ -2255,17 +2255,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     : null;
         }
 
-        boolean isEmptyDeskHome = showDesktopTaskbarForFreeformDisplay()
-                && mControllers.uiController.isOnHomeScreen();
-        boolean isInDesktopMode = isInDesktopMode() || isEmptyDeskHome;
         if (enableShellSlideInForRunningTaskFromTaskbar() && isDesktopWindowingSingleTask(task)
-                && !isInDesktopMode) {
+                && !isDesktopOrEmptyHome()) {
             // Don't use RemoteTransition here so the Shell's slide in implementation is used for
             // fullscreen to desk slide in.
             return null;
         }
 
-        if (enableTaskbarDeskToFullscreenSwitch() && isInDesktopMode) {
+        if (enableTaskbarDeskToFullscreenSwitch() && isDesktopOrEmptyHome()) {
             // Let the Shell animate a switch from desktop mode to whatever task we're launching. It
             // may result to a desk slide-in/out animation.
             return null;
@@ -2284,6 +2281,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     "SlideInTransition");
         }
         return null;
+    }
+
+    private boolean isDesktopOrEmptyHome() {
+        boolean isEmptyDeskHome = showDesktopTaskbarForFreeformDisplay()
+                && mControllers.uiController.isOnHomeScreen();
+        return isInDesktopMode() || isEmptyDeskHome;
     }
 
     private boolean isDesktopWindowingSingleTask(GroupTask task) {
@@ -2375,7 +2378,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 Task task = ((SingleTask) groupTasks.getFirst()).getTask();
                 ActivityOptionsWrapper opts = getActivityLaunchOptions(null, info);
                 boolean isOpeningFromFullscreen = !(enableTaskbarDeskToFullscreenSwitch()
-                        && isInDesktopMode());
+                        && isDesktopOrEmptyHome());
                 if (isOpeningFromFullscreen) {
                     // Use slide-in transition for fullscreen-to-fullscreen transition, no slide-in
                     // happens if app already on top. Shell will handle other slide-in cases.
