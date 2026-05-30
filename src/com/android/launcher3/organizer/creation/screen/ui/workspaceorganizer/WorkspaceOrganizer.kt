@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
@@ -79,7 +80,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.android.launcher3.Flags
 import com.android.launcher3.R
+import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerAddScreenButton
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerCloseButton
 
@@ -272,21 +275,34 @@ fun LazyGridItemScope.reorderableItem(
             translationY = currentOffset.y
         }
         .pointerInput(page.pageId, state) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = {
-                    onDragStart()
-                    state.onDragStart(page.pageId, currentPages)
-                },
-                onDragEnd = { state.onDragEnd(onDragEnd) },
-                onDragCancel = { state.onDragCancel() },
-                onDrag = { change, dragAmount ->
-                    if (state.draggedItemPageId != page.pageId)
-                        return@detectDragGesturesAfterLongPress
+            val handleDragStart: (Offset) -> Unit = {
+                onDragStart()
+                state.onDragStart(page.pageId, currentPages)
+            }
+            val handleDragEnd: () -> Unit = { state.onDragEnd(onDragEnd) }
+            val handleDragCancel: () -> Unit = { state.onDragCancel() }
+            val handleDrag: (PointerInputChange, Offset) -> Unit = { change, dragAmount ->
+                if (state.draggedItemPageId == page.pageId) {
                     change.consume()
                     state.onDrag(dragAmount)
                     state.reorderItemForDrag(gridState, currentPages)
-                },
-            )
+                }
+            }
+            if (Flags.enableCursorDrivenWorkflows()) {
+                detectDragGesturesByPointerType(
+                    onDragStart = { offset, _ -> handleDragStart(offset) },
+                    onDragEnd = handleDragEnd,
+                    onDragCancel = handleDragCancel,
+                    onDrag = handleDrag,
+                )
+            } else {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = handleDragStart,
+                    onDragEnd = handleDragEnd,
+                    onDragCancel = handleDragCancel,
+                    onDrag = { change, dragAmount -> handleDrag(change, dragAmount) },
+                )
+            }
         }
 }
 
