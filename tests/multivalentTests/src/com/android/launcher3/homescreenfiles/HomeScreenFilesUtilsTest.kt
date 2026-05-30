@@ -20,6 +20,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
@@ -31,14 +32,17 @@ import com.android.launcher3.util.SandboxApplication
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /** Tests for [HomeScreenFilesUtils]. */
@@ -121,5 +125,53 @@ class HomeScreenFilesUtilsTest {
 
         // Assert expectations.
         assertThat(HomeScreenFilesUtils.canPasteFromClipboard(app, item)).isEqualTo(expectCanPaste)
+    }
+
+    @Test
+    fun testCopyToClipboard() {
+        testCopyToClipboard(useDirectory = false)
+        testCopyToClipboard(useDirectory = true)
+    }
+
+    private fun testCopyToClipboard(useDirectory: Boolean) {
+        val file =
+            HomeScreenFile(
+                uri = mock(),
+                displayName = if (useDirectory) "Folder" else "File",
+                mimeType = if (useDirectory) MIME_TYPE_DIR else "text/plain",
+                isDirectory = useDirectory,
+                user = mock(),
+            )
+
+        // Mock clipboard.
+        val clipboardManager =
+            mock<ClipboardManager>().also { clipboardManager ->
+                app.mockService(
+                    Context.CLIPBOARD_SERVICE,
+                    ClipboardManager::class.java,
+                    clipboardManager,
+                )
+            }
+
+        // Attempt to copy to clipboard.
+        assertTrue(HomeScreenFilesUtils.copyToClipboard(app, file))
+
+        // Verify expected clipboard interactions.
+        val clipData = argumentCaptor<ClipData>()
+        verify(clipboardManager).setPrimaryClip(clipData.capture())
+        with(clipData.firstValue) {
+
+            // Verify expected description.
+            assertThat(description.label.isEmpty()).isTrue()
+            assertThat(description.mimeTypeCount).isEqualTo(1)
+            assertThat(description.getMimeType(0)).isEqualTo(file.mimeType)
+
+            // Verify expected item.
+            assertThat(itemCount).isEqualTo(1)
+            assertThat(getItemAt(0).uri).isEqualTo(file.uri)
+
+            // Verify the description has been marked as supported.
+            verify(fileOperationServiceProxy).markSupportedUntrusted(description)
+        }
     }
 }
