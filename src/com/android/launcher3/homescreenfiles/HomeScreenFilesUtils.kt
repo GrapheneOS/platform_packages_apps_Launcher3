@@ -95,6 +95,7 @@ class HomeScreenFilesUtils {
         fun copyToClipboard(context: Context, file: HomeScreenFile): Boolean {
             val mimeType = if (file.isDirectory) MIME_TYPE_DIR else file.mimeType
             val clip = ClipData("", arrayOf(mimeType), ClipData.Item(file.uri))
+            FileOperationServiceProxy.INSTANCE[context].markSupportedUntrusted(clip.description)
             return ClipboardUtil.copyToClipboard(context, clip)
         }
 

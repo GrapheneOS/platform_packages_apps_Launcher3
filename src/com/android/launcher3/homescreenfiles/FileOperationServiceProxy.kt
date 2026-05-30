@@ -25,6 +25,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Message
+import android.os.PersistableBundle
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
@@ -84,6 +85,15 @@ constructor(
      */
     fun isSupportedUntrusted(description: ClipDescription?): Boolean =
         description?.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } == true
+
+    /**
+     * Marks the specified clip [description] as likely being supported by the file operation
+     * service. Note that this does NOT establish trust.
+     */
+    fun markSupportedUntrusted(description: ClipDescription) {
+        if (description.extras == null) description.extras = PersistableBundle()
+        description.extras.putString(DOCS_UI_EXTRA_PREFIX, null)
+    }
 
     /**
      * Copies the file backed by the specified [uri] to the home screen temp directory. The returned

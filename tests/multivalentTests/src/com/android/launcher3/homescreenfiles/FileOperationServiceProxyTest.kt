@@ -272,6 +272,17 @@ class FileOperationServiceProxyTest {
         assertTrue(proxy.isSupportedUntrusted(description))
     }
 
+    @Test
+    fun testMarkSupportedUnsafe() {
+        // Verify state before marking description.
+        val description = ClipDescription("label", arrayOf("mimeType"))
+        assertFalse(proxy.isSupportedUntrusted(description))
+
+        // Verify state after marking description.
+        proxy.markSupportedUntrusted(description)
+        assertTrue(proxy.isSupportedUntrusted(description))
+    }
+
     private fun createProxy() =
         FileOperationServiceProxy(app, executor, fileFactory, messengerFactory)
 
