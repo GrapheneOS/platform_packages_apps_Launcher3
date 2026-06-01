@@ -2122,6 +2122,13 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * Returns true if the taskbar is shown on home screen.
+     */
+    protected boolean isTaskbarShownOnHome() {
+        return false;
+    }
+
+    /**
      * Finds the first view on homescreen matching the provided parameters, optimized to finding a
      * suitable view for the app close animation.
      *
@@ -2149,7 +2156,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         List<CellLayout> containers = new ArrayList<>(mWorkspace.getPanelCount() + 1);
-        containers.add(mWorkspace.getHotseat());
+        if (!isTaskbarShownOnHome()) {
+            // Does not iterate over hotseat on desktop-first context since hotseat is
+            // expected to be invisible.
+            containers.add(mWorkspace.getHotseat());
+        }
         mWorkspace.forEachVisiblePage(page -> containers.add((CellLayout) page));
         CellLayout[] containerArray = containers.toArray(new CellLayout[0]);
         LauncherBindableItemsContainer visibleContainer =
