@@ -308,6 +308,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     private boolean mIsTaskbarSystemActionRegistered = false;
     private TaskbarSharedState mTaskbarSharedState;
+    private boolean mIsStashIntentDeferred;
 
     // Used to mark whether we are in test mode to mark whether the nav bar shows in SUW
     @VisibleForTesting
@@ -440,6 +441,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         notifyStashChange(/* visible */ false, /* stashed */ isStashedInApp());
 
         mControllers.runAfterInit(() -> {
+            mControllers.taskbarAutohideSuspendController.setStashSuspensionListener(
+                    isSuspended -> {
+                        if (!isSuspended && mIsStashIntentDeferred) {
+                            updateAndAnimateTransientTaskbar(true);
+                        }
+                    });
             if  (shouldAllowTaskbarToAutoStash()) {
                 tryStartTaskbarTimeout(false);
             }
@@ -760,20 +767,22 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                                 + mControllers.taskbarAutohideSuspendController.getFlagsString()
                                 + " " + TestProtocol.getStackTrace());
             }
-            // Avoid stashing if autohide is currently suspended.
+            // Avoid stashing if autohide is currently suspended, but intent has been recorded.
+            mIsStashIntentDeferred = true;
             return;
         }
 
-        boolean shouldApplyState = false;
+        boolean stateChanged = false;
+        if (hasAnyFlag(FLAG_STASHED_IN_APP_AUTO) != stash) {
+            mTaskbarSharedState.taskbarWasStashedAuto = stash;
+            stateChanged = updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, stash);
+        }
+
+        boolean shouldApplyState = stateChanged || mIsStashIntentDeferred;
+        mIsStashIntentDeferred = false;
 
         if (delayTaskbarBackground) {
             mControllers.taskbarStashController.updateStateForFlag(FLAG_DELAY_TASKBAR_BG_TAG, true);
-            shouldApplyState = true;
-        }
-
-        if (hasAnyFlag(FLAG_STASHED_IN_APP_AUTO) != stash) {
-            mTaskbarSharedState.taskbarWasStashedAuto = stash;
-            updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, stash);
             shouldApplyState = true;
         }
 
@@ -1878,6 +1887,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         pw.println(prefix + "\tmStashedHeight=" + mStashedHeight);
         pw.println(prefix + "\tmUnstashedHeight=" + mUnstashedHeight);
         pw.println(prefix + "\tmIsStashed=" + mIsStashed);
+        pw.println(prefix + "\tmIsStashIntentDeferred=" + mIsStashIntentDeferred);
         pw.println(prefix + "\tappliedState=" + getStateString(mStatePropertyHolder.mPrevFlags));
         pw.println(prefix + "\tmState=" + getStateString(mState));
         pw.println(prefix + "\tmIsImeVisible=" + mIsImeVisible);
