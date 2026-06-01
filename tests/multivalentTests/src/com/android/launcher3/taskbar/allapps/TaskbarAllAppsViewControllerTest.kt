@@ -17,10 +17,12 @@
 package com.android.launcher3.taskbar.allapps
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.appprediction.AppsDividerView
 import com.android.launcher3.appprediction.AppsDividerView.DividerType
 import com.android.launcher3.appprediction.PredictionRowView
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
@@ -132,7 +134,7 @@ class TaskbarAllAppsViewControllerTest {
     }
 
     @Test
-    fun testShow_firstAllAppsVisit_hasAllAppsTextDivider() {
+    fun testShow_firstAllAppsVisit_hasExpectedDivider() {
         allAppsVisitedCount = 0
         val viewController = createViewController()
         runOnTaskbarUiThreadSync { viewController.show(false) }
@@ -144,7 +146,9 @@ class TaskbarAllAppsViewControllerTest {
                 .setPredictedApps(TEST_PREDICTED_APPS)
             appsView.floatingHeaderView.findFixedRowByType(AppsDividerView::class.java).dividerType
         }
-        assertThat(dividerType).isEqualTo(DividerType.ALL_APPS_LABEL)
+        val isDesktop = context.appComponent.idp.deviceType == InvariantDeviceProfile.TYPE_DESKTOP
+        val expectedDivider = if (isDesktop) DividerType.LINE else DividerType.ALL_APPS_LABEL
+        assertThat(dividerType).isEqualTo(expectedDivider)
     }
 
     @Test
