@@ -380,7 +380,7 @@ private fun FolderPreview(
         Text(
             text = stringResource(topicData.topic.labelRes),
             color = colorResource(R.color.materialColorOnSurface),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
         )
     }
