@@ -44,6 +44,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Matrix;
@@ -124,7 +125,8 @@ public final class TaskViewUtils {
      * opening remote target (which we don't get until onAnimationStart) will resolve to a TaskView.
      */
     public static TaskView findTaskViewToLaunch(
-            RecentsView<?, ?> recentsView, View v, @Nullable AnimatedSurface[] surfaces) {
+            RecentsView<?, ?> recentsView, View v, @Nullable AnimatedSurface[] surfaces,
+            @Nullable TransitionInfo info) {
         if (v instanceof TaskView taskView) {
             return recentsView.isTaskViewVisible(taskView) ? taskView : null;
         }
@@ -147,30 +149,40 @@ public final class TaskViewUtils {
             }
         }
 
-        if (surfaces == null) {
-            return null;
-        }
-        // Resolve the opening task id
-        int openingTaskId = -1;
-        for (AnimatedSurface surface : surfaces) {
-            if (AnimatedSurfaceUtils.isOpening(surface)) {
-                openingTaskId = surface.taskId;
-                break;
+        if (surfaces != null) {
+            // Resolve the opening task id
+            int openingTaskId = INVALID_TASK_ID;
+            for (AnimatedSurface surface : surfaces) {
+                if (AnimatedSurfaceUtils.isOpening(surface)) {
+                    openingTaskId = surface.taskId;
+                    break;
+                }
+            }
+
+            TaskView taskView = recentsView.getTaskViewByTaskId(openingTaskId);
+            if (taskView != null && recentsView.isTaskViewVisible(taskView)) {
+                return taskView;
             }
         }
 
-        // If there is no opening task id, fall back to the normal app icon launch animation
-        if (openingTaskId == -1) {
-            return null;
+        if (info != null) {
+            // Iterate through all opening changes. For tile purposes, we check existence
+            // in Overview. If a matching tile is found, we use it directly.
+            for (TransitionInfo.Change change : info.getChanges()) {
+                if (change.getMode() == android.view.WindowManager.TRANSIT_OPEN
+                        || change.getMode() == android.view.WindowManager.TRANSIT_TO_FRONT) {
+                    ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+                    if (taskInfo != null) {
+                        TaskView taskView = recentsView.getTaskViewByTaskId(taskInfo.taskId);
+                        if (taskView != null && recentsView.isTaskViewVisible(taskView)) {
+                            return taskView;
+                        }
+                    }
+                }
+            }
         }
 
-        // If the opening task id is not currently visible in overview, then fall back to normal app
-        // icon launch animation
-        TaskView taskView = recentsView.getTaskViewByTaskId(openingTaskId);
-        if (taskView == null || !recentsView.isTaskViewVisible(taskView)) {
-            return null;
-        }
-        return taskView;
+        return null;
     }
 
     public static <T extends Context & RecentsViewContainer & StatefulContainer<?>>
@@ -668,7 +680,8 @@ public final class TaskViewUtils {
         boolean skipLauncherChanges = !launcherClosing;
 
         TaskView taskView = findTaskViewToLaunch(recentsView, v,
-                appTargets == null ? null : AnimatedSurfaceUtils.mapFromTargets(appTargets));
+                appTargets == null ? null : AnimatedSurfaceUtils.mapFromTargets(appTargets),
+                /* info= */ null);
         if (taskView == null) {
             Log.w(TAG, "composeRecentsLaunchAnimator - no TaskView to launch");
             return;
