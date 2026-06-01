@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar;
 import static android.os.Trace.TRACE_TAG_APP;
 import static android.os.Trace.traceBegin;
 import static android.os.Trace.traceEnd;
+import static android.view.MotionEvent.BUTTON_SECONDARY;
 import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
 import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
@@ -88,9 +89,11 @@ import com.android.launcher3.taskbar.TaskbarOverflowView.OverflowType;
 import com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer;
 import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarDividerContainer;
+import com.android.launcher3.taskbar.customization.TaskbarIconContainersCoordinator;
 import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator;
 import com.android.launcher3.taskbar.customization.containers.TaskbarHandoffSuggestionContainer;
 import com.android.launcher3.taskbar.customization.containers.TaskbarPinnedAppIconContainer;
+import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer;
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarPinnedAppsIconsViewFactory;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
 import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
@@ -166,6 +169,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     // Only non-null when there is handoff suggestions.
     @Nullable private TaskbarHandoffSuggestionContainer mTaskbarHandoffSuggestionContainer;
 
+    // Only non-null when taskbar container is enabled.
+    @Nullable private TaskbarRecentsAppsIconContainer mRecentsAppIconContainer;
+
     // Only non-null when device supports having a Taskbar Overflow button for pinned items.
     @Nullable private TaskbarOverflowView mTaskbarPinnedOverflowView;
 
@@ -216,6 +222,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     private int mNumStaticViews;
 
+    private final TaskbarIconContainersCoordinator mTaskbarIconContainersCoordinator;
+
     private Set<GroupTask> mPrevRecentTasks = Collections.emptySet();
     private Set<GroupTask> mPrevOverflowTasks = Collections.emptySet();
 
@@ -236,15 +244,16 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
         mActivityContext = ActivityContext.lookupContext(context);
+        mTaskbarIconContainersCoordinator = new TaskbarIconContainersCoordinator(this);
         mIconLayoutBounds = mActivityContext.getTransientTaskbarBounds();
         Resources resources = getResources();
         mIsRtl = Utilities.isRtl(resources);
         mTaskbarUiState = TaskbarUiStateMonitor.INSTANCE.get(context)
                 .getTaskbarUiState(context.getDisplayId());
         mUnpinnedHitRectBuffer = resources.getDimensionPixelSize(
-            R.dimen.taskbar_unpinned_hit_rect_buffer);
+                R.dimen.taskbar_unpinned_hit_rect_buffer);
         mPinnedHitRectBuffer = resources.getDimensionPixelSize(
-            R.dimen.taskbar_pinned_hit_rect_buffer);
+                R.dimen.taskbar_pinned_hit_rect_buffer);
 
         mTaskbarUiState.setIsTaskbarViewShown(isShown());
         mTransientTaskbarMinWidth = resources.getDimension(R.dimen.transient_taskbar_min_width);
@@ -269,6 +278,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     TaskbarPinnedAppIconContainer.create(context, mItemMarginLeftRight);
             mTaskbarHandoffSuggestionContainer =
                     TaskbarHandoffSuggestionContainer.create(context, mItemMarginLeftRight);
+            mRecentsAppIconContainer =
+                    TaskbarRecentsAppsIconContainer.create(context, mItemMarginLeftRight);
         }
 
         int padding = dpToPx(specsEvaluator.getTaskbarIconPadding(), mActivityContext);
@@ -391,11 +402,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             numStaticViews++;
         }
 
-        if (mHotseatIconsContainer != null) {
-            addView(mHotseatIconsContainer, mIsRtl ? 0 : numStaticViews);
-            numStaticViews++;
-        }
-
         if (mActivityContext.getDeviceProfile().getHotseatProfile().isQsbInline()) {
             addView(mQsb, mIsRtl ? numStaticViews : 0);
             mQsb.setVisibility(View.INVISIBLE);
@@ -478,6 +484,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             mTaskbarHandoffSuggestionContainer.setUpCallbacks(callbacks);
         }
 
+        if (mRecentsAppIconContainer != null) {
+            mRecentsAppIconContainer.setUpCallbacks(callbacks);
+        }
+
         if (mTaskbarPinnedOverflowView != null) {
             mTaskbarPinnedOverflowView.setOnClickListener(
                     mControllerCallbacks.getPinnedOverflowOnClickListener());
@@ -542,7 +552,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
                 int maxIndex = indexOfChild(mTaskbarPinnedOverflowView);
                 if (maxIndex < 0 && dividerIndex > dropSpotOffset) {
-                    maxIndex =  dividerIndex;
+                    maxIndex = dividerIndex;
                 } else if (maxIndex < 0) {
                     maxIndex = getChildCount();
                 }
@@ -708,6 +718,102 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         updateItems(hotseatItemInfos, recentTasks, handoffSuggestions, false);
     }
 
+    private void updateItemsWithIconContainers(ItemInfo[] hotseatItemInfos,
+            List<GroupTask> recentTasks, List<HandoffSuggestion> handoffSuggestions,
+            boolean forceUpdateHotseat) {
+        if (!mIsRtl) {
+            addAllAppsButtonContainer();
+            addRemoteAppsButtonContainer();
+            addAllAppsDividerButtonContainer(!recentTasks.isEmpty());
+            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
+            addRecentsDividerButtonContainer(!recentTasks.isEmpty());
+            addRecentsContainer(recentTasks);
+            addHandoffSuggestionsContainer(handoffSuggestions);
+        } else {
+            addHandoffSuggestionsContainer(handoffSuggestions);
+            addRecentsContainer(recentTasks.reversed());
+            addRecentsDividerButtonContainer(!recentTasks.isEmpty());
+            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
+            addAllAppsDividerButtonContainer(!recentTasks.isEmpty());
+            addRemoteAppsButtonContainer();
+            addAllAppsButtonContainer();
+        }
+
+        if (recentTasks.isEmpty() && hotseatItemInfos.length == 0) {
+            removeView(mTaskbarDividerContainer);
+        }
+        mIdealNumIcons = mTaskbarIconContainersCoordinator.getNumberOfTaskbarItems();
+    }
+
+    private void addRemoteAppsButtonContainer() {
+        if (mRemoteAppsButtonContainer == null || !enableTaskbarRemoteApps()) {
+            return;
+        }
+
+        if (mRemoteAppsButtonContainer.getParent() == null && mShowRemoteAppsButton) {
+            int allAppsIndex = indexOfChild(mAllAppsButtonContainer);
+            // If all apps is already part of the view use its index otherwise just add at the end.
+            int indexInRtl = allAppsIndex == -1 ? getChildCount() : indexOfChild(
+                    mAllAppsButtonContainer);
+            int index = mIsRtl ? indexInRtl : indexOfChild(mAllAppsButtonContainer) + 1;
+            addView(mRemoteAppsButtonContainer, index);
+        } else if (mRemoteAppsButtonContainer.getParent() != null && !mShowRemoteAppsButton) {
+            removeView(mRemoteAppsButtonContainer);
+        }
+    }
+
+    private void addHandoffSuggestionsContainer(List<HandoffSuggestion> handoffSuggestions) {
+        if (mTaskbarHandoffSuggestionContainer.getParent() == null) {
+            addView(mTaskbarHandoffSuggestionContainer);
+        }
+        mTaskbarHandoffSuggestionContainer.updateIcons(handoffSuggestions);
+    }
+
+    private void addRecentsContainer(List<GroupTask> recentTasks) {
+        if (mRecentsAppIconContainer.getParent() == null) {
+            addView(mRecentsAppIconContainer);
+        }
+        mRecentsAppIconContainer.updateIcons(recentTasks);
+    }
+
+    private void addRecentsDividerButtonContainer(boolean hasRecents) {
+        if (!hasRecents) return;
+        if (mTaskbarDividerContainer.getParent() != null) {
+            removeView(mTaskbarDividerContainer); // Remove all apps divider
+        }
+        addView(mTaskbarDividerContainer, mIsRtl ? indexOfChild(mRecentsAppIconContainer) + 1
+                : indexOfChild(mHotseatIconsContainer) + 1);
+    }
+
+    private void addHotseatContainer(ItemInfo[] hotseatItemInfos, boolean forceUpdateHotseat) {
+        if (mHotseatIconsContainer.getParent() == null) {
+            addView(mHotseatIconsContainer);
+        }
+        mHotseatIconsContainer.updateIcons(Arrays.asList(hotseatItemInfos), forceUpdateHotseat);
+    }
+
+    private void addAllAppsDividerButtonContainer(boolean hasRecents) {
+        if (hasRecents) return;
+
+        if (mTaskbarDividerContainer.getParent() != null) {
+            removeView(mTaskbarDividerContainer); // Remove recent divider
+        }
+
+        if (mRemoteAppsButtonContainer != null && mRemoteAppsButtonContainer.getParent() != null) {
+            int index = mIsRtl ? getChildCount() - 2 : indexOfChild(mRemoteAppsButtonContainer) + 1;
+            addView(mTaskbarDividerContainer, index);
+        } else {
+            int index = mIsRtl ? getChildCount() - 1 : indexOfChild(mAllAppsButtonContainer) + 1;
+            addView(mTaskbarDividerContainer, index);
+        }
+    }
+
+    private void addAllAppsButtonContainer() {
+        if (mAllAppsButtonContainer.getParent() == null) {
+            addView(mAllAppsButtonContainer);
+        }
+    }
+
     /**
      * Inflates/binds the hotseat items, recent tasks, and handoff suggestions to the view.
      *
@@ -733,9 +839,15 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         || it instanceof DesktopTask)
                 .toList();
 
-        mNumbersOfTaskbarIconsOverflowing = Math.min(
+        mNumbersOfTaskbarIconsOverflowing = Math.max(
                 (hotseatItemInfos.length + recentTasks.size() + NUM_ALWAYS_VISIBLE_TASKBAR_ICONS)
                         - mMaxNumIcons, 0);
+
+        if (enableTaskbarIconContainer()) {
+            updateItemsWithIconContainers(hotseatItemInfos, recentTasks, handoffSuggestions,
+                    forceUpdateHotseat);
+            return;
+        }
 
         if (mNumStaticViews == 0) {
             mNumStaticViews = addStaticViews();
@@ -761,14 +873,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         if (mIsRtl) {
             updateHandoffSuggestions(handoffSuggestions);
             updateRecents(recentTasks.reversed(), hotseatItemLength);
-        } else if (mHotseatIconsContainer == null) {
-            updateHotseatItems(hotseatItemInfos, forceUpdateHotseat);
         } else {
-            // TODO(b/315355128) : remove the logic for ignore icon when container overflow is
-            //  enabled in future.
-            mHotseatIconsContainer.updateIcons(
-                    getItemInfoListForPinnedIconsContainer(Arrays.asList(hotseatItemInfos)),
-                    forceUpdateHotseat);
+            updateHotseatItems(hotseatItemInfos, forceUpdateHotseat);
         }
 
 
@@ -781,12 +887,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // Update right section.
         if (mIsRtl && mHotseatIconsContainer == null) {
             updateHotseatItems(hotseatItemInfos, forceUpdateHotseat);
-        } else if (mIsRtl && mHotseatIconsContainer != null) {
-            // TODO(b/315355128) : remove the logic for ignore icon when container overflow is
-            //  enabled in future.
-            mHotseatIconsContainer.updateIcons(
-                    getItemInfoListForPinnedIconsContainer(Arrays.asList(hotseatItemInfos)),
-                    forceUpdateHotseat);
         } else {
             updateRecents(recentTasks, hotseatItemLength);
             updateHandoffSuggestions(handoffSuggestions);
@@ -799,14 +899,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         mAllAppsButtonContainer.updateTaskbarMinimalState(isTaskbarInMinimalState());
         traceEnd(TRACE_TAG_APP);
-    }
-
-    private List<ItemInfo> getItemInfoListForPinnedIconsContainer(List<ItemInfo> itemInfos) {
-        // Mainly done for testing
-        if (TaskbarPopupController.canPinAppsOverflow()) {
-            return itemInfos;
-        }
-        return itemInfos.subList(0, itemInfos.size() - mIgnoreTaskbarIconCount);
     }
 
     public int getNumbersOfTaskbarIconsOverflowing() {
@@ -844,10 +936,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             return;
         }
 
-        boolean hasAtLeastOneIcon = mHotseatIconsContainer == null
-                ? getChildCount() >= mNumStaticViews + 1
-                : getChildCount() - mNumStaticViews == 0
-                        && mHotseatIconsContainer.getChildCount() > 0;
+        boolean hasAtLeastOneIcon = getChildCount() >= mNumStaticViews + 1;
+
         if (hasAtLeastOneIcon) {
             // Static views with at least one app icon so add divider. For RTL, add it after the
             // icon that is at the expected index.
@@ -865,7 +955,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         } else {
             return mIsRtl
                     ? getChildCount() - mNumStaticViews
-                    : mNumStaticViews - 1; // -1 to exclude mHotseatIconsContainer
+                    : mNumStaticViews;
         }
     }
 
@@ -1310,8 +1400,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         mShowRemoteAppsButton = show;
 
-        if (mNumStaticViews == 0) {
+        if (mNumStaticViews == 0 && !enableTaskbarIconContainer()) {
             // Wait for initial layout to add the icon in addStaticViews().
+            return;
+        }
+
+        if (enableTaskbarIconContainer()) {
+            addRemoteAppsButtonContainer();
             return;
         }
 
@@ -1537,7 +1632,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             // Add right-click support to btv icons.
             icon.setOnTouchListener((v, event) -> {
                 if (event.isFromSource(InputDevice.SOURCE_MOUSE)
-                        && (event.getButtonState() & MotionEvent.BUTTON_SECONDARY) != 0
+                        && (event.getButtonState() & BUTTON_SECONDARY) != 0
                         && (v instanceof BubbleTextView || v instanceof FolderIcon)) {
                     mActivityContext.showPopupMenuForIcon(v);
                     return true;
@@ -1800,12 +1895,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int count = getChildCount()
                 - numContainers
                 + numIconsInContainers;
-        if (mActivityContext.getDeviceProfile().getHotseatProfile().isQsbInline()) {
+        if (indexOfChild(mQsb) >= 0) {
             count--; // Exclude QSB
         }
         // count can be negative if views aren't added
         return Math.max(0, count);
     }
+
     /**
      * Returns the space used by the icons.
      */
@@ -1966,6 +2062,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      */
     @Nullable
     public TaskbarOverflowView getTaskbarRecentsOverflowView() {
+        if (mRecentsAppIconContainer != null) {
+            return mRecentsAppIconContainer.getOverflowView();
+        }
         return mTaskbarRecentsOverflowView;
     }
 
@@ -1986,6 +2085,14 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     @Nullable
     public TaskbarPinnedAppIconContainer getTaskbarHotseatIconsContainer() {
         return mHotseatIconsContainer;
+    }
+
+    /**
+     * Returns the taskbar recents apps container view.
+     */
+    @Nullable
+    public TaskbarRecentsAppsIconContainer getRecentsAppIconContainer() {
+        return mRecentsAppIconContainer;
     }
 
     /**

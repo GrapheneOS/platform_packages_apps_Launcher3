@@ -63,6 +63,7 @@ import com.android.launcher3.taskbar.customization.overflow.TaskbarOverflowIconW
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerLayoutParams
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.DEFAULT_BOUNCE_SCALE
+import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.getMaxIconCount
 import com.android.launcher3.taskbar.customization.viewfactory.TaskbarPinnedAppsIconsViewFactory
 import com.android.launcher3.touch.CustomTouchDelegate
 import com.android.launcher3.util.MultiTranslateDelegate
@@ -129,7 +130,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             TaskbarOverflowView.OverflowType.PINNED,
         )
 
-    private val isOverflowEnabled = TaskbarPopupController.canPinAppsOverflow()
+    private val isOverflowEnabled
+        get() = TaskbarPopupController.canPinAppsOverflow()
 
     val overflowView: TaskbarOverflowView =
         taskbarIconsContainerOverflowHelper.taskbarContainerOverflowView
@@ -174,9 +176,13 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         var numViewsAnimated = 0
         itemCount = itemInfos.size
 
-        // TODO: Migrate this logic to overflow logic when recent app container is ready.
-        //  We currently cannot refactor test until recents container is ready.
-        val numMaxIcons = activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
+        val numMaxIcons =
+            getMaxIconCount(
+                itemCount,
+                activityContext.numbersOfTaskbarIconsOverflowing,
+                isOverflowEnabled,
+                minimumIconsToShowWithOverflow,
+            )
         var itemList = itemInfos
         if (isRtl) itemList = itemList.reversed()
 
@@ -187,7 +193,10 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 numMaxIcons,
             )
 
-        forEachIcon(taskbarContainerIconsBySection.nonOverflownItems) { index, item ->
+        TaskbarIconContainerUtil.forEachIcon(
+            "TaskbarPinnedAppIconContainer#forEachIcon.icon",
+            taskbarContainerIconsBySection.nonOverflownItems,
+        ) { index, item ->
             val itemView = itemViewFactory.getView(item, index)
             itemView.setPadding(
                 taskbarIconViewPadding.left,
@@ -438,13 +447,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         removeViewAt(indexOfChildHiddenForDrag)
         clearDisappearingChildren()
         indexOfChildHiddenForDrag = -1
-    }
-
-    /** Applies and traces [body] for each [icons] instance. */
-    private inline fun forEachIcon(icons: List<ItemInfo>, body: (Int, ItemInfo) -> Unit) {
-        for ((index, icon) in icons.withIndex()) {
-            traceSection("TaskbarPinnedAppIconContainer#forEachIcon.icon") { body(index, icon) }
-        }
     }
 
     override fun generateLayoutParams(lp: ViewGroup.LayoutParams): LayoutParams {

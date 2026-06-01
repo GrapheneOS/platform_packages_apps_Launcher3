@@ -266,6 +266,7 @@ class TaskbarViewSubject(failureMetadata: FailureMetadata, private val view: Tas
                     view.taskbarRecentsOverflowView -> OVERFLOW
                     view.taskbarPinnedOverflowView -> OVERFLOW
                     view?.taskbarHotseatIconsContainer?.overflowView -> OVERFLOW
+                    view?.recentsAppIconContainer?.overflowView -> OVERFLOW
                     else ->
                         when (it.tag) {
                             is ItemInfo -> HOTSEAT

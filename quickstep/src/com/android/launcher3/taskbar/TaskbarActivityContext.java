@@ -572,6 +572,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay();
     }
 
+
+    public boolean shouldShowDesktopTasksInTaskbarPrimaryDisplay() {
+        return mControllers != null
+                && mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar(
+                        getPrimaryDisplayId());
+    }
     /**
      * Whether a pinned taskbar is currently being displayed while a fullscreen app is active.
      */
