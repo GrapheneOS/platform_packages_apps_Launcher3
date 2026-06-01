@@ -30,9 +30,7 @@ import com.android.launcher3.util.TaskbarAsyncAnimator
 import com.android.quickstep.GestureState
 import com.android.quickstep.RecentsAnimationCallbacks
 import com.android.quickstep.ViewUtils
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
-import java.util.concurrent.Future
 import javax.annotation.concurrent.ThreadSafe
 
 /**
@@ -188,22 +186,10 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
         }
     }
 
-    /**
-     * This API both launches focused tasks and returns focused task ids, so it cannot be converted
-     * to a one-way API where caller can just fire and forget.
-     *
-     * We decided to return a [Future] so that caller can call [Future.get] to wait for (and be
-     * blocked by) taskbar thread to finish the task due to 2 reasons:
-     * 1. caller is keyboard switch handling which is a low use cases
-     * 2. caller can be moved off main thread in the future, so blocking a bg thread is less a
-     *    performance issue.
-     */
     @AnyThread
-    fun launchFocusedTask(): Future<Set<Int>?> =
-        CompletableFuture.supplyAsync(
-            { taskbarUIController.launchFocusedTask() },
-            getTaskbarUiThread(),
-        )
+    fun launchFocusedTask() {
+        getTaskbarUiThread().execute { taskbarUIController.launchFocusedTask() }
+    }
 
     @AnyThread
     fun postOnRootViewDraw(callback: Runnable, callbackExecutor: Executor): Boolean {

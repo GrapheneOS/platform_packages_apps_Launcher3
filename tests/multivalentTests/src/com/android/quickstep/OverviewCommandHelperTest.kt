@@ -130,8 +130,6 @@ class OverviewCommandHelperTest {
         whenever(launcher.getOverviewPanel<RecentsView<*, *>>()).thenReturn(recentView)
         whenever(containerInterface.createdContainer).thenReturn(launcher)
         whenever(containerInterface.taskbarInteractor).thenReturn(taskbarInteractor)
-        whenever(taskbarUIController.launchFocusedTask())
-            .thenReturn(REQUESTED_KEYBOARD_FOCUS_TASK_IDS)
         whenever(taskbarManager.getTaskbarInteractor(any()))
             .thenReturn(TaskbarInteractor(taskbarUIController))
         whenever(stateManager.state).thenReturn(OVERVIEW)
@@ -661,7 +659,6 @@ class OverviewCommandHelperTest {
     fun hideAltTabCommand_onExternalDisplay_launchFocusedTask() =
         testScope.runTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
-            whenever(taskbarUIController.launchFocusedTask()).thenReturn(null)
             val command = sut.addCommand(CommandType.HIDE_ALT_TAB, EXTERNAL_DISPLAY_ID)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
@@ -790,6 +787,5 @@ class OverviewCommandHelperTest {
         const val QUEUE_TIMEOUT = 5001L
         const val EXTERNAL_DISPLAY_ID = 1
         const val TASK_ID = 10
-        val REQUESTED_KEYBOARD_FOCUS_TASK_IDS = setOf(TASK_ID)
     }
 }

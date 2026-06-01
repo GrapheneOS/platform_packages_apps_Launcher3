@@ -63,7 +63,6 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
 import java.io.PrintWriter;
 import java.util.Collections;
-import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -532,21 +531,10 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         mControllers.keyboardQuickSwitchController.openQuickSwitchView();
     }
 
-    /**
-     * Launches the focused task and closes the Keyboard Quick Switch View.
-     *
-     * If the overlay or view are closed, or the overview task is focused, then Overview is
-     * launched. If the overview task is launched, then the first hidden task is focused.
-     *
-     * @return the set of task ids associated with the task view that should be focused; null iff
-     *         overview shouldn't be launched
-     */
-    @Nullable
-    public Set<Integer> launchFocusedTask() {
-        Set<Integer> focusedTaskIds =
-                mControllers.keyboardQuickSwitchController.launchFocusedTask();
+    /** Launches the focused task and closes the Keyboard Quick Switch View. */
+    public void launchFocusedTask() {
+        mControllers.keyboardQuickSwitchController.launchFocusedTask();
         mControllers.keyboardQuickSwitchController.closeQuickSwitchView();
-        return focusedTaskIds;
     }
 
     /**

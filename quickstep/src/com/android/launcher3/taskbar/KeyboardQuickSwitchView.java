@@ -17,8 +17,6 @@ package com.android.launcher3.taskbar;
 
 import static androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
 
-import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsFlatenning;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -31,7 +29,6 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.icu.text.MessageFormat;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -43,7 +40,6 @@ import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
-import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 import android.window.WindowOnBackInvokedDispatcher;
 
@@ -71,9 +67,7 @@ import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.wm.shell.shared.TypefaceUtils;
 import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * View that allows quick switching between recent tasks.
@@ -91,8 +85,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private static final float OUTLINE_START_RADIUS_FACTOR = 0.25f;
     private static final Interpolator OPEN_OUTLINE_INTERPOLATOR =
             Interpolators.EMPHASIZED_DECELERATE;
-    private static final Interpolator CLOSE_OUTLINE_INTERPOLATOR =
-            Interpolators.EMPHASIZED_ACCELERATE;
 
     private static final long ALPHA_ANIMATION_DURATION_MS = 83;
     private static final long ALPHA_ANIMATION_START_DELAY_MS = 67;
@@ -130,7 +122,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private int mTaskViewBorderWidth;
     private int mTaskViewRadius;
     private int mSpacing;
-    private int mSmallSpacing;
     private int mOutlineRadius;
     private boolean mIsRtl;
 
@@ -140,10 +131,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private float mBackgroundShadowDistance;
     private final Paint mStrokePaint = new Paint();
     private final RectF mLastBackgroundRect = new RectF();
-
-
-    private int mOverviewTaskIndex = -1;
-    private int mDesktopTaskIndex = -1;
 
     @Nullable
     private AnimatorSet mOpenAnimation;
@@ -194,8 +181,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
 
         Resources resources = getResources();
         mSpacing = resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_view_spacing);
-        mSmallSpacing = resources.getDimensionPixelSize(
-                R.dimen.keyboard_quick_switch_view_small_spacing);
         mOutlineRadius = resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_view_radius);
         mTaskViewBorderWidth = resources.getDimensionPixelSize(
                 R.dimen.keyboard_quick_switch_border_width);
@@ -211,7 +196,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         mBackgroundShadowBlur = resources.getDimension(R.dimen.transient_taskbar_shadow_blur);
         mBackgroundShadowDistance = resources.getDimension(
                 R.dimen.transient_taskbar_key_shadow_distance);
-
 
         mStrokePaint.setFlags(Paint.ANTI_ALIAS_FLAG);
         mStrokePaint.setStyle(Paint.Style.STROKE);
@@ -276,7 +260,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private KeyboardQuickSwitchTaskView createAndAddTaskView(
             int index,
             boolean isFinalView,
-            boolean useSmallStartSpacing,
             @LayoutRes int resId,
             @NonNull LayoutInflater layoutInflater,
             @Nullable View previousView) {
@@ -295,7 +278,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         lp.topToTop = PARENT_ID;
         lp.bottomToBottom = PARENT_ID;
         // Add spacing between views
-        lp.setMarginStart(useSmallStartSpacing ? mSmallSpacing : mSpacing);
+        lp.setMarginStart(mSpacing);
         if (isFinalView) {
             // Add spacing to the end of the final view so that scrolling ends with some padding.
             lp.endToEnd = PARENT_ID;
@@ -311,11 +294,9 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     protected void applyLoadPlan(
             @NonNull Context context,
             @NonNull List<GroupTask> groupTasks,
-            int numHiddenTasks,
             boolean updateTasks,
             int currentFocusIndexOverride,
             @NonNull KeyboardQuickSwitchViewController.ViewCallbacks viewCallbacks,
-            boolean useDesktopTaskView,
             boolean useAnimationStartDelay) {
         mContent.removeAllViews();
 
@@ -329,9 +310,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             GroupTask groupTask = groupTasks.get(i);
             KeyboardQuickSwitchTaskView currentTaskView = createAndAddTaskView(
                     i,
-                    /* isFinalView= */ i == tasksToDisplay - 1
-                            && numHiddenTasks == 0 && !useDesktopTaskView,
-                    /* useSmallStartSpacing= */ false,
+                    /* isFinalView= */ i == tasksToDisplay - 1,
                     getDesktopTaskLayoutRes(groupTask),
                     layoutInflater,
                     previousTaskView);
@@ -344,8 +323,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             } else if (groupTask instanceof SingleTask singleTask) {
                 task1 = singleTask.getTask();
                 task2 = null;
-            } else if (enableAltTabKqsFlatenning.isTrue()
-                    && groupTask instanceof DesktopTask desktopTask) {
+            } else if (groupTask instanceof DesktopTask desktopTask) {
                 task1 = desktopTask.getTasks().get(0);
                 task2 = null;
             } else {
@@ -366,42 +344,8 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
 
             previousTaskView = currentTaskView;
         }
-        if (numHiddenTasks > 0) {
-            HashMap<String, Integer> args = new HashMap<>();
-            args.put("count", numHiddenTasks);
 
-            mOverviewTaskIndex = getTaskCount();
-            View overviewButton = createAndAddTaskView(
-                    mOverviewTaskIndex,
-                    /* isFinalView= */ !useDesktopTaskView,
-                    /* useSmallStartSpacing= */ false,
-                    R.layout.keyboard_quick_switch_overview_taskview,
-                    layoutInflater,
-                    previousTaskView);
-
-            overviewButton.<TextView>findViewById(R.id.large_text).setText(
-                    String.format(Locale.getDefault(), "%d", numHiddenTasks));
-            overviewButton.<TextView>findViewById(R.id.small_text).setText(new MessageFormat(
-                    resources.getString(R.string.quick_switch_overflow),
-                    Locale.getDefault()).format(args));
-
-            previousTaskView = overviewButton;
-        }
-        if (useDesktopTaskView) {
-            mDesktopTaskIndex = getTaskCount();
-            View desktopButton = createAndAddTaskView(
-                    mDesktopTaskIndex,
-                    /* isFinalView= */ true,
-                    /* useSmallStartSpacing= */ numHiddenTasks > 0,
-                    R.layout.keyboard_quick_switch_desktop_taskview,
-                    layoutInflater,
-                    previousTaskView);
-
-            desktopButton.<TextView>findViewById(R.id.small_text).setText(
-                    resources.getString(R.string.quick_switch_desktop));
-        }
-        mDisplayingRecentTasks = !groupTasks.isEmpty() || useDesktopTaskView;
-
+        mDisplayingRecentTasks = !groupTasks.isEmpty();
 
         // Update scroll view outline to clip its contents with rounded corners. If the KQS view
         // does not support scroll arrows, use the KQS view corner radii for outline so scroll
@@ -434,9 +378,8 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
 
     @LayoutRes
     private int getDesktopTaskLayoutRes(GroupTask groupTask) {
-        // Before KQS flattening, res ID was decided based on device aspect ratio. This will also
-        // be followed for non-desktop tasks.
-        if (!enableAltTabKqsFlatenning.isTrue() || !(groupTask instanceof DesktopTask)) {
+        // For non-desktop tasks res ID is decided based on device aspect ratio.
+        if (!(groupTask instanceof DesktopTask)) {
             return getDefaultLayoutRes();
         }
 
@@ -537,14 +480,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             mStartScrollArrow.setEnabled(scrollX > 0);
             mEndScrollArrow.setEnabled(scrollX < mContent.getWidth() - mScrollView.getWidth());
         }
-    }
-
-    int getOverviewTaskIndex() {
-        return mOverviewTaskIndex;
-    }
-
-    int getDesktopTaskIndex() {
-        return mDesktopTaskIndex;
     }
 
     void resetViewCallbacks() {
