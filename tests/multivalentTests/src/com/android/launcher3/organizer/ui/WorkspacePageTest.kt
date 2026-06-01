@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 class WorkspacePageTest {
 
     @Test
-    fun reorderedWithSlots_moveForward_updatesPageIdsAndKeepsSlots() {
+    fun reorderedWithSlots_moveFromIndexZero_returnsOriginalList() {
         val originalList =
             listOf(
                 WorkspacePage(screenId = 0, pageId = 0),
@@ -38,12 +38,11 @@ class WorkspacePageTest {
 
         val result = originalList.reorderedWithSlots(fromIndex = 0, toIndex = 2, slotIds = slotIds)
 
-        assertThat(result.map { it.pageId }).containsExactly(1, 2, 0).inOrder()
-        assertThat(result.map { it.screenId }).containsExactly(0, 1, 2).inOrder()
+        assertThat(result).isSameInstanceAs(originalList)
     }
 
     @Test
-    fun reorderedWithSlots_moveBackward_updatesPageIdsAndKeepsSlots() {
+    fun reorderedWithSlots_moveToIndexZero_returnsOriginalList() {
         val originalList =
             listOf(
                 WorkspacePage(screenId = 0, pageId = 0),
@@ -54,8 +53,41 @@ class WorkspacePageTest {
 
         val result = originalList.reorderedWithSlots(fromIndex = 2, toIndex = 0, slotIds = slotIds)
 
-        assertThat(result.map { it.pageId }).containsExactly(2, 0, 1).inOrder()
-        assertThat(result.map { it.screenId }).containsExactly(0, 1, 2).inOrder()
+        assertThat(result).isSameInstanceAs(originalList)
+    }
+
+    @Test
+    fun reorderedWithSlots_moveMovableForwardToEnd_updatesPageIdsAndKeepsSlots() {
+        val originalList =
+            listOf(
+                WorkspacePage(screenId = 0, pageId = 0),
+                WorkspacePage(screenId = 1, pageId = 1),
+                WorkspacePage(screenId = 2, pageId = 2),
+                WorkspacePage(screenId = 3, pageId = 3),
+            )
+        val slotIds = listOf(0, 1, 2, 3)
+
+        val result = originalList.reorderedWithSlots(fromIndex = 1, toIndex = 3, slotIds = slotIds)
+
+        assertThat(result.map { it.pageId }).containsExactly(0, 2, 3, 1).inOrder()
+        assertThat(result.map { it.screenId }).containsExactly(0, 1, 2, 3).inOrder()
+    }
+
+    @Test
+    fun reorderedWithSlots_moveMovableBackwardToMiddle_updatesPageIdsAndKeepsSlots() {
+        val originalList =
+            listOf(
+                WorkspacePage(screenId = 0, pageId = 0),
+                WorkspacePage(screenId = 1, pageId = 1),
+                WorkspacePage(screenId = 2, pageId = 2),
+                WorkspacePage(screenId = 3, pageId = 3),
+            )
+        val slotIds = listOf(0, 1, 2, 3)
+
+        val result = originalList.reorderedWithSlots(fromIndex = 3, toIndex = 1, slotIds = slotIds)
+
+        assertThat(result.map { it.pageId }).containsExactly(0, 3, 1, 2).inOrder()
+        assertThat(result.map { it.screenId }).containsExactly(0, 1, 2, 3).inOrder()
     }
 
     @Test

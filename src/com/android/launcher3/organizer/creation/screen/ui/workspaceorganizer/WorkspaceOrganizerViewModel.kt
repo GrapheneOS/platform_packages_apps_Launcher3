@@ -73,7 +73,9 @@ constructor(
         uiState = uiState.copy(pages = pages)
 
         if (pages.isNotEmpty() && pages.none { it.pageId == uiState.selectedPageId }) {
-            selectPage(pages[0].pageId)
+            // Default to the second page (index 1) if available, as the first page is fixed and non-selectable.
+            val defaultSelection = if (pages.size > 1) pages[1].pageId else -1
+            selectPage(defaultSelection)
         }
     }
 
@@ -159,9 +161,11 @@ constructor(
     fun moveWorkspacePage(pageId: Int, toIndex: Int) {
         val originalPages = uiState.pages
         if (toIndex !in originalPages.indices) return
+        if (toIndex == 0) return
 
         val fromIndex = originalPages.indexOfFirst { it.pageId == pageId }
         if (fromIndex == -1 || fromIndex == toIndex) return
+        if (fromIndex == 0) return
 
         val slotIds = originalPages.map { it.screenId }
         uiState =
@@ -190,16 +194,19 @@ constructor(
     fun removeSelectedWorkspacePage() {
         val originalPages = uiState.pages
         val currentIndex = originalPages.indexOfFirst { it.pageId == uiState.selectedPageId }
-        if (currentIndex == -1) return
+        if (currentIndex == -1 || currentIndex == 0) return
 
         val pageToRemove = originalPages[currentIndex]
 
         // Calculate new selection before removing
         val newSelectedPageId =
             when {
-                originalPages.size <= 1 -> -1
+                originalPages.size <= 2 -> -1
                 currentIndex < originalPages.size - 1 -> originalPages[currentIndex + 1].pageId
-                else -> originalPages[currentIndex - 1].pageId
+                else -> {
+                    val prevIndex = currentIndex - 1
+                    if (prevIndex == 0) -1 else originalPages[prevIndex].pageId
+                }
             }
 
         // Optimistically remove item and shift subsequent screenIds down.

@@ -130,10 +130,8 @@ class WorkspaceOrganizerViewModelTest {
     fun selectPage_updatesSelectedPageIndex() =
         runTest(testDispatcher) {
             advanceUntilIdle()
-            // Initial selected page is 0
-            assertThat(viewModel.uiState.selectedPageId).isEqualTo(0)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
 
-            // Select page with pageId 2
             viewModel.selectPage(2)
             assertThat(viewModel.uiState.selectedPageId).isEqualTo(2)
         }
@@ -142,32 +140,49 @@ class WorkspaceOrganizerViewModelTest {
     fun moveWorkspacePage_optimisticallyUpdatesListAndSlots() =
         runTest(testDispatcher) {
             advanceUntilIdle()
-            // Move page 0 (pageId 0) to index 2
-            viewModel.moveWorkspacePage(0, 2)
+            viewModel.moveWorkspacePage(1, 2)
 
             val pages = viewModel.uiState.pages
-            assertThat(pages[0].pageId).isEqualTo(1)
+            assertThat(pages[0].pageId).isEqualTo(0)
             assertThat(pages[1].pageId).isEqualTo(2)
-            assertThat(pages[2].pageId).isEqualTo(0)
+            assertThat(pages[2].pageId).isEqualTo(1)
 
-            // screenId should be synced to new positions [0, 1, 2]
             assertThat(pages[0].screenId).isEqualTo(0)
             assertThat(pages[1].screenId).isEqualTo(1)
             assertThat(pages[2].screenId).isEqualTo(2)
         }
 
     @Test
+    fun moveWorkspacePage_moveFirstPage_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(0, 2)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveWorkspacePage_moveToFirstPosition_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(2, 0)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
     fun moveWorkspacePage_updatesSelectionIfPageWasMoved() =
         runTest(testDispatcher) {
             advanceUntilIdle()
-            // Select page 0
-            viewModel.selectPage(0)
+            viewModel.selectPage(1)
 
-            // Move page 0 to index 2
-            viewModel.moveWorkspacePage(0, 2)
+            viewModel.moveWorkspacePage(1, 2)
 
-            // Selection should follow page 0 (it remains selectedPageId = 0)
-            assertThat(viewModel.uiState.selectedPageId).isEqualTo(0)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
         }
 
     @Test
@@ -187,7 +202,7 @@ class WorkspaceOrganizerViewModelTest {
             advanceUntilIdle()
             val originalPages = viewModel.uiState.pages
 
-            viewModel.moveWorkspacePage(0, 5)
+            viewModel.moveWorkspacePage(1, 5)
 
             assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
         }
@@ -198,7 +213,7 @@ class WorkspaceOrganizerViewModelTest {
             advanceUntilIdle()
             val originalPages = viewModel.uiState.pages
 
-            viewModel.moveWorkspacePage(0, 0)
+            viewModel.moveWorkspacePage(1, 1)
 
             assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
         }
@@ -207,14 +222,15 @@ class WorkspaceOrganizerViewModelTest {
     fun moveSelectedWorkspacePage_updatesPositions() =
         runTest(testDispatcher) {
             advanceUntilIdle()
-            viewModel.selectPage(0)
+            viewModel.selectPage(1)
 
-            viewModel.moveSelectedWorkspacePage(1) // Move page 0 to index 1
+            viewModel.moveSelectedWorkspacePage(1) // Move page 1 to index 2
 
             val pages = viewModel.uiState.pages
-            assertThat(pages[0].pageId).isEqualTo(1)
-            assertThat(pages[1].pageId).isEqualTo(0)
-            assertThat(viewModel.uiState.selectedPageId).isEqualTo(0)
+            assertThat(pages[0].pageId).isEqualTo(0)
+            assertThat(pages[1].pageId).isEqualTo(2)
+            assertThat(pages[2].pageId).isEqualTo(1)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
         }
 
     @Test
@@ -258,5 +274,75 @@ class WorkspaceOrganizerViewModelTest {
 
             // Should now select page 1
             assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_firstPageSelected_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(0)
+
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.removeSelectedWorkspacePage()
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(0)
+        }
+
+    @Test
+    fun init_onePage_selectsNothing() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("1 page load"),
+            )
+
+            val onePageViewModel =
+                WorkspaceOrganizerViewModel(
+                    homeScreenRepository,
+                    fakeModelWriter,
+                    modelReloader,
+                    organizerTransactionContextFactory,
+                    previewLoader,
+                    testDispatcher,
+                )
+
+            advanceUntilIdle()
+            assertThat(onePageViewModel.uiState.pages).hasSize(1)
+            assertThat(onePageViewModel.uiState.selectedPageId).isEqualTo(-1)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_onlyOneSelectablePageLeft_selectsNothing() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            items.put(2, createItem(2, 1))
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("2 pages load"),
+            )
+
+            val twoPageViewModel =
+                WorkspaceOrganizerViewModel(
+                    homeScreenRepository,
+                    fakeModelWriter,
+                    modelReloader,
+                    organizerTransactionContextFactory,
+                    previewLoader,
+                    testDispatcher,
+                )
+
+            advanceUntilIdle()
+            twoPageViewModel.selectPage(1)
+
+            twoPageViewModel.removeSelectedWorkspacePage()
+
+            assertThat(twoPageViewModel.uiState.pages).hasSize(1)
+            assertThat(twoPageViewModel.uiState.pages[0].pageId).isEqualTo(0)
+            assertThat(twoPageViewModel.uiState.selectedPageId).isEqualTo(-1)
         }
 }

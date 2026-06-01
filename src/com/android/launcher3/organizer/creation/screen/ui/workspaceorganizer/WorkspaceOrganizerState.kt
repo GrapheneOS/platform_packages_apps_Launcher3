@@ -69,6 +69,7 @@ class DragAndDropWorkspaceState {
      */
     fun reorderItemForDrag(gridState: LazyGridState, originalPages: List<WorkspacePage>) {
         if (draggedItemPageId == null || currentDraggingIndex == -1) return
+        if (currentDraggingIndex == 0) return
         val pages = getDisplayPages(originalPages)
 
         val layoutInfo = gridState.layoutInfo
@@ -141,8 +142,9 @@ class DragAndDropWorkspaceState {
                 item.isPointWithinItemBounds(currentCenterX, currentCenterY)
             }
 
-        // Separate check to ensure we don't allow dragging onto the "Add Page" screen placeholder.
-        return targetItem?.takeIf { it.index < maxIndex }
+        // Limit dragging to the reorderable range: [1, maxIndex - 1].
+        // This automatically excludes the fixed first page (index 0) and the "Add Page" placeholder (index >= maxIndex).
+        return targetItem?.takeIf { it.index in 1 until maxIndex }
     }
 
     /** Returns true if the given [x], [y] coordinates are within this item's bounds. */

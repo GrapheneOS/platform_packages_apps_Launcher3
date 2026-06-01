@@ -21,6 +21,7 @@ import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -213,22 +214,27 @@ private fun WorkspaceOrganizerContent(
     ) {
         val selectedPageId = uiState.selectedPageId
         val displayPages = dragAndDropState.getDisplayPages(pages)
-        itemsIndexed(displayPages, key = { _, item -> item.pageId }) { _, item ->
+        itemsIndexed(displayPages, key = { _, item -> item.pageId }) { index, item ->
             WorkspaceOrganizerPage(
                 page = item,
                 isSelected = item.pageId == selectedPageId,
+                isSelectable = index > 0,
                 onLoadBitmap = { onLoadPageBitmap(item.pageId) },
                 onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
                 onClick = { onSelectPage(item.pageId) },
                 modifier =
-                    reorderableItem(
-                        state = dragAndDropState,
-                        gridState = gridState,
-                        page = item,
-                        originalPages = pages,
-                        onDragStart = { onSelectPage(item.pageId) },
-                        onDragEnd = { toIndex -> onMoveWorkspacePage(item.pageId, toIndex) },
-                    ),
+                    if (index == 0) {
+                        Modifier
+                    } else {
+                        reorderableItem(
+                            state = dragAndDropState,
+                            gridState = gridState,
+                            page = item,
+                            originalPages = pages,
+                            onDragStart = { onSelectPage(item.pageId) },
+                            onDragEnd = { toIndex -> onMoveWorkspacePage(item.pageId, toIndex) },
+                        )
+                    },
             )
         }
         item { WorkspaceOrganizerAddPage(onNavigateToSpaceCreator) }
@@ -347,6 +353,7 @@ private fun Modifier.selectionBorder(
 private fun WorkspaceOrganizerPage(
     page: WorkspacePage,
     isSelected: Boolean,
+    isSelectable: Boolean,
     onLoadBitmap: () -> Unit,
     onUnloadBitmap: () -> Unit,
     onClick: () -> Unit,
@@ -361,18 +368,41 @@ private fun WorkspaceOrganizerPage(
     Box(
         modifier =
             modifier
-                .workspacePageContainer()
+                .workspacePageContainer(
+                    backgroundColor = if (isSelectable) {
+                        WorkspaceOrganizerDimens.workspacePageBackgroundColor
+                    } else {
+                        Color.Transparent
+                    }
+                )
+                .then(
+                    if (!isSelectable) {
+                        Modifier.border(
+                            width = 1.dp,
+                            color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
+                            shape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .selectionBorder(
-                    isSelected = isSelected,
+                    isSelected = isSelected && isSelectable,
                     borderColor = colorResource(R.color.materialColorTertiaryFixed),
                     borderWidth = 3.dp,
                     gap = 2.dp,
                     cornerRadius = WorkspaceOrganizerDimens.workspaceCornerSize,
                 )
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick,
+                .then(
+                    if (isSelectable) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick,
+                        )
+                    } else {
+                        Modifier
+                    }
                 )
     ) {
         page.bitmap?.let {
@@ -416,7 +446,7 @@ private fun FloatingMenu(
     val selectedPageIndex = pages.indexOfFirst { it.pageId == selectedPageId }
 
     val showArrows = selectedPageIndex != -1
-    val isFirstPage = selectedPageIndex == 0
+    val isSecondPage = selectedPageIndex == 1
     val isLastPage = selectedPageIndex == pages.lastIndex
 
     Row(
@@ -436,7 +466,7 @@ private fun FloatingMenu(
     ) {
         if (showArrows) {
             NavigationArrows(
-                isFirstPage = isFirstPage,
+                isFirstPage = isSecondPage,
                 isLastPage = isLastPage,
                 onPrevClick = { onMoveSelectedWorkspacePage(-1) },
                 onNextClick = { onMoveSelectedWorkspacePage(1) },
@@ -622,7 +652,7 @@ private object WorkspaceOrganizerDimens {
     val SpaceExtraSmallNone: Dp = 12.dp
     val contentHorizontalPadding = 28.dp
     val contentVerticalPadding = 24.dp
-    val workspacePageHeight = 264.dp
+    val workspacePageHeight = 278.dp
     val workspacePageWidth = 170.dp
     val workspacePageBackgroundColor = Color.White.copy(alpha = 0.24f)
     val workspaceAddPageBackgroundColor = Color.White.copy(alpha = 0.10f)
