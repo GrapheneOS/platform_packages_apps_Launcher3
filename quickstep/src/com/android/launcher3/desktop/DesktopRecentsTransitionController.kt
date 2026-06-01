@@ -25,10 +25,10 @@ import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransition
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
+import com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
-import com.android.launcher3.util.OverviewReleaseFlags.refactorEmptyDeskLaunch
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.views.DesktopTaskView

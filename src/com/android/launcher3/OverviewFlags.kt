@@ -14,11 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.launcher3.util
+package com.android.launcher3
 
-import com.android.launcher3.Flags
-
-object OverviewReleaseFlags {
+object OverviewFlags {
 
     @JvmStatic fun enableOverviewPagination() = Flags.enableOverviewPagination()
 

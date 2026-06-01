@@ -65,6 +65,8 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAnimationRunner
 import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory
 import com.android.launcher3.LauncherRootView
+import com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview
+import com.android.launcher3.OverviewFlags.enableRecentsWindowBlur
 import com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_DURATION
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_PRE_DELAY
@@ -94,8 +96,6 @@ import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
-import com.android.launcher3.util.OverviewReleaseFlags.enablePredictiveBackInOverview
-import com.android.launcher3.util.OverviewReleaseFlags.enableRecentsWindowBlur
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.ScreenOnTracker
