@@ -739,12 +739,22 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            android.util.Log.w("LauncherTaskbarUIController",
+                    "Skipping bubble bar location update.");
+            return;
+        }
         mTaskbarLauncherStateController.onBubbleBarLocationChanged(location, /* animate = */ true);
         mLauncher.setBubbleBarLocation(location);
     }
 
     @Override
     public void onBubbleBarLocationUpdated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            android.util.Log.w("LauncherTaskbarUIController",
+                    "Skipping bubble bar location update.");
+            return;
+        }
         mTaskbarLauncherStateController.onBubbleBarLocationChanged(location, /* animate = */ false);
         mLauncher.setBubbleBarLocation(location);
     }

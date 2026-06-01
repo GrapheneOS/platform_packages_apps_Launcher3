@@ -389,6 +389,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Adjusts start aligned taskbar layout accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationUpdated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w(TAG, "Skipping bubble bar location update.");
+            return;
+        }
         updateCurrentBubbleBarLocation(location);
         if (mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ false);
@@ -403,6 +407,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Animates start aligned taskbar accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w(TAG, "Skipping bubble bar location update.");
+            return;
+        }
         boolean locationUpdated = updateCurrentBubbleBarLocation(location);
         if (mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ true);
@@ -438,7 +446,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     private int getTransientTaskbarShiftXForBubbleBar() {
-        if (mBubbleControllers == null || !mActivity.isTransientTaskbar()) {
+        if (mBubbleControllers == null || mCurrentBubbleBarLocation == null
+                || !mActivity.isTransientTaskbar()) {
             return 0;
         }
         return mBubbleControllers.bubbleBarViewController
@@ -630,7 +639,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(true));
         float persistentTaskbarAllAppsOffset = mActivity.getResources().getDimension(
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(false));
-        if (mBubbleControllers != null && updateShiftXForBubbleBar) {
+        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null
+                && updateShiftXForBubbleBar) {
             cancelCurrentTranslationXAnimation();
             int translationXForTransientTaskbar = mBubbleControllers.bubbleBarViewController
                     .getTransientTaskbarTranslationXForBubbleBar(mCurrentBubbleBarLocation);
@@ -1201,7 +1211,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     private void adjustTaskbarXForBubbleBar() {
-        if (mBubbleControllers != null && mActivity.isTransientTaskbar()) {
+        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null
+                && mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ true);
         }
     }
