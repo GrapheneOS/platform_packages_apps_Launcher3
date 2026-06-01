@@ -196,8 +196,9 @@ constructor(
 
     /** Returns all taskIds related to [itemInfo], including multi-instance tasks. */
     fun getAssociatedTaskIds(itemInfo: ItemInfo?): List<Int> =
-        getMultiInstanceTasks(allRecentTasks, itemInfo?.targetPackage, itemInfo?.user?.identifier)
-            .map { it.key.id }
+        getRunningTasksForPackage(itemInfo?.targetPackage, itemInfo?.user?.identifier).map {
+            it.key.id
+        }
 
     /** Returns the single task (i.e., fullscreen) represented by the given [itemInfo]. */
     fun getSingleTask(itemInfo: ItemInfo?): SingleTask? {
@@ -405,6 +406,13 @@ constructor(
         return shownHotseatItems.toTypedArray()
     }
 
+    fun getRunningTasksForPackage(packageName: String?, userId: Int?): List<Task> {
+        if (packageName == null || userId == null) return emptyList()
+        return taskbarRunningTasks
+            .flatMap { it.tasks }
+            .filter { task -> task.key.packageName == packageName && task.key.userId == userId }
+    }
+
     fun getRunningTaskWithId(id: Int): Task? {
         return taskbarRunningTasks.flatMap { it.tasks }.find { it.key.id == id }
     }
@@ -416,9 +424,7 @@ constructor(
     /** Returns the number of distinct running tasks for the given package and user. */
     fun getRunningTaskCount(packageName: String?, userId: Int): Int {
         if (packageName == null) return 0
-        return taskbarRunningTasks
-            .flatMap { it.tasks }
-            .filter { task -> task.key.packageName == packageName && task.key.userId == userId }
+        return getRunningTasksForPackage(packageName, userId)
             .map { task -> task.key.id }
             .distinct()
             .count()
