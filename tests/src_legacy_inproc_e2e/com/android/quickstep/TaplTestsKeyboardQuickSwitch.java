@@ -16,9 +16,7 @@
 package com.android.quickstep;
 
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
-import static org.junit.Assert.assertTrue;
 
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 
 import androidx.annotation.NonNull;
@@ -27,8 +25,6 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.launcher3.Flags;
 import com.android.launcher3.tapl.KeyboardQuickSwitch;
-import com.android.launcher3.tapl.Overview;
-import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.taskbar.KeyboardQuickSwitchController;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.ActivityStartUtils;
@@ -62,8 +58,7 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
         LAUNCH_LAST_APP(0),
         LAUNCH_SELECTED_APP(1),
         DISMISS_WHEN_GOING_HOME(1),
-        LAUNCH_OVERVIEW(KeyboardQuickSwitchController.MAX_TASKS - 1),
-        LAUNCH_LAST_MAX_TASK_NOT_OVERVIEW(KeyboardQuickSwitchController.MAX_TASKS);
+        LAUNCH_LAST_MAX_TASK(KeyboardQuickSwitchController.MAX_TASKS);
 
         private final int mNumAdditionalRunningTasks;
 
@@ -158,34 +153,6 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
     }
 
     @Test
-    @DisableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    @DesktopStability(flavors = LOCAL, bug = 486280168)
-    public void testLaunchOverviewTask_fromHome() {
-        runTest(TestSurface.HOME, TestCase.LAUNCH_OVERVIEW);
-    }
-
-    @Test
-    @DisableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    @DesktopStability(flavors = LOCAL, bug = 486280168)
-    public void testLaunchOverviewTask_fromApp() {
-        runTest(TestSurface.LAUNCHED_APP, TestCase.LAUNCH_OVERVIEW);
-    }
-
-    @Test
-    @DisableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    @DesktopStability(flavors = LOCAL, bug = 486280168)
-    public void testLaunchOverviewTask_fromHomeAllApps() {
-        runTest(TestSurface.HOME_ALL_APPS, TestCase.LAUNCH_OVERVIEW);
-    }
-
-    @Test
-    @DisableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    @Ignore("b/432326271")
-    public void testLaunchOverviewTask_fromWidgets() {
-        runTest(TestSurface.WIDGETS, TestCase.LAUNCH_OVERVIEW);
-    }
-
-    @Test
     @DesktopStability(flavors = LOCAL, bug = 486280168)
     public void testLaunchSingleRecentTask() {
         clearAllRecentTasks();
@@ -203,8 +170,8 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
     @Test
     @EnableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DesktopStability(flavors = LOCAL, bug = 486280168)
-    public void testLaunchLastTaskAfterMaxNotOverview_fromHome() {
-        runTest(TestSurface.HOME, TestCase.LAUNCH_LAST_MAX_TASK_NOT_OVERVIEW);
+    public void testLaunchLastTaskAfterMax_fromHome() {
+        runTest(TestSurface.HOME, TestCase.LAUNCH_LAST_MAX_TASK);
     }
 
     private void runTest(@NonNull TestSurface testSurface, @NonNull TestCase testCase) {
@@ -254,17 +221,7 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
             case DISMISS_WHEN_GOING_HOME:
                 kqs.dismissByGoingHome();
                 break;
-            case LAUNCH_OVERVIEW:
-                kqs.moveFocusBackward();
-                if (!testSurface.mInitialFocusAtZero) {
-                    kqs.moveFocusBackward();
-                }
-                Overview overview = kqs.launchFocusedOverviewTask();
-                OverviewTask task =
-                        overview.getVisibleTaskByName(ActivityStartUtils.getAppPackageName());
-                task.launchByEnterKey();
-                break;
-            case LAUNCH_LAST_MAX_TASK_NOT_OVERVIEW:
+            case LAUNCH_LAST_MAX_TASK:
                 kqs.moveFocusBackward();
                 if (!testSurface.mInitialFocusAtZero) {
                     kqs.moveFocusBackward();

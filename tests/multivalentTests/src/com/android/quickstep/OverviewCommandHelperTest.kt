@@ -648,32 +648,17 @@ class OverviewCommandHelperTest {
         }
 
     @Test
-    fun hideAltTabCommand_onSmallScreenDefaultDisplay_neverSetsKeyboardFocusTask() =
+    fun hideAltTabCommand_onSmallScreen_doNothing() =
         testScope.runTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             val command = sut.addCommand(CommandType.HIDE_ALT_TAB)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
             verify(taskbarUIController, never()).launchFocusedTask()
-            verify(recentView, never()).setKeyboardFocusTask(any())
         }
 
     @Test
-    fun hideAltTabCommand_onSmallScreenExternalDisplay_setsKeyboardFocusTaskToTaskViewWithIds() =
-        testScope.runTest {
-            whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
-            val command = sut.addCommand(CommandType.HIDE_ALT_TAB, EXTERNAL_DISPLAY_ID)!!
-            runCurrent()
-            assertThat(command.status).isEqualTo(CommandStatus.PROCESSING)
-            verify(taskbarUIController).launchFocusedTask()
-            verify(recentView)
-                .setKeyboardFocusTask(
-                    KeyboardFocusTask.TaskViewWithIds(REQUESTED_KEYBOARD_FOCUS_TASK_IDS)
-                )
-        }
-
-    @Test
-    fun hideAltTabCommand_withoutRequestedKeyboardFocusTaskIds_neverSetsKeyboardFocusTask() =
+    fun hideAltTabCommand_onExternalDisplay_launchFocusedTask() =
         testScope.runTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             whenever(taskbarUIController.launchFocusedTask()).thenReturn(null)
@@ -681,7 +666,6 @@ class OverviewCommandHelperTest {
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
             verify(taskbarUIController).launchFocusedTask()
-            verify(recentView, never()).setKeyboardFocusTask(any())
         }
 
     @Test

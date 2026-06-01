@@ -689,11 +689,6 @@ public abstract class PagedView<T extends View> extends ViewGroup {
         mMinFlingVelocity = res.getDimensionPixelSize(R.dimen.min_fling_velocity);
         mMinSnapVelocity = res.getDimensionPixelSize(R.dimen.min_page_snap_velocity);
         mPageSnapAnimationDuration = res.getInteger(R.integer.config_pageSnapAnimationDuration);
-        onVelocityValuesUpdated();
-    }
-
-    protected void onVelocityValuesUpdated() {
-        // Overridden in RecentsView
     }
 
     @Override
