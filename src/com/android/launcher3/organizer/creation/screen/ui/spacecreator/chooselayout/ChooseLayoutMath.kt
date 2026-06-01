@@ -39,6 +39,8 @@ object ChooseLayoutMath {
         cellAspectRatio: Float,
         gridColumns: Int,
         gridRows: Int,
+        cellLayoutBorderSpaceHorizontal: Dp,
+        cellLayoutBorderSpaceVertical: Dp,
     ): ChooseLayoutCardSize {
         // 1. Compute responsive target card dimensions (width locked to 75.7% of screen)
         val targetCardWidth = screenWidth * ChooseLayoutDimens.outerCardWidthRatio
@@ -46,13 +48,12 @@ object ChooseLayoutMath {
 
         // 2. Compute preview cell height using the active cell aspect ratio
         val previewCellWidth =
-            (targetInnerWidth - ChooseLayoutDimens.cellItemSpacing * (gridColumns - 1)) /
-                gridColumns
+            (targetInnerWidth - cellLayoutBorderSpaceHorizontal * (gridColumns - 1)) / gridColumns
         val previewCellHeight = previewCellWidth / cellAspectRatio
 
         // 3. Calculate dynamic target inner height to fit all rows perfectly
         val targetInnerHeight =
-            (previewCellHeight * gridRows) + ChooseLayoutDimens.cellItemSpacing * (gridRows - 1)
+            (previewCellHeight * gridRows) + cellLayoutBorderSpaceVertical * (gridRows - 1)
         val targetOuterHeight = targetInnerHeight + (ChooseLayoutDimens.previewInsetVertical * 2)
 
         return ChooseLayoutCardSize(
