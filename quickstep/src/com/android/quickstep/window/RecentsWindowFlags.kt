@@ -18,13 +18,13 @@ package com.android.quickstep.window
 
 import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import com.android.launcher3.Flags
-import com.android.launcher3.util.OverviewReleaseFlags
+import com.android.launcher3.OverviewFlags
 
 object RecentsWindowFlags {
     @JvmField
     val enableLauncherOverviewInWindow: DesktopExperienceFlag =
         DesktopExperienceFlag(
-            OverviewReleaseFlags::enableLauncherOverviewInWindow,
+            OverviewFlags::enableLauncherOverviewInWindow,
             false,
             Flags.FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW,
         )
@@ -32,7 +32,7 @@ object RecentsWindowFlags {
     @JvmField
     val enableFallbackOverviewInWindow: DesktopExperienceFlag =
         DesktopExperienceFlag(
-            OverviewReleaseFlags::enableFallbackOverviewInWindow,
+            OverviewFlags::enableFallbackOverviewInWindow,
             false,
             Flags.FLAG_ENABLE_FALLBACK_OVERVIEW_IN_WINDOW,
         )

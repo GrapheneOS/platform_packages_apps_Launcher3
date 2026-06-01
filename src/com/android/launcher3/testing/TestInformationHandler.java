@@ -22,6 +22,8 @@ import static androidx.lifecycle.Lifecycle.State.DESTROYED;
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_PHONE;
 import static com.android.launcher3.LauncherPrefs.FIXED_LANDSCAPE_MODE;
+import static com.android.launcher3.OverviewFlags.enableFallbackOverviewInWindow;
+import static com.android.launcher3.OverviewFlags.enableLauncherOverviewInWindow;
 import static com.android.launcher3.allapps.AllAppsStore.DEFER_UPDATES_TEST;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_INFO_DISPLAY_ID;
@@ -29,8 +31,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.TEST_INFO_RESPON
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
-import static com.android.launcher3.util.OverviewReleaseFlags.enableFallbackOverviewInWindow;
-import static com.android.launcher3.util.OverviewReleaseFlags.enableLauncherOverviewInWindow;
 
 import android.app.Activity;
 import android.app.Application;
