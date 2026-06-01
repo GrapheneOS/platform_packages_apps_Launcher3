@@ -25,11 +25,11 @@ import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
 import static com.android.launcher3.Flags.enableCursorDrivenWorkflows;
 import static com.android.launcher3.Flags.enableLauncherIconShapes;
 import static com.android.launcher3.Flags.enableTaskbarIconContainer;
+import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.LauncherAnimUtils.getScaleProperty;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
 import static com.android.launcher3.Utilities.dpToPx;
-import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
@@ -69,7 +69,6 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.apppairs.AppPairIcon;
-import com.android.launcher3.celllayout.CellInfo;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.folder.PreviewBackground;
@@ -537,7 +536,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             @NonNull
             @Override
             public ViewGroup.LayoutParams createGhostViewLayoutParams(Size iconSize) {
-                TaskbarLayoutParams lp = new TaskbarLayoutParams(iconSize.getWidth(),
+                LayoutParams lp = new LayoutParams(iconSize.getWidth(),
                         iconSize.getHeight());
                 lp.setMargins(mItemMarginLeftRight, 0, mItemMarginLeftRight, 0);
                 return lp;
@@ -610,7 +609,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             }
 
             // Move the first icon in the overflow icon to the end of the pinned section.
-            icon.setLayoutParams(new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize));
+            icon.setLayoutParams(new LayoutParams(mIconTouchSize, mIconTouchSize));
             icon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
                     mItemPadding.bottom);
             setClickAndLongClickListenersForIcon(icon);
@@ -1092,20 +1091,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 } else {
                     hotseatView = inflate(expectedLayoutResId);
                 }
-                LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
+                LayoutParams lp = new LayoutParams(mIconTouchSize, mIconTouchSize);
                 hotseatView.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
                         mItemPadding.bottom);
                 addView(hotseatView, mNextViewIndex, lp);
             } else if (hotseatView instanceof FolderIcon fi) {
                 fi.onItemsChanged(false);
                 fi.getFolder().reapplyItemInfo();
-            }
-
-            if (hotseatView.getLayoutParams() instanceof TaskbarLayoutParams tlp) {
-                tlp.bindInfo = new CellInfo(hotseatView,
-                        hotseatItemInfo.screenId, hotseatItemInfo.container,
-                        hotseatItemInfo.cellX, hotseatItemInfo.cellY,
-                        hotseatItemInfo.spanX, hotseatItemInfo.spanY);
             }
 
             // Apply the Hotseat ItemInfos, or hide the view if there is none for a given index.
@@ -1287,7 +1279,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 } else if (task instanceof DesktopTask) {
                     recentIcon = inflate(expectedLayoutResId);
                 }
-                LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
+                LayoutParams lp = new LayoutParams(mIconTouchSize, mIconTouchSize);
                 recentIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
                         mItemPadding.bottom);
                 addView(recentIcon, mNextViewIndex, lp);
@@ -1367,7 +1359,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         for (HandoffSuggestion handoffSuggestion : tasksToAdd) {
             View recentIcon = inflate(R.layout.taskbar_predicted_app_icon);
-            LayoutParams lp = new TaskbarLayoutParams(mIconTouchSize, mIconTouchSize);
+            LayoutParams lp = new LayoutParams(mIconTouchSize, mIconTouchSize);
             recentIcon.setPadding(mItemPadding.left, mItemPadding.top, mItemPadding.right,
                     mItemPadding.bottom);
             addView(recentIcon, mNextViewIndex++, lp);
@@ -2184,21 +2176,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     @Override
-    protected ViewGroup.LayoutParams generateLayoutParams(ViewGroup.LayoutParams lp) {
-        return new TaskbarLayoutParams(lp);
-    }
-
-    @Override
-    public LayoutParams generateLayoutParams(AttributeSet attrs) {
-        return new TaskbarLayoutParams(getContext(), attrs);
-    }
-
-    @Override
-    protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {
-        return p instanceof TaskbarLayoutParams;
-    }
-
-    @Override
     public void reserveDropSlotForDragLocation(int x) {
         mDragDelegate.reserveDropSlotForDragLocation(x);
     }
@@ -2320,22 +2297,5 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             return mHotseatIconsContainer.updateForDroppedItem(item);
         }
         return mDragDelegate.updateForDroppedItem(item);
-    }
-
-    public static class TaskbarLayoutParams extends FrameLayout.LayoutParams {
-
-        @Nullable public CellInfo bindInfo;
-
-        public TaskbarLayoutParams(Context context, AttributeSet attrs) {
-            super(context, attrs);
-        }
-
-        public TaskbarLayoutParams(ViewGroup.LayoutParams source) {
-            super(source);
-        }
-
-        public TaskbarLayoutParams(int width, int height) {
-            super(width, height);
-        }
     }
 }

@@ -49,7 +49,6 @@ import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceI
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecentTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecents
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSplitTask
-import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerLayoutParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule.ForceRtl
@@ -847,7 +846,10 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(
+        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
+        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
+    )
     fun testUpdateItems_hotseatOverflow_noRecents_withIconContainer() {
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
@@ -880,7 +882,10 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(
+        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
+        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
+    )
     @ForceRtl
     fun testUpdateItems_rtl_hotseatOverflow_noRecents_withIconContainer() {
         runOnTaskbarUiThreadSync {
@@ -922,7 +927,10 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(
+        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
+        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
+    )
     fun testUpdateItems_hotseatAndRecentsOverflow_withIconContainer() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val maxIconCount = taskbarView.maxNumIconViews
@@ -973,7 +981,10 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(
+        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
+        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
+    )
     @ForceRtl
     fun testUpdateItems_rtl_hotseatAndRecentsOverflow_withIconContainer() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
@@ -1434,28 +1445,6 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         } else {
             assertThat(viewController.shownTaskIds).doesNotContain(123)
         }
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
-    fun testUpdateItems_hotseatItemUnchanged_regeneratesCellInfo() {
-        val item = createHotseatWorkspaceItem(0)
-        runOnTaskbarUiThreadSync {
-            taskbarView.updateItems(arrayOf(item), emptyList(), emptyList())
-        }
-
-        val initialBindInfo =
-            (taskbarView.iconViews.last().layoutParams as TaskbarIconContainerLayoutParams).bindInfo
-        assertThat(initialBindInfo).isNotNull()
-
-        runOnTaskbarUiThreadSync {
-            taskbarView.updateItems(arrayOf(item), emptyList(), emptyList())
-        }
-
-        val finalBindInfo =
-            (taskbarView.iconViews.last().layoutParams as TaskbarIconContainerLayoutParams).bindInfo
-        assertThat(finalBindInfo).isNotNull()
-        assertThat(finalBindInfo).isNotSameInstanceAs(initialBindInfo)
     }
 
     @Test

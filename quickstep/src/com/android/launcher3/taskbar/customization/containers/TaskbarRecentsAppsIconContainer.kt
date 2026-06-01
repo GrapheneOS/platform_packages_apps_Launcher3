@@ -20,13 +20,11 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Insets
-import android.util.AttributeSet
 import android.util.Size
 import android.view.Gravity.CENTER_VERTICAL
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
@@ -360,18 +358,6 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
                 }
             }
         }
-    }
-
-    override fun generateLayoutParams(lp: ViewGroup.LayoutParams): LayoutParams {
-        return TaskbarIconContainerLayoutParams(lp)
-    }
-
-    override fun generateLayoutParams(attrs: AttributeSet?): LayoutParams {
-        return TaskbarIconContainerLayoutParams(context, attrs)
-    }
-
-    override fun checkLayoutParams(p: ViewGroup.LayoutParams): Boolean {
-        return p is TaskbarIconContainerLayoutParams
     }
 
     override fun getTranslateDelegate(): MultiTranslateDelegate = translateDelegate
