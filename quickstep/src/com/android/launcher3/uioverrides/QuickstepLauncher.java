@@ -23,7 +23,6 @@ import static android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_LAUNCH_APP_PAIR_FROM_WORKSPACE;
-import static com.android.launcher3.Flags.blurOnMoreSurfaces;
 import static com.android.launcher3.Flags.enableUnfoldStateAnimation;
 import static com.android.launcher3.LauncherConstants.SavedInstanceKeys.PENDING_SPLIT_SELECT_INFO;
 import static com.android.launcher3.LauncherConstants.SavedInstanceKeys.RUNTIME_STATE;
@@ -175,6 +174,7 @@ import com.android.launcher3.uioverrides.touchcontrollers.TaskViewLaunchTouchCon
 import com.android.launcher3.uioverrides.touchcontrollers.TransposedQuickSwitchTouchController;
 import com.android.launcher3.uioverrides.touchcontrollers.TwoButtonNavbarTouchController;
 import com.android.launcher3.util.ActivityOptionsWrapper;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ListenableRef;
 import com.android.launcher3.util.NavigationMode;
@@ -320,7 +320,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mDepthController = new LauncherDepthController(this, blurState);
         getTheme().applyStyle(blurEnabled ? R.style.OverviewBlurStyle
                 : R.style.OverviewBlurFallbackStyle, true);
-        if (blurOnMoreSurfaces()) {
+        if (BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled()) {
             boolean useFolderBlurFallback =
                     !blurEnabled || Utilities.shouldReduceWorkspaceBlurUsage(this);
             getTheme().applyStyle(useFolderBlurFallback ? R.style.FolderBlurFallbackStyle

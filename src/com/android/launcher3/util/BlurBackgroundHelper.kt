@@ -16,12 +16,15 @@
 
 package com.android.launcher3.util
 
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.view.View
+import com.android.launcher3.Flags.blurOnMoreSurfaces
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
+import com.android.launcher3.testing.shared.ResourceUtils
 import javax.inject.Inject
 
 /**
@@ -49,4 +52,12 @@ open class BlurBackgroundHelper @Inject constructor() {
     open fun folderCloseComplete() {}
 
     open fun isBlurEnabled() = false
+
+    companion object {
+        private val isBlurExpansionEnabledOnDevice =
+            ResourceUtils.getBoolByName("config_enableBlurExpansion", Resources.getSystem(), true)
+
+        @JvmStatic
+        fun isHomescreenBlurFlagEnabled() = isBlurExpansionEnabledOnDevice && blurOnMoreSurfaces()
+    }
 }

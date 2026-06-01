@@ -17,7 +17,6 @@
 package com.android.launcher3.shortcuts;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_FOLDER;
-import static com.android.launcher3.Flags.blurOnMoreSurfaces;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
 
 import android.content.Context;
@@ -47,6 +46,7 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BubbleTextHolder;
@@ -111,7 +111,8 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
             return;
         }
         Drawable background = getBackground();
-        if (blurOnMoreSurfaces() && background instanceof LayerDrawable l) {
+        if (BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled()
+                && background instanceof LayerDrawable l) {
             // When we use blur, we have a LayerDrawable of
             // [BackgroundBlurDrawable, GradientDrawable] as the background.
             background = l.getDrawable(1);
