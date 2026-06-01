@@ -60,7 +60,7 @@ class SplitShortcut {
                             SplitSelectSource(
                                 mOriginalView,
                                 parsedInfo.iconProvider.newIcon(activity.asContext()),
-                                intent,
+                                parsedInfo.intent,
                                 position,
                                 mItemInfo,
                                 SplitConfigurationOptions.getLogEventForPosition(
