@@ -20,13 +20,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Insets
-import android.util.AttributeSet
 import android.util.Size
 import android.view.Gravity.CENTER_VERTICAL
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.graphics.withTranslation
 import androidx.core.view.children
@@ -42,7 +40,6 @@ import com.android.launcher3.R
 import com.android.launcher3.Reorderable
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.Utilities.isRtl
-import com.android.launcher3.celllayout.CellInfo
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.folder.PreviewBackground
 import com.android.launcher3.model.data.ItemInfo
@@ -210,7 +207,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 // Might have been wrapped in TaskItemInfo by recents update.
                 itemView.tag = item
                 itemView.layoutParams = lp
-                setCellBindingInfo(itemView, item)
                 return@forEachIcon
             }
 
@@ -224,8 +220,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 itemView.onItemsChanged(false)
                 itemView.folder.reapplyItemInfo()
             }
-
-            setCellBindingInfo(itemView, item)
 
             if (item is WorkspaceItemInfo) {
                 when (itemView) {
@@ -273,19 +267,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             lp.marginEnd = itemMarginLeftRight
         }
         return lp
-    }
-
-    private fun setCellBindingInfo(itemView: View, itemInfo: ItemInfo) {
-        (itemView.layoutParams as TaskbarIconContainerLayoutParams).bindInfo =
-            CellInfo(
-                itemView,
-                itemInfo.screenId,
-                itemInfo.container,
-                itemInfo.cellX,
-                itemInfo.cellY,
-                itemInfo.spanX,
-                itemInfo.spanY,
-            )
     }
 
     /** Sets OnClickListener and OnLongClickListener for the given view. */
@@ -399,7 +380,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                     setItemViewListeners(it)
                 }
 
-        setCellBindingInfo(itemView, item)
         itemView.layoutParams = getLayoutParams(dropIndex, childCount + 1)
         indexOfChildHiddenForDrag = -1
 
@@ -447,18 +427,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         removeViewAt(indexOfChildHiddenForDrag)
         clearDisappearingChildren()
         indexOfChildHiddenForDrag = -1
-    }
-
-    override fun generateLayoutParams(lp: ViewGroup.LayoutParams): LayoutParams {
-        return TaskbarIconContainerLayoutParams(lp)
-    }
-
-    override fun generateLayoutParams(attrs: AttributeSet?): LayoutParams {
-        return TaskbarIconContainerLayoutParams(context, attrs)
-    }
-
-    override fun checkLayoutParams(p: ViewGroup.LayoutParams): Boolean {
-        return p is TaskbarIconContainerLayoutParams
     }
 
     override fun getTranslateDelegate(): MultiTranslateDelegate = translateDelegate
@@ -545,7 +513,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         if (newView is BubbleTextView && itemToMove is WorkspaceItemInfo) {
             newView.applyFromWorkspaceItem(itemToMove)
         }
-        setCellBindingInfo(newView, itemToMove)
         setItemViewListeners(newView)
 
         // Move the first icon in the overflow icon to the end of the pinned section.

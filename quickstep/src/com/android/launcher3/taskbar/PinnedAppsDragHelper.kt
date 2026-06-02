@@ -20,8 +20,8 @@ import android.content.Context
 import android.util.Size
 import android.view.View
 import android.view.View.OnLayoutChangeListener
-import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout.INVISIBLE
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Utilities
@@ -66,7 +66,7 @@ abstract class PinnedAppsDragHelper(
     }
 
     open fun createGhostViewLayoutParams(iconSize: Size): ViewGroup.LayoutParams =
-        TaskbarView.TaskbarLayoutParams(0, 0)
+        FrameLayout.LayoutParams(0, 0)
 
     abstract fun createViewForItem(item: ItemInfo): BubbleTextView?
 
