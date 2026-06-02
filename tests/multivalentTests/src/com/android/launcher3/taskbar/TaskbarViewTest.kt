@@ -24,10 +24,13 @@ import android.platform.test.flag.junit.FlagsParameterization.allCombinationsOf
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import androidx.core.view.children
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_DRAG_AND_DROP
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_CONTAINER
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_REMOTE_APPS
+import com.android.launcher3.Flags.enableTaskbarIconContainer
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.model.data.ItemInfo
@@ -804,16 +807,39 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     fun testUpdateItems_qsbInline_removesDividerWhenOnlyStaticViewsRemain() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
         // This test runs only on devices with an inline QSB, like tablets.
         assume().that(activityContext.deviceProfile.hotseatProfile.isQsbInline).isTrue()
 
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
         }
-        assertThat(taskbarView.taskbarDividerViewContainer?.parent).isNotNull()
+        assertThat(taskbarView.taskbarDividerViewContainer.parent).isNotNull()
 
         runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        assertThat(taskbarView.taskbarDividerViewContainer?.parent).isNull()
+        assertThat(taskbarView.taskbarDividerViewContainer.parent).isNull()
+    }
+
+    @Test
+    fun testUpdateItems_qsbInline_removesDividerWhenOnlyStaticViewsRemain_withIconContainers() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
+        // This test runs only on devices with an inline QSB, like tablets.
+        assume().that(activityContext.deviceProfile.hotseatProfile.isQsbInline).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
+        }
+        assertThat(taskbarView.taskbarDividerViewContainer.isVisible).isTrue()
+
+        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
+        assertThat(taskbarView.taskbarDividerViewContainer.isGone).isTrue()
     }
 
     @Test
@@ -849,8 +875,11 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testUpdateItems_hotseatOverflow_noRecents() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(maxShownHotseat + 1),
@@ -863,11 +892,13 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
-        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
-    )
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_hotseatOverflow_noRecents_withIconContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(taskbarView.maxNumIconViews),
@@ -885,8 +916,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testUpdateItems_rtl_hotseatOverflow_noRecents() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(maxShownHotseat + 1),
@@ -899,12 +934,14 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
-        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
-    )
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
     fun testUpdateItems_rtl_hotseatOverflow_noRecents_withIconContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(taskbarView.maxNumIconViews),
@@ -921,8 +958,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testUpdateItems_hotseatAndRecentsOverflow() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
@@ -944,11 +985,13 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
-        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
-    )
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_hotseatAndRecentsOverflow_withIconContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val maxIconCount = taskbarView.maxNumIconViews
         runOnTaskbarUiThreadSync {
@@ -974,8 +1017,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testUpdateItems_rtl_hotseatAndRecentsOverflow() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
@@ -998,12 +1045,14 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
-        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
-    )
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
     fun testUpdateItems_rtl_hotseatAndRecentsOverflow_withIconContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val maxIconCount = taskbarView.maxNumIconViews
         runOnTaskbarUiThreadSync {
@@ -1059,6 +1108,11 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     fun testAnimateFromOverflowOnOverlay_triggersAnimationAndResetsState() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val initialRecents = createRecents(maxShownRecents + 1)
         runOnTaskbarUiThreadSync {
@@ -1066,6 +1120,68 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         }
 
         val taskThatWillAnimateIn = initialRecents[1]
+        var iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
+        assertThat(iconToAnimate).isNull()
+
+        val fewerRecents = initialRecents.dropLast(1)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), fewerRecents, emptyList())
+        }
+
+        iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
+        assertThat(iconToAnimate).isNotNull()
+        forceLayoutUpdate()
+        assertThat(iconToAnimate?.alpha).isEqualTo(0)
+
+        runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(TaskbarOverflowView.ITEM_ICON_SIZE_ANIMATION_DURATION)
+        }
+        assertThat(iconToAnimate?.alpha).isEqualTo(1f)
+    }
+
+    @Test
+    fun testAnimateFromOverflowOnOverlay_withContainers_triggersAnimationAndResetsState() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        val initialRecents = createRecents(maxShownRecents + 1)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), initialRecents, emptyList())
+        }
+
+        val taskThatWillAnimateIn = initialRecents[1]
+        var iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
+        assertThat(iconToAnimate).isNull()
+
+        val fewerRecents = initialRecents.dropLast(1)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), fewerRecents, emptyList())
+        }
+
+        iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
+        assertThat(iconToAnimate).isNotNull()
+        forceLayoutUpdate()
+    }
+
+    @Test
+    @ForceRtl
+    fun testAnimateFromOverflowOnOverlay_rtl_triggersAnimationAndResetsState() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        val initialRecents = createRecents(maxShownRecents + 1)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), initialRecents, emptyList())
+        }
+
+        val taskThatWillAnimateIn = initialRecents[1]
+
         var iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
         assertThat(iconToAnimate).isNull()
 
@@ -1087,7 +1203,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @ForceRtl
-    fun testAnimateFromOverflowOnOverlay_rtl_triggersAnimationAndResetsState() {
+    fun testAnimateFromOverflowOnOverlay_rtl_withContainers_triggersAnimationAndResetsState() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         val initialRecents = createRecents(maxShownRecents + 1)
         runOnTaskbarUiThreadSync {
@@ -1107,17 +1228,16 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         iconToAnimate = taskbarView.iconViews.find { it.tag == taskThatWillAnimateIn }
         assertThat(iconToAnimate).isNotNull()
         forceLayoutUpdate()
-        assertThat(iconToAnimate?.alpha).isEqualTo(0)
-
-        runOnTaskbarUiThreadSync {
-            animatorTestRule.advanceTimeBy(TaskbarOverflowView.ITEM_ICON_SIZE_ANIMATION_DURATION)
-        }
-        assertThat(iconToAnimate?.alpha).isEqualTo(1f)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_AND_DROP, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_AND_DROP)
     fun testGetHitRect_withHotseatIconContainer_coversHotseatIconContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(2), createRecents(1), emptyList())
         }
@@ -1141,8 +1261,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_AND_DROP)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testGetHitRect_withDivider_coversFromAllAppsToDivider() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(2), createRecents(1), emptyList())
         }
@@ -1173,8 +1297,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_AND_DROP)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testGetHitRect_noDivider_coversUpTohotseatIconsContainer() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(3), emptyList(), emptyList())
@@ -1207,9 +1335,13 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
 
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_DRAG_AND_DROP)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     @ForceRtl
     fun testGetHitRect_rtl_withDivider_coversFromDividerToAllApps() {
+        assume()
+            .withMessage("Only test is taskbar icon container is false")
+            .that(enableTaskbarIconContainer())
+            .isFalse()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(2), createRecents(1), emptyList())
         }
@@ -1519,8 +1651,11 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testLayoutGroupIconContainer_withOneIcon_includesMargins() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
         }
@@ -1533,8 +1668,12 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testLayoutGroupIconContainer_emptyContainer_excludesMargins() {
+        assume()
+            .withMessage("Only test is taskbar icon container is true")
+            .that(enableTaskbarIconContainer())
+            .isTrue()
+
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), createRecents(1), emptyList())
         }

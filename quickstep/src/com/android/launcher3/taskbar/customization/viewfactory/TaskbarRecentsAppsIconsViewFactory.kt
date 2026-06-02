@@ -23,7 +23,7 @@ import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.taskbar.TaskbarActivityContext
-import com.android.launcher3.taskbar.TaskbarOverflowView
+import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer
 import com.android.launcher3.util.ViewCache
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
@@ -93,22 +93,20 @@ class TaskbarRecentsAppsIconsViewFactory(
         expectedLayoutResId: Int,
         currentIndex: Int,
     ): View? {
-        val hasOverflow = parentView.childCount > 0 && parentView[0] is TaskbarOverflowView
-        val candidateIndex = if (hasOverflow) currentIndex + 1 else currentIndex
-        while (candidateIndex < parentView.childCount) {
-            val itemView = parentView[candidateIndex]
+        val container = parentView as TaskbarRecentsAppsIconContainer
+        while (currentIndex < parentView.childCount) {
+            val itemView = parentView[currentIndex]
             if (
                 itemView.sourceLayoutResId == expectedLayoutResId &&
                     itemView.tag == item &&
                     itemView !is AppPairIcon
             ) {
                 return itemView
+            } else if (container.itemsBySection.nonOverflownItems.contains(itemView.tag)) {
+                return null
+            } else {
+                removeAndRecycle(itemView)
             }
-            // If it doesn't match, we recycle it.
-            // Because removeAndRecycle removes the view from parentView, the "next" view shifts
-            // into the current candidateIndex.
-            // We do NOT increment candidateIndex here.
-            removeAndRecycle(itemView)
         }
         return null
     }
