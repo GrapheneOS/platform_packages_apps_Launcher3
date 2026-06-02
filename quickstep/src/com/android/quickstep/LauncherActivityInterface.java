@@ -243,7 +243,8 @@ public final class LauncherActivityInterface extends
         if (launcher == null) {
             return false;
         }
-        if ((mDesktopState.getShouldShowHomeBehindDesktop() || enableHomeScreenPeeking())
+        if ((mDesktopState.shouldShowHomeBehindDesktop(launcher.getDisplayId())
+                || enableHomeScreenPeeking())
                 && mDesktopVisibilityController.isInDesktopMode(launcher.getDisplayId())) {
             return false;
         }

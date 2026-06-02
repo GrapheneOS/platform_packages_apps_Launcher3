@@ -868,7 +868,7 @@ class TaskbarStashControllerTest {
     fun testThreeButtonsTaskbarOnHome_homeShownBehindDesktop_showsIconsAndBg() {
         val desktopState = activityContext.getDesktopState()
         desktopState.convertToSpy()
-        doReturn(true).whenever(desktopState).shouldShowHomeBehindDesktop
+        doReturn(true).whenever(desktopState).shouldShowHomeBehindDesktop(any())
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
 
         taskbarUnitTestRule.recreateTaskbar()
