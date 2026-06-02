@@ -286,6 +286,23 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
+    fun testUpdateItems_handoffSuggestions_noRecents_hasDividerForRecents() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(3), emptyList(), createHandoffSuggestions(1))
+        }
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, *HOTSEAT * 3, DIVIDER, HANDOFF_SUGGESTION)
+    }
+
+    @Test
+    @ForceRtl
+    fun testUpdateItems_rtl_handoffSuggestions_noRecents_hasDividerForRecents() {
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(3), emptyList(), createHandoffSuggestions(1))
+        }
+        assertThat(taskbarView).hasIconTypes(HANDOFF_SUGGESTION, DIVIDER, *HOTSEAT * 3, ALL_APPS)
+    }
+
+    @Test
     fun testUpdateItem_addHotseatItemAfterRecentsItem_hotseatItemBeforeDivider() {
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), createRecents(1), emptyList())
