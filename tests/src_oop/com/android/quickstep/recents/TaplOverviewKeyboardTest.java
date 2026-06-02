@@ -16,8 +16,6 @@
 
 package com.android.quickstep.recents;
 
-import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
 import static org.junit.Assert.assertTrue;
@@ -29,11 +27,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
 import com.android.launcher3.LauncherState;
+import com.android.launcher3.tapl.BaseOverview.ToState;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.tapl.SelectModeButtons;
 import com.android.launcher3.tapl.Workspace;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.quickstep.AbstractQuickStepTest;
 
@@ -91,7 +89,8 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
                 mLauncher.goHome().openOverviewFromActionPlusTabKeyboardShortcut();
         assertIsInState("Launcher internal state is not Overview", LauncherState.OVERVIEW);
 
-        overview.dismissByEscKey();
+        overview.dismissByEscKey(mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()
+                ? ToState.DESK : ToState.HOME);
         assertIsInState("Launcher internal state is not Home", LauncherState.NORMAL);
     }
 
@@ -111,7 +110,8 @@ public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
         selectModeButtons.dismissByEscKey();
 
         assertIsInState("Launcher internal state is not Overview", LauncherState.OVERVIEW);
-        overview.dismissByEscKey();
+        overview.dismissByEscKey(mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()
+                ? ToState.DESK : ToState.HOME);
         assertIsInState("Launcher internal state is not Home", LauncherState.NORMAL);
     }
 

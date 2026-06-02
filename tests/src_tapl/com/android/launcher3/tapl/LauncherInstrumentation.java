@@ -29,6 +29,7 @@ import static android.view.Surface.ROTATION_90;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
+import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
@@ -1038,11 +1039,13 @@ public final class LauncherInstrumentation {
      *
      * @param command the command to run
      * @param actionName name identifier of the action, for debugging purpose
-     * @param isSwitchingToDesk if exiting overview is part of an action to go to a desk
+     * @param toState the exiting state
      */
     void executeAndWaitForOverviewExit(
-            Runnable command, String actionName, boolean isSwitchingToDesk) {
-        if (isSwitchingToDesk && getLauncherProcessInfo().shouldShowHomeBehindDesktop()) {
+            Runnable command, String actionName, ToState toState) {
+        if (toState == ToState.HOME
+                || (toState == ToState.DESK
+                && getLauncherProcessInfo().shouldShowHomeBehindDesktop())) {
             // When switching to a desktop task (closing overview) and Home is being shown behind
             // desktop tasks, Launcher will remain in the current resumed state.
             // Therefore, LAUNCHER_ACTIVITY_STOPPED_MESSAGE would not be sent.
