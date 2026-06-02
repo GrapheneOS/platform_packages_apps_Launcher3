@@ -24,7 +24,6 @@ import android.graphics.Insets
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.Size
-import androidx.core.view.setPadding
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
@@ -37,7 +36,7 @@ import com.android.wm.shell.Flags
 class TaskbarDividerContainer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    IconButtonView(context, attrs), TaskbarContainer {
+    IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
 
     override val isGroupIconContainer: Boolean = false
@@ -84,13 +83,17 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")
-    fun getTaskbarDividerIcon(): Drawable {
-        return if (Flags.enableGsf()) {
-            resources.getDrawable(R.drawable.taskbar_divider_button_expressive_theme)
-        } else {
-            resources.getDrawable(R.drawable.taskbar_divider_button)
-        }
-    }
+    fun getTaskbarDividerIcon(): Drawable =
+        resources.getDrawable(
+            if (activityContext.isDesktopFormFactor) {
+                R.drawable.taskbar_divider_button_desktop
+            } else if (Flags.enableGsf()) {
+                R.drawable.taskbar_divider_button_expressive_theme
+            } else {
+                R.drawable.taskbar_divider_button
+            },
+            context.theme,
+        )
 
     @SuppressLint("ClickableViewAccessibility")
     fun setUpCallbacks(callbacks: TaskbarViewCallbacks?) {
