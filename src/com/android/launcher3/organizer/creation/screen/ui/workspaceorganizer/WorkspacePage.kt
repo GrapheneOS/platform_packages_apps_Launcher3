@@ -39,6 +39,9 @@ fun List<WorkspacePage>.reorderedWithSlots(
     if (fromIndex !in indices || toIndex !in indices || fromIndex == toIndex) {
         return this
     }
+    if (fromIndex == 0 || toIndex == 0) {
+        return this
+    }
     val reordered =
         toMutableList().apply {
             val itemToMove = removeAt(fromIndex)

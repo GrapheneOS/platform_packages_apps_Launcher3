@@ -50,41 +50,85 @@ class DragAndDropWorkspaceStateTest {
 
     @Test
     fun reorderItemForDrag_belowHysteresisThreshold_doesNotTriggerMove() {
-        state.onDragStart(0, originalPages)
+        state.onDragStart(1, originalPages)
 
         val gridState =
-            mockGridState(currentIndex = 0, targetIndex = 1, itemSize = IntSize(100, 100))
+            mockGridState(currentIndex = 1, targetIndex = 2, itemSize = IntSize(100, 100))
 
         state.onDrag(Offset(20f, 0f))
         state.reorderItemForDrag(gridState, originalPages)
 
         val displayPages = state.getDisplayPages(originalPages)
-        assertThat(displayPages[0].pageId).isEqualTo(0)
+        assertThat(displayPages[1].pageId).isEqualTo(1)
     }
 
     @Test
     fun reorderItemForDrag_aboveHysteresisThreshold_triggersMoveAndAdjustsOffset() {
-        state.onDragStart(0, originalPages)
+        state.onDragStart(1, originalPages)
 
         val gridState =
-            mockGridState(currentIndex = 0, targetIndex = 1, itemSize = IntSize(100, 100))
+            mockGridState(currentIndex = 1, targetIndex = 2, itemSize = IntSize(100, 100))
 
         state.onDrag(Offset(65f, 0f))
         state.reorderItemForDrag(gridState, originalPages)
 
         val displayPages = state.getDisplayPages(originalPages)
-        assertThat(displayPages[0].pageId).isEqualTo(1)
-        assertThat(displayPages[1].pageId).isEqualTo(0)
+        assertThat(displayPages[0].pageId).isEqualTo(0)
+        assertThat(displayPages[1].pageId).isEqualTo(2)
+        assertThat(displayPages[2].pageId).isEqualTo(1)
 
         assertThat(state.dragOffset.x).isEqualTo(-35f)
     }
 
     @Test
-    fun onDragEnd_invokesCallbackWithFinalIndex_andClearsTransientState() {
+    fun reorderItemForDrag_dragFixedFirstPage_doesNotTriggerMove() {
         state.onDragStart(0, originalPages)
 
         val gridState =
             mockGridState(currentIndex = 0, targetIndex = 1, itemSize = IntSize(100, 100))
+
+        state.onDrag(Offset(70f, 0f))
+        state.reorderItemForDrag(gridState, originalPages)
+
+        val displayPages = state.getDisplayPages(originalPages)
+        assertThat(displayPages.map { it.pageId }).containsExactly(0, 1, 2).inOrder()
+    }
+
+    @Test
+    fun reorderItemForDrag_dragTargetIsIndex0_doesNotTriggerMove() {
+        state.onDragStart(1, originalPages)
+
+        val currentItem =
+            mock<LazyGridItemInfo> {
+                on { index } doReturn 1
+                on { offset } doReturn IntOffset(100, 0)
+                on { size } doReturn IntSize(100, 100)
+            }
+        val targetItem =
+            mock<LazyGridItemInfo> {
+                on { index } doReturn 0
+                on { offset } doReturn IntOffset(0, 0)
+                on { size } doReturn IntSize(100, 100)
+            }
+        val layoutInfo =
+            mock<LazyGridLayoutInfo> {
+                on { visibleItemsInfo } doReturn listOf(currentItem, targetItem)
+            }
+        val gridState = mock<LazyGridState> { on { this.layoutInfo } doReturn layoutInfo }
+
+        state.onDrag(Offset(-70f, 0f))
+        state.reorderItemForDrag(gridState, originalPages)
+
+        val displayPages = state.getDisplayPages(originalPages)
+        assertThat(displayPages.map { it.pageId }).containsExactly(0, 1, 2).inOrder()
+    }
+
+    @Test
+    fun onDragEnd_invokesCallbackWithFinalIndex_andClearsTransientState() {
+        state.onDragStart(1, originalPages)
+
+        val gridState =
+            mockGridState(currentIndex = 1, targetIndex = 2, itemSize = IntSize(100, 100))
         state.onDrag(Offset(70f, 0f))
         state.reorderItemForDrag(gridState, originalPages)
 
@@ -92,7 +136,7 @@ class DragAndDropWorkspaceStateTest {
         var capturedIndex = -1
         state.onDragEnd { capturedIndex = it }
 
-        assertThat(capturedIndex).isEqualTo(1)
+        assertThat(capturedIndex).isEqualTo(2)
 
         assertThat(state.draggedItemPageId).isNull()
         assertThat(state.dragOffset).isEqualTo(Offset.Zero)
@@ -102,14 +146,14 @@ class DragAndDropWorkspaceStateTest {
 
     @Test
     fun onDragCancel_returnsToOriginalOrder_immediately() {
-        state.onDragStart(0, originalPages)
+        state.onDragStart(1, originalPages)
 
-        val gridState = mockGridState(0, 1, IntSize(100, 100))
+        val gridState = mockGridState(1, 2, IntSize(100, 100))
         state.onDrag(Offset(70f, 0f))
         state.reorderItemForDrag(gridState, originalPages)
 
         assertThat(state.getDisplayPages(originalPages).map { it.pageId })
-            .containsExactly(1, 0, 2)
+            .containsExactly(0, 2, 1)
             .inOrder()
 
         state.onDragCancel()
