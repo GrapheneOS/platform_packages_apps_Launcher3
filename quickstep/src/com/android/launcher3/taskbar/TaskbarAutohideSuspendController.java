@@ -93,6 +93,10 @@ public class TaskbarAutohideSuspendController implements
     private @AutohideSuspendFlag int mAutohideSuspendFlags = 0;
     private StashSuspensionListener mStashSuspensionListener;
 
+    // Counter to correctly track the enabled state of FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS,
+    // as hover exit events may fire after hover enter events when moving between icons.
+    private int mHoverIconCount = 0;
+
     public TaskbarAutohideSuspendController(TaskbarActivityContext activity) {
         mActivity = activity;
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(activity);
@@ -121,11 +125,26 @@ public class TaskbarAutohideSuspendController implements
         }
         boolean wasStashingSuspended = isTransientTaskbarStashingSuspended();
         int flagsBefore = mAutohideSuspendFlags;
+
+        if (flag == FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS) {
+            // When moving the mouse from one icon to another, the hover exit event on the old
+            // icon may fire after the hover enter event on the new icon. We use a counter to
+            // ensure the flag remains enabled during this transition, preventing it from being
+            // incorrectly disabled by the delayed exit event.
+            if (enabled) {
+                mHoverIconCount++;
+            } else {
+                mHoverIconCount--;
+            }
+            enabled = mHoverIconCount > 0;
+        }
+
         if (enabled) {
             mAutohideSuspendFlags |= flag;
         } else {
             mAutohideSuspendFlags &= ~flag;
         }
+
         if (flagsBefore == mAutohideSuspendFlags) {
             // Nothing has changed, no need to notify.
             return;

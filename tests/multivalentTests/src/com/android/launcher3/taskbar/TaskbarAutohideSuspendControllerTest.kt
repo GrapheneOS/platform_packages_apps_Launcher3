@@ -133,6 +133,38 @@ class TaskbarAutohideSuspendControllerTest {
         assertThat(autohideSuspendController.isSuspended).isFalse()
     }
 
+    // Tests that the reference counter for FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS works correctly
+    // when hover exit events fire after hover enter events (e.g. moving between adjacent icons).
+    // This prevents the taskbar from prematurely hiding during such transitions.
+    @Test
+    fun testUpdateFlag_hoveringIcons_overlappingEvents_keepsSuspended() {
+        runOnTaskbarUiThreadSync {
+            // Hover enter first icon
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, true)
+        }
+        assertThat(autohideSuspendController.isSuspended).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            // Hover enter second icon before exiting first
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, true)
+        }
+        assertThat(autohideSuspendController.isSuspended).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            // Hover exit first icon
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, false)
+        }
+        // Should still be suspended because we are still hovering the second icon
+        assertThat(autohideSuspendController.isSuspended).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            // Hover exit second icon
+            autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, false)
+        }
+        // Should finally be unsuspended
+        assertThat(autohideSuspendController.isSuspended).isFalse()
+    }
+
     @Test
     @TaskbarMode(TRANSIENT)
     fun suspendAutoHideForBubbles_doesNotSuspendTransientTaskbarStashing() {
