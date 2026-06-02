@@ -99,16 +99,19 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 animatorSet,
                 folderAnimData.isOpening,
                 launcherDelegate,
+                isOnDesktop,
             )
-            launcherDelegate.launcher?.depthController?.folderZoom?.let {
-                addWallpaperZoomAnimator(
-                    folder.context,
-                    animatorSet,
-                    folderAnimData.isOpening,
-                    it,
-                    stiffnessShapePosition,
-                    dampingShapePosition,
-                )
+            if (!isOnDesktop) {
+                launcherDelegate.launcher?.depthController?.folderZoom?.let {
+                    addWallpaperZoomAnimator(
+                        folder.context,
+                        animatorSet,
+                        folderAnimData.isOpening,
+                        it,
+                        stiffnessShapePosition,
+                        dampingShapePosition,
+                    )
+                }
             }
             iconAnimData.forEach {
                 addContentIconAnimators(
@@ -391,13 +394,10 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             animatorSet: AnimatorSet,
             isOpening: Boolean,
             launcherDelegate: LauncherDelegate,
+            isOnDesktop: Boolean,
         ) {
             val launcher = launcherDelegate.launcher ?: return
             val scrimView = launcher.scrimView
-            val workspace = launcher.workspace
-            val hotseat = launcher.hotseat
-            val workspaceScale = WORKSPACE_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM)
-            val hotseatScale = HOTSEAT_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM)
             val finalScrimAlpha = if (isDarkTheme(context)) 0.32f else 0.2f
             scrimView.setBackgroundColor(Color.BLACK)
             playSpringAnimation(
@@ -413,32 +413,39 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 property = LauncherAnimUtils.VIEW_ALPHA,
                 view = scrimView,
             )
-            playSpringAnimation(
-                context = context,
-                animatorSet = animatorSet,
-                isOpening = isOpening,
-                startDelay = 0,
-                stiffness = STIFFNESS_LAUNCHER_SCRIM,
-                damping = DAMPING_LAUNCHER_SCRIM,
-                startValue = 1f,
-                endValue = LAUNCHER_SCALE,
-                minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
-                property = workspaceScale,
-                view = workspace,
-            )
-            playSpringAnimation(
-                context = context,
-                animatorSet = animatorSet,
-                isOpening = isOpening,
-                startDelay = 0,
-                stiffness = STIFFNESS_LAUNCHER_SCRIM,
-                damping = DAMPING_LAUNCHER_SCRIM,
-                startValue = 1f,
-                endValue = LAUNCHER_SCALE,
-                minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
-                property = hotseatScale,
-                view = hotseat,
-            )
+            if (!isOnDesktop) {
+                val workspace = launcher.workspace
+                val hotseat = launcher.hotseat
+                val workspaceScale = WORKSPACE_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM)
+                val hotseatScale = HOTSEAT_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_FOLDER_ANIM)
+
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = LAUNCHER_SCALE,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
+                    property = workspaceScale,
+                    view = workspace,
+                )
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = LAUNCHER_SCALE,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
+                    property = hotseatScale,
+                    view = hotseat,
+                )
+            }
             animatorSet.addListener(FolderScrimAnimationListener(scrimView, isOpening))
         }
 
