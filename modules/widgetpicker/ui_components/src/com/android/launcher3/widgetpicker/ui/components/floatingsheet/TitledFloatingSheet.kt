@@ -154,10 +154,7 @@ fun TitledFloatingSheet(
 
         Surface(
             modifier =
-                Modifier.padding(bottom = sheetBottomPadding)
-                    .widthIn(max = sheetMaxWidth)
-                    .heightIn(max = sheetMaxHeight)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                Modifier
                     .onSizeChanged { sheetHeight = it.height.toFloat() }
                     .dismissibleSheet(
                         sheetState = sheetState,
@@ -168,6 +165,10 @@ fun TitledFloatingSheet(
                         enableNestedScrolling = !accessibilityState.isEnabled,
                         enableDragOnScrollToEnd = shouldEnableDragOnScrollToEnd,
                     )
+                    .padding(bottom = sheetBottomPadding)
+                    .widthIn(max = sheetMaxWidth)
+                    .heightIn(max = sheetMaxHeight)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .background(
                         color = WidgetPickerTheme.colors.sheetBackgroundBottomLayer,
                         shape = sheetShape,
