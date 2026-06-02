@@ -101,6 +101,8 @@ constructor(
      */
     fun copyToHomeScreenTempDir(uri: Uri): CompletableFuture<Uri?> =
         CompletableFuture<Uri?>().also { future ->
+            Log.d(TAG, "Attempting to copy to home screen temp directory")
+
             val onFinished: (Uri?) -> Unit = { uri: Uri? -> future.complete(uri) }
 
             if (!isEnabled) {
