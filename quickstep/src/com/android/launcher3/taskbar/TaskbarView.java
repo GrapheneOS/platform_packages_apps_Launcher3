@@ -720,25 +720,26 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateItemsWithIconContainers(ItemInfo[] hotseatItemInfos,
             List<GroupTask> recentTasks, List<HandoffSuggestion> handoffSuggestions,
             boolean forceUpdateHotseat) {
+        boolean hasRecentsOrHandoff = !recentTasks.isEmpty() || !handoffSuggestions.isEmpty();
         if (!mIsRtl) {
             addAllAppsButtonContainer();
             addRemoteAppsButtonContainer();
-            addAllAppsDividerButtonContainer(!recentTasks.isEmpty());
+            addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
             addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
-            addRecentsDividerButtonContainer(!recentTasks.isEmpty());
+            addRecentsDividerButtonContainer(hasRecentsOrHandoff);
             addRecentsContainer(recentTasks);
             addHandoffSuggestionsContainer(handoffSuggestions);
         } else {
             addHandoffSuggestionsContainer(handoffSuggestions);
             addRecentsContainer(recentTasks.reversed());
-            addRecentsDividerButtonContainer(!recentTasks.isEmpty());
+            addRecentsDividerButtonContainer(hasRecentsOrHandoff);
             addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
-            addAllAppsDividerButtonContainer(!recentTasks.isEmpty());
+            addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
             addRemoteAppsButtonContainer();
             addAllAppsButtonContainer();
         }
 
-        if (recentTasks.isEmpty() && hotseatItemInfos.length == 0) {
+        if (!hasRecentsOrHandoff && hotseatItemInfos.length == 0) {
             removeView(mTaskbarDividerContainer);
         }
         mIdealNumIcons = mTaskbarIconContainersCoordinator.getNumberOfTaskbarItems();
@@ -878,7 +879,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
 
         // Now at theoretical position for recent apps divider.
-        updateRecentsDivider(!recentTasks.isEmpty());
+        updateRecentsDivider(!recentTasks.isEmpty() || !handoffSuggestions.isEmpty());
         if (getChildAt(mNextViewIndex) == mTaskbarDividerContainer) {
             mNextViewIndex++;
         }
