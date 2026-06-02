@@ -91,6 +91,7 @@
 
     <color name="blur_shade_panel_fg">#66D9E2FF</color>
     <color name="blur_shade_panel_bg">#1AFFFFFF</color>
+    <color name="blur_shade_panel_fallback">@android:color/system_accent2_200</color>
     <color name="work_turn_on_stroke">?android:attr/colorAccent</color>
 
     <color name="suw_all_set_expressive_theme_color">#ECDFE5</color>
