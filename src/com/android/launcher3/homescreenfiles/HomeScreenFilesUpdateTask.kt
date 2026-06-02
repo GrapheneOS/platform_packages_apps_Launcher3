@@ -81,6 +81,8 @@ constructor(
         dataModel: BgDataModel,
         apps: AllAppsList,
     ) {
+        Log.d(TAG, "Executing update")
+
         val filesByUri = update.filesByUri.get()
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
         val deletedItems = mutableSetOf<Int>()
@@ -171,6 +173,8 @@ constructor(
         existingItems: MutableList<ItemInfo>,
         updatedItems: MutableList<ItemInfo>,
     ) {
+        Log.d(TAG, "Enforcing max item count restriction")
+
         val itemCount = existingItems.size + addedItems.size - deletedItems.size
         if (itemCount <= MAX_ITEM_COUNT) {
             return
@@ -215,6 +219,8 @@ constructor(
             return
         }
 
+        Log.d(TAG, "Processing added items")
+
         val knownItems = ArrayList<ItemInfo>()
         addedItems
             .mapNotNull { file ->
@@ -249,6 +255,7 @@ constructor(
 
     private fun processDeletedItems(deletedItems: Set<Int>, taskController: ModelTaskController) {
         if (deletedItems.isNotEmpty()) {
+            Log.d(TAG, "Processing deleted items")
             taskController.deleteAndBindComponentsRemoved(
                 { deletedItems.contains(it?.id) },
                 "The file system item no longer exists",
@@ -261,6 +268,7 @@ constructor(
         taskController: ModelTaskController,
     ) {
         if (updatedItems.isNotEmpty()) {
+            Log.d(TAG, "Processing updated items")
             taskController.getModelWriter().run { updatedItems.forEach(::updateItemInDatabase) }
             taskController.bindUpdatedWorkspaceItems(updatedItems)
         }

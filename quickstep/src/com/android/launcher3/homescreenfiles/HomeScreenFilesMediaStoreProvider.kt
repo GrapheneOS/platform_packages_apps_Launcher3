@@ -18,6 +18,9 @@ package com.android.launcher3.homescreenfiles
 
 import android.content.ClipDescription.MIMETYPE_UNKNOWN
 import android.content.ContentResolver
+import android.content.ContentResolver.NOTIFY_DELETE
+import android.content.ContentResolver.NOTIFY_INSERT
+import android.content.ContentResolver.NOTIFY_UPDATE
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -96,6 +99,16 @@ constructor(
         val observer =
             object : ContentObserver(null) {
                 override fun onChange(selfChange: Boolean, uri: Uri?, flags: Int) {
+                    Log.d(
+                        TAG,
+                        when (flags) {
+                            flags or NOTIFY_DELETE -> "Observed URI deletion from media store"
+                            flags or NOTIFY_INSERT -> "Observed URI insertion from media store"
+                            flags or NOTIFY_UPDATE -> "Observed URI update from media store"
+                            else -> "Observed unspecified URI change from media store"
+                        },
+                    )
+
                     if (selfChange || uri == null) {
                         return
                     }
@@ -115,6 +128,7 @@ constructor(
                         {
                             val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
 
+                            Log.d(TAG, "Dispatching incremental update")
                             updates.dispatchValue(
                                 HomeScreenFilesUpdate.createIncrementalUpdate(
                                     uri,
@@ -146,6 +160,7 @@ constructor(
     // backoff to confirm readiness.
     private fun maybeMarkReady(attempt: Int = 0) {
         if (attempt in 0..4 && !isReadyFuture.isDone && isExternalStorageDirectoryMounted()) {
+            Log.d(TAG, "Attempting to mark media store readiness (attempt #$attempt)")
             executorService.schedule(
                 {
                     val isReady =
@@ -187,6 +202,7 @@ constructor(
     override fun canCreateNewFolder(): Boolean = isReady()
 
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> {
+        Log.d(TAG, "Attempting to create new folder")
         if (!canCreateNewFolder()) {
             Log.e(TAG, "Unable to create folder due to unmet preconditions")
             return CompletableFuture.completedFuture(false)
@@ -279,6 +295,7 @@ constructor(
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
+                Log.d(TAG, "Attempting to copy or move batch to home screen")
                 if (uriList.isEmpty()) {
                     return@also
                 }
@@ -331,6 +348,7 @@ constructor(
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
+                Log.d(TAG, "Attempting to copy batch to home screen")
                 if (uriList.isEmpty()) {
                     return@also
                 }
@@ -366,8 +384,9 @@ constructor(
         uri: Uri,
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
-    ): CompletableFuture<Boolean> =
-        fileOperationServiceProxy
+    ): CompletableFuture<Boolean> {
+        Log.d(TAG, "Attempting to copy to home screen")
+        return fileOperationServiceProxy
             .copyToHomeScreenTempDir(uri)
             .thenApplyAsync(
                 { tempUri ->
@@ -386,6 +405,7 @@ constructor(
                 },
                 executorService,
             )
+    }
 
     @WorkerThread
     private fun moveToHomeScreen(
@@ -393,6 +413,7 @@ constructor(
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
     ): Boolean {
+        Log.d(TAG, "Attempting to move to home screen")
         val mediaUri = getExternalPrimaryMediaStoreUri(context, uri)
         if (mediaUri == null) {
             Log.e(
@@ -461,6 +482,7 @@ constructor(
     }
 
     override fun deletePermanently(uri: Uri) {
+        Log.d(TAG, "Attempting to delete permanently")
         runAsync(
                 {
                     context.contentResolver.delete(
@@ -478,6 +500,7 @@ constructor(
     }
 
     override fun moveToTrash(name: String): CompletableFuture<String?> {
+        Log.d(TAG, "Attempting to move to trash")
         return supplyAsync(
                 {
                     val path =
@@ -500,6 +523,7 @@ constructor(
         trashPath: String,
         extras: HomeScreenFilesUpdate.Extras,
     ): CompletableFuture<Boolean> {
+        Log.d(TAG, "Attempting to restore from trash")
         return supplyAsync(
                 {
                     // Call on MediaStore to restore the trashed file, attempting to cache extras
@@ -521,6 +545,7 @@ constructor(
 
     /** Returns all file items presented in [HOME_SCREEN_FOLDER_RELATIVE_PATH]. */
     override fun query(): CompletableFuture<Map<Uri, HomeScreenFile>> {
+        Log.d(TAG, "Attempting to query all files on home screen")
         return supplyAsync(
             {
                 val result = mutableMapOf<Uri, HomeScreenFile>()
@@ -578,6 +603,7 @@ constructor(
         selection: String? = QUERY_DEFAULT_SELECTION,
         selectionArgs: Array<String>? = QUERY_DEFAULT_SELECTION_ARGS,
     ): HomeScreenFile? {
+        Log.d(TAG, "Attempting to query single file by its URI")
         if (!isExternalPrimaryMediaStoreUri(uri)) {
             return null
         }
@@ -608,17 +634,18 @@ constructor(
                     }
             }
             .getOrElse {
-                Log.e(TAG, "Unable to query a single file or folder by its URI", it)
+                Log.e(TAG, "Unable to query a single file by its URI", it)
                 null
             }
     }
 
-    /** Given the path of a file, the method will return the Media URI of the file if successful. */
+    /** Queries a single file from MediaStore by its path.. */
     private fun query(filePath: String): Uri? {
         try {
+            Log.d(TAG, "Attempting to query single file by its path")
             context.contentResolver
                 .query(
-                    MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                    getContentUri(VOLUME_EXTERNAL_PRIMARY),
                     arrayOf(_ID),
                     "$DATA = ?",
                     arrayOf(filePath),
@@ -628,7 +655,7 @@ constructor(
                     if (it.moveToFirst()) {
                         val idColumn = it.getColumnIndexOrThrow(_ID)
                         val id = it.getLong(idColumn)
-                        return MediaStore.Files.getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
+                        return getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
                     } else {
                         Log.w(TAG, "File path not found in MediaStore.")
                         return null
@@ -644,6 +671,7 @@ constructor(
     override fun rename(uri: Uri, name: String): CompletableFuture<Boolean> =
         supplyAsync(
             {
+                Log.d(TAG, "Attempting to rename")
                 val mediaStoreUri = getExternalPrimaryMediaStoreUri(context, uri)
                 if (mediaStoreUri == null) {
                     Log.e(TAG, "Unable to rename due to unsupported URI")
