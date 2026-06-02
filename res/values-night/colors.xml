@@ -16,11 +16,4 @@
 -->
 <resources>
     <color name="widget_picker_blur_fallback">@android:color/system_accent2_800</color>
-    <color name="widget_picker_header_background_color">#004A77</color>
-    <color name="widget_picker_selected_tab_text_color">#2D312F</color>
-    <color name="widget_picker_suggestions_icon_background_color">#FFFFFFFF</color>
-    <color name="widget_picker_suggestions_icon_color">#062E6F</color>
-    <color name="widget_picker_tab_background_selected">#A8C7FA</color>
-    <color name="widget_picker_tab_background_unselected">#343535</color>
-    <color name="widget_picker_unselected_tab_text_color">#C4C7C5</color>
 </resources>
