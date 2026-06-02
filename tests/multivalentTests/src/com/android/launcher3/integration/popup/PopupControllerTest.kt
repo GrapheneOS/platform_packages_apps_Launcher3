@@ -32,7 +32,10 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.apppairs.AppPairIcon
+import com.android.launcher3.dagger.ActivityContextComponent
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.dagger.LauncherAppModule
+import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule
 import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule.FIXED_POPUP_DATA_MAPPER
@@ -55,9 +58,10 @@ import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherAppWidgetHostView
-import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import dagger.BindsInstance
+import dagger.Component
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.IntoSet
@@ -77,7 +81,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @SkipOnDeviceless
 @MutatedComponent(
-    target = LauncherAppComponent::class,
+    target = ActivityContextComponent::class,
     unbindValues = [PopupDataMapper::class],
     installModules = [FakePopupDataModule::class],
 )
@@ -89,8 +93,7 @@ class PopupControllerTest {
     @get:Rule(order = 4) val appOverride = overrideApplicationInActivity(app, mockito)
     @get:Rule(order = 5) val launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
-    @BindValue @Named(FIXED_POPUP_DATA_MAPPER) val popupDataMapper = FakePopupDataMapper()
-
+    private val popupDataMapper = FakePopupDataMapper()
     private val floatingTextViewAlpha = mock<MultiPropertyFactory<AnimatedFloat>.MultiProperty>()
 
     private val userHandle = myUserHandle()
@@ -135,7 +138,9 @@ class PopupControllerTest {
 
     @Before
     fun setup() {
-        app.initDaggerComponent(mutatedComponentBuilder())
+        app.initDaggerComponent(
+            DaggerPopupControllerTest_MyTestComponent.builder().bindMapper(popupDataMapper)
+        )
         launcherActivity.initializeActivity()
     }
 
@@ -284,6 +289,23 @@ class PopupControllerTest {
                 category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
             ) { _, _, _ ->
             }
+    }
+
+    @LauncherAppSingleton
+    @Component(modules = [LauncherAppModule::class])
+    interface MyTestComponent : LauncherAppComponent {
+
+        override fun getActivityContextComponentBuilder():
+            PopupControllerTest_ModifiedComponent.Builder
+
+        @Component.Builder
+        interface Builder : LauncherAppComponent.Builder {
+
+            @BindsInstance
+            fun bindMapper(@Named(FIXED_POPUP_DATA_MAPPER) mapper: FakePopupDataMapper): Builder
+
+            override fun build(): MyTestComponent
+        }
     }
 
     @Module

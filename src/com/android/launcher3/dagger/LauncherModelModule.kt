@@ -28,13 +28,6 @@ import com.android.launcher3.graphics.theme.ThemePreference.Companion.THEME_OVER
 import com.android.launcher3.model.ModelWriterFactory
 import com.android.launcher3.model.ModelWriterFactoryImpl
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.popup.AppWidgetSystemShortcuts
-import com.android.launcher3.popup.FileSystemShortcuts
-import com.android.launcher3.popup.IconPopupDataSource
-import com.android.launcher3.popup.PopupDataMapper
-import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
-import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
-import com.android.launcher3.popup.PopupDataSource
 import com.android.launcher3.qsb.OseCustomWidget
 import com.android.launcher3.widget.custom.CustomWidget
 import com.android.launcher3.widget.custom.CustomWidgetManager.NAMED_CUSTOM_WIDGETS
@@ -64,12 +57,6 @@ abstract class LauncherModelModule {
 
     @Multibinds @Named(NAMED_CUSTOM_WIDGETS) abstract fun extraCustomWidgets(): Set<CustomWidget>
 
-    @Multibinds @Named(POPUP_DATA_MAPPER) abstract fun popupDataMappers(): Set<PopupDataMapper>
-
-    @Multibinds
-    @Named(ICON_POPUP_DATA_MAPPER)
-    abstract fun iconPopupDataMappers(): Set<PopupDataMapper>
-
     companion object {
 
         @Provides
@@ -90,30 +77,5 @@ abstract class LauncherModelModule {
         @Named(NAMED_CUSTOM_WIDGETS)
         @JvmStatic
         fun monoSearchCustomWidget(): CustomWidget = OseCustomWidget
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun defaultPopupDataSource(): PopupDataMapper = PopupDataSource
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun provideFilePopupDataMapper(fileShortcuts: FileSystemShortcuts): PopupDataMapper =
-            fileShortcuts
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(POPUP_DATA_MAPPER)
-        fun appWidgetPopupDataMapper(): PopupDataMapper = AppWidgetSystemShortcuts
-
-        @Provides
-        @JvmStatic
-        @IntoSet
-        @Named(ICON_POPUP_DATA_MAPPER)
-        fun iconPopupDataSource(iconSrc: IconPopupDataSource): PopupDataMapper = iconSrc
     }
 }
