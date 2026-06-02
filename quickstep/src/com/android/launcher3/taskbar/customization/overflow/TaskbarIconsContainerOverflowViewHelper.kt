@@ -114,6 +114,7 @@ private constructor(
             taskbarOverflowIconWrapper: TaskbarOverflowIconWrapper<T>,
             parentView: ViewGroup,
             overflowViewType: OverflowType,
+            viewId: Int?,
         ): TaskbarIconsContainerOverflowViewHelper<T> {
 
             val taskbarContainerOverflowView =
@@ -123,6 +124,7 @@ private constructor(
                     taskbarIconViewSize,
                     taskbarIconPadding,
                 )
+            viewId?.let { taskbarContainerOverflowView.id = viewId }
 
             return TaskbarIconsContainerOverflowViewHelper(
                 taskbarIconViewSize,

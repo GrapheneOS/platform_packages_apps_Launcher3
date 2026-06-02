@@ -27,6 +27,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.MotionEvent
 import android.view.MotionEvent.ACTION_HOVER_ENTER
 import android.view.MotionEvent.ACTION_HOVER_EXIT
+import android.view.View
 import android.view.ViewTreeObserver
 import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -261,7 +262,10 @@ class TaskbarOverflowTest {
 
     @Test
     @TaskbarMode(PINNED)
-    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @EnableFlags(
+        FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
+        FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
+    )
     fun testOverflownTaskbarWithNoSpaceForRecentApps_pinned_withIconContainer() {
         val maxIconCount =
             taskbarUnitTestRule.activityContext.controllers.taskbarViewController.maxNumIconViews
@@ -356,6 +360,7 @@ class TaskbarOverflowTest {
         // Add one to the index to account for the divider.
         assertThat(taskbarOverflowIconIndex).isEqualTo(numHotseatIcons + 1)
         verifyOverflowIconTooltip("Other apps")
+        assertThat(taskbarOverflowViewId).isEqualTo(View.NO_ID)
         assertThat(overflowItems)
             .containsExactlyElementsIn(numHotseatIcons - 1..numHotseatIcons + 1)
     }
@@ -377,6 +382,7 @@ class TaskbarOverflowTest {
         // Add one to the index to account for the divider.
         assertThat(taskbarOverflowIconIndex).isEqualTo(numHotseatIcons - 1)
         verifyOverflowIconTooltip("Other apps")
+        assertThat(taskbarOverflowViewId).isEqualTo(View.NO_ID)
         assertThat(overflowItems)
             .containsExactlyElementsIn(numHotseatIcons - 3..numHotseatIcons - 1)
     }
@@ -487,6 +493,8 @@ class TaskbarOverflowTest {
 
         assertThat(taskbarOverflowIconIndex).isEqualTo(initialIconCount)
         verifyOverflowIconTooltip("Other recent apps")
+        // Used by integration tests to find the overflow view in screen.
+        assertThat(taskbarOverflowViewId).isEqualTo(R.id.taskbar_overflow_view)
 
         tapOverflowIcon()
         // Keyboard quick switch view is shown only after list of recent task is asynchronously
@@ -505,6 +513,9 @@ class TaskbarOverflowTest {
         tapOverflowIcon()
         assertThat(keyboardQuickSwitchController.isShown).isFalse()
         verifyOverflowIconTooltip("Other recent apps")
+        // Used by integration tests to find the overflow view in screen.
+        assertThat(taskbarOverflowViewId).isEqualTo(R.id.taskbar_overflow_view)
+
         verifyTaskbarOverlayInsetsTouchability(
             ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION
         )
@@ -1082,6 +1093,12 @@ class TaskbarOverflowTest {
             )
         }
 
+    private val taskbarOverflowViewId: Int?
+        get() = getOnTaskbarUiThread { taskbarOverflowIconOnUiThread?.id }
+
+    private val taskbarOverflowIconOnUiThread: View?
+        get() = taskbarViewController.iconViews.firstOrNull { it is TaskbarOverflowView }
+
     private val taskbarOverflowIconIndex: Int
         get() {
             return getOnTaskbarUiThread {
@@ -1117,14 +1134,7 @@ class TaskbarOverflowTest {
     private val overflowItems: List<Int>
         get() {
             return getOnTaskbarUiThread {
-                val overflowIcon =
-                    taskbarViewController.iconViews.firstOrNull { it is TaskbarOverflowView }
-
-                if (overflowIcon is TaskbarOverflowView) {
-                    overflowIcon.itemIds
-                } else {
-                    emptyList()
-                }
+                (taskbarOverflowIconOnUiThread as? TaskbarOverflowView)?.itemIds ?: emptyList()
             }
         }
 
@@ -1140,9 +1150,7 @@ class TaskbarOverflowTest {
 
     private fun tapOverflowIcon() {
         runOnTaskbarUiThreadSync {
-            val overflowIcon =
-                taskbarViewController.iconViews.firstOrNull { it is TaskbarOverflowView }
-            assertThat(overflowIcon?.callOnClick()).isTrue()
+            assertThat(taskbarOverflowIconOnUiThread?.callOnClick()).isTrue()
         }
     }
 

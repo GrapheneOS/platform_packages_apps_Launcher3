@@ -128,6 +128,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             TaskbarOverflowIconWrapper<ItemInfo> { item -> ItemInfoWrapper(item, activityContext) },
             parentView = this,
             TaskbarOverflowView.OverflowType.PINNED,
+            viewId = null,
         )
 
     private val isOverflowEnabled
