@@ -153,7 +153,6 @@ import com.android.launcher3.anim.SpringProperty;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
-import com.android.launcher3.deviceprofile.OverviewProfile;
 import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
@@ -5124,9 +5123,10 @@ public abstract class RecentsView<
     }
 
     protected int getClearAllExtraPageSpacing() {
-        OverviewProfile overviewProfile = mContainer.getDeviceProfile().getOverviewProfile();
-        return showAsGrid()
-                ? Math.max(overviewProfile.getGridSideMargin() - mPageSpacing, 0) : 0;
+        DeviceProfile deviceProfile = mContainer.getDeviceProfile();
+        return deviceProfile.getDeviceProperties().isLargeScreen()
+                ? Math.max(deviceProfile.getOverviewProfile().getGridSideMargin() - mPageSpacing, 0)
+                : 0;
     }
 
     @Override
