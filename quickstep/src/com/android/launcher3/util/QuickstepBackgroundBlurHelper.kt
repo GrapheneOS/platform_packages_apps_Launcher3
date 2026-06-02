@@ -30,12 +30,12 @@ import android.view.View.LAYER_TYPE_HARDWARE
 import android.view.View.LAYER_TYPE_NONE
 import androidx.core.view.allViews
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
-import com.android.launcher3.Flags.blurOnMoreSurfaces
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
+import com.android.launcher3.util.BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled
 import com.android.launcher3.views.ActivityContext
 import javax.inject.Inject
 import javax.inject.Named
@@ -112,8 +112,10 @@ constructor(
             // Workaround for using the Picture API to draw hardware layer content when
             // drawsWithRenderNode is false
             reassignedViews =
-                activityContext.dragLayer.allViews.filter { it.layerType == LAYER_TYPE_HARDWARE }
-                    .onEach { it.setLayerType(LAYER_TYPE_NONE, null) }.toList()
+                activityContext.dragLayer.allViews
+                    .filter { it.layerType == LAYER_TYPE_HARDWARE }
+                    .onEach { it.setLayerType(LAYER_TYPE_NONE, null) }
+                    .toList()
             dragLayer.draw(
                 workspaceSnapshot.beginRecording(dragLayer.getWidth(), dragLayer.getHeight())
             )
@@ -200,7 +202,7 @@ constructor(
 
     override fun isBlurEnabled(): Boolean {
         return !shouldReduceWorkspaceBlurUsage(activityContext.asContext()) &&
-            blurOnMoreSurfaces() &&
+            isHomescreenBlurFlagEnabled() &&
             blurState.value
     }
 }

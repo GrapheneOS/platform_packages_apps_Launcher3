@@ -18,7 +18,6 @@ package com.android.launcher3.folder;
 
 import static android.text.TextUtils.isEmpty;
 
-import static com.android.launcher3.Flags.blurOnMoreSurfaces;
 import static com.android.launcher3.Flags.enableWorkspaceSelection;
 import static com.android.launcher3.LauncherAnimUtils.SPRING_LOADED_EXIT_DELAY;
 import static com.android.launcher3.LauncherState.EDIT_MODE;
@@ -792,7 +791,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         Folder openFolder = getOpen(mActivityContext);
         closeOpenFolder(openFolder);
 
-        if (blurOnMoreSurfaces()) {
+        if (BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled()) {
             mBlurBackgroundHelper.prepareToOpenFolder(this);
         }
 
