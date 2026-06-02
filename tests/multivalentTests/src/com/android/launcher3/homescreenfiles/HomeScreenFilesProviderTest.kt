@@ -470,31 +470,78 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    fun testCopyOrMoveToHomeScreenWithFileOperationServiceProxyDisabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
-        testCopyOrMoveToHomeScreen(relativeFolderPath = null)
+    fun testCopyOrMoveToHomeScreen() {
+        // Case: Copy to top-level directory succeeds.
+        testCopyOrMoveToHomeScreen(
+            relativeFolderPath = null,
+            expectCopyAttempt = true,
+            expectCopySuccess = true,
+        )
+
+        // Case: Copy to sub-directory succeeds.
+        testCopyOrMoveToHomeScreen(
+            relativeFolderPath = "Folder",
+            expectCopyAttempt = true,
+            expectCopySuccess = true,
+        )
+
+        // Case: Copy to top-level directory when file operation service proxy is disabled.
+        testCopyOrMoveToHomeScreen(
+            isFileOperationServiceProxyEnabled = false,
+            relativeFolderPath = null,
+            expectCopyAttempt = false,
+            expectCopySuccess = false,
+        )
+
+        // Case: Copy to sub-directory when file operation service proxy is disabled.
+        testCopyOrMoveToHomeScreen(
+            isFileOperationServiceProxyEnabled = false,
+            relativeFolderPath = "Folder",
+            expectCopyAttempt = false,
+            expectCopySuccess = false,
+        )
+
+        // Case: Copy to top-level directory when file operation service proxy fails.
+        testCopyOrMoveToHomeScreen(
+            isCopyToTempDirSuccessful = false,
+            relativeFolderPath = null,
+            expectCopyAttempt = true,
+            expectCopySuccess = false,
+        )
+
+        // Case: Copy to sub-directory when file operation service proxy fails.
+        testCopyOrMoveToHomeScreen(
+            isCopyToTempDirSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectCopyAttempt = true,
+            expectCopySuccess = false,
+        )
+
+        // Case: Copy to top-level directory when media store update fails.
+        testCopyOrMoveToHomeScreen(
+            isMoveFromTempDirSuccessful = false,
+            relativeFolderPath = null,
+            expectCopyAttempt = true,
+            expectCopySuccess = false,
+        )
+
+        // Case: Copy to sub-directory when media store update fails.
+        testCopyOrMoveToHomeScreen(
+            isMoveFromTempDirSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectCopyAttempt = true,
+            expectCopySuccess = false,
+        )
     }
 
-    @Test
-    fun testCopyOrMoveToHomeScreenWithFileOperationServiceProxyEnabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
-        testCopyOrMoveToHomeScreen(relativeFolderPath = null)
-    }
-
-    @Test
-    fun testCopyOrMoveToHomeScreenFolderWithFileOperationServiceProxyDisabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
-        testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
-    }
-
-    @Test
-    fun testCopyOrMoveToHomeScreenFolderWithFileOperationServiceProxyEnabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
-        testCopyOrMoveToHomeScreen(relativeFolderPath = "Folder")
-    }
-
-    // TODO(b/468079600): Update once copy operation is implemented.
-    private fun testCopyOrMoveToHomeScreen(relativeFolderPath: String?) {
+    private fun testCopyOrMoveToHomeScreen(
+        isFileOperationServiceProxyEnabled: Boolean = true,
+        isCopyToTempDirSuccessful: Boolean = true,
+        isMoveFromTempDirSuccessful: Boolean = true,
+        relativeFolderPath: String?,
+        expectCopyAttempt: Boolean,
+        expectCopySuccess: Boolean,
+    ) {
         val relativePath = "$HOME_SCREEN_FOLDER_RELATIVE_PATH${relativeFolderPath ?: ""}"
 
         val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
@@ -504,6 +551,26 @@ class HomeScreenFilesProviderTest {
         val mediaStoreUriResolvedFromUsb = createExternalPrimaryMediaStoreUri(5L)
         val mediaStoreFolderUri = createExternalPrimaryMediaStoreUri(6L)
         val contentUri = createTestUri(scheme = "content", id = "7")
+
+        // Mock file operation service proxy enablement.
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+
+        // Mock attempts to copy to temp directory.
+        val tempDirUris = mutableMapOf<Uri, Uri>()
+        whenever(fileOperationServiceProxy.copyToHomeScreenTempDir(any())).thenAnswer {
+            when (isCopyToTempDirSuccessful) {
+                false -> CompletableFuture.completedFuture<Uri>(null)
+                true -> {
+                    val uri = it.getArgument<Uri>(0)
+                    CompletableFuture.completedFuture(
+                        tempDirUris.supplyIfAbsent(uri) {
+                            val id = System.identityHashCode(uri).toLong()
+                            createExternalPrimaryMediaStoreUri(id)
+                        }
+                    )
+                }
+            }
+        }
 
         // Mock attempts to resolve media store URIs.
         mediaStore
@@ -551,7 +618,7 @@ class HomeScreenFilesProviderTest {
                 )
             )
             .thenAnswer { invocation ->
-                when (invocation.getArgument<Uri>(0)) {
+                when (val uri = invocation.getArgument<Uri>(0)) {
                     mediaStoreUri,
                     mediaStoreUriResolvedFromEsp,
                     mediaStoreUriResolvedFromUsb -> {
@@ -569,7 +636,10 @@ class HomeScreenFilesProviderTest {
                             )
                         1
                     }
-                    else -> throw RuntimeException()
+                    else -> {
+                        if (!tempDirUris.containsValue(uri)) throw RuntimeException()
+                        if (isMoveFromTempDirSuccessful) 1 else 0
+                    }
                 }
             }
 
@@ -583,15 +653,19 @@ class HomeScreenFilesProviderTest {
         val updatesStream = provider.updates.forEach(Runnable::run, updates::add)
 
         // NOTE: Overlapping move attempts for a given URI are disallowed.
-        data class TestCase(val uri: Uri, val expectSuccess: Boolean)
+        data class TestCase(
+            val uri: Uri,
+            val expectCopyAttempt: Boolean,
+            val expectSuccess: Boolean,
+        )
         val expectSuccessByUri =
             listOf(
-                TestCase(espUri, expectSuccess = true),
-                TestCase(usbUri, expectSuccess = false),
-                TestCase(mediaStoreUri, expectSuccess = true),
-                TestCase(mediaStoreUri, expectSuccess = false),
-                TestCase(mediaStoreFolderUri, expectSuccess = true),
-                TestCase(contentUri, expectSuccess = false),
+                TestCase(espUri, expectCopyAttempt = false, expectSuccess = true),
+                TestCase(usbUri, expectCopyAttempt, expectCopySuccess),
+                TestCase(mediaStoreUri, expectCopyAttempt = false, expectSuccess = true),
+                TestCase(mediaStoreUri, expectCopyAttempt = false, expectSuccess = false),
+                TestCase(mediaStoreFolderUri, expectCopyAttempt = false, expectSuccess = true),
+                TestCase(contentUri, expectCopyAttempt, expectCopySuccess),
             )
 
         // Create extras for each URI.
@@ -612,17 +686,33 @@ class HomeScreenFilesProviderTest {
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
-        verify(executorService, times(1)).execute(any())
+        val expectedCopyAttempts = expectSuccessByUri.count(TestCase::expectCopyAttempt)
+        val expectedDeleteAttempts = if (!isMoveFromTempDirSuccessful) expectedCopyAttempts else 0
+        val expectedInvocations = 1 + expectedCopyAttempts + expectedDeleteAttempts
+        verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
 
         // Verify extras propagation.
         val contentObserver = captureContentObserver()
         expectSuccessByUri.filter(TestCase::expectSuccess).forEachIndexed { index, testCase ->
             val uri = testCase.uri
-            val mediaStoreUri = MediaStore.getMediaUri(context, uri)
-            contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_UPDATE)
+            if (testCase.expectCopyAttempt) {
+                val tempDirUri = tempDirUris.getValue(uri)
+                contentObserver.dispatchChange(false, tempDirUri, NOTIFY_UPDATE)
+            } else {
+                val mediaStoreUri = MediaStore.getMediaUri(context, uri)
+                contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_UPDATE)
+            }
             orderedExecutorServiceRunnableList.executeAllAndClear()
             assertThat(updates[index].extras).isSameInstanceAs(extrasByUri.getValue(uri))
+        }
+
+        // Verify delete attempts.
+        if (expectedDeleteAttempts > 0) {
+            expectSuccessByUri.filter(TestCase::expectCopyAttempt).forEach { testCase ->
+                val tempDirUri = tempDirUris.getValue(testCase.uri)
+                verify(contentResolver).delete(eq(tempDirUri), any(), any())
+            }
         }
     }
 
@@ -732,21 +822,133 @@ class HomeScreenFilesProviderTest {
     }
 
     @Test
-    fun testCopyToHomeScreenWithFileOperationServiceProxyDisabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(false)
-        testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
-        testCopyToHomeScreen(relativeFolderPath = "relativePath", expectSuccess = false)
+    fun testCopyToHomeScreen() {
+        // Case: Copy to top-level directory succeeds.
+        testCopyToHomeScreen(relativeFolderPath = null, expectAttempt = true, expectSuccess = true)
+
+        // Case: Copy to sub-directory succeeds.
+        testCopyToHomeScreen(
+            relativeFolderPath = "Folder",
+            expectAttempt = true,
+            expectSuccess = true,
+        )
+
+        // Case: Copy to top-level directory when file operation service proxy is disabled.
+        testCopyToHomeScreen(
+            isFileOperationServiceProxyEnabled = false,
+            relativeFolderPath = null,
+            expectAttempt = false,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to sub-directory when file operation service proxy is disabled.
+        testCopyToHomeScreen(
+            isFileOperationServiceProxyEnabled = false,
+            relativeFolderPath = "Folder",
+            expectAttempt = false,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to top-level directory when file operation service proxy fails.
+        testCopyToHomeScreen(
+            isCopyToTempDirSuccessful = false,
+            relativeFolderPath = null,
+            expectAttempt = true,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to sub-directory when file operation service proxy fails.
+        testCopyToHomeScreen(
+            isCopyToTempDirSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectAttempt = true,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to top-level directory when media store update fails.
+        testCopyToHomeScreen(
+            isMoveFromTempDirSuccessful = false,
+            relativeFolderPath = null,
+            expectAttempt = true,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to sub-directory when media store update fails.
+        testCopyToHomeScreen(
+            isMoveFromTempDirSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectAttempt = true,
+            expectSuccess = false,
+        )
     }
 
-    // TODO(b/468079600): Update [expectSuccess] once copy operation is implemented.
-    @Test
-    fun testCopyToHomeScreenWithFileOperationServiceEnabled() {
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(true)
-        testCopyToHomeScreen(relativeFolderPath = null, expectSuccess = false)
-        testCopyToHomeScreen(relativeFolderPath = "relativeFolderPath", expectSuccess = false)
-    }
+    private fun testCopyToHomeScreen(
+        isFileOperationServiceProxyEnabled: Boolean = true,
+        isCopyToTempDirSuccessful: Boolean = true,
+        isMoveFromTempDirSuccessful: Boolean = true,
+        relativeFolderPath: String?,
+        expectAttempt: Boolean,
+        expectSuccess: Boolean,
+    ) {
+        val relativePath = "$HOME_SCREEN_FOLDER_RELATIVE_PATH${relativeFolderPath ?: ""}"
 
-    private fun testCopyToHomeScreen(relativeFolderPath: String?, expectSuccess: Boolean) {
+        // Mock file operation service proxy enablement.
+        whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+
+        // Mock attempts to copy to temp directory.
+        val tempDirUris = mutableMapOf<Uri, Uri>()
+        whenever(fileOperationServiceProxy.copyToHomeScreenTempDir(any())).thenAnswer {
+            when (isCopyToTempDirSuccessful) {
+                false -> CompletableFuture.completedFuture<Uri>(null)
+                true -> {
+                    val uri = it.getArgument<Uri>(0)
+                    CompletableFuture.completedFuture(
+                        tempDirUris.supplyIfAbsent(uri) {
+                            val id = System.identityHashCode(uri).toLong()
+                            createExternalPrimaryMediaStoreUri(id)
+                        }
+                    )
+                }
+            }
+        }
+
+        // Mock attempts to resolve media store URIs.
+        val mediaStoreUris = mutableMapOf<Uri, Uri>()
+        mediaStore
+            .whenever { MediaStore.getMediaUri(eq(context), any()) }
+            .thenAnswer { invocation ->
+                val uri = invocation.getArgument<Uri>(1)
+                when {
+                    uri.authority == MediaStore.AUTHORITY -> uri
+                    else ->
+                        mediaStoreUris.supplyIfAbsent(uri) {
+                            val id = System.identityHashCode(uri).toLong()
+                            createExternalPrimaryMediaStoreUri(id)
+                        }
+                }
+            }
+
+        // Mock attempts to query media store URIs.
+        whenever(contentResolver.query(any(), any(), isNull(), isNull(), isNull(), isNull()))
+            .thenAnswer { invocation ->
+                val uri = invocation.getArgument<Uri>(0)
+                val id = System.identityHashCode(uri).toLong()
+                cursorOf(DISPLAY_NAME, MIME_TYPE, DATA).apply {
+                    addRow(arrayOf("displayName$id", "mimeType$id", "data$id"))
+                }
+            }
+
+        // Mock attempts to move from temp directory.
+        whenever(
+                contentResolver.update(
+                    /*uri=*/ any(),
+                    /*values=*/ any(),
+                    /*where=*/ eq("$RELATIVE_PATH != ?"),
+                    /*selectionArgs=*/ eq(arrayOf(relativePath)),
+                )
+            )
+            .thenReturn(if (isMoveFromTempDirSuccessful) 1 else 0)
+
         // Init [provider].
         clearInvocations(context, contentResolver)
         provider = createProvider()
@@ -757,15 +959,31 @@ class HomeScreenFilesProviderTest {
         val updatesStream = provider.updates.forEach(Runnable::run, updates::add)
 
         // NOTE: Only content URIs can be copied to home screen.
-        data class TestCase(val uri: Uri, val expectSuccess: Boolean)
+        data class TestCase(val uri: Uri, val expectAttempt: Boolean, val expectSuccess: Boolean)
         val expectSuccessByUri =
             listOf(
-                TestCase(createExternalPrimaryMediaStoreUri(1L), expectSuccess),
-                TestCase(createExternalPrimaryStorageProviderUri("path", "2"), expectSuccess),
-                TestCase(createExternalStorageProviderUri("usb", "path", "3"), expectSuccess),
-                TestCase(createTestUri(scheme = "content", id = "4"), expectSuccess),
-                TestCase(createTestUri(scheme = "file", id = "5"), expectSuccess = false),
-                TestCase(createTestUri(scheme = "https", id = "6"), expectSuccess = false),
+                TestCase(createExternalPrimaryMediaStoreUri(1L), expectAttempt, expectSuccess),
+                TestCase(
+                    createExternalPrimaryStorageProviderUri("path", "2"),
+                    expectAttempt,
+                    expectSuccess,
+                ),
+                TestCase(
+                    createExternalStorageProviderUri("usb", "path", "3"),
+                    expectAttempt,
+                    expectSuccess,
+                ),
+                TestCase(createTestUri(scheme = "content", id = "4"), expectAttempt, expectSuccess),
+                TestCase(
+                    createTestUri(scheme = "file", id = "5"),
+                    expectAttempt = false,
+                    expectSuccess = false,
+                ),
+                TestCase(
+                    createTestUri(scheme = "https", id = "6"),
+                    expectAttempt = false,
+                    expectSuccess = false,
+                ),
             )
 
         // Create extras for each URI.
@@ -787,17 +1005,28 @@ class HomeScreenFilesProviderTest {
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
-        verify(executorService, times(1)).execute(any())
+        val expectedCopyAttempts = expectSuccessByUri.count(TestCase::expectAttempt)
+        val expectedDeleteAttempts = if (!isMoveFromTempDirSuccessful) expectedCopyAttempts else 0
+        val expectedInvocations = 1 + expectedCopyAttempts + expectedDeleteAttempts
+        verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
 
         // Verify extras propagation.
         val contentObserver = captureContentObserver()
         expectSuccessByUri.filter(TestCase::expectSuccess).forEachIndexed { index, testCase ->
             val uri = testCase.uri
-            val mediaStoreUri = MediaStore.getMediaUri(context, uri)
-            contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_INSERT)
+            val tempDirUri = tempDirUris.getValue(uri)
+            contentObserver.dispatchChange(false, tempDirUri, NOTIFY_UPDATE)
             orderedExecutorServiceRunnableList.executeAllAndClear()
             assertThat(updates[index].extras).isSameInstanceAs(extrasByUri.getValue(uri))
+        }
+
+        // Verify delete attempts.
+        if (expectedDeleteAttempts > 0) {
+            expectSuccessByUri.filter(TestCase::expectAttempt).forEach { testCase ->
+                val tempDirUri = tempDirUris.getValue(testCase.uri)
+                verify(contentResolver).delete(eq(tempDirUri), any(), any())
+            }
         }
     }
 
@@ -1503,4 +1732,14 @@ class HomeScreenFilesProviderTest {
             orderedExecutorServiceRunnableList.add(it.getArgument<Runnable>(0))
         }
     }
+
+    private fun <K, V> MutableMap<K, V>.supplyIfAbsent(key: K, supplier: () -> V): V =
+        when {
+            containsKey(key) -> getValue(key)
+            else -> {
+                val value = supplier.invoke()
+                put(key, value)
+                value
+            }
+        }
 }

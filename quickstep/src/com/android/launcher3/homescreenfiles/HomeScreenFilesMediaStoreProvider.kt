@@ -294,15 +294,18 @@ constructor(
                         // which is used to fetch the file metadata needed for updating the launcher
                         // model.
                         uriList.forEachIndexed { i, (uri, extras) ->
-                            futures[i].complete(
+                            with(futures[i]) {
                                 when {
                                     canMoveToHomeScreen(uri) ->
-                                        moveToHomeScreen(uri, extras, relativeFolderPath)
+                                        complete(moveToHomeScreen(uri, extras, relativeFolderPath))
+
                                     canCopyToHomeScreen(uri) ->
                                         copyToHomeScreen(uri, extras, relativeFolderPath)
-                                    else -> false
+                                            .thenComplete(this)
+
+                                    else -> complete(false)
                                 }
-                            )
+                            }
                         }
                     },
                     executorService,
@@ -342,26 +345,47 @@ constructor(
                         // also prevents us from starving the [executorService] thread pool which is
                         // used to fetch the file metadata needed for updating the launcher model.
                         uriList.forEachIndexed { i, (uri, extras) ->
-                            futures[i].complete(
+                            with(futures[i]) {
                                 when {
                                     canCopyToHomeScreen(uri) ->
                                         copyToHomeScreen(uri, extras, relativeFolderPath)
-                                    else -> false
+                                            .thenComplete(this)
+
+                                    else -> complete(false)
                                 }
-                            )
+                            }
                         }
                     },
                     executorService,
                 )
             }
 
-    // TODO(b/468079600): Implement copy operation.
-    @WorkerThread
+    // NOTE: Files are first copied to a temporary directory before being moved to their final
+    // destination to facilitate caching of extras which are used during home screen files updates.
     private fun copyToHomeScreen(
         uri: Uri,
         extras: HomeScreenFilesUpdate.Extras,
         relativeFolderPath: String?,
-    ): Boolean = false
+    ): CompletableFuture<Boolean> =
+        fileOperationServiceProxy
+            .copyToHomeScreenTempDir(uri)
+            .thenApplyAsync(
+                { tempUri ->
+                    when {
+                        tempUri == null -> {
+                            Log.e(TAG, "Failed to copy to temp directory")
+                            false
+                        }
+                        moveToHomeScreen(tempUri, extras, relativeFolderPath) -> true
+                        else -> {
+                            Log.e(TAG, "Failed to move from temp directory")
+                            deletePermanently(tempUri)
+                            false
+                        }
+                    }
+                },
+                executorService,
+            )
 
     @WorkerThread
     private fun moveToHomeScreen(
@@ -407,7 +431,7 @@ constructor(
                 success =
                     (context.contentResolver.update(
                         /*uri=*/ mediaUri,
-                        /*contentValues=*/ ContentValues().apply {
+                        /*values=*/ ContentValues().apply {
                             put(RELATIVE_PATH, relativePath)
                             if (file.isDirectory) {
                                 put(MIME_TYPE, MIME_TYPE_DIR)
@@ -733,6 +757,15 @@ constructor(
         private fun isExternalStorageDirectoryMounted() =
             Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
                 Environment.MEDIA_MOUNTED
+
+        private fun <T> CompletableFuture<T>.thenComplete(other: CompletableFuture<T>) {
+            whenComplete { result, throwable ->
+                when {
+                    throwable != null -> other.completeExceptionally(throwable)
+                    else -> other.complete(result)
+                }
+            }
+        }
 
         private fun Uri.hasIdSegment(): Boolean =
             runCatching { ContentUris.parseId(this) != -1L }.getOrDefault(false)
