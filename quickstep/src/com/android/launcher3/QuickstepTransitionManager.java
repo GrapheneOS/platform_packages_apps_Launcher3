@@ -437,7 +437,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
      * targets are displayed.
      */
     public ActivityOptionsWrapper getActivityLaunchOptions(View v, ItemInfo itemInfo) {
-        boolean fromRecents = isLaunchingFromRecents(v, null /* targets */);
+        boolean fromRecents = isLaunchingFromRecents(v, null /* surfaces */,  null /* info */);
         RunnableList onEndCallback = new RunnableList();
 
         // Handle the case where an already visible task is launched which results in no transition
@@ -456,7 +456,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         RemoteAnimationRunnerCompat appLaunchRunner = createAppLaunchRunner(v, onEndCallback);
         IRemoteTransition appLaunchRemoteTransition =
                 createAppLaunchRemoteTransition(
-                        appLaunchRunner, onEndCallback::executeAllAndDestroy);
+                        appLaunchRunner, v, onEndCallback::executeAllAndDestroy);
 
         RemoteTransition remoteTransition = new RemoteTransition(appLaunchRemoteTransition,
                 mLauncher.getIApplicationThread(), "QuickstepLaunch");
@@ -541,6 +541,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
      */
     private IRemoteTransition createAppLaunchRemoteTransition(
             RemoteAnimationRunnerCompat defaultAppLaunchRunner,
+            View v,
             Runnable onEndCallback
     ) {
         IRemoteTransition defaultAppLaunchTransition = defaultAppLaunchRunner.toRemoteTransition();
@@ -554,6 +555,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     if (CrossDisplayMoveTransition.isCrossDisplayMove(info)) {
                         Log.d(TAG, "Handling launch as a cross display move transition");
                         return crossDisplayMoveTransition;
+                    } else if (enableTaskbarDeskToFullscreenSwitch()
+                            && isLaunchingFromRecents(v, null /* surfaces */, info)) {
+                        Log.d(TAG, "Handling an app launch from recents.");
+                        return defaultAppLaunchTransition;
                     } else if (enableTaskbarDeskToFullscreenSwitch()
                             && isDeskToFullscreenTransition(info)) {
                         // TODO: b/498465274 - move this to the Shell.
@@ -598,12 +603,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
      *
      * @param v         the view to launch from
      * @param surfaces  apps that are opening/closing
+     * @param info      a {@link TransitionInfo} that may contain recents tasks changes
      * @return true if the app is launching from recents, false if it most likely is not
      */
     protected boolean isLaunchingFromRecents(@NonNull View v,
-            @Nullable AnimatedSurface[] surfaces) {
+            @Nullable AnimatedSurface[] surfaces, @Nullable TransitionInfo info) {
         return mLauncher.getStateManager().getState().isRecentsViewVisible
-                && findTaskViewToLaunch(mLauncher.getOverviewPanel(), v, surfaces) != null;
+                && findTaskViewToLaunch(mLauncher.getOverviewPanel(), v, surfaces, info) != null;
     }
 
     /**
@@ -2263,7 +2269,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             boolean launcherClosing =
                     launcherIsASurfaceWithMode(appSurfaces, AnimatedSurface.Mode.CLOSING);
             final boolean launchingFromWidget = mV instanceof LauncherAppWidgetHostView;
-            final boolean launchingFromRecents = isLaunchingFromRecents(mV, appSurfaces);
+            final boolean launchingFromRecents =
+                    isLaunchingFromRecents(mV, appSurfaces, null /* info */);
             final boolean skipFirstFrame;
             if (launchingFromWidget) {
                 composeWidgetLaunchAnimator(anim, (LauncherAppWidgetHostView) mV, appSurfaces,
