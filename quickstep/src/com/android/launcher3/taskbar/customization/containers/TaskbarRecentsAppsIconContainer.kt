@@ -121,6 +121,7 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             },
             parentView = this,
             TaskbarOverflowView.OverflowType.RECENTS,
+            viewId = R.id.taskbar_overflow_view,
         )
 
     private val isOverflowEnabled
