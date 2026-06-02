@@ -210,8 +210,6 @@ public class KeyboardQuickSwitchViewController {
         mControllerCallbacks.onCloseStarted();
         if (!animate) {
             InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
-            InteractionJankMonitorWrapper.begin(
-                    mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
             onCloseComplete();
             return;
         }
@@ -223,6 +221,18 @@ public class KeyboardQuickSwitchViewController {
                 super.onAnimationStart(animation);
                 InteractionJankMonitorWrapper.begin(
                         mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                super.onAnimationCancel(animation);
+                InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                super.onAnimationEnd(animation);
+                InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
             }
         });
         mCloseAnimation.addListener(AnimatorListeners.forEndCallback(this::onCloseComplete));
@@ -362,7 +372,6 @@ public class KeyboardQuickSwitchViewController {
             mOverlayContext.getDragLayer().removeView(mKeyboardQuickSwitchView);
         }
         mControllerCallbacks.onCloseComplete();
-        InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
     }
 
     protected void onDestroy() {
