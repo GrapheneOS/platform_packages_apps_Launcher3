@@ -40,6 +40,7 @@ import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.shortcuts.ShortcutKey
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
@@ -49,6 +50,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
+import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
@@ -252,6 +254,9 @@ class TaskbarActivityContextTest {
             spyActivityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         val taskKeyCaptor = argumentCaptor<TaskKey>()
         val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
@@ -311,6 +316,9 @@ class TaskbarActivityContextTest {
             spyActivityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         val taskKeyCaptor = argumentCaptor<TaskKey>()
         val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
@@ -340,6 +348,9 @@ class TaskbarActivityContextTest {
             activityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         verify(systemUiProxy)
             .activateDesk(
@@ -380,6 +391,9 @@ class TaskbarActivityContextTest {
             spyActivityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         verify(systemUiProxy)
             .activateDesk(
@@ -412,6 +426,9 @@ class TaskbarActivityContextTest {
             activityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         verify(activityManagerWrapper).startActivityFromRecents(eq(task.key), any())
         verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
@@ -437,6 +454,9 @@ class TaskbarActivityContextTest {
             activityContext.onTaskbarIconClicked(icon)
             mockRecentsModelHelper.resolvePendingTaskRequests()
         }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
 
         verify(activityManagerWrapper).startActivityFromRecents(eq(task.key), any())
         verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
