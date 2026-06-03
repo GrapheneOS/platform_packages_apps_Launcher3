@@ -89,7 +89,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
-import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -99,9 +98,6 @@ import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.VibrationEffect;
-import android.text.Layout;
-import android.text.StaticLayout;
-import android.text.TextPaint;
 import android.util.ArraySet;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -200,7 +196,6 @@ import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.AnimUtils;
 import com.android.quickstep.util.DesktopTask;
-import com.android.quickstep.util.FontUtils;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.util.RecentsOrientedState;
@@ -695,17 +690,10 @@ public abstract class RecentsView<
     protected boolean mLoadPlanEverApplied;
 
     // Variables for empty state
-    @Nullable private ViewGroup mEmptyRecentsMessageView;
-    private Drawable mEmptyIcon;
-    private CharSequence mEmptyMessage;
-    private TextPaint mEmptyMessagePaint;
-    private Point mLastMeasureSize = new Point();
-    private int mEmptyMessagePadding;
+    private ViewGroup mEmptyRecentsMessageView;
     private boolean mShowEmptyMessage;
     @Nullable
     private OnEmptyMessageUpdatedListener mOnEmptyMessageUpdatedListener;
-    @Nullable
-    private Layout mEmptyTextLayout;
 
     /**
      * Placeholder view indicating where the first split screen selected app will be placed
@@ -1010,7 +998,7 @@ public abstract class RecentsView<
     public void init(OverviewActionsView actionsView, SplitSelectStateController splitController,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
             SurfaceTransactionApplier surfaceTransactionApplier,
-            @Nullable ViewGroup emptyRecentsMessageView) {
+            ViewGroup emptyRecentsMessageView) {
         // OverviewActionsView related.
         mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
         mActionsView = actionsView;
@@ -1025,23 +1013,7 @@ public abstract class RecentsView<
 
         // Empty Recents related.
         mEmptyRecentsMessageView = emptyRecentsMessageView;
-        if (mEmptyRecentsMessageView != null) {
-            updateEmptyMessageConfiguration();
-        } else {
-            mEmptyIcon = mContext.getDrawable(R.drawable.ic_view_carousel);
-            mEmptyIcon.setCallback(this);
-            mEmptyMessage = mContext.getText(R.string.recents_empty_message);
-            mEmptyMessagePaint = new TextPaint();
-            mEmptyMessagePadding = getResources().getDimensionPixelSize(
-                    R.dimen.recents_empty_message_text_padding);
-            mEmptyMessagePaint.setColor(
-                    getResources().getColor(R.color.materialColorOnSurface, mContext.getTheme()));
-            mEmptyMessagePaint.setTextSize(getResources()
-                    .getDimension(R.dimen.recents_empty_message_text_size));
-            mEmptyMessagePaint.setTypeface(FontUtils.getTypeFace(getResources()));
-            mEmptyMessagePaint.setAntiAlias(true);
-            setWillNotDraw(false);
-        }
+        updateEmptyMessageConfiguration();
         ViewEx.registerLifecycleTask(this,
                 () -> mSystemUiProxy.getPipAnimationListeners().register(mIPipAnimationListener));
         updateEmptyMessage();
@@ -1170,17 +1142,8 @@ public abstract class RecentsView<
         // child direction back to match system settings.
         child.setLayoutDirection(mIsRtl ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
-        if (mEmptyRecentsMessageView == null) {
-            updateEmptyMessage();
-        }
         mRecentsViewModel.updateCanDismissDesktopTask(mUtils.canDismissDesktopTaskViews());
         traceEnd(Trace.TRACE_TAG_APP);
-    }
-
-    @Override
-    public void draw(Canvas canvas) {
-        maybeDrawEmptyMessage(canvas);
-        super.draw(canvas);
     }
 
     @Override
@@ -2669,7 +2632,7 @@ public abstract class RecentsView<
 
     /**
      * Called only when a swipe-up gesture from an app has completed. Only called after
-     * {@link #onGestureAnimationStart} and {@link #onGestureAnimationEnd()}.
+     * {@link #onGestureAnimationStart} and {@link #onGestureAnimationEnd} ()}.
      */
     public void onSwipeUpAnimationSuccess() {
         startIconFadeInOnGestureComplete();
@@ -3609,13 +3572,7 @@ public abstract class RecentsView<
         if (mAddDesktopButton != null) {
             mAddDesktopButton.setContentAlpha(mContentAlpha);
         }
-        if (mEmptyRecentsMessageView != null) {
-            mEmptyRecentsMessageView.setAlpha(alpha);
-        } else {
-            int alphaInt = Math.round(alpha * 255);
-            mEmptyMessagePaint.setAlpha(alphaInt);
-            mEmptyIcon.setAlpha(alphaInt);
-        }
+        mEmptyRecentsMessageView.setAlpha(alpha);
         mActionsView.getContentAlpha().setValue(mContentAlpha);
 
         if (alpha > 0) {
@@ -3780,20 +3737,11 @@ public abstract class RecentsView<
 
     public void updateEmptyMessage() {
         boolean isEmpty = !hasTaskViews() && !isSplitSelectionActive();
-        boolean hasSizeChanged = mLastMeasureSize.x != getWidth()
-                || mLastMeasureSize.y != getHeight();
-        if (isEmpty == mShowEmptyMessage && (mEmptyRecentsMessageView != null || !hasSizeChanged)) {
+        if (isEmpty == mShowEmptyMessage) {
             return;
         }
         mShowEmptyMessage = isEmpty;
-        if (mEmptyRecentsMessageView != null) {
-            ViewKt.setVisible(mEmptyRecentsMessageView, isEmpty);
-        } else {
-            setContentDescription(isEmpty ? mEmptyMessage : "");
-            setFocusable(isEmpty);
-            updateEmptyStateUi(hasSizeChanged);
-            invalidate();
-        }
+        ViewKt.setVisible(mEmptyRecentsMessageView, isEmpty);
 
         if (mOnEmptyMessageUpdatedListener != null) {
             mOnEmptyMessageUpdatedListener.onEmptyMessageUpdated(mShowEmptyMessage);
@@ -3801,9 +3749,6 @@ public abstract class RecentsView<
     }
 
     private void updateEmptyMessageConfiguration() {
-        if (mEmptyRecentsMessageView == null) {
-            return;
-        }
         ViewGroup.MarginLayoutParams layoutParams =
                 (MarginLayoutParams) mEmptyRecentsMessageView.getLayoutParams();
         layoutParams.bottomMargin =
@@ -3822,8 +3767,6 @@ public abstract class RecentsView<
         mShowAsGridLastOnLayout = showAsGrid();
 
         super.onLayout(changed, left, top, right, bottom);
-
-        updateEmptyStateUi(changed);
 
         setTaskModalness(mTaskModalness);
         mLastComputedTaskStartPushOutDistance = null;
@@ -4555,58 +4498,6 @@ public abstract class RecentsView<
 
         mUtils.updateTaskViewDeadZoneRect(mTaskViewDeadZoneRect, mTopRowDeadZoneRect,
                 mBottomRowDeadZoneRect);
-    }
-
-    private void updateEmptyStateUi(boolean sizeChanged) {
-        if (mEmptyRecentsMessageView != null) {
-            return;
-        }
-        boolean hasValidSize = getWidth() > 0 && getHeight() > 0;
-        if (sizeChanged && hasValidSize) {
-            mEmptyTextLayout = null;
-            mLastMeasureSize.set(getWidth(), getHeight());
-        }
-
-        if (mShowEmptyMessage && hasValidSize && mEmptyTextLayout == null) {
-            int availableWidth = mLastMeasureSize.x - mEmptyMessagePadding - mEmptyMessagePadding;
-            mEmptyTextLayout = StaticLayout.Builder.obtain(mEmptyMessage, 0, mEmptyMessage.length(),
-                            mEmptyMessagePaint, availableWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                    .build();
-            int totalHeight = mEmptyTextLayout.getHeight()
-                    + mEmptyMessagePadding + mEmptyIcon.getIntrinsicHeight();
-
-            int top = (mLastMeasureSize.y - totalHeight) / 2;
-            int left = (mLastMeasureSize.x - mEmptyIcon.getIntrinsicWidth()) / 2;
-            mEmptyIcon.setBounds(left, top, left + mEmptyIcon.getIntrinsicWidth(),
-                    top + mEmptyIcon.getIntrinsicHeight());
-        }
-    }
-
-    @Override
-    protected boolean verifyDrawable(@NonNull Drawable who) {
-        return super.verifyDrawable(who) || (mEmptyRecentsMessageView == null && (
-                mShowEmptyMessage && who == mEmptyIcon));
-    }
-
-    protected void maybeDrawEmptyMessage(Canvas canvas) {
-        if (mEmptyRecentsMessageView != null) {
-            return;
-        }
-        if (mShowEmptyMessage && mEmptyTextLayout != null) {
-            // Offsets icon and text up so that the vertical center of screen (accounting for
-            // insets) is between icon and text.
-            int offset = (mEmptyIcon.getIntrinsicHeight() + mEmptyMessagePadding) / 2;
-
-            canvas.save();
-            canvas.translate(getScrollX() + (mInsets.left - mInsets.right) / 2f,
-                    (mInsets.top - mInsets.bottom) / 2f - offset);
-            mEmptyIcon.draw(canvas);
-            canvas.translate(mEmptyMessagePadding,
-                    mEmptyIcon.getBounds().bottom + mEmptyMessagePadding);
-            mEmptyTextLayout.draw(canvas);
-            canvas.restore();
-        }
     }
 
     /**
