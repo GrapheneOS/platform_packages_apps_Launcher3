@@ -47,7 +47,6 @@ import static com.android.launcher3.Utilities.getTrimmedStackTrace;
 import static com.android.launcher3.Utilities.mapToRange;
 import static com.android.launcher3.Utilities.squaredHypot;
 import static com.android.launcher3.Utilities.squaredTouchSlop;
-import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_OVERVIEW_ACTIONS_SPLIT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_OVERVIEW_ORIENTATION_CHANGED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASK_CLEAR_ALL;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASK_LAUNCH_SWIPE_DOWN;
@@ -1019,8 +1018,6 @@ public abstract class RecentsView<
         mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
         mActionsView = actionsView;
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
-        // Update flags for 1p/3p launchers
-        mActionsView.updateFor3pLauncher(mIs3PLauncher);
 
         // RecentsViewContainer provided dependencies.
         mSplitSelectStateController = splitController;
@@ -2106,7 +2103,7 @@ public abstract class RecentsView<
         mClearAllButton.setFullscreenProgress(fullscreenProgress);
 
         // Fade out the actions view quickly (0.1 range)
-        mActionsView.getFullscreenAlpha().updateValue(
+        mActionsView.getFullscreenAlpha().setValue(
                 mapToRange(fullscreenProgress, 0, 0.1f, 1f, 0f, LINEAR));
     }
 
@@ -2379,7 +2376,7 @@ public abstract class RecentsView<
         mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
 
         // Clear all button alpha was set by the previous line.
-        mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+        mActionsView.getIndexScrollAlpha().setValue(1 - mClearAllButton.getScrollAlpha());
     }
 
     @Override
@@ -2953,7 +2950,7 @@ public abstract class RecentsView<
         if (!showAsGrid()) {
             ObjectAnimator actionsViewAlphaAnimator = ObjectAnimator.ofFloat(
                     mActionsView.getVisibilityAlpha(),
-                    AnimatedFloat.VALUE, 1);
+                    MULTI_PROPERTY_VALUE, 1);
             actionsViewAlphaAnimator.setDuration(TaskView.FADE_IN_ICON_DURATION);
             // Set autocancel to prevent race-conditiony setting of alpha from other animations
             actionsViewAlphaAnimator.setAutoCancel(true);
@@ -3390,13 +3387,7 @@ public abstract class RecentsView<
         GroupedTaskView groupedTaskView = isCurrentSplit ? (GroupedTaskView) taskView : null;
         // Update flags to see if entire actions bar should be hidden.
         mActionsView.updateHiddenFlags(HIDDEN_SPLIT_SELECT_ACTIVE, isSplitSelectionActive());
-        // Update flags to see if actions bar should show buttons for a single task or a pair of
-        // tasks.
-        boolean canSaveAppPair = isCurrentSplit
-                && !mIs3PLauncher
-                && getSplitSelectController().getAppPairsController().canSaveAppPair(
-                        groupedTaskView);
-        mActionsView.updateForGroupedTask(isCurrentSplit, canSaveAppPair);
+        mActionsView.updateForGroupedTask(isCurrentSplit);
 
         boolean isCurrentDesktop = taskView instanceof DesktopTaskView;
         mActionsView.updateHiddenFlags(HIDDEN_DESKTOP, isCurrentDesktop);
@@ -3649,7 +3640,7 @@ public abstract class RecentsView<
             mEmptyMessagePaint.setAlpha(alphaInt);
             mEmptyIcon.setAlpha(alphaInt);
         }
-        mActionsView.getContentAlpha().updateValue(mContentAlpha);
+        mActionsView.getContentAlpha().setValue(mContentAlpha);
 
         if (alpha > 0) {
             setVisibility(VISIBLE);
@@ -4188,16 +4179,6 @@ public abstract class RecentsView<
 
     protected void resetShareUIState() {
         mUtils.resetShareUIState();
-    }
-
-    /**
-     * Primarily used by overview actions to initiate split from TaskView, logs the source
-     * of split invocation as such.
-     */
-    public void initiateSplitSelect(TaskContainer taskContainer) {
-        int defaultSplitPosition = getPagedOrientationHandler()
-                .getDefaultSplitPosition(mContainer.getDeviceProfile());
-        initiateSplitSelect(taskContainer, defaultSplitPosition, LAUNCHER_OVERVIEW_ACTIONS_SPLIT);
     }
 
     public void initiateSplitSelect(TaskContainer taskContainer,
