@@ -352,11 +352,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mTaskbarFeatureEvaluator = getActivityComponent().getTaskbarFeatureEvaluator();
         mIsTransient = mTaskbarFeatureEvaluator.isTransient();
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: mIsTransient="
-                    + mIsTransient + " mIsPinned=" + mIsPinned + " "
-                    + TestProtocol.getStackTrace());
-        }
+
         mTaskbarUiState = TaskbarUiStateMonitor.INSTANCE.get(this).getTaskbarUiState(displayId);
         resetResourceValueInTaskbarUiState();
         mTaskbarUiState.setPrimaryDisplay(isPrimaryDisplay);
@@ -523,24 +519,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public boolean isTransientTaskbar() {
-        boolean isTransient = isTransienTaskbarForDeviceProfile(mDeviceProfile);
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: " + isTransient);
-        }
-        return isTransient;
+        return isTransienTaskbarForDeviceProfile(mDeviceProfile);
     }
 
     private boolean isTransienTaskbarForDeviceProfile(DeviceProfile deviceProfile) {
-        boolean result = mIsTransient && isPrimaryDisplay()
+        return mIsTransient && isPrimaryDisplay()
                 && !isDeviceProfileForPhoneMode(deviceProfile);
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransienTaskbarForDeviceProfile: result="
-                    + result
-                    + " mIsTransient=" + mIsTransient
-                    + " isPrimaryDisplay=" + isPrimaryDisplay()
-                    + " isDeviceProfileForPhoneMode=" + isDeviceProfileForPhoneMode(deviceProfile));
-        }
-        return result;
     }
 
     @Override
@@ -1204,26 +1188,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public void onDragEnd() {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext.onDragEnd");
-        }
         // Reverts Taskbar window to its original size
         Runnable resetTaskbarFullscreen = () -> {
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
-                        + "resetTaskbarFullscreen runnable executing");
-            }
             setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_FULLSCREEN_DRAG);
         };
         mControllers.bubbleControllers.ifPresentOrElse(
-                bc -> {
-                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TaskbarActivityContext: "
-                                + "calling runAfterDropTargetsHidden");
-                    }
-                    bc.dragToBubbleController.runAfterDropTargetsHidden(
-                            resetTaskbarFullscreen);
-                }, resetTaskbarFullscreen);
+                bc -> bc.dragToBubbleController.runAfterDropTargetsHidden(
+                        resetTaskbarFullscreen),
+                resetTaskbarFullscreen);
 
         setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING,
                 mControllers.taskbarDragController.isSystemDragInProgress());
@@ -1641,12 +1613,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * Updates the TaskbarContainer to MATCH_PARENT vs original Taskbar size.
      */
     public void setTaskbarWindowFullscreen(boolean fullscreen, int flags) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen: "
-                    + "fullscreen=" + fullscreen + " flags=" + flags
-                    + " currentTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
-                    + " " + TestProtocol.getStackTrace());
-        }
+
         boolean wasFullscreen = isTaskbarWindowFullscreen();
         if (fullscreen) {
             mTaskbarFullscreenFlags |= flags;
@@ -1654,11 +1621,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             mTaskbarFullscreenFlags &= ~flags;
         }
         boolean newIsFullscreen = mTaskbarFullscreenFlags != 0;
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "setTaskbarWindowFullscreen (post update): "
-                    + "new mTaskbarFullscreenFlags=" + mTaskbarFullscreenFlags
-                    + " wasFullscreen=" + wasFullscreen + " newIsFullscreen=" + newIsFullscreen);
-        }
+
         if (wasFullscreen == newIsFullscreen) {
             return;
         }

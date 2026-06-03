@@ -803,19 +803,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    final boolean isTaskbarShownOnHome =
-                            getLauncherProcessInfo().isTaskbarShownOnHome();
-                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                                "verifyVisibleObjects(WORKSPACE): isTaskbarShownOnHome="
-                                        + isTaskbarShownOnHome + " isLargeScreen="
-                                        + TestProtocol.getSafeString(
-                                                getLauncherProcessInfo()::isLargeScreen)
-                                        + " isTransientTaskbar="
-                                        + TestProtocol.getSafeString(
-                                                getLauncherProcessInfo()::isTransientTaskbar));
-                    }
-                    if (isTaskbarShownOnHome) {
+                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);

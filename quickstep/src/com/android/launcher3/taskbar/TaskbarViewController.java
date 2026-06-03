@@ -94,7 +94,6 @@ import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
 import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
 import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
@@ -1722,11 +1721,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         public void startTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount++;
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
-                        + ".startTransition: view=" + view + " type=" + type
-                        + " mRunningTransitionsCount=" + mRunningTransitionsCount);
-            }
+
             if (mActivity.isTaskbarWindowFullscreen()) {
                 mActivity.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICONS_TRANSITION);
             }
@@ -1736,11 +1731,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         public void endTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount--;
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "TransitionEndBoundsChangedNotifier"
-                        + ".endTransition: view=" + view + " type=" + type
-                        + " mRunningTransitionsCount=" + mRunningTransitionsCount);
-            }
+
             if (mRunningTransitionsCount == 0) {
                 // Reset the taskbar window size to default after all animations are done so
                 // there won't be janky animation with window resize.

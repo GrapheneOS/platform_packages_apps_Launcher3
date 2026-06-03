@@ -73,7 +73,6 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TopTaskTracker;
@@ -334,25 +333,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             boolean stashedInOverview = hasAnyFlag(flags, FLAGS_STASHED_IN_OVERVIEW);
             boolean forceStashed = hasAnyFlag(flags, FLAGS_FORCE_STASHED);
 
-            boolean result = (inApp && stashedInApp)
+            return (inApp && stashedInApp)
                     || (!inApp && stashedLauncherState)
                     || (isOnHome(flags) && allowAutoStashOnHome() && autoStashInApp)
                     || (inOverview && stashedInOverview)
                     || forceStashed;
-
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "mStashCondition: result=" + result
-                        + " inApp=" + inApp
-                        + " stashedInApp=" + stashedInApp
-                        + " autoStashInApp=" + autoStashInApp
-                        + " stashedLauncherState=" + stashedLauncherState
-                        + " inOverview=" + inOverview
-                        + " stashedInOverview=" + stashedInOverview
-                        + " forceStashed=" + forceStashed
-                        + " flags=" + getStateString(flags));
-            }
-
-            return result;
         });
 
         mTaskbarBackgroundDuration = activity.getResources().getInteger(
@@ -501,11 +486,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     @AnyThread
     @VisibleForTesting
     public void enableBlockingTimeoutDuringTests(boolean enableBlockingTimeout) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "enableBlockingTimeoutDuringTests: " + enableBlockingTimeout + " "
-                            + TestProtocol.getStackTrace());
-        }
+
         mEnableBlockingTimeoutDuringTests = enableBlockingTimeout;
     }
 
@@ -742,15 +723,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     public void updateAndAnimateTransientTaskbar(boolean stash, boolean shouldBubblesFollow,
             boolean delayTaskbarBackground) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateAndAnimateTransientTaskbar: stash="
-                    + stash + " shouldBubblesFollow=" + shouldBubblesFollow
-                    + " delayTaskbarBackground=" + delayTaskbarBackground
-                    + " isTransientTaskbarStashingSuspended="
-                    + mControllers.taskbarAutohideSuspendController
-                            .isTransientTaskbarStashingSuspended()
-                    + " " + TestProtocol.getStackTrace());
-        }
+
         if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
             return;
         }
@@ -760,13 +733,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 .isSuspendedForTransientTaskbarInLauncher()
                 && mControllers.taskbarAutohideSuspendController
                 .isTransientTaskbarStashingSuspended()) {
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                        "updateAndAnimateTransientTaskbar: returning early because stashing is "
-                                + "suspended. Flags: "
-                                + mControllers.taskbarAutohideSuspendController.getFlagsString()
-                                + " " + TestProtocol.getStackTrace());
-            }
+
             // Avoid stashing if autohide is currently suspended, but intent has been recorded.
             mIsStashIntentDeferred = true;
             return;
@@ -959,11 +926,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     private void createAnimToIsStashed(boolean isStashed, long duration,
             @StashAnimation int animationType, boolean shouldDelayBackground, String jankTag) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "createAnimToIsStashed: isStashed="
-                    + isStashed + " duration=" + duration + " animationType=" + animationType
-                    + " jankTag=" + jankTag);
-        }
+
         if (animationType == TRANSITION_UNSTASH_SUW_MANUAL && isStashed) {
             // The STASH_ANIMATION_SUW_MANUAL must only be used during an unstash animation.
             Log.e(TAG, "Illegal arguments:Using TRANSITION_UNSTASH_SUW_MANUAL to stash taskbar");
@@ -1022,10 +985,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         mAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "onAnimationStart: isStashed="
-                            + isStashed + " " + TestProtocol.getStackTrace());
-                }
+
                 mIsStashed = isStashed;
                 onIsStashedChanged(mIsStashed);
 
@@ -1443,9 +1403,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     private void onIsStashedChanged(boolean isStashed) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "onIsStashedChanged: isStashed=" + isStashed);
-        }
+
         mControllers.runAfterInit(() -> {
             mControllers.stashedHandleViewController.onIsStashedChanged(
                     isStashed && supportsVisualStashing());
@@ -1459,36 +1417,23 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public void applyState() {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: mState="
-                    + getStateString(mState) + " " + TestProtocol.getStackTrace());
-        }
+
         applyState(/* postApplyAction = */ null);
     }
 
     /** Applies state and performs action after state is applied. */
     public void applyState(@Nullable Runnable postApplyAction) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState (postApplyAction): mState="
-                    + getStateString(mState) + " " + TestProtocol.getStackTrace());
-        }
+
         applyState(hasAnyFlag(FLAG_IN_SETUP) ? 0 : getStashDuration(), postApplyAction);
     }
 
     public void applyState(long duration) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " mState=" + getStateString(mState) + " " + TestProtocol.getStackTrace());
-        }
+
         applyState(duration, /* postApplyAction = */ null);
     }
 
     private void applyState(long duration, @Nullable Runnable postApplyAction) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " postApplyAction=" + postApplyAction + " mState=" + getStateString(mState)
-                    + " " + TestProtocol.getStackTrace());
-        }
+
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             if (postApplyAction != null) {
@@ -1503,11 +1448,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public void applyState(long duration, long startDelay) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " startDelay=" + startDelay + " mState=" + getStateString(mState)
-                    + " " + TestProtocol.getStackTrace());
-        }
+
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             animator.setStartDelay(startDelay);
@@ -1524,10 +1465,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (mActivity.isPhoneMode()) {
             return null;
         }
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "createApplyStateAnimator: duration="
-                    + duration + " mState=" + getStateString(mState));
-        }
+
         return mStatePropertyHolder.createSetStateAnimator(mState, duration);
     }
 
@@ -1647,17 +1585,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         } else {
             mState &= ~flag;
         }
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            String message = "updateStateForFlag: flag="
-                    + getStateString(flag) + " enabled=" + enabled + " newState="
-                    + getStateString(mState);
-            if (flag == FLAG_IN_APP || flag == FLAG_STASHED_IN_APP_AUTO) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                        message + " " + TestProtocol.getStackTrace());
-            } else {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
-            }
-        }
+
         mTaskbarUiState.setTaskbarStashState(mState);
         return mState != oldState;
     }
@@ -1781,10 +1709,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Cancels a timeout if any exists.
      */
     public void cancelTimeoutIfExists() {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "cancelTimeoutIfExists "
-                    + TestProtocol.getStackTrace());
-        }
+
         if (mTimeoutAlarm.alarmPending()) {
             mTimeoutAlarm.cancelAlarm();
         }
@@ -1809,11 +1734,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      *                  recommended timeout
      */
     public void updateTaskbarTimeout(boolean isAutohideSuspended, boolean immediate) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "updateTaskbarTimeout: isAutohideSuspended="
-                    + isAutohideSuspended + " immediate=" + immediate + " "
-                    + TestProtocol.getStackTrace());
-        }
+
         if (!shouldAllowTaskbarToAutoStash()) {
             return;
         }
@@ -1833,17 +1754,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Attempts to start timer to auto hide the taskbar based on time.
      */
     private void tryStartTaskbarTimeout(boolean immediate) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "tryStartTaskbarTimeout: shouldAllowTaskbarToAutoStash="
-                            + TestProtocol.getSafeString(
-                                () -> shouldAllowTaskbarToAutoStash())
-                            + " mIsStashed=" + mIsStashed
-                            + " mEnableBlockingTimeoutDuringTests="
-                            + mEnableBlockingTimeoutDuringTests
-                            + " immediate="
-                            + immediate);
-        }
+
         if (!shouldAllowTaskbarToAutoStash() || mIsStashed || mEnableBlockingTimeoutDuringTests) {
             return;
         }

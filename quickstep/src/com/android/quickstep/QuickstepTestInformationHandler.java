@@ -14,7 +14,6 @@ import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
@@ -173,9 +172,6 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED:
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_UNSTASH_TASKBAR_IF_STASHED");
-                }
                 return getTaskbarProperty(
                         Bundle::putBoolean, TaskbarManager::unstashTaskbarIfStashed);
 
@@ -211,16 +207,10 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             }
 
             case TestProtocol.REQUEST_ENABLE_BLOCK_TIMEOUT:
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_ENABLE_BLOCK_TIMEOUT");
-                }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(true));
                 return response;
 
             case TestProtocol.REQUEST_DISABLE_BLOCK_TIMEOUT:
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "REQUEST_DISABLE_BLOCK_TIMEOUT");
-                }
                 runOnTaskbar(t -> t.enableBlockingTimeoutDuringTests(false));
                 return response;
 
@@ -296,13 +286,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                 return response;
             }
             case TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR:
-                Bundle res = getTaskbarProperty(Bundle::putBoolean, t -> t.isTransient(displayId));
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                            "REQUEST_IS_TRANSIENT_TASKBAR: result="
-                                    + res.getBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD));
-                }
-                return res;
+                return getTaskbarProperty(Bundle::putBoolean, t -> t.isTransient(displayId));
             case TestProtocol.REQUEST_FLAG_IS_DESKTOP_MODE_SUPPORTED: {
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
                         getDesktopState(mContext).isDesktopModeSupportedOnDisplay(
