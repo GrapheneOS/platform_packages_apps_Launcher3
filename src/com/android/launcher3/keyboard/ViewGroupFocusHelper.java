@@ -62,8 +62,9 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
         // e.g. making the Rect bigger than the content to leave some padding between view and
         // outline
         v.getFocusedRect(sTempRect);
-        outRect.left = sTempRect.left;
-        outRect.top = sTempRect.top;
+        // Subtract scroll because getFocusedRect() is relative to the scrolled content.
+        outRect.left = sTempRect.left - v.getScrollX();
+        outRect.top = sTempRect.top - v.getScrollY();
 
         computeLocationRelativeToContainer(v, outRect);
 
@@ -93,6 +94,11 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
             if (parent instanceof PagedView) {
                 PagedView page = (PagedView) parent;
                 outRect.left -= page.getScrollForPage(page.indexOfChild(child));
+            } else {
+                // Subtract parent scroll because parent's scroll shifts the
+                // visual position of its children.
+                outRect.left -= parent.getScrollX();
+                outRect.top -= parent.getScrollY();
             }
 
             computeLocationRelativeToContainer(parent, outRect);
