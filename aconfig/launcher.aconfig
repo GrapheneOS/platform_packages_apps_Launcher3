@@ -410,13 +410,6 @@ flag {
 }
 
 flag {
-  name: "app_launch_blur"
-  namespace: "launcher"
-  description: "Enable background blur at app launch"
-  bug: "379905951"
-}
-
-flag {
   name: "tooltip_edu_combinator"
   namespace: "launcher"
   description: "Separate logic of education tooltip combination from presentation"
