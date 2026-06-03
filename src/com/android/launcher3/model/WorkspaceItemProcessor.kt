@@ -218,6 +218,7 @@ class WorkspaceItemProcessor(
                             " targetPkg=$targetPkg, component=$cn." +
                             " Unable to create launch Intent.",
                         RestoreError.APP_NO_LAUNCH_INTENT,
+                        isArchived = appInfoWrapper.isArchived(),
                     )
                     return
                 }
@@ -267,6 +268,7 @@ class WorkspaceItemProcessor(
                                 c.markDeleted(
                                     "removing app that is not restored and not installing. package: $targetPkg",
                                     RestoreError.APP_NOT_RESTORED_OR_INSTALLING,
+                                    isArchived = appInfoWrapper.isArchived(),
                                 )
                                 return
                             }
@@ -292,6 +294,7 @@ class WorkspaceItemProcessor(
                         c.markDeleted(
                             "Invalid package removed: $targetPkg",
                             RestoreError.APP_NOT_INSTALLED_EXTERNAL_MEDIA,
+                            isArchived = appInfoWrapper.isArchived(),
                         )
                         return
                     }
@@ -334,6 +337,7 @@ class WorkspaceItemProcessor(
                         c.markDeleted(
                             "Pinned shortcut not found from request. package=${key.packageName}, user=${c.user}",
                             RestoreError.SHORTCUT_NOT_FOUND,
+                            isArchived = appInfoWrapper.isArchived(),
                         )
                         return
                     }
@@ -531,6 +535,7 @@ class WorkspaceItemProcessor(
         appWidgetInfo.user = c.user
         appWidgetInfo.sourceContainer = c.appWidgetSource
         appWidgetInfo.restoreStatus = c.restoreFlag
+        val isArchived = ApplicationInfoWrapper(context, component.packageName, c.user).isArchived()
         if (appWidgetInfo.spanX <= 0 || appWidgetInfo.spanY <= 0) {
             c.markDeleted(
                 "processWidget: Widget has invalid size: ${appWidgetInfo.spanX}x${appWidgetInfo.spanY}" +
@@ -538,6 +543,7 @@ class WorkspaceItemProcessor(
                     ", appWidgetId=${c.appWidgetId}," +
                     ", component=${component}",
                 RestoreError.INVALID_WIDGET_SIZE,
+                isArchived = isArchived,
             )
             return
         }
@@ -549,6 +555,7 @@ class WorkspaceItemProcessor(
                     ", component=${component}," +
                     ", container=${c.container}",
                 RestoreError.INVALID_WIDGET_CONTAINER,
+                isArchived = isArchived,
             )
             return
         }
@@ -571,14 +578,16 @@ class WorkspaceItemProcessor(
         )
         when (inflationResult.type) {
             WidgetInflater.TYPE_DELETE -> {
-                c.markDeleted(inflationResult.reason, inflationResult.restoreErrorType)
+                c.markDeleted(
+                    inflationResult.reason,
+                    inflationResult.restoreErrorType,
+                    isArchived = isArchived,
+                )
                 return
             }
             WidgetInflater.TYPE_PENDING -> {
                 tempPackageKey.update(component.packageName, c.user)
                 val si = installingPkgs[tempPackageKey]
-                val isArchived =
-                    ApplicationInfoWrapper(context, component.packageName, c.user).isArchived()
                 if (
                     !c.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_RESTORE_STARTED) &&
                         !isSafeMode &&
@@ -594,6 +603,7 @@ class WorkspaceItemProcessor(
                             ", component=${component}" +
                             ", restoreFlag:=${c.restoreFlag}",
                         RestoreError.UNRESTORED_PENDING_WIDGET,
+                        isArchived = isArchived,
                     )
                     return
                 } else if (
@@ -791,8 +801,10 @@ class WorkspaceItemProcessor(
         private const val ORPHAN_APPS_QUERY =
             "$CONTAINER >= 0 AND $CONTAINER NOT IN (SELECT $_ID FROM $TABLE_NAME )"
         private val BAD_APP_PAIR_QUERY =
-            if (com.android.wm.shell.Flags.enable2x1Split() &&
-                com.android.wm.shell.Flags.enableShellModes()) {
+            if (
+                com.android.wm.shell.Flags.enable2x1Split() &&
+                    com.android.wm.shell.Flags.enableShellModes()
+            ) {
                 "$ITEM_TYPE = $ITEM_TYPE_APP_GROUP AND $_ID NOT IN (SELECT $CONTAINER FROM $TABLE_NAME GROUP BY $CONTAINER HAVING COUNT BETWEEN ${AppPairInfo.MIN_ITEMS} AND ${AppPairInfo.MAX_ITEMS})"
             } else {
                 "$ITEM_TYPE = $ITEM_TYPE_APP_GROUP AND $_ID NOT IN (SELECT $CONTAINER FROM $TABLE_NAME GROUP BY $CONTAINER HAVING COUNT(*) = 2)"

@@ -263,6 +263,7 @@ constructor(
      * @param error error type for why the data was not restored.
      * @param user The user handle for the items that failed to restore.
      * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     @JvmOverloads
     open fun logLauncherItemsRestoreFailed(
@@ -271,6 +272,7 @@ constructor(
         error: String?,
         user: UserHandle? = null,
         isManagedProfile: Boolean = false,
+        isArchived: Boolean = false,
     ) {
         // no-op
     }
@@ -311,6 +313,7 @@ constructor(
      * @param error error type for why the data was not restored.
      * @param user The user handle for the item that failed to restore.
      * @param isManagedProfile Manual override to indicate if the item belongs to a managed profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     @JvmOverloads
     open fun logSingleFavoritesItemRestoreFailed(
@@ -318,6 +321,7 @@ constructor(
         @RestoreError error: String?,
         user: UserHandle? = null,
         isManagedProfile: Boolean = false,
+        isArchived: Boolean = false,
     ) {
         // no-op
     }
@@ -330,6 +334,7 @@ constructor(
      * @param error error type for why the data was not restored.
      * @param user The user handle for the items that failed to restore.
      * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     @JvmOverloads
     open fun logFavoritesItemsRestoreFailed(
@@ -338,6 +343,7 @@ constructor(
         @RestoreError error: String?,
         user: UserHandle? = null,
         isManagedProfile: Boolean = false,
+        isArchived: Boolean = false,
     ) {
         // no-op
     }

@@ -103,6 +103,15 @@ class LauncherRestoreEventLoggerImplTest {
     }
 
     @Test
+    fun `getMetadataPrefix - returns true for isArchived when specified`() {
+        val prefix = loggerUnderTest.getMetadataPrefix(isArchived = true)
+        assertThat(prefix).contains("isArchived=true")
+
+        val falsePrefix = loggerUnderTest.getMetadataPrefix(isArchived = false)
+        assertThat(falsePrefix).contains("isArchived=false")
+    }
+
+    @Test
     fun `logLauncherItemsRestoreFailed logs multiple items as failing restore`() {
         // Given
         val expectedDataType = "application"

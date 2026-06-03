@@ -42,7 +42,11 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
     val restoreEventLogger: BackupRestoreEventLogger = BackupManager(context).delayedRestoreLogger
 
     @VisibleForTesting
-    fun getMetadataPrefix(user: UserHandle? = null, isManagedProfile: Boolean = false): String {
+    fun getMetadataPrefix(
+        user: UserHandle? = null,
+        isManagedProfile: Boolean = false,
+        isArchived: Boolean = false,
+    ): String {
         val type =
             when {
                 user != null -> {
@@ -58,7 +62,7 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
                 isManagedProfile -> "MANAGED"
                 else -> "MAIN"
             }
-        return "[isDeferred=$isDeferred, accountType=$type] "
+        return "[isDeferred=$isDeferred, accountType=$type, isArchived=$isArchived] "
     }
 
     /**
@@ -69,6 +73,7 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
      * @param error error type for why the data was not restored.
      * @param user The user handle for the items that failed to restore.
      * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logLauncherItemsRestoreFailed(
         @BackupRestoreDataType dataType: String,
@@ -76,10 +81,11 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
         @BackupRestoreError error: String?,
         user: UserHandle?,
         isManagedProfile: Boolean,
+        isArchived: Boolean,
     ) {
         FileLog.e(
             TAG,
-            "${getMetadataPrefix(user, isManagedProfile)}Failed to restore $count $dataType: $error",
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore $count $dataType: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(dataType, count, error)
     }
@@ -125,16 +131,18 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
      * @param error error type for why the data was not restored.
      * @param user The user handle for the item that failed to restore.
      * @param isManagedProfile Manual override to indicate if the item belongs to a managed profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logSingleFavoritesItemRestoreFailed(
         favoritesId: Int,
         @BackupRestoreError error: String?,
         user: UserHandle?,
         isManagedProfile: Boolean,
+        isArchived: Boolean,
     ) {
         FileLog.e(
             TAG,
-            "${getMetadataPrefix(user, isManagedProfile)}Failed to restore item type " +
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore item type " +
                 "${Favorites.itemTypeToString(favoritesId)}: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), 1, error)
@@ -148,6 +156,7 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
      * @param error error type for why the data was not restored.
      * @param user The user handle for the items that failed to restore.
      * @param isManagedProfile Manual override to indicate if the items belong to a work profile.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logFavoritesItemsRestoreFailed(
         favoritesId: Int,
@@ -155,10 +164,11 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
         @BackupRestoreError error: String?,
         user: UserHandle?,
         isManagedProfile: Boolean,
+        isArchived: Boolean,
     ) {
         FileLog.e(
             TAG,
-            "${getMetadataPrefix(user, isManagedProfile)}Failed to restore $count items of type " +
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore $count items of type " +
                 "${Favorites.itemTypeToString(favoritesId)}: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), count, error)
