@@ -17,7 +17,14 @@
 package com.android.launcher3.taskbar
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import android.view.LayoutInflater
 import android.view.View
+import androidx.core.graphics.drawable.toBitmap
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.BubbleTextView.RunningAppState.MINIMIZED
@@ -25,20 +32,35 @@ import com.android.launcher3.BubbleTextView.RunningAppState.NOT_RUNNING
 import com.android.launcher3.BubbleTextView.RunningAppState.RUNNING
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
+import com.android.launcher3.Reorderable
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
 import com.android.launcher3.taskbar.TaskbarViewController.DIVIDER_VIEW_POSITION_OFFSET
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createDesktopTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSingleTask
+import com.android.launcher3.taskbar.bubbles.BubbleBarBubble
+import com.android.launcher3.taskbar.bubbles.BubbleView
+import com.android.launcher3.taskbar.bubbles.model.BubbleIcon
+import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.Companion.getDeviceParams
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
+import com.android.users.UserType
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
+import com.android.wm.shell.shared.bubbles.BubbleBarLocation
+import com.android.wm.shell.shared.bubbles.BubbleInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -82,7 +104,9 @@ class TaskbarViewControllerTest(deviceName: String) {
     }
 
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create(deviceName)
-    @get:Rule(order = 1) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 1) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 3) val setFlagsRule = SetFlagsRule()
     @get:Rule val testStabilityRule = TestStabilityRule()
 
     private val taskbarViewController by taskbarUnitTestRule.delegate { it.taskbarViewController }
@@ -411,6 +435,94 @@ class TaskbarViewControllerTest(deviceName: String) {
         assertThat(btv.runningAppState).isEqualTo(NOT_RUNNING)
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testPostLayoutUpdatesTranslationXForBubbleBar() {
+        val activityContext = taskbarUnitTestRule.activityContext
+        val bubbleControllers = activityContext.bubbleControllers!!
+
+        // 1. Setup the bubble view and add it to BubbleBarViewController so hasBubbles() is true
+        setupBubble(activityContext)
+
+        runOnTaskbarUiThreadSync {
+            // 2. Position the bubble bar on the left on both controllers
+            bubbleControllers.bubbleBarViewController.setBubbleBarLocation(BubbleBarLocation.LEFT)
+            taskbarViewController.onBubbleBarLocationUpdated(BubbleBarLocation.LEFT)
+            bubbleControllers.bubbleBarViewController.setHiddenForSysui(false)
+
+            // 3. Trigger a manual layout of TaskbarView to simulate the layout pass completing
+            val taskbarView = activityContext.dragLayer.findViewById<TaskbarView>(R.id.taskbar_view)
+
+            taskbarView.measure(
+                View.MeasureSpec.makeMeasureSpec(2046, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+            )
+            taskbarView.layout(0, 0, 2046, 100)
+        }
+
+        getTaskbarUiThread().waitForIdleSync()
+        MAIN_EXECUTOR.waitForIdleSync()
+
+        runOnTaskbarUiThreadSync {
+            // 4. Verify the translation X channel for the bubble bar animation has been resolved to
+            // exactly 0f (no incorrect shift)
+            val translationX =
+                (taskbarViewController.iconViews.first() as Reorderable)
+                    .translateDelegate
+                    .getTranslationX(MultiTranslateDelegate.INDEX_BUBBLE_BAR_ANIM)
+                    .value
+
+            assertThat(translationX).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testPostLayoutUpdatesTranslationXForBubbleBar_visibleBubbleBar_shiftsTransientTaskbar() {
+        val activityContext = taskbarUnitTestRule.activityContext
+        val bubbleControllers = activityContext.bubbleControllers!!
+
+        // 1. Setup the bubble view and add it to BubbleBarViewController so hasBubbles() is true
+        setupBubble(activityContext)
+
+        runOnTaskbarUiThreadSync {
+            // 2. Position the bubble bar on the left on both controllers
+            bubbleControllers.bubbleBarViewController.setBubbleBarLocation(BubbleBarLocation.LEFT)
+            taskbarViewController.onBubbleBarLocationUpdated(BubbleBarLocation.LEFT)
+            bubbleControllers.bubbleBarViewController.setHiddenForSysui(false)
+
+            // 3. Make the bubble bar visible/unstashed
+            bubbleControllers.bubbleBarViewController.setHiddenForBubbles(false)
+            bubbleControllers.bubbleStashController.showBubbleBarImmediate()
+        }
+
+        getTaskbarUiThread().waitForIdleSync()
+        MAIN_EXECUTOR.waitForIdleSync()
+
+        runOnTaskbarUiThreadSync {
+            // 4. Trigger a manual layout of TaskbarView with a small width (100px) to force a
+            // natural overlap with the bubble bar
+            val taskbarView = activityContext.dragLayer.findViewById<TaskbarView>(R.id.taskbar_view)
+            taskbarView.measure(
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+            )
+            taskbarView.layout(0, 0, 100, 100)
+
+            // 5. Verify that the translation X channel for the bubble bar animation is shifted
+            // (non-zero) to the right
+            val translationX =
+                (taskbarViewController.iconViews.first() as Reorderable)
+                    .translateDelegate
+                    .getTranslationX(MultiTranslateDelegate.INDEX_BUBBLE_BAR_ANIM)
+                    .value
+
+            assertThat(translationX).isGreaterThan(0f)
+        }
+    }
+
     private fun createTestBtv(tag: Any, runningAppState: RunningAppState): BubbleTextView {
         return BubbleTextView(taskbarUnitTestRule.activityContext).apply {
             this.tag = tag
@@ -424,5 +536,49 @@ class TaskbarViewControllerTest(deviceName: String) {
                 taskbarUnitTestRule.activityContext.primaryDisplayId
             )
         ) doReturn isInDesktopMode
+    }
+
+    private fun setupBubble(activityContext: TaskbarActivityContext) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var bubble: BubbleBarBubble? = null
+        instrumentation.runOnMainSync {
+            val inflater = LayoutInflater.from(activityContext)
+            val bitmap = ColorDrawable(Color.WHITE).toBitmap(width = 20, height = 20)
+            val bubbleInfo =
+                BubbleInfo(
+                    "key",
+                    0,
+                    null,
+                    null,
+                    0,
+                    activityContext.packageName,
+                    null,
+                    null,
+                    false,
+                    null,
+                    false,
+                    false,
+                    UserType.MAIN,
+                )
+            val bubbleView =
+                inflater.inflate(R.layout.bubblebar_item_view, null, false) as BubbleView
+            bubble =
+                BubbleBarBubble(
+                    bubbleInfo,
+                    bubbleView,
+                    BitmapInfo.of(bitmap, Color.WHITE),
+                    BubbleIcon.Custom(bitmap),
+                    Color.WHITE,
+                    "",
+                    null,
+                )
+            bubbleView.setBubble(bubble!!)
+        }
+        instrumentation.waitForIdleSync()
+
+        runOnTaskbarUiThreadSync {
+            val bubbleControllers = activityContext.bubbleControllers!!
+            bubbleControllers.bubbleBarViewController.addBubble(bubble!!, false, true, null)
+        }
     }
 }
