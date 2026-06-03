@@ -116,6 +116,7 @@ import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
@@ -324,11 +325,24 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         mBlurBackgroundHelper =
                 mActivityContext.getActivityComponent().getBlurBackgroundHelper();
+
+        mBackground.setColor(getBackgroundColor());
     }
 
     @Override
     public Drawable getBackground() {
         return mBackground;
+    }
+
+    public int getBackgroundColor() {
+        if (BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled()) {
+            boolean useFolderBlurFallback = !mBlurBackgroundHelper.isBlurEnabled()
+                    || Utilities.shouldReduceWorkspaceBlurUsage(mActivityContext.asContext());
+            return BlurBackgroundHelper.Companion.getBlurPanelColorWithSE0(
+                    mActivityContext.asContext(), !useFolderBlurFallback);
+        } else {
+            return Themes.getAttrColor(mActivityContext.asContext(), R.attr.folderBackgroundColor);
+        }
     }
 
     @Override
