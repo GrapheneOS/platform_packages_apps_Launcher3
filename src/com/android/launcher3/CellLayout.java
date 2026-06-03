@@ -204,6 +204,7 @@ public class CellLayout extends ViewGroup {
     public final int[] mDirectionVector = new int[2];
 
     ItemConfiguration mPreviousSolution = null;
+    private boolean mDeferResetSolution = false;
 
     private final Rect mTempRect = new Rect();
 
@@ -1808,6 +1809,7 @@ public class CellLayout extends ViewGroup {
     void onDragEnter() {
         mDragging = true;
         mPreviousSolution = null;
+        mDeferResetSolution = false;
     }
 
     /**
@@ -1822,13 +1824,38 @@ public class CellLayout extends ViewGroup {
         }
 
         // Invalidate the drag data
-        mPreviousSolution = null;
+        if (!mDeferResetSolution) {
+            mPreviousSolution = null;
+        }
         mDragCell[0] = mDragCell[1] = -1;
         mDragCellSpan[0] = mDragCellSpan[1] = -1;
         mDragOutlineAnims[mDragOutlineCurrent].animateOut();
         mDragOutlineCurrent = (mDragOutlineCurrent + 1) % mDragOutlineAnims.length;
         revertTempState();
         setIsDragOverlapping(false);
+    }
+
+    /**
+     * Sets whether to defer clearing the drag solution in onDragExit.
+     * When deferred, the layout solution is preserved so it can be used during a drop.
+     */
+    public void setDeferResetSolution(boolean defer) {
+        mDeferResetSolution = defer;
+    }
+
+    /**
+     * Returns whether clearing the drag solution is currently deferred.
+     */
+    public boolean getDeferResetSolution() {
+        return mDeferResetSolution;
+    }
+
+    /**
+     * Clears the cached drag solution and resets the defer flag to prevent memory leaks.
+     */
+    public void clearPreviousDragSolution() {
+        mPreviousSolution = null;
+        mDeferResetSolution = false;
     }
 
     /**

@@ -674,6 +674,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         updateChildrenLayersEnabled();
 
+        if (mDropToLayout != null && mDropToLayout.getDeferResetSolution()) {
+            mDropToLayout.clearPreviousDragSolution();
+        }
+
         runOnLauncherState(NORMAL, ()-> {
             if (!mDeferRemoveExtraEmptyScreen) {
                 removeExtraEmptyScreen(true /* stripEmptyScreens */);
@@ -2738,6 +2742,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mAddToExistingFolderOnDrop = true;
         }
 
+        // When dropping an item, keep the calculated layout solution in the target CellLayout
+        // until the drag session has ended, so it can be used during recorder.
+        if (d.dragComplete && mDragTargetLayout != null) {
+            mDragTargetLayout.setDeferResetSolution(true);
+        }
         // Reset the previous drag target
         setCurrentDropLayout(null);
         setCurrentDragOverlappingLayout(null);
