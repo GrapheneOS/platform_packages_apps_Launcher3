@@ -558,16 +558,19 @@ class HomeScreenFilesProviderTest {
         // Mock attempts to copy to temp directory.
         val tempDirUris = mutableMapOf<Uri, Uri>()
         whenever(fileOperationServiceProxy.copyToHomeScreenTempDir(any())).thenAnswer {
-            when (isCopyToTempDirSuccessful) {
-                false -> CompletableFuture.completedFuture<Uri>(null)
-                true -> {
-                    val uri = it.getArgument<Uri>(0)
-                    CompletableFuture.completedFuture(
-                        tempDirUris.supplyIfAbsent(uri) {
-                            val id = System.identityHashCode(uri).toLong()
-                            createExternalPrimaryMediaStoreUri(id)
-                        }
-                    )
+            val uriList = it.getArgument<List<Uri>>(0)
+            List(uriList.size) { index ->
+                when (isCopyToTempDirSuccessful) {
+                    false -> CompletableFuture.completedFuture<Uri>(null)
+                    true -> {
+                        val uri = uriList[index]
+                        CompletableFuture.completedFuture(
+                            tempDirUris.supplyIfAbsent(uri) {
+                                val id = System.identityHashCode(uri).toLong()
+                                createExternalPrimaryMediaStoreUri(id)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -898,16 +901,19 @@ class HomeScreenFilesProviderTest {
         // Mock attempts to copy to temp directory.
         val tempDirUris = mutableMapOf<Uri, Uri>()
         whenever(fileOperationServiceProxy.copyToHomeScreenTempDir(any())).thenAnswer {
-            when (isCopyToTempDirSuccessful) {
-                false -> CompletableFuture.completedFuture<Uri>(null)
-                true -> {
-                    val uri = it.getArgument<Uri>(0)
-                    CompletableFuture.completedFuture(
-                        tempDirUris.supplyIfAbsent(uri) {
-                            val id = System.identityHashCode(uri).toLong()
-                            createExternalPrimaryMediaStoreUri(id)
-                        }
-                    )
+            val uriList = it.getArgument<List<Uri>>(0)
+            List(uriList.size) { index ->
+                when (isCopyToTempDirSuccessful) {
+                    false -> CompletableFuture.completedFuture<Uri>(null)
+                    true -> {
+                        val uri = uriList[index]
+                        CompletableFuture.completedFuture(
+                            tempDirUris.supplyIfAbsent(uri) {
+                                val id = System.identityHashCode(uri).toLong()
+                                createExternalPrimaryMediaStoreUri(id)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -1007,7 +1013,7 @@ class HomeScreenFilesProviderTest {
         // expected, that implies there is a nested execution which could result in deadlock.
         val expectedCopyAttempts = expectSuccessByUri.count(TestCase::expectAttempt)
         val expectedDeleteAttempts = if (!isMoveFromTempDirSuccessful) expectedCopyAttempts else 0
-        val expectedInvocations = 1 + expectedCopyAttempts + expectedDeleteAttempts
+        val expectedInvocations = expectedCopyAttempts + expectedDeleteAttempts
         verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
 

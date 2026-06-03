@@ -37,7 +37,7 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS
-import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_MSG_FINISH
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_FAILED_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_EXTRA_PREFIX
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.METHOD_COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.RET_SUCCESS
@@ -235,7 +235,7 @@ class FileOperationServiceProxyTest {
         whenever(tempDir.mkdirs()).thenReturn(isTempDirCreationSuccessful)
 
         // Attempt to copy to home screen temp directory.
-        val future = proxy.copyToHomeScreenTempDir(uri)
+        val future = proxy.copyToHomeScreenTempDir(listOf(uri)).first()
 
         // Mock file operation result.
         if (isEnqueueSuccessful) {
@@ -243,8 +243,12 @@ class FileOperationServiceProxyTest {
                 dispatchMessageImpl(
                     Message.obtain().apply {
                         val createdUriOrNull = createdUri.takeIf { isOperationSuccessful }
-                        data = bundleOf(CB_ARG_CREATED_URIS to arrayListOf(createdUriOrNull))
-                        what = CB_MSG_FINISH
+                        val failedUriOrNull = documentUri.takeIf { !isOperationSuccessful }
+                        data =
+                            bundleOf(
+                                CB_ARG_CREATED_URIS to arrayListOf(createdUriOrNull),
+                                CB_ARG_FAILED_URIS to arrayListOf(failedUriOrNull),
+                            )
                     }
                 )
             }
@@ -252,6 +256,96 @@ class FileOperationServiceProxyTest {
 
         // Verify success/failure.
         assertThat(future.get()).isEqualTo(if (expectSuccess) createdUri else null)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    fun testCopyBatchToHomeScreenTempDir() {
+        data class TestCase(val documentUri: Uri, val expectSuccess: Boolean) {
+            val expectedUri: Uri? = if (expectSuccess) mock() else null
+        }
+
+        // Define test cases.
+        val testCases =
+            with(mock<Uri>()) {
+                listOf(
+                    // Test success/failure of unique URIs.
+                    TestCase(mock(), expectSuccess = true),
+                    TestCase(mock(), expectSuccess = false),
+                    TestCase(mock(), expectSuccess = true),
+                    TestCase(mock(), expectSuccess = false),
+
+                    // Test success/failure of duplicate URIs.
+                    TestCase(this, expectSuccess = true),
+                    TestCase(this, expectSuccess = false),
+                    TestCase(this, expectSuccess = true),
+                    TestCase(this, expectSuccess = false),
+                )
+            }
+
+        // Cache document URIs.
+        val documentUris = testCases.map(TestCase::documentUri)
+
+        // Mock messenger factory.
+        val handler = argumentCaptor<Handler>()
+        val messenger = mock<Messenger>()
+        whenever(messengerFactory.create(handler.capture())).thenReturn(messenger)
+
+        // Mock content provider.
+        whenever(
+                contentResolver.call(
+                    eq(AUTH),
+                    eq(METHOD_COPY),
+                    eq(TEMP_DIR_RELATIVE_PATH),
+                    argThat {
+                        getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
+                            getParcelableArrayList(ARG_URIS, Uri::class.java) == documentUris
+                    },
+                )
+            )
+            .thenAnswer { bundleOf(RET_SUCCESS to true) }
+
+        // Mock documents contract.
+        documentsContract
+            .whenever { DocumentsContract.isDocumentUri(eq(app), any()) }
+            .thenAnswer { documentUris.contains(it.getArgument<Uri>(1)) }
+
+        // Mock temp directory.
+        whenever(tempDir.exists()).thenReturn(true)
+
+        // Attempt to copy batch to home screen temp directory.
+        val futures = proxy.copyToHomeScreenTempDir(documentUris)
+
+        // Mock file operation result.
+        val createdUris = ArrayList<Uri>()
+        val failedUris = ArrayList<Uri>()
+        val notifyFileOperationResult = {
+            handler.allValues.firstOrNull()?.run {
+                dispatchMessageImpl(
+                    Message.obtain().apply {
+                        data =
+                            bundleOf(
+                                CB_ARG_CREATED_URIS to createdUris,
+                                CB_ARG_FAILED_URIS to failedUris,
+                            )
+                    }
+                )
+            }
+        }
+
+        // Verify success/failure.
+        // NOTE: Futures do not complete until file operation results are received.
+        futures.forEachIndexed { index, future ->
+            assertThat(future.isDone).isFalse()
+            val testCase = testCases[index]
+            when {
+                testCase.expectSuccess -> createdUris.add(testCase.expectedUri!!)
+                else -> failedUris.add(testCase.documentUri)
+            }
+            notifyFileOperationResult()
+            assertThat(future.isDone).isTrue()
+            assertThat(future.get()).isEqualTo(testCase.expectedUri)
+        }
     }
 
     @Test
