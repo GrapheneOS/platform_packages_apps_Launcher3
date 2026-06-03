@@ -47,6 +47,7 @@ import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.CacheLookupFlag
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.logging.KnownIssuesLogger
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -169,6 +170,10 @@ constructor(
         if (!loadIconFromDb(info)) {
             Log.d(TAG, "loadIconFromDb failed, getting from cache - intent=$intent")
             iconCache.getTitleAndIcon(info, CacheLookupFlag.DEFAULT_LOOKUP_FLAG)
+
+            if (info.bitmap.isLowRes) {
+                KnownIssuesLogger.logBlankIconRegression(info)
+            }
         }
 
         if (hasRestoreFlag(WorkspaceItemInfo.FLAG_RESTORED_ICON) || isArchived) {

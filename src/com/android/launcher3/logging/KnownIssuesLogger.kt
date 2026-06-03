@@ -1,0 +1,46 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.launcher3.logging
+
+import com.android.launcher3.model.data.ItemInfoWithIcon
+
+/**
+ * Utility class to log information about known issues or recurring regressions. This provides a
+ * single place to monitor specific bugs with a dedicated tag.
+ */
+object KnownIssuesLogger {
+    private const val TAG = "KnownIssuesLogger"
+
+    /**
+     * Logs when a high-resolution icon was requested for a workspace item but a low-res blank pixel
+     * was returned.
+     *
+     * This occurs when the icon cache fails to find a bitmap for an uninstalled app (common during
+     * restore) and incorrectly defaults to a 1x1 low-res placeholder instead of the high-res
+     * default logo. This triggers a "low-res feedback loop" where subsequent high-res updates from
+     * the Play Store are downsampled to match the current low-res state.
+     *
+     * See b/506195905 for context.
+     */
+    fun logBlankIconRegression(info: ItemInfoWithIcon) {
+        val identifier = info.targetPackage ?: "unknown"
+        FileLog.e(
+            TAG,
+            "REGRESSION (b/506195905): High-res icon requested for $identifier " +
+                "but received a low-res blank pixel!",
+        )
+    }
+}
