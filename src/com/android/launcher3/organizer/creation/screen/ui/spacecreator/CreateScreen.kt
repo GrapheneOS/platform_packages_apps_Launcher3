@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -98,13 +99,19 @@ fun CreateScreenContent(
     onArrowBack: () -> Unit,
 ) {
     if (topics.isEmpty()) return
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val columns =
+        ((screenWidth + CreateScreenDimens.gap - CreateScreenDimens.minPadding * 2) /
+                (CreateScreenDimens.bubbleWidth + CreateScreenDimens.gap))
+            .toInt()
+            .coerceAtLeast(1)
+    val gridWidth =
+        CreateScreenDimens.bubbleWidth * columns + CreateScreenDimens.gap * (columns - 1)
+    val horizontalPadding = ((screenWidth - gridWidth) / 2).coerceAtLeast(0.dp)
+
     Column(
         modifier =
-            Modifier.padding(padding)
-                .padding(
-                    start = CreateScreenDimens.contentEndStartPadding,
-                    end = CreateScreenDimens.contentEndStartPadding,
-                ),
+            Modifier.padding(padding).padding(start = horizontalPadding, end = horizontalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)) {
@@ -126,8 +133,8 @@ fun CreateScreenContent(
             style = MaterialTheme.typography.bodyMedium,
         )
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            columns = GridCells.Fixed(columns),
+            horizontalArrangement = Arrangement.spacedBy(CreateScreenDimens.gap),
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.weight(1f),
         ) {
@@ -158,12 +165,16 @@ fun TopicPreview(
     ) {
         FlowRow(
             modifier =
-                Modifier.clip(RoundedCornerShape(CreateScreenDimens.topicRadius))
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(CreateScreenDimens.topicRadius))
                     .background(
                         color = CreateScreenDimens.topicPreviewBackgroundColor,
                         shape = RoundedCornerShape(CreateScreenDimens.topicRadius),
                     )
-                    .padding(vertical = CreateScreenDimens.topicPadding, horizontal = 40.dp),
+                    .padding(
+                        vertical = CreateScreenDimens.topicPadding,
+                        horizontal = CreateScreenDimens.topicPaddingHorizontal,
+                    ),
             maxItemsInEachRow = 2,
             horizontalArrangement =
                 Arrangement.spacedBy(CreateScreenDimens.topicSpacing, Alignment.CenterHorizontally),
@@ -196,9 +207,12 @@ object CreateScreenDimens {
     val iconSize = 40.dp
     val topicPadding = 20.dp
     val topicRadius = 60.dp
-    val contentEndStartPadding = 16.dp
     val topicSpacing = 8.dp
     val topicPreviewBackgroundColor = Color.White.copy(alpha = 0.32f)
+    val bubbleWidth = 168.dp
+    val gap = 16.dp
+    val minPadding = 16.dp
+    val topicPaddingHorizontal = 36.dp
 }
 
 @Preview(name = "CreateScreen UI", showBackground = true)
