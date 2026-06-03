@@ -16,8 +16,17 @@
 
 package com.android.launcher3.organizer.creation.screen.ui.foldercreator
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_ENTER
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_COMPLETED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
@@ -47,7 +56,12 @@ constructor(
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
     private val topicProvider: TopicProvider,
     val blurHelper: SimpleBlurHelper,
+    @ApplicationContext private val context: Context,
+    private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
+    private val sessionInstanceId: InstanceId,
 ) : ViewModel() {
+    private val statsLogManager = statsLogManagerFactory.create(context)
+        .withDefaultInstanceId(sessionInstanceId)
 
     private val _state = MutableStateFlow(FolderCreatorState())
     val state: StateFlow<FolderCreatorState> = _state.asStateFlow()
@@ -56,6 +70,7 @@ constructor(
         creationSessionFactory.createSession(CreationSession.SessionType.FOLDER)
 
     init {
+        statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
             _state.value = _state.value.copy(isLoading = true)
             val availableTopics = topicProvider.getTopics()
@@ -72,6 +87,13 @@ constructor(
                     .sortedByDescending { it.icons.size }
                     .take(6)
             updateState(topicDataList)
+
+            statsLogManager.logger()
+                .withCardinality(topicDataList.size)
+                .log(LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT)
+            if (topicDataList.isEmpty()) {
+                statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED)
+            }
         }
     }
 
@@ -111,6 +133,9 @@ constructor(
      * @param selectedTopics The list of topics selected by the user.
      */
     fun generateFolders(selectedTopics: List<Topic>) {
+        statsLogManager.logger()
+            .log(LAUNCHER_FOLDER_CREATOR_COMPLETED)
+
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = folderCreationSession.startGeneration(selectedTopics)
 
@@ -129,6 +154,7 @@ constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to persist folders", e)
+            statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED)
         }
     }
 
