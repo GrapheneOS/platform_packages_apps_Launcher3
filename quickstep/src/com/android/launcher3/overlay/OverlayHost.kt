@@ -102,9 +102,4 @@ interface OverlayHost : ActivityContext {
      * @return True if the overlay page is allowed, false otherwise.
      */
     fun isOverlayAllowed(): Boolean
-
-    /**
-     * Called when the host activity is destroyed.
-     */
-    fun onActivityDestroyed() {}
 }
