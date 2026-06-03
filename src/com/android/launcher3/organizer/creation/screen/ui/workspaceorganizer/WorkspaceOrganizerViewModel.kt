@@ -21,9 +21,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.Context
 import com.android.launcher3.ModelReloader
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.scheduleTransactionSuspending
@@ -40,6 +48,9 @@ import kotlinx.coroutines.withContext
 class WorkspaceOrganizerViewModel
 @Inject
 constructor(
+    @ApplicationContext private val context: Context,
+    private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
+    private val sessionInstanceId: InstanceId,
     private val homeScreenRepository: HomeScreenRepository,
     private val modelWriter: IModelWriter,
     private val modelReloader: ModelReloader,
@@ -48,6 +59,8 @@ constructor(
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
 ) : ViewModel() {
+    private val statsLogManager = statsLogManagerFactory.create(context)
+        .withDefaultInstanceId(sessionInstanceId)
     var uiState: WorkspaceOrganizerUiState by mutableStateOf(WorkspaceOrganizerUiState())
         private set
 
@@ -180,8 +193,12 @@ constructor(
                     }
                 }
                 modelReloader.reloadIfActive()
+                statsLogManager.logger()
+                    .log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
             } catch (e: Exception) {
                 uiState = uiState.copy(pages = originalPages)
+                statsLogManager.logger()
+                    .log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED)
             }
         }
     }
@@ -232,8 +249,12 @@ constructor(
                     }
                 }
                 modelReloader.reloadIfActive()
+                statsLogManager.logger()
+                    .log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
             } catch (e: Exception) {
                 uiState = uiState.copy(pages = originalPages, selectedPageId = pageToRemove.pageId)
+                statsLogManager.logger()
+                    .log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED)
             }
         }
     }
