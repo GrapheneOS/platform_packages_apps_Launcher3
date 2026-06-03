@@ -249,7 +249,7 @@ public class TaskbarLauncherStateController {
                     Preconditions.assertTaskbarUiThread();
                     if (Flags.allAppsSurface() && toState == LauncherState.ALL_APPS) {
                         mControllers.taskbarAllAppsController.show(
-                                /* animate = */ false, /* showKeyboard = */ false);
+                                /* animate = */ false, /* showKeyboard = */ true);
                     }
                     if (toState != mLauncherState) {
                         // Treat FLAG_LAUNCHER_IN_STATE_TRANSITION as a changed flag even if a
