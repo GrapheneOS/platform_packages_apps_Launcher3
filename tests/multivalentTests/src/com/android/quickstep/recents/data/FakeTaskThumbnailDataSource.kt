@@ -19,7 +19,6 @@ package com.android.quickstep.recents.data
 import android.graphics.Bitmap
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution
-import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.ANY_RES
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.HIGH_RES
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
@@ -35,10 +34,6 @@ class FakeTaskThumbnailDataSource : TaskThumbnailDataSource {
 
     var highResEnabled = true
     private var cacheSize = taskIdToBitmap.size
-
-    /** Retrieves and sets a thumbnail on [task] from [taskIdToBitmap]. */
-    override suspend fun getThumbnail(task: Task): ThumbnailData? =
-        getThumbnail(task, if (highResEnabled) HIGH_RES else ANY_RES)
 
     override suspend fun getThumbnail(
         task: Task,

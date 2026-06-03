@@ -43,11 +43,13 @@ import org.mockito.kotlin.whenever
 class GetThumbnailPositionUseCaseTest {
     private val deviceProfileRepository = FakeRecentsDeviceProfileRepository()
     private val rotationStateRepository = FakeRecentsRotationStateRepository()
-    private val previewPositionHelperProvider: Provider<PreviewPositionHelper> = Provider {
-        previewPositionHelper
-    }
-    private val previewPositionHelperProviderSpy = spy(previewPositionHelperProvider)
     private val previewPositionHelper = mock<PreviewPositionHelper>()
+    private val previewPositionHelperProvider: Provider<PreviewPositionHelper> =
+        // Not using SAM constructor because spy gets confused about the type
+        object : Provider<PreviewPositionHelper> {
+            override fun get(): PreviewPositionHelper = previewPositionHelper
+        }
+    private val previewPositionHelperProviderSpy = spy(previewPositionHelperProvider)
 
     private val systemUnderTest =
         GetThumbnailPositionUseCase(

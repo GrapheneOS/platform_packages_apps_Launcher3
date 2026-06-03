@@ -16,11 +16,8 @@
 
 package com.android.quickstep.views
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.quickstep.recents.domain.usecase.PreloadThumbnailUseCase
 import com.android.quickstep.recents.domain.usecase.UpdateThumbnailCacheSizeUseCase
 import kotlinx.coroutines.test.TestScope
@@ -30,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
@@ -52,25 +48,14 @@ class RecentsViewModelHelperTest {
             updateThumbnailCacheSizeUseCase = updateThumbnailCacheSizeUseCase,
         )
 
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
-    fun startPreloading_doesNothing_whenFlagOff() =
-        testScope.runTest {
-            systemUnderTest.startPreloading()
-
-            verify(preloadThumbnailUseCase, never()).preloadThumbnails()
-        }
-
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    @Test
-    fun startPreloading_preloads_whenFlagOn() =
+    fun startPreloading_preloads() =
         testScope.runTest {
             systemUnderTest.startPreloading()
 
             verify(preloadThumbnailUseCase).preloadThumbnails()
         }
 
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
     fun updateCacheSizeAndPreload_updates_withPreloading() =
         testScope.runTest {
@@ -79,7 +64,6 @@ class RecentsViewModelHelperTest {
             verify(updateThumbnailCacheSizeUseCase).updateCacheSize(shouldPreloadIfNeeded = true)
         }
 
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
     fun updateCacheSizeAndPreload_updates_noPreloading() =
         testScope.runTest {

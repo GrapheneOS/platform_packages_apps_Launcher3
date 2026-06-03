@@ -34,7 +34,6 @@ import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_RECENTS_TO_HOME;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
 import static com.android.launcher3.Flags.enableHomeTaskDismissHandling;
-import static com.android.launcher3.Flags.enableLowResThumbnailPreloading;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
@@ -176,7 +175,6 @@ import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.util.ViewPool;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.GestureState;
-import com.android.quickstep.HighResLoadingState;
 import com.android.quickstep.OverviewCommandHelper;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsAnimationController;
@@ -259,7 +257,6 @@ import javax.inject.Inject;
 public abstract class RecentsView<
         CONTAINER_TYPE extends Context & RecentsViewContainer & StatefulContainer<STATE_TYPE>,
         STATE_TYPE extends BaseState<STATE_TYPE>> extends PagedView implements Insettable,
-        HighResLoadingState.HighResLoadingStateChangedCallback,
         TaskVisualsChangeListener {
 
     protected static final String TAG = "RecentsView";
@@ -1073,9 +1070,6 @@ public abstract class RecentsView<
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         updateTaskStackListenerState();
-        if (!enableLowResThumbnailPreloading()) {
-            mRecentsModel.getThumbnailCache().getHighResLoadingState().addCallback(this);
-        }
         TaskStackChangeListeners.getInstance().registerTaskStackListener(mTaskStackListener);
         runActionOnRemoteHandles(remoteTargetHandle -> remoteTargetHandle.getTransformParams()
                 .setSyncTransactionApplier(mSyncTransactionApplier));
@@ -1097,9 +1091,6 @@ public abstract class RecentsView<
         super.onDetachedFromWindow();
 
         updateTaskStackListenerState();
-        if (!enableLowResThumbnailPreloading()) {
-            mRecentsModel.getThumbnailCache().getHighResLoadingState().removeCallback(this);
-        }
         TaskStackChangeListeners.getInstance().unregisterTaskStackListener(mTaskStackListener);
         mSyncTransactionApplier = null;
         runActionOnRemoteHandles(remoteTargetHandle -> remoteTargetHandle.getTransformParams()
@@ -2330,12 +2321,7 @@ public abstract class RecentsView<
         }
 
         // Update the high res thumbnail loader state
-        if (enableLowResThumbnailPreloading()) {
-            mRecentsViewModel.setHighResThumbnailsRequired(!isFlingingFast);
-        } else {
-            mRecentsModel.getThumbnailCache().getHighResLoadingState().setFlingingFast(
-                    isFlingingFast);
-        }
+        mRecentsViewModel.setHighResThumbnailsRequired(!isFlingingFast);
         return scrolling;
     }
 
@@ -2430,16 +2416,6 @@ public abstract class RecentsView<
             return;
         }
         mRecentsViewModel.updateVisibleTasks(mUtils.getVisibleTaskIds());
-    }
-
-    @Override
-    public void onHighResLoadingStateChanged(boolean enabled) {
-        if (enableLowResThumbnailPreloading()) return;
-
-        // Preload cache so when user goes to overview, the task thumbnails appear without delay
-        if (mRecentsViewModel.getVisibleTaskIds().isEmpty()) {
-            mRecentsModel.preloadCacheIfNeeded();
-        }
     }
 
     public void startHome() {
@@ -3680,9 +3656,7 @@ public abstract class RecentsView<
         updateRecentsRotation();
         onOrientationChanged();
         updateEmptyMessageConfiguration();
-        if (enableLowResThumbnailPreloading()) {
-            mHelper.updateCacheSizeAndPreload(/* shouldPreloadIfNeeded= */ !mOverviewStateEnabled);
-        }
+        mHelper.updateCacheSizeAndPreload(/* shouldPreloadIfNeeded= */ !mOverviewStateEnabled);
     }
 
     /**

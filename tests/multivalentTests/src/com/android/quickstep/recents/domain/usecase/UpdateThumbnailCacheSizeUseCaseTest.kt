@@ -16,11 +16,8 @@
 
 package com.android.quickstep.recents.domain.usecase
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -50,17 +47,6 @@ class UpdateThumbnailCacheSizeUseCaseTest {
             lightweightBackgroundDispatcher = unconfinedTestDispatcher,
         )
 
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    @Test
-    fun updateCacheSize_doesNothing_whenFlagOff() =
-        testScope.runTest {
-            systemUnderTest.updateCacheSize(shouldPreloadIfNeeded = true)
-
-            verify(taskThumbnailDataSource, never()).updateCacheSizeAndRemoveExcess()
-            verify(preloadThumbnailUseCase, never()).preloadThumbnails()
-        }
-
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
     fun updateCacheSize_doesNotPreload_whenFlagOnAndCacheSizeUnchanged() =
         testScope.runTest {
@@ -70,7 +56,6 @@ class UpdateThumbnailCacheSizeUseCaseTest {
             verify(preloadThumbnailUseCase, never()).preloadThumbnails()
         }
 
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
     fun updateCacheSize_doesNotPreload_whenFlagOnAndCacheSizeChanged_withoutPreloading() =
         testScope.runTest {
@@ -80,7 +65,6 @@ class UpdateThumbnailCacheSizeUseCaseTest {
             verify(preloadThumbnailUseCase, never()).preloadThumbnails()
         }
 
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @Test
     fun updateCacheSize_preloads_whenFlagOnAndCacheSizeChanged() =
         testScope.runTest {

@@ -31,7 +31,6 @@ import com.android.quickstep.RecentTasksList
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.recents.data.AppTimersRepository
 import com.android.quickstep.recents.data.AppTimersRepositoryImpl
-import com.android.quickstep.recents.data.HighResLoadingStateNotifier
 import com.android.quickstep.recents.data.InputDeviceDataSource
 import com.android.quickstep.recents.data.InputManagerWrapper
 import com.android.quickstep.recents.data.PointerRepository
@@ -128,11 +127,6 @@ interface LauncherRecentsModule {
         @Provides
         fun provideTaskThumbnailDataSource(model: RecentsModel): TaskThumbnailDataSource =
             model.thumbnailCache
-
-        @ActivityContextSingleton
-        @Provides
-        fun provideHighResLoadingStateNotifier(model: RecentsModel): HighResLoadingStateNotifier =
-            model.thumbnailCache.highResLoadingState
 
         @ActivityContextSingleton
         @Provides

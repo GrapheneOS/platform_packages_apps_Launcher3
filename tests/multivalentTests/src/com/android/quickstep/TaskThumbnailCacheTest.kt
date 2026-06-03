@@ -37,11 +37,9 @@ import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -128,7 +126,6 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @UiThreadTest
     fun getThumbnailInBackground_defaultsToRequestingLowRes() {
         val thumbnailData = ThumbnailData(thumbnail = mock(), reducedResolution = true)
@@ -143,7 +140,6 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @UiThreadTest
     fun getThumbnailInBackground_returnsLowResThumbnailIfInTaskObject() {
         val task = Task(createTaskKey(TASK_ID))
@@ -159,10 +155,7 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING,
-        Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS,
-    )
+    @EnableFlags(Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS)
     fun getThumbnailInBackground_activeWindow_bypassesCacheAndTakesSnapshot() {
         val task = Task(createTaskKey(TASK_ID))
         val expectedTaskThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = false)
@@ -192,7 +185,6 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @DisableFlags(Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS)
     @UiThreadTest
     fun getThumbnailInBackground_activeWindow_flagDisabled_doesNotBypassCache() {
@@ -216,7 +208,6 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     @DisableFlags(Flags.FLAG_FORCE_RELOAD_STALE_THUMBNAILS)
     @UiThreadTest
     fun getThumbnailInBackground_activeWindowCache_flagDisabled_doesNotBypassCache() {
@@ -240,7 +231,6 @@ class TaskThumbnailCacheTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithCorrectRes_returnsTaskThumbnail_WhenHighResAvailable() =
         testScope.runTest {
             val task =
@@ -255,7 +245,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithCorrectRes_returnsTaskThumbnail_WhenLowResAvailable() =
         testScope.runTest {
             val task =
@@ -270,7 +259,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithCorrectRes_returnsCachedThumbnail_WhenHighResAvailable() =
         testScope.runTest {
             val cachedThumbnailData = ThumbnailData(thumbnail = mock(), reducedResolution = false)
@@ -285,7 +273,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithCorrectRes_returnsCachedThumbnail_WhenLowResAvailable() =
         testScope.runTest {
             val cachedThumbnailData = ThumbnailData(thumbnail = mock(), reducedResolution = true)
@@ -300,7 +287,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_doesNotRequest_whenNoRequestSettingOnNoCachedValueAvailable() =
         testScope.runTest {
             val task = Task(createTaskKey(TASK_ID))
@@ -320,7 +306,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_requestsLowRes_whenNoCachedValueAvailable() =
         testScope.runTest {
             val task = Task(createTaskKey(TASK_ID))
@@ -334,7 +319,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithAnyRes_requestsLowRes_whenNoCachedValueAvailable() =
         testScope.runTest {
             val task = Task(createTaskKey(TASK_ID))
@@ -348,7 +332,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithHighRes_requestsHighRes_whenNoCachedValueAvailable() =
         testScope.runTest {
             val task = Task(createTaskKey(TASK_ID))
@@ -362,7 +345,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithHighRes_requestsHighRes_whenLowResAvailable() =
         testScope.runTest {
             val highResThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = false)
@@ -379,7 +361,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_requestsLowRes_whenHighResAvailable() =
         testScope.runTest {
             val lowResThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = true)
@@ -396,7 +377,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithHighRes_requestsHighRes_whenLowResAvailableInCache() =
         testScope.runTest {
             val highResThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = false)
@@ -414,7 +394,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_requestsLowRes_whenHighResAvailableInCache() =
         testScope.runTest {
             val lowResThumbnail = ThumbnailData(thumbnail = mock(), reducedResolution = true)
@@ -432,7 +411,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_returnsHighRes_whenHighResAvailableInTaskAndLowResUnsupported() =
         testScope.runTest {
             setLowResUnsupported()
@@ -447,7 +425,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_returnsHighRes_whenHighResAvailableInCacheAndLowResUnsupported() =
         testScope.runTest {
             setLowResUnsupported()
@@ -463,7 +440,6 @@ class TaskThumbnailCacheTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getThumbnailWithLowRes_requestsHighRes_whenNoCachedValueAvailableAndLowResUnsupported() =
         testScope.runTest {
             setLowResUnsupported()
@@ -476,32 +452,6 @@ class TaskThumbnailCacheTest {
 
             assertThat(systemUnderTest.getThumbnail(task, RequestResolution.LOW_RES))
                 .isEqualTo(highResThumbnail)
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun getThumbnailWithRequestResolution_throwsException_whenFlagIsOff() =
-        testScope.runTest {
-            val task = Task(createTaskKey(TASK_ID))
-
-            assertThrows(IllegalArgumentException::class.java) {
-                runBlocking { systemUnderTest.getThumbnail(task, RequestResolution.ANY_RES) }
-            }
-            assertThrows(IllegalArgumentException::class.java) {
-                runBlocking { systemUnderTest.getThumbnail(task, RequestResolution.HIGH_RES) }
-            }
-            assertThrows(IllegalArgumentException::class.java) {
-                runBlocking { systemUnderTest.getThumbnail(task, RequestResolution.LOW_RES) }
-            }
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun getThumbnailWithoutRequestResolution_throwsException_whenFlagIsOn() =
-        testScope.runTest {
-            assertThrows(IllegalArgumentException::class.java) {
-                runBlocking { systemUnderTest.getThumbnail(Task(createTaskKey(TASK_ID))) }
-            }
         }
 
     private fun setLowResUnsupported() {

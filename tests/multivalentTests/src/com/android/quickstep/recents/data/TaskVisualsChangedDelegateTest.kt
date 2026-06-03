@@ -18,10 +18,8 @@ package com.android.quickstep.recents.data
 
 import android.content.Intent
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskIconChangedCallback
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskThumbnailChangedCallback
@@ -39,17 +37,14 @@ class TaskVisualsChangedDelegateTest {
     @get:Rule val flagsRule = SetFlagsRule()
 
     private val taskVisualsChangeNotifier = FakeTaskVisualsChangeNotifier()
-    private val highResLoadingStateNotifier = FakeHighResLoadingStateNotifier()
 
-    val systemUnderTest =
-        TaskVisualsChangedDelegateImpl(taskVisualsChangeNotifier, highResLoadingStateNotifier)
+    val systemUnderTest = TaskVisualsChangedDelegateImpl(taskVisualsChangeNotifier)
 
     @Test
     fun addingFirstListener_addsListenerToNotifiers() {
         systemUnderTest.registerTaskThumbnailChangedCallback(createTaskKey(id = 1), mock())
 
         assertThat(taskVisualsChangeNotifier.listeners.single()).isEqualTo(systemUnderTest)
-        assertThat(highResLoadingStateNotifier.listeners.single()).isEqualTo(systemUnderTest)
     }
 
     @Test
@@ -58,7 +53,6 @@ class TaskVisualsChangedDelegateTest {
         systemUnderTest.unregisterTaskThumbnailChangedCallback(createTaskKey(id = 1))
 
         assertThat(taskVisualsChangeNotifier.listeners).isEmpty()
-        assertThat(highResLoadingStateNotifier.listeners).isEmpty()
     }
 
     @Test
@@ -68,7 +62,6 @@ class TaskVisualsChangedDelegateTest {
         systemUnderTest.unregisterTaskThumbnailChangedCallback(createTaskKey(id = 1))
 
         assertThat(taskVisualsChangeNotifier.listeners.single()).isEqualTo(systemUnderTest)
-        assertThat(highResLoadingStateNotifier.listeners.single()).isEqualTo(systemUnderTest)
     }
 
     @Test
@@ -151,46 +144,6 @@ class TaskVisualsChangedDelegateTest {
 
         verify(expectedListener).onTaskThumbnailChanged(expectedThumbnailData)
         verifyNoMoreInteractions(additionalListener)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun onHighResLoadingStateChanged_toEnabled_notifiesAllListeners() {
-        val expectedListener = mock<TaskThumbnailChangedCallback>()
-        val additionalListener = mock<TaskThumbnailChangedCallback>()
-        systemUnderTest.registerTaskThumbnailChangedCallback(
-            createTaskKey(id = 1),
-            expectedListener,
-        )
-        systemUnderTest.registerTaskThumbnailChangedCallback(
-            createTaskKey(id = 2),
-            additionalListener,
-        )
-
-        systemUnderTest.onHighResLoadingStateChanged(true)
-
-        verify(expectedListener).onHighResLoadingStateChanged(true)
-        verify(additionalListener).onHighResLoadingStateChanged(true)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun onHighResLoadingStateChanged_toDisabled_notifiesAllListeners() {
-        val expectedListener = mock<TaskThumbnailChangedCallback>()
-        val additionalListener = mock<TaskThumbnailChangedCallback>()
-        systemUnderTest.registerTaskThumbnailChangedCallback(
-            createTaskKey(id = 1),
-            expectedListener,
-        )
-        systemUnderTest.registerTaskThumbnailChangedCallback(
-            createTaskKey(id = 2),
-            additionalListener,
-        )
-
-        systemUnderTest.onHighResLoadingStateChanged(false)
-
-        verify(expectedListener).onHighResLoadingStateChanged(false)
-        verify(additionalListener).onHighResLoadingStateChanged(false)
     }
 
     @Test
