@@ -20,7 +20,6 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import android.util.SparseArray
 import androidx.core.util.valueIterator
-import com.android.launcher3.Flags.enableLowResThumbnailPreloading
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskIconChangedCallback
@@ -172,9 +171,7 @@ constructor(
                 // un-registering callbacks
                 taskVisualsChangedDelegate.unregisterTaskIconChangedCallback(taskKey)
                 taskVisualsChangedDelegate.unregisterTaskThumbnailChangedCallback(taskKey)
-                if (enableLowResThumbnailPreloading()) {
-                    highResThumbnailListeners.remove(taskKey.id)
-                }
+                highResThumbnailListeners.remove(taskKey.id)
 
                 // Clearing Task to reduce memory footprint
                 currentTasks[taskId]?.apply {
@@ -203,36 +200,33 @@ constructor(
     }
 
     private suspend fun fetchThumbnail(task: Task) {
-        if (enableLowResThumbnailPreloading()) {
-            if (highResThumbnailsRequired) {
-                val thumbnailFromDataSource =
-                    getThumbnailFromDataSource(task, ANY_RES, shouldMakeRequestIfNeeded = false)
-                        ?.also { updateThumbnail(task.key.id, it) }
-
-                val thumbnailIsHighRes = thumbnailFromDataSource?.reducedResolution == false
-                if (!thumbnailIsHighRes) {
-                    updateThumbnail(task.key.id, getThumbnailFromDataSource(task, HIGH_RES))
+        if (highResThumbnailsRequired) {
+            val thumbnailFromDataSource =
+                getThumbnailFromDataSource(task, ANY_RES, shouldMakeRequestIfNeeded = false)?.also {
+                    updateThumbnail(task.key.id, it)
                 }
-            } else {
-                updateThumbnail(task.key.id, getThumbnailFromDataSource(task, ANY_RES))
-                highResThumbnailListeners[task.key.id] =
-                    fun() {
-                        val isTaskVisible = taskRequests.containsKey(task.key.id)
-                        if (!isTaskVisible) return
 
-                        val alreadyHighRes =
-                            tasks.value[task.key.id]?.thumbnail?.reducedResolution == false
-                        if (alreadyHighRes) return
-
-                        recentsCoroutineScope.launch(lightweightBackgroundDispatcher) {
-                            val thumbnailData = getThumbnailFromDataSource(task, HIGH_RES)
-                            if (thumbnailData?.thumbnail == null) return@launch
-                            updateThumbnail(task.key.id, thumbnailData)
-                        }
-                    }
+            val thumbnailIsHighRes = thumbnailFromDataSource?.reducedResolution == false
+            if (!thumbnailIsHighRes) {
+                updateThumbnail(task.key.id, getThumbnailFromDataSource(task, HIGH_RES))
             }
         } else {
-            updateThumbnail(task.key.id, getThumbnailFromDataSource(task))
+            updateThumbnail(task.key.id, getThumbnailFromDataSource(task, ANY_RES))
+            highResThumbnailListeners[task.key.id] =
+                fun() {
+                    val isTaskVisible = taskRequests.containsKey(task.key.id)
+                    if (!isTaskVisible) return
+
+                    val alreadyHighRes =
+                        tasks.value[task.key.id]?.thumbnail?.reducedResolution == false
+                    if (alreadyHighRes) return
+
+                    recentsCoroutineScope.launch(lightweightBackgroundDispatcher) {
+                        val thumbnailData = getThumbnailFromDataSource(task, HIGH_RES)
+                        if (thumbnailData?.thumbnail == null) return@launch
+                        updateThumbnail(task.key.id, thumbnailData)
+                    }
+                }
         }
 
         taskVisualsChangedDelegate.registerTaskThumbnailChangedCallback(
@@ -240,24 +234,6 @@ constructor(
             object : TaskThumbnailChangedCallback {
                 override fun onTaskThumbnailChanged(thumbnailData: ThumbnailData?) {
                     updateThumbnail(task.key.id, thumbnailData)
-                }
-
-                override fun onHighResLoadingStateChanged(highResEnabled: Boolean) {
-                    if (enableLowResThumbnailPreloading()) return
-
-                    val isTaskVisible = taskRequests.containsKey(task.key.id)
-                    if (!isTaskVisible) return
-
-                    val isCurrentThumbnailLowRes =
-                        tasks.value[task.key.id]?.thumbnail?.reducedResolution
-                    val isRequestedResHigherThanCurrent =
-                        isCurrentThumbnailLowRes == null ||
-                            (isCurrentThumbnailLowRes && highResEnabled)
-                    if (!isRequestedResHigherThanCurrent) return
-
-                    recentsCoroutineScope.launch(lightweightBackgroundDispatcher) {
-                        updateThumbnail(task.key.id, getThumbnailFromDataSource(task))
-                    }
                 }
             },
         )
@@ -284,13 +260,6 @@ constructor(
             MapForStateFlow(currentTasks)
         }
     }
-
-    @Deprecated(
-        "Should be removed with flag: enable_low_res_thumbnail_preloading." +
-            " Specify request resolution as 2nd param."
-    )
-    private suspend fun getThumbnailFromDataSource(task: Task) =
-        withContext(lightweightBackgroundDispatcher) { taskThumbnailDataSource.getThumbnail(task) }
 
     private suspend fun getThumbnailFromDataSource(
         task: Task,

@@ -542,7 +542,7 @@ public abstract class AbsSwipeUpHandler<
                 this::onLauncherPresentAndGestureStarted);
 
         mStateCallback.runOnceAtState(STATE_LAUNCHER_DRAWN | STATE_GESTURE_STARTED,
-                this::initializeLauncherAnimationController);
+                this::buildAnimationController);
 
         mStateCallback.runOnceAtState(STATE_LAUNCHER_PRESENT | STATE_LAUNCHER_STARTED
                         | STATE_GESTURE_CANCELLED,
@@ -816,15 +816,6 @@ public abstract class AbsSwipeUpHandler<
         if (currentPageTaskView != null) {
             mPreviousTaskViewType = currentPageTaskView.getType();
         }
-    }
-
-    private void initializeLauncherAnimationController() {
-        buildAnimationController();
-
-        // This method is only called when STATE_GESTURE_STARTED is set, so we can enable the
-        // high-res thumbnail loader here once we are sure that we will end up in an overview state
-        RecentsModel.INSTANCE.get(mContext).getThumbnailCache()
-                .getHighResLoadingState().setVisible(true);
     }
 
     public MotionPauseDetector.OnMotionPauseListener getMotionPauseListener() {

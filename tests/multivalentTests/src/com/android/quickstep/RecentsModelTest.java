@@ -21,13 +21,10 @@ import static com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,7 +37,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
-import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -63,7 +59,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -88,9 +83,6 @@ public class RecentsModelTest {
     @Mock
     private RecentTasksList mTasksList;
     private RecentsModel.RecentTasksChangedListener mRegisteredTaskListListener = null;
-
-    @Mock
-    private HighResLoadingState mHighResLoadingState;
 
     @Mock private IconChangeTracker mIconChangeTracker;
 
@@ -125,10 +117,6 @@ public class RecentsModelTest {
             return null;
         }).when(mTasksList).onRecentTasksChanged();
 
-        when(mHighResLoadingState.isEnabled()).thenReturn(true);
-        when(mThumbnailCache.getHighResLoadingState()).thenReturn(mHighResLoadingState);
-        when(mThumbnailCache.isPreloadingEnabled()).thenReturn(true);
-
         doReturn(new MutableListenableStream<PackageUserKey>())
                 .when(mIconChangeTracker).getChanges();
         mRecentsModel = new RecentsModel(
@@ -144,76 +132,6 @@ public class RecentsModelTest {
         mResource = mock(Resources.class);
         when(mResource.getInteger((R.integer.recentsThumbnailCacheSize))).thenReturn(3);
         when(mContext.getResources()).thenReturn(mResource);
-    }
-
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    @Test
-    @UiThreadTest
-    public void preloadOnHighResolutionEnabled_withFlagOff() {
-        mRecentsModel.preloadCacheIfNeeded();
-
-        ArgumentCaptor<Task> taskArgs = ArgumentCaptor.forClass(Task.class);
-        verify(mRecentsModel.getThumbnailCache(), times(2))
-                .updateThumbnailInCache(taskArgs.capture(), /* lowResolution= */ eq(false));
-
-        GroupTask expectedGroupTask = mTaskResult.get(0);
-        var taskArgsValues = taskArgs.getAllValues();
-        var expectedTasks = expectedGroupTask.getTasks();
-        assertThat(taskArgsValues.size()).isEqualTo(expectedTasks.size());
-        for (int i = 0; i < expectedTasks.size(); ++i) {
-            assertThat(taskArgsValues.get(i)).isEqualTo(expectedTasks.get(i));
-        }
-    }
-
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    @Test
-    public void noPreloadOnHighResolutionEnabled_withFlagOn() {
-        when(mHighResLoadingState.isEnabled()).thenReturn(true);
-        when(mThumbnailCache.isPreloadingEnabled()).thenReturn(true);
-        mRecentsModel.preloadCacheIfNeeded();
-        verify(mRecentsModel.getThumbnailCache(), never())
-                .updateThumbnailInCache(any(), anyBoolean());
-    }
-
-    @Test
-    public void notPreloadOnHighResolutionDisabled() {
-        when(mHighResLoadingState.isEnabled()).thenReturn(false);
-        when(mThumbnailCache.isPreloadingEnabled()).thenReturn(true);
-        mRecentsModel.preloadCacheIfNeeded();
-        verify(mRecentsModel.getThumbnailCache(), never())
-                .updateThumbnailInCache(any(), anyBoolean());
-    }
-
-    @Test
-    public void notPreloadOnPreloadDisabled() {
-        when(mThumbnailCache.isPreloadingEnabled()).thenReturn(false);
-        mRecentsModel.preloadCacheIfNeeded();
-        verify(mRecentsModel.getThumbnailCache(), never())
-                .updateThumbnailInCache(any(), anyBoolean());
-
-    }
-
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    @Test
-    public void increaseCacheSizeAndPreload_withFlagOff() {
-        // Mock to return preload is needed
-        when(mThumbnailCache.updateCacheSizeAndRemoveExcess()).thenReturn(true);
-        // Update cache size
-        mRecentsModel.updateCacheSizeAndPreloadIfNeeded();
-        // Assert update cache is called
-        verify(mRecentsModel.getThumbnailCache(), times(2))
-                .updateThumbnailInCache(any(), /* lowResolution= */ eq(false));
-    }
-
-    @Test
-    public void decreaseCacheSizeAndNotPreload() {
-        // Mock to return preload is not needed
-        when(mThumbnailCache.updateCacheSizeAndRemoveExcess()).thenReturn(false);
-        // Update cache size
-        mRecentsModel.updateCacheSizeAndPreloadIfNeeded();
-        // Assert update cache is never called
-        verify(mRecentsModel.getThumbnailCache(), never())
-                .updateThumbnailInCache(any(), anyBoolean());
     }
 
     @Test

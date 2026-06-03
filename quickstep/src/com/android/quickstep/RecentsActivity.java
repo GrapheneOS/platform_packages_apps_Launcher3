@@ -92,8 +92,8 @@ import com.android.quickstep.fallback.FallbackActivityRecentsView;
 import com.android.quickstep.fallback.FallbackRecentsStateController;
 import com.android.quickstep.fallback.RecentsDragLayer;
 import com.android.quickstep.fallback.RecentsState;
-import com.android.quickstep.split.SplitScreenAppResolver;
 import com.android.quickstep.split.SplitFromRunningTaskController;
+import com.android.quickstep.split.SplitScreenAppResolver;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.util.RecentsAtomicAnimationFactory;
@@ -489,16 +489,6 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
      */
     private void initDeviceProfile() {
         mDeviceProfile = createDeviceProfile();
-    }
-
-    @Override
-    public void onEnterAnimationComplete() {
-        super.onEnterAnimationComplete();
-        // After the transition to home, enable the high-res thumbnail loader if it wasn't enabled
-        // as a part of quickstep, so that high-res thumbnails can load the next time we enter
-        // overview
-        RecentsModel.INSTANCE.get(this).getThumbnailCache()
-                .getHighResLoadingState().setVisible(true);
     }
 
     @Override

@@ -24,7 +24,6 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
-import com.android.launcher3.Flags.enableLowResThumbnailPreloading
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeTaskThumbnailDataSource.GetThumbnailRequest
 import com.android.quickstep.task.thumbnail.data.TaskThumbnailDataSource.RequestResolution.ANY_RES
@@ -98,10 +97,9 @@ class TasksRepositoryTest {
     private val taskThumbnailDataSource = FakeTaskThumbnailDataSource()
     private val taskIconDataSource = FakeTaskIconDataSource()
     private val taskVisualsChangeNotifier = FakeTaskVisualsChangeNotifier()
-    private val highResLoadingStateNotifier = FakeHighResLoadingStateNotifier()
     private val userLockedStateRepository = FakeUserLockedStateRepository()
     private val taskVisualsChangedDelegate =
-        spy(TaskVisualsChangedDelegateImpl(taskVisualsChangeNotifier, highResLoadingStateNotifier))
+        spy(TaskVisualsChangedDelegateImpl(taskVisualsChangeNotifier))
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(dispatcher)
@@ -215,13 +213,9 @@ class TasksRepositoryTest {
             // Assert no additional loads, assert images present
             assertThat(systemUnderTest.getThumbnailById(0).first()?.thumbnail)
                 .isEqualTo(taskThumbnailDataSource.taskIdToBitmap[0])
-            if (enableLowResThumbnailPreloading()) {
-                assertThat(taskThumbnailDataSource.getThumbnailCallsRes(0))
-                    .containsExactly(ANY_RES, HIGH_RES)
-                    .inOrder()
-            } else {
-                assertThat(taskThumbnailDataSource.getNumberOfGetThumbnailCalls(0)).isEqualTo(1)
-            }
+            assertThat(taskThumbnailDataSource.getThumbnailCallsRes(0))
+                .containsExactly(ANY_RES, HIGH_RES)
+                .inOrder()
         }
 
     @Test
@@ -404,8 +398,7 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun onHighResLoadingStateChanged_emptyThumbnailDoesNotReplaceValidThumbnail() =
+    fun onHighResStateChanged_emptyThumbnailDoesNotReplaceValidThumbnail() =
         testScope.runTest {
             setHighResEnabled(false)
             recentsModel.seedTasks(defaultTaskList)
@@ -533,11 +526,7 @@ class TasksRepositoryTest {
             setHighResEnabled(true)
 
             assertThat(taskThumbnailDataSource.getThumbnailCallsRes(1)).apply {
-                if (enableLowResThumbnailPreloading()) {
-                    containsExactly(ANY_RES, HIGH_RES).inOrder()
-                } else {
-                    containsExactly(HIGH_RES).inOrder()
-                }
+                containsExactly(ANY_RES, HIGH_RES).inOrder()
             }
         }
 
@@ -565,7 +554,6 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun setVisibleTasks_getsAnyThumbnailWithoutRequestingThenHighRes() =
         testScope.runTest {
             recentsModel.seedTasks(defaultTaskList)
@@ -588,7 +576,6 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun setHighResThumbnailsRequired_makesHighResCallLater_whenNotNeededImmediately() =
         testScope.runTest {
             recentsModel.seedTasks(defaultTaskList)
@@ -611,7 +598,6 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun setHighResThumbnailsRequiredRepeatedly_doesNotMakeAdditionalHighResCalls() =
         testScope.runTest {
             recentsModel.seedTasks(defaultTaskList)
@@ -635,7 +621,6 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun setHighResThumbnailsRequired_doesNotMakeHighResCallForInvisibleTask() =
         testScope.runTest {
             recentsModel.seedTasks(defaultTaskList)
@@ -655,7 +640,6 @@ class TasksRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun setHighResThumbnailsRequired_doesNotMakeAdditionalLowResCall_whenFalse() =
         testScope.runTest {
             recentsModel.seedTasks(defaultTaskList)
@@ -686,22 +670,14 @@ class TasksRepositoryTest {
             }
 
             systemUnderTest.setVisibleTasks(DEFAULT_DISPLAY, setOf(1))
-            if (enableLowResThumbnailPreloading()) {
-                assertThat(taskThumbnailDataSource.getThumbnailCallsRes(1))
-                    .containsExactly(ANY_RES, HIGH_RES)
-                    .inOrder()
-            } else {
-                assertThat(taskThumbnailDataSource.getNumberOfGetThumbnailCalls(1)).isEqualTo(1)
-            }
+            assertThat(taskThumbnailDataSource.getThumbnailCallsRes(1))
+                .containsExactly(ANY_RES, HIGH_RES)
+                .inOrder()
 
             systemUnderTest.setVisibleTasks(DEFAULT_DISPLAY, setOf(1, 2))
-            if (enableLowResThumbnailPreloading()) {
-                assertThat(taskThumbnailDataSource.getThumbnailCallsRes(1))
-                    .containsExactly(ANY_RES, HIGH_RES)
-                    .inOrder()
-            } else {
-                assertThat(taskThumbnailDataSource.getNumberOfGetThumbnailCalls(1)).isEqualTo(1)
-            }
+            assertThat(taskThumbnailDataSource.getThumbnailCallsRes(1))
+                .containsExactly(ANY_RES, HIGH_RES)
+                .inOrder()
         }
 
     @Test
@@ -788,11 +764,7 @@ class TasksRepositoryTest {
 
     private fun setHighResEnabled(highResEnabled: Boolean) {
         taskThumbnailDataSource.highResEnabled = highResEnabled
-        if (enableLowResThumbnailPreloading()) {
-            systemUnderTest.setHighResThumbnailsRequired(highResEnabled)
-        } else {
-            taskVisualsChangedDelegate.onHighResLoadingStateChanged(highResEnabled)
-        }
+        systemUnderTest.setHighResThumbnailsRequired(highResEnabled)
     }
 
     private fun createTaskWithId(taskId: Int) =

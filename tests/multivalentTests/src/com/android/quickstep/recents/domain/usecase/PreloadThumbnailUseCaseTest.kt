@@ -19,12 +19,9 @@ package com.android.quickstep.recents.domain.usecase
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.FakeRecentTasksKeysDataSource
@@ -80,17 +77,6 @@ class PreloadThumbnailUseCaseTest {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun preloadThumbnails_withFlagOff_doesNothing() =
-        testScope.runTest {
-            systemUnderTest.preloadThumbnails()
-
-            assertThat(recentTasksKeysDataSource.taskKeysCalls).isEqualTo(0)
-            assertThat(thumbnailDataSource.getNumberOfGetThumbnailCalls(0)).isEqualTo(0)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun preloadThumbnails_withFlagOn_AndPreloadingOff_doesNothing() =
         testScope.runTest {
             whenever(resources.getBoolean(R.bool.config_enableTaskSnapshotPreloading))
@@ -105,7 +91,6 @@ class PreloadThumbnailUseCaseTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun preloadThumbnails_requestsThumbnailsForCorrectTasks() =
         testScope.runTest {
             recentTasksKeysDataSource.setGroupTasks(defaultTaskList)
@@ -119,7 +104,6 @@ class PreloadThumbnailUseCaseTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun preloadThumbnails_requestsThumbnailsForCorrectTasks_largerCacheSize() =
         testScope.runTest {
             recentTasksKeysDataSource.setGroupTasks(defaultTaskList)

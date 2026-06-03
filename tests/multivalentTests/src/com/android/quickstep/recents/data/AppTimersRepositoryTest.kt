@@ -18,11 +18,8 @@ package com.android.quickstep.recents.data
 
 import android.content.pm.LauncherApps
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.quickstep.recents.data.AppTimerResponse.AppTimerDuration
 import com.google.common.truth.Truth.assertThat
 import java.time.Duration
@@ -78,26 +75,6 @@ class AppTimersRepositoryTest {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
-    fun getRemainingDurationTwice_flagOff_doesNotCacheResponse() =
-        testScope.runTest {
-            val usageRemaining = Duration.ofMinutes(5).plusSeconds(10)
-            whenever(launcherAppsMock.getAppUsageLimit(PACKAGE_NAME, USER_HANDLE))
-                .thenReturn(
-                    LauncherApps.AppUsageLimit(
-                        Duration.ofMinutes(20).toMillis(),
-                        usageRemaining.toMillis(),
-                    )
-                )
-
-            systemUnderTest.getRemainingDuration(PACKAGE_NAME, USER_HANDLE)
-            systemUnderTest.getRemainingDuration(PACKAGE_NAME, USER_HANDLE)
-
-            verify(launcherAppsMock, times(2)).getAppUsageLimit(PACKAGE_NAME, USER_HANDLE)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun getRemainingDurationTwice_cachesResponse() =
         testScope.runTest {
             val usageRemaining = Duration.ofMinutes(5).plusSeconds(10)
@@ -116,7 +93,6 @@ class AppTimersRepositoryTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun invalidateCache_enablesMoreRequests() =
         testScope.runTest {
             val usageRemaining = Duration.ofMinutes(5).plusSeconds(10)

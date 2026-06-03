@@ -19,12 +19,10 @@ package com.android.quickstep.recents.viewmodel
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.quickstep.recents.data.AppTimerResponse
 import com.android.quickstep.recents.data.FakeAppTimersRepository
@@ -85,7 +83,6 @@ class RecentsViewModelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_LOW_RES_THUMBNAIL_PRELOADING)
     fun onReset_invalidatesCachedAppTimers() = runTest {
         appTimersRepository.setTimer(
             APP_TIMER_PKG_NAME,

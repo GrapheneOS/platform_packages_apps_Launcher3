@@ -30,7 +30,6 @@ import com.android.launcher3.util.launcheremulator.TestWindowManagerProxy
 import com.android.launcher3.util.launcheremulator.models.DeviceEmulationData
 import dagger.BindsInstance
 import dagger.Component
-import dagger.Component.Builder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -50,7 +49,6 @@ object TaskViewTestDIHelpers {
     fun mockRecentsModel(): RecentsModel {
         val recentsModel: RecentsModel = mock()
         val taskThumbnailCache: TaskThumbnailCache = mock()
-        whenever(taskThumbnailCache.highResLoadingState).thenReturn(HighResLoadingState())
         whenever(recentsModel.thumbnailCache).thenReturn(taskThumbnailCache)
         whenever(recentsModel.iconCache).thenReturn(mock())
         return recentsModel
