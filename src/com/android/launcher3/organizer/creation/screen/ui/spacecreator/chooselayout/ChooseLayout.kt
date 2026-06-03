@@ -44,7 +44,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,11 +95,19 @@ fun ChooseLayout(
     Scaffold(
         containerColor = Color.Transparent,
         content = { padding ->
+            val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+            val isCompactLandscape = LocalConfiguration.current.screenHeightDp < 480
+            val renderConfig = if (isCompactLandscape) COMPACT_LANDSCAPE_CONFIG else STANDARD_CONFIG
+
             Column(
                 modifier = Modifier.padding(padding).fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TitleBar(onBack)
+                TitleBar(
+                    onBack = onBack,
+                    onAdd = if (renderConfig.showAddButtonInTitleBar) onAdd else null,
+                    addButtonHeight = renderConfig.addButtonHeight,
+                )
 
                 val gridSize =
                     CellLayoutComposeSize(
@@ -108,7 +115,6 @@ fun ChooseLayout(
                         y = state.chooseLayoutGridSize.y,
                     )
 
-                val screenWidth = LocalConfiguration.current.screenWidthDp.dp
                 val context = LocalContext.current
                 val workspaceProfile =
                     remember(context) {
@@ -149,8 +155,7 @@ fun ChooseLayout(
                         )
                     }
 
-                val contentPadding =
-                    (LocalConfiguration.current.screenWidthDp.dp - cardSize.outerWidth) / 2
+                val contentPadding = (screenWidth - cardSize.outerWidth) / 2
                 val pagerState = rememberPagerState { state.layouts.size }
 
                 LaunchedEffect(pagerState) {
@@ -181,10 +186,12 @@ fun ChooseLayout(
                             getWidgetPreviewInfo = getWidgetPreviewInfo,
                         )
                     }
-                    Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowPager))
+                    Spacer(modifier = Modifier.height(renderConfig.spacerBelowPager))
                     PaginationDots(pagerState)
-                    Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowDots))
-                    AddButton(onAdd)
+                    if (renderConfig.showAddButtonAtBottom) {
+                        Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowDots))
+                        AddButton(onAdd, height = renderConfig.addButtonHeight)
+                    }
                 }
             }
         },
@@ -192,7 +199,11 @@ fun ChooseLayout(
 }
 
 @Composable
-fun TitleBar(onBack: () -> Unit) {
+fun TitleBar(
+    onBack: () -> Unit,
+    onAdd: (() -> Unit)? = null,
+    addButtonHeight: Dp = ChooseLayoutDimens.compactAddButtonHeight,
+) {
     Box(
         modifier =
             Modifier.fillMaxWidth()
@@ -207,6 +218,13 @@ fun TitleBar(onBack: () -> Unit) {
             style = MaterialTheme.typography.headlineLargeEmphasized,
             modifier = Modifier.align(Alignment.Center),
         )
+        if (onAdd != null) {
+            AddButton(
+                onClick = onAdd,
+                modifier = Modifier.align(Alignment.CenterEnd),
+                height = addButtonHeight,
+            )
+        }
     }
 }
 
@@ -387,7 +405,11 @@ fun PaginationDots(pagerState: PagerState) {
 }
 
 @Composable
-fun AddButton(onClick: () -> Unit) {
+fun AddButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = ChooseLayoutDimens.addButtonHeight,
+) {
     Button(
         onClick = onClick,
         colors =
@@ -395,8 +417,9 @@ fun AddButton(onClick: () -> Unit) {
                 containerColor = colorResource(R.color.materialColorSecondaryContainer),
                 contentColor = colorResource(R.color.materialColorOnSecondaryContainer),
             ),
-        modifier = Modifier.height(ChooseLayoutDimens.addButtonHeight),
+        modifier = modifier.height(height),
         shape = ChooseLayoutDimens.addButtonShape,
+        contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
         Text(
             text = stringResource(R.string.organizer_add_layout_button_text),
@@ -418,6 +441,8 @@ object ChooseLayoutDimens {
     val outerCardWidthRatio = 0.757f
     val spacerBelowPager = 24.dp
     val spacerBelowDots = 32.dp
+    val compactAddButtonHeight = 40.dp
+    val landscapeSpacerBelowPager = 8.dp
 }
 
 /**
@@ -453,3 +478,26 @@ fun Modifier.scaleToFit(targetWidth: Dp, targetHeight: Dp): Modifier =
             }
         }
     }
+
+private data class RenderConfig(
+    val spacerBelowPager: Dp,
+    val showAddButtonInTitleBar: Boolean,
+    val showAddButtonAtBottom: Boolean,
+    val addButtonHeight: Dp,
+)
+
+private val STANDARD_CONFIG =
+    RenderConfig(
+        spacerBelowPager = ChooseLayoutDimens.spacerBelowPager,
+        showAddButtonInTitleBar = false,
+        showAddButtonAtBottom = true,
+        addButtonHeight = ChooseLayoutDimens.addButtonHeight,
+    )
+
+private val COMPACT_LANDSCAPE_CONFIG =
+    RenderConfig(
+        spacerBelowPager = ChooseLayoutDimens.landscapeSpacerBelowPager,
+        showAddButtonInTitleBar = true,
+        showAddButtonAtBottom = false,
+        addButtonHeight = ChooseLayoutDimens.compactAddButtonHeight,
+    )
