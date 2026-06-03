@@ -16,8 +16,18 @@
 
 package com.android.launcher3.organizer.creation.screen.ui.spacecreator
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_ENTER
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -58,7 +68,13 @@ constructor(
     private val modelWriter: IModelWriter,
     private val organizerTransactionContextFactory: OrganizerTransactionContext.Factory,
     private val topicProvider: TopicProvider,
+    @ApplicationContext private val context: Context,
+    private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
+    private val sessionInstanceId: InstanceId,
 ) : ViewModel() {
+    private val statsLogManager = statsLogManagerFactory.create(context)
+        .withDefaultInstanceId(sessionInstanceId)
+
     var chooseLayoutState: ChooseLayoutState by mutableStateOf(ChooseLayoutState())
         private set
 
@@ -72,6 +88,7 @@ constructor(
         private set
 
     init {
+        statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
             updateGridSize(ChooseLayoutGridSize(idp.numColumns, idp.numRows))
             loadingClassification = true
@@ -98,6 +115,13 @@ constructor(
                 }
             updateState(topicDataList)
             loadingClassification = false
+
+            statsLogManager.logger()
+                .withCardinality(topicDataList.size)
+                .log(LAUNCHER_SPACE_CREATOR_TOPICS_COUNT)
+            if (topicDataList.isEmpty()) {
+                statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED)
+            }
         }
     }
 
@@ -116,6 +140,8 @@ constructor(
      * @param topic The selected topic.
      */
     fun prepareLayoutsForTopic(topic: Topic) {
+        statsLogManager.logger()
+            .log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = screenCreationSession.startGeneration(listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
@@ -153,8 +179,10 @@ constructor(
                 modelWriter.scheduleTransactionSuspending { context ->
                     organizerTransactionContextFactory.create(context).addScreen(itemsInScreen)
                 }
+                statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to persist screen")
+                statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_PERSIST_FAILED)
             }
         }
     }

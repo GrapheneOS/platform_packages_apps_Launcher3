@@ -29,6 +29,8 @@ import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScr
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayout
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.LoadingClassification
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizer
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.dagger.OrganizerComponent
@@ -44,6 +46,13 @@ class OrganizerActivity : ComponentActivity() {
         val appComponent = (application as LauncherApplication).appComponent
 
         organizerComponent = appComponent.getOrganizerComponentBuilder().build()
+
+        val sessionInstanceId = organizerComponent.getSessionInstanceId()
+        val statsLogManager = StatsLogManager.newInstance(this)
+            .withDefaultInstanceId(sessionInstanceId)
+        if (startMode == MODE_WORKSPACE) {
+            statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_ENTER)
+        }
 
         super.onCreate(savedInstanceState)
 

@@ -711,6 +711,30 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED(2767),
         @UiEvent(doc = "User attempted to paste too many files to the home screen at once")
         LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED(2768),
+        @UiEvent(doc = "Space Creator Topics Count")
+        LAUNCHER_SPACE_CREATOR_TOPICS_COUNT(2788),
+        @UiEvent(doc = "Folder Creator Topics Count")
+        LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT(2789),
+        @UiEvent(doc = "User entered Workspace Organizer")
+        LAUNCHER_WORKSPACE_ORGANIZER_ENTER(2790),
+        @UiEvent(doc = "User successfully added a generated layout to workspace")
+        LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED(2791),
+        @UiEvent(doc = "User successfully completed Folder Creator flow")
+        LAUNCHER_FOLDER_CREATOR_COMPLETED(2792),
+        @UiEvent(doc = "User entered Space Creator flow")
+        LAUNCHER_SPACE_CREATOR_ENTER(2793),
+        @UiEvent(doc = "User entered Folder Creator flow")
+        LAUNCHER_FOLDER_CREATOR_ENTER(2794),
+        @UiEvent(doc = "User entered Layout Chooser in Space Creator")
+        LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER(2804),
+        @UiEvent(doc = "Failed to persist screen in Space Creator")
+        LAUNCHER_SPACE_CREATOR_PERSIST_FAILED(2805),
+        @UiEvent(doc = "Failed to persist folders in Folder Creator")
+        LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED(2806),
+        @UiEvent(doc = "Classification failed to produce enough topics in Space Creator")
+        LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED(2807),
+        @UiEvent(doc = "Classification failed to produce enough topics in Folder Creator")
+        LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED(2808),
         // ADD MORE
     }
 
