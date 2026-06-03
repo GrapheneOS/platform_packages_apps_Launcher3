@@ -41,11 +41,16 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -57,6 +62,10 @@ class WorkspaceOrganizerViewModelTest {
     private val fakeModelWriter = FakeModelWriter()
     private val modelReloader: ModelReloader = mock()
     private val previewLoader: WorkspacePreviewLoader = mock()
+    private val context: Context = mock()
+    private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory = mock()
+    private val statsLogManager: StatsLogManager = mock()
+    private val statsLogger: StatsLogManager.StatsLogger = mock()
 
     private val organizerTransactionContextFactory =
         object : OrganizerTransactionContext.Factory {
@@ -77,6 +86,10 @@ class WorkspaceOrganizerViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        whenever(statsLogManagerFactory.create(any())).thenReturn(statsLogManager)
+        whenever(statsLogManager.withDefaultInstanceId(any())).thenReturn(statsLogManager)
+        whenever(statsLogManager.logger()).thenReturn(statsLogger)
+
         val items = SparseArray<ItemInfo>()
         items.put(1, createItem(1, 0))
         items.put(2, createItem(2, 1))
@@ -89,6 +102,9 @@ class WorkspaceOrganizerViewModelTest {
 
         viewModel =
             WorkspaceOrganizerViewModel(
+                context,
+                statsLogManagerFactory,
+                InstanceId.fakeInstanceId(0),
                 homeScreenRepository,
                 fakeModelWriter,
                 modelReloader,
@@ -141,6 +157,9 @@ class WorkspaceOrganizerViewModelTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
             viewModel.moveWorkspacePage(1, 2)
+            advanceUntilIdle()
+
+            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
 
             val pages = viewModel.uiState.pages
             assertThat(pages[0].pageId).isEqualTo(0)
@@ -241,6 +260,9 @@ class WorkspaceOrganizerViewModelTest {
             viewModel.selectPage(1)
 
             viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
 
             val pages = viewModel.uiState.pages
             assertThat(pages).hasSize(2)
@@ -302,6 +324,9 @@ class WorkspaceOrganizerViewModelTest {
 
             val onePageViewModel =
                 WorkspaceOrganizerViewModel(
+                    context,
+                    statsLogManagerFactory,
+                    InstanceId.fakeInstanceId(0),
                     homeScreenRepository,
                     fakeModelWriter,
                     modelReloader,
@@ -328,6 +353,9 @@ class WorkspaceOrganizerViewModelTest {
 
             val twoPageViewModel =
                 WorkspaceOrganizerViewModel(
+                    context,
+                    statsLogManagerFactory,
+                    InstanceId.fakeInstanceId(0),
                     homeScreenRepository,
                     fakeModelWriter,
                     modelReloader,

@@ -711,6 +711,10 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED(2767),
         @UiEvent(doc = "User attempted to paste too many files to the home screen at once")
         LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED(2768),
+        @UiEvent(doc = "User moved a page in workspace organizer.")
+        LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE(2782),
+        @UiEvent(doc = "User deleted a page in workspace organizer.")
+        LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE(2783),
         @UiEvent(doc = "Space Creator Topics Count")
         LAUNCHER_SPACE_CREATOR_TOPICS_COUNT(2788),
         @UiEvent(doc = "Folder Creator Topics Count")
@@ -735,6 +739,10 @@ constructor(
         LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED(2807),
         @UiEvent(doc = "Classification failed to produce enough topics in Folder Creator")
         LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED(2808),
+        @UiEvent(doc = "Failed to move page in Workspace Organizer")
+        LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED(2809),
+        @UiEvent(doc = "Failed to delete page in Workspace Organizer")
+        LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED(2810),
         // ADD MORE
     }
 
