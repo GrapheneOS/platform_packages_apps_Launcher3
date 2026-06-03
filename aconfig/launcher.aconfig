@@ -811,3 +811,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_recents_empty_message_fade_anim"
+  namespace: "launcher"
+  description: "Enables animating the fallback recent view's empty recents list message alpha"
+  bug: "438279907"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

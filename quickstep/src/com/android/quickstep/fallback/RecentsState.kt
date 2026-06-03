@@ -85,6 +85,9 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
     /** For this state, whether live tile should be shown. */
     fun hasLiveTile() = hasFlag(FLAG_LIVE_TILE)
 
+    /** For this state, whether the scrim should be shown */
+    fun canShowEmptyMessage() = hasFlag(FLAG_EMPTY_MESSAGE)
+
     /** For this state, what color scrim should be drawn behind overview. */
     fun getScrimColor(context: Context) =
         if (hasFlag(FLAG_SCRIM)) Themes.getAttrColor(context, R.attr.overviewScrimColor)
@@ -251,6 +254,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         private val FLAG_ADD_DESK_BUTTON = BaseState.getFlag(9)
         private val FLAG_IS_IN_OVERVIEW = BaseState.getFlag(10)
         private val FLAG_TASK_BORDER_ENABLED = BaseState.getFlag(11)
+        private val FLAG_EMPTY_MESSAGE = BaseState.getFlag(12)
 
         private const val PREDICTIVE_BACK_DURATION = 1000L
         private const val PREDICTIVE_BACK_MAX_RECENTS_SCALE_LAUNCH = 1.1f
@@ -283,7 +287,8 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_ADD_DESK_BUTTON or
                     FLAG_IS_IN_OVERVIEW or
                     FLAG_IS_TASK_VIEW_INTERACTIVE or
-                    FLAG_TASK_BORDER_ENABLED),
+                    FLAG_TASK_BORDER_ENABLED or
+                    FLAG_EMPTY_MESSAGE),
             )
         @JvmField
         val MODAL_TASK: RecentsState =

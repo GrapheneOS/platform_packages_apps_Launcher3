@@ -690,7 +690,7 @@ public abstract class RecentsView<
     protected boolean mLoadPlanEverApplied;
 
     // Variables for empty state
-    private ViewGroup mEmptyRecentsMessageView;
+    private EmptyRecentsMessageView mEmptyRecentsMessageView;
     private boolean mShowEmptyMessage;
     @Nullable
     private OnEmptyMessageUpdatedListener mOnEmptyMessageUpdatedListener;
@@ -995,10 +995,11 @@ public abstract class RecentsView<
         updateTaskStackListenerState();
     }
 
-    public void init(OverviewActionsView actionsView, SplitSelectStateController splitController,
+    public void init(OverviewActionsView actionsView,
+            SplitSelectStateController splitController,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
             SurfaceTransactionApplier surfaceTransactionApplier,
-            ViewGroup emptyRecentsMessageView) {
+            @NonNull EmptyRecentsMessageView emptyRecentsMessageView) {
         // OverviewActionsView related.
         mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
         mActionsView = actionsView;
@@ -1017,6 +1018,10 @@ public abstract class RecentsView<
         ViewEx.registerLifecycleTask(this,
                 () -> mSystemUiProxy.getPipAnimationListeners().register(mIPipAnimationListener));
         updateEmptyMessage();
+    }
+
+    public EmptyRecentsMessageView getEmptyRecentsMessageView() {
+        return mEmptyRecentsMessageView;
     }
 
     public SplitSelectStateController getSplitSelectController() {
@@ -3572,7 +3577,7 @@ public abstract class RecentsView<
         if (mAddDesktopButton != null) {
             mAddDesktopButton.setContentAlpha(mContentAlpha);
         }
-        mEmptyRecentsMessageView.setAlpha(alpha);
+        mEmptyRecentsMessageView.setContentAlpha(alpha);
         mActionsView.getContentAlpha().setValue(mContentAlpha);
 
         if (alpha > 0) {

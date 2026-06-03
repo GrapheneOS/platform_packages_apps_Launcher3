@@ -99,7 +99,6 @@ import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.AnalogClock;
 import android.widget.TextClock;
 import android.window.BackEvent;
@@ -215,6 +214,7 @@ import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.TraceStateLoggerHelper;
 import com.android.quickstep.util.unfold.LauncherUnfoldTransitionController;
 import com.android.quickstep.util.unfold.ProxyUnfoldTransitionProvider;
+import com.android.quickstep.views.EmptyRecentsMessageView;
 import com.android.quickstep.views.FloatingTaskView;
 import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsView;
@@ -354,9 +354,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     getStateManager(), systemUiProxy, getIApplicationThread(),
                     getDepthController());
         }
-        ViewGroup emptyRecentsMessageView = findViewById(R.id.empty_recents_message_view);
-        overviewPanel.init(mActionsView, mSplitSelectStateController,
-                mDesktopRecentsTransitionController, surfaceTransactionApplier,
+        EmptyRecentsMessageView emptyRecentsMessageView =
+                findViewById(R.id.empty_recents_message_view);
+        overviewPanel.init(mActionsView,
+                mSplitSelectStateController,
+                mDesktopRecentsTransitionController,
+                surfaceTransactionApplier,
                 emptyRecentsMessageView);
         if (!com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
             mSplitWithKeyboardShortcutController = new SplitWithKeyboardShortcutController(

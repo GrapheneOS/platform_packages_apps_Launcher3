@@ -42,7 +42,6 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.SurfaceControlViewHost
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewStub
 import android.view.WindowlessWindowManager
 import android.window.BackEvent
@@ -134,6 +133,7 @@ import com.android.quickstep.util.RecentsAtomicAnimationFactory
 import com.android.quickstep.util.RecentsWindowProtoLogProxy
 import com.android.quickstep.util.SurfaceTransactionApplier
 import com.android.quickstep.util.TraceStateLoggerHelper
+import com.android.quickstep.views.EmptyRecentsMessageView
 import com.android.quickstep.views.OverviewActionsView
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
@@ -447,7 +447,7 @@ constructor(
         windowView?.let {
             actionsView = it.findViewById(R.id.overview_actions_view)
             val emptyRecentsMessageView =
-                it.findViewById<ViewGroup?>(R.id.empty_recents_message_view)
+                it.findViewById<EmptyRecentsMessageView>(R.id.empty_recents_message_view)
             recentsView =
                 (it.findViewById<ViewStub>(R.id.overview_panel)
                         .apply { layoutResource = R.layout.fallback_window_recents_view }

@@ -19,6 +19,7 @@ import static com.android.app.animation.Interpolators.AGGRESSIVE_EASE_IN_OUT;
 import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
+import static com.android.launcher3.Flags.enableRecentsEmptyMessageFadeAnim;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_FADE;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_MODAL;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_SCALE;
@@ -55,6 +56,7 @@ import com.android.quickstep.split.SplitAnimationTimings;
 import com.android.quickstep.util.AnimUtils;
 import com.android.quickstep.views.AddDesktopButton;
 import com.android.quickstep.views.ClearAllButton;
+import com.android.quickstep.views.EmptyRecentsMessageView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 
@@ -140,6 +142,12 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
         setter.setViewBackgroundColor(mRecentsViewContainer.getScrimView(),
                 state.getScrimColor(mRecentsViewContainer.asContext()),
                 config.getInterpolator(ANIM_SCRIM_FADE, LINEAR));
+        if (enableRecentsEmptyMessageFadeAnim()) {
+            setter.setFloat(mRecentsView.getEmptyRecentsMessageView(),
+                    EmptyRecentsMessageView.STATE_ALPHA,
+                    state.canShowEmptyMessage() ? 1f : 0f,
+                    config.getInterpolator(ANIM_SCRIM_FADE, LINEAR));
+        }
         if (isSplitSelectionState(state)) {
             int duration = state.getTransitionDuration(mRecentsViewContainer, true);
             // TODO (b/246851887): Pass in setter as a NO_ANIM PendingAnimation instead
