@@ -266,8 +266,6 @@ constructor(
         LAUNCHER_OVERVIEW_ACTIONS_SCREENSHOT(580),
         @UiEvent(doc = "User tapped on the select button on overview)")
         LAUNCHER_OVERVIEW_ACTIONS_SELECT(581),
-        @UiEvent(doc = "User tapped on the split screen button on overview")
-        LAUNCHER_OVERVIEW_ACTIONS_SPLIT(895),
         @UiEvent(doc = "User tapped on the close button in select mode")
         LAUNCHER_SELECT_MODE_CLOSE(583),
         @UiEvent(doc = "User tapped on the highlight items in select mode")

@@ -223,13 +223,6 @@ public class TaskOverlayFactory {
             }
         }
 
-        protected void enterSplitSelect() {
-            RecentsView overviewPanel = mTaskContainer.getTaskView().getRecentsView();
-            // Task has already been dismissed
-            if (overviewPanel == null) return;
-            overviewPanel.initiateSplitSelect(mTaskContainer);
-        }
-
         protected void saveAppPair() {
             GroupedTaskView taskView = (GroupedTaskView) mTaskContainer.getTaskView();
             taskView.getRecentsView().getSplitSelectController().getAppPairsController()
@@ -392,14 +385,6 @@ public class TaskOverlayFactory {
             public void onScreenshot() {
                 endLiveTileMode(() -> saveScreenshot(mTask));
             }
-
-            public void onSplit() {
-                endLiveTileMode(TaskOverlay.this::enterSplitSelect);
-            }
-
-            public void onSaveAppPair() {
-                endLiveTileMode(TaskOverlay.this::saveAppPair);
-            }
         }
     }
 
@@ -410,11 +395,5 @@ public class TaskOverlayFactory {
     public interface OverlayUICallbacks {
         /** User has indicated they want to screenshot the current task. */
         void onScreenshot();
-
-        /** User wants to start split screen with current app. */
-        void onSplit();
-
-        /** User wants to save an app pair with current group of apps. */
-        void onSaveAppPair();
     }
 }

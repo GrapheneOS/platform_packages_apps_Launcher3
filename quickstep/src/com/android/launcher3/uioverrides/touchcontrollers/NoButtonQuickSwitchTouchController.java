@@ -266,7 +266,7 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
         final boolean isOverviewActionVisible = (
                 fromState.getVisibleElements(mLauncher.getLauncherUiState())
                         & OVERVIEW_ACTIONS) != 0;
-        mLauncher.getActionsView().getVisibilityAlpha().updateValue(
+        mLauncher.getActionsView().getVisibilityAlpha().setValue(
                 isOverviewActionVisible ? 1f : 0f);
         mRecentsView.setTaskIconVisible(false);
 
