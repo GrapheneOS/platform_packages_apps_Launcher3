@@ -234,6 +234,8 @@
     <string name="allset_button_hint_expressive">Tap the home button</string>
     <!-- String representing device type of a Tablet [CHAR LIMIT=30] -->
     <string name="allset_device_type_tablet">tablet</string>
+    <!-- String representing device type of a Desktop device [CHAR LIMIT=30] -->
+    <string name="allset_device_type_other">device</string>
     <!-- String representing device type of a Phone [CHAR LIMIT=30] -->
     <string name="allset_device_type_phone">phone</string>
 
