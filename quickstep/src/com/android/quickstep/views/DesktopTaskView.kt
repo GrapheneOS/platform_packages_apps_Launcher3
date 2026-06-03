@@ -144,13 +144,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             positionTaskWindows()
         }
 
-    /** Alpha of the desktop view's background. */
-    var desktopBackgroundAlpha: Float = 0f
-        set(value) {
-            field = value
-            backgroundView.alpha = field
-        }
-
     /**
      * When a task is removed, this controls the gradual transition from the previous organized task
      * positions to the new.
@@ -186,14 +179,14 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 cornerRadius = contentViewFullscreenParams.currentCornerRadius
                 backgroundView = findViewById(R.id.background)
                 backgroundView.setBackgroundColor(
-                        ColorUtils.setAlphaComponent(
-                            resources.getColor(
-                                R.color.customColorSurfaceEffect0Fallback,
-                                context.theme,
-                            ),
-                            DESKTOP_BACKGROUND_ALPHA_INT,
-                        )
+                    ColorUtils.setAlphaComponent(
+                        resources.getColor(
+                            R.color.customColorSurfaceEffect0Fallback,
+                            context.theme,
+                        ),
+                        DESKTOP_BACKGROUND_ALPHA_INT,
                     )
+                )
             }
     }
 
@@ -431,7 +424,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     override fun onRecycle() {
         super.onRecycle()
         explodeProgress = 0.0f
-        desktopBackgroundAlpha = 0f
         taskRemoveProgress = 0.0f
         visibility = VISIBLE
         taskContainers.forEach { removeAndRecycleThumbnailView(it) }
@@ -529,6 +521,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     override fun getContainerForIconView(appChip: IconAppChipView) = null
 
     override fun onFullscreenProgressChanged(fullscreenProgress: Float) {
+        backgroundView.alpha = 1 - fullscreenProgress
         updateSettledProgressFullscreen(fullscreenProgress)
     }
 
