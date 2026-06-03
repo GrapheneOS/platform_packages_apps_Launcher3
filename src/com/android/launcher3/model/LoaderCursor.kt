@@ -143,10 +143,7 @@ constructor(
         useLowResIcon: Boolean,
     ): IconRequestInfo<WorkspaceItemInfo> {
         val iconBlob =
-            if (
-                itemType == ITEM_TYPE_DEEP_SHORTCUT ||
-                    restoreFlag != 0 || wai.isInactiveArchive
-            )
+            if (itemType == ITEM_TYPE_DEEP_SHORTCUT || restoreFlag != 0 || wai.isInactiveArchive)
                 iconBlob
             else null
         return IconRequestInfo(
@@ -296,7 +293,7 @@ constructor(
     fun markDeleted(reason: String?, @RestoreError errorType: String?) {
         FileLog.e(TAG, reason)
         itemsToRemove.add(id)
-        restoreEventLogger?.logSingleFavoritesItemRestoreFailed(itemType, errorType)
+        restoreEventLogger?.logSingleFavoritesItemRestoreFailed(itemType, errorType, user)
     }
 
     /**

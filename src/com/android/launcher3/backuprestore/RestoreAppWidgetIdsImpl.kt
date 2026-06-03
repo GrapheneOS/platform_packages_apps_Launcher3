@@ -85,6 +85,11 @@ constructor(
             "restoreAppWidgetIds: oldWidgetIds=[${oldWidgetIds.joinToString()}], newWidgetIds=[${newWidgetIds.joinToString()}]",
         )
 
+        // b/135926478: Work profile widget restore is broken in platform. This forces us to
+        // recreate the widget during loading with the correct host provider.
+        val mainProfileId =
+            UserCache.INSTANCE[context].getSerialNumberForUser(Process.myUserHandle())
+
         for (i in oldWidgetIds.indices) {
             FileLog.i(TAG, "migrating appWidgetId: ${oldWidgetIds[i]} => ${newWidgetIds[i]}")
 
@@ -96,11 +101,6 @@ constructor(
                 } else {
                     LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
                 }
-
-            // b/135926478: Work profile widget restore is broken in platform. This forces us to
-            // recreate the widget during loading with the correct host provider.
-            val mainProfileId =
-                UserCache.INSTANCE[context].getSerialNumberForUser(Process.myUserHandle())
 
             val controllerProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
             val oldWidgetId = oldWidgetIds[i].toString()
@@ -146,15 +146,17 @@ constructor(
                             restoreEventLogger.logSingleFavoritesItemRestoreFailed(
                                 LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET,
                                 LauncherRestoreEventLogger.RestoreError.WIDGET_REMOVED,
+                                Process.myUserHandle(),
                             )
                         }
                     }
             }
         }
 
-        LauncherRestoreEventLogger.logFavoritesTable(
+        restoreEventLogger.logFavoritesTable(
             controller.db,
             "[$TAG] launcher db after remap widget ids",
+            mainProfileId = mainProfileId,
         )
         LauncherAppState.INSTANCE[context].model.reloadIfActive("restoreAppWidgetIds")
     }
