@@ -249,7 +249,8 @@ object StaticObjectModule {
     @JvmStatic
     fun provideComputerControlExtensions(
         @ApplicationContext context: Context
-    ): ComputerControlExtensions? = ComputerControlExtensions.getInstance(context)
+    ): ComputerControlExtensions? =
+        ComputerControlExtensions.getInstance(context, ComputerControlExtensions.getVersion())
 
     @Provides
     fun provideUiLatencyStatsManager(@ApplicationContext context: Context): UiLatencyStatsManager? =
