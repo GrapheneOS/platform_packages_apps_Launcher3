@@ -567,7 +567,7 @@ object InputConsumerUtils {
                 // When in active desk, forcibly use LauncherInputConsumer only if home is hidden
                 // behind desktop
                 isInDesktopModeAndNotInOverview ->
-                    !desktopState.shouldShowHomeBehindDesktop(context.displayId)
+                    !desktopState.shouldShowHomeBehindDesktop(gestureState.displayId)
                 // Check launcherChildActivityResumed so that we don't override it below
                 launcherChildActivityResumed -> false
                 else -> runningTask?.isHomeTask == true
