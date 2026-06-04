@@ -23,6 +23,7 @@ import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
 import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
 import static com.android.launcher3.Flags.enableCursorDrivenWorkflows;
+import static com.android.launcher3.Flags.enableFocusRings;
 import static com.android.launcher3.Flags.enableLauncherIconShapes;
 import static com.android.launcher3.Flags.enableTaskbarIconContainer;
 import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
@@ -464,6 +465,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         mAllAppsButtonContainer.setUpCallbacks(callbacks);
         setHoverListenerForIcon(mAllAppsButtonContainer);
+        setFocusListenerForIcon(mAllAppsButtonContainer);
+        if (mRemoteAppsButtonContainer != null) {
+            setHoverListenerForIcon(mRemoteAppsButtonContainer);
+            setFocusListenerForIcon(mRemoteAppsButtonContainer);
+        }
         if (mTaskbarDividerContainer != null) {
             setHoverListenerForIcon(mTaskbarDividerContainer);
         }
@@ -473,6 +479,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             mTaskbarRecentsOverflowView.setOnLongClickListener(
                     mControllerCallbacks.getRecentsOverflowOnLongClickListener());
             setHoverListenerForIcon(mTaskbarRecentsOverflowView);
+            setFocusListenerForIcon(mTaskbarRecentsOverflowView);
         }
 
         if (mHotseatIconsContainer != null) {
@@ -493,6 +500,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             mTaskbarPinnedOverflowView.setOnLongClickListener(
                     mControllerCallbacks.getPinnedOverflowOnLongClickListener());
             setHoverListenerForIcon(mTaskbarPinnedOverflowView);
+            // Register focus listener to draw the focus ring when pinned overflow gets focused
+            setFocusListenerForIcon(mTaskbarPinnedOverflowView);
         }
 
         mMaxNumIcons = calculateMaxNumIcons();
@@ -1616,6 +1625,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     public void setClickAndLongClickListenersForIcon(View icon) {
         icon.setOnClickListener(mIconClickListener);
         icon.setOnLongClickListener(mIconLongClickListener);
+        setFocusListenerForIcon(icon);
         if (enableCursorDrivenWorkflows()) {
             if (icon instanceof CustomTouchDelegate customTouchDelegate) {
                 customTouchDelegate.setCustomActionsListener(
@@ -1645,6 +1655,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
         icon.setOnHoverListener(mControllerCallbacks.getIconOnHoverListener(icon));
         icon.setTag(R.id.taskbar_icon_has_hover_listener, true);
+    }
+
+    private void setFocusListenerForIcon(View icon) {
+        if (!enableFocusRings()) return;
+        // Register focus listener to draw the focus ring when this icon gets focused.
+        icon.setOnFocusChangeListener(mActivityContext.getDragLayer().getFocusIndicatorHelper());
     }
 
     /** Updates taskbar icons accordingly to the new bubble bar location. */

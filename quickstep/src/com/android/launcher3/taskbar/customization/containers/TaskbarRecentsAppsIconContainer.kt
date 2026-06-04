@@ -36,6 +36,7 @@ import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
+import com.android.launcher3.Flags.enableFocusRings
 import com.android.launcher3.R
 import com.android.launcher3.Reorderable
 import com.android.launcher3.Utilities.dpToPx
@@ -341,6 +342,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     private fun setClickAndLongClickListenersForIcon(icon: View) {
         icon.setOnClickListener(taskbarViewCallbacks.iconOnClickListener)
         icon.onLongClickListener = taskbarViewCallbacks.iconOnLongClickListener
+        if (enableFocusRings()) {
+            icon.onFocusChangeListener = activityContext.dragLayer.focusIndicatorHelper
+        }
         if (enableCursorDrivenWorkflows()) {
             (icon as? CustomTouchDelegate)?.customActionsListener =
                 taskbarViewCallbacks.iconCustomActionsListener
