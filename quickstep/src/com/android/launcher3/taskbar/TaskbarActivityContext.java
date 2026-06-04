@@ -1788,8 +1788,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
             }
         } else {
-            mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
-            mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;
+            if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                mWindowLayoutParams.flags &= ~FLAG_NOT_FOCUSABLE;
+                mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
+            } else {
+                mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
+                mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;
+            }
         }
         notifyUpdateLayoutParams(false);
     }
