@@ -15,18 +15,15 @@
  */
 package com.android.launcher3.taskbar;
 
-import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
-import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
 import static com.android.launcher3.model.data.AppInfo.COMPONENT_KEY_COMPARATOR;
 import static com.android.launcher3.model.data.AppInfo.PACKAGE_KEY_COMPARATOR;
 import static com.android.launcher3.popup.PopupEventLoggerKt.logEvent;
 import static com.android.window.flags.Flags.enableOverflowButtonForTaskbarPinnedItems;
 
 import android.os.UserHandle;
-import android.util.SparseArray;
 import android.view.View;
 
 import androidx.annotation.AnyThread;
@@ -44,7 +41,6 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.TaskItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
-import com.android.launcher3.popup.PinToTaskbarShortcut;
 import com.android.launcher3.popup.Popup;
 import com.android.launcher3.popup.PopupCategory;
 import com.android.launcher3.popup.PopupContainer;
@@ -91,9 +87,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     // Initialized in init.
     private TaskbarControllers mControllers;
     private AppInfo[] mAppInfosList = AppInfo.EMPTY_ARRAY;
-    // Saves the ItemInfos in the hotseat without the predicted items.
-    private final Object mTaskbarInfoListLock = new Object();
-    private SparseArray<ItemInfo> mTaskbarInfoList;
     private ManageWindowsTaskbarShortcut<BaseTaskbarContext> mManageWindowsTaskbarShortcut;
 
     public TaskbarPopupController(TaskbarActivityContext context) {
@@ -127,6 +120,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         // append split options to APP_INFO shortcut if not in Desktop Windowing mode, the order
         // here will reflect in the popup
         ArrayList<SystemShortcut.Factory<BaseTaskbarContext>> shortcuts = new ArrayList<>();
+        shortcuts.add(mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory());
         shortcuts.add(APP_INFO);
         if (Flags.enableDesktopAllAppsUninstall()) {
             shortcuts.add((context, itemInfo, originalView) -> {
@@ -157,58 +151,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             shortcuts.add(createCloseAppTaskbarShortcutFactory());
         }
         return shortcuts.stream();
-    }
-
-    @Nullable
-    @VisibleForTesting
-    SystemShortcut<BaseTaskbarContext> createPinShortcut(BaseTaskbarContext target,
-            ItemInfo itemInfo, View originalView) {
-        // Predicted items use {@code HotseatPredictionController.PinPrediction} shortcut to pin.
-        if (itemInfo.container == CONTAINER_HOTSEAT_PREDICTION) {
-            return null;
-        }
-
-        SparseArray<ItemInfo> taskbarInfoList;
-        if (enableTaskbarUiThread()) {
-            // As we need to share mTaskbarInfoList to SystemShortcut within taskbar in below code,
-            // rather than gating all read & write access with synchronized() block, we can create a
-            // shadow copy of the sparse array.
-            // Note that the assumption is that changes in SystemShortcut does NOT need to be
-            // reflected back to in mTaskbarInfoList in this class. If such assumption changes, we
-            // should not make a shadow copy to share, but instead, either pass mTaskbarInfoListLock
-            // to SystemShortcut, or switch to use CopyOnWriteArrayList for mTaskbarInfoList.
-            synchronized (mTaskbarInfoListLock) {
-                taskbarInfoList = mTaskbarInfoList.clone();
-            }
-        } else {
-            taskbarInfoList = mTaskbarInfoList;
-        }
-
-
-        int maxPinnableCount = mContext.getTaskbarSpecsEvaluator().getMaxPinnableCount();
-        if (itemInfo.container == CONTAINER_HOTSEAT) {
-            return new PinToTaskbarShortcut<>(target, itemInfo, originalView, false,
-                    maxPinnableCount, taskbarInfoList);
-        }
-
-        if (itemInfo.isInAllApps()) {
-            // If the target ItemInfo is already pinned on taskbar. Show the unpin option instead.
-            for (int i = 0; i < taskbarInfoList.size(); i++) {
-                if (Objects.equals(taskbarInfoList.valueAt(i).getComponentKey(),
-                        itemInfo.getComponentKey())) {
-                    return new PinToTaskbarShortcut<>(target, itemInfo, originalView, false,
-                            maxPinnableCount, taskbarInfoList);
-                }
-            }
-        }
-
-        if (canPinAppsOverflow() || taskbarInfoList.size()
-                < mContext.getTaskbarSpecsEvaluator().getMaxPinnableCount()) {
-            return new PinToTaskbarShortcut<>(target, itemInfo, originalView, true,
-                    maxPinnableCount, taskbarInfoList);
-        }
-
-        return null;
     }
 
     @Override
@@ -261,15 +203,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
-        // TODO(b/375648361): Revisit to see if this can be implemented within getSystemShortcuts().
-        if (canPinAppWithContextMenu(mContext)) {
-            SystemShortcut<BaseTaskbarContext> shortcut =
-                    createPinShortcut(context, itemInfo, icon);
-            if (shortcut != null) {
-                systemShortcuts.add(0, shortcut);
-            }
-        }
-
         container = PopupContainerWithArrow.create(context, /* originalView */ icon,
                 /*itemInfo */ itemInfo,
                 /* updateIconUi */ false);
@@ -321,12 +254,12 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 /*itemInfo */ itemInfo,
                 /* updateIconUi */ false);
         // TODO (b/198438631): configure for taskbar/context
-        SystemShortcut<BaseTaskbarContext> pinShortcut = createPinShortcut(context, itemInfo,
-                folder);
-        if (pinShortcut == null) {
-            return null;
+        SystemShortcut.Factory<BaseTaskbarContext> pinShortcutFactory =
+                mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory();
+        SystemShortcut<BaseTaskbarContext> pinShortcut =
+                pinShortcutFactory.getShortcut(context, itemInfo, folder);
+        if (pinShortcut == null) return null;
 
-        }
         container.showSystemShortcuts(List.of(pinShortcut));
         container.requestFocus();
 
@@ -375,32 +308,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             index = Arrays.binarySearch(mAppInfosList, tempInfo, PACKAGE_KEY_COMPARATOR);
         }
         return index < 0 ? null : mAppInfosList[index];
-    }
-
-    /**
-     * if enableTaskbarUiThread() is enabled, taskbar info list can be cloned and shared to launcher
-     * on different thread. Thus we should clone() the list when its passed from
-     * {@link TaskbarModelCallbacks}.
-     */
-    public void setTaskbarInfoList(SparseArray<ItemInfo> info) {
-        if (enableTaskbarUiThread()) {
-            synchronized (mTaskbarInfoListLock) {
-                mTaskbarInfoList = info.clone();
-            }
-        } else {
-            mTaskbarInfoList = info;
-        }
-    }
-
-    @AnyThread
-    public SparseArray<ItemInfo> getTaskbarInfoList() {
-        if (enableTaskbarUiThread()) {
-            synchronized (mTaskbarInfoListLock) {
-                return mTaskbarInfoList.clone();
-            }
-        } else {
-            return mTaskbarInfoList.clone();
-        }
     }
 
     /**
@@ -508,10 +415,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         // area. Adding a TaskItemInfo check to avoid running apps being filtered out.
         return app != null && app.supportsMultiInstance()
                 && (itemInfo instanceof TaskItemInfo || itemInfo.container != CONTAINER_ALL_APPS);
-    }
-
-    protected static boolean canPinAppWithContextMenu(TaskbarActivityContext context) {
-        return context.isTaskbarShowingDesktopTasks();
     }
 
     /**

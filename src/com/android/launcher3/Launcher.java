@@ -128,7 +128,6 @@ import android.text.method.TextKeyListener;
 import android.util.FloatProperty;
 import android.util.Log;
 import android.util.Pair;
-import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.Menu;
@@ -2203,9 +2202,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     /** Called to updated any prediction info by the {@link #modelCallbacks} */
     public void bindPredictedContainerInfo(PredictedContainerInfo info) { }
 
-    /** Called after an item is pinned using the context menu. */
-    public void onItemPinnedFromContextMenu() {}
-
     @Override
     public void configurePopupContainer(PopupContainer<?> popup, ItemInfo itemInfo) {
         if (popup instanceof PopupContainerWithArrow<?> arrowPopup
@@ -2527,22 +2523,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     public boolean shouldShowHomeBehindDesktop() {
         return false; // Base launcher does not show behind desktop mode.
-    }
-
-    /**
-     * Returns a sparse array of all the pinned items in the hotseat.
-     * The key of the sparse array is the index of the item, which is saved as the screenId.
-     */
-    public SparseArray<ItemInfo> getPinnedItems() {
-        SparseArray<ItemInfo> items = new SparseArray<>();
-        mapOverCellLayouts(new CellLayout[]{getHotseat()}, (info, view) -> {
-            // Always return false to make sure all items in the hotseat are checked.
-            if (info == null) return false;
-            if (info.isPredictedItem()) return false;
-            items.put(info.screenId, info);
-            return false;
-        });
-        return items;
     }
 
     // Getters and Setters

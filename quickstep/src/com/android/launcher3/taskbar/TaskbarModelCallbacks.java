@@ -329,7 +329,6 @@ public class TaskbarModelCallbacks implements
         mContainer.updateItems(
                 hotseatItemInfos, recentTasks, handoffSuggestions, forceUpdateHotseat);
         mControllers.taskbarViewController.updateIconViewsRunningStates();
-        mControllers.taskbarPopupController.setTaskbarInfoList(mHotseatItems);
     }
 
     /**

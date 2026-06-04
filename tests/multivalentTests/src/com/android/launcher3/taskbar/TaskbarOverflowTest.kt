@@ -769,11 +769,11 @@ class TaskbarOverflowTest {
                     it.tag is WorkspaceItemInfo
                 }
             shortcut =
-                taskbarContext.controllers.taskbarPopupController.createPinShortcut(
+                taskbarContext.activityComponent.pinToTaskbarShortcut.getShortcut(
                     taskbarContext,
                     hotseatIcon!!.tag as ItemInfo,
-                    hotseatIcon,
-                ) as SystemShortcut<*>
+                    hotseatIcon!!,
+                )
         }
         assertNotNull(shortcut)
         runOnTaskbarUiThreadSync { shortcut?.onClick(hotseatIcon) }
@@ -793,7 +793,7 @@ class TaskbarOverflowTest {
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun pinToTaskbarShortcut_unpinPinnedItemWithTask() {
         // Create two hotseat items with a task for both of them respectively.
-        var hotseatItems =
+        val hotseatItems =
             createHotseatItems(2).mapIndexed { idx, item -> TaskItemInfo(idx, item) }.toTypedArray()
         createDesktopTaskWithTasksFromPackages(hotseatItems.mapNotNull { it.targetPackage })
         var shortcut: SystemShortcut<*>? = null
@@ -805,11 +805,11 @@ class TaskbarOverflowTest {
                     it.tag is WorkspaceItemInfo
                 }
             shortcut =
-                taskbarContext.controllers.taskbarPopupController.createPinShortcut(
+                taskbarContext.activityComponent.pinToTaskbarShortcut.getShortcut(
                     taskbarContext,
                     hotseatIcon!!.tag as ItemInfo,
-                    hotseatIcon,
-                ) as SystemShortcut<*>
+                    hotseatIcon!!,
+                )
         }
         // Before unpinning the app, both of the apps should be pinned and no shown task available.
         assertThat(getHotseatItems().map { info -> info.title })
@@ -849,15 +849,15 @@ class TaskbarOverflowTest {
                     recentTaskIcon!!.tag as SingleTask,
                     WorkspaceItemInfo().apply {
                         title = "Test App 2"
-                        intent = Intent().apply { `package` = "fake" }
+                        intent = Intent().apply { component = ComponentName("fake", "fake") }
                     },
                 )
             shortcut =
-                taskbarContext.controllers.taskbarPopupController.createPinShortcut(
+                taskbarContext.activityComponent.pinToTaskbarShortcut.getShortcut(
                     taskbarContext,
                     recentTaskInfo,
-                    recentTaskIcon,
-                ) as SystemShortcut<*>
+                    recentTaskIcon!!,
+                )
         }
         assertNotNull(shortcut)
         runOnTaskbarUiThreadSync { shortcut?.onClick(recentTaskIcon) }
