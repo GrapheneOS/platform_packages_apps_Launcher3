@@ -817,6 +817,13 @@ flag {
   namespace: "launcher"
   description: "Enables animating the fallback recent view's empty recents list message alpha"
   bug: "438279907"
+}
+
+flag {
+  name: "hide_back_button_settings"
+  namespace: "launcher"
+  description: "Hide back button in Launcher settings when it is task root."
+  bug: "519263130"
   metadata {
     purpose: PURPOSE_BUGFIX
   }

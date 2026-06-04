@@ -97,9 +97,13 @@ public class SettingsActivity extends FragmentActivity
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         Intent intent = getIntent();
-        if (intent.hasExtra(EXTRA_FRAGMENT_ROOT_KEY) || intent.hasExtra(EXTRA_FRAGMENT_ARGS)
-                || intent.hasExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY)) {
-            getActionBar().setDisplayHomeAsUpEnabled(true);
+        boolean shouldShowBackButton = intent.hasExtra(EXTRA_FRAGMENT_ROOT_KEY)
+                || intent.hasExtra(EXTRA_FRAGMENT_ARGS)
+                || intent.hasExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY);
+        if (shouldShowBackButton) {
+            if (!Flags.hideBackButtonSettings() || !isTaskRoot()) {
+                getActionBar().setDisplayHomeAsUpEnabled(true);
+            }
         }
 
         if (savedInstanceState == null) {
