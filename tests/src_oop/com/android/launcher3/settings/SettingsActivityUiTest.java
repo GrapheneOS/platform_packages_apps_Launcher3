@@ -1,0 +1,168 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.settings;
+
+import static com.google.common.truth.Truth.assertWithMessage;
+
+import android.content.res.Resources;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.view.View;
+
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.UiObject;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.UiScrollable;
+import androidx.test.uiautomator.UiSelector;
+import androidx.test.uiautomator.Until;
+
+import com.android.launcher3.Flags;
+import com.android.launcher3.Launcher;
+import com.android.launcher3.util.ui.AbstractLauncherUiTest;
+
+import org.junit.Rule;
+import org.junit.Test;
+
+public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launcher, View> {
+
+    private static final String VALID_PREFERENCE_ROOT = "app_list_search_settings";
+
+    @Rule
+    public final CheckFlagsRule checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_HIDE_BACK_BUTTON_SETTINGS)
+    public void testLaunchAsTaskRoot_doesNotShowBackButton() throws Exception {
+        launchSettingsActivityAsTaskRoot();
+
+        // Verify back button is NOT displayed
+        UiObject2 backButton = findBackButton();
+        assertWithMessage("Back button when launched as task root")
+                .that(backButton)
+                .isNull();
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_HIDE_BACK_BUTTON_SETTINGS)
+    public void testLaunchAsTaskRoot_flagDisabled_showsBackButton() throws Exception {
+        launchSettingsActivityAsTaskRoot();
+
+        // Verify back button IS displayed
+        UiObject2 backButton = findBackButtonWithTimeout();
+        assertWithMessage("Back button when launched as task root (flag disabled)")
+                .that(backButton)
+                .isNotNull();
+    }
+
+    @Test
+    public void testLaunchNotAsTaskRoot_showsBackButton() throws Exception {
+        launchSettingsActivityFromWorkspace();
+
+        String launcherPackage = mDevice.getLauncherPackageName();
+        Resources launcherRes = mTargetContext.getPackageManager()
+                .getResourcesForApplication(launcherPackage);
+
+        // Verify back button is NOT displayed on main screen
+        assertWithMessage("Back button on main settings screen")
+                .that(findBackButton())
+                .isNull();
+
+        // Tap "Apps list settings" to open sub-screen
+        int appListTextId = launcherRes.getIdentifier(
+                "app_list_pref_screen_title", "string", launcherPackage);
+        String appListText = launcherRes.getString(appListTextId);
+
+        UiScrollable settingsList = new UiScrollable(new UiSelector().scrollable(true));
+        UiObject appListOption = settingsList.getChildByText(
+                new UiSelector().className(android.widget.TextView.class.getName()),
+                appListText);
+        assertWithMessage("Apps list settings option in main menu")
+                .that(appListOption)
+                .isNotNull();
+        appListOption.click();
+
+        // Wait for sub-screen SettingsActivity to be visible and show back button
+        UiObject2 backButton = findBackButtonWithTimeout();
+        assertWithMessage("Back button on sub-screen settings")
+                .that(backButton)
+                .isNotNull();
+    }
+
+    private void launchHomeApp() {
+        mLauncher.goHome();
+    }
+
+    private void launchSettingsActivityAsTaskRoot() throws Exception {
+        String launcherPackage = mDevice.getLauncherPackageName();
+        String command = "am start --user current -a android.intent.action.APPLICATION_PREFERENCES "
+                + "-p " + launcherPackage + " "
+                + "-f 0x10008000 " // FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK
+                + "--es :settings:fragment_args_key " + VALID_PREFERENCE_ROOT;
+        mDevice.executeShellCommand(command);
+
+        assertWithMessage("SettingsActivity visible")
+                .that(mDevice.wait(Until.hasObject(By.res(launcherPackage, "content_frame")),
+                        DEFAULT_UI_TIMEOUT))
+                .isTrue();
+    }
+
+    private void launchSettingsActivityFromWorkspace() throws Exception {
+        launchHomeApp();
+        String launcherPackage = mDevice.getLauncherPackageName();
+
+        // Long click workspace to open menu
+        UiObject2 workspace = mDevice.findObject(By.res(launcherPackage, "workspace"));
+        assertWithMessage("Workspace").that(workspace).isNotNull();
+        workspace.longClick();
+
+        // Tap "Home settings"
+        Resources launcherRes = mTargetContext.getPackageManager()
+                .getResourcesForApplication(launcherPackage);
+        int settingsTextId = launcherRes.getIdentifier(
+                "settings_button_text", "string", launcherPackage);
+        String homeSettingsText = launcherRes.getString(settingsTextId);
+
+        UiObject2 homeSettings = mDevice.wait(
+                Until.findObject(By.text(homeSettingsText)), DEFAULT_UI_TIMEOUT);
+        assertWithMessage("Home settings option in workspace menu").that(homeSettings).isNotNull();
+        homeSettings.click();
+
+        // Wait for main SettingsActivity to be visible
+        assertWithMessage("SettingsActivity visible")
+                .that(mDevice.wait(Until.hasObject(By.res(launcherPackage, "content_frame")),
+                        DEFAULT_UI_TIMEOUT))
+                .isTrue();
+    }
+
+    private BySelector findBackButtonSelector() {
+        Resources sysRes = Resources.getSystem();
+        int upId = sysRes.getIdentifier("action_bar_up_description", "string", "android");
+        String upDesc = sysRes.getString(upId);
+        return By.desc(upDesc).pkg(mDevice.getLauncherPackageName());
+    }
+
+    private UiObject2 findBackButton() {
+        return mDevice.findObject(findBackButtonSelector());
+    }
+
+    private UiObject2 findBackButtonWithTimeout() {
+        return mDevice.wait(Until.findObject(findBackButtonSelector()), DEFAULT_UI_TIMEOUT);
+    }
+}
