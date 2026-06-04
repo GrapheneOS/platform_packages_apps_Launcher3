@@ -19,31 +19,20 @@ package com.android.launcher3.taskbar.rules
 import android.animation.AnimatorTestRule
 import android.view.animation.AnimationUtils.currentAnimationTimeMillis
 import com.android.launcher3.util.Executors.getTaskbarUiThread
-import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
-/**
- * Lazy [AnimatorTestRule] constructed at the time of applying this rule.
- *
- * Includes workaround for potential time mismatch in Robolectric environment by starting at
- * [currentAnimationTimeMillis].
- */
+/** Lazy [AnimatorTestRule] constructed at the time of applying this rule. */
 class TaskbarAnimatorTestRule(private val test: Any) : TestRule {
 
     private lateinit var animatorTestRule: AnimatorTestRule
 
     override fun apply(base: Statement, description: Description): Statement {
-        animatorTestRule =
-            if (isRunningInRobolectric) {
-                getOnTaskbarUiThread {
-                    AnimatorTestRule(this, currentAnimationTimeMillis(), getTaskbarUiThread())
-                }
-            } else {
-                AnimatorTestRule(this, getTaskbarUiThread())
-            }
+        animatorTestRule = getOnTaskbarUiThread {
+            AnimatorTestRule(this, currentAnimationTimeMillis(), getTaskbarUiThread())
+        }
         return animatorTestRule.apply(base, description)
     }
 
