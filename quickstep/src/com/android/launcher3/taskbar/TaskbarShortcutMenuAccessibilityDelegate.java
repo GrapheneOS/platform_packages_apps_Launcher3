@@ -16,7 +16,6 @@
 package com.android.launcher3.taskbar;
 
 import static android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK;
-
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.DEEP_SHORTCUTS;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
@@ -26,6 +25,7 @@ import android.content.Intent;
 import android.content.pm.LauncherApps;
 import android.content.pm.ShortcutInfo;
 import android.os.Bundle;
+import android.os.UserHandle;
 import android.util.Pair;
 import android.view.KeyEvent;
 import android.view.View;
@@ -39,17 +39,21 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate;
 import com.android.launcher3.logging.StatsLogManager;
+import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.splitscreen.SplitShortcut;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
+import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.LogUtils;
+import com.android.quickstep.util.SingleTask;
+import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint;
 
 import java.util.List;
@@ -99,7 +103,14 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     @Override
     protected void getSupportedActions(
             @Nullable View host, @Nullable ItemInfo item, List<LauncherAction> out) {
-        if (host == null || item == null) {
+        if (host == null) {
+            return;
+        }
+        if (item == null && host.getTag() instanceof SingleTask singleTask) {
+            // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
+            item = getItemInfoForTask(singleTask);
+        }
+        if (item == null) {
             return;
         }
 
@@ -151,6 +162,14 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     @Override
     protected boolean performAction(
             @Nullable View host, @Nullable ItemInfo item, int action, boolean fromKeyboard) {
+        if (item == null && host != null && host.getTag() instanceof SingleTask singleTask) {
+            // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
+            item = getItemInfoForTask(singleTask);
+        }
+        if (item == null) {
+            return false;
+        }
+
         if (action == ACTION_LONG_CLICK) {
             return performLongClick(host);
         } else if (action == DEEP_SHORTCUTS) {
@@ -214,6 +233,16 @@ public class TaskbarShortcutMenuAccessibilityDelegate
             return dragDropController.moveHotseatItem(item, moveLeft);
         }
         return false;
+    }
+
+    @Nullable
+    private ItemInfo getItemInfoForTask(SingleTask task) {
+        Task.TaskKey key = task.getTask().getKey();
+        AppInfo appInfo = mContext.getControllers().taskbarPopupController.getApp(
+                new ComponentKey(key.getComponent(), UserHandle.of(key.userId)));
+        return appInfo != null
+                ? SingleTask.Companion.createTaskItemInfo(task, appInfo.makeWorkspaceItem(mContext))
+                : null;
     }
 
     @Override
