@@ -17,6 +17,7 @@
 package com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** Encapsulates computed outer and inner dimensions of the Choose Layout preview card. */
 data class ChooseLayoutCardSize(
@@ -27,8 +28,8 @@ data class ChooseLayoutCardSize(
 )
 
 /**
- * Math utility to compute dynamic, mathematically perfect cell aspect-ratio height scaling with
- * split-screen capping safety constraints.
+ * Mathematical utility class that calculates layout preview card dimensions using split-screen
+ * capping safety constraints.
  */
 // TODO(b/514401179): Implement a long-term approach that better handles widget previews,
 // grid size changes, and capping safety constraints.
@@ -36,31 +37,82 @@ object ChooseLayoutMath {
 
     fun calculateCardSize(
         screenWidth: Dp,
+        screenHeight: Dp,
+        topInset: Dp,
+        bottomInset: Dp,
         cellAspectRatio: Float,
         gridColumns: Int,
         gridRows: Int,
         cellLayoutBorderSpaceHorizontal: Dp,
         cellLayoutBorderSpaceVertical: Dp,
     ): ChooseLayoutCardSize {
-        // 1. Compute responsive target card dimensions (width locked to 75.7% of screen)
-        val targetCardWidth = screenWidth * ChooseLayoutDimens.outerCardWidthRatio
-        val targetInnerWidth = targetCardWidth - (ChooseLayoutDimens.previewInsetHorizontal * 2)
+        // 1. Calculate the maximum allowed height budget
+        val titleBarArea = ChooseLayoutDimens.titleBarHeight + ChooseLayoutDimens.titleBarTopPadding
+        val controlsArea =
+            ChooseLayoutDimens.spacerBelowPager +
+                ChooseLayoutDimens.paginationDotsHeight +
+                ChooseLayoutDimens.spacerBelowDots +
+                ChooseLayoutDimens.addButtonHeight
+        val safetySpacing = if (screenWidth > screenHeight) 16.dp else 32.dp
+        val maxCardOuterHeight =
+            screenHeight - topInset - bottomInset - titleBarArea - controlsArea - safetySpacing
 
-        // 2. Compute preview cell height using the active cell aspect ratio
+        // 2. Compute responsive target card dimensions (width locked to 75.7% of screen)
+        val targetCardWidth = screenWidth * ChooseLayoutDimens.outerCardWidthRatio
+        val targetInnerWidth = targetCardWidth - (cellLayoutBorderSpaceHorizontal * 2)
+
+        // 3. Compute cell dimensions under width-constrained portrait scaling
         val previewCellWidth =
-            (targetInnerWidth - cellLayoutBorderSpaceHorizontal * (gridColumns - 1)) / gridColumns
+            calculateCellDimension(
+                totalDimension = targetInnerWidth,
+                borderSpace = cellLayoutBorderSpaceHorizontal,
+                count = gridColumns,
+            )
         val previewCellHeight = previewCellWidth / cellAspectRatio
 
-        // 3. Calculate dynamic target inner height to fit all rows perfectly
+        // 4. Compute dynamic height
         val targetInnerHeight =
             (previewCellHeight * gridRows) + cellLayoutBorderSpaceVertical * (gridRows - 1)
-        val targetOuterHeight = targetInnerHeight + (ChooseLayoutDimens.previewInsetVertical * 2)
+        val targetOuterHeight = targetInnerHeight + (cellLayoutBorderSpaceVertical * 2)
+
+        // 5. Happy Path: If default height fits within the budget, return immediately
+        if (targetOuterHeight <= maxCardOuterHeight) {
+            return ChooseLayoutCardSize(
+                outerWidth = targetCardWidth,
+                outerHeight = targetOuterHeight,
+                innerWidth = targetInnerWidth,
+                innerHeight = targetInnerHeight,
+            )
+        }
+
+        // 6. Fallback Safety Capping: Switch to height-constrained inverse scaling
+        val constrainedOuterHeight = maxCardOuterHeight
+        val constrainedInnerHeight =
+            (constrainedOuterHeight - (cellLayoutBorderSpaceVertical * 2)).coerceAtLeast(0.dp)
+
+        val cellHeightSafe =
+            calculateCellDimension(
+                totalDimension = constrainedInnerHeight,
+                borderSpace = cellLayoutBorderSpaceVertical,
+                count = gridRows,
+            )
+        val constrainedCellWidth = cellHeightSafe * cellAspectRatio
+
+        val constrainedInnerWidth =
+            constrainedCellWidth * gridColumns + cellLayoutBorderSpaceHorizontal * (gridColumns - 1)
+        val constrainedOuterWidth = constrainedInnerWidth + (cellLayoutBorderSpaceHorizontal * 2)
 
         return ChooseLayoutCardSize(
-            outerWidth = targetCardWidth,
-            outerHeight = targetOuterHeight,
-            innerWidth = targetInnerWidth,
-            innerHeight = targetInnerHeight,
+            outerWidth = constrainedOuterWidth,
+            outerHeight = constrainedOuterHeight,
+            innerWidth = constrainedInnerWidth,
+            innerHeight = constrainedInnerHeight,
         )
+    }
+
+    private fun calculateCellDimension(totalDimension: Dp, borderSpace: Dp, count: Int): Dp {
+        if (count <= 0) return 0.dp
+        val availableSpace = totalDimension - (borderSpace * (count - 1))
+        return (availableSpace / count).coerceAtLeast(0.dp)
     }
 }
