@@ -295,10 +295,20 @@ constructor(
         )
 
     /** Marks the current item for removal */
-    fun markDeleted(reason: String?, @RestoreError errorType: String?) {
+    @JvmOverloads
+    fun markDeleted(
+        reason: String?,
+        @RestoreError errorType: String?,
+        isArchived: Boolean = false,
+    ) {
         FileLog.e(TAG, reason)
         itemsToRemove.add(id)
-        restoreEventLogger?.logSingleFavoritesItemRestoreFailed(itemType, errorType, user)
+        restoreEventLogger?.logSingleFavoritesItemRestoreFailed(
+            itemType,
+            errorType,
+            user,
+            isArchived = isArchived,
+        )
     }
 
     /**
