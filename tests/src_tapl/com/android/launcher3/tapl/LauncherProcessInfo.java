@@ -338,13 +338,9 @@ public final class LauncherProcessInfo {
     }
 
     public boolean isTransientTaskbar() {
-        final boolean result = getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR,
+        return getTestInfo(TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTransientTaskbar: result=" + result);
-        }
-        return result;
     }
 
     // TODO(b/377678992): update access modifier once ag/37092345 is reverted
@@ -439,13 +435,9 @@ public final class LauncherProcessInfo {
     }
 
     boolean isTaskbarShownOnHome() {
-        final boolean result = getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
+        return getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "isTaskbarShownOnHome: result=" + result);
-        }
-        return result;
     }
 
     /** Whether the homescreen is always shown behind freeform windows in desktop mode. */

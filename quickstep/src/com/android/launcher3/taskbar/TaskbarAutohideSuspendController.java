@@ -18,11 +18,11 @@ package com.android.launcher3.taskbar;
 import static com.android.launcher3.util.FlagDebugUtils.appendFlag;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
-import android.util.Log;
+
 
 import androidx.annotation.IntDef;
 
-import com.android.launcher3.testing.shared.TestProtocol;
+
 import com.android.quickstep.SystemUiProxy;
 
 import java.io.PrintWriter;
@@ -115,14 +115,7 @@ public class TaskbarAutohideSuspendController implements
      * Adds or removes the given flag, then notifies system UI proxy whether to suspend auto-hide.
      */
     public void updateFlag(@AutohideSuspendFlag int flag, boolean enabled) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(
-                    TestProtocol.TASKBAR_STASH_FAILURE,
-                    "TaskbarAutohideSuspendController.updateFlag: flag=" + getStateString(flag)
-                            + " enabled=" + enabled + " currentFlags="
-                            + getStateString(mAutohideSuspendFlags) + " "
-                            + TestProtocol.getStackTrace());
-        }
+
         boolean wasStashingSuspended = isTransientTaskbarStashingSuspended();
         int flagsBefore = mAutohideSuspendFlags;
 

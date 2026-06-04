@@ -42,7 +42,6 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Bundle;
 import android.system.Os;
-import android.util.Log;
 import android.view.WindowInsets;
 
 import androidx.annotation.Keep;
@@ -250,14 +249,8 @@ public class TestInformationHandler {
             case TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME: {
                 LauncherDisplayInfo displayInfo = DisplayController.INSTANCE.get(
                         mContext).getInfoForDisplay(Integer.parseInt(arg));
-                boolean result = displayInfo != null
-                                && displayInfo.getShowDesktopTaskbarForFreeformDisplay();
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                            "REQUEST_TASKBAR_SHOWN_ON_HOME: displayId=" + arg
-                                    + " result=" + result);
-                }
-                response.putBoolean(TEST_INFO_RESPONSE_FIELD, result);
+                response.putBoolean(TEST_INFO_RESPONSE_FIELD, displayInfo != null
+                                && displayInfo.getShowDesktopTaskbarForFreeformDisplay());
                 return response;
             }
 
@@ -285,13 +278,8 @@ public class TestInformationHandler {
             case TestProtocol.REQUEST_IS_TRANSIENT_TASKBAR: {
                 LauncherDisplayInfo displayInfo = DisplayController.INSTANCE.get(
                         mContext).getInfoForDisplay(displayId);
-                boolean result = TaskbarModeUtil.INSTANCE.get(mContext).isTransient(displayInfo);
-                if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                    Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                            "REQUEST_IS_TRANSIENT_TASKBAR: displayId=" + displayId + " result="
-                                    + result);
-                }
-                response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD, result);
+                response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
+                        TaskbarModeUtil.INSTANCE.get(mContext).isTransient(displayInfo));
                 return response;
             }
 

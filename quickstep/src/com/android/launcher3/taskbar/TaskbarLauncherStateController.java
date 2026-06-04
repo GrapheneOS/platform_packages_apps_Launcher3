@@ -65,7 +65,6 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.BubbleLauncherState;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.SafeCloseable;
@@ -437,11 +436,7 @@ public class TaskbarLauncherStateController {
         if (DEBUG) {
             Log.d(TAG, "createAnimToLauncher - FLAG_IN_APP: " + false);
         }
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "createAnimToLauncher - FLAG_IN_APP: " + false + " "
-                            + TestProtocol.getStackTrace());
-        }
+
         stashController.updateStateForFlag(FLAG_IN_APP, false);
         stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, false);
 
@@ -564,17 +559,7 @@ public class TaskbarLauncherStateController {
      * @param enabled Whether to enable the flag
      */
     public void updateStateForFlag(int flag, boolean enabled) {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            String message = "updateStateForFlag: flag="
-                    + getStateString(flag) + " enabled=" + enabled + " newState="
-                    + getStateString(enabled ? (mState | flag) : (mState & ~flag));
-            if (flag == FLAG_ACTIVE) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                        message + " " + TestProtocol.getStackTrace());
-            } else {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, message);
-            }
-        }
+
         if (enabled) {
             mState |= flag;
         } else {
@@ -606,10 +591,7 @@ public class TaskbarLauncherStateController {
         if (mIsDestroyed || !shouldReactToLauncherStateChange()) {
             return null;
         }
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "applyState: duration=" + duration
-                    + " start=" + start + " mState=" + getStateString(mState));
-        }
+
         Animator animator = null;
         if (mPrevState == null || mPrevState != mState) {
             // If this is our initial state, treat all flags as changed.
@@ -723,11 +705,7 @@ public class TaskbarLauncherStateController {
                     if (DEBUG) {
                         Log.d(TAG, "onAnimationStart - FLAG_IN_APP: " + !isInLauncher);
                     }
-                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                                "onAnimationStart - FLAG_IN_APP: " + !isInLauncher + " "
-                                        + TestProtocol.getStackTrace());
-                    }
+
                     stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
                     stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
                             isVisibleBehindDesktop);
@@ -1452,11 +1430,7 @@ public class TaskbarLauncherStateController {
         if (DEBUG) {
             Log.d(TAG, "endGestureStateOverride - FLAG_IN_APP: " + !finishedToLauncherVisible);
         }
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "endGestureStateOverride - FLAG_IN_APP: " + !finishedToLauncherVisible + " "
-                            + TestProtocol.getStackTrace());
-        }
+
         controller.updateStateForFlag(FLAG_IN_APP, !finishedToLauncherVisible);
         controller.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
                 homeShownBehindDesktop && finishedToNonEmptyDesk);

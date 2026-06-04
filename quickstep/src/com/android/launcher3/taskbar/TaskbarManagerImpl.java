@@ -83,7 +83,6 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVi
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.taskbar.TaskbarNavButtonController.TaskbarNavButtonCallbacks;
 import com.android.launcher3.taskbar.unfold.NonDestroyableScopedUnfoldTransitionProgressProvider;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ListenableStream;
 import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.MutableListenableStream;
@@ -401,17 +400,10 @@ public class TaskbarManagerImpl {
                 // The change listener is called on main thread
                 getTaskbarUiThread().execute(() -> {
                     var activityContext = getTaskbarForDisplay(mPrimaryDisplayId);
-                    if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                        Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                                "OnIDPChangeListener: activityContext=" + activityContext
-                                        + " modelPropertiesChanged=" + modelPropertiesChanged);
-                    }
+
                     if (activityContext != null && activityContext.getDeviceProfile()
                             != idp.getDeviceProfile(mPrimaryResource.getWindowContext())) {
-                        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                                    "OnIDPChangeListener: triggering recreateTaskbars");
-                        }
+
                         recreateTaskbars();
                     }
                 });
@@ -740,10 +732,7 @@ public class TaskbarManagerImpl {
      * In other case (folding/unfolding) we don't need to remove and add window.
      */
     public synchronized void recreateTaskbars() {
-        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-            Log.d(TestProtocol.TASKBAR_STASH_FAILURE,
-                    "recreateTaskbars " + TestProtocol.getStackTrace());
-        }
+
         mResources.forEach(resource -> {
             resource.debugMsg("recreateTaskbars");
             recreateTaskbarForDisplay(resource, 0, "recreateTaskbars");
@@ -787,13 +776,7 @@ public class TaskbarManagerImpl {
             // All Apps action is unrelated to navbar unification, so we only need to check DP.
             final boolean isLargeScreenTaskbar = dp != null
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
-            if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                Log.d(TestProtocol.TASKBAR_STASH_FAILURE, "recreateTaskbarForDisplay: caller="
-                        + caller
-                        + " isTransientTaskbar="
-                        + (dp == null ? "null" : dp.getTaskbarProfile().isTransientTaskbar())
-                        + " " + TestProtocol.getStackTrace());
-            }
+
             mAllAppsActionManager.setTaskbarPresent(isLargeScreenTaskbar);
             resource.debugMsg("recreateTaskbarForDisplay: destroying taskbar");
             resource.destroyTaskbarForDisplay();

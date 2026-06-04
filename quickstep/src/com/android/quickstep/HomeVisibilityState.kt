@@ -23,7 +23,6 @@ import android.view.InsetsState
 import android.view.WindowInsets
 import androidx.annotation.AnyThread
 import com.android.launcher3.Utilities
-import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.Executors
 import com.android.wm.shell.shared.IHomeTransitionListener.Stub
 import com.android.wm.shell.shared.IShellTransitions
@@ -59,14 +58,7 @@ class HomeVisibilityState {
                         keyguardGoingAwayOrWaking: Boolean,
                         behindDesktop: Boolean,
                     ) {
-                        if (TestProtocol.isTaskbarStashDebugTracingEnabled()) {
-                            Log.d(
-                                TestProtocol.TASKBAR_STASH_FAILURE,
-                                "HomeVisibilityState.onHomeVisibilityChanged: isVisible=$isVisible " +
-                                    "keyguardGoingAwayOrWaking=$keyguardGoingAwayOrWaking " +
-                                    "behindDesktop=$behindDesktop",
-                            )
-                        }
+
                         Utilities.postAsyncCallback(Executors.MAIN_EXECUTOR.handler) {
                             val homeVisibilityChanged = isHomeVisible != isVisible
                             isHomeVisible = isVisible
