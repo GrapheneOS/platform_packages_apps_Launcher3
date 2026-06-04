@@ -880,10 +880,13 @@ class AmbientCueRepositoryTest {
         val cardIds = listOf("card_1", "card_2")
         val liveDataIntent = Intent("com.example.QUERY")
         val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataIntent)
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        `when`(publishedInsight.insight).thenReturn(insight)
+        val renderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(publishedInsight, renderToken)
         val conversationHint = createConversationHint()
 
-        val result =
-            repository.mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
+        val result = repository.mapContextInsightToAction(loggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
         actionModel.onPerformAction.invoke()

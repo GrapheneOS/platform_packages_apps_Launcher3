@@ -165,6 +165,7 @@ constructor(
         disableFirstTimeHint()
         ambientCueLogger.setClickedCloseButtonStatus()
         ambientCueInteractor.reportCloseEvent(currentSessionContext)
+        currentSessionContext = null
     }
 
     /**
@@ -175,7 +176,6 @@ constructor(
         ambientCueInteractor.setDeactivated(true)
         isExpanded = false
         pendingUnfilteredActions = null
-        currentSessionContext = null
     }
 
     fun onInsightEgressed(insight: ContextInsight) {
