@@ -299,6 +299,8 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Bildschirm erstellen"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Wähle eine Kategorie aus, um Apps und Widgets\nvon deinem Smartphone hinzuzufügen"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Layout auswählen"</string>
+    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
+    <skip />
     <string name="folder_creator_title" msgid="4030254299988927842">"App-Gruppen auswählen"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Duplikate auf dem Startbildschirm entfernen"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"App-Gruppenkategorien oben auswählen"</string>
