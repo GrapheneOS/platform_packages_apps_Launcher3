@@ -49,6 +49,9 @@ import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
@@ -293,40 +296,116 @@ constructor(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> =
+        if (canCopyToHomeScreen()) {
+            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath)
+        } else {
+            List(uriList.size) { CompletableFuture<Boolean>() }
+                .also { futures ->
+                    Log.d(TAG, "Attempting to copy or move batch to home screen")
+                    if (uriList.isEmpty()) {
+                        return@also
+                    }
+                    if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
+                        futures.forEach { it.complete(false) }
+                        return@also
+                    }
+                    runAsync(
+                        {
+                            // NOTE: Execute file copy/move operations sequentially for consistency
+                            // with the [android.content.Context.FileService] that we will be
+                            // migrating to. This also prevents us from starving the
+                            // [executorService] thread pool which is used to fetch the file
+                            // metadata needed for updating the launcher model.
+                            uriList.forEachIndexed { i, (uri, extras) ->
+                                with(futures[i]) {
+                                    when {
+                                        canMoveToHomeScreen(uri) ->
+                                            complete(
+                                                moveToHomeScreen(uri, extras, relativeFolderPath)
+                                            )
+
+                                        else -> complete(false)
+                                    }
+                                }
+                            }
+                        },
+                        executorService,
+                    )
+                }
+        }
+
+    private fun copyOrMoveToHomeScreen(
+        method: Method,
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
+        relativeFolderPath: String?,
+    ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
                 Log.d(TAG, "Attempting to copy or move batch to home screen")
+
                 if (uriList.isEmpty()) {
                     return@also
                 }
+
+                // Immediately reject oversized batches.
                 if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
                     futures.forEach { it.complete(false) }
                     return@also
                 }
-                runAsync(
-                    {
-                        // NOTE: Execute file copy/move operations sequentially for consistency with
-                        // the [android.content.Context.FileService] that we will be migrating to.
-                        // This also prevents us from starving the [executorService] thread pool
-                        // which is used to fetch the file metadata needed for updating the launcher
-                        // model.
-                        uriList.forEachIndexed { i, (uri, extras) ->
-                            with(futures[i]) {
-                                when {
-                                    canMoveToHomeScreen(uri) ->
-                                        complete(moveToHomeScreen(uri, extras, relativeFolderPath))
 
-                                    canCopyToHomeScreen(uri) ->
-                                        copyToHomeScreen(uri, extras, relativeFolderPath)
-                                            .thenComplete(this)
-
-                                    else -> complete(false)
-                                }
-                            }
-                        }
-                    },
-                    executorService,
+                data class Entry(
+                    val uri: Uri,
+                    val extras: HomeScreenFilesUpdate.Extras,
+                    val future: CompletableFuture<Boolean>,
                 )
+
+                // Cache supported URIs and immediately reject unsupported URIs.
+                val supportedSubList: List<Entry> = buildList {
+                    uriList.forEachIndexed { index, (uri, extras) ->
+                        val isSupported =
+                            when (method) {
+                                COPY -> canCopyToHomeScreen(uri)
+                                COPY_OR_MOVE -> canCopyToHomeScreen(uri) || canMoveToHomeScreen(uri)
+                            }
+                        if (isSupported) add(Entry(uri, extras, futures[index]))
+                        else futures[index].complete(false)
+                    }
+                }
+
+                if (supportedSubList.isEmpty()) {
+                    return@also
+                }
+
+                // NOTE: Files are first copied or moved to a temporary directory before being moved
+                // to their final destination to facilitate caching of extras which are used during
+                // home screen files updates.
+                fileOperationServiceProxy
+                    .copyOrMoveToHomeScreenTempDir(method, supportedSubList.map(Entry::uri))
+                    .forEachIndexed { index, it ->
+                        val entry = supportedSubList[index]
+                        val extras = entry.extras
+                        val future = entry.future
+                        it.thenApplyAsync(
+                                { tempUri ->
+                                    when {
+                                        tempUri == null -> {
+                                            Log.e(TAG, "Failed to copy or move to temp directory")
+                                            false
+                                        }
+                                        moveToHomeScreen(tempUri, extras, relativeFolderPath) -> {
+                                            true
+                                        }
+                                        else -> {
+                                            Log.e(TAG, "Failed to move from temp directory")
+                                            deletePermanently(tempUri)
+                                            false
+                                        }
+                                    }
+                                },
+                                executorService,
+                            )
+                            .thenComplete(future)
+                    }
             }
 
     override fun canCopyToHomeScreen(): Boolean = fileOperationServiceProxy.isEnabled
@@ -345,67 +424,7 @@ constructor(
     override fun copyToHomeScreen(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
-    ): List<CompletableFuture<Boolean>> =
-        List(uriList.size) { CompletableFuture<Boolean>() }
-            .also { futures ->
-                Log.d(TAG, "Attempting to copy batch to home screen")
-                if (uriList.isEmpty()) {
-                    return@also
-                }
-                if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
-                    futures.forEach { it.complete(false) }
-                    return@also
-                }
-                runAsync(
-                    {
-                        // NOTE: Execute file copy operations sequentially for consistency with the
-                        // [android.content.Context.FileService] that we will be migrating to. This
-                        // also prevents us from starving the [executorService] thread pool which is
-                        // used to fetch the file metadata needed for updating the launcher model.
-                        uriList.forEachIndexed { i, (uri, extras) ->
-                            with(futures[i]) {
-                                when {
-                                    canCopyToHomeScreen(uri) ->
-                                        copyToHomeScreen(uri, extras, relativeFolderPath)
-                                            .thenComplete(this)
-
-                                    else -> complete(false)
-                                }
-                            }
-                        }
-                    },
-                    executorService,
-                )
-            }
-
-    // NOTE: Files are first copied to a temporary directory before being moved to their final
-    // destination to facilitate caching of extras which are used during home screen files updates.
-    private fun copyToHomeScreen(
-        uri: Uri,
-        extras: HomeScreenFilesUpdate.Extras,
-        relativeFolderPath: String?,
-    ): CompletableFuture<Boolean> {
-        Log.d(TAG, "Attempting to copy to home screen")
-        return fileOperationServiceProxy
-            .copyToHomeScreenTempDir(uri)
-            .thenApplyAsync(
-                { tempUri ->
-                    when {
-                        tempUri == null -> {
-                            Log.e(TAG, "Failed to copy to temp directory")
-                            false
-                        }
-                        moveToHomeScreen(tempUri, extras, relativeFolderPath) -> true
-                        else -> {
-                            Log.e(TAG, "Failed to move from temp directory")
-                            deletePermanently(tempUri)
-                            false
-                        }
-                    }
-                },
-                executorService,
-            )
-    }
+    ): List<CompletableFuture<Boolean>> = copyOrMoveToHomeScreen(COPY, uriList, relativeFolderPath)
 
     @WorkerThread
     private fun moveToHomeScreen(
@@ -688,7 +707,7 @@ constructor(
                         success =
                             context.contentResolver.update(
                                 /*uri=*/ mediaStoreUri,
-                                /*contentValues=*/ ContentValues().apply {
+                                /*values=*/ ContentValues().apply {
                                     // NOTE: The media provider performs its own sanitization/
                                     // validation of the [DISPLAY_NAME] column.
                                     put(DISPLAY_NAME, name)

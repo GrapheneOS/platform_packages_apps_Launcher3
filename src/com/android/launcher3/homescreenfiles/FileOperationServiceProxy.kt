@@ -56,6 +56,11 @@ constructor(
     private val fileFactory: FileFactory,
     private val messengerFactory: MessengerFactory,
 ) {
+    /** Denotes a method supported by the file operation service. */
+    enum class Method(val stringValue: String) {
+        COPY(METHOD_COPY),
+        COPY_OR_MOVE(METHOD_COPY_OR_MOVE),
+    }
 
     /** Returns whether the file operation service proxy is enabled. */
     val isEnabled: Boolean by lazy {
@@ -96,75 +101,105 @@ constructor(
     }
 
     /**
-     * Copies the file backed by the specified [uri] to the home screen temp directory. The returned
-     * future completes with the URI of the created file if successful, otherwise null.
+     * Copies or moves the files backed by the specified [uriList] to the home screen temp
+     * directory. The returned futures complete with the URIs of the copied/moved files if
+     * successful, otherwise null.
      */
-    fun copyToHomeScreenTempDir(uri: Uri): CompletableFuture<Uri?> =
-        CompletableFuture<Uri?>().also { future ->
-            Log.d(TAG, "Attempting to copy to home screen temp directory")
+    fun copyOrMoveToHomeScreenTempDir(
+        method: Method,
+        uriList: List<Uri>,
+    ): List<CompletableFuture<Uri?>> =
+        List(uriList.size) { CompletableFuture<Uri?>() }
+            .also { futures ->
+                Log.d(TAG, "Attempting to copy or move to home screen temp directory")
 
-            val onFinished: (Uri?) -> Unit = { uri: Uri? -> future.complete(uri) }
+                if (!isEnabled) {
+                    Log.e(TAG, "Failed to copy or move due to disabled proxy")
+                    futures.forEach { it.complete(null) }
+                    return@also
+                }
 
-            if (!isEnabled) {
-                Log.e(TAG, "Failed to copy due to disabled proxy")
-                onFinished(null)
-                return@also
+                CompletableFuture.runAsync(
+                    {
+                        if (!ensureHomeScreenTempDir()) {
+                            Log.e(TAG, "Failed to copy or move due to non-existent temp dir")
+                            futures.forEach { it.complete(null) }
+                            return@runAsync
+                        }
+
+                        val enqueued =
+                            runCatching {
+                                    // NOTE: The file operation service operates on Document URIs.
+                                    val docUriList =
+                                        uriList.map { uri ->
+                                            if (DocumentsContract.isDocumentUri(context, uri)) uri
+                                            else MediaStore.getDocumentUri(context, uri)
+                                        }
+
+                                    val incompleteFutures = futures.toMutableList()
+
+                                    // NOTE: The file operation service continues to propagate
+                                    // already created URIs with each progress update, so we need to
+                                    // filter them out.
+                                    var alreadyCreatedUrisCount = 0
+                                    val onUrisCreated: (List<Uri>) -> Unit = { uris ->
+                                        uris.drop(alreadyCreatedUrisCount).forEach {
+                                            alreadyCreatedUrisCount += 1
+                                            incompleteFutures.removeFirstOrNull()?.complete(it)
+                                        }
+                                    }
+
+                                    // NOTE: The file operation service continues to propagate
+                                    // already failed URIs with each progress update, so we need to
+                                    // filter them out.
+                                    var alreadyFailedUrisCount = 0
+                                    val onUrisFailed: (List<Uri>) -> Unit = { uris ->
+                                        uris.drop(alreadyFailedUrisCount).forEach {
+                                            alreadyFailedUrisCount += 1
+                                            incompleteFutures.removeFirstOrNull()?.complete(null)
+                                        }
+                                    }
+
+                                    val onMessage: (Message) -> Unit = { msg ->
+                                        getCreatedUris(msg)?.run(onUrisCreated)
+                                        getFailedUris(msg)?.run(onUrisFailed)
+                                    }
+
+                                    context.contentResolver.call(
+                                        AUTH,
+                                        method.stringValue,
+                                        TEMP_DIR_RELATIVE_PATH,
+                                        Bundle().apply {
+                                            putParcelable(ARG_CALLBACK, createCallback(onMessage))
+                                            putParcelableArrayList(ARG_URIS, ArrayList(docUriList))
+                                        },
+                                    )
+                                }
+                                .mapCatching { it?.getBoolean(RET_SUCCESS) == true }
+                                .getOrElse {
+                                    Log.e(TAG, "Failed to copy or move due to broken contract", it)
+                                    false
+                                }
+
+                        if (!enqueued) {
+                            Log.e(TAG, "Failed to enqueue copy or move operation")
+                            futures.forEach { it.complete(null) }
+                        }
+                    },
+                    executor,
+                )
             }
-
-            CompletableFuture.runAsync(
-                {
-                    if (!ensureHomeScreenTempDir()) {
-                        Log.e(TAG, "Failed to copy due to non-existent temp dir")
-                        onFinished(null)
-                        return@runAsync
-                    }
-
-                    val enqueued =
-                        runCatching {
-                                // NOTE: The file operation service operates on Document URIs.
-                                val docUri =
-                                    if (DocumentsContract.isDocumentUri(context, uri)) uri
-                                    else MediaStore.getDocumentUri(context, uri)
-
-                                context.contentResolver.call(
-                                    AUTH,
-                                    METHOD_COPY,
-                                    TEMP_DIR_RELATIVE_PATH,
-                                    Bundle().apply {
-                                        putParcelable(ARG_CALLBACK, createCallback(onFinished))
-                                        putParcelableArrayList(ARG_URIS, arrayListOf(docUri))
-                                    },
-                                )
-                            }
-                            .mapCatching { it?.getBoolean(RET_SUCCESS) == true }
-                            .onFailure { Log.e(TAG, "Failed to copy due to broken contract", it) }
-                            .getOrDefault(false)
-
-                    if (!enqueued) {
-                        Log.e(TAG, "Failed to enqueue copy operation")
-                        onFinished.invoke(null)
-                    }
-                },
-                executor,
-            )
-        }
 
     /**
      * Creates a callback for handling messages from a file operation.
      *
-     * @param onFinished Invoked when the file operation has finished with the URI of the created
-     *   file if successful, otherwise null.
+     * @param onMessage Invoked whenever a message is received.
      */
-    private fun createCallback(onFinished: (Uri?) -> Unit) =
+    private fun createCallback(onMessage: (Message) -> Unit) =
         messengerFactory.create(
             Handler(executor.looper) { msg ->
-                when (msg.what) {
-                    CB_MSG_FINISH -> {
-                        onFinished.invoke(getFirstCreatedUriOrNull(msg))
-                        true
-                    }
-                    else -> false
-                }
+                onMessage.invoke(msg)
+                true
             }
         )
 
@@ -184,10 +219,13 @@ constructor(
                 false
             }
 
-    /** Returns the first created URI, if one exists, from the specified message. */
-    private fun getFirstCreatedUriOrNull(msg: Message) =
+    /** Returns the list of created URIs, if any exist, from the specified message. */
+    private fun getCreatedUris(msg: Message) =
         BundleCompat.getParcelableArrayList(msg.data, CB_ARG_CREATED_URIS, Uri::class.java)
-            ?.firstOrNull()
+
+    /** Returns the list of failed URIs, if any exist, from the specified message. */
+    private fun getFailedUris(msg: Message) =
+        BundleCompat.getParcelableArrayList(msg.data, CB_ARG_FAILED_URIS, Uri::class.java)
 
     companion object {
         private const val TAG = "FileOperationServiceProxy"
@@ -199,10 +237,13 @@ constructor(
         @VisibleForTesting const val ARG_URIS = "uris"
         @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
         @VisibleForTesting const val CB_ARG_CREATED_URIS = "createdUris"
-        @VisibleForTesting const val CB_MSG_FINISH = 2
+        @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
         @VisibleForTesting const val RET_SUCCESS = "success"
         @VisibleForTesting const val TEMP_DIR_RELATIVE_PATH = ".tmp"
+
+        // TODO(b/519320602): Update string once ag/39924874 lands.
+        @VisibleForTesting const val METHOD_COPY_OR_MOVE = "copyToHomeScreen"
 
         // Used as part of an imperfect proxy to restrict operations from other apps to only those
         // originating from DocsUI. This does NOT establish trust and any usages should degrade
