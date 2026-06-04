@@ -107,3 +107,10 @@ flag {
     description: "Reject home gesture in desktop mode from Overview."
     bug: "491395249"
 }
+
+flag {
+    name: "enable_improved_recents_lifecycle"
+    namespace: "launcher_overview"
+    description: "Enable improved recents lifecycle management"
+    bug: "407726038"
+}
