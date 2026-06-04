@@ -174,7 +174,6 @@ import com.android.launcher3.uioverrides.touchcontrollers.TaskViewLaunchTouchCon
 import com.android.launcher3.uioverrides.touchcontrollers.TransposedQuickSwitchTouchController;
 import com.android.launcher3.uioverrides.touchcontrollers.TwoButtonNavbarTouchController;
 import com.android.launcher3.util.ActivityOptionsWrapper;
-import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ListenableRef;
 import com.android.launcher3.util.NavigationMode;
@@ -320,12 +319,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mDepthController = new LauncherDepthController(this, blurState);
         getTheme().applyStyle(blurEnabled ? R.style.OverviewBlurStyle
                 : R.style.OverviewBlurFallbackStyle, true);
-        if (BlurBackgroundHelper.Companion.isHomescreenBlurFlagEnabled()) {
-            boolean useFolderBlurFallback =
-                    !blurEnabled || Utilities.shouldReduceWorkspaceBlurUsage(this);
-            getTheme().applyStyle(useFolderBlurFallback ? R.style.FolderBlurFallbackStyle
-                    : R.style.FolderBlurStyle, true);
-        }
     }
 
     @Override
