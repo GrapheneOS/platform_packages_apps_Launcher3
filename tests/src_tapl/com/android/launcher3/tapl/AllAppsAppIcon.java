@@ -16,6 +16,8 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.Flags.allAppsSurface;
+
 import androidx.test.uiautomator.UiObject2;
 
 import java.util.regex.Pattern;
@@ -40,5 +42,17 @@ final class AllAppsAppIcon extends HomeAppIcon {
     @Override
     protected Pattern getRightClickEvent() {
         return RIGHT_CLICK_EVENT;
+    }
+
+    @Override
+    protected boolean launcherStopsAfterLaunch() {
+        // When `all_apps_surface` is enabled, the All Apps drawer runs on a separate overlay,
+        // causing Launcher to lose focus immediately when the drawer opens. Since focus was already
+        // lost, launching an app will not trigger another focus-yield event.
+        //
+        // This workaround won't be needed once `HomeAllApps` is deprecated and migrated to
+        // `TaskbarAllApps`, as `TaskbarAllApps` returns a `TaskbarAppIcon` which already overrides
+        // the same method to return `false`.
+        return !allAppsSurface();
     }
 }
