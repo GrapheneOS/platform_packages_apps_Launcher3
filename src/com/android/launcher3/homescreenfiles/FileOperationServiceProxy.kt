@@ -56,6 +56,11 @@ constructor(
     private val fileFactory: FileFactory,
     private val messengerFactory: MessengerFactory,
 ) {
+    /** Denotes a method supported by the file operation service. */
+    enum class Method(val stringValue: String) {
+        COPY(METHOD_COPY),
+        COPY_OR_MOVE(METHOD_COPY_OR_MOVE),
+    }
 
     /** Returns whether the file operation service proxy is enabled. */
     val isEnabled: Boolean by lazy {
@@ -96,16 +101,20 @@ constructor(
     }
 
     /**
-     * Copies the files backed by the specified [uriList] to the home screen temp directory. The
-     * returned futures complete with the URIs of the created files if successful, otherwise null.
+     * Copies or moves the files backed by the specified [uriList] to the home screen temp
+     * directory. The returned futures complete with the URIs of the copied/moved files if
+     * successful, otherwise null.
      */
-    fun copyToHomeScreenTempDir(uriList: List<Uri>): List<CompletableFuture<Uri?>> =
+    fun copyOrMoveToHomeScreenTempDir(
+        method: Method,
+        uriList: List<Uri>,
+    ): List<CompletableFuture<Uri?>> =
         List(uriList.size) { CompletableFuture<Uri?>() }
             .also { futures ->
-                Log.d(TAG, "Attempting to copy to home screen temp directory")
+                Log.d(TAG, "Attempting to copy or move to home screen temp directory")
 
                 if (!isEnabled) {
-                    Log.e(TAG, "Failed to copy due to disabled proxy")
+                    Log.e(TAG, "Failed to copy or move due to disabled proxy")
                     futures.forEach { it.complete(null) }
                     return@also
                 }
@@ -113,7 +122,7 @@ constructor(
                 CompletableFuture.runAsync(
                     {
                         if (!ensureHomeScreenTempDir()) {
-                            Log.e(TAG, "Failed to copy due to non-existent temp dir")
+                            Log.e(TAG, "Failed to copy or move due to non-existent temp dir")
                             futures.forEach { it.complete(null) }
                             return@runAsync
                         }
@@ -158,7 +167,7 @@ constructor(
 
                                     context.contentResolver.call(
                                         AUTH,
-                                        METHOD_COPY,
+                                        method.stringValue,
                                         TEMP_DIR_RELATIVE_PATH,
                                         Bundle().apply {
                                             putParcelable(ARG_CALLBACK, createCallback(onMessage))
@@ -168,12 +177,12 @@ constructor(
                                 }
                                 .mapCatching { it?.getBoolean(RET_SUCCESS) == true }
                                 .getOrElse {
-                                    Log.e(TAG, "Failed to copy due to broken contract", it)
+                                    Log.e(TAG, "Failed to copy or move due to broken contract", it)
                                     false
                                 }
 
                         if (!enqueued) {
-                            Log.e(TAG, "Failed to enqueue copy operation")
+                            Log.e(TAG, "Failed to enqueue copy or move operation")
                             futures.forEach { it.complete(null) }
                         }
                     },
@@ -232,6 +241,9 @@ constructor(
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
         @VisibleForTesting const val RET_SUCCESS = "success"
         @VisibleForTesting const val TEMP_DIR_RELATIVE_PATH = ".tmp"
+
+        // TODO(b/519320602): Update string once ag/39924874 lands.
+        @VisibleForTesting const val METHOD_COPY_OR_MOVE = "copyToHomeScreen"
 
         // Used as part of an imperfect proxy to restrict operations from other apps to only those
         // originating from DocsUI. This does NOT establish trust and any usages should degrade
