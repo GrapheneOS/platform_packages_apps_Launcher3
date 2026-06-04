@@ -16,11 +16,14 @@
 
 package com.android.launcher3.util
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.view.View
+import androidx.core.graphics.ColorUtils
 import com.android.launcher3.Flags.blurOnMoreSurfaces
+import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.graphics.PathWrapper
@@ -59,5 +62,26 @@ open class BlurBackgroundHelper @Inject constructor() {
 
         @JvmStatic
         fun isHomescreenBlurFlagEnabled() = isBlurExpansionEnabledOnDevice && blurOnMoreSurfaces()
+
+        @JvmStatic
+        fun getBlurPanelColorWithSE0(context: Context, isBlurEnabled: Boolean): Int {
+            if (!isBlurEnabled) {
+                return getBlurPanelColor(context, false)
+            }
+            return ColorUtils.compositeColors(
+                context.getColor(R.color.customColorSurfaceEffect0),
+                getBlurPanelColor(context, true),
+            )
+        }
+
+        @JvmStatic
+        fun getBlurPanelColor(context: Context, isBlurEnabled: Boolean): Int {
+            if (!isBlurEnabled) {
+                return context.getColor(R.color.blur_shade_panel_fallback)
+            }
+            val layerFg = context.getColor(R.color.blur_shade_panel_fg)
+            val layerBg = context.getColor(R.color.blur_shade_panel_bg)
+            return ColorUtils.compositeColors(layerFg, layerBg)
+        }
     }
 }
