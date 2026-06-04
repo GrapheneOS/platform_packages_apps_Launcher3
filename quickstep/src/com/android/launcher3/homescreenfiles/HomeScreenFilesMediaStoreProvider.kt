@@ -61,6 +61,7 @@ import com.android.launcher3.util.MutableListenableStream
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletableFuture.runAsync
 import java.util.concurrent.CompletableFuture.supplyAsync
@@ -376,36 +377,60 @@ constructor(
                     return@also
                 }
 
-                // NOTE: Files are first copied or moved to a temporary directory before being moved
-                // to their final destination to facilitate caching of extras which are used during
-                // home screen files updates.
-                fileOperationServiceProxy
-                    .copyOrMoveToHomeScreenTempDir(method, supportedSubList.map(Entry::uri))
-                    .forEachIndexed { index, it ->
-                        val entry = supportedSubList[index]
-                        val extras = entry.extras
-                        val future = entry.future
-                        it.thenApplyAsync(
-                                { tempUri ->
-                                    when {
-                                        tempUri == null -> {
-                                            Log.e(TAG, "Failed to copy or move to temp directory")
-                                            false
-                                        }
-                                        moveToHomeScreen(tempUri, extras, relativeFolderPath) -> {
-                                            true
-                                        }
-                                        else -> {
-                                            Log.e(TAG, "Failed to move from temp directory")
-                                            deletePermanently(tempUri)
-                                            false
-                                        }
-                                    }
-                                },
+                runAsync(
+                    {
+                        // NOTE: Files are first copied or moved to a temporary directory before
+                        // being moved to their final destination to facilitate caching of extras
+                        // which are used during home screen files updates.
+                        val tempDir = createTempDir()
+                        if (tempDir == null) {
+                            supportedSubList.forEach { it.future.complete(false) }
+                            return@runAsync
+                        }
+
+                        // Clean up the temporary directory once all copy/move attempts resolve.
+                        CompletableFuture.allOf(*futures.toTypedArray())
+                            .whenCompleteAsync(
+                                { result, throwable -> deleteTempDir(tempDir) },
                                 executorService,
                             )
-                            .thenComplete(future)
-                    }
+
+                        // Delegate operation fulfillment to the file operation service.
+                        fileOperationServiceProxy
+                            .copyOrMoveToHomeScreen(
+                                method,
+                                supportedSubList.map(Entry::uri),
+                                relativeFolderPath = tempDir.name,
+                            )
+                            .forEachIndexed { index, it ->
+                                val entry = supportedSubList[index]
+                                val extras = entry.extras
+                                val future = entry.future
+                                it.thenApplyAsync(
+                                        { tempUri ->
+                                            when {
+                                                tempUri == null -> {
+                                                    Log.e(TAG, "Failed to copy or move to temp dir")
+                                                    false
+                                                }
+                                                moveToHomeScreen(
+                                                    tempUri,
+                                                    extras,
+                                                    relativeFolderPath,
+                                                ) -> true
+                                                else -> {
+                                                    Log.e(TAG, "Failed to move from temp dir")
+                                                    false
+                                                }
+                                            }
+                                        },
+                                        executorService,
+                                    )
+                                    .thenComplete(future)
+                            }
+                    },
+                    executorService,
+                )
             }
 
     override fun canCopyToHomeScreen(): Boolean = fileOperationServiceProxy.isEnabled
@@ -425,6 +450,31 @@ constructor(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> = copyOrMoveToHomeScreen(COPY, uriList, relativeFolderPath)
+
+    @WorkerThread
+    private fun createTempDir() =
+        runCatching {
+                Log.d(TAG, "Attempting to create temp dir")
+                Environment.getExternalStorageDirectory()
+                    .resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
+                    .resolve(".tmp${UUID.randomUUID()}")
+                    .absolutePath
+                    .let(fileFactory::create)
+                    .takeIf(File::mkdirs)
+            }
+            .onFailure { Log.e(TAG, "Failed to create temp dir", it) }
+            .onSuccess { result -> if (result == null) Log.e(TAG, "Failed to create temp dir") }
+            .getOrNull()
+
+    @WorkerThread
+    private fun deleteTempDir(tempDir: File) =
+        runCatching {
+                Log.d(TAG, "Attempting to delete temp dir")
+                tempDir.deleteRecursively()
+            }
+            .onFailure { Log.e(TAG, "Failed to delete temp dir", it) }
+            .onSuccess { result -> if (!result) Log.e(TAG, "Failed to delete temp dir") }
+            .getOrDefault(false)
 
     @WorkerThread
     private fun moveToHomeScreen(

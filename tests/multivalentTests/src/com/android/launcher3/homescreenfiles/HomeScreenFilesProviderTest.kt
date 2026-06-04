@@ -487,6 +487,22 @@ class HomeScreenFilesProviderTest {
             expectMoveSuccess = true,
         )
 
+        // Case: Copy or move to top-level directory when temp directory creation fails.
+        testCopyOrMoveToHomeScreen(
+            isTempDirCreationSuccessful = false,
+            relativeFolderPath = null,
+            expectCopySuccess = false,
+            expectMoveSuccess = false,
+        )
+
+        // Case: Copy or move to sub-directory when temp directory creation fails.
+        testCopyOrMoveToHomeScreen(
+            isTempDirCreationSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectCopySuccess = false,
+            expectMoveSuccess = false,
+        )
+
         // Case: Copy or move to top-level directory when file operation service proxy is disabled.
         testCopyOrMoveToHomeScreen(
             isFileOperationServiceProxyEnabled = false,
@@ -540,6 +556,7 @@ class HomeScreenFilesProviderTest {
         isFileOperationServiceProxyEnabled: Boolean = true,
         isCopyToTempDirSuccessful: Boolean = true,
         isMoveFromTempDirSuccessful: Boolean = true,
+        isTempDirCreationSuccessful: Boolean = true,
         relativeFolderPath: String?,
         expectCopySuccess: Boolean,
         expectMoveSuccess: Boolean,
@@ -557,9 +574,29 @@ class HomeScreenFilesProviderTest {
         // Mock file operation service proxy enablement.
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
 
-        // Mock attempts to copy to temp directory.
+        // Mock attempts to create temp directory.
+        val tempDirs = mutableListOf<File>()
+        val tempDirNames = mutableSetOf<String>()
+        whenever(fileFactory.create(isTempDir())).thenAnswer { invocation ->
+            mock<File> {
+                    on { mkdirs() } doReturn isTempDirCreationSuccessful
+                    on { name } doReturn File(invocation.getArgument<String>(0)).name
+                }
+                .also { tempDir ->
+                    tempDirs.add(tempDir)
+                    tempDirNames.add(tempDir.name)
+                }
+        }
+
+        // Mock attempts to copy or move to temp directory.
         val tempDirUris = mutableMapOf<Uri, Uri>()
-        whenever(fileOperationServiceProxy.copyOrMoveToHomeScreenTempDir(eq(COPY_OR_MOVE), any()))
+        whenever(
+                fileOperationServiceProxy.copyOrMoveToHomeScreen(
+                    eq(COPY_OR_MOVE),
+                    any(),
+                    argThat(tempDirNames::contains),
+                )
+            )
             .thenAnswer {
                 val uriList = it.getArgument<List<Uri>>(1)
                 List(uriList.size) { index ->
@@ -606,7 +643,7 @@ class HomeScreenFilesProviderTest {
                 }
                 return@thenAnswer answer
             }
-        whenever(fileFactory.create(any())).thenAnswer { invocation ->
+        whenever(fileFactory.create(startsWith(path))).thenAnswer { invocation ->
             val file = mock<File>()
             val isDirectory = invocation.getArgument<String>(0) == "$path/Folder"
             whenever(file.exists()).thenReturn(true)
@@ -692,16 +729,27 @@ class HomeScreenFilesProviderTest {
                 .map(CompletableFuture<Boolean>::get),
         )
 
+        // NOTE: Copies/moves are only attempted when temp dir creation succeeds.
         val expectedCopyOrMoveAttempts =
-            if (isFileOperationServiceProxyEnabled) expectSuccessByUri.size else 0
+            if (isFileOperationServiceProxyEnabled && isTempDirCreationSuccessful) {
+                expectSuccessByUri.size
+            } else {
+                0
+            }
 
-        val expectedDeleteAttempts =
-            if (!isMoveFromTempDirSuccessful) expectedCopyOrMoveAttempts else 0
+        // NOTE: Temp dir creation is only attempted when delegating to the file operation service.
+        val expectedCreateTempDirAttempts = if (isFileOperationServiceProxyEnabled) 1 else 0
+
+        // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
+        val expectedDeleteTempDirAttempts = if (expectedCopyOrMoveAttempts > 0) 1 else 0
 
         val expectedInvocations =
-            when (isFileOperationServiceProxyEnabled) {
-                true -> expectedCopyOrMoveAttempts + expectedDeleteAttempts
-                false -> 1
+            if (isFileOperationServiceProxyEnabled) {
+                expectedCopyOrMoveAttempts +
+                    expectedCreateTempDirAttempts +
+                    expectedDeleteTempDirAttempts
+            } else {
+                1
             }
 
         // Verify expected number of [executorService] interactions. If the count is greater than
@@ -725,11 +773,9 @@ class HomeScreenFilesProviderTest {
         }
 
         // Verify delete attempts.
-        if (expectedDeleteAttempts > 0) {
-            expectSuccessByUri.forEach { testCase ->
-                val tempDirUri = tempDirUris.getValue(testCase.uri)
-                verify(contentResolver).delete(eq(tempDirUri), any(), any())
-            }
+        if (expectedDeleteTempDirAttempts > 0) {
+            assertThat(tempDirs.size).isEqualTo(1)
+            verify(tempDirs.first()).deleteRecursively()
         }
     }
 
@@ -846,6 +892,20 @@ class HomeScreenFilesProviderTest {
         // Case: Copy to sub-directory succeeds.
         testCopyToHomeScreen(relativeFolderPath = "Folder", expectSuccess = true)
 
+        // Case: Copy to top-level directory when temp directory creation fails.
+        testCopyToHomeScreen(
+            isTempDirCreationSuccessful = false,
+            relativeFolderPath = null,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to sub-directory when temp directory creation fails.
+        testCopyToHomeScreen(
+            isTempDirCreationSuccessful = false,
+            relativeFolderPath = "Folder",
+            expectSuccess = false,
+        )
+
         // Case: Copy to top-level directory when file operation service proxy is disabled.
         testCopyToHomeScreen(
             isFileOperationServiceProxyEnabled = false,
@@ -893,6 +953,7 @@ class HomeScreenFilesProviderTest {
         isFileOperationServiceProxyEnabled: Boolean = true,
         isCopyToTempDirSuccessful: Boolean = true,
         isMoveFromTempDirSuccessful: Boolean = true,
+        isTempDirCreationSuccessful: Boolean = true,
         relativeFolderPath: String?,
         expectSuccess: Boolean,
     ) {
@@ -901,9 +962,29 @@ class HomeScreenFilesProviderTest {
         // Mock file operation service proxy enablement.
         whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
 
+        // Mock attempts to create temp directory.
+        val tempDirs = mutableListOf<File>()
+        val tempDirNames = mutableSetOf<String>()
+        whenever(fileFactory.create(isTempDir())).thenAnswer { invocation ->
+            mock<File> {
+                    on { mkdirs() } doReturn isTempDirCreationSuccessful
+                    on { name } doReturn File(invocation.getArgument<String>(0)).name
+                }
+                .also { tempDir ->
+                    tempDirs.add(tempDir)
+                    tempDirNames.add(tempDir.name)
+                }
+        }
+
         // Mock attempts to copy to temp directory.
         val tempDirUris = mutableMapOf<Uri, Uri>()
-        whenever(fileOperationServiceProxy.copyOrMoveToHomeScreenTempDir(eq(COPY), any()))
+        whenever(
+                fileOperationServiceProxy.copyOrMoveToHomeScreen(
+                    eq(COPY),
+                    any(),
+                    argThat(tempDirNames::contains),
+                )
+            )
             .thenAnswer {
                 val uriList = it.getArgument<List<Uri>>(1)
                 List(uriList.size) { index ->
@@ -970,28 +1051,21 @@ class HomeScreenFilesProviderTest {
 
         // NOTE: Only content URIs can be copied to home screen.
         data class TestCase(val uri: Uri, val expectAttempt: Boolean, val expectSuccess: Boolean)
+        val expectAttempt = isFileOperationServiceProxyEnabled && isTempDirCreationSuccessful
         val expectSuccessByUri =
             listOf(
-                TestCase(
-                    createExternalPrimaryMediaStoreUri(1L),
-                    expectAttempt = isFileOperationServiceProxyEnabled,
-                    expectSuccess,
-                ),
+                TestCase(createExternalPrimaryMediaStoreUri(1L), expectAttempt, expectSuccess),
                 TestCase(
                     createExternalPrimaryStorageProviderUri("path", "2"),
-                    expectAttempt = isFileOperationServiceProxyEnabled,
+                    expectAttempt,
                     expectSuccess,
                 ),
                 TestCase(
                     createExternalStorageProviderUri("usb", "path", "3"),
-                    expectAttempt = isFileOperationServiceProxyEnabled,
+                    expectAttempt,
                     expectSuccess,
                 ),
-                TestCase(
-                    createTestUri(scheme = "content", id = "4"),
-                    expectAttempt = isFileOperationServiceProxyEnabled,
-                    expectSuccess,
-                ),
+                TestCase(createTestUri(scheme = "content", id = "4"), expectAttempt, expectSuccess),
                 TestCase(
                     createTestUri(scheme = "file", id = "5"),
                     expectAttempt = false,
@@ -1021,9 +1095,17 @@ class HomeScreenFilesProviderTest {
                 .map(CompletableFuture<Boolean>::get),
         )
 
+        // NOTE: Copies are only attempted when temp dir creation succeeds.
         val expectedCopyAttempts = expectSuccessByUri.count(TestCase::expectAttempt)
-        val expectedDeleteAttempts = if (!isMoveFromTempDirSuccessful) expectedCopyAttempts else 0
-        val expectedInvocations = expectedCopyAttempts + expectedDeleteAttempts
+
+        // NOTE: Temp dir creation is only attempted when delegating to the file operation service.
+        val expectedCreateTempDirAttempts = if (isFileOperationServiceProxyEnabled) 1 else 0
+
+        // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
+        val expectedDeleteTempDirAttempts = if (expectedCopyAttempts > 0) 1 else 0
+
+        val expectedInvocations =
+            expectedCopyAttempts + expectedCreateTempDirAttempts + expectedDeleteTempDirAttempts
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
@@ -1041,11 +1123,9 @@ class HomeScreenFilesProviderTest {
         }
 
         // Verify delete attempts.
-        if (expectedDeleteAttempts > 0) {
-            expectSuccessByUri.filter(TestCase::expectAttempt).forEach { testCase ->
-                val tempDirUri = tempDirUris.getValue(testCase.uri)
-                verify(contentResolver).delete(eq(tempDirUri), any(), any())
-            }
+        if (expectedDeleteTempDirAttempts > 0) {
+            assertThat(tempDirs.size).isEqualTo(1)
+            verify(tempDirs.first()).deleteRecursively()
         }
     }
 
@@ -1751,6 +1831,16 @@ class HomeScreenFilesProviderTest {
             orderedExecutorServiceRunnableList.add(it.getArgument<Runnable>(0))
         }
     }
+
+    private fun isTempDir() =
+        argThat<String> {
+            with(File(this)) {
+                name.startsWith(".tmp") &&
+                    parentFile == externalStorageDirectory.resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
+            }
+        }
+
+    private fun startsWith(prefix: String) = argThat<String> { startsWith(prefix) }
 
     private fun <K, V> MutableMap<K, V>.supplyIfAbsent(key: K, supplier: () -> V): V =
         when {

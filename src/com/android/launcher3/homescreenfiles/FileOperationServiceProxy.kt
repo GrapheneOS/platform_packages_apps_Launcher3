@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Message
 import android.os.PersistableBundle
@@ -30,7 +29,6 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import androidx.annotation.WorkerThread
 import androidx.core.os.BundleCompat
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.concurrent.annotations.Background
@@ -53,7 +51,6 @@ class FileOperationServiceProxy
 constructor(
     @ApplicationContext private val context: Context,
     @Background private val executor: LooperExecutor,
-    private val fileFactory: FileFactory,
     private val messengerFactory: MessengerFactory,
 ) {
     /** Denotes a method supported by the file operation service. */
@@ -101,17 +98,18 @@ constructor(
     }
 
     /**
-     * Copies or moves the files backed by the specified [uriList] to the home screen temp
-     * directory. The returned futures complete with the URIs of the copied/moved files if
-     * successful, otherwise null.
+     * Copies or moves the files backed by the specified [uriList] to the [relativeFolderPath]
+     * within the home screen directory. The returned futures complete with the URIs of the
+     * copied/moved files if successful, otherwise null.
      */
-    fun copyOrMoveToHomeScreenTempDir(
+    fun copyOrMoveToHomeScreen(
         method: Method,
         uriList: List<Uri>,
+        relativeFolderPath: String,
     ): List<CompletableFuture<Uri?>> =
         List(uriList.size) { CompletableFuture<Uri?>() }
             .also { futures ->
-                Log.d(TAG, "Attempting to copy or move to home screen temp directory")
+                Log.d(TAG, "Attempting to copy or move to home screen")
 
                 if (!isEnabled) {
                     Log.e(TAG, "Failed to copy or move due to disabled proxy")
@@ -121,12 +119,6 @@ constructor(
 
                 CompletableFuture.runAsync(
                     {
-                        if (!ensureHomeScreenTempDir()) {
-                            Log.e(TAG, "Failed to copy or move due to non-existent temp dir")
-                            futures.forEach { it.complete(null) }
-                            return@runAsync
-                        }
-
                         val enqueued =
                             runCatching {
                                     // NOTE: The file operation service operates on Document URIs.
@@ -168,7 +160,7 @@ constructor(
                                     context.contentResolver.call(
                                         AUTH,
                                         method.stringValue,
-                                        TEMP_DIR_RELATIVE_PATH,
+                                        relativeFolderPath,
                                         Bundle().apply {
                                             putParcelable(ARG_CALLBACK, createCallback(onMessage))
                                             putParcelableArrayList(ARG_URIS, ArrayList(docUriList))
@@ -203,22 +195,6 @@ constructor(
             }
         )
 
-    /** Ensures the existence of the home screen temp directory. */
-    @WorkerThread
-    private fun ensureHomeScreenTempDir() =
-        runCatching {
-                Environment.getExternalStorageDirectory()
-                    .resolve(HomeScreenFilesProvider.HOME_SCREEN_FOLDER_RELATIVE_PATH)
-                    .resolve(TEMP_DIR_RELATIVE_PATH)
-                    .absolutePath
-                    .let(fileFactory::create)
-                    .run { exists() || mkdirs() }
-            }
-            .getOrElse {
-                Log.e(TAG, "Failed to ensure home screen temp dir", it)
-                false
-            }
-
     /** Returns the list of created URIs, if any exist, from the specified message. */
     private fun getCreatedUris(msg: Message) =
         BundleCompat.getParcelableArrayList(msg.data, CB_ARG_CREATED_URIS, Uri::class.java)
@@ -240,7 +216,6 @@ constructor(
         @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
         @VisibleForTesting const val RET_SUCCESS = "success"
-        @VisibleForTesting const val TEMP_DIR_RELATIVE_PATH = ".tmp"
 
         // TODO(b/519320602): Update string once ag/39924874 lands.
         @VisibleForTesting const val METHOD_COPY_OR_MOVE = "copyToHomeScreen"

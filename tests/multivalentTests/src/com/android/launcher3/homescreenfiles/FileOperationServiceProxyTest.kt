@@ -22,7 +22,6 @@ import android.content.ContentResolver
 import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
 import android.net.Uri
-import android.os.Environment
 import android.os.Handler
 import android.os.Message
 import android.os.Messenger
@@ -40,11 +39,9 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_FAILED_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_EXTRA_PREFIX
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.RET_SUCCESS
-import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.TEMP_DIR_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyP
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.LauncherMultivalentJUnit
@@ -54,7 +51,6 @@ import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -85,10 +81,8 @@ class FileOperationServiceProxyTest {
 
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var executor: LooperExecutor
-    @Mock private lateinit var fileFactory: FileFactory
     @Mock private lateinit var messengerFactory: MessengerFactory
     @Mock private lateinit var packageManager: PackageManager
-    @Mock private lateinit var tempDir: File
 
     private lateinit var app: SandboxApplication
     private lateinit var proxy: FileOperationServiceProxy
@@ -151,41 +145,33 @@ class FileOperationServiceProxyTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyToHomeScreenTempDir() {
-        testCopyOrMoveToHomeScreenTempDir(method = COPY)
+    fun testCopyToHomeScreen() {
+        testCopyOrMoveToHomeScreen(method = COPY)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveToHomeScreenTempDir() {
-        testCopyOrMoveToHomeScreenTempDir(method = COPY_OR_MOVE)
+    fun testCopyOrMoveToHomeScreen() {
+        testCopyOrMoveToHomeScreen(method = COPY_OR_MOVE)
     }
 
-    private fun testCopyOrMoveToHomeScreenTempDir(method: Method) {
-        // Case: Temp directory creation fails.
-        testCopyOrMoveToHomeScreenTempDir(
-            method = method,
-            isTempDirAlreadyCreated = false,
-            isTempDirCreationSuccessful = false,
-            expectSuccess = false,
-        )
-
+    private fun testCopyOrMoveToHomeScreen(method: Method) {
         // Case: File operation fails to enqueue.
-        testCopyOrMoveToHomeScreenTempDir(
+        testCopyOrMoveToHomeScreen(
             method = method,
             isEnqueueSuccessful = false,
             expectSuccess = false,
         )
 
         // Case: File operation fails during execution.
-        testCopyOrMoveToHomeScreenTempDir(
+        testCopyOrMoveToHomeScreen(
             method = method,
             isOperationSuccessful = false,
             expectSuccess = false,
         )
 
         // Case: URI is unsupported.
-        testCopyOrMoveToHomeScreenTempDir(
+        testCopyOrMoveToHomeScreen(
             method = method,
             isDocumentUri = false,
             isMediaStoreUri = false,
@@ -193,7 +179,7 @@ class FileOperationServiceProxyTest {
         )
 
         // Case: URI is Document URI.
-        testCopyOrMoveToHomeScreenTempDir(
+        testCopyOrMoveToHomeScreen(
             method = method,
             isDocumentUri = true,
             isMediaStoreUri = false,
@@ -201,7 +187,7 @@ class FileOperationServiceProxyTest {
         )
 
         // Case: URI is Media Store URI.
-        testCopyOrMoveToHomeScreenTempDir(
+        testCopyOrMoveToHomeScreen(
             method = method,
             isDocumentUri = false,
             isMediaStoreUri = true,
@@ -209,19 +195,18 @@ class FileOperationServiceProxyTest {
         )
     }
 
-    private fun testCopyOrMoveToHomeScreenTempDir(
+    private fun testCopyOrMoveToHomeScreen(
         method: Method,
         isDocumentUri: Boolean = true,
         isEnqueueSuccessful: Boolean = true,
         isMediaStoreUri: Boolean = true,
         isOperationSuccessful: Boolean = true,
-        isTempDirAlreadyCreated: Boolean = true,
-        isTempDirCreationSuccessful: Boolean = true,
         expectSuccess: Boolean,
     ) {
         val uri = mock<Uri>()
         val createdUri = mock<Uri>()
         val documentUri = if (isDocumentUri) uri else mock()
+        val relativeFolderPath = "relativeFolderPath"
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -233,7 +218,7 @@ class FileOperationServiceProxyTest {
                 contentResolver.call(
                     eq(AUTH),
                     eq(method.stringValue),
-                    eq(TEMP_DIR_RELATIVE_PATH),
+                    eq(relativeFolderPath),
                     argThat {
                         getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
                             getParcelableArrayList(ARG_URIS, Uri::class.java) == listOf(documentUri)
@@ -255,12 +240,8 @@ class FileOperationServiceProxyTest {
                 else it.thenThrow(RuntimeException())
             }
 
-        // Mock temp directory.
-        whenever(tempDir.exists()).thenReturn(isTempDirAlreadyCreated)
-        whenever(tempDir.mkdirs()).thenReturn(isTempDirCreationSuccessful)
-
-        // Attempt to copy or move to home screen temp directory.
-        val future = proxy.copyOrMoveToHomeScreenTempDir(method, listOf(uri)).first()
+        // Attempt to copy or move to home screen.
+        val future = proxy.copyOrMoveToHomeScreen(method, listOf(uri), relativeFolderPath).first()
 
         // Mock file operation result.
         if (isEnqueueSuccessful) {
@@ -285,17 +266,17 @@ class FileOperationServiceProxyTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyBatchToHomeScreenTempDir() {
-        testCopyOrMoveBatchToHomeScreenTempDir(method = COPY)
+    fun testCopyBatchToHomeScreen() {
+        testCopyOrMoveBatchToHomeScreen(method = COPY)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
-    fun testCopyOrMoveBatchToHomeScreenTempDir() {
-        testCopyOrMoveBatchToHomeScreenTempDir(method = COPY_OR_MOVE)
+    fun testCopyOrMoveBatchToHomeScreen() {
+        testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE)
     }
 
-    private fun testCopyOrMoveBatchToHomeScreenTempDir(method: Method) {
+    private fun testCopyOrMoveBatchToHomeScreen(method: Method) {
         data class TestCase(val documentUri: Uri, val expectSuccess: Boolean) {
             val expectedUri: Uri? = if (expectSuccess) mock() else null
         }
@@ -318,8 +299,9 @@ class FileOperationServiceProxyTest {
                 )
             }
 
-        // Cache document URIs.
+        // Cache document URIs and relative folder path.
         val documentUris = testCases.map(TestCase::documentUri)
+        val relativeFolderPath = "relativeFolderPath"
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -331,7 +313,7 @@ class FileOperationServiceProxyTest {
                 contentResolver.call(
                     eq(AUTH),
                     eq(method.stringValue),
-                    eq(TEMP_DIR_RELATIVE_PATH),
+                    eq(relativeFolderPath),
                     argThat {
                         getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
                             getParcelableArrayList(ARG_URIS, Uri::class.java) == documentUris
@@ -345,11 +327,8 @@ class FileOperationServiceProxyTest {
             .whenever { DocumentsContract.isDocumentUri(eq(app), any()) }
             .thenAnswer { documentUris.contains(it.getArgument<Uri>(1)) }
 
-        // Mock temp directory.
-        whenever(tempDir.exists()).thenReturn(true)
-
-        // Attempt to copy or move batch to home screen temp directory.
-        val futures = proxy.copyOrMoveToHomeScreenTempDir(method, documentUris)
+        // Attempt to copy or move batch to home screen.
+        val futures = proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath)
 
         // Mock file operation result.
         val createdUris = ArrayList<Uri>()
@@ -412,13 +391,11 @@ class FileOperationServiceProxyTest {
         assertTrue(proxy.isSupportedUntrusted(description))
     }
 
-    private fun createProxy() =
-        FileOperationServiceProxy(app, executor, fileFactory, messengerFactory)
+    private fun createProxy() = FileOperationServiceProxy(app, executor, messengerFactory)
 
     private fun initMocks() {
         initMockApp()
         initMockExecutor()
-        initMockFileFactory()
         initMockPackageManager()
     }
 
@@ -430,16 +407,6 @@ class FileOperationServiceProxyTest {
     private fun initMockExecutor() {
         whenever(executor.looper).thenReturn(mock())
         whenever(executor.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
-    }
-
-    private fun initMockFileFactory() {
-        val tempDirAbsolutePath =
-            Environment.getExternalStorageDirectory()
-                .resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
-                .resolve(TEMP_DIR_RELATIVE_PATH)
-                .absolutePath
-
-        whenever(fileFactory.create(tempDirAbsolutePath)).thenReturn(tempDir)
     }
 
     private fun initMockPackageManager() {
