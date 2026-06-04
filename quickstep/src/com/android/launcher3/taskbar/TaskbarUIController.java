@@ -25,6 +25,7 @@ import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
 
 import android.content.Intent;
 import android.content.pm.LauncherApps;
+import android.graphics.drawable.Drawable;
 import android.util.Pair;
 import android.view.MotionEvent;
 import android.view.View;
@@ -375,14 +376,17 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     }
 
     /**
-     * Adds the provided `task` as a second app in splitscreen.
+     * Triggers split screen selection with a second app.
+     *
+     * @param info The item info of the second app.
+     * @param startingView The view that triggered the launch (e.g. the clicked icon).
+     * @param task The running task if we clicked a running task, otherwise null.
      */
-    public void moveRunningTaskToSplitSelection(@NonNull Task task, @Nullable ItemInfo itemInfo,
-            View startingView) {
+    public void triggerSecondAppForSplit(@Nullable ItemInfo info,
+            @NonNull View startingView, @Nullable Task task) {
         // When launching from Taskbar, set FLAG_IN_APP immediately to reduce potential visual noise
         // during the app open transition.
         if (mControllers.taskbarStashController != null) {
-
             mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
             mControllers.taskbarStashController.applyState();
         }
@@ -393,9 +397,20 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         }
         int initialTaskId = recents.getInitialTaskId();
 
-        if (task.key.id == initialTaskId && itemInfo instanceof ItemInfoWithIcon infoWithIcon
-                && infoWithIcon.supportsMultiInstance()) {
-            // Clicked task is already staged, find another instance
+        boolean shouldSearchRunningTask = false;
+        if (info instanceof ItemInfoWithIcon infoWithIcon && infoWithIcon.supportsMultiInstance()) {
+            if (task == null) {
+                shouldSearchRunningTask = true;
+            } else if (task.key.id == initialTaskId) {
+                // The user clicked the task that is already staged (the initial split task).
+                // Search for another running instance of this app to use for the split.
+                shouldSearchRunningTask = true;
+            }
+        }
+
+        if (shouldSearchRunningTask) {
+            // We need to find another running task of this app
+            // Exclude the staged task
             Predicate<GroupTask> filter = groupTask -> {
                 for (Task t : groupTask.getTasks()) {
                     if (t.key.id == initialTaskId) {
@@ -407,120 +422,86 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
 
             recents.findLastActiveTasksAndRunCallback(
                     filter,
-                    Collections.singletonList(infoWithIcon.getResolvedTargetInfo()),
+                    Collections.singletonList(info.getResolvedTargetInfo()),
                     false /* findExactPairMatch */,
                     foundTasks -> {
                         Task foundTask = foundTasks[0];
                         if (foundTask != null) {
-                            // Reuse background task
-                            recents.confirmSplitSelect(
-                                    null /* containerTaskView */,
-                                    foundTask,
-                                    task.icon,
-                                    startingView,
-                                    foundTask.thumbnail != null
-                                                    ? foundTask.thumbnail.getThumbnail()
-                                            : null,
-                                    null /* intent */,
-                                    null /* user */,
-                                    itemInfo);
+                            confirmSplitWithRunningTask(recents, foundTask, startingView, info);
                         } else {
-                            // No other task, start intent
-                            Intent intent = itemInfo.getIntent();
-                            Intent launchIntent = new Intent(intent)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    .addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-                            recents.confirmSplitSelect(
-                                    null /* containerTaskView */,
-                                    null /* task */,
-                                    task.icon,
-                                    startingView,
-                                    null /* thumbnail */,
-                                    launchIntent,
-                                    itemInfo.user,
-                                    itemInfo);
+                            // No other running task, start new instance
+                            confirmSplitWithIntent(recents, info, startingView);
                         }
                     });
-            return;
+        } else {
+            if (task != null) {
+                // We clicked a running task and don't need to search (either it's not the staged
+                // task, or it is but doesn't support multi-instance)
+                confirmSplitWithRunningTask(recents, task, startingView, info);
+            } else {
+                // We clicked an app icon and it doesn't support multi-instance (or info is null,
+                // which shouldn't happen if task is null)
+                if (info != null) {
+                    confirmSplitWithIntent(recents, info, startingView);
+                }
+            }
         }
-
-        // Fallback to existing behavior if not the same task or doesn't support
-        // multi-instance
-        recents.confirmSplitSelect(
-                null /* containerTaskView */,
-                task /* task */,
-                task.icon,
-                startingView,
-                task.thumbnail != null ? task.thumbnail.getThumbnail() : null /* thumbnail */,
-                null /* intent */,
-                null /* user */,
-                itemInfo);
     }
 
-    /**
-     * Uses the clicked Taskbar icon to launch a second app for splitscreen.
-     */
-    public void triggerSecondAppForSplit(ItemInfoWithIcon info, Intent intent, View startingView,
-            Predicate<GroupTask> filter) {
-        // When launching from Taskbar, e.g. from Overview, set FLAG_IN_APP immediately
-        // to reduce potential visual noise during the app open transition.
-        if (mControllers.taskbarStashController != null) {
-
-            mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
-            mControllers.taskbarStashController.applyState();
-        }
-
-        RecentsViewInteractor recents = getRecentsViewInteractor();
-        recents.findLastActiveTasksAndRunCallback(
-                filter,
-                Collections.singletonList(info.getResolvedTargetInfo()),
-                false /* findExactPairMatch */,
-                foundTasks -> {
-                    @Nullable Task foundTask = foundTasks[0];
-                    if (foundTask != null) {
-                        // Use AsyncView to find the TaskView on the main thread
-                        AsyncView<TaskView> asyncTaskView =
-                                recents.getTaskViewByTaskId(foundTask.key.id);
-                        asyncTaskView.postCallbackWithNull(foundTaskView -> {
-                            if (foundTaskView != null) {
-                                TaskContainer taskContainer =
-                                        foundTaskView.getTaskContainerById(foundTask.key.id);
-                                recents.confirmSplitSelect(
-                                        foundTaskView,
-                                        foundTask,
-                                        taskContainer.getIconView().getDrawable(),
-                                        taskContainer.getSnapshotView(),
-                                        taskContainer.getThumbnail(),
-                                        null /* intent */,
-                                        null /* user */,
-                                        info);
-                            } else {
-                                // Task is running but card is not in Recents. Use fallbacks.
-                                recents.confirmSplitSelect(
-                                        null /* containerTaskView */,
-                                        foundTask,
-                                        info.newIcon(mControllers.taskbarActivityContext),
-                                        startingView,
-                                        null /* thumbnail */,
-                                        null /* intent */,
-                                        null /* user */,
-                                        info);
-                            }
-                        });
-                    } else {
-                        // No running app of that type, create a new instance as second app.
-                        recents.confirmSplitSelect(
-                                null /* containerTaskView */,
-                                null /* task */,
-                                info.newIcon(mControllers.taskbarActivityContext),
-                                startingView,
-                                null /* thumbnail */,
-                                intent,
-                                info.user,
-                                info);
-                    }
+    private void confirmSplitWithRunningTask(@NonNull RecentsViewInteractor recents,
+            @NonNull Task task, @NonNull View startingView, @Nullable ItemInfo info) {
+        // Try to get the TaskView for better animation
+        AsyncView<TaskView> asyncTaskView = recents.getTaskViewByTaskId(task.key.id);
+        asyncTaskView.postCallbackWithNull(foundTaskView -> {
+            if (foundTaskView != null) {
+                TaskContainer taskContainer = foundTaskView.getTaskContainerById(task.key.id);
+                recents.confirmSplitSelect(
+                        foundTaskView,
+                        task,
+                        taskContainer.getIconView().getDrawable(),
+                        taskContainer.getSnapshotView(),
+                        taskContainer.getThumbnail(),
+                        null /* intent */,
+                        null /* user */,
+                        info);
+            } else {
+                // Task is running but thumbnail is not in Recents. Use fallback.
+                Drawable icon = task.icon;
+                if (icon == null && info instanceof ItemInfoWithIcon infoWithIcon) {
+                    icon = infoWithIcon.newIcon(mControllers.taskbarActivityContext);
                 }
-        );
+                recents.confirmSplitSelect(
+                        null /* containerTaskView */,
+                        task,
+                        icon,
+                        startingView,
+                        task.thumbnail != null ? task.thumbnail.getThumbnail() : null,
+                        null /* intent */,
+                        null /* user */,
+                        info);
+            }
+        });
+    }
+
+    private void confirmSplitWithIntent(@NonNull RecentsViewInteractor recents,
+            @NonNull ItemInfo info, @NonNull View startingView) {
+        Intent intent = info.getIntent();
+        Intent launchIntent = new Intent(intent)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        Drawable icon = null;
+        if (info instanceof ItemInfoWithIcon infoWithIcon) {
+            icon = infoWithIcon.newIcon(mControllers.taskbarActivityContext);
+        }
+        recents.confirmSplitSelect(
+                null /* containerTaskView */,
+                null /* task */,
+                icon,
+                startingView,
+                null /* thumbnail */,
+                launchIntent,
+                info.user,
+                info);
     }
 
     /**
