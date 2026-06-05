@@ -126,7 +126,7 @@
 
     <dimen name="task_dismiss_button_width">24dp</dimen>
     <dimen name="task_dismiss_button_padding">4dp</dimen>
-    <dimen name="task_dismiss_button_margin">4dp</dimen>
+    <dimen name="task_dismiss_button_margin">8dp</dimen>
 
     <!-- Overrideable in overlay that provides the Overview Actions. -->
     <dimen name="overview_actions_top_margin">24dp</dimen>

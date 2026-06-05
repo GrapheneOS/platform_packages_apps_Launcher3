@@ -358,6 +358,32 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .isTrue()
     }
 
+    @Test
+    @PortraitLandscape
+    fun testDismissDeskViaTaskMenuClearButton() {
+        // There will be 3 desks(including the first default one) in desktop-first mode,
+        // or 2 desks otherwise.
+        var overview =
+            mLauncher.workspace
+                .switchToOverview()
+                // Create an empty desk
+                .createDesk()
+                // Create a non-empty desk
+                .createAnNonEmptyDesk()
+
+        // Fling to the right-most desk to start dismissing via task menu
+        overview = overview.apply { flingBackward() }
+        for (i in 0 until 2) {
+            val task = overview.currentTask
+            assertThat(task.isDesktop).isTrue()
+            task.dismissViaMenu()
+            overview = mLauncher.overview
+        }
+
+        assertThat(overview.desktopTasksCount)
+            .isEqualTo(if (mLauncher.launcherProcessInfo.isInDesktopFirstMode) 1 else 0)
+    }
+
     private fun startTestActivities() {
         TEST_ACTIVITIES.forEach { startTestActivity(it, /* forceFullScreen= */ true) }
     }

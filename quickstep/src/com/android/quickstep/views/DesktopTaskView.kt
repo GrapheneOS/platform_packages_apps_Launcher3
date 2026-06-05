@@ -62,6 +62,7 @@ import com.android.quickstep.recents.domain.model.TaskPosition.Hidden
 import com.android.quickstep.recents.domain.model.TaskPosition.Rendered
 import com.android.quickstep.recents.domain.usecase.DesktopLayoutUtils
 import com.android.quickstep.recents.ui.viewmodel.TaskData
+import com.android.quickstep.recents.ui.viewmodel.TaskTileUiState
 import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.util.DesktopTask
@@ -385,13 +386,10 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                         context.theme,
                     ),
                 )
-                setAppChipClickEnabled(this, false)
-                hideExpandArrow()
-                isEnabled = false
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setText(resources.getText(R.string.recent_task_desktop))
             }
         iconTouchDelegate = TransformingTouchDelegate(iconView)
+        setAppChipEnabled(false)
 
         val backgroundViewIndex = contentView.indexOfChild(backgroundView)
         taskContainers =
@@ -404,7 +402,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
                 // Desktop tasks should have their own accessibility nodes so specific
                 // actions can be performed on them.
-                taskContentView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                taskContentView.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
 
                 TaskContainer(
                     this,
@@ -533,6 +531,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     override fun addChildrenForAccessibility(outChildren: ArrayList<View>) {
         super.addChildrenForAccessibility(outChildren)
+        addAccessibleChildToList(iconView, outChildren)
         addAccessibleChildToList(backgroundView, outChildren)
     }
 
@@ -547,7 +546,10 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             views.add(this)
         }
 
-        // 2. Add the individual task thumbnails in top-to-bottom, left-to-right tabbing order.
+        // 2. Add Desktop App Chip - this delegates inclusion in focusability hierarchy to iconView
+        iconView.addFocusables(views, direction, focusableMode)
+
+        // 3. Add the individual task thumbnails in top-to-bottom, left-to-right tabbing order.
         taskContainers
             .asSequence()
             .map { it.taskContentView }
@@ -662,6 +664,19 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     override fun onConfigurationChanged(newConfig: Configuration?) {
         super.onConfigurationChanged(newConfig)
         contentViewFullscreenParams.updateCornerRadius(context)
+    }
+
+    override fun updateTaskViewState(state: TaskTileUiState) {
+        super.updateTaskViewState(state)
+        setAppChipEnabled(state.canDismissTask)
+    }
+
+    private fun setAppChipEnabled(enabled: Boolean) {
+        with(iconView) {
+            isEnabled = enabled
+            setAppChipClickEnabled(this, enabled)
+            setIsExpandArrowVisible(enabled)
+        }
     }
 
     companion object {

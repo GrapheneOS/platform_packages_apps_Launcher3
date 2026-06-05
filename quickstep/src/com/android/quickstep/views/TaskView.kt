@@ -888,7 +888,7 @@ constructor(
                 }
         }
 
-    private fun updateTaskViewState(state: TaskTileUiState) =
+    protected open fun updateTaskViewState(state: TaskTileUiState) =
         traceSection("TaskView.updateTaskViewState") {
             sysUiStatusNavFlags = state.sysUiStatusNavFlags
 
