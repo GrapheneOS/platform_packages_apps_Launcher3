@@ -90,21 +90,19 @@ constructor(
     @Throws(Exception::class)
     fun sanitizeDB(db: SQLiteDatabase): Int {
         // Primary user ids
-        val mainProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
-        val oldProfileId = getDefaultProfileId(controller.getTable())
-        FileLog.d(TAG, "sanitizeDB: mainProfileId= $mainProfileId, oldProfileId= $oldProfileId")
-        val oldManagedProfileIds = getManagedProfileIds(db, oldProfileId)
-
-        restoreEventLogger.logFavoritesTable(
+        val myProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
+        LauncherRestoreEventLogger.logFavoritesTable(
             db,
             "[$TAG] Old Launcher Database before sanitizing:",
-            mainProfileId = oldProfileId,
-            managedProfileIds = oldManagedProfileIds.toSet(),
+            myProfileId = myProfileId,
         )
+        val oldProfileId = getDefaultProfileId(db)
+        FileLog.d(TAG, "sanitizeDB: myProfileId= $myProfileId, oldProfileId= $oldProfileId")
+        val oldManagedProfileIds = getManagedProfileIds(db, oldProfileId)
 
         // Build mapping of restored profile ids to their new profile ids.
         val profileMapping = buildMap {
-            put(oldProfileId, mainProfileId)
+            put(oldProfileId, myProfileId)
             oldManagedProfileIds.forEach { oldManagedProfileId ->
                 val user = backupManager.getUserForAncestralSerialNumber(oldManagedProfileId)
                 if (user != null) {
@@ -125,14 +123,12 @@ constructor(
 
         // Delete all entries which do not belong to any restored profile(s).
         val selectionStr = "profileId NOT IN (${profileMapping.keys.joinToString()})"
-        restoreEventLogger.logFavoritesTable(
+        LauncherRestoreEventLogger.logFavoritesTable(
             db,
             "[$TAG] items to delete from unrestored profiles:",
             selection = selectionStr,
-            mainProfileId = oldProfileId,
-            managedProfileIds = oldManagedProfileIds.toSet(),
+            myProfileId = myProfileId,
         )
-
         restoreEventLogger.sendMetricsForFailedMigration(
             controller.getTable(),
             RestoreError.PROFILE_NOT_RESTORED,
@@ -183,8 +179,8 @@ constructor(
             restoreDbTaskWriteDao.migrateProfileId(oldId, newId)
         }
 
-        if (mainProfileId != oldProfileId) {
-            restoreDbTaskWriteDao.updateDefaultProfileId(mainProfileId)
+        if (myProfileId != oldProfileId) {
+            restoreDbTaskWriteDao.updateDefaultProfileId(myProfileId)
         }
 
         // If restored from a single display backup, remove gaps between screenIds
@@ -193,7 +189,7 @@ constructor(
         }
 
         // Override shortcuts
-        maybeOverrideShortcuts(context, controller, db, mainProfileId, restoreDbTaskWriteDao)
+        maybeOverrideShortcuts(context, controller, db, myProfileId, restoreDbTaskWriteDao)
         return itemsDeletedCount
     }
 
@@ -259,6 +255,19 @@ constructor(
         }
 
     /** Returns the profile id used in the favorites table of the provided db. */
+    @Throws(Exception::class)
+    fun getDefaultProfileId(db: SQLiteDatabase): Long {
+        db.rawQuery("PRAGMA table_info (favorites)", null).use { c ->
+            val nameIndex = c.getColumnIndex(INFO_COLUMN_NAME)
+            while (c.moveToNext()) {
+                if (Favorites.PROFILE_ID == c.getString(nameIndex)) {
+                    return c.getLong(c.getColumnIndex(INFO_COLUMN_DEFAULT_VALUE))
+                }
+            }
+            throw InvalidObjectException("Table does not have a profile id column")
+        }
+    }
+
     companion object {
         private const val TAG = "RestoreDbTask"
         const val RESTORED_DEVICE_TYPE: String = "restored_task_pending"
@@ -270,25 +279,11 @@ constructor(
         const val APPWIDGET_OLD_IDS: String = "appwidget_old_ids"
         const val APPWIDGET_IDS: String = "appwidget_ids"
 
-        /** Returns the profile id used in the favorites table of the provided db. */
-        @Throws(Exception::class)
-        fun getDefaultProfileId(table: SQLiteTable): Long {
-            table.rawQuery("PRAGMA table_info (favorites)").use { c ->
-                val nameIndex = c.getColumnIndex(INFO_COLUMN_NAME)
-                while (c.moveToNext()) {
-                    if (Favorites.PROFILE_ID == c.getString(nameIndex)) {
-                        return c.getLong(c.getColumnIndex(INFO_COLUMN_DEFAULT_VALUE))
-                    }
-                }
-                throw InvalidObjectException("Table does not have a profile id column")
-            }
-        }
-
         private fun maybeOverrideShortcuts(
             context: Context,
             controller: ModelDbController,
             db: SQLiteDatabase,
-            mainProfileId: Long,
+            currentUser: Long,
             writeDao: IRestoreDbTaskWriteDao,
         ) {
             val activityOverrides = ApiWrapper.INSTANCE[context].activityOverrides
@@ -298,7 +293,7 @@ constructor(
                 db.query(
                         Favorites.TABLE_NAME,
                         arrayOf(Favorites._ID, Favorites.INTENT),
-                        "$ITEM_TYPE=$ITEM_TYPE_APPLICATION AND $PROFILE_ID=$mainProfileId AND ( ${getTelephonyIntentSQLLiteSelection(activityOverrides.keys)} )",
+                        "$ITEM_TYPE=$ITEM_TYPE_APPLICATION AND $PROFILE_ID=$currentUser AND ( ${getTelephonyIntentSQLLiteSelection(activityOverrides.keys)} )",
                         null,
                         null,
                         null,
@@ -348,30 +343,13 @@ constructor(
             selection: String? = null,
         ) {
             try {
-                val oldProfileId = runCatching { getDefaultProfileId(table) }.getOrDefault(0L)
-                table.query(arrayOf(ITEM_TYPE, PROFILE_ID), selection) {
+                table.query(arrayOf(ITEM_TYPE), selection) {
                     asSequence()
-                        .map { Pair(getInt(0), getLong(1)) }
-                        .groupBy { it.first }
-                        .forEach { (type, items) ->
-                            val personalCount = items.count { it.second == oldProfileId }
-                            val workCount = items.size - personalCount
-                            if (personalCount > 0) {
-                                logFavoritesItemsRestoreFailed(
-                                    favoritesId = type,
-                                    count = personalCount,
-                                    error = error,
-                                    isManagedProfile = false,
-                                )
-                            }
-                            if (workCount > 0) {
-                                logFavoritesItemsRestoreFailed(
-                                    favoritesId = type,
-                                    count = workCount,
-                                    error = error,
-                                    isManagedProfile = true,
-                                )
-                            }
+                        .map { getInt(0) }
+                        .groupingBy { it }
+                        .eachCount()
+                        .forEach { (type, count) ->
+                            logFavoritesItemsRestoreFailed(type, count, error)
                         }
                 }
             } catch (e: Exception) {

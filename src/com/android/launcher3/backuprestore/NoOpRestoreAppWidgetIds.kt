@@ -43,7 +43,6 @@ constructor(
             favoritesId = LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET,
             count = restoreStateManager.getOldAppWidgetIds().size,
             error = LauncherRestoreEventLogger.RestoreError.WIDGETS_DISABLED,
-            user = android.os.Process.myUserHandle(),
         )
         restoreStateManager.removeAppWidgetIdMapping()
     }
