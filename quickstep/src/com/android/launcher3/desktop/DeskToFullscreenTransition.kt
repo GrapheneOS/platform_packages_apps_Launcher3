@@ -17,6 +17,7 @@
 package com.android.launcher3.desktop
 
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Point
 import android.graphics.Rect
@@ -31,6 +32,7 @@ import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
 import com.android.launcher3.display.DisplayController
+import com.android.quickstep.util.DesksUtils
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.DeskToFullscreenBoundsChange
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.SlideInConfig
@@ -172,7 +174,9 @@ constructor(
                     val taskInfo = it.taskInfo
                     taskInfo != null &&
                         taskInfo.windowingMode == WINDOWING_MODE_FULLSCREEN &&
-                        (it.mode == TRANSIT_OPEN || it.mode == TRANSIT_TO_FRONT)
+                        taskInfo.activityType == ACTIVITY_TYPE_STANDARD &&
+                        (it.mode == TRANSIT_OPEN || it.mode == TRANSIT_TO_FRONT) &&
+                        !DesksUtils.isDesktopWallpaperTask(taskInfo)
                 } ?: return null
 
             val parentIds = info.changes.mapNotNull { it.taskInfo?.parentTaskId }.toSet()

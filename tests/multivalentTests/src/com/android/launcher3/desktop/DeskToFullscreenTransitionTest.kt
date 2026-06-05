@@ -18,10 +18,11 @@ package com.android.launcher3.desktop
 
 import android.app.ActivityManager
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
-import android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
@@ -45,6 +46,7 @@ import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.WindowBounds
 import com.android.launcher3.util.window.CachedDisplayInfo
 import com.android.launcher3.util.window.WindowManagerProxy
+import com.android.quickstep.util.DesksUtils
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -379,6 +381,63 @@ class DeskToFullscreenTransitionTest {
         assertThat(resultToBack).isTrue()
     }
 
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenHomeAndDesk_returnsFalse() {
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                            activityType = ACTIVITY_TYPE_HOME,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(taskId = DESK_ID, windowingMode = WINDOWING_MODE_FREEFORM)
+                    )
+                )
+                addChange(
+                    createChange(createTaskInfo(taskId = DESK_CHILD_ID1, parentTaskId = DESK_ID))
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testIsDeskToFullscreenTransition_fullscreenWallpaperAndDesk_returnsFalse() {
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                            activityType = ACTIVITY_TYPE_STANDARD,
+                            intent = wallpaperIntent,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(taskId = DESK_ID, windowingMode = WINDOWING_MODE_FREEFORM)
+                    )
+                )
+                addChange(
+                    createChange(createTaskInfo(taskId = DESK_CHILD_ID1, parentTaskId = DESK_ID))
+                )
+            }
+        val result =
+            DeskToFullscreenTransition.isDeskToFullscreenTransition(info, displayController)
+        assertThat(result).isFalse()
+    }
+
     private fun createLauncherDisplayInfo(
         width: Int,
         height: Int,
@@ -411,8 +470,9 @@ class DeskToFullscreenTransitionTest {
         taskId: Int,
         parentTaskId: Int = -1,
         windowingMode: Int = WINDOWING_MODE_FREEFORM,
-        activityType: Int = ACTIVITY_TYPE_UNDEFINED,
+        activityType: Int = ACTIVITY_TYPE_STANDARD,
         displayId: Int = Display.DEFAULT_DISPLAY,
+        intent: Intent? = null,
     ): ActivityManager.RunningTaskInfo {
         return ActivityManager.RunningTaskInfo().apply {
             this.taskId = taskId
@@ -420,6 +480,9 @@ class DeskToFullscreenTransitionTest {
             this.configuration.windowConfiguration.windowingMode = windowingMode
             this.configuration.windowConfiguration.activityType = activityType
             this.displayId = displayId
+            if (intent != null) {
+                this.baseIntent = intent
+            }
         }
     }
 
@@ -442,5 +505,7 @@ class DeskToFullscreenTransitionTest {
         const val DESK_CHILD_ID1 = 1001
         const val DISPLAY_WIDTH = 1920
         const val DISPLAY_HEIGHT = 1080
+
+        val wallpaperIntent = Intent().apply { component = DesksUtils.DESKTOP_WALLPAPER_COMPONENT }
     }
 }
