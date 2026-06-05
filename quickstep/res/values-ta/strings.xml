@@ -98,6 +98,8 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"மேல்நோக்கி ஸ்வைப் செய்யுங்கள்"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"முகப்பு பட்டனைத் தட்டுங்கள்"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"டேப்லெட்"</string>
+    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
+    <skip />
     <string name="allset_device_type_phone" msgid="6842334562074507337">"மொபைல்"</string>
     <string name="action_share" msgid="2648470652637092375">"பகிர்"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"ஸ்கிரீன்ஷாட்"</string>
@@ -173,6 +175,8 @@
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"வலதுபுறம் நகர்த்தும்"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"அனைத்தையும் மூடும்"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"வட்டமிட்டுத் தேடல்"</string>
+    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <skip />
     <string name="header_app_icon_description" msgid="2184625881433608027">"ஆப்ஸ் ஐகான்"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"ஆப்ஸ் தலைப்பு"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"மூடும்"</string>

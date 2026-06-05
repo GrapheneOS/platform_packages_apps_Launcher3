@@ -98,6 +98,8 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"ওপৰলৈ ছোৱাইপ কৰক"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"বুটামটোত টিপক"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"টেবলেট"</string>
+    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
+    <skip />
     <string name="allset_device_type_phone" msgid="6842334562074507337">"ফ’ন"</string>
     <string name="action_share" msgid="2648470652637092375">"শ্বেয়াৰ কৰক"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"স্ক্ৰীনশ্বট"</string>
@@ -173,6 +175,8 @@
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"সোঁফাললৈ নিয়ক"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"সকলো অগ্ৰাহ্য কৰক"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"সন্ধান কৰিবৰ বাবে বৃত্ত"</string>
+    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <skip />
     <string name="header_app_icon_description" msgid="2184625881433608027">"এপৰ আইকন"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"এপৰ শিৰোনাম"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"বন্ধ কৰক"</string>

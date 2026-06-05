@@ -98,6 +98,8 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"वर स्वाइप करा"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"होम बटणावर टॅप करा"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"टॅबलेट"</string>
+    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
+    <skip />
     <string name="allset_device_type_phone" msgid="6842334562074507337">"फोन"</string>
     <string name="action_share" msgid="2648470652637092375">"शेअर करा"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"स्क्रीनशॉट"</string>
@@ -173,6 +175,8 @@
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"उजवीकडे हलवा"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"सर्व डिसमिस करा"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"शोधण्यासाठी वर्तुळ करा"</string>
+    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <skip />
     <string name="header_app_icon_description" msgid="2184625881433608027">"अ‍ॅपचा आयकन"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"अ‍ॅपचे शीर्षक"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"बंद करा"</string>
