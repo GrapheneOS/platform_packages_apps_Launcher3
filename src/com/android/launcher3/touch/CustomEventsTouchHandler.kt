@@ -69,8 +69,9 @@ class CustomEventsTouchHandler(
 
     var customActionsListener: CustomActionsListener? = null
 
-    // Whether mouse will drag via long-press-and-drag instead of immediate click-and-drag.
-    public var enableMouseLongPressForDrag = false
+    // Whether the view is scrollable, in which case mouse click-and-drag is handled by the
+    // view itself until it leaves the view bounds.
+    public var isScrollable = false
 
     /**
      * Processes a touch event.
@@ -99,7 +100,7 @@ class CustomEventsTouchHandler(
             return true
         }
 
-        if (shouldStartMouseDrag(event) && !enableMouseLongPressForDrag) {
+        if (shouldStartMouseDrag(event) && (!isScrollable || isEventOutsideBounds(event))) {
             performActions(ACTION_START_DRAG)
             return true
         }
@@ -126,8 +127,6 @@ class CustomEventsTouchHandler(
     override fun onLongPress(event: MotionEvent) {
         if (!isMouseEvent(event)) {
             performActions(ACTION_POPUP_MENU or ACTION_START_DRAG)
-        } else if (enableMouseLongPressForDrag) {
-            performActions(ACTION_START_DRAG)
         }
     }
 
@@ -146,7 +145,7 @@ class CustomEventsTouchHandler(
     private fun shouldStartMouseDrag(event: MotionEvent): Boolean {
         if (
             !isMouseEvent(event) ||
-                event.action != MotionEvent.ACTION_MOVE ||
+                event.actionMasked != MotionEvent.ACTION_MOVE ||
                 TouchUtil.isMouseRightClickDownOrMove(event) ||
                 isTrackpadMotionEvent(event)
         ) {
@@ -154,6 +153,10 @@ class CustomEventsTouchHandler(
         }
         val touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
         return abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop
+    }
+
+    private fun isEventOutsideBounds(event: MotionEvent): Boolean {
+        return event.x < 0 || event.x > view.width || event.y < 0 || event.y > view.height
     }
 
     private fun isMouseEvent(event: MotionEvent): Boolean {
