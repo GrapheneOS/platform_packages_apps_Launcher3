@@ -306,7 +306,6 @@ constructor(
         restoreEventLogger?.logSingleFavoritesItemRestoreFailed(
             itemType,
             errorType,
-            user,
             isArchived = isArchived,
         )
     }
