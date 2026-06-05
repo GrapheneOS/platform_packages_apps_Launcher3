@@ -32,6 +32,7 @@ import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfo.NO_ID
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.TaskItemInfo.Companion.isSameItem
 import com.android.launcher3.model.data.WorkspaceItemFactory
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -534,6 +535,12 @@ class TaskbarViewDragDropController(
                 return hotseatItems.size < activityContext.taskbarSpecsEvaluator.maxPinnableCount
             }
 
+        private fun isDragItemPinnable(item: ItemInfo?): Boolean {
+            return (item as? ItemInfoWithIcon)
+                ?.runtimeStatusFlags
+                ?.and(ItemInfoWithIcon.FLAG_NOT_PINNABLE) == 0
+        }
+
         override fun isDropEnabled(): Boolean {
             return true
         }
@@ -581,6 +588,7 @@ class TaskbarViewDragDropController(
 
             dragObject ?: return
             draggedInfo = extractItemInfoFromDragObject(dragObject)
+            if (!isDragItemPinnable(draggedInfo)) return
             if (!canPinMoreItems) return
 
             dragObject.getVisualCenter(dragObjectVisualCenter)
@@ -591,8 +599,10 @@ class TaskbarViewDragDropController(
 
         override fun onDragOver(dragObject: DropTarget.DragObject?) {
             dragObject ?: return
-            dragObject.getVisualCenter(dragObjectVisualCenter)
+            if (!isDragItemPinnable(draggedInfo)) return
             if (!canPinMoreItems) return
+
+            dragObject.getVisualCenter(dragObjectVisualCenter)
 
             val oldPinIndex = targetPinIndex
             if (!isOverflowDropTarget) {
@@ -635,6 +645,8 @@ class TaskbarViewDragDropController(
         }
 
         override fun acceptDrop(dragObject: DropTarget.DragObject?): Boolean {
+            if (!isDragItemPinnable(dragObject?.dragInfo)) return false
+
             // TODO(b/447444838): For now, only accept drops when the number of pinned items has
             // not reached limit. This will probably be modified after dropping to hotseat overflow
             // folder UX finalized.

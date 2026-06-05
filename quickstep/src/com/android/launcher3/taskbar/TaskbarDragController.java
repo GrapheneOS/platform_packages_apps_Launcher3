@@ -29,6 +29,8 @@ import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SEARCH_
 import static com.android.launcher3.logger.LauncherAtom.ContainerInfo.ContainerCase.EXTENDED_CONTAINERS;
 import static com.android.launcher3.logger.LauncherAtomExtensions.ExtendedContainers.ContainerCase.DEVICE_SEARCH_RESULT_CONTAINER;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_APP_LAUNCH_DRAGDROP;
+import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
+
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -81,6 +83,7 @@ import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.logger.LauncherAtom.ContainerInfo;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.shortcuts.DeepShortcutView;
@@ -524,6 +527,10 @@ public class TaskbarDragController extends DragController implements
 
     private boolean shouldStartSystemDragWithinLauncher(BubbleTextView originalView) {
         if (originalView.getTag() instanceof ItemInfo item) {
+            if (item instanceof ItemInfoWithIcon infoWithIcon
+                    && (infoWithIcon.runtimeStatusFlags & FLAG_NOT_PINNABLE) != 0) {
+                return false;
+            }
             return isItemFromAllApps(item) && enableTaskbarDragAndDrop();
         }
 
