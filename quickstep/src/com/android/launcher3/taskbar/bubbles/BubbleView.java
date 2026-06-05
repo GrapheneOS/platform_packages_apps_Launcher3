@@ -327,6 +327,24 @@ public class BubbleView extends ConstraintLayout {
         return mBubble;
     }
 
+    /** Returns whether the dot is currently animating. */
+    @VisibleForTesting
+    public boolean isDotAnimating() {
+        return mDotIsAnimating;
+    }
+
+    /** Returns the current scale of the dot. */
+    @VisibleForTesting
+    public float getDotScale() {
+        return mDotScale;
+    }
+
+    /** Returns the target scale the dot is animating to. */
+    @VisibleForTesting
+    public float getAnimatingToDotScale() {
+        return mAnimatingToDotScale;
+    }
+
     /** Updates the dot visibility if it's not suppressed based on whether it has unseen content. */
     public void updateDotVisibility(boolean animate) {
         if (mDotSuppressedForBubbleUpdate) {

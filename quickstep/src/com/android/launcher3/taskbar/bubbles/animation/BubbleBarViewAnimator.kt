@@ -635,7 +635,7 @@ class BubbleBarViewAnimator(
         this.animatingBubble = animatingBubble.copy(bubbleView = bubbleView, expand = isExpanding)
         if (!bubbleBarFlyoutController.hasFlyout()) {
             // if the flyout does not yet exist, then we're only animating the bubble bar.
-            // the animating bubble has been updated, so the when the flyout expands it will
+            // the animating bubble has been updated, so when the flyout expands it will
             // show the right message. we only need to update the dot visibility.
             bubbleView.updateDotVisibility(/* animate= */ !bubbleStashController.isStashed)
             return
