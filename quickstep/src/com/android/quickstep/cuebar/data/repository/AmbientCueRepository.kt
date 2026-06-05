@@ -553,6 +553,7 @@ constructor(
                 richCardContextHint = RichCardHint(clientSessionId, cardIds).toContextHint()
                 actionType = CARD_ACTION_TYPE_NAME
                 onPerformAction = {
+                    reportInsightEvent(InsightEvent.EVENT_USER_TAP, insight, loggingContext)
                     liveDataQueryBundle
                         ?.getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
                         ?.apply {
