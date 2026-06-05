@@ -167,8 +167,22 @@ constructor(
                                     }
 
                                     val onMessage: (Message) -> Unit = { msg ->
-                                        getCreatedUris(msg)?.run(onUrisCreated)
-                                        getFailedUris(msg)?.run(onUrisFailed)
+                                        runCatching {
+                                                Log.d(TAG, "Attempting to handle message")
+                                                getCreatedUris(msg)?.run(onUrisCreated)
+                                                getFailedUris(msg)?.run(onUrisFailed)
+                                            }
+                                            .also {
+                                                // NOTE: Ensure that all futures are completed when
+                                                // the file operation service finishes.
+                                                if (msg.what == CB_MSG_FINISH) {
+                                                    incompleteFutures.forEach { it.complete(null) }
+                                                    incompleteFutures.clear()
+                                                }
+                                            }
+                                            .onFailure { exception ->
+                                                Log.e(TAG, "Failed to handle message", exception)
+                                            }
                                     }
 
                                     context.contentResolver.call(
@@ -262,6 +276,7 @@ constructor(
         @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
         @VisibleForTesting const val CB_ARG_CREATED_URIS = "createdUris"
         @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
+        @VisibleForTesting const val CB_MSG_FINISH = 2
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
         @VisibleForTesting const val RET_SUCCESS = "success"
 

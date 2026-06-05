@@ -41,6 +41,7 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_FAILED_URIS
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_MSG_FINISH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_EXTRA_PREFIX
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.RET_SUCCESS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
@@ -55,6 +56,7 @@ import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -305,7 +307,11 @@ class FileOperationServiceProxyTest {
     }
 
     private fun testCopyOrMoveBatchToHomeScreen(method: Method, isMediaScanSuccessful: Boolean) {
-        data class TestCase(val documentUri: Uri, val expectSuccess: Boolean) {
+        data class TestCase(
+            val documentUri: Uri,
+            val expectSuccess: Boolean,
+            val isDropped: Boolean = false,
+        ) {
             val expectedUri: Uri? = if (expectSuccess) mock() else null
         }
 
@@ -324,6 +330,11 @@ class FileOperationServiceProxyTest {
                     TestCase(this, expectSuccess = false),
                     TestCase(this, expectSuccess = true),
                     TestCase(this, expectSuccess = false),
+
+                    // Test failure of dropped URIs.
+                    // NOTE: Dropped URIs must be at the end of the list.
+                    TestCase(mock(), expectSuccess = false, isDropped = true),
+                    TestCase(this, expectSuccess = false, isDropped = true),
                 )
             }
 
@@ -369,10 +380,11 @@ class FileOperationServiceProxyTest {
         // Mock file operation result.
         val createdUris = ArrayList<Uri>()
         val failedUris = ArrayList<Uri>()
-        val notifyFileOperationResult = {
+        val notifyFileOperationResult = { what: Int ->
             handler.allValues.firstOrNull()?.run {
                 dispatchMessageImpl(
                     Message.obtain().apply {
+                        setWhat(what)
                         data =
                             bundleOf(
                                 CB_ARG_CREATED_URIS to createdUris,
@@ -383,18 +395,31 @@ class FileOperationServiceProxyTest {
             }
         }
 
-        // Verify success/failure.
+        // Verify success/failure before finish.
         // NOTE: Futures do not complete until file operation results are received.
         futures.forEachIndexed { index, future ->
             assertThat(future.isDone).isFalse()
             val testCase = testCases[index]
-            when {
-                testCase.expectSuccess -> createdUris.add(testCase.expectedUri!!)
-                else -> failedUris.add(testCase.documentUri)
+            if (!testCase.isDropped) {
+                when {
+                    testCase.expectSuccess -> createdUris.add(testCase.expectedUri!!)
+                    else -> failedUris.add(testCase.documentUri)
+                }
+                notifyFileOperationResult(0)
+                assertThat(future.isDone).isTrue()
+                assertThat(future.get()).isEqualTo(testCase.expectedUri)
             }
-            notifyFileOperationResult()
+        }
+
+        // Verify failure after finish.
+        // NOTE: Futures do not complete until file operation finish is received.
+        val droppedTestCases = testCases.withIndex().filter { it.value.isDropped }
+        val droppedFutures = droppedTestCases.map { futures[it.index] }
+        assertThat(droppedFutures.any(CompletableFuture<Uri?>::isDone)).isFalse()
+        notifyFileOperationResult(CB_MSG_FINISH)
+        droppedFutures.forEach { future ->
             assertThat(future.isDone).isTrue()
-            assertThat(future.get()).isEqualTo(testCase.expectedUri)
+            assertThat(future.get()).isNull()
         }
     }
 
