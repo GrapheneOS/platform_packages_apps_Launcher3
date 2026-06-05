@@ -299,6 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ეკრანის შექმნა"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"აირჩიეთ კატეგორია, რათა დაამატოთ აპები\nდა ვიჯეტები თქვენი ტელეფონიდან"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"განლაგების არჩევა"</string>
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"განლაგების დამატება"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"აპების ჯგუფების არჩევა"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"მთავარ ეკრანზე დუბლიკატების ამოშლა"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ზემოთ აირჩიეთ აპების ჯგუფების კატეგორიები"</string>

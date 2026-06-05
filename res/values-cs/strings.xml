@@ -299,6 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Vytvoření obrazovky"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Vyberte kategorii k přidání aplikací\na widgetů z telefonu"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Vybrat rozvržení"</string>
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Přidejte rozvržení"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Vyberte skupiny aplikací"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Odstranit duplicitní aplikace na ploše"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Nahoře vyberte kategorie skupin aplikací"</string>
