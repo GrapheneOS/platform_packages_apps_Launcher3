@@ -309,9 +309,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
              LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "touching outside the focused task")) {
 
-            if (getTaskCount() < 2) {
+            if (getTaskCount() < 1) {
                 throw new IllegalStateException(
-                        "Need to have at least 2 tasks");
+                        "Need to have at least 1 tasks");
             }
 
             final UiObject2 currentTask = flingToFirstTask().getRightMostTaskOnScreen();
