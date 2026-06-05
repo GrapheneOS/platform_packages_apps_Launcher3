@@ -20,6 +20,7 @@ import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_ALL_APPS;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERFLOW;
 import static com.android.launcher3.Flags.enableSystemDrag;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
+import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
@@ -534,7 +535,8 @@ public class TaskbarDragController extends DragController implements
                 // TODO(297921594) clean it up when taskbar to desktop drag is implemented.
                 && !mControllers.taskbarDesktopModeController.isInDesktopModeAndNotInOverview(
                         mActivity.getDisplayId())
-                && !isTaskbarShownOnHome();
+                && !isTaskbarShownOnHome()
+                && !(allAppsSurface() && mControllers.taskbarStashController.isOnHome());
     }
 
     private boolean startSystemDragIfNeeded(BubbleTextView btv) {
