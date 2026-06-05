@@ -27,8 +27,8 @@ import android.animation.AnimatorSet;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.anim.AnimatorListeners;
@@ -48,6 +48,7 @@ import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SurfaceTransactionApplier;
+import com.android.quickstep.views.EmptyRecentsMessageView;
 import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsDismissUtils;
 import com.android.quickstep.views.RecentsView;
@@ -77,12 +78,16 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
     }
 
     @Override
-    public void init(OverviewActionsView actionsView, SplitSelectStateController splitController,
+    public void init(OverviewActionsView actionsView,
+            SplitSelectStateController splitController,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
             SurfaceTransactionApplier surfaceTransactionApplier,
-            @Nullable ViewGroup emptyRecentsMessageView) {
-        super.init(actionsView, splitController, desktopRecentsTransitionController,
-                surfaceTransactionApplier, emptyRecentsMessageView);
+            @NonNull EmptyRecentsMessageView emptyRecentsMessageView) {
+        super.init(actionsView,
+                splitController,
+                desktopRecentsTransitionController,
+                surfaceTransactionApplier,
+                emptyRecentsMessageView);
         if (mContainer instanceof RecentsWindowManager) {
             // These will be set during the state transition to DEFAULT
             return;

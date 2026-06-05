@@ -28,8 +28,8 @@ import android.content.Context;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.Launcher;
@@ -85,9 +85,12 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
             SplitSelectStateController splitPlaceholderView,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
             SurfaceTransactionApplier surfaceTransactionApplier,
-            @Nullable ViewGroup emptyRecentsMessageView) {
-        super.init(actionsView, splitPlaceholderView, desktopRecentsTransitionController,
-                surfaceTransactionApplier, emptyRecentsMessageView);
+            @NonNull EmptyRecentsMessageView emptyRecentsMessageView) {
+        super.init(actionsView,
+                splitPlaceholderView,
+                desktopRecentsTransitionController,
+                surfaceTransactionApplier,
+                emptyRecentsMessageView);
         setContentAlpha(0);
     }
 

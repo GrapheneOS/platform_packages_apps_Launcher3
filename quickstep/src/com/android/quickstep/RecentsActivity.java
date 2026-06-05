@@ -51,7 +51,6 @@ import android.view.RemoteAnimationAdapter;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl.Transaction;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.window.RemoteTransition;
 import android.window.SplashScreen;
@@ -99,6 +98,7 @@ import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.util.RecentsAtomicAnimationFactory;
 import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.TraceStateLoggerHelper;
+import com.android.quickstep.views.EmptyRecentsMessageView;
 import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
@@ -181,7 +181,8 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         recentsViewStub.setLayoutResource(R.layout.fallback_activity_recents_view);
         mFallbackRecentsView = (FallbackActivityRecentsView) recentsViewStub.inflate();
         mActionsView = rootView.findViewById(R.id.overview_actions_view);
-        ViewGroup emptyRecentsMessageView = rootView.findViewById(R.id.empty_recents_message_view);
+        EmptyRecentsMessageView emptyRecentsMessageView =
+                rootView.findViewById(R.id.empty_recents_message_view);
 
         if (DesktopModeStatus.canEnterDesktopMode(this)) {
             mDesktopRecentsTransitionController = new DesktopRecentsTransitionController(
@@ -189,8 +190,10 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
                     null /* depthController */
             );
         }
-        mFallbackRecentsView.init(mActionsView, mSplitSelectStateController,
-                mDesktopRecentsTransitionController, new SurfaceTransactionApplier(getRootView()),
+        mFallbackRecentsView.init(mActionsView,
+                mSplitSelectStateController,
+                mDesktopRecentsTransitionController,
+                new SurfaceTransactionApplier(getRootView()),
                 emptyRecentsMessageView);
 
         setContentView(rootView);
