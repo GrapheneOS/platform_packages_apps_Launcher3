@@ -1717,6 +1717,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         return animator;
     }
 
+    /** Returns the number of pinned Taskbar icons to ignore/hide outside desktop mode. */
+    public int getIgnorePinnedIconCountForNonDesktop() {
+        return mTaskbarView.getIgnoreTaskbarIconCount();
+    }
+
     private class TransitionEndBoundsChangedNotifier implements TransitionListener {
         private boolean mIsCanceled = true; // Start as disabled.
         private int mRunningTransitionsCount;
