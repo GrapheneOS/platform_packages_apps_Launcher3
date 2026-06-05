@@ -95,10 +95,11 @@ fun ChooseLayout(
     Scaffold(
         containerColor = Color.Transparent,
         content = { padding ->
-            val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-            val isCompactLandscape = LocalConfiguration.current.screenHeightDp < 480
+            val configuration = LocalConfiguration.current
+            val screenWidth = configuration.screenWidthDp.dp
+            val screenHeight = configuration.screenHeightDp.dp
+            val isCompactLandscape = configuration.screenHeightDp < 480
             val renderConfig = if (isCompactLandscape) COMPACT_LANDSCAPE_CONFIG else STANDARD_CONFIG
-
             Column(
                 modifier = Modifier.padding(padding).fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -116,12 +117,12 @@ fun ChooseLayout(
                     )
 
                 val context = LocalContext.current
-                val workspaceProfile =
+                val deviceProfile =
                     remember(context) {
-                        InvariantDeviceProfile.INSTANCE.get(context)
-                            .getDeviceProfile(context)
-                            .workspaceProfile
+                        InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
                     }
+                val workspaceProfile = deviceProfile.workspaceProfile
+
                 val cellAspectRatio =
                     remember(workspaceProfile) {
                         workspaceProfile.cellWidthPx.toFloat() /
@@ -138,15 +139,14 @@ fun ChooseLayout(
                     }
 
                 val cardSize =
-                    remember(
-                        screenWidth,
-                        cellAspectRatio,
-                        gridSize,
-                        cellLayoutBorderSpaceHorizontal,
-                        cellLayoutBorderSpaceVertical,
-                    ) {
+                    remember(screenWidth, screenHeight, deviceProfile, gridSize, density) {
+                        val topInset = with(density) { deviceProfile.insets.top.toDp() }
+                        val bottomInset = with(density) { deviceProfile.insets.bottom.toDp() }
                         ChooseLayoutMath.calculateCardSize(
                             screenWidth = screenWidth,
+                            screenHeight = screenHeight,
+                            topInset = topInset,
+                            bottomInset = bottomInset,
                             cellAspectRatio = cellAspectRatio,
                             gridColumns = gridSize.x,
                             gridRows = gridSize.y,
@@ -208,8 +208,8 @@ fun TitleBar(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = ChooseLayoutDimens.contentSidePadding)
-                .padding(top = 8.dp)
-                .height(64.dp)
+                .padding(top = ChooseLayoutDimens.titleBarTopPadding)
+                .height(ChooseLayoutDimens.titleBarHeight)
     ) {
         Box(modifier = Modifier.align(Alignment.CenterStart)) { OrganizerBackButton(onBack) }
         Text(
@@ -249,11 +249,7 @@ fun LayoutPreview(
             height = height,
             gridSize = gridSize,
             spacing = spacing,
-            modifier =
-                Modifier.padding(
-                    horizontal = ChooseLayoutDimens.previewInsetHorizontal,
-                    vertical = ChooseLayoutDimens.previewInsetVertical,
-                ),
+            modifier = Modifier.padding(horizontal = spacing.x, vertical = spacing.y),
         ) {
             for (itemInfo in itemsInScreen) {
                 when (itemInfo) {
@@ -443,6 +439,8 @@ object ChooseLayoutDimens {
     val spacerBelowDots = 32.dp
     val compactAddButtonHeight = 40.dp
     val landscapeSpacerBelowPager = 8.dp
+    val titleBarHeight = 64.dp
+    val titleBarTopPadding = 8.dp
 }
 
 /**
