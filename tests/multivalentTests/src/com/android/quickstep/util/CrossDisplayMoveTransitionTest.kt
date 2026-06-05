@@ -155,6 +155,22 @@ class CrossDisplayMoveTransitionTest {
             return this
         }
 
+        fun addOpeningActivityEmbeddingChange(
+            parent: Change,
+            leash: SurfaceControl = mock<SurfaceControl>(),
+            mode: Int = WindowManager.TRANSIT_OPEN,
+            endRelOffsetX: Int = 0,
+            endRelOffsetY: Int = 0,
+            endAbsBounds: android.graphics.Rect = android.graphics.Rect(0, 0, 0, 0),
+        ): Change =
+            addChange(leash = leash) { change ->
+                change.mode = mode
+                change.flags = FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY
+                change.parent = parent.getContainer()
+                change.setEndRelOffset(endRelOffsetX, endRelOffsetY)
+                change.setEndAbsBounds(endAbsBounds)
+            }
+
         fun addGenericTask(mode: Int): Change {
             return addChange { change ->
                 change.mode = mode
@@ -397,5 +413,29 @@ class CrossDisplayMoveTransitionTest {
         CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
 
         // No crash is a pass
+    }
+
+    @Test
+    fun setupInitialAnimationState_openingActivityEmbedding_usesRelOffset() {
+        val builder = TransitionInfoBuilder().addRoot(isSrc = false).addCrossDisplayTask()
+        val taskChange = builder.crossDisplayTask!!
+
+        val openingLeash = mock<SurfaceControl>()
+        builder.addOpeningActivityEmbeddingChange(
+            parent = taskChange,
+            leash = openingLeash,
+            endRelOffsetX = 10,
+            endRelOffsetY = 20,
+            endAbsBounds = android.graphics.Rect(30, 40, 130, 140),
+        )
+        val info = builder.build()
+        val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
+
+        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+
+        // Verify that the child is reparented to its parent task leash
+        verify(mockTransaction).reparent(openingLeash, moveInfo.dstTaskLeash)
+        // Verify that the child's rel offset (10, 20) is used instead of abs bounds (30, 40)
+        verify(mockTransaction).setPosition(openingLeash, 10f, 20f)
     }
 }
