@@ -23,7 +23,6 @@ import android.hardware.input.InputManager
 import android.view.IWindowManager
 import android.view.WindowManagerGlobal
 import androidx.core.content.getSystemService
-import com.android.launcher3.DeviceProfile
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.views.ActivityContext
@@ -38,8 +37,6 @@ import com.android.quickstep.recents.data.PointerRepositoryImpl
 import com.android.quickstep.recents.data.RecentTasksDataSource
 import com.android.quickstep.recents.data.RecentTasksKeysDataSource
 import com.android.quickstep.recents.data.RecentTasksRepository
-import com.android.quickstep.recents.data.RecentsDeviceProfileRepository
-import com.android.quickstep.recents.data.RecentsDeviceProfileRepositoryImpl
 import com.android.quickstep.recents.data.RecentsRotationStateRepository
 import com.android.quickstep.recents.data.RecentsRotationStateRepositoryImpl
 import com.android.quickstep.recents.data.TaskVisualsChangeNotifier
@@ -93,12 +90,6 @@ interface LauncherRecentsModule {
     @ActivityContextSingleton
     @Binds
     fun bindPointerRepository(impl: PointerRepositoryImpl): PointerRepository
-
-    @ActivityContextSingleton
-    @Binds
-    fun bindRecentsDeviceProfileRepository(
-        impl: RecentsDeviceProfileRepositoryImpl
-    ): RecentsDeviceProfileRepository
 
     @Binds fun bindRecentTasksKeysDataSource(impl: RecentTasksList): RecentTasksKeysDataSource
 
@@ -160,11 +151,5 @@ interface LauncherRecentsModule {
         fun provideRecentsRotationStateRepository(
             recentsOrientedState: RecentsOrientedState
         ): RecentsRotationStateRepository = RecentsRotationStateRepositoryImpl(recentsOrientedState)
-
-        @ActivityContextSingleton
-        @Provides
-        fun provideDeviceProfileGetter(
-            recentsViewContainer: RecentsViewContainer
-        ): DeviceProfile.Getter = DeviceProfile.Getter { recentsViewContainer.deviceProfile }
     }
 }
