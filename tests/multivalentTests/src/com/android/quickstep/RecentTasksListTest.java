@@ -29,6 +29,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static junit.framework.TestCase.assertNull;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
@@ -108,6 +109,7 @@ public class RecentTasksListTest {
 
     // Class under test
     private RecentTasksList mRecentTasksList;
+    private IRecentTasksListener mBinderListener;
 
     @Before
     public void setup() {
@@ -116,8 +118,9 @@ public class RecentTasksListTest {
         when(mVirtualDeviceManager.getDeviceIdForDisplayId(anyInt()))
                 .thenReturn(Context.DEVICE_ID_DEFAULT);
 
-        doReturn(new OneWayBinderList<>(IRecentTasksListener.Stub::asInterface))
-                .when(mSystemUiProxy).getRecentTasksListeners();
+        OneWayBinderList<IRecentTasksListener> binderList =
+                new OneWayBinderList<>(IRecentTasksListener.Stub::asInterface);
+        doReturn(binderList).when(mSystemUiProxy).getRecentTasksListeners();
 
         FakeDesktopState desktopState = new FakeDesktopState();
         desktopState.setCanEnterDesktopMode(true);
@@ -125,13 +128,31 @@ public class RecentTasksListTest {
         mRecentTasksList = new RecentTasksList(mContext, MAIN_EXECUTOR,
                 mSystemUiProxy, mTopTaskTracker, mock(DaggerSingletonTracker.class),
                 mAutomationRepository, UI_HELPER_EXECUTOR, desktopState);
+
+        mBinderListener = binderList.getIInterface();
     }
 
     @Test
     public void onRecentTasksChanged_doesNotFetchTasks() throws Exception {
-        mRecentTasksList.onRecentTasksChanged();
+        mRecentTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
         verify(mSystemUiProxy, times(0))
                 .getRecentTasks(anyInt(), anyInt());
+    }
+
+    @Test
+    public void onRecentTasksChanged_propagatesFlagsAndInvalidatesTaskList() throws Exception {
+        RecentsModel.RecentTasksChangedListener mockListener =
+                mock(RecentsModel.RecentTasksChangedListener.class);
+        mRecentTasksList.setRecentTasksChangedListener(mockListener);
+
+        int changeId = mRecentTasksList.getTasks(false, (tasks, id) -> {}, (task) -> true);
+        assertTrue(mRecentTasksList.isTaskListValid(changeId));
+
+        mBinderListener.onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
+        MAIN_EXECUTOR.submit(() -> {}).get();
+
+        assertFalse(mRecentTasksList.isTaskListValid(changeId));
+        verify(mockListener).onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
     }
 
     @Test
