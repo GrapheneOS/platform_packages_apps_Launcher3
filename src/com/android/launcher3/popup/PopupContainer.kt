@@ -51,6 +51,7 @@ import com.android.launcher3.popup.ui.PopupViewModel
 import com.android.launcher3.popup.ui.SystemShortcutClickEvent
 import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.util.ShortcutUtil
+import com.android.launcher3.util.TouchUtil.isMouseRightClickDownOrMove
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
 
@@ -282,6 +283,9 @@ open class PopupContainer<T : ActivityContext>(
                 // We let touches on the original view go through so that users can launch
                 // the item with one tap.
                 return !dl.isEventOverView(originalView, ev)
+            } else if (isMouseRightClickDownOrMove(ev)) {
+                close(true)
+                return true
             }
         }
         return false
