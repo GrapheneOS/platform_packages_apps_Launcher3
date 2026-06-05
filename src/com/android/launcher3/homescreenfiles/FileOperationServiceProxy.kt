@@ -20,6 +20,7 @@ import android.Manifest.permission.MANAGE_DOCUMENTS
 import android.content.ClipDescription
 import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -27,17 +28,20 @@ import android.os.Message
 import android.os.PersistableBundle
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.MediaStore.Files.FileColumns.DATA
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.BundleCompat
 import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.concurrent.annotations.Background
+import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LooperExecutor
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import javax.inject.Inject
 
 /**
@@ -50,8 +54,9 @@ class FileOperationServiceProxy
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
-    @Background private val executor: LooperExecutor,
+    @Background private val looperExecutor: LooperExecutor,
     private val messengerFactory: MessengerFactory,
+    @ThreadPool private val threadPoolExecutor: Executor,
 ) {
     /** Denotes a method supported by the file operation service. */
     enum class Method(val stringValue: String) {
@@ -137,7 +142,16 @@ constructor(
                                     val onUrisCreated: (List<Uri>) -> Unit = { uris ->
                                         uris.drop(alreadyCreatedUrisCount).forEach {
                                             alreadyCreatedUrisCount += 1
-                                            incompleteFutures.removeFirstOrNull()?.complete(it)
+                                            incompleteFutures.removeFirstOrNull()?.run {
+
+                                                // NOTE: The file operation service triggers a media
+                                                // scan after creating a new URI that ideally should
+                                                // complete before we start interacting with it.
+                                                // Trigger an additional media scan on a best effort
+                                                // basis so that we can wait for all media scans to
+                                                // complete before resolving our future.
+                                                scan(it).whenComplete { _, _ -> complete(it) }
+                                            }
                                         }
                                     }
 
@@ -178,7 +192,7 @@ constructor(
                             futures.forEach { it.complete(null) }
                         }
                     },
-                    executor,
+                    looperExecutor,
                 )
             }
 
@@ -189,7 +203,7 @@ constructor(
      */
     private fun createCallback(onMessage: (Message) -> Unit) =
         messengerFactory.create(
-            Handler(executor.looper) { msg ->
+            Handler(looperExecutor.looper) { msg ->
                 onMessage.invoke(msg)
                 true
             }
@@ -202,6 +216,40 @@ constructor(
     /** Returns the list of failed URIs, if any exist, from the specified message. */
     private fun getFailedUris(msg: Message) =
         BundleCompat.getParcelableArrayList(msg.data, CB_ARG_FAILED_URIS, Uri::class.java)
+
+    /** Attempts to retrieve the path for the specified [uri]. */
+    private fun getPath(uri: Uri): CompletableFuture<String?> =
+        CompletableFuture.supplyAsync(
+            {
+                runCatching {
+                        Log.d(TAG, "Attempting to retrieve path")
+                        context.contentResolver.query(uri, arrayOf(DATA), null, null)?.use {
+                            if (it.moveToFirst()) it.getString(it.getColumnIndexOrThrow(DATA))
+                            else null
+                        }
+                    }
+                    .onFailure { Log.e(TAG, "Failed to retrieve path", it) }
+                    .onSuccess { if (it == null) Log.e(TAG, "Failed to retrieve path") }
+                    .getOrNull()
+            },
+            threadPoolExecutor,
+        )
+
+    /** Attempts to scan the file backed by the specified [uri]. */
+    private fun scan(uri: Uri) =
+        CompletableFuture<Void>().also { future ->
+            Log.d(TAG, "Attempting to scan")
+            getPath(uri).thenAccept { path ->
+                if (path.isNullOrEmpty()) {
+                    Log.e(TAG, "Failed to scan")
+                    future.complete(null)
+                    return@thenAccept
+                }
+                MediaScannerConnection.scanFile(context, arrayOf(path), null) { path, uri ->
+                    future.complete(null)
+                }
+            }
+        }
 
     companion object {
         private const val TAG = "FileOperationServiceProxy"
