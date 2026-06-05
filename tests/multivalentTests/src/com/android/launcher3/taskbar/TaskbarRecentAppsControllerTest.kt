@@ -2438,6 +2438,8 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
     fun init_inDesktopMode_filtersPreviousShownTasksCorrectly() {
+        // Wait for the background reload task queued during setUp() to complete.
+        waitForTaskbarUiThreadSync()
         setInDesktopMode(true)
 
         val desktopTask =
@@ -2464,6 +2466,8 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKBAR_UI_THREAD)
     fun init_inTabletMode_doesNotFilterPreviousShownTasks() {
+        // Wait for the background reload task queued during setUp() to complete.
+        waitForTaskbarUiThreadSync()
         setInDesktopMode(false)
 
         val desktopTask =
