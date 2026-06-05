@@ -930,8 +930,7 @@ public class TaskbarLauncherStateController {
                 mControllers.taskbarStashController.updateStateForFlag(FLAG_IN_APP, true);
                 mControllers.taskbarStashController.updateStateForFlag(
                         FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
-                        activityContext.shouldShowHomeBehindDesktop()
-                                && activityContext.isInDesktopMode());
+                        activityContext.shouldShowHomeBehindDesktop() && isVisibleBehindDesktop());
                 mControllers.taskbarStashController.applyState(0);
             }
         } else if (mIconAlignment.isAnimatingToValue(toAlignment)
