@@ -21,6 +21,9 @@ import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
+import android.database.MatrixCursor
+import android.media.MediaScannerConnection
+import android.media.MediaScannerConnection.OnScanCompletedListener
 import android.net.Uri
 import android.os.Handler
 import android.os.Message
@@ -29,6 +32,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.MediaStore.Files.FileColumns.DATA
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
@@ -51,6 +55,7 @@ import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.Executor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -63,6 +68,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -71,18 +77,22 @@ import org.mockito.kotlin.whenever
 class FileOperationServiceProxyTest {
 
     private val documentsContract = staticMockHelper<DocumentsContract>()
+    private val mediaScannerConnection = staticMockHelper<MediaScannerConnection>()
     private val mediaStore = staticMockHelper<MediaStore>()
 
     @get:Rule(order = 1) val flags = SetFlagsRule()
-    @get:Rule(order = 2) val mockito = StaticMockRule(documentsContract, mediaStore)
+
+    @get:Rule(order = 2)
+    val mockito = StaticMockRule(documentsContract, mediaScannerConnection, mediaStore)
 
     @get:Rule(order = 3)
     val lazyInitRule = lazyRule(lazyP(SandboxApplication::class.java) { spy(SandboxApplication()) })
 
     @Mock private lateinit var contentResolver: ContentResolver
-    @Mock private lateinit var executor: LooperExecutor
+    @Mock private lateinit var looperExecutor: LooperExecutor
     @Mock private lateinit var messengerFactory: MessengerFactory
     @Mock private lateinit var packageManager: PackageManager
+    @Mock private lateinit var threadPoolExecutor: Executor
 
     private lateinit var app: SandboxApplication
     private lateinit var proxy: FileOperationServiceProxy
@@ -193,12 +203,20 @@ class FileOperationServiceProxyTest {
             isMediaStoreUri = true,
             expectSuccess = true,
         )
+
+        // Case: Media scan fails.
+        testCopyOrMoveToHomeScreen(
+            method = method,
+            isMediaScanSuccessful = false,
+            expectSuccess = true,
+        )
     }
 
     private fun testCopyOrMoveToHomeScreen(
         method: Method,
         isDocumentUri: Boolean = true,
         isEnqueueSuccessful: Boolean = true,
+        isMediaScanSuccessful: Boolean = true,
         isMediaStoreUri: Boolean = true,
         isOperationSuccessful: Boolean = true,
         expectSuccess: Boolean,
@@ -231,6 +249,14 @@ class FileOperationServiceProxyTest {
         documentsContract
             .whenever { DocumentsContract.isDocumentUri(eq(app), eq(uri)) }
             .thenReturn(isDocumentUri)
+
+        // Mock media scan dependencies.
+        whenever(contentResolver.query(any(), eq(arrayOf(DATA)), isNull(), isNull())).thenAnswer {
+            when (isMediaScanSuccessful) {
+                true -> MatrixCursor(arrayOf(DATA)).apply { addRow(arrayOf("absolutePath")) }
+                false -> MatrixCursor(null)
+            }
+        }
 
         // Mock media store.
         mediaStore
@@ -267,16 +293,18 @@ class FileOperationServiceProxyTest {
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyBatchToHomeScreen() {
-        testCopyOrMoveBatchToHomeScreen(method = COPY)
+        testCopyOrMoveBatchToHomeScreen(method = COPY, isMediaScanSuccessful = false)
+        testCopyOrMoveBatchToHomeScreen(method = COPY, isMediaScanSuccessful = true)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     fun testCopyOrMoveBatchToHomeScreen() {
-        testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE)
+        testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE, isMediaScanSuccessful = false)
+        testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE, isMediaScanSuccessful = true)
     }
 
-    private fun testCopyOrMoveBatchToHomeScreen(method: Method) {
+    private fun testCopyOrMoveBatchToHomeScreen(method: Method, isMediaScanSuccessful: Boolean) {
         data class TestCase(val documentUri: Uri, val expectSuccess: Boolean) {
             val expectedUri: Uri? = if (expectSuccess) mock() else null
         }
@@ -326,6 +354,14 @@ class FileOperationServiceProxyTest {
         documentsContract
             .whenever { DocumentsContract.isDocumentUri(eq(app), any()) }
             .thenAnswer { documentUris.contains(it.getArgument<Uri>(1)) }
+
+        // Mock media scan dependencies.
+        whenever(contentResolver.query(any(), eq(arrayOf(DATA)), isNull(), isNull())).thenAnswer {
+            when (isMediaScanSuccessful) {
+                true -> MatrixCursor(arrayOf(DATA)).apply { addRow(arrayOf("absolutePath")) }
+                false -> MatrixCursor(null)
+            }
+        }
 
         // Attempt to copy or move batch to home screen.
         val futures = proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath)
@@ -391,12 +427,15 @@ class FileOperationServiceProxyTest {
         assertTrue(proxy.isSupportedUntrusted(description))
     }
 
-    private fun createProxy() = FileOperationServiceProxy(app, executor, messengerFactory)
+    private fun createProxy() =
+        FileOperationServiceProxy(app, looperExecutor, messengerFactory, threadPoolExecutor)
 
     private fun initMocks() {
         initMockApp()
-        initMockExecutor()
+        initMockLooperExecutor()
+        initMockMediaScannerConnection()
         initMockPackageManager()
+        initMockThreadPoolExecutor()
     }
 
     private fun initMockApp() {
@@ -404,9 +443,19 @@ class FileOperationServiceProxyTest {
         whenever(app.packageManager).thenReturn(packageManager)
     }
 
-    private fun initMockExecutor() {
-        whenever(executor.looper).thenReturn(mock())
-        whenever(executor.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
+    private fun initMockLooperExecutor() {
+        whenever(looperExecutor.looper).thenReturn(mock())
+        whenever(looperExecutor.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
+    }
+
+    private fun initMockMediaScannerConnection() {
+        mediaScannerConnection
+            .whenever { MediaScannerConnection.scanFile(eq(app), any(), isNull(), any()) }
+            .thenAnswer { invocation ->
+                val pathList = invocation.getArgument<Array<String>>(1)
+                val listener = invocation.getArgument<OnScanCompletedListener>(3)
+                pathList.forEach { path -> listener.onScanCompleted(path, mock<Uri>()) }
+            }
     }
 
     private fun initMockPackageManager() {
@@ -415,6 +464,10 @@ class FileOperationServiceProxyTest {
         whenever(packageManager.resolveContentProvider(AUTH, 0)).thenReturn(providerInfo)
         whenever(packageManager.checkPermission(MANAGE_DOCUMENTS, FILE_OPERATION_SERVICE_PKG_NAME))
             .thenReturn(PackageManager.PERMISSION_GRANTED)
+    }
+
+    private fun initMockThreadPoolExecutor() {
+        whenever(threadPoolExecutor.execute(any())).thenAnswer { it.getArgument<Runnable>(0).run() }
     }
 
     companion object {
