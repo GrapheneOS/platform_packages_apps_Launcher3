@@ -421,7 +421,12 @@ constructor(
             }
             restoreEventLogger?.logSingleFavoritesItemRestored(info.itemType)
         } else if (info.id != ItemInfo.NO_ID) {
-            markDeleted("Item position overlap", RestoreError.OVERLAPPING_ITEM)
+            val isArchived = (info as? ItemInfoWithIcon)?.isArchived ?: false
+            markDeleted(
+                "Item position overlap",
+                RestoreError.OVERLAPPING_ITEM,
+                isArchived = isArchived,
+            )
         }
     }
 

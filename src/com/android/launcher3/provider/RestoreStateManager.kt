@@ -27,6 +27,8 @@ import javax.inject.Inject
 class RestoreStateManager @Inject constructor(private val launcherPrefs: LauncherPrefs) {
     fun isPending() = launcherPrefs.has(LauncherPrefs.RESTORE_DEVICE)
 
+    fun isDeferred() = launcherPrefs.get(LauncherPrefs.IS_RESTORE_DEFERRED)
+
     fun isRestoredDeviceMultiDisplay() =
         launcherPrefs.get(LauncherPrefs.RESTORE_DEVICE) == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
 
@@ -63,10 +65,19 @@ class RestoreStateManager @Inject constructor(private val launcherPrefs: Launche
         fun setPending(context: Context) {
             val deviceGridState = DeviceGridState(context)
             FileLog.d(TAG, "restore initiated from backup: DeviceGridState=$deviceGridState")
+
+            val isSetupComplete =
+                android.provider.Settings.Secure.getInt(
+                    context.contentResolver,
+                    "user_setup_complete",
+                    0,
+                ) != 0
+
             LauncherPrefs.get(context)
                 .putSync(
                     LauncherPrefs.RESTORE_DEVICE.to(deviceGridState.deviceType),
                     LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE.to(true),
+                    LauncherPrefs.IS_RESTORE_DEFERRED.to(isSetupComplete),
                 )
         }
     }
