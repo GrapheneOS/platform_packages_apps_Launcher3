@@ -1500,6 +1500,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 mOverlayManager.hideOverlay(/* animate */true);
             }
             AbstractFloatingView.closeAllOpenViews(this);
+            dismissKeyboardShortcutsHelper();
             getStateManager().goToState(ALL_APPS, true /* animated */,
                     new AnimationSuccessListener() {
                         @Override
