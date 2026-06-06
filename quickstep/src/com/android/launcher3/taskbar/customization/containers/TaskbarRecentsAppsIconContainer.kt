@@ -131,6 +131,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     val overflowView: TaskbarOverflowView =
         taskbarIconsContainerOverflowHelper.taskbarContainerOverflowView
 
+    val isOverflowViewShowing: Boolean
+        get() = overflowView in this
+
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
 
     init {
@@ -169,6 +172,10 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
                 numMaxIcons,
             )
 
+        if (isOverflowViewShowing && taskbarContainerIconsBySection.overflownItems.isEmpty()) {
+            removeView(overflowView)
+        }
+
         TaskbarIconContainerUtil.forEachIcon(
             "TaskbarRecentsAppIconContainer#forEachIcon.icon",
             taskbarContainerIconsBySection.nonOverflownItems,
@@ -187,7 +194,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
                 return@forEachIcon
             }
 
-            addView(itemView, lp)
+            val hasOverflow = childCount > 0 && getChildAt(0) is TaskbarOverflowView
+            val physicalIndex = if (hasOverflow) index + 1 else index
+            addView(itemView, physicalIndex, lp)
 
             updateItem(itemView, item)
 
@@ -200,9 +209,16 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             itemView.setTag(R.id.taskbar_icon_has_hover_listener, true)
         }
 
-        // Recycle the remaining view if view count is more than items to show
-        while (childCount > taskbarContainerIconsBySection.nonOverflownItems.size) {
-            itemViewFactory.removeAndRecycle(this[childCount - 1])
+        // Recycle the remaining views if view count is more than items to show
+        val expectedChildCount =
+            taskbarContainerIconsBySection.nonOverflownItems.size +
+                (if (isOverflowViewShowing) 1 else 0)
+        for (i in childCount - 1 downTo 0) {
+            if (childCount <= expectedChildCount) break
+            val child = getChildAt(i)
+            if (child != overflowView) {
+                itemViewFactory.removeAndRecycle(child)
+            }
         }
 
         if (isOverflowEnabled) {
