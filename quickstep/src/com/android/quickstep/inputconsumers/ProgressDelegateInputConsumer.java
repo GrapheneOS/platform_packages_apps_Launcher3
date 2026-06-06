@@ -37,14 +37,13 @@ import android.view.RemoteAnimationTarget;
 import android.window.TransitionInfo;
 
 import com.android.app.animation.Interpolators;
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimatorListeners;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.SingleAxisSwipeDetector;
-import com.android.launcher3.util.DisplayController;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.InputConsumer;
 import com.android.quickstep.MultiStateCallback;
@@ -52,6 +51,7 @@ import com.android.quickstep.RecentsAnimationCallbacks;
 import com.android.quickstep.RecentsAnimationController;
 import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.TaskAnimationManager;
+import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.SurfaceTransaction;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
 import com.android.systemui.shared.recents.model.ThumbnailData;
@@ -136,8 +136,7 @@ public class ProgressDelegateInputConsumer implements InputConsumer,
 
         String SUWTheme = SystemProperties.get(SUW_THEME_SYSTEM_PROPERTY, "");
         mIsNewExpressiveThemeAnimation = (SUWTheme.equals(GLIF_EXPRESSIVE_THEME)
-                || SUWTheme.equals(GLIF_EXPRESSIVE_LIGHT_THEME))
-                && Flags.enableNewAllSetAnimation();
+                || SUWTheme.equals(GLIF_EXPRESSIVE_LIGHT_THEME));
     }
 
     @Override
@@ -240,8 +239,12 @@ public class ProgressDelegateInputConsumer implements InputConsumer,
     private void onFlingFinished() {
         boolean endToHome = mFlingEndsOnHome == null ? true : mFlingEndsOnHome;
         if (mRecentsAnimationController != null) {
-            mRecentsAnimationController.finishController(endToHome /* toHome */,
-                    null /* callback */, false /* sendUserLeaveHint */);
+            mRecentsAnimationController.finishController(
+                    /* toHome= */ endToHome,
+                    /* callback= */ null,
+                    /* sendUserLeaveHint= */ false,
+                    /* reason= */ new ActiveGestureLog.CompoundString(
+                            "ProgressDelegateInputConsumer.onFlingFinished"));
         } else if (endToHome) {
             startHomeIntentSafely(mContext, null, TAG, getDisplayId());
         }

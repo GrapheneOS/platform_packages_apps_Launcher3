@@ -41,6 +41,7 @@ import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -223,7 +224,11 @@ public class AllAppsEduView extends AbstractFloatingView {
                 mGradient.setAlpha(0);
             }
         });
-        mLauncher.getAppsView().setVisibility(View.VISIBLE);
+
+        if (!Flags.allAppsSurface()) {
+            // All Apps is shown in Taskbar Overlay if the flag is enabled.
+            mLauncher.getAppsView().setVisibility(View.VISIBLE);
+        }
         mAnimation.play(intro);
 
         ValueAnimator closeAllApps = ValueAnimator.ofFloat(maxAllAppsProgress, 0f);
@@ -268,7 +273,9 @@ public class AllAppsEduView extends AbstractFloatingView {
         DragLayer.LayoutParams lp = new DragLayer.LayoutParams(mWidthPx, mMaxHeightPx);
         lp.ignoreInsets = true;
         lp.leftMargin = (grid.getDeviceProperties().getWidthPx() - mWidthPx) / 2;
-        lp.topMargin = grid.getDeviceProperties().getHeightPx() - grid.hotseatBarSizePx - mMaxHeightPx;
+        lp.topMargin = grid.getDeviceProperties().getHeightPx()
+                - grid.getHotseatProfile().getBarSizePx()
+                - mMaxHeightPx;
         setLayoutParams(lp);
     }
 

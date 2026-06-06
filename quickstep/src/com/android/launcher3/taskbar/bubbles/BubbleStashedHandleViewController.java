@@ -29,12 +29,15 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.RevealOutlineAnimation;
 import com.android.launcher3.anim.RoundedRectRevealOutlineProvider;
 import com.android.launcher3.taskbar.StashedHandleView;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
+import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController;
 import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.MultiPropertyFactory;
@@ -50,6 +53,7 @@ public class BubbleStashedHandleViewController {
 
     private final TaskbarActivityContext mActivity;
     private final StashedHandleView mStashedHandleView;
+    private final TaskbarUiState mTaskbarUiState;
     private final MultiValueAlpha mStashedHandleAlpha;
     private float mTranslationForSwipeY;
     private float mTranslationForStashY;
@@ -81,9 +85,10 @@ public class BubbleStashedHandleViewController {
     private boolean mHiddenForHomeButtonDisabled;
 
     public BubbleStashedHandleViewController(TaskbarActivityContext activity,
-            StashedHandleView stashedHandleView) {
+            StashedHandleView stashedHandleView, TaskbarUiState taskbarUiState) {
         mActivity = activity;
         mStashedHandleView = stashedHandleView;
+        mTaskbarUiState = taskbarUiState;
         mStashedHandleAlpha = new MultiValueAlpha(mStashedHandleView, 1);
     }
 
@@ -103,7 +108,7 @@ public class BubbleStashedHandleViewController {
         // Use the max translation for bubble bar whether it is on the home screen or in app.
         // Use values directly from device profile to avoid referencing other bubble controllers
         // during init flow.
-        int maxTy = Math.max(deviceProfile.hotseatBarBottomSpacePx,
+        int maxTy = Math.max(deviceProfile.getHotseatProfile().getBarBottomSpacePx(),
                 deviceProfile.getTaskbarProfile().getBottomMargin());
         // Adjust handle view size to accommodate the handle morphing into the bubble bar
         mStashedHandleView.getLayoutParams().height = barSize + maxTy;
@@ -112,6 +117,10 @@ public class BubbleStashedHandleViewController {
 
         mStashedBubbleBarHeight = resources.getDimensionPixelSize(
                 R.dimen.bubblebar_stashed_size);
+        mTaskbarUiState.setIsBubbleBarStashedHandlerViewVisible(
+                mStashedHandleView.getVisibility() == VISIBLE);
+        mTaskbarUiState.setStashedBubbleBarHeightPx(mStashedBubbleBarHeight);
+
         mStashedHandleView.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -131,15 +140,23 @@ public class BubbleStashedHandleViewController {
                     public Rect getSampledRegion(View sampledView) {
                         return mStashedHandleView.getSampledRegion();
                     }
-                }, Executors.MAIN_EXECUTOR, Executors.UI_HELPER_EXECUTOR);
+                }, Executors.getTaskbarUiThread(), Executors.UI_HELPER_EXECUTOR);
 
-        mStashedHandleView.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) ->
-                updateBounds(mBarViewController.getBubbleBarLocation()));
+        mStashedHandleView.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> {
+            updateBounds(mBarViewController.getBubbleBarLocation());
+            mTaskbarUiState.setIsBubbleBarStashedHandlerViewVisible(
+                    view.getVisibility() == VISIBLE);
+        });
     }
 
     /** Returns the [PhysicsAnimator] for the stashed handle view. */
     public PhysicsAnimator<View> getPhysicsAnimator() {
         return PhysicsAnimator.getInstance(mStashedHandleView);
+    }
+
+    /** Updates the handle bounds. */
+    public void updateBounds() {
+        updateBounds(mBarViewController.getBubbleBarLocation());
     }
 
     private void updateBounds(BubbleBarLocation bubbleBarLocation) {
@@ -161,6 +178,9 @@ public class BubbleStashedHandleViewController {
                 stashedCenterX + mStashedHandleWidth / 2,
                 stashedCenterY + mStashedHandleHeight / 2
         );
+        if (mTaskbarUiState != null) {
+            mTaskbarUiState.setBubbleBarStashedHandleViewRect(mStashedHandleBounds);
+        }
         mStashedHandleView.updateSampledRegion(mStashedHandleBounds);
         mStashedHandleView.setPivotX(stashedCenterX);
         mStashedHandleView.setPivotY(stashedCenterY);
@@ -202,6 +222,12 @@ public class BubbleStashedHandleViewController {
         }
     }
 
+    /** Returns whether the handle is hidden for SysUI. */
+    @VisibleForTesting
+    public boolean isHiddenForSysui() {
+        return mHiddenForSysui;
+    }
+
     /**
      * Called when the handle should be hidden (or shown) because there are no bubbles
      * (or 1+ bubbles).
@@ -211,6 +237,12 @@ public class BubbleStashedHandleViewController {
             mHiddenForNoBubbles = hidden;
             updateVisibilityForStateChange();
         }
+    }
+
+    /** Returns whether the handle is hidden because there aren't bubbles. */
+    @VisibleForTesting
+    public boolean isHiddenForNoBubbles() {
+        return mHiddenForNoBubbles;
     }
 
     /**
@@ -348,7 +380,8 @@ public class BubbleStashedHandleViewController {
 
         // the bounds of the handle only include the visible part, so we check that the Y coordinate
         // is anywhere within the stashed height of bubble bar (same as taskbar stashed height).
-        final int top = mActivity.getDeviceProfile().getDeviceProperties().getHeightPx() - mStashedBubbleBarHeight;
+        final int top = mActivity.getDeviceProfile().getDeviceProperties().getHeightPx()
+                - mStashedBubbleBarHeight;
         final float x = ev.getRawX();
         return ev.getRawY() >= top && x >= mStashedHandleBounds.left
                 && x <= mStashedHandleBounds.right;

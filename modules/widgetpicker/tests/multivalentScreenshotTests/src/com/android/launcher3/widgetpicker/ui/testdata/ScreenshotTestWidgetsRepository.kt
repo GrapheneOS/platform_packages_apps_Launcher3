@@ -19,6 +19,7 @@ package com.android.launcher3.widgetpicker.ui.testdata
 import com.android.launcher3.widgetpicker.data.repository.WidgetsRepository
 import com.android.launcher3.widgetpicker.shared.model.PickableWidget
 import com.android.launcher3.widgetpicker.shared.model.WidgetApp
+import com.android.launcher3.widgetpicker.shared.model.WidgetAppId
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import com.android.launcher3.widgetpicker.shared.model.WidgetPreview
 import kotlinx.coroutines.flow.Flow
@@ -27,11 +28,14 @@ import kotlinx.coroutines.flow.flowOf
 /** Repository that provides widgets data to UI in screenshot tests. */
 class ScreenshotTestWidgetsRepository(private val testData: ScreenshotTestData) :
     WidgetsRepository {
-    override fun initialize() {}
+    override fun initialize(options: WidgetsRepository.InitializationOptions) {}
 
     override fun cleanUp() {}
 
     override fun observeWidgets(): Flow<List<WidgetApp>> = flowOf(testData.widgetApps())
+
+    override fun observeWidgetApp(widgetAppId: WidgetAppId): Flow<WidgetApp?> =
+        flowOf(testData.widgetApps().first { it.id == widgetAppId })
 
     override suspend fun getWidgetPreview(id: WidgetId): WidgetPreview =
         testData.widgetPreviews()[id] ?: WidgetPreview.PlaceholderWidgetPreview
@@ -40,4 +44,6 @@ class ScreenshotTestWidgetsRepository(private val testData: ScreenshotTestData) 
         flowOf(testData.featuredWidgets())
 
     override suspend fun searchWidgets(query: String): List<WidgetApp> = emptyList()
+
+    override fun getCustomWidget(): PickableWidget? = null
 }

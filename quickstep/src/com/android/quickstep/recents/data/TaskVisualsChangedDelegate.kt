@@ -17,18 +17,16 @@
 package com.android.quickstep.recents.data
 
 import android.os.UserHandle
-import android.util.Log
-import com.android.quickstep.HighResLoadingState.HighResLoadingStateChangedCallback
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskIconChangedCallback
 import com.android.quickstep.recents.data.TaskVisualsChangedDelegate.TaskThumbnailChangedCallback
 import com.android.quickstep.util.TaskVisualsChangeListener
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
 
 /** Delegates the checking of task visuals (thumbnails, high res changes, icons) */
-interface TaskVisualsChangedDelegate :
-    TaskVisualsChangeListener, HighResLoadingStateChangedCallback {
+interface TaskVisualsChangedDelegate : TaskVisualsChangeListener {
     /** Registers a callback for visuals relating to icons */
     fun registerTaskIconChangedCallback(
         taskKey: Task.TaskKey,
@@ -57,16 +55,13 @@ interface TaskVisualsChangedDelegate :
     interface TaskThumbnailChangedCallback {
         /** Informs the listener that the task thumbnail data has changed to [thumbnailData] */
         fun onTaskThumbnailChanged(thumbnailData: ThumbnailData?)
-
-        /** Informs the listener that the default resolution for loading thumbnails has changed */
-        fun onHighResLoadingStateChanged(highResEnabled: Boolean)
     }
 }
 
-class TaskVisualsChangedDelegateImpl(
-    private val taskVisualsChangeNotifier: TaskVisualsChangeNotifier,
-    private val highResLoadingStateNotifier: HighResLoadingStateNotifier,
-) : TaskVisualsChangedDelegate {
+class TaskVisualsChangedDelegateImpl
+@Inject
+constructor(private val taskVisualsChangeNotifier: TaskVisualsChangeNotifier) :
+    TaskVisualsChangedDelegate {
     private val taskIconChangedCallbacks =
         ConcurrentHashMap<Int, Pair<Task.TaskKey, TaskIconChangedCallback>>()
     private val taskThumbnailChangedCallbacks =
@@ -89,13 +84,6 @@ class TaskVisualsChangedDelegateImpl(
             callback.onTaskThumbnailChanged(thumbnailData)
         }
         return null
-    }
-
-    override fun onHighResLoadingStateChanged(enabled: Boolean) {
-        Log.d(TAG, "onHighResLoadingStateChanged(enabled = $enabled)")
-        taskThumbnailChangedCallbacks.values.forEach { (_, callback) ->
-            callback.onHighResLoadingStateChanged(enabled)
-        }
     }
 
     override fun registerTaskIconChangedCallback(
@@ -136,11 +124,9 @@ class TaskVisualsChangedDelegateImpl(
         when {
             prevHasCallbacks && !currHasCallbacks -> {
                 taskVisualsChangeNotifier.removeThumbnailChangeListener(this)
-                highResLoadingStateNotifier.removeCallback(this)
             }
             !prevHasCallbacks && currHasCallbacks -> {
                 taskVisualsChangeNotifier.addThumbnailChangeListener(this)
-                highResLoadingStateNotifier.addCallback(this)
             }
         }
     }

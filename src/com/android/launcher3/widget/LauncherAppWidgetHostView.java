@@ -16,6 +16,8 @@
 
 package com.android.launcher3.widget;
 
+import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
+
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.graphics.Rect;
@@ -41,10 +43,11 @@ import androidx.annotation.Nullable;
 import com.android.launcher3.CheckLongPressHelper;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
-import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.popup.Poppable;
 import com.android.launcher3.popup.PoppableType;
-import com.android.launcher3.popup.PopupController;
+import com.android.launcher3.touch.CustomEventsTouchHandler;
+import com.android.launcher3.touch.CustomTouchDelegate;
+import com.android.launcher3.touch.WorkspaceWidgetCustomActionsListener;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
@@ -55,7 +58,8 @@ import com.android.launcher3.views.UpdateDeferrableView;
  * {@inheritDoc}
  */
 public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
-        implements TouchCompleteListener, View.OnLongClickListener, UpdateDeferrableView, Poppable {
+        implements TouchCompleteListener, View.OnLongClickListener, UpdateDeferrableView, Poppable,
+        CustomTouchDelegate {
 
     private static final String TAG = "LauncherAppWidgetHostView";
 
@@ -75,6 +79,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     private static final Integer NO_LAYOUT_ID = Integer.valueOf(0);
 
     private final CheckLongPressHelper mLongPressHelper;
+    private final CustomEventsTouchHandler mCustomEventsTouchHandler;
     protected final ActivityContext mActivityContext;
 
     private boolean mIsScrollable;
@@ -89,19 +94,22 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     private boolean mTrackingWidgetUpdate = false;
 
     private int mFocusRectOutsets = 0;
-    private PopupController mPopupController;
 
     public LauncherAppWidgetHostView(Context context) {
         super(context);
         mActivityContext = ActivityContext.lookupContext(context);
         mLongPressHelper = new CheckLongPressHelper(this, this);
+        mCustomEventsTouchHandler = new CustomEventsTouchHandler(this, (event) -> true,
+                (event) -> false);
+        mCustomEventsTouchHandler.setEnableMouseLongPressForDrag(true);
+        if (Flags.enableCursorDrivenWorkflows()) {
+            setCustomActionsListener(WorkspaceWidgetCustomActionsListener.INSTANCE);
+        }
         setAccessibilityDelegate(mActivityContext.getAccessibilityDelegate());
         setBackgroundResource(R.drawable.widget_internal_focus_bg);
-        if (Flags.enableFocusOutline()) {
-            setDefaultFocusHighlightEnabled(false);
-            mFocusRectOutsets = context.getResources().getDimensionPixelSize(
-                    R.dimen.focus_rect_widget_outsets);
-        }
+        setDefaultFocusHighlightEnabled(false);
+        mFocusRectOutsets = context.getResources().getDimensionPixelSize(
+                R.dimen.focus_rect_widget_outsets);
 
         if (Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText)) {
             setOnLightBackground(true);
@@ -119,9 +127,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public boolean onLongClick(View view) {
-        if (mIsScrollable) {
-            mActivityContext.getDragLayer().requestDisallowInterceptTouchEvent(false);
-        }
+        beforeDragStart();
         view.performLongClick();
         return true;
     }
@@ -129,7 +135,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     @Override
     public void setAppWidget(int appWidgetId, AppWidgetProviderInfo info) {
         super.setAppWidget(appWidgetId, info);
-        if (!mTrackingWidgetUpdate && appWidgetId != -1) {
+        if (!mTrackingWidgetUpdate && appWidgetId != INVALID_APPWIDGET_ID) {
             mTrackingWidgetUpdate = true;
             Trace.beginAsyncSection(TRACE_METHOD_NAME + info.provider, appWidgetId);
             Log.i(TAG, "App widget created with id: " + appWidgetId);
@@ -234,12 +240,32 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
             }
             dragLayer.setTouchCompleteListener(this);
         }
+        if (Flags.enableCursorDrivenWorkflows()) {
+            onDelegateTouchEvent(ev);
+            // Allow widget to keep handling touches, the CustomEventsTouchHandler will monitor
+            // for gestures and intercept at the drag level where needed.
+            return false;
+        }
         mLongPressHelper.onTouchEvent(ev);
         return mLongPressHelper.hasPerformedLongPress();
     }
 
+    /**
+     * Called before a drag operation begins.
+     */
+    public void beforeDragStart() {
+        // If the widget is scrollable, this reverses the disallowInterceptTouchEvent request
+        // made during ACTION_DOWN, allowing the DragLayer to properly take over the touch stream.
+        if (mIsScrollable) {
+            mActivityContext.getDragLayer().requestDisallowInterceptTouchEvent(false);
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (Flags.enableCursorDrivenWorkflows()) {
+            return onDelegateTouchEvent(ev);
+        }
         mLongPressHelper.onTouchEvent(ev);
         // We want to keep receiving though events to be able to cancel long press on ACTION_UP
         return true;
@@ -265,7 +291,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     @Override
     public void cancelLongPress() {
         super.cancelLongPress();
-        mLongPressHelper.cancelLongPress();
+        if (!Flags.enableCursorDrivenWorkflows()) {
+            mLongPressHelper.cancelLongPress();
+        }
     }
 
     @Override
@@ -277,7 +305,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public void onTouchComplete() {
-        if (!mLongPressHelper.hasPerformedLongPress()) {
+        if (!Flags.enableCursorDrivenWorkflows() && !mLongPressHelper.hasPerformedLongPress()) {
             // If a long press has been performed, we don't want to clear the record of that since
             // we still may be receiving a touch up which we want to intercept
             mLongPressHelper.cancelLongPress();
@@ -386,18 +414,15 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         scheduleNextAdvance();
     }
 
-    @Override
-    protected boolean shouldAllowDirectClick() {
-        if (getTag() instanceof ItemInfo item) {
-            return item.spanX == 1 && item.spanY == 1;
-        }
-        return false;
-    }
-
     @NonNull
     @Override
     public PoppableType getPoppableType() {
         return PoppableType.WIDGET;
+    }
+
+    @Override
+    public CustomEventsTouchHandler getCustomTouchHandler() {
+        return mCustomEventsTouchHandler;
     }
 
     /**

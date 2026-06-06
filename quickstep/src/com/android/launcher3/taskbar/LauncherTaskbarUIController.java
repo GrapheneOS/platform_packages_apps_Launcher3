@@ -15,82 +15,86 @@
  */
 package com.android.launcher3.taskbar;
 
-import static com.android.launcher3.Flags.refactorTaskbarUiState;
-import static com.android.launcher3.Flags.syncAppLaunchWithTaskbarStash;
+import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.QuickstepTransitionManager.TASKBAR_TO_APP_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.TRANSIENT_TASKBAR_TRANSITION_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.getTaskbarToHomeDuration;
 import static com.android.launcher3.statemanager.BaseState.FLAG_NON_INTERACTIVE;
 import static com.android.launcher3.taskbar.TaskbarEduTooltipControllerKt.TOOLTIP_STEP_FEATURES;
-import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_VISIBLE;
+import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_ACTIVE;
+import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_VISIBLE_BEHIND_DESKTOP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP;
 import static com.android.launcher3.taskbar.navbutton.SetupNavLayoutterKt.GLIF_EXPRESSIVE_LIGHT_THEME;
 import static com.android.launcher3.taskbar.navbutton.SetupNavLayoutterKt.GLIF_EXPRESSIVE_THEME;
 import static com.android.launcher3.taskbar.navbutton.SetupNavLayoutterKt.SUW_THEME_SYSTEM_PROPERTY;
+import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.quickstep.interaction.AllSetActivity.ALL_SET_SWIPE_THRESHOLD_FOR_WORKSPACE_ANIM;
 
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
-import android.content.Context;
 import android.os.SystemProperties;
-import android.window.RemoteTransition;
+
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
-import com.android.launcher3.Hotseat;
+import com.android.launcher3.LauncherInteractor;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
-import com.android.launcher3.LauncherUiStateUtil;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.logging.InstanceId;
 import com.android.launcher3.logging.InstanceIdSequence;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
-import com.android.launcher3.uioverrides.QuickstepLauncher;
-import com.android.launcher3.util.DisplayController;
+import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.OnboardingPrefs;
+import com.android.launcher3.util.SafeCloseable;
+import com.android.launcher3.util.TaskbarAsyncAnimator;
+import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.HomeVisibilityState;
 import com.android.quickstep.LauncherActivityInterface;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsAnimationCallbacks;
-import com.android.quickstep.SystemUiProxy;
-import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
-import com.android.quickstep.util.SplitTask;
-import com.android.quickstep.views.RecentsView;
-import com.android.quickstep.views.RecentsViewContainer;
+import com.android.quickstep.views.RecentsViewContainerInteractor;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
+import kotlin.Unit;
+
 import java.io.PrintWriter;
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * A data source which integrates with a Launcher instance
  */
 public class LauncherTaskbarUIController extends TaskbarUIController {
 
-    private static final String TAG = "TaskbarUIController";
-
     public static final int MINUS_ONE_PAGE_PROGRESS_INDEX = 0;
     public static final int ALL_APPS_PAGE_PROGRESS_INDEX = 1;
     public static final int WIDGETS_PAGE_PROGRESS_INDEX = 2;
     public static final int SYSUI_SURFACE_PROGRESS_INDEX = 3;
     public static final int LAUNCHER_PAUSE_PROGRESS_INDEX = 4;
+    public static final int IME_PROGRESS_INDEX = 5;
 
-    public static final int DISPLAY_PROGRESS_COUNT = 5;
+    public static final int DISPLAY_PROGRESS_COUNT = 6;
+
+    // Subset of the above index values where we should treat the background as solid.
+    // This transitions 3 button nav to its in-app color rather than white or black.
+    private static final Set<Integer> IN_APP_PROGRESS_INCLUDE_BACKGROUND_COLOR =
+            Set.of(ALL_APPS_PAGE_PROGRESS_INDEX);
 
     private final AnimatedFloat mTaskbarInAppDisplayProgress = new AnimatedFloat(
             this::onInAppDisplayProgressChanged);
@@ -100,32 +104,51 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     private final AnimatedFloat mLauncherPauseProgress = new AnimatedFloat(
             this::onLauncherPauseProgressUpdate);
 
-    private final QuickstepLauncher mLauncher;
+    private final LauncherInteractor mLauncher;
     private final LauncherUiState mLauncherUiState;
     private final HomeVisibilityState mHomeState;
 
     private final DeviceProfile.OnDeviceProfileChangeListener mOnDeviceProfileChangeListener =
             dp -> {
-                onStashedInAppChanged(dp);
-                postAdjustHotseatForBubbleBar();
+                adjustBubbleBarVerticalCenterForHome(dp.getBubbleBarVerticalCenterForHome());
+                adjustHotseatForBubbleBar(isBubbleBarVisible());
                 if (mControllers != null && mControllers.taskbarViewController != null) {
                     mControllers.taskbarViewController.onRotationChanged(dp);
                 }
             };
-    private final HomeVisibilityState.VisibilityChangeListener  mVisibilityChangeListener =
-            this::onLauncherVisibilityChanged;
+    private SafeCloseable mOnDeviceProfileChangeListenerClosable;
+    private SafeCloseable mIsOnResumeActivityListenerClosable;
+    private final HomeVisibilityState.VisibilityChangeListener mVisibilityChangeListener =
+            new HomeVisibilityState.VisibilityChangeListener() {
+                @Override
+                public boolean handleDesktopVisibilityOnlyChanges() {
+                    return true;
+                }
+
+                @Override
+                public void onHomeVisibilityChanged(boolean isVisible,
+                        boolean keyguardGoingAwayOrWaking,
+                        boolean behindDesktop) {
+
+                    getTaskbarUiThread().execute(
+                            () -> onLauncherVisibilityChanged(
+                                    isVisible, isVisible && behindDesktop));
+                }
+            };
 
     // Initialized in init.
     private final TaskbarLauncherStateController
             mTaskbarLauncherStateController = new TaskbarLauncherStateController();
     // When overview-in-a-window is enabled, that window is the container, else it is mLauncher.
-    private RecentsViewContainer mRecentsViewContainer;
+    private RecentsViewContainerInteractor mRecentsViewContainer;
+    private @Nullable RecentsViewInteractor mRecentsViewInteractor;
 
-    public LauncherTaskbarUIController(
-            QuickstepLauncher launcher, LauncherUiState launcherUiState) {
+    private boolean mIgnoreOverlayUpdateOnHomePress = false;
+
+    public LauncherTaskbarUIController(LauncherInteractor launcher) {
         mLauncher = launcher;
-        mLauncherUiState = launcherUiState;
-        mHomeState =  SystemUiProxy.INSTANCE.get(mLauncher).getHomeVisibilityState();
+        mLauncherUiState = launcher.getLauncherUiState();
+        mHomeState = launcher.getHomeVisibilityState();
     }
 
     @Override
@@ -133,7 +156,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         super.init(taskbarControllers);
 
         mTaskbarLauncherStateController.init(mControllers, mLauncher, mLauncherUiState,
-                mControllers.getSharedState().sysuiStateFlags);
+                mControllers.getSharedState().sysuiStateFlags, getTaskbarUiThread());
         final TaskbarActivityContext taskbarContext = mControllers.taskbarActivityContext;
         int displayId = taskbarContext.getDisplayId();
         BaseContainerInterface<?, ?> containerInterface = OverviewComponentObserver.INSTANCE.get(
@@ -141,18 +164,36 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         if (containerInterface != null
                 && containerInterface.getCreatedContainer()
                 instanceof RecentsWindowManager recentsWindowManager) {
+            recentsWindowManager.setTaskbarInteractor(new TaskbarInteractor(this));
             mRecentsViewContainer = recentsWindowManager;
-            mRecentsViewContainer.setTaskbarUIController(this);
         } else {
-            mRecentsViewContainer = mLauncher;
+            mRecentsViewContainer = mLauncher.getRecentsViewContainerInteractor();
         }
-        mLauncher.setTaskbarUIController(this);
+        mLauncher.setTaskbarInteractor(new TaskbarInteractor(this));
 
         mHomeState.addListener(mVisibilityChangeListener);
-        onLauncherVisibilityChanged(mHomeState.isHomeVisible(), true /* fromInit */);
 
-        onStashedInAppChanged(getDeviceProfile());
-        mLauncher.addOnDeviceProfileChangeListener(mOnDeviceProfileChangeListener);
+        onLauncherVisibilityChanged(mHomeState.isHomeVisible(), isLauncherVisibleBehindDesktop(),
+                true /* fromInit */);
+
+        onStashedInAppChanged();
+        mOnDeviceProfileChangeListenerClosable =
+                mLauncherUiState.getDeviceProfileRef().forEach(getTaskbarUiThread(), dp -> {
+                    if (dp != null) {
+                        mOnDeviceProfileChangeListener.onDeviceProfileChanged(dp);
+                    }
+            return Unit.INSTANCE;
+        });
+
+        mIsOnResumeActivityListenerClosable = mLauncherUiState.isResumedActivityRef().forEach(
+                getTaskbarUiThread(), isResumedActivity -> {
+                    boolean shouldStashTaskbar = !isResumedActivity
+                            && mControllers.taskbarActivityContext.isTransientTaskbar();
+                    mControllers.taskbarStashController.updateStateForFlag(
+                            FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP, shouldStashTaskbar);
+                    mControllers.taskbarStashController.applyState();
+                    return Unit.INSTANCE;
+                });
 
         // Restore the in-app display progress from before Taskbar was recreated.
         float[] prevProgresses = mControllers.getSharedState().inAppDisplayProgressMultiPropValues;
@@ -166,20 +207,30 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     private DeviceProfile getDeviceProfile() {
-        return LauncherUiStateUtil.getDeviceProfile(mLauncher, mLauncherUiState);
+        var dp = mLauncherUiState.getDeviceProfileRef().getValue();
+        return dp == null ? mControllers.taskbarActivityContext.getDeviceProfile() : dp;
+    }
+
+    @Override
+    public boolean isOnHomeScreen() {
+        return mHomeState.isHomeVisible() && !mHomeState.isHomeBehindDesktop();
     }
 
     @Override
     protected void onDestroy() {
-        onLauncherVisibilityChanged(false /* isVisible */, true /* fromInitOrDestroy */);
-        mLauncher.removeOnDeviceProfileChangeListener(mOnDeviceProfileChangeListener);
+        onLauncherVisibilityChanged(false /* isVisible */, false /* visibleBehindDesktop */,
+                true /* fromInitOrDestroy */);
+        if (mOnDeviceProfileChangeListenerClosable != null) {
+            mOnDeviceProfileChangeListenerClosable.close();
+        }
+        if (mIsOnResumeActivityListenerClosable != null) {
+            mIsOnResumeActivityListenerClosable.close();
+        }
         super.onDestroy();
         mTaskbarLauncherStateController.onDestroy();
 
-        mLauncher.setTaskbarUIController(null);
-        if (mRecentsViewContainer != mLauncher) {
-            mRecentsViewContainer.setTaskbarUIController(null);
-        }
+        mLauncher.setTaskbarInteractor(null);
+        mRecentsViewContainer.setTaskbarInteractor(null);
         mHomeState.removeListener(mVisibilityChangeListener);
     }
 
@@ -230,7 +281,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     protected void addLauncherVisibilityChangedAnimation(AnimatorSet animation,
             int placeholderDuration) {
         animation.play(onLauncherVisibilityChanged(
-                /* isResumed= */ true,
+                /* isVisible= */ true,
+                /* visibleBehindDesktop= */false,
                 /* fromInit= */ false,
                 /* startAnimation= */ false,
                 placeholderDuration));
@@ -240,12 +292,9 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         String SUWTheme = SystemProperties.get(SUW_THEME_SYSTEM_PROPERTY, "");
         boolean isExpressiveTheme = SUWTheme.equals(GLIF_EXPRESSIVE_THEME)
                 || SUWTheme.equals(GLIF_EXPRESSIVE_LIGHT_THEME);
-        if (!isExpressiveTheme || !Flags.enableNewAllSetAnimation()) {
+        if (!isExpressiveTheme) {
             return;
         }
-        ScalingWorkspaceRevealAnim anim =
-                new ScalingWorkspaceRevealAnim(mLauncher, null, null, true, false);
-
         ValueAnimator autoPlayAnimator = ValueAnimator.ofFloat(0f, 1f);
         autoPlayAnimator.setDuration(duration);
         autoPlayAnimator.setInterpolator(Interpolators.LINEAR);
@@ -255,38 +304,47 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
             public void onAnimationUpdate(ValueAnimator valueAnimator) {
                 if (mCanAutoPlay && valueAnimator.getAnimatedFraction()
                         > ALL_SET_SWIPE_THRESHOLD_FOR_WORKSPACE_ANIM) {
-                    anim.start();
+                    mLauncher.startScalingWorkspaceRevealAnim(true, false);
                     mCanAutoPlay = false;
                 }
             }
         });
         as.play(autoPlayAnimator);
     }
+
+    /**
+     * Closes any open floating views in the Launcher activity.
+     */
+    @Override
+    protected void closeOpenLauncherViews() {
+        mLauncher.closeOpenViews();
+    }
+
     /**
      * Should be called from onResume() and onPause(), and animates the Taskbar accordingly.
      */
     @Override
     public void onLauncherVisibilityChanged(boolean isVisible) {
-        final TaskbarActivityContext taskbarContext = mControllers.taskbarActivityContext;
-        if (taskbarContext.showLockedTaskbarOnHome()
-                && !taskbarContext.showDesktopTaskbarForFreeformDisplay()
-                && taskbarContext.isPrimaryDisplay()) {
-            DisplayController.INSTANCE.get(mLauncher).notifyConfigChange();
-        }
-
-        if (android.view.accessibility.Flags.launcherAppDisplayProgressUpdateOnVisibilityChange()) {
-            onInAppDisplayProgressChanged();
-        }
-
-        onLauncherVisibilityChanged(isVisible, false /* fromInit */);
+        onLauncherVisibilityChanged(isVisible, false);
     }
 
-    private void onLauncherVisibilityChanged(boolean isVisible, boolean fromInitOrDestroy) {
+    private void onLauncherVisibilityChanged(boolean isVisible, boolean visibleBehindDesktop) {
+        if (mControllers == null) {
+            return;
+        }
+
+        onInAppDisplayProgressChanged();
+        onLauncherVisibilityChanged(isVisible,  visibleBehindDesktop, false /* fromInit */);
+    }
+
+    private void onLauncherVisibilityChanged(boolean isVisible, boolean visibleBehindDesktop,
+            boolean fromInitOrDestroy) {
         if (mControllers == null) {
             return;
         }
         onLauncherVisibilityChanged(
                 isVisible,
+                visibleBehindDesktop,
                 fromInitOrDestroy,
                 /* startAnimation= */ true,
                 getTaskbarAnimationDuration(isVisible));
@@ -307,18 +365,23 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Nullable
     private Animator onLauncherVisibilityChanged(
-            boolean isVisible, boolean fromInitOrDestroy, boolean startAnimation, int duration) {
+            boolean isVisible, boolean visibleBehindDesktop, boolean fromInitOrDestroy,
+            boolean startAnimation, int duration) {
         // Launcher is resumed during the swipe-to-overview gesture under shell-transitions, so
         // avoid updating taskbar state in that situation (when it's non-interactive -- or
         // "background") to avoid premature animations.
         LauncherState state = mTaskbarLauncherStateController.getLauncherState();
         boolean nonInteractiveState = state.hasFlag(FLAG_NON_INTERACTIVE)
                 && !state.isTaskbarAlignedWithHotseat();
-        if (isVisible && (nonInteractiveState || mSkipLauncherVisibilityChange)) {
+        boolean isActive = isVisible && !visibleBehindDesktop;
+        if (isActive && (nonInteractiveState || mSkipLauncherVisibilityChange)) {
             return null;
         }
 
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, isVisible);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_ACTIVE, isActive);
+        mTaskbarLauncherStateController.updateStateForFlag(
+                FLAG_VISIBLE_BEHIND_DESKTOP, visibleBehindDesktop);
+
         if (fromInitOrDestroy) {
             duration = 0;
         }
@@ -332,23 +395,12 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public void refreshResumedState() {
-        onLauncherVisibilityChanged(mHomeState.isHomeVisible());
+        onLauncherVisibilityChanged(mHomeState.isHomeVisible(), isLauncherVisibleBehindDesktop());
     }
 
     @Override
     public void adjustHotseatForBubbleBar(boolean isBubbleBarVisible) {
-        if (mLauncher.getHotseat() != null) {
-            mLauncher.getHotseat().adjustForBubbleBar(isBubbleBarVisible);
-        }
-    }
-
-    private void postAdjustHotseatForBubbleBar() {
-        Hotseat hotseat = mLauncher.getHotseat();
-        if (hotseat == null || !isBubbleBarVisible()) return;
-        hotseat.post(() -> {
-            if (mControllers == null) return;
-            adjustHotseatForBubbleBar(isBubbleBarVisible());
-        });
+        mLauncher.adjustHotseatForBubbleBar(isBubbleBarVisible);
     }
 
     private boolean isBubbleBarVisible() {
@@ -362,24 +414,32 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      * {@inheritDoc}
      */
     @Override
-    public Animator getParallelAnimationToGestureEndTarget(
-            GestureState.GestureEndTarget gestureEndTarget, long duration,
-            RecentsAnimationCallbacks callbacks) {
-        return mTaskbarLauncherStateController.createAnimToLauncher(
-                LauncherActivityInterface.INSTANCE.stateFromGestureEndTarget(gestureEndTarget),
-                callbacks,
-                duration);
+    public ThreadedAnimator getParallelAnimationToGestureEndTarget(
+            GestureState.GestureEndTarget gestureEndTarget,
+            long duration,
+            @NonNull RecentsAnimationCallbacks callbacks) {
+        LauncherActivityInterface activityInterface =
+                LauncherActivityInterface.INSTANCE.get(mControllers.taskbarActivityContext);
+        return enableTaskbarUiThread() ?
+                new TaskbarAsyncAnimator(getTaskbarUiThread(),
+                        MAIN_EXECUTOR,
+                        () -> mTaskbarLauncherStateController.createAnimToLauncher(
+                                activityInterface.stateFromGestureEndTarget(
+                                        gestureEndTarget), callbacks, duration))
+                : new ImmediateAnimator(
+                        mTaskbarLauncherStateController.createAnimToLauncher(
+                                activityInterface.stateFromGestureEndTarget(
+                                        gestureEndTarget), callbacks, duration));
     }
 
     /**
      * Create Taskbar animation to be played alongside the Launcher app launch animation.
      */
     public @Nullable Animator createAnimToApp() {
-        if (!syncAppLaunchWithTaskbarStash()) {
-            return null;
-        }
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(TaskbarStashController.FLAG_IN_APP, true);
+        stashController.updateStateForFlag(
+                TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP, false);
         return stashController.createApplyStateAnimator(stashController.getStashDuration());
     }
 
@@ -389,26 +449,31 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      * app launch animation.
      */
     public void setIgnoreInAppFlagForSync(boolean enabled) {
-        if (syncAppLaunchWithTaskbarStash()
-                && mControllers != null
-                && mControllers.taskbarStashController != null) {
-            mControllers.taskbarStashController.updateStateForFlag(FLAG_IGNORE_IN_APP, enabled);
+        if (mControllers != null) {
+            TaskbarStashController stashController = mControllers.taskbarStashController;
+            if (stashController != null) {
+                stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, enabled);
+                if (!enabled) {
+                    stashController.applyState();
+                }
+            }
         }
     }
 
     public void updateTaskbarLauncherStateGoingHome() {
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, true);
-        mTaskbarLauncherStateController.applyState();
+        mTaskbarLauncherStateController.updateTaskbarLauncherStateGoingHome();
     }
 
     @Override
     protected void onStashedInAppChanged() {
-        onStashedInAppChanged(getDeviceProfile());
+        mLauncherUiState.setTaskbarStashedInApp(
+                mControllers.taskbarStashController.isStashedInApp());
     }
 
-    private void onStashedInAppChanged(DeviceProfile deviceProfile) {
-        boolean taskbarStashedInApps = mControllers.taskbarStashController.isStashedInApp();
-        deviceProfile.isTaskbarPresentInApps = !taskbarStashedInApps;
+    private void adjustBubbleBarVerticalCenterForHome(int bubbleBarYForHome) {
+        mControllers.bubbleControllers.ifPresent(bubbleControllers ->
+                bubbleControllers.bubbleStashController
+                        .setBubbleBarVerticalCenterForHome(bubbleBarYForHome));
     }
 
     /**
@@ -444,13 +509,25 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
             return false;
         }
 
+        if (mControllers.taskbarActivityContext.isDesktopFormFactor()) {
+            return false;
+        }
+
+        TaskbarEduTooltipController eduController = mControllers.taskbarEduTooltipController;
+        if (eduController.getBlockedBySysuiState()) {
+            return false;
+        }
+        if (Flags.tooltipEduCombinator()) {
+            return eduController.getHasFeaturesEduToShow();
+        }
         // Persistent features EDU tooltip.
         if (!mControllers.taskbarActivityContext.isTransientTaskbar()) {
-            return !OnboardingPrefs.TASKBAR_EDU_TOOLTIP_STEP.hasReachedMax(mLauncher);
+            return !OnboardingPrefs.TASKBAR_EDU_TOOLTIP_STEP.hasReachedMax(
+                    mControllers.taskbarActivityContext);
         }
 
         // Transient swipe EDU tooltip.
-        return mControllers.taskbarEduTooltipController.getTooltipStep() < TOOLTIP_STEP_FEATURES;
+        return eduController.getTooltipStep() < TOOLTIP_STEP_FEATURES;
     }
 
     @Override
@@ -470,6 +547,14 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      *                 1 => use in-app layout
      */
     public void onTaskbarInAppDisplayProgressUpdate(float progress, int progressIndex) {
+        if (progressIndex == MINUS_ONE_PAGE_PROGRESS_INDEX && mIgnoreOverlayUpdateOnHomePress) {
+            // Once we settle back on home, reset to allow updates to the navigation bar again
+            if (progress == 0) {
+                mIgnoreOverlayUpdateOnHomePress = false;
+            } else {
+                return;
+            }
+        }
         mTaskbarInAppDisplayProgressMultiProp.get(progressIndex).setValue(progress);
         if (mControllers == null) {
             // This method can be called before init() is called.
@@ -483,14 +568,19 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                         .getTaskbarNavButtonTranslationYForInAppDisplay()
                         .updateValue(getDeviceProfile().getTaskbarOffsetY()
                                 * mTaskbarInAppDisplayProgress.value);
-                mControllers.navbarButtonsViewController
-                        .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
+                if (IN_APP_PROGRESS_INCLUDE_BACKGROUND_COLOR.contains(progressIndex)) {
+                    mControllers.navbarButtonsViewController
+                            .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
+                }
             }
-            if (isBubbleBarEnabled()) {
-                mControllers.bubbleControllers.ifPresent(
-                        c -> c.bubbleStashController.setInAppDisplayOverrideProgress(
-                                mTaskbarInAppDisplayProgress.value));
-            }
+        }
+        if (isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
+            mControllers.bubbleControllers.ifPresent(
+                    c -> c.bubbleStashController.setInAppDisplayOverrideProgress(
+                            mTaskbarInAppDisplayProgress.value));
+        }
+        if (Flags.allAppsSurface() && progressIndex == ALL_APPS_PAGE_PROGRESS_INDEX) {
+            mControllers.taskbarAllAppsController.setSlideInProgress(progress);
         }
     }
 
@@ -517,7 +607,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     @Override
     public void onExpandPip() {
         super.onExpandPip();
-        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE, false);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_ACTIVE, false);
+        mTaskbarLauncherStateController.updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP,
+                mControllers.taskbarActivityContext.isInDesktopMode()
+                        && mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop());
         mTaskbarLauncherStateController.applyState();
     }
 
@@ -554,14 +647,21 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         return mTaskbarLauncherStateController.isInOverviewUi();
     }
 
+    private boolean isInMinusOneUi() {
+        return mTaskbarInAppDisplayProgressMultiProp.get(MINUS_ONE_PAGE_PROGRESS_INDEX).getValue()
+                == 1;
+    }
+
+    @Override
+    public void onTaskbarAllAppsClosed() {
+        mLauncher.onTaskbarAllAppsClosed();
+    }
+
     @Override
     protected void toggleAllApps(boolean focusSearch) {
-        final Context context = mControllers.taskbarActivityContext;
-        final boolean areDesktopTasksVisible = DesktopVisibilityController.INSTANCE.get(context)
-                .isInDesktopModeAndNotInOverview(context.getDisplayId());
         final boolean canToggleHomeAllApps = isLauncherResumed()
                 && !mTaskbarLauncherStateController.isInOverviewUi()
-                && !areDesktopTasksVisible;
+                && isLauncherTopResumedActivity();
         if (canToggleHomeAllApps) {
             mLauncher.toggleAllApps(focusSearch);
             return;
@@ -570,26 +670,30 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     private boolean isLauncherResumed() {
-        if (refactorTaskbarUiState()) {
-            final boolean ret = mLauncherUiState.isResumed();
-            if (BuildConfig.IS_STUDIO_BUILD && ret != mLauncher.isResumed()) {
-                throw new IllegalStateException("hasBeenResumed doesn't match");
-            }
-            return ret;
-        } else {
-            return mLauncher.isResumed();
+        return mLauncherUiState.isResumed();
+    }
+
+    private boolean isLauncherTopResumedActivity() {
+        return mLauncherUiState.isTopResumedActivityRef().getValue();
+    }
+
+    private boolean isLauncherVisibleBehindDesktop() {
+        return mHomeState.isHomeVisible() && mHomeState.isHomeBehindDesktop();
+    }
+
+    @Override
+    public boolean isStateTransitionToAllAppsInProgress() {
+        if (!Flags.allAppsSurface()) {
+            return false;
         }
+        return mTaskbarLauncherStateController.isStateTransitionToAllAppsInProgress();
     }
 
     @Override
-    public RecentsView getRecentsView() {
-        return mRecentsViewContainer.getOverviewPanel();
-    }
-
-    @Override
-    public void launchSplitTasks(
-            @NonNull SplitTask splitTask, @Nullable RemoteTransition remoteTransition) {
-        mLauncher.launchSplitTasks(splitTask, remoteTransition);
+    public RecentsViewInteractor getRecentsViewInteractor() {
+        mRecentsViewInteractor =
+                mRecentsViewContainer.getRecentsViewInteractor(mRecentsViewInteractor);
+        return mRecentsViewInteractor;
     }
 
     @Override
@@ -613,6 +717,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 "SYSUI_SURFACE_PROGRESS_INDEX",
                 "LAUNCHER_PAUSE_PROGRESS_INDEX");
         pw.println(String.format("%s\tmRecentsWindowContainer=%s", prefix, mRecentsViewContainer));
+        pw.println(String.format("%s\tmIgnoreOverlayUpdateOnHomePress=%b", prefix,
+                mIgnoreOverlayUpdateOnHomePress));
 
         mTaskbarLauncherStateController.dumpLogs(prefix + "\t", pw);
     }
@@ -624,23 +730,31 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            android.util.Log.w("LauncherTaskbarUIController",
+                    "Skipping bubble bar location update.");
+            return;
+        }
         mTaskbarLauncherStateController.onBubbleBarLocationChanged(location, /* animate = */ true);
         mLauncher.setBubbleBarLocation(location);
     }
 
     @Override
     public void onBubbleBarLocationUpdated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            android.util.Log.w("LauncherTaskbarUIController",
+                    "Skipping bubble bar location update.");
+            return;
+        }
         mTaskbarLauncherStateController.onBubbleBarLocationChanged(location, /* animate = */ false);
         mLauncher.setBubbleBarLocation(location);
     }
 
     @Override
-    public void onSwipeToUnstashTaskbar() {
+    public void onUnstashTaskbar() {
         // Once taskbar is unstashed, the user cannot return back to the overlay. We can
         // clear it here to set the expected state once the user goes home.
-        if (isOverlayShown()) {
-            mLauncher.getWorkspace().onOverlayScrollChanged(0);
-        }
+        mLauncher.resetOverlayScroll();
     }
 
     /**
@@ -676,15 +790,17 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         onTaskbarInAppDisplayProgressUpdate(pauseProgress, LAUNCHER_PAUSE_PROGRESS_INDEX);
     }
 
-    private boolean isOverlayShown() {
-        if (refactorTaskbarUiState()) {
-            final boolean ret = mLauncherUiState.isOverlayShownRef().getValue();
-            if (BuildConfig.IS_STUDIO_BUILD && ret != mLauncher.getWorkspace().isOverlayShown()) {
-                throw new IllegalStateException("isOverlayShown doesn't match");
-            }
-            return ret;
-        } else {
-            return mLauncher.getWorkspace().isOverlayShown();
+    /**
+     * Sets a flag to ignore the next scroll update from the -1 page (overlay).
+     * <p>
+     * The home button press triggers an immediate animation to the home screen, but
+     * the Workspace also starts its own scroll animation which sends conflicting progress
+     * updates. This flag ensures we ignore those updates, to prevent a jump in the nav bar.
+     */
+    @Override
+    public void onNavigateHome() {
+        if (isInMinusOneUi()) {
+            mIgnoreOverlayUpdateOnHomePress = true;
         }
     }
 }

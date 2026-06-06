@@ -24,12 +24,13 @@ import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.waitForUpdateHandlerToFinish
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.DummyAppManager
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.LauncherLayoutBuilder
 import com.android.launcher3.util.LauncherModelHelper.*
-import com.android.launcher3.util.LayoutResource
 import com.android.launcher3.util.ModelTestExtensions.bgDataModel
 import com.android.launcher3.util.ModelTestExtensions.loadModelSync
+import com.android.launcher3.util.ModelTestExtensions.setModelLayout
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
@@ -44,8 +45,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FolderIconLoadTest {
 
-    @get:Rule val context = SandboxApplication()
-    @get:Rule val layoutResource = LayoutResource(context)
+    @get:Rule val context = SandboxApplication().withModelDependency()
 
     private val uniqueActivities =
         listOf(
@@ -70,7 +70,7 @@ class FolderIconLoadTest {
     @After
     @Throws(Exception::class)
     fun tearDown() {
-        TestUtil.uninstallDummyApp()
+        DummyAppManager.uninstallDummyApp()
     }
 
     @Test
@@ -141,7 +141,7 @@ class FolderIconLoadTest {
                     for (i in 0..itemCount - 1) this.addApp(TEST_PACKAGE, uniqueActivities[i])
                 }
                 .build()
-        layoutResource.set(builder)
+        context.setModelLayout(builder)
 
         // The first load initializes the DB, load again so that icons are now used from the DB
         // Wait for the icon cache to be updated and then reload
@@ -149,7 +149,6 @@ class FolderIconLoadTest {
 
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) { app.iconCache.clearMemoryCache() }
         // Reload again with correct icon state
-        app.model.forceReload()
         app.model.loadModelSync()
         val collections =
             context.bgDataModel.itemsIdMap
@@ -187,6 +186,6 @@ class FolderIconLoadTest {
 
     /** Recreate DeviceProfiles after changing InvariantDeviceProfile */
     private fun recreateSupportedDeviceProfiles() {
-        getIdp().supportedProfiles = getIdp().supportedProfiles.map { it.copy() }
+        getIdp().supportedProfiles = getIdp().supportedProfiles.map { it.deepCopy() }
     }
 }

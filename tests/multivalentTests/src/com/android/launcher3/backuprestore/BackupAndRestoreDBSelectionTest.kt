@@ -16,28 +16,25 @@
 
 package com.android.launcher3.backuprestore
 
-import android.database.sqlite.SQLiteDatabase
+import android.content.Context
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import com.android.launcher3.LauncherAppState
+import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.model.ModelDelegate
-import com.android.launcher3.provider.RestoreDbTask
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.BackAndRestoreRule
-import java.io.File
-import java.nio.file.Files
+import com.google.common.truth.Truth.assertThat
+import java.util.stream.Collectors
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.spy
-import org.mockito.kotlin.whenever
 
 /**
  * Makes sure to test {@code RestoreDbTask#removeOldDBs}, we need to remove all the dbs that are not
@@ -48,27 +45,7 @@ import org.mockito.kotlin.whenever
 class BackupAndRestoreDBSelectionTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
-    @get:Rule
-    val context =
-        spy(SandboxApplication()).apply {
-            val tempDir = Files.createTempDirectory(filesDir.toPath(), "bnr_test").toFile()
-            doAnswer { File(tempDir, it.getArgument(0, String::class.java)) }
-                .whenever(this)
-                .getDatabasePath(any())
-
-            doAnswer {
-                    try {
-                        SQLiteDatabase.deleteDatabase(
-                            getDatabasePath(it.getArgument(0, String::class.java))
-                        )
-                    } catch (e: Exception) {
-                        false
-                    }
-                }
-                .whenever(this)
-                .deleteDatabase(any())
-        }
-
+    @get:Rule val context = SandboxApplication()
     @get:Rule var backAndRestoreRule = BackAndRestoreRule(context)
 
     val modelDelegate = mock<ModelDelegate>()
@@ -90,10 +67,20 @@ class BackupAndRestoreDBSelectionTest {
 
     @Test
     fun testExistingDbsAndRemovingDbs() {
-        var existingDbs = RestoreDbTask.existingDbs(context)
-        assert(existingDbs.size == 4)
-        RestoreDbTask.removeOldDBs(context, "launcher_4_by_4.db")
-        existingDbs = RestoreDbTask.existingDbs(context)
-        assert(existingDbs.size == 1)
+        assertThat(context.existingDbs().size).isEqualTo(4)
+        val restoreDbTaskFactory = LauncherComponentProvider.get(context).restoreDbTaskFactory
+        restoreDbTaskFactory.removeOldDBs("launcher_4_by_4.db")
+
+        assertThat(context.existingDbs().size).isEqualTo(1)
+    }
+
+    companion object {
+        /** Returns a list of paths of the existing launcher dbs. */
+        private fun Context.existingDbs(): List<String> {
+            // At this point idp.dbFile contains the name of the dbFile from the previous phone
+            return LauncherFiles.GRID_DB_FILES.stream()
+                .filter { dbName: String? -> getDatabasePath(dbName).exists() }
+                .collect(Collectors.toList())
+        }
     }
 }

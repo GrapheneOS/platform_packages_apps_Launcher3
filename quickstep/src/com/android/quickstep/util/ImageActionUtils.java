@@ -21,12 +21,9 @@ import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
 import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_OVERVIEW;
 import static android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE;
 
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.THREAD_POOL_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
-import android.app.Activity;
-import android.app.ActivityOptions;
 import android.app.prediction.AppTarget;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -42,15 +39,14 @@ import android.graphics.Picture;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.net.Uri;
+import android.service.chooser.ChooserAction;
 import android.util.Log;
-import android.view.View;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.core.content.FileProvider;
 
-import com.android.internal.app.ChooserActivity;
 import com.android.internal.util.ScreenshotRequest;
-import com.android.launcher3.BuildConfig;
 import com.android.quickstep.SystemUiProxy;
 import com.android.systemui.shared.recents.model.Task;
 
@@ -66,7 +62,7 @@ import java.util.function.Supplier;
  */
 public class ImageActionUtils {
 
-    private static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".overview.fileprovider";
+    private static final String AUTHORITY_SUFFIX = ".overview.fileprovider";
     private static final long FILE_LIFE = 1000L /*ms*/ * 60L /*s*/ * 60L /*m*/ * 24L /*h*/;
     private static final String SUB_FOLDER = "Overview";
     private static final String BASE_NAME = "overview_image_";
@@ -139,24 +135,24 @@ public class ImageActionUtils {
                 Log.e(tag, "No snapshot available, not starting share.");
                 return;
             }
-            persistBitmapAndStartActivity(context, bitmap, crop, intent,
-                    ImageActionUtils::getShareIntentForImageUri, tag);
+            startShareActivity(context, bitmapSupplier, crop, intent, tag,
+                    /* customActions= */null);
         });
     }
 
     /**
-     * Launch the activity to share image with shared element transition.
+     * Launch the activity to share image with custom copy action.
      */
     public static void startShareActivity(Context context, Supplier<Bitmap> bitmapSupplier,
-            Rect crop, Intent intent, String tag, View sharedElement) {
+            Rect crop, Intent intent, String tag, ChooserAction[] customActions) {
         UI_HELPER_EXECUTOR.execute(() -> {
             Bitmap bitmap = bitmapSupplier.get();
             if (bitmap == null) {
                 Log.e(tag, "No snapshot available, not starting share.");
                 return;
             }
-            persistBitmapAndStartActivity(context, bitmap,
-                    crop, intent, ImageActionUtils::getShareIntentForImageUri, tag, sharedElement);
+            persistBitmapAndStartActivity(context, bitmap, crop, intent,
+                    (uri, i) -> getShareIntentForImageUri(uri, i, customActions), tag);
         });
     }
 
@@ -196,30 +192,6 @@ public class ImageActionUtils {
     }
 
     /**
-     * Starts activity based on given intent created from image uri with shared element transition.
-     */
-    @WorkerThread
-    public static void persistBitmapAndStartActivity(Context context, Bitmap bitmap, Rect crop,
-            Intent intent, BiFunction<Uri, Intent, Intent[]> uriToIntentMap, String tag,
-            View scaledImage) {
-        Intent[] intents = uriToIntentMap.apply(getImageUri(bitmap, crop, context, tag), intent);
-
-        // Work around b/159412574
-        if (intents.length == 1) {
-            MAIN_EXECUTOR.execute(() -> context.startActivity(intents[0],
-                    ActivityOptions.makeSceneTransitionAnimation((Activity) context, scaledImage,
-                            ChooserActivity.FIRST_IMAGE_PREVIEW_TRANSITION_NAME).toBundle()));
-
-        } else {
-            MAIN_EXECUTOR.execute(() -> context.startActivities(intents,
-                    ActivityOptions.makeSceneTransitionAnimation((Activity) context, scaledImage,
-                            ChooserActivity.FIRST_IMAGE_PREVIEW_TRANSITION_NAME).toBundle()));
-        }
-    }
-
-
-
-    /**
      * Converts image bitmap to Uri by temporarily saving bitmap to cache, and creating Uri pointing
      * to that location. Used to be able to share an image with another app.
      *
@@ -245,7 +217,8 @@ public class ImageActionUtils {
             Log.e(tag, "Error saving image", e);
         }
 
-        return FileProvider.getUriForFile(context, AUTHORITY, file);
+        String authority = context.getPackageName() + AUTHORITY_SUFFIX;
+        return FileProvider.getUriForFile(context, authority, file);
     }
 
     /**
@@ -280,10 +253,11 @@ public class ImageActionUtils {
     }
 
     /**
-     * Gets the intent used to share image.
+     * Gets the intent used to share image with custom actions.
      */
     @WorkerThread
-    private static Intent[] getShareIntentForImageUri(Uri uri, Intent intent) {
+    private static Intent[] getShareIntentForImageUri(Uri uri, Intent intent,
+            @Nullable ChooserAction[] customActions) {
         if (intent == null) {
             intent = new Intent();
         }
@@ -297,7 +271,11 @@ public class ImageActionUtils {
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .setClipData(clipdata);
-        return new Intent[]{Intent.createChooser(intent, null).addFlags(FLAG_ACTIVITY_NEW_TASK)};
+        Intent chooser = Intent.createChooser(intent, null).addFlags(FLAG_ACTIVITY_NEW_TASK);
+        if (customActions != null) {
+            chooser.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, customActions);
+        }
+        return new Intent[]{chooser};
     }
 
     private static void clearOldCacheFiles(Context context) {

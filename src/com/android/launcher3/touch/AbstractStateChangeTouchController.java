@@ -16,6 +16,7 @@
 package com.android.launcher3.touch;
 
 import static com.android.app.animation.Interpolators.scrollInterpolatorForVelocity;
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.newCancelListener;
@@ -23,7 +24,6 @@ import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadScroll;
-import static com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAPPS;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
@@ -34,9 +34,9 @@ import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFram
 
 import android.animation.Animator.AnimatorListener;
 import android.animation.ValueAnimator;
-import android.view.InputDevice;
 import android.view.MotionEvent;
 
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAnimUtils;
 import com.android.launcher3.LauncherState;
@@ -72,6 +72,7 @@ public abstract class AbstractStateChangeTouchController
     // Ratio of transition process [0, 1] to drag displacement (px)
     protected float mProgressMultiplier;
     protected boolean mIsTrackpadReverseScroll;
+    protected boolean mIsDesktop;
 
     private boolean mNoIntercept;
     private boolean mIsLogContainerSet;
@@ -80,10 +81,18 @@ public abstract class AbstractStateChangeTouchController
     private boolean mCanBlockFling;
     private boolean mAllAppsOvershootStarted;
 
-    public AbstractStateChangeTouchController(Launcher l, SingleAxisSwipeDetector.Direction dir) {
+    public AbstractStateChangeTouchController(
+            Launcher l, SingleAxisSwipeDetector.Direction dir) {
+        this(l, dir, /* ignoreMouseDrag= */ false);
+    }
+
+    public AbstractStateChangeTouchController(
+            Launcher l, SingleAxisSwipeDetector.Direction dir, boolean ignoreMouseDrag) {
         mLauncher = l;
-        mDetector = new SingleAxisSwipeDetector(l, this, dir);
+        mDetector = new SingleAxisSwipeDetector(l, this, dir, ignoreMouseDrag);
         mSwipeDirection = dir;
+        mIsDesktop = InvariantDeviceProfile.INSTANCE.get(mLauncher).deviceType
+                == TYPE_DESKTOP;
     }
 
     protected abstract boolean canInterceptTouch(MotionEvent ev);
@@ -111,10 +120,7 @@ public abstract class AbstractStateChangeTouchController
                 directionsToDetectScroll = getSwipeDirection();
                 boolean ignoreWhenShownBehindDesktop = !mLauncher.isTopResumedActivity()
                         && mLauncher.shouldShowHomeBehindDesktop();
-                boolean ignoreMouseScroll = ev.getSource() == InputDevice.SOURCE_MOUSE
-                        && shouldEnableMouseInteractionChanges(
-                        mLauncher.getWorkspace().getContext());
-                if (directionsToDetectScroll == 0 || ignoreMouseScroll
+                if (directionsToDetectScroll == 0
                         || ignoreWhenShownBehindDesktop) {
                     mNoIntercept = true;
                     return false;
@@ -315,16 +321,9 @@ public abstract class AbstractStateChangeTouchController
             // snap to top or bottom using the release velocity
         } else {
             float successTransitionProgress = SUCCESS_TRANSITION_PROGRESS;
-            if (mLauncher.getDeviceProfile().getDeviceProperties().isTablet()
+            if (mLauncher.getDeviceProfile().getDeviceProperties().isLargeScreen()
                     && (mToState == ALL_APPS || mFromState == ALL_APPS)) {
                 successTransitionProgress = TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS;
-            } else if (!mLauncher.getDeviceProfile().getDeviceProperties().isTablet()
-                    && mToState == ALL_APPS && mFromState == NORMAL) {
-                successTransitionProgress = AllAppsSwipeController.ALL_APPS_STATE_TRANSITION_MANUAL;
-            } else if (!mLauncher.getDeviceProfile().getDeviceProperties().isTablet()
-                    && mToState == NORMAL && mFromState == ALL_APPS) {
-                successTransitionProgress =
-                        1 - AllAppsSwipeController.ALL_APPS_STATE_TRANSITION_MANUAL;
             }
             targetState =
                     (interpolatedProgress > successTransitionProgress) ? mToState : mFromState;

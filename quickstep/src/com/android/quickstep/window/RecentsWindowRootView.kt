@@ -16,18 +16,56 @@
 
 package com.android.quickstep.window
 
+import android.view.ActionMode
 import android.view.KeyEvent
+import android.view.View
+import android.view.WindowInsets
 import android.widget.FrameLayout
+import com.android.internal.policy.ActionModeController
+import com.android.internal.policy.PhoneWindow
 
 /**
  * A root view for the Recents Window that can be used to intercept events that would otherwise go
  * to the Launcher activity.
  */
-class RecentsWindowRootView(private val recentsWindowContext : RecentsWindowContext)
-    : FrameLayout(recentsWindowContext.asContext()) {
+class RecentsWindowRootView(private val recentsWindowContext: RecentsWindowContext) :
+    FrameLayout(recentsWindowContext.asContext()) {
 
-    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
-        return recentsWindowContext.onRootViewDispatchKeyEvent(event)
-                || super.dispatchKeyEvent(event)
+    private val actionMode =
+        ActionModeController(/* containerView= */ this, recentsWindowContext, View.NO_ID).apply {
+            setWindow(PhoneWindow(recentsWindowContext))
+        }
+
+    init {
+        visibility = GONE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent?) =
+        recentsWindowContext.onRootViewDispatchKeyEvent(event) ||
+            actionMode.dispatchKeyEvent(event) ||
+            super.dispatchKeyEvent(event)
+
+    override fun startActionModeForChild(
+        originalView: View?,
+        callback: ActionMode.Callback?,
+        type: Int,
+    ): ActionMode? = actionMode.startActionMode(originalView, callback, type)
+
+    override fun onApplyWindowInsets(insets: WindowInsets?): WindowInsets {
+        actionMode.updateActionModeInsets(insets)
+
+        return super.onApplyWindowInsets(insets)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+
+        actionMode.onWindowFocusChanged(hasWindowFocus)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+
+        actionMode.onDetachedFromWindow()
     }
 }

@@ -18,6 +18,7 @@ package com.android.launcher3.uioverrides
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.app.role.RoleManager
+import android.content.ClipDescription
 import android.content.Context
 import android.content.IIntentReceiver
 import android.content.IIntentSender
@@ -29,11 +30,10 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
-import android.os.Flags.allowPrivateProfile
 import android.os.IBinder
 import android.os.UserHandle
-import android.os.UserManager
-import android.util.ArrayMap
+import android.view.DragAndDropPermissions
+import android.view.DragEvent
 import android.view.SurfaceControlViewHost
 import android.widget.Toast
 import android.window.RemoteTransition
@@ -41,7 +41,6 @@ import android.window.ScreenCapture.ScreenCaptureParams
 import android.window.ScreenCaptureInternal
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags.enablePrivateSpace
-import com.android.launcher3.Flags.privateSpaceSysAppsSeparation
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
@@ -51,7 +50,6 @@ import com.android.launcher3.uioverrides.touchcontrollers.StatusBarTouchControll
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.StartActivityParams
-import com.android.launcher3.util.UserIconInfo
 import com.android.quickstep.util.FadeOutRemoteTransition
 import java.util.function.Supplier
 import javax.inject.Inject
@@ -71,38 +69,8 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
             remoteTransition = RemoteTransition(FadeOutRemoteTransition(), "FadeOut")
         }
 
-    override fun queryAllUsers(): Map<UserHandle, UserIconInfo> {
-        if (!allowPrivateProfile() || !enablePrivateSpace()) {
-            return super.queryAllUsers()
-        }
-        val users = ArrayMap<UserHandle, UserIconInfo>()
-        mContext.getSystemService(UserManager::class.java)!!.userProfiles?.forEach { user ->
-            mContext.getSystemService(LauncherApps::class.java)!!.getLauncherUserInfo(user)?.apply {
-                users[user] =
-                    UserIconInfo(
-                        user,
-                        when (userType) {
-                            UserManager.USER_TYPE_PROFILE_MANAGED -> UserIconInfo.TYPE_WORK
-                            UserManager.USER_TYPE_PROFILE_CLONE -> UserIconInfo.TYPE_CLONED
-                            UserManager.USER_TYPE_PROFILE_PRIVATE -> UserIconInfo.TYPE_PRIVATE
-                            else -> UserIconInfo.TYPE_MAIN
-                        },
-                        userSerialNumber.toLong(),
-                    )
-            }
-        }
-        return users
-    }
-
-    override fun getPreInstalledSystemPackages(user: UserHandle): List<String> =
-        if (allowPrivateProfile() && enablePrivateSpace() && privateSpaceSysAppsSeparation())
-            mContext
-                .getSystemService(LauncherApps::class.java)!!
-                .getPreInstalledSystemPackages(user)
-        else ArrayList()
-
     override fun getAppMarketActivityIntent(packageName: String, user: UserHandle): Intent =
-        if (allowPrivateProfile() && enablePrivateSpace())
+        if (enablePrivateSpace())
             ProxyActivityStarter.getLaunchIntent(
                 mContext,
                 StartActivityParams(null as PendingIntent?, 0).apply {
@@ -123,7 +91,7 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
 
     /** Returns an intent which can be used to open Private Space Settings. */
     override fun getPrivateSpaceSettingsIntent(): Intent? =
-        if (allowPrivateProfile() && enablePrivateSpace())
+        if (enablePrivateSpace())
             ProxyActivityStarter.getLaunchIntent(
                 mContext,
                 StartActivityParams(null as PendingIntent?, 0).apply {
@@ -206,9 +174,6 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
         return StatusBarTouchController(launcher, isEnabledCheck)
     }
 
-    override fun isFileDrawable(shortcutInfo: ShortcutInfo) =
-        shortcutInfo.hasIconFile() || shortcutInfo.hasIconUri()
-
     override fun captureSnapshot(host: SurfaceControlViewHost, width: Int, height: Int): Bitmap =
         ScreenCaptureInternal.captureLayers(
                 ScreenCaptureInternal.LayerCaptureArgs.Builder(host.surfacePackage!!.surfaceControl)
@@ -219,4 +184,12 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
             )
             .asBitmap()
             .copy(Bitmap.Config.ARGB_8888, true)
+
+    override fun requestDragAndDropPermissions(event: DragEvent): DragAndDropPermissions? =
+        DragAndDropPermissions.obtain(event)
+
+    override fun containsContentUri(description: ClipDescription?): Boolean? =
+        description?.containsContentUri()
+
+    override fun getInputSource(event: DragEvent) = event.getInputSource()
 }

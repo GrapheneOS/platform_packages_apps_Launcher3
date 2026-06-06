@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the "License")
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -18,14 +18,19 @@ package com.android.quickstep.views
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.graphics.PointF
 import android.graphics.Rect
+import android.os.UserHandle
 import android.util.FloatProperty
 import android.util.Log
 import android.util.Property
+import android.view.KeyEvent
+import android.view.RemoteAnimationTarget
 import android.view.View
 import android.view.View.LAYOUT_DIRECTION_LTR
 import android.view.View.LAYOUT_DIRECTION_RTL
+import androidx.core.view.ancestors
 import androidx.core.view.children
 import androidx.core.view.isEmpty
 import androidx.core.view.isInvisible
@@ -33,38 +38,50 @@ import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.app.animation.Interpolators.LINEAR
+import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
-import com.android.launcher3.AbstractFloatingView.getTopOpenViewWithType
-import com.android.launcher3.Flags.enableDesktopExplodedView
-import com.android.launcher3.Flags.enableOverviewOnConnectedDisplays
+import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
+import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.Flags.hideAutomatedTasksInOverview
 import com.android.launcher3.PagedView.INVALID_PAGE
 import com.android.launcher3.R
+import com.android.launcher3.Utilities.debugLog
 import com.android.launcher3.Utilities.getPivotsForScalingRectToRect
-import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.automation.AutomationChange
+import com.android.launcher3.automation.AutomationRepository
+import com.android.launcher3.concurrent.annotations.Ui
+import com.android.launcher3.dagger.DisplayId
+import com.android.launcher3.display.DisplayController
 import com.android.launcher3.statehandlers.DesktopVisibilityController.Companion.INACTIVE_DESK_ID
+import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVisibilityListener
 import com.android.launcher3.statemanager.BaseState
-import com.android.launcher3.util.DisplayController
 import com.android.launcher3.util.IntArray
-import com.android.launcher3.util.OverviewReleaseFlags.enableGridOnlyOverview
-import com.android.launcher3.util.OverviewReleaseFlags.enableOverviewIconMenu
-import com.android.launcher3.util.window.WindowManagerProxy.DesktopVisibilityListener
+import com.android.launcher3.util.RunnableList
+import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.GestureState
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
-import com.android.quickstep.util.DesksUtils.Companion.areMultiDesksFlagsEnabled
+import com.android.quickstep.RotationTouchHelper
+import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
-import com.android.quickstep.util.isExternalDisplay
+import com.android.quickstep.util.TaskGridNavHelper
 import com.android.quickstep.views.RecentsView.DESKTOP_CAROUSEL_DETACH_PROGRESS
 import com.android.quickstep.views.RecentsView.RECENTS_GRID_PROGRESS
 import com.android.quickstep.views.RecentsView.RUNNING_TASK_ATTACH_ALPHA
 import com.android.quickstep.views.RecentsView.TAG
 import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
-import com.android.quickstep.views.TaskView.Companion.FLAG_UPDATE_ALL
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
+import com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition
 import com.android.wm.shell.shared.GroupedTaskInfo
-import com.android.wm.shell.shared.desktopmode.DesktopModeStatus.enableMultipleDesktops
+import com.android.wm.shell.shared.desktopmode.DesktopState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import java.util.concurrent.Executor
 import java.util.function.BiConsumer
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.reflect.KMutableProperty1
 
@@ -72,12 +89,67 @@ import kotlin.reflect.KMutableProperty1
  * Helper class for [RecentsView]. This util class contains refactored and extracted functions from
  * RecentsView to facilitate the implementation of unit tests.
  */
-class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisibilityListener {
+class RecentsViewUtils
+@AssistedInject
+constructor(
+    @Assisted private val recentsView: RecentsView<*, *>,
+    private val displayController: DisplayController,
+    @DisplayId private val displayId: Int,
+    private val taskAnimationManager: TaskAnimationManager,
+    private val rotationTouchHelper: RotationTouchHelper,
+    private val systemUiProxy: SystemUiProxy,
+    automationRepository: AutomationRepository,
+    @Ui uiExecutor: Executor,
+    private val abstractFloatingViewHelper: AbstractFloatingViewHelper,
+    desktopState: DesktopState,
+) : DesktopVisibilityListener {
     val taskViews = TaskViewsIterable(recentsView)
 
-    private val displayController = DisplayController.INSTANCE[recentsView.context]
-
     var keyboardFocusTask: KeyboardFocusTask = KeyboardFocusTask.Unfocused
+
+    val isDesktopModeSupported = desktopState.isDesktopModeSupportedOnDisplay(displayId)
+
+    private var isInOverview: Boolean = false
+
+    private var automationChangesClosable: SafeCloseable? = null
+
+    var launchingTaskView: TaskView? = null
+
+    init {
+        if (hideAutomatedTasksInOverview()) {
+            automationChangesClosable =
+                automationRepository.automatedPackages.changes.forEach(uiExecutor) {
+                    dismissAutomatedTasks(it)
+                }
+        }
+    }
+
+    private fun dismissAutomatedTasks(change: AutomationChange) {
+        val addedPackages = change.addedPackages
+        if (addedPackages.isEmpty()) {
+            return
+        }
+        getTaskIdsByPackageNamesAndUserHandle(taskViews, addedPackages, change.userHandle).forEach {
+            recentsView.dismissTask(it, /* removeTask= */ false)
+        }
+    }
+
+    @VisibleForTesting
+    fun getTaskIdsByPackageNamesAndUserHandle(
+        taskViews: Iterable<TaskView>,
+        packages: Set<String>,
+        userHandle: UserHandle,
+    ) =
+        taskViews
+            .flatMap { it.taskContainers }
+            .map { it.task.key }
+            .filter { it.userId == userHandle.identifier && it.packageName in packages }
+            .map { it.id }
+
+    fun destroy() {
+        automationChangesClosable?.close()
+        automationChangesClosable = null
+    }
 
     /** Takes a screenshot of all [taskView] and return map of taskId to the screenshot */
     fun screenshotTasks(taskView: TaskView): Map<Int, ThumbnailData> {
@@ -96,22 +168,13 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
      * @return Sorted list of GroupTasks to be used in the RecentsView.
      */
     fun sortDesktopTasksToFront(tasks: List<GroupTask>): List<GroupTask> {
-        var (desktopTasks, otherTasks) = tasks.partition { it.taskViewType == TaskViewType.DESKTOP }
-        if (areMultiDesksFlagsEnabled()) {
-            // Desk IDs of newer desks are larger than those of older desks, hence we can use them
-            // to sort desks from old to new.
-            desktopTasks = desktopTasks.sortedBy { (it as DesktopTask).deskId }
-        }
-        return otherTasks + desktopTasks
+        val (desktopTasks, otherTasks) = tasks.partition { it.taskViewType == TaskViewType.DESKTOP }
+        // Desk IDs of newer desks are larger than those of older desks, hence we can use them
+        // to sort desks from old to new.
+        return otherTasks + desktopTasks.sortedBy { (it as DesktopTask).deskId }
     }
 
-    fun sortExternalDisplayTasksToFront(tasks: List<GroupTask>): List<GroupTask> {
-        val (externalDisplayTasks, otherTasks) =
-            tasks.partition { it.tasks.firstOrNull().isExternalDisplay }
-        return otherTasks + externalDisplayTasks
-    }
-
-    class TaskViewsIterable(val recentsView: RecentsView<*, *>) : Iterable<TaskView> {
+    open class TaskViewsIterable(val recentsView: RecentsView<*, *>) : Iterable<TaskView> {
         /** Iterates TaskViews when its index inside the RecentsView is needed. */
         fun forEachWithIndexInParent(consumer: BiConsumer<Int, TaskView>) {
             recentsView.children.forEachIndexed { index, child ->
@@ -137,6 +200,45 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
 
     /** Returns a list of all non-large TaskViews [TaskView]s */
     fun getSmallTaskViews(): List<TaskView> = taskViews.filter { !it.isLargeTile }
+
+    fun getVisibleTaskIds(): List<Int> {
+        val visibleTaskViews: Iterable<TaskView> =
+            if (recentsView.showAsGrid()) {
+                val pagedOrientationHandler = recentsView.pagedOrientationHandler
+                val screenStart = pagedOrientationHandler.getPrimaryScroll(recentsView)
+                val pageOrientedSize = pagedOrientationHandler.getMeasuredSize(recentsView)
+                // Use +/- 1 task column as visible area for preloading.
+                val extraWidth =
+                    recentsView.lastComputedGridTaskSize.width() + recentsView.pageSpacing
+                val visibleStart = screenStart - extraWidth
+                val visibleEnd = screenStart + pageOrientedSize + extraWidth
+
+                taskViews.filter { taskView ->
+                    recentsView.isTaskViewWithinBounds(
+                        taskView,
+                        visibleStart,
+                        visibleEnd,
+                        recentsView.mTaskViewsDismissPrimaryTranslations.getOrDefault(taskView, 0),
+                    )
+                }
+            } else {
+                val centerPageIndex: Int = recentsView.pageNearestToCenterOfScreen
+                // 2 tasks either side of the central task
+                val lowerIndex = max(0, centerPageIndex - 2)
+                val upperIndex = centerPageIndex + 2
+
+                recentsView.children
+                    .drop(lowerIndex)
+                    .take(upperIndex - lowerIndex + 1)
+                    .filterIsInstance<TaskView>()
+                    .toList()
+            }
+
+        return visibleTaskViews
+            .flatMap { taskView -> taskView.taskContainers }
+            .map { taskContainer -> taskContainer.task.key.id }
+            .toList()
+    }
 
     /** Returns all the TaskViews in the top row, without the focused task */
     fun getTopRowTaskViews(): List<TaskView> =
@@ -180,11 +282,6 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
             as? DesktopTaskView
     }
 
-    /** Returns the active desk ID of the display that contains the [recentsView] instance. */
-    fun getActiveDeskIdOnThisDisplay(): Int =
-        DesktopVisibilityController.INSTANCE.get(recentsView.context)
-            .getActiveDeskId(recentsView.mContainer.display.displayId)
-
     /** Returns the expected focus task. */
     fun getFirstNonDesktopTaskView(): TaskView? = taskViews.firstOrNull { it !is DesktopTaskView }
 
@@ -192,44 +289,90 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
 
     /** Returns true if it is in desktop-first mode. Otherwise, returns false. */
     fun isInDesktopFirstMode() =
-        displayController
-            .getInfoForDisplay(recentsView.mContainer.displayId)
-            ?.isInDesktopFirstMode == true
+        displayController.getInfoForDisplay(displayId)?.isInDesktopFirstMode == true
 
-    /**
-     * Returns false if it is the last desktop on desktop-first when multi-desk enabled. Otherwise,
-     * returns true.
-     */
-    fun canRemoveTaskView(taskView: TaskView): Boolean {
-        if (!areMultiDesksFlagsEnabled() || !isInDesktopFirstMode()) {
-            return true
-        }
+    /** Returns false if it is the last desktop on desktop-first. Otherwise,returns true. */
+    fun canDismissDesktopTaskViews() = !isInDesktopFirstMode() || getDesktopTaskViewCount() > 1
 
-        return taskView !is DesktopTaskView || getDesktopTaskViewCount() > 1
-    }
+    /** Returns false if it is the last desktop on desktop-first. Otherwise,returns true. */
+    fun canRemoveTaskView(taskView: TaskView) =
+        taskView !is DesktopTaskView || canDismissDesktopTaskViews()
+
+    /** Returns true if RecentsView is interactive. */
+    fun isInteractive() =
+        recentsView.stateManager.state.isTaskViewInteractive && !recentsView.isGestureActive
 
     /**
      * Returns the [TaskView] that should be the current page during task binding, in the following
      * priorities:
      * 1. Running task
-     * 2. Focused task
+     * 2. Last desktop task if it's desktop-first mode.
      * 3. First non-desktop task
      * 4. Last desktop task
      * 5. null otherwise
      */
-    fun getExpectedCurrentTask(runningTaskView: TaskView?, focusedTaskView: TaskView?): TaskView? =
+    fun getExpectedCurrentTask(runningTaskView: TaskView?): TaskView? =
         runningTaskView
-            ?: focusedTaskView
-            ?: taskViews.firstOrNull {
-                it !is DesktopTaskView &&
-                    (enableOverviewOnConnectedDisplays() || !it.isExternalDisplay)
-            }
-            ?: taskViews.lastOrNull()
+            ?: (if (isInDesktopFirstMode()) getLastDesktopTaskView() else null)
+            ?: getFirstNonDesktopTaskView()
+            ?: getLastDesktopTaskView()
 
-    private fun getDeviceProfile() = (recentsView.mContainer as RecentsViewContainer).deviceProfile
+    fun handleTabKeyEvent(event: KeyEvent, superCall: (KeyEvent) -> Boolean): Boolean {
+        val isShiftPressed = event.isShiftPressed
+        val cycleTaskViews = {
+            recentsView.snapToPageRelative(
+                if (isShiftPressed) -1 else 1,
+                /* cycle= */ true,
+                TaskGridNavHelper.TaskNavDirection.TAB,
+            )
+        }
+
+        // When alt + tabbing on phones (KQS handles on large screens) go to the next task.
+        if (event.isAltPressed) {
+            return cycleTaskViews()
+        }
+
+        // If not alt + tabbing, cycle through the available views in a single task (e.g. chip menu)
+        val currentFocus: View = recentsView.findFocus() ?: return superCall(event)
+
+        // If already at the last focusable element within the TaskView (or if cycling in reverse
+        // order and on first element), snap to the next page.
+        val direction = if (isShiftPressed) View.FOCUS_BACKWARD else View.FOCUS_FORWARD
+        findParentTaskView(currentFocus)?.getVisibleFocusables(direction)?.let { focusables ->
+            if (
+                focusables.isNotEmpty() &&
+                    ((!isShiftPressed && currentFocus == focusables.last()) ||
+                        (isShiftPressed && currentFocus == focusables.first()))
+            ) {
+                return cycleTaskViews()
+            }
+        }
+
+        // Snap to next page if a single item is focusable, like the clear all button. Skip any
+        // invisible views for focusing.
+        val nextFocus: View? = recentsView.focusSearch(currentFocus, direction)
+        if (nextFocus == null || !nextFocus.isVisibleToUser) {
+            return cycleTaskViews()
+        }
+
+        return nextFocus.requestFocus()
+    }
+
+    /** Finds the first parent of this View that is an instance of TaskView, including itself. */
+    private fun findParentTaskView(view: View): TaskView? {
+        if (view is TaskView) {
+            return view
+        }
+        return view.ancestors.filterIsInstance<TaskView>().firstOrNull()
+    }
+
+    fun View.getVisibleFocusables(direction: Int): List<View> =
+        getFocusables(direction)?.filter { it.isVisibleToUser } ?: emptyList()
+
+    private fun getDeviceProfile() = recentsView.container.deviceProfile
 
     fun getRunningTaskExpectedIndex(runningTaskView: TaskView): Int {
-        if (areMultiDesksFlagsEnabled() && runningTaskView is DesktopTaskView) {
+        if (runningTaskView is DesktopTaskView) {
             // Use the [deskId] to keep desks in the order of their creation, as a newer desk
             // always has a larger [deskId] than the older desks.
             val desktopTaskView =
@@ -241,7 +384,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
             if (desktopTaskView != null) return recentsView.indexOfChild(desktopTaskView)
         }
         val firstTaskViewIndex = recentsView.indexOfChild(getFirstTaskView())
-        return if (getDeviceProfile().deviceProperties.isTablet) {
+        return if (getDeviceProfile().deviceProperties.isLargeScreen) {
             var index = firstTaskViewIndex
             if (runningTaskView !is DesktopTaskView) {
                 // For fullsreen tasks, skip over Desktop tasks in its section
@@ -280,7 +423,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     /** Returns the last TaskView that should be displayed as a large tile. */
     fun getLastLargeTaskView(): TaskView? = taskViews.lastOrNull { it.isLargeTile }
 
-    override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {
+    fun onCanCreateDesksChanged(canCreateDesks: Boolean) {
         recentsView.addDeskButton?.isInvisible = !canCreateDesks
     }
 
@@ -342,12 +485,9 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     }
 
     override fun onDeskAdded(displayId: Int, deskId: Int) {
-        with(recentsView) {
-            // Ignore desk changes that don't belong to this display.
-            if (displayId != mContainer.displayId) {
-                return
-            }
+        if (displayId != this.displayId) return
 
+        with(recentsView) {
             if (getDesktopTaskViewForDeskId(deskId) != null) {
                 Log.e(TAG, "A task view for this desk has already been added.")
                 return
@@ -389,23 +529,58 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
 
             // Set Current Page based on the stored View.
             currentPageChild?.let { setCurrentPage(indexOfChild(it)) }
+            // Reset visuals for the newly created desk.
+            resetTaskVisuals(desktopTaskView)
         }
     }
 
     override fun onDeskRemoved(displayId: Int, deskId: Int) {
-        with(recentsView) {
-            // Ignore desk changes that don't belong to this display.
-            if (displayId != mContainer.displayId) {
-                return
-            }
+        if (displayId != this.displayId) return
 
-            // We need to distinguish between desk removals that are triggered from outside of
-            // overview vs. the ones that were initiated from overview by dismissing the
-            // corresponding desktop task view.
-            getDesktopTaskViewForDeskId(deskId)?.let {
-                dismissTaskView(it, /* animateTaskView= */ true, /* removeTask= */ true)
-            }
+        // We need to distinguish between desk removals that are triggered from outside of
+        // overview vs. the ones that were initiated from overview by dismissing the
+        // corresponding desktop task view.
+        getDesktopTaskViewForDeskId(deskId)?.let {
+            recentsView.dismissTaskView(it, /* removeTask= */ true)
         }
+    }
+
+    override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
+        if (betterDeskDeactivationInRecentsTransition()) return
+        if (!isInDesktopFirstMode()) return
+        if (displayId != this.displayId) return
+        if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
+        // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
+        if (taskAnimationManager.isRecentsAnimationRunning) return
+        // Desktop launch will close Recents when transition is finished.
+        if (recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true) return
+
+        Log.d(
+            TAG,
+            "onActiveDeskChanged - closing RecentsView because desk $newActiveDesk is activated",
+        )
+        recentsView.stateManager.moveToRestState()
+    }
+
+    override fun onTaskAppearingInDeskWithOverviewShowing(
+        taskId: Int,
+        displayId: Int,
+        deskId: Int,
+    ) {
+        if (!betterDeskDeactivationInRecentsTransition()) return
+        if (!isInDesktopFirstMode()) return
+        if (displayId != this.displayId) return
+        // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
+        if (taskAnimationManager.isRecentsAnimationRunning) return
+        // Desktop launch will close Recents when tra]nsition is finished.
+        if (recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true) return
+
+        Log.d(
+            TAG,
+            "onTaskAppearingInDeskWithOverviewShowing - " +
+                "closing RecentsView because taskId $taskId appeared in deskId $deskId",
+        )
+        recentsView.stateManager.moveToRestState()
     }
 
     /**
@@ -504,7 +679,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
         outTopRowRect: Rect,
         outBottomRowRect: Rect,
     ) {
-        if (!getDeviceProfile().deviceProperties.isTablet) {
+        if (!getDeviceProfile().deviceProperties.isLargeScreen) {
             getRowRect(getFirstTaskView(), getLastTaskView(), outTaskViewRowRect)
             return
         }
@@ -543,22 +718,16 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     }
 
     private fun getTaskMenu(): TaskMenuView? =
-        getTopOpenViewWithType(recentsView.mContainer, TYPE_TASK_MENU) as? TaskMenuView
+        abstractFloatingViewHelper.getTopOpenViewWithType(recentsView.container, TYPE_TASK_MENU)
+            as? TaskMenuView
 
-    fun taskMenuIsOpen(): Boolean {
-        if (enableOverviewIconMenu()) {
-            return getTaskMenu()?.isOpen == true
-        }
-        return false
-    }
+    fun taskMenuIsOpen() = getTaskMenu()?.isOpen == true
 
     fun updateChildTaskOrientations() {
         with(recentsView) {
             taskViews.forEach { it.setOrientationState(mOrientationState) }
-            if (enableOverviewIconMenu()) {
-                children.forEach {
-                    it.layoutDirection = if (isRtl) LAYOUT_DIRECTION_LTR else LAYOUT_DIRECTION_RTL
-                }
+            children.forEach {
+                it.layoutDirection = if (isRtl) LAYOUT_DIRECTION_LTR else LAYOUT_DIRECTION_RTL
             }
 
             // Return when it's not fake landscape
@@ -570,9 +739,6 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     }
 
     fun updateCentralTask() {
-        val isTablet: Boolean = getDeviceProfile().deviceProperties.isTablet
-        val actionsViewCanRelateToTaskView = !(isTablet && enableGridOnlyOverview())
-        val focusedTaskView = recentsView.focusedTaskView
         val currentPageTaskView = recentsView.currentPageTaskView
 
         fun isInExpectedScrollPosition(taskView: TaskView?) =
@@ -580,9 +746,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
 
         val centralTaskIds: Set<Int> =
             when {
-                !actionsViewCanRelateToTaskView -> emptySet()
-                isTablet && isInExpectedScrollPosition(focusedTaskView) ->
-                    focusedTaskView!!.taskIdSet
+                getDeviceProfile().deviceProperties.isLargeScreen -> emptySet()
                 isInExpectedScrollPosition(currentPageTaskView) -> currentPageTaskView!!.taskIdSet
                 else -> emptySet()
             }
@@ -609,7 +773,6 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
         oldSelectedTaskView: TaskView?,
         newSelectedTaskView: TaskView?,
     ) {
-        if (!enableGridOnlyOverview()) return
         with(recentsView) {
             oldSelectedTaskView?.modalScale = 1f
             oldSelectedTaskView?.modalPivot = null
@@ -654,25 +817,12 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     }
 
     fun getRunningTaskViewFromGroupTaskInfo(groupedTaskInfo: GroupedTaskInfo) =
-        if (enableMultipleDesktops(recentsView.context)) {
-            if (groupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_DESK)) {
-                getDesktopTaskViewForDeskId(groupedTaskInfo.deskId)
-            } else {
-                val runningTaskIds = groupedTaskInfo.taskInfoList.map { it.taskId }.toIntArray()
-                val taskView = recentsView.getTaskViewByTaskIds(runningTaskIds)
-                if (taskView?.type == groupedTaskInfo.getTaskViewType()) taskView else null
-            }
+        if (groupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_DESK)) {
+            getDesktopTaskViewForDeskId(groupedTaskInfo.deskId)
         } else {
-            if (
-                groupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_DESK) &&
-                    groupedTaskInfo.taskInfoList.size == 1
-            ) {
-                recentsView.getTaskViewByTaskId(groupedTaskInfo.taskInfo1!!.taskId)
-                    as? DesktopTaskView
-            } else {
-                val runningTaskIds = groupedTaskInfo.taskInfoList.map { it.taskId }.toIntArray()
-                recentsView.getTaskViewByTaskIds(runningTaskIds)
-            }
+            val runningTaskIds = groupedTaskInfo.taskInfoList.map { it.taskId }.toIntArray()
+            val taskView = recentsView.getTaskViewByTaskIds(runningTaskIds)
+            if (taskView?.type == groupedTaskInfo.getTaskViewType()) taskView else null
         }
 
     private fun GroupedTaskInfo.getTaskViewType() =
@@ -706,17 +856,15 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
             val endState: BaseState<*> = mContainerInterface.stateFromGestureEndTarget(endTarget)
 
             // Starting the desk exploded animation when the gesture from an app is released.
-            if (enableDesktopExplodedView()) {
-                animatorSet.play(
-                    ObjectAnimator.ofFloat(
-                        this,
-                        DESK_EXPLODE_PROGRESS,
-                        if (endState.showExplodedDesktopView()) 1f else 0f,
-                    )
+            animatorSet.play(
+                ObjectAnimator.ofFloat(
+                    this,
+                    DESK_EXPLODE_PROGRESS,
+                    if (endState.showExplodedDesktopView()) 1f else 0f,
                 )
-                taskViews.filterIsInstance<DesktopTaskView>().forEach {
-                    it.remoteTargetHandles = remoteTargetHandles
-                }
+            )
+            taskViews.filterIsInstance<DesktopTaskView>().forEach {
+                it.remoteTargetHandles = remoteTargetHandles
             }
 
             if (endState.displayOverviewTasksAsGrid(getDeviceProfile())) {
@@ -735,30 +883,17 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
                 }
                 remoteTargetHandles.forEach { remoteTargetHandle ->
                     val taskViewSimulator = remoteTargetHandle.taskViewSimulator
-                    if (enableGridOnlyOverview()) {
-                        animatorSet.play(taskViewSimulator.carouselScale.animateToValue(1f))
-                        animatorSet.play(
-                            taskViewSimulator.taskGridTranslationX.animateToValue(
-                                runningTaskGridTranslationX
-                            )
+                    animatorSet.play(taskViewSimulator.carouselScale.animateToValue(1f))
+                    animatorSet.play(
+                        taskViewSimulator.taskGridTranslationX.animateToValue(
+                            runningTaskGridTranslationX
                         )
-                        animatorSet.play(
-                            taskViewSimulator.taskGridTranslationY.animateToValue(
-                                runningTaskGridTranslationY
-                            )
+                    )
+                    animatorSet.play(
+                        taskViewSimulator.taskGridTranslationY.animateToValue(
+                            runningTaskGridTranslationY
                         )
-                    } else {
-                        animatorSet.play(
-                            taskViewSimulator.taskPrimaryTranslation.animateToValue(
-                                runningTaskGridTranslationX
-                            )
-                        )
-                        animatorSet.play(
-                            taskViewSimulator.taskSecondaryTranslation.animateToValue(
-                                runningTaskGridTranslationY
-                            )
-                        )
-                    }
+                    )
                 }
             }
             animatorSet.play(
@@ -770,10 +905,8 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
             )
             animatorSet.play(ObjectAnimator.ofFloat(this, DESKTOP_CAROUSEL_DETACH_PROGRESS, 0f))
 
-            if (enableGridOnlyOverview()) {
-                // Reload visible tasks according to new [mCurrentGestureEndTarget] value.
-                loadVisibleTaskData(FLAG_UPDATE_ALL)
-            }
+            // Reload visible tasks according to new [mCurrentGestureEndTarget] value.
+            loadVisibleTaskData()
         }
     }
 
@@ -782,14 +915,40 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
     }
 
     fun getKeyboardFocusTaskView(): TaskView? =
-        when (val keyboardFocusTask = keyboardFocusTask) {
+        when (keyboardFocusTask) {
             is KeyboardFocusTask.Unfocused -> null
             is KeyboardFocusTask.CurrentPageTaskView -> recentsView.currentPageTaskView
-            is KeyboardFocusTask.TaskViewWithIds ->
-                recentsView.getTaskViewByTaskIds(keyboardFocusTask.taskIds.toIntArray())
+            is KeyboardFocusTask.ExpectedCurrentTask ->
+                getExpectedCurrentTask(recentsView.runningTaskView)
         }
 
-    fun isKeyboardTaskFocusPending() = keyboardFocusTask !is KeyboardFocusTask.Unfocused
+    fun getSnappedTaskView() = getKeyboardFocusTaskView() ?: recentsView.nextPageTaskView
+
+    /**
+     * Handle when the Delete key is presses. It can be one of the three following cases:
+     * 1. If a [TaskView] is in focus, dismiss it;
+     * 2. If a [DesktopTaskView] is in the exploded view, dismiss the selected window;
+     * 3. otherwise, do nothing.
+     */
+    fun onDeleteKeyPressed() {
+        taskViews.forEach { taskView ->
+            if (taskView.isFocused) {
+                recentsView.dismissTaskView(taskView, /* removeTask= */ true)
+                return
+            } else if (taskView is DesktopTaskView) {
+                val focusedTaskId =
+                    taskView.taskContainers
+                        .firstOrNull { it.taskContentView.isFocused }
+                        ?.task
+                        ?.key
+                        ?.id
+                if (focusedTaskId != null) {
+                    recentsView.dismissTask(focusedTaskId, /* removeTask= */ true)
+                    return
+                }
+            }
+        }
+    }
 
     fun getAlternatePageWithSameScroll(page: Int): Int {
         val pageScroll = recentsView.getScrollForPage(page)
@@ -800,6 +959,108 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
         }
         return INVALID_PAGE
     }
+
+    /**
+     * Return to desktop by launching any available [DesktopTaskView].
+     *
+     * Prioritize launching live tile desktop, then current page desktop, and otherwise any desktop
+     * that is available.
+     *
+     * @return provides runnable list to attach runnable at end of Desktop Mode launch
+     */
+    fun returnToDesktop(): RunnableList? =
+        with(recentsView) {
+            val desktopTaskView =
+                (runningTaskView as? DesktopTaskView)
+                    ?: currentPageTaskView as? DesktopTaskView
+                    ?: lastDesktopTaskView
+                    ?: return null
+            if (!isTaskViewVisible(desktopTaskView)) {
+                snapToPageImmediately(indexOfChild(desktopTaskView))
+            }
+            return desktopTaskView.launchWithAnimation()
+        }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(recentsView: RecentsView<*, *>): RecentsViewUtils
+    }
+
+    fun isTaskLaunchingInFreeFromWindow(taskId: Int, apps: Array<RemoteAnimationTarget>): Boolean {
+        return apps.firstOrNull { it.taskId == taskId }?.windowConfiguration?.windowingMode ==
+            WINDOWING_MODE_FREEFORM
+    }
+
+    fun reapplyActiveRotation() {
+        recentsView.setLayoutRotation(
+            rotationTouchHelper.currentActiveRotation,
+            rotationTouchHelper.displayRotation,
+        )
+    }
+
+    /** Called when a transition to a new state finishes. */
+    fun onStateTransitionComplete(finalState: BaseState<*>) {
+        if (!betterDeskDeactivationInRecentsTransition()) return
+        if (!isInOverview && finalState.isInOverview) {
+            systemUiProxy.onOverviewShown(displayId)
+        } else if (isInOverview && !finalState.isInOverview) {
+            systemUiProxy.onOverviewHidden(displayId)
+        }
+        isInOverview = finalState.isInOverview
+    }
+
+    fun shouldSwipeDownLaunchTaskView(taskView: TaskView?) =
+        with(recentsView) {
+            when {
+                // Floating views that a TouchController should not try to intercept touches from.
+                abstractFloatingViewHelper.getTopOpenViewWithType(
+                    container,
+                    TYPE_TOUCH_CONTROLLER_NO_INTERCEPT,
+                ) != null -> {
+                    debugLog(TAG, "Not swiping down, open floating view blocking touch.")
+                    false
+                }
+
+                // Do not allow launch while recents is scrolling.
+                !recentsView.scroller.isFinished -> {
+                    debugLog(TAG, "Not swiping down, Recents scrolling.")
+                    false
+                }
+
+                !isInteractive -> {
+                    debugLog(TAG, "Not swiping down, Recents not interactive.")
+                    false
+                }
+
+                taskView == null -> {
+                    debugLog(TAG, "Not swiping down, taskView not found.")
+                    false
+                }
+
+                taskView !== currentPageTaskView -> {
+                    debugLog(TAG, "Not swiping down, not current page.")
+                    false
+                }
+
+                taskView.isGridTask -> {
+                    debugLog(TAG, "Not swiping down on grid taskView.")
+                    false
+                }
+
+                !isTaskInExpectedScrollPosition(taskView) -> {
+                    debugLog(TAG, "Not swiping down, taskView not in middle")
+                    false
+                }
+
+                else -> true
+            }
+        }
+
+    fun hasOngoingTaskViewLaunch() =
+        recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true ||
+            recentsView.splitSelectStateController?.isSplitLaunchOngoing == true ||
+            recentsView.sideTaskLaunchCallback?.isDestroyed == false ||
+            launchingTaskView != null
 
     companion object {
         class RecentsViewFloatProperty(

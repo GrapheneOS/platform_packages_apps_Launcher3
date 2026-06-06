@@ -19,9 +19,9 @@ package com.android.quickstep
 import android.content.Context
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
-import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.views.ActivityContext
+import com.android.quickstep.util.SplitCornerRadiusUtil
 import com.android.quickstep.util.TaskCornerRadius
 import com.android.systemui.shared.system.QuickStepContract
 
@@ -33,12 +33,17 @@ open class FullscreenDrawParams
 @JvmOverloads
 constructor(
     context: Context,
-    private val taskCornerRadiusProvider: (Context) -> Float = ::computeTaskCornerRadius,
     private val windowCornerRadiusProvider: (Context) -> Float = ::computeWindowCornerRadius,
+    private val taskCornerRadiusProvider: (Context) -> Float = ::computeTaskCornerRadius,
 ) : SafeCloseable {
-    private var taskCornerRadius = 0f
-    private var windowCornerRadius = 0f
+    var taskCornerRadius = 0f
+        private set
+
+    var windowCornerRadius = 0f
     var currentCornerRadius = 0f
+
+    private var windowDividerInnerCornerRadius = 0f
+    var currentDividerInnerCornerRadius = 0f
 
     init {
         updateCornerRadius(context)
@@ -48,6 +53,7 @@ constructor(
     fun updateCornerRadius(context: Context) {
         taskCornerRadius = taskCornerRadiusProvider(context)
         windowCornerRadius = windowCornerRadiusProvider(context)
+        windowDividerInnerCornerRadius = SplitCornerRadiusUtil.getDividerInnerCornerRadius(context)
     }
 
     /** Sets the progress in range [0, 1] */
@@ -56,6 +62,8 @@ constructor(
             Utilities.mapRange(fullscreenProgress, taskCornerRadius, windowCornerRadius) /
                 parentScale /
                 taskViewScale
+        currentDividerInnerCornerRadius =
+            windowDividerInnerCornerRadius / parentScale / taskViewScale
     }
 
     override fun close() {}
@@ -64,10 +72,16 @@ constructor(
         private fun computeTaskCornerRadius(context: Context): Float = TaskCornerRadius.get(context)
 
         private fun computeWindowCornerRadius(context: Context): Float {
-            val activityContext: ActivityContext? = ActivityContext.lookupContextNoThrow(context)
+            val activityContext: ActivityContext =
+                ActivityContext.lookupContextNoThrow(context)
+                    ?: return QuickStepContract.getWindowCornerRadius(context)
+
             return if (
-                activityContext?.deviceProfile?.isTaskbarPresent == true &&
-                    TaskbarFeatureEvaluator.INSTANCE.get(context).isTransient
+                activityContext.deviceProfile
+                    ?.deviceProperties
+                    ?.taskbarConfiguration
+                    ?.isTaskbarPresent == true &&
+                    activityContext.activityComponent.getTaskbarFeatureEvaluator().isTransient
             ) {
                 context.resources
                     .getDimensionPixelSize(R.dimen.persistent_taskbar_corner_radius)

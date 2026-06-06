@@ -26,7 +26,7 @@ import com.android.launcher3.util.IntSparseArrayMap
 import com.android.launcher3.util.LauncherLayoutBuilder
 import com.android.launcher3.util.LauncherModelHelper.TEST_ACTIVITY
 import com.android.launcher3.util.LauncherModelHelper.TEST_PACKAGE
-import com.android.launcher3.util.LayoutResource
+import com.android.launcher3.util.ModelTestExtensions.setModelLayout
 import com.android.launcher3.util.SandboxApplication
 import org.junit.Rule
 
@@ -38,13 +38,11 @@ abstract class AbstractWorkspaceModelTest {
     }
 
     @get:Rule val mTargetContext: SandboxApplication = SandboxApplication().withModelDependency()
-    @get:Rule var mLayout: LayoutResource = LayoutResource(mTargetContext)
 
     protected lateinit var mLayoutBuilder: LauncherLayoutBuilder
     protected lateinit var mIdp: InvariantDeviceProfile
     protected lateinit var mAppState: LauncherAppState
     protected lateinit var mExistingScreens: IntArray
-    protected lateinit var mNewScreens: IntArray
     protected lateinit var mAddedWorkspaceItems: ArrayList<ItemInfo>
     protected lateinit var mScreenOccupancy: IntSparseArrayMap<GridOccupancy>
 
@@ -59,7 +57,6 @@ abstract class AbstractWorkspaceModelTest {
         mAppState = LauncherAppState.getInstance(mTargetContext)
         mExistingScreens = IntArray()
         mScreenOccupancy = IntSparseArrayMap()
-        mNewScreens = IntArray()
         mAddedWorkspaceItems = ArrayList()
     }
 
@@ -75,7 +72,7 @@ abstract class AbstractWorkspaceModelTest {
         listOf(screen0, screen1, screen2, screen3).let(this::setupWithSpaces)
         mIdp.numRows = 5
         mIdp.numColumns = mIdp.numRows
-        mLayout.set(mLayoutBuilder)
+        mTargetContext.setModelLayout(mLayoutBuilder)
     }
 
     private fun setupWithSpaces(workspaceSpaces: List<List<Rect>?>) {
@@ -99,13 +96,5 @@ abstract class AbstractWorkspaceModelTest {
                 }
             }
         }
-    }
-}
-
-data class NewItemSpace(val screenId: Int, val cellX: Int, val cellY: Int) {
-    fun toIntArray() = intArrayOf(screenId, cellX, cellY)
-
-    companion object {
-        fun fromIntArray(array: kotlin.IntArray) = NewItemSpace(array[0], array[1], array[2])
     }
 }

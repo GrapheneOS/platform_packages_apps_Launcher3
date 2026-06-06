@@ -16,42 +16,47 @@
 package com.android.launcher3
 
 import android.content.Context
+import android.content.Context.MODE_PRIVATE
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.AllowedDevices
 import android.platform.test.rule.DeviceProduct
 import android.platform.test.rule.IgnoreLimit
 import android.platform.test.rule.LimitDevicesRule
 import android.util.DisplayMetrics
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.Surface
 import androidx.test.core.app.ApplicationProvider.getApplicationContext
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.LauncherPrefs.Companion.GRID_NAME
 import com.android.launcher3.dagger.LauncherAppComponent
-import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.display.DisplayController
+import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.testing.shared.ResourceUtils
-import com.android.launcher3.util.AllModulesMinusWMProxy
-import com.android.launcher3.util.DisplayController
+import com.android.launcher3.testutil.rule.ExecutionRule
 import com.android.launcher3.util.FakePrefsModule
 import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.util.TaskbarModeUtil
 import com.android.launcher3.util.WindowBounds
 import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.launcher3.util.rule.setFlags
 import com.android.launcher3.util.window.CachedDisplayInfo
 import com.android.launcher3.util.window.WindowManagerProxy
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth
-import dagger.BindsInstance
-import dagger.Component
 import java.io.BufferedReader
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.max
 import kotlin.math.min
+import org.junit.ClassRule
 import org.junit.Rule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -62,18 +67,19 @@ import org.mockito.kotlin.whenever
 /**
  * This is an abstract class for DeviceProfile tests that create an InvariantDeviceProfile based on
  * a real device spec.
- *
- * For an implementation that mocks InvariantDeviceProfile, use [FakeInvariantDeviceProfileTest]
  */
 @AllowedDevices(allowed = [DeviceProduct.CF_PHONE, DeviceProduct.ROBOLECTRIC])
 @IgnoreLimit(ignoreLimit = BuildConfig.IS_STUDIO_BUILD)
+@MutatedComponent(target = LauncherAppComponent::class, installModules = [FakePrefsModule::class])
 abstract class AbstractDeviceProfileTest {
     protected val testContext: Context = InstrumentationRegistry.getInstrumentation().context
     protected lateinit var context: SandboxContext
     protected open val runningContext: Context = getApplicationContext()
-    private val displayController: DisplayController = mock()
-    private val mTaskbarModeUtil: TaskbarModeUtil = mock()
-    private val windowManagerProxy: WindowManagerProxy = mock()
+
+    @BindValue val displayController: DisplayController = mock()
+    @BindValue val mTaskbarModeUtil: TaskbarModeUtil = mock()
+    @BindValue val windowManagerProxy: WindowManagerProxy = mock()
+
     private lateinit var launcherPrefs: LauncherPrefs
 
     @get:Rule val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
@@ -193,7 +199,6 @@ abstract class AbstractDeviceProfileTest {
             isGestureMode,
             densityDpi = deviceSpec.densityDpi,
             gridName = gridName,
-            isDesktopFormFactor = true,
         )
     }
 
@@ -315,13 +320,11 @@ abstract class AbstractDeviceProfileTest {
         isGestureMode: Boolean = true,
         densityDpi: Int,
         isFixedLandscape: Boolean = false,
-        isDesktopFormFactor: Boolean = false,
         gridName: String? = GRID_NAME.defaultValue,
     ) {
-        setFlagsRule.setFlags(true, Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
         val windowsBounds = perDisplayBoundsCache[displayInfo]!!
         val realBounds = windowsBounds[rotation]
-        whenever(mTaskbarModeUtil.isTransient).thenReturn(isGestureMode)
+        whenever(mTaskbarModeUtil.isTransient(any())).thenReturn(isGestureMode)
         whenever(windowManagerProxy.getDisplayInfo(any())).thenReturn(displayInfo)
         whenever(windowManagerProxy.getRealBounds(any(), any())).thenReturn(realBounds)
         whenever(windowManagerProxy.getCurrentBounds(any())).thenReturn(realBounds.bounds)
@@ -342,17 +345,17 @@ abstract class AbstractDeviceProfileTest {
                 screenHeightDp = (realBounds.bounds.height() / density).toInt()
                 smallestScreenWidthDp = min(screenWidthDp, screenHeightDp)
             }
-        val configurationContext = runningContext.createConfigurationContext(config)
+        val displayContext =
+            runningContext
+                .getSystemService(DisplayManager::class.java)
+                ?.getDisplay(DEFAULT_DISPLAY)
+                ?.let { runningContext.createDisplayContext(it) } ?: runningContext
+        val configurationContext = displayContext.createConfigurationContext(config)
         context = SandboxContext(configurationContext)
-        context.initDaggerComponent(
-            DaggerAbsDPTestSandboxComponent.builder()
-                .bindWMProxy(windowManagerProxy)
-                .bindDisplayController(displayController)
-                .bindTaskbarUtil(mTaskbarModeUtil)
-        )
+        context.initDaggerComponent(mutatedComponentBuilder())
         launcherPrefs = context.appComponent.launcherPrefs
         launcherPrefs.put(
-            LauncherPrefs.TASKBAR_PINNING.to(false),
+            LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE.to(false),
             LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE.to(true),
             LauncherPrefs.FIXED_LANDSCAPE_MODE.to(isFixedLandscape),
             LauncherPrefs.HOTSEAT_COUNT.to(-1),
@@ -366,40 +369,29 @@ abstract class AbstractDeviceProfileTest {
         }
 
         val info =
-            spy(
-                DisplayController.Info(
-                    context,
-                    isDesktopFormFactor,
-                    windowManagerProxy,
-                    perDisplayBoundsCache,
-                    densityDpi,
-                )
-            )
+            spy(LauncherDisplayInfo(context, windowManagerProxy, perDisplayBoundsCache, densityDpi))
         whenever(displayController.info).thenReturn(info)
     }
 
     /** Asserts that the given device profile matches a previously dumped device profile state. */
     protected fun assertDump(dp: DeviceProfile, folderName: String, filename: String) {
-        val dump = dump(context!!, dp, "${folderName}_$filename.txt")
-        var expected = readDumpFromAssets(testContext, "$folderName/$filename.txt")
-        Truth.assertThat(dump).isEqualTo(expected)
-    }
+        val dump =
+            StringWriter().apply { PrintWriter(this).use { dp.dump(context, "", it) } }.toString()
 
-    /** Create a new dump of DeviceProfile, saves to a file in the device and returns it */
-    protected fun dump(context: Context, dp: DeviceProfile, fileName: String): String {
-        val stringWriter = StringWriter()
-        PrintWriter(stringWriter).use { dp.dump(context, "", it) }
-        return stringWriter.toString().also { content -> writeToDevice(context, fileName, content) }
+        // Save the dump to test output
+        val parentFolder = File(context.getDir("dumpTests", MODE_PRIVATE), folderName)
+        parentFolder.mkdirs()
+        File(parentFolder, "$filename.txt").writeText(dump)
+
+        val expected = readDumpFromAssets(testContext, "$folderName/$filename.txt")
+        Truth.assertWithMessage("Failed to match file $folderName/$filename.txt")
+            .that(dump)
+            .isEqualTo(expected)
     }
 
     /** Read a file from assets/ and return it as a string */
-    protected fun readDumpFromAssets(context: Context, fileName: String): String =
+    private fun readDumpFromAssets(context: Context, fileName: String): String =
         context.assets.open("dumpTests/$fileName").bufferedReader().use(BufferedReader::readText)
-
-    private fun writeToDevice(context: Context, fileName: String, content: String) {
-        val file = File(context.getDir("dumpTests", Context.MODE_PRIVATE), fileName)
-        file.writeText(content)
-    }
 
     protected fun Float.dpToPx(): Float {
         return ResourceUtils.pxFromDp(this, context!!.resources.displayMetrics).toFloat()
@@ -413,20 +405,37 @@ abstract class AbstractDeviceProfileTest {
         val context = InstrumentationRegistry.getInstrumentation().context
         return context.resources.getIdentifier(this, "xml", context.packageName)
     }
-}
 
-@LauncherAppSingleton
-@Component(modules = [AllModulesMinusWMProxy::class, FakePrefsModule::class])
-interface AbsDPTestSandboxComponent : LauncherAppComponent {
+    companion object {
+        @ClassRule
+        @JvmField
+        val resultZipRule =
+            ExecutionRule().runAfter {
+                val context = InstrumentationRegistry.getInstrumentation().targetContext
+                val sourceDir = context.getDir("dumpTests", MODE_PRIVATE)
+                ZipOutputStream(context.openFileOutput("DumpTest.zip", MODE_PRIVATE)).use { zos ->
+                    // Recursively walk through the directory
+                    sourceDir.walkTopDown().forEach { file ->
+                        // Create a relative path for the zip entry
+                        val entryName =
+                            file.absolutePath
+                                .removePrefix(sourceDir.absolutePath)
+                                .removePrefix(File.separator)
 
-    @Component.Builder
-    interface Builder : LauncherAppComponent.Builder {
-        @BindsInstance fun bindWMProxy(proxy: WindowManagerProxy): Builder
+                        if (entryName.isNotEmpty()) {
+                            // Directories must end with a slash in ZIP entries
+                            val zipEntryName = if (file.isDirectory) "$entryName/" else entryName
+                            val entry = ZipEntry(zipEntryName)
+                            zos.putNextEntry(entry)
 
-        @BindsInstance fun bindDisplayController(displayController: DisplayController): Builder
-
-        @BindsInstance fun bindTaskbarUtil(taskabrUtil: TaskbarModeUtil): Builder
-
-        override fun build(): AbsDPTestSandboxComponent
+                            if (file.isFile) {
+                                // Efficiently copy file content using Kotlin extension
+                                file.inputStream().use { it.copyTo(zos) }
+                            }
+                            zos.closeEntry()
+                        }
+                    }
+                }
+            }
     }
 }

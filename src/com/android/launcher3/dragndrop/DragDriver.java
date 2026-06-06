@@ -32,6 +32,7 @@ public abstract class DragDriver {
 
     public interface EventListener {
         void onDriverDragMove(float x, float y);
+        void onDriverDragEnterWindow();
         void onDriverDragExitWindow();
         void onDriverDragEnd(float x, float y);
         void onDriverDragCancel();
@@ -41,6 +42,9 @@ public abstract class DragDriver {
         mEventListener = eventListener;
         mSecondaryEventConsumer = sec;
     }
+
+    /** Returns whether the drag/drop operation is currently within the associated window. */
+    public abstract boolean isDragWithinWindow();
 
     /**
      * Called to handle system touch event
@@ -67,12 +71,12 @@ public abstract class DragDriver {
      * Created a driver for handing the actual events
      */
     public static DragDriver create(DragController dragController, DragOptions options,
-            Consumer<MotionEvent> sec) {
+            boolean isExternal, Consumer<MotionEvent> sec) {
         if (options.simulatedDndStartPoint != null) {
             if  (options.isAccessibleDrag) {
                 return null;
             }
-            return new SystemDragDriver(dragController, sec);
+            return new SystemDragDriver(dragController, isExternal, sec);
         } else {
             return new InternalDragDriver(dragController, sec);
         }
@@ -84,12 +88,27 @@ public abstract class DragDriver {
     static class SystemDragDriver extends DragDriver {
 
         private final long mDragStartTime;
+        private boolean mIsDragWithinWindow;
         float mLastX = 0;
         float mLastY = 0;
 
-        SystemDragDriver(DragController dragController, Consumer<MotionEvent> sec) {
+        SystemDragDriver(
+                DragController dragController,
+                boolean isExternal,
+                Consumer<MotionEvent> sec) {
             super(dragController, sec);
             mDragStartTime = SystemClock.uptimeMillis();
+
+            // Unless the operation originated externally, assume that a drag starts within the
+            // driver's associated window. [DragEvent.ACTION_DRAG_ENTERED] may not be received until
+            // an additional user-initiated move occurs which would otherwise delay dispatching of a
+            // [DragListener.onDragStarted] event, save for this assumption.
+            mIsDragWithinWindow = !isExternal;
+        }
+
+        @Override
+        public boolean isDragWithinWindow() {
+            return mIsDragWithinWindow;
         }
 
         @Override
@@ -133,6 +152,13 @@ public abstract class DragDriver {
                     return true;
 
                 case DragEvent.ACTION_DRAG_ENTERED:
+                    // NOTE: We may have already assumed that the drag operation started within the
+                    // driver's associated window. In such cases, delivering an additional enter
+                    // event would be duplicative and unexpected.
+                    if (!mIsDragWithinWindow) {
+                        mIsDragWithinWindow = true;
+                        mEventListener.onDriverDragEnterWindow();
+                    }
                     return true;
 
                 case DragEvent.ACTION_DRAG_LOCATION:
@@ -147,7 +173,9 @@ public abstract class DragDriver {
                     mEventListener.onDriverDragMove(event.getX(), event.getY());
                     mEventListener.onDriverDragEnd(mLastX, mLastY);
                     return true;
+
                 case DragEvent.ACTION_DRAG_EXITED:
+                    mIsDragWithinWindow = false;
                     mEventListener.onDriverDragExitWindow();
                     return true;
 
@@ -170,6 +198,11 @@ public abstract class DragDriver {
         InternalDragDriver(DragController dragController, Consumer<MotionEvent> sec) {
             super(dragController, sec);
             mDragController = dragController;
+        }
+
+        @Override
+        public boolean isDragWithinWindow() {
+            return true;
         }
 
         @Override

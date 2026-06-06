@@ -1,16 +1,30 @@
 package com.android.launcher3.backuprestore
 
 import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.provider.Settings
 import androidx.annotation.StringDef
+import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
-import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.FileLog
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import javax.inject.Inject
 
 /**
  * Wrapper for logging Restore event metrics for both success and failure to restore the Launcher
  * workspace from a backup.
  */
-open class LauncherRestoreEventLogger @Inject constructor() {
+open class LauncherRestoreEventLogger
+@Inject
+constructor(@ApplicationContext protected val context: Context) {
+
+    protected val isDeferred: Boolean by lazy {
+        Settings.Secure.getInt(context.contentResolver, "user_setup_complete", 0) != 0
+    }
 
     /** Enumeration of potential errors returned to calls of pause/resume app updates. */
     @Retention(AnnotationRetention.SOURCE)
@@ -62,14 +76,155 @@ open class LauncherRestoreEventLogger @Inject constructor() {
             const val UNSPECIFIED_WIDGET_INFLATION_RESULT = "unspecified_widget_inflation_result"
             const val UNRESTORED_PENDING_WIDGET = "unrestored_pending_widget"
             const val INVALID_CUSTOM_WIDGET_ID = "invalid_custom_widget_id"
+            const val FILE_SYSTEM_ITEM_FROM_BACKUP = "file_system_item_from_backup"
+            const val FILE_SYSTEM_ITEM_NO_LONGER_EXISTS = "file_system_item_no_longer_exists"
         }
     }
 
     companion object {
         const val TAG = "LauncherRestoreEventLogger"
 
-        fun newInstance(context: Context): LauncherRestoreEventLogger {
-            return LauncherComponentProvider.get(context).launcherRestoreEventLogger
+        @VisibleForTesting
+        val DB_COLUMNS_TO_LOG: Array<String> =
+            arrayOf(
+                "profileId",
+                "title",
+                "itemType",
+                "screen",
+                "container",
+                "cellX",
+                "cellY",
+                "spanX",
+                "spanY",
+                "intent",
+                "appWidgetProvider",
+                "appWidgetId",
+                "restored",
+            )
+
+        /** Returns a human-readable string representation of the [flag]. */
+        fun getRestoreFlagString(flag: Int, itemType: Int): String {
+            if (flag == 0) return "RESTORE_COMPLETED"
+            val flagsList = mutableListOf<String>()
+            if (
+                itemType == Favorites.ITEM_TYPE_APPWIDGET ||
+                    itemType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET ||
+                    itemType == Favorites.ITEM_TYPE_QSB
+            ) {
+                if (flag and LauncherAppWidgetInfo.FLAG_ID_NOT_VALID != 0)
+                    flagsList.add("FLAG_ID_NOT_VALID")
+                if (flag and LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY != 0)
+                    flagsList.add("FLAG_PROVIDER_NOT_READY")
+                if (flag and LauncherAppWidgetInfo.FLAG_UI_NOT_READY != 0)
+                    flagsList.add("FLAG_UI_NOT_READY")
+                if (flag and LauncherAppWidgetInfo.FLAG_RESTORE_STARTED != 0)
+                    flagsList.add("FLAG_RESTORE_STARTED")
+                if (flag and LauncherAppWidgetInfo.FLAG_ID_ALLOCATED != 0)
+                    flagsList.add("FLAG_ID_ALLOCATED")
+                if (flag and LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG != 0)
+                    flagsList.add("FLAG_DIRECT_CONFIG")
+            } else {
+                if (flag and WorkspaceItemInfo.FLAG_RESTORED_ICON != 0)
+                    flagsList.add("FLAG_RESTORED_ICON")
+                if (flag and WorkspaceItemInfo.FLAG_AUTOINSTALL_ICON != 0)
+                    flagsList.add("FLAG_AUTOINSTALL_ICON")
+                if (flag and WorkspaceItemInfo.FLAG_RESTORE_STARTED != 0)
+                    flagsList.add("FLAG_RESTORE_STARTED")
+                if (flag and WorkspaceItemInfo.FLAG_SUPPORTS_WEB_UI != 0)
+                    flagsList.add("FLAG_SUPPORTS_WEB_UI")
+                if (flag and WorkspaceItemInfo.FLAG_START_FOR_RESULT != 0)
+                    flagsList.add("FLAG_START_FOR_RESULT")
+                if (flag and WorkspaceItemInfo.FLAG_RESTORED_FULL_BLEED != 0)
+                    flagsList.add("FLAG_RESTORED_FULL_BLEED")
+            }
+            return if (flagsList.isEmpty()) flag.toString()
+            else "[${flagsList.joinToString(" | ")}] ($flag)"
+        }
+
+        @VisibleForTesting
+        fun getColumnValueString(
+            cursor: Cursor,
+            columnName: String,
+            itemType: Int,
+            myProfileId: Long?,
+        ): String {
+            val index = cursor.getColumnIndex(columnName)
+            if (index == -1) return "MISSING_COLUMN"
+            if (cursor.isNull(index)) return "null"
+
+            return when (columnName) {
+                Favorites.ITEM_TYPE -> Favorites.itemTypeToString(itemType)
+                Favorites.CONTAINER -> Favorites.containerToString(cursor.getInt(index))
+                Favorites.RESTORED -> getRestoreFlagString(cursor.getInt(index), itemType)
+                Favorites.PROFILE_ID -> {
+                    val id = cursor.getLong(index)
+                    if (myProfileId != null && id == myProfileId) "$id (Personal)"
+                    else id.toString()
+                }
+                else -> cursor.getString(index) ?: "null"
+            }
+        }
+
+        /**
+         * Queries and logs the items from the Favorites table in the launcher db. This is to
+         * understand why items might be missing during the restore process for Launcher.
+         *
+         * @param database The Launcher db to query from.
+         * @param logHeader First line in log statement, used to explain what is being logged.
+         * @param selection Query being used for the select statement.
+         * @param myProfileId The profile ID for the current user.
+         */
+        fun logFavoritesTable(
+            database: SQLiteDatabase,
+            logHeader: String,
+            selection: String? = null,
+            myProfileId: Long? = null,
+        ) {
+            try {
+                database
+                    .query(
+                        /* table */ TABLE_NAME,
+                        /* columns */ DB_COLUMNS_TO_LOG,
+                        /* selection */ selection,
+                        /* selection args */ null,
+                        /* groupBy */ null,
+                        /* having */ null,
+                        /* orderBy */ null,
+                    )
+                    .use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val columnNames = cursor.columnNames
+                            val stringBuilder = StringBuilder(logHeader + "\n")
+                            do {
+                                val itemType =
+                                    cursor.getInt(cursor.getColumnIndex(Favorites.ITEM_TYPE))
+                                for (columnName in columnNames) {
+                                    stringBuilder
+                                        .append(columnName)
+                                        .append("=")
+                                        .append(
+                                            getColumnValueString(
+                                                cursor,
+                                                columnName,
+                                                itemType,
+                                                myProfileId,
+                                            )
+                                        )
+                                        .append(" ")
+                                }
+                                stringBuilder.append("\n")
+                            } while (cursor.moveToNext())
+                            FileLog.d(TAG, stringBuilder.toString())
+                        } else {
+                            FileLog.d(
+                                TAG,
+                                "logFavoritesTable: No items found from query for \"$logHeader\"",
+                            )
+                        }
+                    }
+            } catch (e: Exception) {
+                FileLog.e(TAG, "logFavoritesTable: Error reading from database", e)
+            }
         }
     }
 
@@ -79,8 +234,15 @@ open class LauncherRestoreEventLogger @Inject constructor() {
      * @param dataType The data type that was not restored.
      * @param count the number of data items that were not restored.
      * @param error error type for why the data was not restored.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
-    open fun logLauncherItemsRestoreFailed(dataType: String, count: Int, error: String?) {
+    @JvmOverloads
+    open fun logLauncherItemsRestoreFailed(
+        dataType: String,
+        count: Int,
+        error: String?,
+        isArchived: Boolean = false,
+    ) {
         // no-op
     }
 
@@ -118,8 +280,14 @@ open class LauncherRestoreEventLogger @Inject constructor() {
      *
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param error error type for why the data was not restored.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
-    open fun logSingleFavoritesItemRestoreFailed(favoritesId: Int, @RestoreError error: String?) {
+    @JvmOverloads
+    open fun logSingleFavoritesItemRestoreFailed(
+        favoritesId: Int,
+        @RestoreError error: String?,
+        isArchived: Boolean = false,
+    ) {
         // no-op
     }
 
@@ -129,11 +297,13 @@ open class LauncherRestoreEventLogger @Inject constructor() {
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param count number of items that failed to restore.
      * @param error error type for why the data was not restored.
+     * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     open fun logFavoritesItemsRestoreFailed(
         favoritesId: Int,
         count: Int,
         @RestoreError error: String?,
+        isArchived: Boolean = false,
     ) {
         // no-op
     }

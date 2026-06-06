@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.uioverrides;
 
-import static com.android.launcher3.BuildConfig.WIDGETS_ENABLED;
 import static com.android.launcher3.uioverrides.QuickstepAppWidgetHostProvider.getStaticQuickstepHost;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.widget.ListenableAppWidgetHost.getWidgetHolderExecutor;
@@ -136,7 +135,9 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     public void deleteAppWidgetId(int appWidgetId) {
         super.deleteAppWidgetId(appWidgetId);
-        sListeners.remove(appWidgetId);
+        synchronized (sListeners) {
+            sListeners.remove(appWidgetId);
+        }
     }
 
     @Override
@@ -150,10 +151,6 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     public void stopListening() {
-        if (!WIDGETS_ENABLED) {
-            return;
-        }
-
         getWidgetHolderExecutor().execute(() -> {
             mWidgetHost.setAppWidgetHidden();
             setListeningFlag(false);
@@ -201,13 +198,15 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     }
 
     private static QuickstepWidgetHolderListener getHolderListener(int appWidgetId) {
-        QuickstepWidgetHolderListener listener = sListeners.get(appWidgetId);
-        if (listener == null) {
-            listener = new QuickstepWidgetHolderListener(appWidgetId);
-            getStaticQuickstepHost().setListener(appWidgetId, listener);
-            sListeners.put(appWidgetId, listener);
+        synchronized (sListeners) {
+            QuickstepWidgetHolderListener listener = sListeners.get(appWidgetId);
+            if (listener == null) {
+                listener = new QuickstepWidgetHolderListener(appWidgetId);
+                getStaticQuickstepHost().setListener(appWidgetId, listener);
+                sListeners.put(appWidgetId, listener);
+            }
+            return listener;
         }
-        return listener;
     }
 
     /**
@@ -216,8 +215,10 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     public void clearViews() {
         mViews.clear();
-        for (int i = sListeners.size() - 1; i >= 0; i--) {
-            sListeners.valueAt(i).removeHolder(mUpdateHandler);
+        synchronized (sListeners) {
+            for (int i = sListeners.size() - 1; i >= 0; i--) {
+                sListeners.valueAt(i).removeHolder(mUpdateHandler);
+            }
         }
     }
 

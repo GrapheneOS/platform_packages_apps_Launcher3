@@ -16,40 +16,29 @@
 
 package com.android.launcher3;
 
+import static com.android.launcher3.Flags.enableCursorDrivenWorkflows;
 import static com.android.launcher3.Flags.enableMouseInteractionChanges;
-import static com.android.launcher3.Flags.injectableModelItems;
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.ICON_OVERLAP_FACTOR;
 import static com.android.launcher3.graphics.ShapeDelegate.DEFAULT_PATH_SIZE;
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_MAIN;
+import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
 
-import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.Person;
 import android.app.WallpaperManager;
 import android.content.Context;
-import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
-import android.content.pm.ShortcutInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.LightingColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.drawable.AdaptiveIconDrawable;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.DeadObjectException;
@@ -62,7 +51,6 @@ import android.text.TextUtils;
 import android.text.style.TtsSpan;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.util.Pair;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
@@ -74,35 +62,17 @@ import androidx.annotation.ChecksSdkIntAtLeast;
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.WorkerThread;
-import androidx.core.graphics.ColorUtils;
 
-import com.android.launcher3.dragndrop.FolderAdaptiveIcon;
+import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.graphics.TintedDrawableSpan;
-import com.android.launcher3.icons.BitmapInfo;
-import com.android.launcher3.icons.CacheableShortcutInfo;
-import com.android.launcher3.icons.IconShape;
-import com.android.launcher3.icons.IconThemeController;
-import com.android.launcher3.icons.LauncherIcons;
-import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.model.data.ItemInfoWithIcon;
-import com.android.launcher3.pm.ShortcutConfigActivityInfo;
-import com.android.launcher3.pm.UserCache;
-import com.android.launcher3.shortcuts.ShortcutKey;
-import com.android.launcher3.shortcuts.ShortcutRequest;
 import com.android.launcher3.testing.shared.ResourceUtils;
-import com.android.launcher3.util.FlagOp;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
-import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
-import com.android.launcher3.widget.PendingAddShortcutInfo;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -146,10 +116,6 @@ public final class Utilities {
     @Deprecated
     public static final boolean IS_DEBUG_DEVICE = BuildConfig.IS_DEBUG_DEVICE;
 
-    public static boolean qsbOnFirstScreen() {
-        return !injectableModelItems() && BuildConfig.QSB_ON_FIRST_SCREEN;
-    }
-
     public static final int TRANSLATE_UP = 0;
     public static final int TRANSLATE_DOWN = 1;
     public static final int TRANSLATE_LEFT = 2;
@@ -167,7 +133,7 @@ public final class Utilities {
         return nightMode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private static boolean sIsRunningInTestHarness = ActivityManager.isRunningInTestHarness();
+    private static boolean sIsRunningInTestHarness = ActivityManager.isRunningInUserTestHarness();
 
     public static boolean isRunningInTestHarness() {
         return sIsRunningInTestHarness;
@@ -506,8 +472,8 @@ public final class Utilities {
     }
 
     /** Converts a pixel value (px) to scale pixel value (SP) for the current device. */
-    public static float pxToSp(float size) {
-        return size / Resources.getSystem().getDisplayMetrics().scaledDensity;
+    public static float pxToSp(float size, Context context) {
+        return size / context.getResources().getDisplayMetrics().scaledDensity;
     }
 
     public static float dpiFromPx(float size, int densityDpi) {
@@ -657,109 +623,6 @@ public final class Utilities {
                 .equals(Locale.ENGLISH.getLanguage());
     }
 
-    /**
-     * Returns the full drawable for info as multiple layers of AdaptiveIconDrawable. The second
-     * drawable in the Pair is the badge used with the icon.
-     *
-     * @param useTheme If true, will theme icons when applicable
-     */
-    @SuppressLint("UseCompatLoadingForDrawables")
-    @Nullable
-    @WorkerThread
-    public static <T extends Context & ActivityContext> Pair<AdaptiveIconDrawable, Drawable>
-            getFullDrawable(T context, ItemInfo info, int width, int height, boolean useTheme) {
-        LauncherAppState appState = LauncherAppState.getInstance(context);
-        Drawable mainIcon = null;
-
-        Drawable badge = null;
-        if ((info instanceof ItemInfoWithIcon iiwi) && !iiwi.getMatchingLookupFlag().useLowRes()) {
-            badge = iiwi.bitmap.getBadgeDrawable(context, useTheme);
-        }
-
-        if (info instanceof PendingAddShortcutInfo) {
-            ShortcutConfigActivityInfo activityInfo =
-                    ((PendingAddShortcutInfo) info).getActivityInfo(context);
-            mainIcon = activityInfo.getFullResIcon(appState.getIconCache());
-        } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
-            LauncherActivityInfo activityInfo = context.getSystemService(LauncherApps.class)
-                    .resolveActivity(info.getIntent(), info.user);
-            if (activityInfo == null) {
-                return null;
-            }
-            mainIcon = appState.getIconCache().getFullResIcon(activityInfo.getActivityInfo());
-        } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
-            List<ShortcutInfo> siList = ShortcutKey.fromItemInfo(info)
-                    .buildRequest(context)
-                    .query(ShortcutRequest.ALL);
-            if (siList.isEmpty()) {
-                return null;
-            } else {
-                ShortcutInfo si = siList.get(0);
-                mainIcon = CacheableShortcutInfo.getIcon(context, si,
-                        appState.getInvariantDeviceProfile().fillResIconDpi);
-                // Only fetch badge if the icon is on workspace
-                if (info.id != ItemInfo.NO_ID && badge == null) {
-                    ThemeManager themeManager = ThemeManager.INSTANCE.get(context);
-                    BitmapInfo badgeInfo = appState.getIconCache().getShortcutInfoBadge(si);
-                    IconShape shape = themeManager.getIconShapeData().getValue();
-
-                    int flags = ThemeManager.INSTANCE.get(context).isIconThemeEnabled()
-                            ? FLAG_THEMED : 0;
-                    badge = badgeInfo.newIcon(context, flags, shape);
-                }
-            }
-        } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER) {
-            FolderAdaptiveIcon icon = FolderAdaptiveIcon.createFolderAdaptiveIcon(
-                    context, info.id, new Point(width, height));
-            if (icon == null) {
-                return null;
-            }
-            mainIcon =  icon;
-            badge = icon.getBadge();
-        }
-
-        if (mainIcon == null) {
-            return null;
-        }
-        AdaptiveIconDrawable result;
-        if (mainIcon instanceof AdaptiveIconDrawable aid) {
-            result = aid;
-        } else {
-            // Wrap the main icon in AID
-            try (LauncherIcons li = LauncherIcons.obtain(context)) {
-                result = li.wrapToAdaptiveIcon(mainIcon);
-            }
-        }
-
-        // Inject theme icon drawable
-        if (ATLEAST_T && useTheme) {
-            IconThemeController themeController =
-                    ThemeManager.INSTANCE.get(context).getThemeController();
-            if (themeController != null) {
-                result = themeController.createThemedAdaptiveIcon(
-                        context,
-                        result,
-                        info instanceof ItemInfoWithIcon iiwi ? iiwi.bitmap : null);
-                if (result == null) {
-                    return null;
-                }
-            }
-        }
-
-        if (badge == null) {
-            badge = BitmapInfo.LOW_RES_INFO.withFlags(
-                    UserCache.INSTANCE.get(context)
-                            .getUserInfo(info.user)
-                            .applyBitmapInfoFlags(FlagOp.NO_OP)
-                    )
-                    .getBadgeDrawable(context, useTheme);
-            if (badge == null) {
-                badge = new ColorDrawable(Color.TRANSPARENT);
-            }
-        }
-        return Pair.create(result, badge);
-    }
-
     public static float squaredHypot(float x, float y) {
         return x * x + y * y;
     }
@@ -845,23 +708,6 @@ public final class Utilities {
         }
     }
 
-    /**
-     * Make a color filter that blends a color into the destination based on a scalable amout.
-     *
-     * @param color to blend in.
-     * @param tintAmount [0-1] 0 no tinting, 1 full color.
-     * @return ColorFilter for tinting, or {@code null} if no filter is needed.
-     */
-    public static ColorFilter makeColorTintingColorFilter(int color, float tintAmount) {
-        if (tintAmount == 0f) {
-            return null;
-        }
-        return new LightingColorFilter(
-                // This isn't blending in white, its making a multiplication mask for the base color
-                ColorUtils.blendARGB(Color.WHITE, 0, tintAmount),
-                ColorUtils.blendARGB(0, color, tintAmount));
-    }
-
     public static Rect getViewBounds(@NonNull View v) {
         int[] pos = new int[2];
         v.getLocationOnScreen(pos);
@@ -872,23 +718,23 @@ public final class Utilities {
      * Returns a list of screen-splitting options depending on the device orientation (split top for
      * portrait, split right for landscape)
      */
-    public static List<SplitPositionOption> getSplitPositionOptions(
+    public static SplitPositionOption getSplitPositionOption(
             DeviceProfile dp) {
         int splitIconRes;
-        if (dp.isLeftRightSplit) {
+        if (dp.getSysuiProfile().isLeftRightSplit()) {
             splitIconRes = R.drawable.ic_split_horizontal;
         } else {
             splitIconRes = R.drawable.ic_split_vertical;
         }
-        int stagePosition = dp.isLeftRightSplit
+        int stagePosition = dp.getSysuiProfile().isLeftRightSplit()
                 ? STAGE_POSITION_BOTTOM_OR_RIGHT
                 : STAGE_POSITION_TOP_OR_LEFT;
-        return Collections.singletonList(new SplitPositionOption(
+        return new SplitPositionOption(
                 splitIconRes,
                 R.string.recent_task_option_split_screen,
                 stagePosition,
                 STAGE_TYPE_MAIN
-        ));
+        );
     }
 
     /** Logs the Scale and Translate properties of a matrix. Ignores skew and perspective. */
@@ -1021,6 +867,15 @@ public final class Utilities {
     }
 
     /**
+     * Returns whether cursor-driven workflows intended for the desktop form factor should be
+     * enabled.
+     */
+    public static boolean shouldEnableCursorDrivenWorkflows(Context context) {
+        return enableCursorDrivenWorkflows() && context.getResources().getBoolean(
+                R.bool.desktop_form_factor);
+    }
+
+    /**
      * Returns a partial, loggable stack trace.
      */
     public static String getTrimmedStackTrace(String callingMethodName) {
@@ -1030,5 +885,36 @@ public final class Utilities {
                 .filter(traceLine -> !traceLine.contains(callingMethodName))
                 .limit(3)
                 .collect(Collectors.joining("\n"));
+    }
+
+    /**
+     * Determines whether the split should be left/right split layout and returns a boolean.
+     * The split orientation depends on the device's properties (tablet vs. phone, landscape vs.
+     * portrait), if current display is external display, and flags.
+     *
+     * @return {@code true} if the split should be a left/right split, {@code false} if it should
+     *     be a top/bottom split.
+     */
+    public static boolean calculateIsLeftRightSplit(boolean allowLeftRightSplitInPortrait,
+            DeviceProperties deviceProperties, boolean isExternalDisplay) {
+        if (allowLeftRightSplitInPortrait && deviceProperties.isLargeScreen()) {
+            if (!isExternalDisplay || !enableNonDefaultDisplaySplitBugfix()) {
+                return !deviceProperties.isLandscape();
+            } else {
+                // If split is started in external display and the non_default_display_split
+                // is enabled, set isLeftRightSplit to true in landscape mode.
+                return deviceProperties.isLandscape();
+            }
+        } else {
+            return deviceProperties.isLandscape();
+        }
+    }
+
+    /**
+     * Checks whether the full workspace blur and zoom effects are disabled behind surfaces like the
+     * "All apps" panel or the widget picker.
+     */
+    public static boolean shouldReduceWorkspaceBlurUsage(Context context) {
+        return context.getResources().getBoolean(R.bool.reduce_workspace_blur_usage);
     }
 }

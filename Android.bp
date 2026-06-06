@@ -28,6 +28,7 @@ java_defaults {
         "android.multiuser.flags-aconfig-java",
         "android.appwidget.flags-aconfig-java",
         "com.android.window.flags.window-aconfig-java",
+        "android.security.flags-aconfig-java",
     ],
 }
 
@@ -43,54 +44,6 @@ filegroup {
     ],
 }
 
-// Main Launcher source for compose, excluding the build config
-filegroup {
-    name: "launcher-compose-enabled-src",
-    srcs: [
-        "compose/facade/enabled/**/*.kt",
-        "compose/facade/core/**/*.kt",
-        "compose/features/**/*.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher-compose-disabled-src",
-    srcs: [
-        "compose/facade/core/**/*.kt",
-        "compose/facade/disabled/**/*.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher-compose-test-helpers-src",
-    srcs: [
-        "compose/tests/com/android/launcher3/helper/TestHelper.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher-compose-ui-tests-src",
-    srcs: [
-        "compose/tests/com/android/launcher3/widgetpicker/theme/LauncherWidgetPickerThemeScreenshotTest.kt",
-    ],
-}
-
-// Tests for features that are enabled only when compose dependency is enabled & run as part of
-// Launcher3Tests
-filegroup {
-    name: "launcher-compose-unit-tests-src",
-    srcs: [
-        "compose/tests/com/android/launcher3/widget/AddWidgetConfigTest.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher-compose-tests-src",
-    srcs: [
-        "compose/tests/**/*.kt",
-    ],
-}
-
 // Source code for quickstep build, on top of launcher-src
 filegroup {
     name: "launcher-quickstep-src",
@@ -100,13 +53,6 @@ filegroup {
     ],
     device_common_srcs: [
         ":launcher-quickstep-processed-protolog-src",
-    ],
-}
-
-filegroup {
-    name: "quickstep-compose-tests-src",
-    srcs: [
-        "quickstep/compose/tests/**/*.kt",
     ],
 }
 
@@ -137,7 +83,9 @@ java_genrule {
         ":launcher-quickstep-unprocessed-protolog-src",
         ":launcher-quickstep_protolog-groups",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) transform-protolog-calls " +
         "--protolog-class com.android.internal.protolog.common.ProtoLog " +
         "--loggroups-class com.android.quickstep.util.QuickstepProtoLogGroup " +
@@ -154,7 +102,9 @@ java_genrule {
         ":launcher-quickstep-unprocessed-protolog-src",
         ":launcher-quickstep_protolog-groups",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) generate-viewer-config " +
         "--protolog-class com.android.internal.protolog.common.ProtoLog " +
         "--loggroups-class com.android.quickstep.util.QuickstepProtoLogGroup " +
@@ -175,8 +125,8 @@ prebuilt_etc {
 filegroup {
     name: "launcher-quickstep-dagger",
     srcs: [
-        "quickstep/dagger/**/*.java",
-        "quickstep/dagger/**/*.kt",
+        "quickstep/src_dagger/**/*.java",
+        "quickstep/src_dagger/**/*.kt",
     ],
 }
 
@@ -207,14 +157,6 @@ filegroup {
     ],
 }
 
-// Default build config for Launcher3
-filegroup {
-    name: "launcher-build-config",
-    srcs: [
-        "src_build_config/**/*.java",
-    ],
-}
-
 // Proguard files for Launcher3
 filegroup {
     name: "launcher-proguard-rules",
@@ -223,151 +165,6 @@ filegroup {
 
 soong_config_bool_variable {
     name: "release_enable_compose_in_launcher",
-}
-
-// Opt-in configuration for Launcher3 code depending on Jetpack Compose.
-soong_config_module_type {
-    name: "launcher_compose_java_defaults",
-    module_type: "java_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: ["release_enable_compose_in_launcher"],
-    properties: [
-        "srcs",
-        "static_libs",
-    ],
-}
-
-launcher_compose_java_defaults {
-    name: "launcher_compose_defaults",
-    soong_config_variables: {
-        release_enable_compose_in_launcher: {
-            srcs: [
-                ":launcher-compose-enabled-src",
-            ],
-
-            static_libs: [
-                "widget_picker_component",
-                // Compose dependencies
-                "androidx.compose.runtime_runtime",
-                "androidx.compose.material3_material3",
-                "androidx.compose.ui_ui-tooling-preview",
-                "androidx.compose.ui_ui-tooling",
-            ],
-
-            // By default, Compose is disabled and we compile the ComposeFacade
-            // in compose/launcher3/facade/disabled/.
-            conditions_default: {
-                srcs: [
-                    ":launcher-compose-disabled-src",
-                ],
-                static_libs: [],
-            },
-        },
-    },
-}
-
-soong_config_module_type {
-    name: "launcher_compose_tests_java_defaults",
-    module_type: "java_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: ["release_enable_compose_in_launcher"],
-    properties: [
-        "srcs",
-        "static_libs",
-    ],
-}
-
-launcher_compose_tests_java_defaults {
-    name: "launcher_compose_tests_defaults",
-    soong_config_variables: {
-        release_enable_compose_in_launcher: {
-            srcs: [
-                ":launcher-compose-test-helpers-src",
-                ":launcher-compose-unit-tests-src",
-            ],
-            // Compose dependencies
-            static_libs: [
-                "widget_picker_component",
-                "androidx.compose.runtime_runtime",
-                "androidx.compose.ui_ui-test-junit4",
-                "androidx.compose.ui_ui-test-manifest",
-            ],
-
-            conditions_default: {
-                srcs: [],
-                static_libs: [],
-            },
-        },
-    },
-}
-
-// Opt-in configuration for Launcher Quickstep code depending on Jetpack Compose.
-soong_config_module_type {
-    name: "quickstep_compose_java_defaults",
-    module_type: "java_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: ["release_enable_compose_in_launcher"],
-    properties: [
-        "srcs",
-        "static_libs",
-    ],
-}
-
-quickstep_compose_java_defaults {
-    name: "quickstep_compose_defaults",
-    soong_config_variables: {
-        release_enable_compose_in_launcher: {
-            srcs: [
-                ":launcher-quickstep-compose-enabled-src",
-            ],
-
-            // Compose dependencies
-            static_libs: [
-                "androidx.compose.runtime_runtime",
-                "androidx.compose.material3_material3",
-                "androidx.compose.material_material-icons-extended",
-                "androidx.compose.ui_ui-tooling-preview",
-                "androidx.compose.ui_ui-tooling",
-                "PlatformComposeCore",
-            ],
-
-            // By default, Compose is disabled and we compile the ComposeFacade
-            // in compose/quickstep/facade/disabled/.
-            conditions_default: {
-                srcs: [
-                    ":launcher-quickstep-compose-disabled-src",
-                ],
-                static_libs: [],
-            },
-        },
-    },
-}
-
-android_library {
-    name: "launcher-aosp-tapl",
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
-    static_libs: [
-        "androidx.annotation_annotation",
-        "androidx.test.runner",
-        "androidx.test.rules",
-        "androidx.test.uiautomator_uiautomator",
-        "androidx.preference_preference",
-        "SystemUISharedLib",
-        "//frameworks/libs/systemui:animationlib",
-        "//frameworks/libs/systemui:contextualeducationlib",
-        "launcher-testing-shared",
-    ],
-    srcs: [
-        "tests/tapl/**/*.java",
-        "tests/tapl/**/*.kt",
-        "tests/src_tapl_build_config/**/*.java",
-        "tests/src_tapl_build_config/**/*.kt",
-    ],
-    resource_dirs: [],
-    manifest: "tests/tapl/AndroidManifest.xml",
-    platform_apis: true,
 }
 
 java_library_static {
@@ -419,9 +216,13 @@ java_library {
 // Library with all the dependencies for building Launcher3
 android_library {
     name: "Launcher3ResLib",
-    srcs: [],
+    srcs: select(product_variable("debuggable"), {
+        true: ["src_build_config/debug/**/*.java"],
+        default: ["src_build_config/release/**/*.java"],
+    }),
     resource_dirs: ["res"],
     static_libs: [
+        "dynamiccolors",
         "LauncherPluginLib",
         "launcher_quickstep_log_protos_lite",
         "androidx-constraintlayout_constraintlayout",
@@ -455,6 +256,16 @@ android_library {
         "launcher-dagger-qualifiers",
         "launcher-executor-qualifiers",
         "launcher-executors-module",
+        "mediaprovider_exported_aconfig_flag_lib",
+        "launcher3-composelib-components",
+        "widget_picker_component",
+        "workspace-functions",
+        // Compose dependencies
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.material3_material3",
+        "androidx.compose.ui_ui-tooling-preview",
+        "androidx.compose.ui_ui-tooling",
+        "androidx.navigation_navigation-compose",
     ],
     manifest: "AndroidManifest-common.xml",
     sdk_version: "current",
@@ -464,7 +275,16 @@ android_library {
     },
     flags_packages: [
         "com_android_launcher3_flags",
+        "android.security.flags-aconfig",
+        "mediaprovider_flags",
     ],
+}
+
+// For code that is only to be compiled in Launcher3.
+// @TODO(b/501176198)
+filegroup {
+    name: "launcher-dagger-overridable",
+    srcs: ["dagger_overridable/**/*.kt"],
 }
 
 //
@@ -474,16 +294,17 @@ android_app {
     name: "Launcher3",
     defaults: [
         "launcher-non-platform-apis-defaults",
-        "launcher_compose_defaults",
     ],
 
     static_libs: [
         "Launcher3ResLib",
+        // Compose dep
+        "androidx.compose.runtime_runtime",
     ],
     srcs: [
         ":launcher-src",
         ":launcher-src_no_quickstep",
-        ":launcher-build-config",
+        ":launcher-dagger-overridable",
     ],
 
     optimize: {
@@ -539,6 +360,19 @@ android_library {
         "protolog-group",
         "displaylib",
         "com.android.window.flags.window-aconfig-java",
+        "uilatencystats_flags_core_java_lib",
+        "com.android.extensions.computercontrol",
+        "personalcontext_ace_client",
+        "personalcontext_ace_common",
+        // Compose dependencies
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.ui_ui-tooling-preview",
+        "androidx.compose.ui_ui-tooling",
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
+        "cuebarlib",
     ],
     manifest: "quickstep/AndroidManifest.xml",
     min_sdk_version: "current",
@@ -547,20 +381,18 @@ android_library {
     },
     flags_packages: [
         "com.android.window.flags.window-aconfig",
+        "uilatencystats_flags",
     ],
 }
 
 // Library with all the source code and dependencies for building Launcher Go
 android_library {
     name: "Launcher3GoLib",
-    defaults: [
-        "launcher_compose_defaults",
-        "quickstep_compose_defaults",
-    ],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
+        ":launcher-dagger-overridable",
         "go/quickstep/src/**/*.java",
         "go/quickstep/src/**/*.kt",
     ],
@@ -574,6 +406,8 @@ android_library {
     static_libs: [
         "QuickstepResLib",
         "androidx.room_room-runtime",
+        // Compose dep
+        "androidx.compose.runtime_runtime",
     ],
     plugins: [
         "androidx.room_room-compiler-plugin",
@@ -590,20 +424,19 @@ android_library {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 // Library with all the source code and dependencies for building Quickstep
 android_library {
     name: "Launcher3QuickStepLib",
-    defaults: [
-        "launcher_compose_defaults",
-        "quickstep_compose_defaults",
-    ],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",
         ":launcher-quickstep-dagger",
-        ":launcher-build-config",
+        ":launcher-dagger-overridable",
     ],
     resource_dirs: [],
     libs: [
@@ -616,9 +449,15 @@ android_library {
     static_libs: [
         "SystemUI-statsd",
         "QuickstepResLib",
+        "launcher-quickstep_protolog-groups",
+        // Compose dep
+        "androidx.compose.runtime_runtime",
+        "androidx.slice_slice-core",
+        "kotlinx_atomicfu",
     ],
     manifest: "quickstep/AndroidManifest.xml",
     platform_apis: true,
+    enable_ksp: true,
     plugins: ["dagger2-compiler"],
     min_sdk_version: "current",
     // TODO(b/319712088): re-enable use_resource_processor
@@ -626,6 +465,9 @@ android_library {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
 }
 
 // Build rule for Quickstep app.
@@ -636,6 +478,7 @@ android_app {
         proguard_flags_files: [":launcher-proguard-rules"],
         enabled: true,
         shrink_resources: true,
+        ignore_warnings: false,
     },
 
     platform_apis: true,
@@ -684,6 +527,7 @@ android_app {
         proguard_flags_files: ["proguard.flags"],
         enabled: true,
         shrink_resources: true,
+        ignore_warnings: false,
     },
 
     privileged: true,
@@ -721,6 +565,7 @@ android_app {
         proguard_flags_files: ["proguard.flags"],
         enabled: true,
         shrink_resources: true,
+        ignore_warnings: false,
     },
 
     privileged: true,

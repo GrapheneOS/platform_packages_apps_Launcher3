@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.widget.util
 
-import android.content.Context
 import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -25,12 +24,13 @@ import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.TestActivityContext
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
@@ -48,14 +48,19 @@ class WidgetDragScaleUtilsTest {
         itemInfo = ItemInfo()
 
         deviceProfile =
-            Mockito.spy(LauncherAppState.getIDP(context).getDeviceProfile(context).copy())
+            Mockito.spy(LauncherAppState.getIDP(context).getDeviceProfile(context).deepCopy())
 
-        doReturn(0.8f).whenever(deviceProfile).getWorkspaceSpringLoadScale(any(Context::class.java))
-        deviceProfile.workspaceIconProfile =
-            deviceProfile.workspaceIconProfile.copy(
+        doReturn(0.8f).whenever(deviceProfile).getWorkspaceSpringLoadScale(any())
+        deviceProfile.workspaceProfile =
+            deviceProfile.workspaceProfile.copy(
                 cellLayoutBorderSpacePx = Point(CELL_SPACING, CELL_SPACING)
             )
-        deviceProfile.widgetPadding.setEmpty()
+        deviceProfile.workspaceProfile.widgetPadding.setEmpty()
+    }
+
+    @After
+    fun tearDown() {
+        Mockito.reset(deviceProfile)
     }
 
     @Test
@@ -63,7 +68,7 @@ class WidgetDragScaleUtilsTest {
         val minSize =
             context.resources.getDimensionPixelSize(R.dimen.widget_drag_view_min_scale_down_size)
 
-        val workspaceProfile = spy(deviceProfile.mWorkspaceProfile)
+        val workspaceProfile = spy(deviceProfile.workspaceProfile)
         whenever(workspaceProfile.cellSize).thenReturn(Point(minSize * 2, minSize * 2))
 
         itemInfo.spanX = 2
@@ -90,7 +95,7 @@ class WidgetDragScaleUtilsTest {
     fun getWidgetDragScalePx_draggedViewSameAsWidgetSize_downScaled() {
         val minSize =
             context.resources.getDimensionPixelSize(R.dimen.widget_drag_view_min_scale_down_size)
-        val workspaceProfile = spy(deviceProfile.mWorkspaceProfile)
+        val workspaceProfile = spy(deviceProfile.workspaceProfile)
         whenever(workspaceProfile.cellSize).thenReturn(Point(minSize * 2, minSize * 2))
         itemInfo.spanX = 4
         itemInfo.spanY = 2
@@ -121,7 +126,7 @@ class WidgetDragScaleUtilsTest {
             context.resources.getDimensionPixelSize(R.dimen.widget_drag_view_min_scale_down_size)
         // Assume min size is greater than cell size, so that, we know the upscale of dragged view
         // is due to min size enforcement.
-        val workspaceProfile = spy(deviceProfile.mWorkspaceProfile)
+        val workspaceProfile = spy(deviceProfile.workspaceProfile)
         whenever(workspaceProfile.cellSize).thenReturn(Point(minSizePx / 2, minSizePx / 2))
         itemInfo.spanX = 1
         itemInfo.spanY = 1

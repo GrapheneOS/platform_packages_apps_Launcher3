@@ -19,8 +19,8 @@ import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
 import static com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType.UNMINIMIZE;
 import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsFlatenning;
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
+import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -41,6 +41,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayDragLayer;
 import com.android.launcher3.views.BaseDragLayer;
@@ -54,6 +55,7 @@ import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason;
 
@@ -137,7 +139,8 @@ public class KeyboardQuickSwitchViewController {
                 updateTasks,
                 currentFocusIndexOverride,
                 mViewCallbacks,
-                /* useDesktopTaskView= */ !onDesktop && hasDesktopTask);
+                /* useDesktopTaskView= */ !onDesktop && hasDesktopTask,
+                /* useAnimationStartDelay= */ !wasOpenedFromTaskbar);
     }
 
     protected void updateQuickSwitchView(
@@ -145,7 +148,8 @@ public class KeyboardQuickSwitchViewController {
             int numHiddenTasks,
             int currentFocusIndexOverride,
             boolean hasDesktopTask,
-            boolean wasDesktopTaskFilteredOut) {
+            boolean wasDesktopTaskFilteredOut,
+            boolean useAnimationStartDelay) {
         mWasDesktopTaskFilteredOut = wasDesktopTaskFilteredOut;
         mKeyboardQuickSwitchView.applyLoadPlan(
                 mOverlayContext,
@@ -154,7 +158,8 @@ public class KeyboardQuickSwitchViewController {
                 /* updateTasks= */ true,
                 currentFocusIndexOverride,
                 mViewCallbacks,
-                /* useDesktopTaskView= */ !mOnDesktop && hasDesktopTask);
+                /* useDesktopTaskView= */ !mOnDesktop && hasDesktopTask,
+                useAnimationStartDelay);
     }
 
     protected void positionView(boolean wasOpenedFromTaskbar, boolean isTransientTaskbar) {
@@ -185,18 +190,9 @@ public class KeyboardQuickSwitchViewController {
         mKeyboardQuickSwitchView.setLayoutParams(lp);
     }
 
-    protected void updateLayoutForSurface(boolean updateLayoutFromTaskbar,
-            int currentFocusIndexOverride) {
-        BaseDragLayer.LayoutParams lp =
-                (BaseDragLayer.LayoutParams) mKeyboardQuickSwitchView.getLayoutParams();
-
-        if (updateLayoutFromTaskbar) {
-            lp.width = BaseDragLayer.LayoutParams.WRAP_CONTENT;
-        } else {
-            lp.width = BaseDragLayer.LayoutParams.MATCH_PARENT;
-        }
-
-        mKeyboardQuickSwitchView.animateOpen(currentFocusIndexOverride);
+    protected void updateLayoutForSurface(
+            int currentFocusIndexOverride, boolean updateLayoutFromTaskbar) {
+        mKeyboardQuickSwitchView.animateOpen(currentFocusIndexOverride, !updateLayoutFromTaskbar);
     }
 
     boolean isCloseAnimationRunning() {
@@ -213,8 +209,7 @@ public class KeyboardQuickSwitchViewController {
         }
         mControllerCallbacks.onCloseStarted();
         if (!animate) {
-            InteractionJankMonitorWrapper.begin(
-                    mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+            InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
             onCloseComplete();
             return;
         }
@@ -226,6 +221,18 @@ public class KeyboardQuickSwitchViewController {
                 super.onAnimationStart(animation);
                 InteractionJankMonitorWrapper.begin(
                         mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                super.onAnimationCancel(animation);
+                InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                super.onAnimationEnd(animation);
+                InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
             }
         });
         mCloseAnimation.addListener(AnimatorListeners.forEndCallback(this::onCloseComplete));
@@ -298,9 +305,8 @@ public class KeyboardQuickSwitchViewController {
         }
 
         RemoteTransition remoteTransition = slideInTransition;
-        boolean canUnminimizeDesktopTask = task instanceof SingleTask singleTask
-                && mControllers.taskbarActivityContext.canUnminimizeDesktopTask(
-                        singleTask.getTask().key.id);
+        boolean canUnminimizeDesktopTask =
+                mControllers.taskbarActivityContext.canUnminimizeDesktopTask(task);
         if (mOnDesktop && canUnminimizeDesktopTask) {
             // This app is being unminimized - use our own transition runner.
             remoteTransition = getUnminimizeTransition();
@@ -324,14 +330,18 @@ public class KeyboardQuickSwitchViewController {
         // freeform tasks.
         if (task instanceof DesktopTask desktopTask) {
             UI_HELPER_EXECUTOR.execute(
-                    () -> systemUiProxy.activateDesk(desktopTask.getDeskId(), slideInTransition,
+                    () -> systemUiProxy.activateDesk(desktopTask.getDeskId(),
+                            Flags.enableAltTabDeskSwitchAnimationsInShell() ? /* transition= */ null
+                                    : slideInTransition,
                             taskId, DesktopModeTransitionSource.KEYBOARD_SHORTCUT));
             return true;
         } else if (mOnDesktop && task instanceof SingleTask) {
             // Use the special API if user wants to switch to a fullscreen app while in desktop.
             UI_HELPER_EXECUTOR.execute(
                     () -> systemUiProxy.moveToFullscreen(taskId,
-                            DesktopModeTransitionSource.KEYBOARD_SHORTCUT, slideInTransition));
+                            DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+                            Flags.enableAltTabDeskSwitchAnimationsInShell() ? /* transition= */ null
+                                    : slideInTransition));
             return true;
         }
 
@@ -343,9 +353,12 @@ public class KeyboardQuickSwitchViewController {
         return new RemoteTransition(
                 new DesktopAppLaunchTransition(
                         mControllers.taskbarActivityContext,
+                        DisplayController.INSTANCE.get(mControllers.taskbarActivityContext),
                         UNMINIMIZE,
                         Cuj.CUJ_DESKTOP_MODE_KEYBOARD_QUICK_SWITCH_APP_LAUNCH,
-                        MAIN_EXECUTOR
+                        getTaskbarUiThread(),
+                        TaskbarIconPositionLocator.Companion.createTaskbarIconLocator(
+                                mControllers.taskbarActivityContext.getTaskbarProvider())
                 ),
                 "DesktopKeyboardQuickSwitchUnminimize");
     }
@@ -359,7 +372,6 @@ public class KeyboardQuickSwitchViewController {
             mOverlayContext.getDragLayer().removeView(mKeyboardQuickSwitchView);
         }
         mControllerCallbacks.onCloseComplete();
-        InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
     }
 
     protected void onDestroy() {
@@ -438,8 +450,10 @@ public class KeyboardQuickSwitchViewController {
             mControllers.taskbarActivityContext.launchKeyboardFocusedTask();
         }
 
-        void updateThumbnailInBackground(Task task, Consumer<ThumbnailData> callback) {
-            mControllerCallbacks.updateThumbnailInBackground(task, callback);
+        void updateThumbnailInBackground(
+                Task task, boolean isTaskRunning, Consumer<ThumbnailData> callback) {
+            mControllerCallbacks.updateThumbnailInBackground(
+                    task, isTaskRunning, callback);
         }
 
         void updateIconInBackground(Task task, Consumer<Task> callback) {
@@ -448,6 +462,10 @@ public class KeyboardQuickSwitchViewController {
 
         boolean isAspectRatioSquare() {
             return mControllerCallbacks.isAspectRatioSquare();
+        }
+
+        boolean isLandscape() {
+            return mControllerCallbacks.isLandscape();
         }
 
         void onViewDetchedFromWindow() {
@@ -461,6 +479,10 @@ public class KeyboardQuickSwitchViewController {
             if (mControllers.taskbarActivityContext.getDisplayId() != displayId) {
                 closeQuickSwitchView(/* animate= */ true);
             }
+        }
+
+        boolean isTaskRunning(@Nullable GroupTask task) {
+            return mControllerCallbacks.isTaskRunning(task);
         }
     }
 }

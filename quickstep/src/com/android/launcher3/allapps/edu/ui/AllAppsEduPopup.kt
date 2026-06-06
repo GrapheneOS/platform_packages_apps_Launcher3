@@ -1,0 +1,471 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.allapps.edu.ui
+
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.android.launcher3.R
+import com.android.launcher3.util.compose.textStyleFromResource
+
+/** Popup that displays educational content for the All Apps gesture on the launcher. */
+@Composable
+fun AllAppsEduPopup(
+    isDismissing: Boolean,
+    isDraggingOrSettling: Boolean,
+    initialPositiveFeedback: Boolean,
+    initialNegativeFeedback: Boolean,
+    onThumbsUpClick: (Boolean) -> Unit,
+    onThumbsDownClick: (Boolean) -> Unit,
+    onBackgroundClick: () -> Unit,
+    onDismissEnd: () -> Unit,
+) {
+    var positiveFeedbackSelected by rememberSaveable { mutableStateOf(initialPositiveFeedback) }
+    var negativeFeedbackSelected by rememberSaveable { mutableStateOf(initialNegativeFeedback) }
+
+    var state by remember { mutableStateOf(EduScreenState.INITIAL) }
+    var isReadyToAnimate by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        isReadyToAnimate = true
+    }
+
+    LaunchedEffect(isReadyToAnimate, isDismissing, isDraggingOrSettling) {
+        if (isDismissing || isDraggingOrSettling) {
+            state = EduScreenState.DISMISSING
+        } else if (isReadyToAnimate) {
+            state = EduScreenState.VISIBLE
+        }
+    }
+
+    val transition = updateTransition(targetState = state, label = "EduTransition")
+
+    LaunchedEffect(transition.currentState) {
+        if (transition.currentState == EduScreenState.DISMISSING) {
+            onDismissEnd()
+        }
+    }
+
+    val animState = rememberEduAnimations(transition)
+
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(Color.Transparent)
+                .testTag("AllAppsEduPopupBackground")
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onBackgroundClick,
+                )
+    ) {
+        Box(modifier = Modifier.align(Alignment.Center)) {
+            ShapedBackgroundWithGestureTrace(
+                backgroundShapeRotation = animState.backgroundShapeRotation,
+                backgroundShapeAlpha = animState.backgroundShapeAlpha,
+                backgroundShapeScale = animState.backgroundShapeScale,
+                touchAlpha = animState.touchAlpha,
+                touchTranslationY = animState.touchTranslationY,
+                traceAlpha = animState.touchAlpha,
+            )
+
+            EduContent(
+                modifier = Modifier.align(Alignment.TopCenter),
+                contentAlpha = animState.contentAlpha,
+                contentTranslationX = animState.contentTranslationX,
+                positiveFeedbackSelected = positiveFeedbackSelected,
+                negativeFeedbackSelected = negativeFeedbackSelected,
+                onThumbsUpClick = {
+                    positiveFeedbackSelected = it
+                    if (it) {
+                        negativeFeedbackSelected = false
+                    }
+                    onThumbsUpClick(it)
+                },
+                onThumbsDownClick = {
+                    negativeFeedbackSelected = it
+                    if (it) {
+                        positiveFeedbackSelected = false
+                    }
+                    onThumbsDownClick(it)
+                },
+            )
+        }
+    }
+}
+
+private class EduAnimationState(
+    val backgroundShapeRotation: Float,
+    val backgroundShapeAlpha: Float,
+    val backgroundShapeScale: Float,
+    val contentAlpha: Float,
+    val contentTranslationX: Float,
+    val touchAlpha: Float,
+    val touchTranslationY: Float,
+)
+
+@Composable
+private fun rememberEduAnimations(transition: Transition<EduScreenState>): EduAnimationState {
+    val backgroundShapeRotation by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(EduMotionSpecs.BackgroundEnterDuration, easing = LinearOutSlowInEasing)
+                } else {
+                    tween(EduMotionSpecs.BackgroundExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "BackgroundShapeRotation",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 45f
+                EduScreenState.VISIBLE -> 0f
+                EduScreenState.DISMISSING -> 45f
+            }
+        }
+
+    val backgroundShapeAlpha by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(EduMotionSpecs.BackgroundEnterDuration, easing = LinearOutSlowInEasing)
+                } else {
+                    tween(EduMotionSpecs.BackgroundExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "BackgroundShapeAlpha",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 0f
+                EduScreenState.VISIBLE -> 1f
+                EduScreenState.DISMISSING -> 0f
+            }
+        }
+
+    val backgroundShapeScale by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(EduMotionSpecs.BackgroundEnterDuration, easing = LinearOutSlowInEasing)
+                } else {
+                    tween(EduMotionSpecs.BackgroundExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "BackgroundShapeScale",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 0.6f
+                EduScreenState.VISIBLE -> 1f
+                EduScreenState.DISMISSING -> 0.6f
+            }
+        }
+
+    val contentAlpha by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(
+                        durationMillis = EduMotionSpecs.ContentEnterDuration,
+                        delayMillis = EduMotionSpecs.ContentEnterDelay,
+                        easing = FastOutSlowInEasing,
+                    )
+                } else {
+                    tween(EduMotionSpecs.ContentExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "ContentAlpha",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 0f
+                EduScreenState.VISIBLE -> 1f
+                EduScreenState.DISMISSING -> 0f
+            }
+        }
+
+    val contentTranslationX by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(
+                        durationMillis = EduMotionSpecs.ContentEnterDuration,
+                        delayMillis = EduMotionSpecs.ContentEnterDelay,
+                        easing = FastOutSlowInEasing,
+                    )
+                } else {
+                    tween(EduMotionSpecs.ContentExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "ContentTranslationX",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> -8f
+                EduScreenState.VISIBLE -> 0f
+                EduScreenState.DISMISSING -> -8f
+            }
+        }
+
+    val touchAlpha by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(
+                        durationMillis = EduMotionSpecs.TouchEnterDuration,
+                        delayMillis = EduMotionSpecs.TouchEnterDelay,
+                        easing = LinearEasing,
+                    )
+                } else {
+                    tween(EduMotionSpecs.TouchExitDuration, easing = FastOutLinearInEasing)
+                }
+            },
+            label = "TouchAlpha",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 0f
+                EduScreenState.VISIBLE -> 1f
+                EduScreenState.DISMISSING -> 0f
+            }
+        }
+
+    val touchTranslationY by
+        transition.animateFloat(
+            transitionSpec = {
+                if (targetState == EduScreenState.VISIBLE) {
+                    tween(
+                        durationMillis = EduMotionSpecs.TouchTranslationDuration,
+                        delayMillis = EduMotionSpecs.TouchTranslationDelay,
+                        easing = FastOutSlowInEasing,
+                    )
+                } else {
+                    tween(0)
+                }
+            },
+            label = "TouchTranslationY",
+        ) { s ->
+            when (s) {
+                EduScreenState.INITIAL -> 0f
+                EduScreenState.VISIBLE -> 1f
+                EduScreenState.DISMISSING -> 1f
+            }
+        }
+
+    return EduAnimationState(
+        backgroundShapeRotation = backgroundShapeRotation,
+        backgroundShapeAlpha = backgroundShapeAlpha,
+        backgroundShapeScale = backgroundShapeScale,
+        contentAlpha = contentAlpha,
+        contentTranslationX = contentTranslationX,
+        touchAlpha = touchAlpha,
+        touchTranslationY = touchTranslationY,
+    )
+}
+
+@Composable
+private fun EduContent(
+    modifier: Modifier = Modifier,
+    contentAlpha: Float,
+    contentTranslationX: Float,
+    positiveFeedbackSelected: Boolean,
+    negativeFeedbackSelected: Boolean,
+    onThumbsUpClick: (Boolean) -> Unit,
+    onThumbsDownClick: (Boolean) -> Unit,
+) {
+    Column(
+        modifier =
+            modifier
+                .padding(top = EduScreenDimens.ContentMarginTop)
+                .width(EduScreenDimens.ContentWidth)
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    translationX = contentTranslationX
+                },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Lightbulb,
+            contentDescription = null,
+            tint = colorResource(R.color.materialColorPrimary),
+            modifier = Modifier.size(EduScreenDimens.TitleIconSize),
+        )
+
+        Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
+
+        Text(
+            text = stringResource(R.string.triggering_launcher_all_apps_title_text),
+            color = colorResource(R.color.materialColorOnSurface),
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            style = EduTextStyles.titleTextStyle,
+        )
+
+        Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
+
+        Text(
+            text = stringResource(R.string.triggering_launcher_all_apps_description_text),
+            color = colorResource(R.color.materialColorOnSurfaceVariant),
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            style = EduTextStyles.descriptionTextStyle,
+        )
+
+        Spacer(modifier = Modifier.size(EduScreenDimens.FeedbackSpacing))
+
+        FeedbackBar(
+            positiveFeedbackSelected = positiveFeedbackSelected,
+            negativeFeedbackSelected = negativeFeedbackSelected,
+            onThumbsUpClick = onThumbsUpClick,
+            onThumbsDownClick = onThumbsDownClick,
+        )
+    }
+}
+
+@Composable
+private fun FeedbackBar(
+    positiveFeedbackSelected: Boolean,
+    negativeFeedbackSelected: Boolean,
+    onThumbsUpClick: (Boolean) -> Unit,
+    onThumbsDownClick: (Boolean) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.Center) {
+        FeedbackIconButton(
+            isSelected = positiveFeedbackSelected,
+            selectedIcon = Icons.Filled.ThumbUp,
+            unselectedIcon = Icons.Outlined.ThumbUp,
+            contentDescription = stringResource(R.string.all_apps_edu_popup_feedback_up),
+            onClick = { onThumbsUpClick(!positiveFeedbackSelected) },
+        )
+
+        FeedbackIconButton(
+            isSelected = negativeFeedbackSelected,
+            selectedIcon = Icons.Filled.ThumbDown,
+            unselectedIcon = Icons.Outlined.ThumbDown,
+            contentDescription = stringResource(R.string.all_apps_edu_popup_feedback_down),
+            onClick = { onThumbsDownClick(!negativeFeedbackSelected) },
+        )
+    }
+}
+
+@Composable
+private fun FeedbackIconButton(
+    isSelected: Boolean,
+    selectedIcon: ImageVector,
+    unselectedIcon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(EduScreenDimens.ButtonSize).semantics { selected = isSelected },
+    ) {
+        val icon = if (isSelected) selectedIcon else unselectedIcon
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colorResource(R.color.materialColorOnSurfaceVariant),
+            modifier = Modifier.size(EduScreenDimens.IconSize),
+        )
+    }
+}
+
+private object EduTextStyles {
+    val titleTextStyle: TextStyle
+        @Composable get() = textStyleFromResource(R.style.AllAppsEduTitle)
+
+    val descriptionTextStyle: TextStyle
+        @Composable get() = textStyleFromResource(R.style.AllAppsEduBody)
+}
+
+private enum class EduScreenState {
+    INITIAL,
+    VISIBLE,
+    DISMISSING,
+}
+
+private object EduMotionSpecs {
+    const val BackgroundEnterDuration = 250
+    const val BackgroundExitDuration = 150
+
+    const val ContentEnterDelay = 250
+    const val ContentEnterDuration = 300
+    const val ContentExitDuration = 150
+
+    const val TouchEnterDelay = 750
+    const val TouchEnterDuration = 250
+    const val TouchExitDuration = 150
+
+    const val TouchTranslationDelay = 1000
+    const val TouchTranslationDuration = 850
+}
+
+private object EduScreenDimens {
+    val ButtonSize = 48.dp
+    val IconSize = 24.dp
+    val TitleIconSize = 32.dp
+
+    val ContentWidth = 272.dp
+    val ContentMarginTop = 48.dp
+    val TitleSpacing = 16.dp
+    val FeedbackSpacing = 8.dp
+}

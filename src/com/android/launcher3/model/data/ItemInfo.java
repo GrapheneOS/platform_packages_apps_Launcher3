@@ -17,10 +17,10 @@
 package com.android.launcher3.model.data;
 
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
-import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_SETTINGS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_SHORTCUTS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_TASKSWITCHER;
@@ -30,6 +30,8 @@ import static com.android.launcher3.LauncherSettings.Favorites.EXTENDED_CONTAINE
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_TASK;
 import static com.android.launcher3.logger.LauncherAtom.ContainerInfo.ContainerCase.CONTAINER_NOT_SET;
 import static com.android.launcher3.shortcuts.ShortcutKey.EXTRA_SHORTCUT_ID;
@@ -54,6 +56,7 @@ import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.logger.LauncherAtom.AllAppsContainer;
 import com.android.launcher3.logger.LauncherAtom.Attribute;
 import com.android.launcher3.logger.LauncherAtom.ContainerInfo;
+import com.android.launcher3.logger.LauncherAtom.PredictedHotseatContainer;
 import com.android.launcher3.logger.LauncherAtom.PredictionContainer;
 import com.android.launcher3.logger.LauncherAtom.SettingsContainer;
 import com.android.launcher3.logger.LauncherAtom.Shortcut;
@@ -94,13 +97,15 @@ public class ItemInfo {
      * One of {@link Favorites#ITEM_TYPE_APPLICATION},
      * {@link Favorites#ITEM_TYPE_DEEP_SHORTCUT}
      * {@link Favorites#ITEM_TYPE_FOLDER},
-     * {@link Favorites#ITEM_TYPE_APP_PAIR},
+     * {@link Favorites#ITEM_TYPE_APP_GROUP},
      * {@link Favorites#ITEM_TYPE_APPWIDGET} or
      * {@link Favorites#ITEM_TYPE_CUSTOM_APPWIDGET}.
      * {@link Favorites#ITEM_TYPE_TASK}.
      * {@link Favorites#ITEM_TYPE_QSB}.
      * {@link Favorites#ITEM_TYPE_SEARCH_ACTION}.
      * {@link Favorites#ITEM_TYPE_PRIVATE_SPACE_INSTALL_APP_BUTTON}.
+     * {@link Favorites#ITEM_TYPE_FILE_SYSTEM_FILE}.
+     * {@link Favorites#ITEM_TYPE_FILE_SYSTEM_FOLDER}.
      */
     public int itemType;
 
@@ -195,6 +200,12 @@ public class ItemInfo {
     @NonNull
     private List<Attribute> mAttributeList = Collections.EMPTY_LIST;
 
+    /**
+     * Non-null if the associated info is for an activity alias, and will refer to the target
+     * activity of the alias.
+     */
+    private ComponentName mTargetActivityComponentName;
+
     public ItemInfo() {
         user = Process.myUserHandle();
     }
@@ -220,6 +231,7 @@ public class ItemInfo {
         user = info.user;
         contentDescription = info.contentDescription;
         mComponentName = info.getTargetComponent();
+        mTargetActivityComponentName = info.mTargetActivityComponentName;
     }
 
     @Nullable
@@ -227,15 +239,37 @@ public class ItemInfo {
         return null;
     }
 
+    /**
+     * Returns the Activity TargetComponent of the item that an Intent is trying to start.
+     */
     @Nullable
     public ComponentName getTargetComponent() {
         return Optional.ofNullable(getIntent()).map(Intent::getComponent).orElse(mComponentName);
     }
 
+    /**
+     * Returns the {@link ComponentKey} of the Activity that this Intent is trying to start.
+     */
     @Nullable
     public final ComponentKey getComponentKey() {
         ComponentName targetComponent = getTargetComponent();
         return targetComponent == null ? null : new ComponentKey(targetComponent, user);
+    }
+
+    /**
+     * Sets the target activity that this activity alias info points to.
+     */
+    void setTargetActivityComponentName(@Nullable ComponentName targetActivityComponentName) {
+        mTargetActivityComponentName = targetActivityComponentName;
+    }
+
+    /**
+     * Returns the resolved target info for the activity.
+     * This object contains the alias target activity component and activity component.
+     */
+    @NonNull
+    public ResolvedTargetInfo getResolvedTargetInfo() {
+        return new ResolvedTargetInfo(mTargetActivityComponentName, getTargetComponent(), user);
     }
 
     /**
@@ -303,6 +337,7 @@ public class ItemInfo {
                 + " type=" + LauncherSettings.Favorites.itemTypeToString(itemType)
                 + " container=" + getContainerInfo()
                 + " targetComponent=" + getTargetComponent()
+                + " ResolvedTargetInfo=" + getResolvedTargetInfo()
                 + " screen=" + screenId
                 + " cell(" + cellX + "," + cellY + ")"
                 + " span(" + spanX + "," + spanY + ")"
@@ -411,10 +446,28 @@ public class ItemInfo {
                                         .setIndex(screenId))
                                 .orElse(LauncherAtom.Task.newBuilder()));
                 break;
+            case ITEM_TYPE_FILE_SYSTEM_FILE:
+                itemBuilder.addItemAttributes(Attribute.FILE_SYSTEM_FILE_ITEM);
+                break;
+            case ITEM_TYPE_FILE_SYSTEM_FOLDER:
+                itemBuilder.addItemAttributes(Attribute.FILE_SYSTEM_FOLDER_ITEM);
+                break;
             default:
                 break;
         }
-        if (cInfo != null) {
+        if (cInfo instanceof PredictedContainerInfo) {
+            ContainerInfo.Builder containerInfoBuilder = ContainerInfo.newBuilder();
+
+            if (cInfo.container == CONTAINER_HOTSEAT_PREDICTION) {
+                containerInfoBuilder.setPredictedHotseatContainer(
+                        PredictedHotseatContainer.newBuilder().setIndex(screenId));
+            } else {
+                containerInfoBuilder.setPredictionContainer(
+                        PredictionContainer.getDefaultInstance());
+            }
+
+            itemBuilder.setContainerInfo(containerInfoBuilder);
+        } else if (cInfo != null) {
             LauncherAtom.FolderContainer.Builder folderBuilder =
                     LauncherAtom.FolderContainer.newBuilder();
             folderBuilder.setGridX(cellX).setGridY(cellY).setPageIndex(screenId);

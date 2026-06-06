@@ -35,6 +35,7 @@
     <string name="close_task_accessibility" msgid="4765872229211282647">"%1$s को बंद करें"</string>
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"नई विंडो"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"विंडो मैनेज करें"</string>
+    <string name="close_app_taskbar" msgid="3238979263877091273">"बंद करें"</string>
     <string name="save_app_pair" msgid="5647523853662686243">"ऐप पेयर सेव करें"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"साथ में इस्तेमाल किए जा सकने वाले ये ऐप्लिकेशन, इस डिवाइस पर काम नहीं कर सकते"</string>
@@ -62,8 +63,6 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{# शॉर्टकट}one{# शॉर्टकट}other{# शॉर्टकट}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"विजेट"</string>
-    <string name="widgets_full_sheet_search_bar_hint" msgid="8484659090860596457">"खोजें"</string>
-    <string name="widgets_full_sheet_cancel_button_description" msgid="5766167035728653605">"खोज बॉक्स से टेक्स्ट हटाएं"</string>
     <string name="no_widgets_available" msgid="4337693382501046170">"विजेट और शॉर्टकट उपलब्ध नहीं हैं"</string>
     <string name="no_search_results" msgid="3787956167293097509">"कोई विजेट या शॉर्टकट नहीं मिला"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"निजी विजेट"</string>
@@ -103,9 +102,29 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"ऐप्लिकेशन का सुझाव न दें"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"सुझाए गए ऐप पिन करें"</string>
     <string name="bubble" msgid="3072951361014076670">"बबल"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"ऐप्लिकेशन लॉक लगाएं"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"ऐप्लिकेशन लॉक हटाएं"</string>
     <string name="widget_settings" msgid="5280157748464495511">"सेटिंग"</string>
-    <string name="pin_to_taskbar" msgid="5914002252642242332">"टास्कबार में पिन करें"</string>
-    <string name="unpin_from_taskbar" msgid="1025883383457627426">"टास्कबार से अनपिन करें"</string>
+    <string name="add_to_taskbar" msgid="1442306985857150792">"टास्कबार में जोड़ें"</string>
+    <string name="remove_from_taskbar" msgid="5817026706030273018">"टास्कबार से हटाएं"</string>
+    <string name="no_room_in_taskbar" msgid="6885243748717395469">"टास्कबार में जगह नहीं है"</string>
+    <string name="app_added_to_taskbar" msgid="6348755169793615171">"ऐप्लिकेशन को टास्कबार में जोड़ा गया"</string>
+    <string name="app_removed_from_taskbar" msgid="3471754847898675396">"ऐप्लिकेशन को टास्कबार से हटाया गया"</string>
+    <string name="remove_system_shortcut_label" msgid="3991201411148073972">"हटाएं"</string>
+    <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"कॉपी करें"</string>
+    <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"खोलें"</string>
+    <string name="home_screen_files_context_menu_paste_label" msgid="4805526083755566560">"चिपकाएं"</string>
+    <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"नाम बदलें"</string>
+    <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"हमेशा के लिए मिटाएं"</string>
+    <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"ट्रैश में ले जाएं"</string>
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"आइटम को ट्रैश में भेजा गया"</string>
+    <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"फ़ाइल को ट्रैश फ़ोल्डर में नहीं भेजा जा सकता. कोई गड़बड़ी हुई."</string>
+    <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"यहां से फ़ाइल को वापस नहीं लाया जा सकता. फ़ाइल वापस लाने के लिए, Files ऐप्लिकेशन पर जाएं."</string>
+    <string name="actions_popup_menu_button" msgid="2442187572711557413">"कार्रवाइयां"</string>
+    <string name="shortcuts_popup_menu_button" msgid="766598805805882499">"शॉर्टकट"</string>
+    <string name="actions_popup_menu_button_description" msgid="4224192559473869722">"ऐक्शन मेन्यू दिखाएं"</string>
+    <string name="shortcuts_popup_menu_button_description" msgid="7566698511556454634">"ऐप शॉर्टकट मेन्यू दिखाएं"</string>
+    <string name="pause_app_label" msgid="6796255881727695791">"ऐप्लिकेशन को रोकें"</string>
     <string name="permlab_install_shortcut" msgid="5632423390354674437">"शॉर्टकट इंस्‍टॉल करें"</string>
     <string name="permdesc_install_shortcut" msgid="923466509822011139">"ऐप को उपयोगकर्ता के हस्‍तक्षेप के बिना शॉर्टकट जोड़ने देती है."</string>
     <string name="permlab_read_settings" msgid="5136500343007704955">"होम स्क्रीन की सेटिंग और शॉर्टकट पढ़ने की अनुमति"</string>
@@ -121,26 +140,44 @@
     <string name="paginate_right" msgid="6701038155201975878">"अगले पेज पर जाएं"</string>
     <string name="disabled_app_label" msgid="6673129024321402780">"<xliff:g id="APP_NAME">%1$s</xliff:g> अक्षम है"</string>
     <string name="dotted_app_label" msgid="1865617679843363410">"{count,plural, =1{{app_name} से जुड़ी # सूचना है}one{{app_name} से जुड़ी # सूचना है}other{{app_name} से जुड़ी # सूचनाएं हैं}}"</string>
+    <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"सुझाया गया ऐप्लिकेशन: <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"पेज %2$d में से %1$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"होम स्क्रीन %2$d में से %1$d"</string>
+    <string name="page_indicator_description" msgid="1876831508665405067">"पेज इंडिकेटर"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"नया होम स्‍क्रीन पेज"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"चालू है"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"छोटा किया गया"</string>
+    <string name="app_group_opened" msgid="1009539868549242034">"ऐप्लिकेशन ग्रुप खोला गया, <xliff:g id="HEIGHT">%2$d</xliff:g> x <xliff:g id="WIDTH">%1$d</xliff:g>"</string>
+    <string name="app_group_tap_to_close" msgid="4958481063185629444">"ऐप्लिकेशन ग्रुप को बंद करने के लिए टैप करें"</string>
+    <string name="app_group_tap_to_rename" msgid="5936022754085698127">"बदला गया नाम सेव करने के लिए टैप करें"</string>
+    <string name="app_group_closed" msgid="3831288932574898853">"ऐप्लिकेशन ग्रुप बंद किया गया"</string>
+    <string name="app_group_renamed" msgid="5091331997585064036">"ऐप्लिकेशन ग्रुप का नाम बदलकर <xliff:g id="NAME">%1$s</xliff:g> किया गया"</string>
+    <string name="app_group_name_format_exact" msgid="6852633290424433717">"ऐप्लिकेशन ग्रुप: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> आइटम"</string>
+    <string name="app_group_name_format_exact_with_dot" msgid="1142589160194685751">"ऐप्लिकेशन ग्रुप: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> आइटम, सूचनाएं हैं"</string>
+    <string name="app_group_name_format_overflow" msgid="6300393340391181616">"ऐप्लिकेशन ग्रुप: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> या इससे ज़्यादा आइटम"</string>
+    <string name="app_group_name_format_overflow_with_dot" msgid="3237669408606660547">"ऐप्लिकेशन ग्रुप: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> या इससे ज़्यादा आइटम, सूचनाएं हैं"</string>
+    <string name="unnamed_app_group" msgid="103344411509486483">"बिना नाम वाला ऐप्लिकेशन ग्रुप"</string>
     <string name="folder_opened" msgid="94695026776264709">"फ़ोल्डर खोला गया, <xliff:g id="WIDTH">%1$d</xliff:g> गुणा <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="folder_tap_to_close" msgid="4625795376335528256">"फ़ोल्डर बंद करने के लिए टैप करें"</string>
-    <string name="folder_tap_to_rename" msgid="4017685068016979677">"नाम बदलना सहेजने के लिए टैप करें"</string>
     <string name="folder_closed" msgid="4100806530910930934">"फ़ोल्डर बंद किया गया"</string>
     <string name="folder_renamed" msgid="1794088362165669656">"फ़ोल्डर का नाम बदलकर <xliff:g id="NAME">%1$s</xliff:g> किया गया"</string>
     <string name="folder_name_format_exact" msgid="8626242716117004803">"फ़ोल्डर: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> आइटम"</string>
+    <string name="folder_name_format_exact_with_dot" msgid="30828041991324911">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाले फ़ोल्डर में मौजूद <xliff:g id="SIZE">%2$d</xliff:g> आइटम के लिए सूचनाएं मिली हैं"</string>
     <string name="folder_name_format_overflow" msgid="4270108890534995199">"फ़ोल्डर: <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> या इससे ज़्यादा आइटम"</string>
+    <string name="folder_name_format_overflow_with_dot" msgid="9174809519194154156">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाले फ़ोल्डर में मौजूद <xliff:g id="SIZE">%2$d</xliff:g> या इससे ज़्यादा आइटम के लिए सूचनाएं मिली हैं"</string>
     <string name="unnamed_folder" msgid="2420192029474044442">"बिना नाम का फ़ोल्डर"</string>
+    <string name="files_folder_name" msgid="924182732972108781">"फ़ोल्डर: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="app_pair_name_format" msgid="8134106404716224054">"साथ में इस्तेमाल किए जा सकने वाले ऐप्लिकेशन: <xliff:g id="APP1">%1$s</xliff:g> और <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="styles_wallpaper_button_text" msgid="8216961355289236794">"वॉलपेपर और स्टाइल"</string>
     <string name="edit_home_screen" msgid="8947858375782098427">"होम स्क्रीन में बदलाव करें"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"होम स्क्रीन की सेटिंग"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"आपके एडमिन ने बंद किया हुआ है"</string>
-    <string name="allow_rotation_title" msgid="7222049633713050106">"होम स्क्रीन घुमाने की अनुमति दें"</string>
+    <string name="settings_home_organizer" msgid="5184766349407080054">"होम ऑर्गनाइज़र"</string>
+    <string name="settings_paste_button_text" msgid="6263003086681640143">"चिपकाएं"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"फ़ोन घुुमाए जाने पर"</string>
+    <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
+    <string name="enable_composition_tracing_title" msgid="8989606591739368424">"कंपोज़िशन ट्रेसिंग की सुविधा चालू करें"</string>
+    <string name="enable_composition_tracing_desc" msgid="7187566039216492405">"खास जानकारी वाले मोड में perfetto ट्रेस लेते समय, कंपोज़िशन ट्रेसिंग की सुविधा चालू करें"</string>
     <string name="landscape_mode_title" msgid="5138814555934843926">"लैंडस्केप मोड"</string>
     <string name="landscape_mode_desc" msgid="3085236452297838664">"होम स्क्रीन को लैंडस्केप मोड में सेट करें"</string>
     <string name="notification_dots_title" msgid="9062440428204120317">"सूचनाएं बताने वाला डॉट"</string>
@@ -150,6 +187,11 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"सूचना बिंदु दिखाने के लिए, <xliff:g id="NAME">%1$s</xliff:g> के ऐप्लिकेशन सूचना चालू करें"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"सेटिंग बदलें"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"सूचनाएं बताने वाले डॉट दिखाएं"</string>
+    <string name="search_bar_settings" msgid="1566929945994276459">"खोज बार की सेटिंग"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"खोज बार को पसंद के मुताबिक बनाएं"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"खोज बार दिखाएं"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"होम स्क्रीन में सबसे नीचे"</string>
+    <string name="search_provider_title" msgid="8171139293335758722">"सर्च इंजन"</string>
     <string name="developer_options_title" msgid="700788437593726194">"डेवलपर के लिए सेटिंग और टूल"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"होम स्क्रीन पर ऐप्लिकेशन के आइकॉन जोड़ें"</string>
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"नए ऐप्लिकेशन के लिए"</string>
@@ -177,11 +219,16 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"<xliff:g id="STRING">%3$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%1$s</xliff:g> कॉलम <xliff:g id="NUMBER_1">%2$s</xliff:g> पर जाएं"</string>
     <string name="move_to_position" msgid="6750008980455459790">"<xliff:g id="NUMBER">%1$s</xliff:g> स्थिति पर ले जाएं"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"<xliff:g id="NUMBER">%1$s</xliff:g> की पसंदीदा स्थिति पर ले जाएं"</string>
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"ओवरफ़्लो पैनल खोला गया"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"ओवरफ़्लो ऐप्लिकेशन पैनल पर <xliff:g id="NUMBER">%1$s</xliff:g> पोज़िशन पर ले जाएं"</string>
     <string name="item_moved" msgid="4606538322571412879">"आइटम ले जाया गया"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"फ़ोल्डर में जोड़ें: <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाले फ़ोल्डर में जोड़ें. <xliff:g id="STRING">%4$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%2$s</xliff:g>, कॉलम <xliff:g id="NUMBER_1">%3$s</xliff:g>"</string>
     <string name="add_to_folder_with_app" msgid="4534929978967147231">"<xliff:g id="NAME">%1$s</xliff:g> के साथ फ़ोल्डर में जोड़ें"</string>
+    <string name="add_to_folder_with_app_with_position" msgid="6670979489897093325">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाले फ़ोल्डर में जोड़ें. <xliff:g id="STRING">%4$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%2$s</xliff:g>, कॉलम <xliff:g id="NUMBER_1">%3$s</xliff:g>"</string>
     <string name="added_to_folder" msgid="4793259502305558003">"आइटम फ़ोल्डर में जोड़ा गया"</string>
     <string name="create_folder_with" msgid="4050141361160214248">"इसके साथ फ़ोल्डर बनाएं: <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="create_folder_with_position" msgid="3093164349445159115">"<xliff:g id="NAME">%1$s</xliff:g> नाम वाला फ़ोल्डर बनाएं. <xliff:g id="STRING">%4$s</xliff:g> में, पंक्ति <xliff:g id="NUMBER_0">%2$s</xliff:g>, कॉलम <xliff:g id="NUMBER_1">%3$s</xliff:g>"</string>
     <string name="folder_created" msgid="6409794597405184510">"फ़ोल्डर बनाया गया"</string>
     <string name="action_move_to_workspace" msgid="39528912300293768">"होम स्क्रीन पर ले जाएं"</string>
     <string name="action_resize" msgid="1802976324781771067">"आकार बदलें"</string>
@@ -189,10 +236,17 @@
     <string name="action_increase_height" msgid="459390020612501122">"ऊंचाई बढ़ाएं"</string>
     <string name="action_decrease_width" msgid="1374549771083094654">"चौड़ाई घटाएं"</string>
     <string name="action_decrease_height" msgid="282377193880900022">"ऊंचाई घटाएं"</string>
+    <string name="resize_handle_start" msgid="431073846880883794">"बाईं ओर मौजूद साइज़ बदलने वाला हैंडल"</string>
+    <string name="resize_handle_top" msgid="280799523356834542">"सबसे ऊपर मौजूद साइज़ बदलने वाला हैंडल"</string>
+    <string name="resize_handle_end" msgid="8411240534474246075">"दाईं ओर मौजूद साइज़ बदलने वाला हैंडल"</string>
+    <string name="resize_handle_bottom" msgid="4217171801060928429">"सबसे नीचे मौजूद साइज़ बदलने वाला हैंडल"</string>
+    <string name="tap_to_show_resize_buttons" msgid="964815552123289232">"साइज़ बदलने वाले बटन दिखाएं"</string>
     <string name="widget_resized" msgid="9130327887929620">"विजेट का आकार बदलकर उसकी चौड़ाई <xliff:g id="NUMBER_0">%1$s</xliff:g> और ऊंचाई <xliff:g id="NUMBER_1">%2$s</xliff:g> कर दी गई"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"शॉर्टकट मेन्यू"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> के लिए, विजेट का साइज़ बदलने वाला फ़्रेम"</string>
     <string name="action_close" msgid="1077760267194136901">"बंद करें"</string>
+    <string name="action_copy" msgid="891203006154511812">"कॉपी करें"</string>
+    <string name="action_paste" msgid="6815421913849632534">"चिपकाएं"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"खारिज करें"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"बंद करें"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"निजी ऐप्लिकेशन"</string>
@@ -229,4 +283,35 @@
     <string name="four_sided_cookie_shape_title" msgid="3275212586290522151">"चार किनारों वाली कुकी"</string>
     <string name="seven_sided_cookie_shape_title" msgid="4862560582029671668">"सात किनारों वाली कुकी"</string>
     <string name="arch_shape_title" msgid="2213843822192871318">"आर्क"</string>
+    <string name="create_new_folder_button_text" msgid="4037052463794735069">"नया फ़ोल्डर"</string>
+    <string name="default_new_folder_name" msgid="8821062664729412079">"नया फ़ोल्डर"</string>
+    <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"हटाएं"</string>
+    <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"अभी नहीं"</string>
+    <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"नाम बदलें"</string>
+    <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"फ़ाइल का नाम बदलें"</string>
+    <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"फ़ोल्डर का नाम बदलें"</string>
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"जिन फ़ाइलों के नाम के शुरुआत में . है वे छिपी हुई हैं"</string>
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{एक बार में # से ज़्यादा फ़ाइल को खींचकर नहीं छोड़ा जा सकता}one{एक बार में # से ज़्यादा फ़ाइल को खींचकर नहीं छोड़ा जा सकता}other{एक बार में # से ज़्यादा फ़ाइलें खींचकर नहीं छोड़ी जा सकतीं}}"</string>
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"सिर्फ़ आपके डिवाइस पर मौजूद फ़ाइलों को खींचकर होम स्क्रीन पर छोड़ा जा सकता है"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{एक बार में # से ज़्यादा फ़ाइल को नहीं चिपकाया जा सकता}one{एक बार में # से ज़्यादा फ़ाइल को नहीं चिपकाया जा सकता}other{एक बार में # से ज़्यादा फ़ाइलों को नहीं चिपकाया जा सकता}}"</string>
+    <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"होम स्क्रीन पर और फ़ाइलें नहीं दिखाई जा सकतीं"</string>
+    <string name="something_went_wrong" msgid="1492883246069060632">"कोई गड़बड़ी हुई"</string>
+    <string name="organizer_create_screen_title" msgid="1052454457895703433">"स्क्रीन सेट अप करें"</string>
+    <string name="organizer_create_screen_description" msgid="6627332625811690387">"अपने फ़ोन से ऐप्लिकेशन और विजेट\nजोड़ने के लिए कोई कैटगरी चुनें"</string>
+    <string name="organizer_choose_layout_title" msgid="127228966942084947">"लेआउट चुनें"</string>
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"लेआउट जोड़ें"</string>
+    <string name="folder_creator_title" msgid="4030254299988927842">"ऐप्लिकेशन ग्रुप चुनें"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"होम स्क्रीन पर मौजूद डुप्लीकेट ऐप्लिकेशन हटाएं"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ऐप्लिकेशन ग्रुप की ऊपर दी गई कैटगरी चुनें"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"ओह"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"ऐप्लिकेशन ग्रुप जनरेट करने के लिए, ज़्यादा ऐप्लिकेशन डाउनलोड करें"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"क्या आपको अपने ऐप्लिकेशन ढूंढने हैं?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"अपने सभी ऐप्लिकेशन देखने के लिए, होम स्क्रीन पर बीच से ऊपर की ओर स्वाइप करें"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"पसंद करें"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"नापसंद करें"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"क्या आपको स्क्रीन मिटानी है?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"क्या आपको वाकई स्क्रीन मिटानी है?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"पुष्टि करें या रद्द करें."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"अभी नहीं"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"पुष्टि करें"</string>
 </resources>

@@ -18,8 +18,8 @@ Copyright (C) 2021 The Android Open Source Project
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
-    android:tint="?android:attr/textColorPrimary">
+    android:tint="@color/materialColorOnSurface">
   <path
       android:fillColor="#FFFFFF"
-      android:pathData="M4,20h16v2L4,22zM4,2h16v2L4,4zM13,9h3l-4,-4 -4,4h3v6L8,15l4,4 4,-4h-3z"/>
+      android:pathData="@string/widget_resize_height_increase_path"/>
 </vector>

@@ -24,31 +24,38 @@ import static com.android.launcher3.BubbleTextView.DISPLAY_ALL_APPS;
 import static com.android.launcher3.BubbleTextView.DISPLAY_PREDICTION_ROW;
 import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT;
 import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT_SMALL;
-import static com.android.launcher3.Flags.FLAG_ENABLE_SUPPORT_FOR_ARCHIVING;
-import static com.android.launcher3.Flags.FLAG_USE_NEW_ICON_FOR_ARCHIVED_APPS;
+import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
+import static com.android.launcher3.BubbleTextView.DISPLAY_WORKSPACE;
 import static com.android.launcher3.LauncherPrefs.ENABLE_TWOLINE_ALLAPPS_TOGGLE;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_ARCHIVED;
+import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_AUTOMATED;
+import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Bitmap.Config;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.SpannedString;
 import android.text.style.ImageSpan;
+import android.util.AttributeSet;
 import android.view.ViewGroup;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,9 +63,10 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.BubbleTextView;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherPrefs;
+import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
+import com.android.launcher3.graphics.AutomatedIconDelegate;
 import com.android.launcher3.graphics.PreloadIconDelegate;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.FastBitmapDrawable;
@@ -70,6 +78,8 @@ import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
 import com.android.launcher3.util.TestUtil;
+import com.android.launcher3.util.rule.TestStabilityRule;
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.views.BaseDragLayer;
 
 import org.junit.Before;
@@ -92,6 +102,9 @@ public class BubbleTextViewTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule =
             new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
+
+    @Rule public final TestStabilityRule mTestStabilityRule = new TestStabilityRule();
+
     private static final StringMatcherUtility.StringMatcher
             MATCHER = StringMatcherUtility.StringMatcher.getInstance();
     private static final UserHandle WORK_HANDLE = new UserHandle(13);
@@ -159,8 +172,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testEmptyString_flagOn() {
+    public void testEmptyString() {
         mItemInfoWithIcon.title = EMPTY_STRING;
         mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -173,22 +185,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testEmptyString_flagOff() {
-        mItemInfoWithIcon.title = EMPTY_STRING;
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testStringWithSpaceLongerThanCharLimit_flagOn() {
+    public void testStringWithSpaceLongerThanCharLimit() {
         // test string: "Battery Stats"
         mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -202,23 +199,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testStringWithSpaceLongerThanCharLimit_flagOff() {
-        // test string: "Battery Stats"
-        mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringNoSpaceLongerThanCharLimit_flagOn() {
+    public void testLongStringNoSpaceLongerThanCharLimit() {
         // test string: "flutterappflorafy"
         mItemInfoWithIcon.title = TEST_LONG_STRING_NO_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -232,23 +213,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringNoSpaceLongerThanCharLimit_flagOff() {
-        // test string: "flutterappflorafy"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_NO_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringWithSpaceLongerThanCharLimit_flagOn() {
+    public void testLongStringWithSpaceLongerThanCharLimit() {
         // test string: "System UWB Field Test"
         mItemInfoWithIcon.title = TEST_LONG_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -262,23 +227,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringWithSpaceLongerThanCharLimit_flagOff() {
-        // test string: "System UWB Field Test"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringSymbolLongerThanCharLimit_flagOn() {
+    public void testLongStringSymbolLongerThanCharLimit() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
@@ -291,20 +240,7 @@ public class BubbleTextViewTest {
         assertEquals(TWO_LINE, mBubbleTextView.getLineCount());
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testLongStringSymbolLongerThanCharLimit_flagOff() {
-        // test string: "LEGO®Builder"
-        mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
 
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(ONE_LINE, mBubbleTextView.getLineCount());
-    }
 
     @Test
     public void modifyTitleToSupportMultiLine_TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT() {
@@ -363,7 +299,6 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
     public void testEnsurePredictionRowIsTwoLine() {
         // test string: "Battery Stats"
         mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
@@ -378,7 +313,7 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
+    @DesktopStability(flavors = LOCAL, bug = 511576750)
     public void modifyTitleToSupportMultiLine_whenLimitedHeight_shouldBeOneLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
@@ -392,7 +327,6 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
     public void modifyTitleToSupportMultiLine_whenUnlimitedHeight_shouldBeTwoLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
@@ -417,7 +351,34 @@ public class BubbleTextViewTest {
         assertThat(mBubbleTextView.getIcon().hasBadge()).isEqualTo(false);
     }
 
-    @EnableFlags({FLAG_ENABLE_SUPPORT_FOR_ARCHIVING, FLAG_USE_NEW_ICON_FOR_ARCHIVED_APPS})
+    @Test
+    public void configureMinimalPopupOnReset_minimalPopupFalse() {
+        BubbleTextView spyTextView = spy(mBubbleTextView);
+
+        spyTextView.reset();
+
+        verify(spyTextView).configureMinimalPopup(false);
+        assertThat(spyTextView.getShowingMinimalPopup()).isEqualTo(false);
+    }
+
+    @Test
+    public void configureMinimalPopupTrue_minimalPopupTrue() {
+        BubbleTextView spyTextView = spy(mBubbleTextView);
+
+        spyTextView.configureMinimalPopup(true);
+
+        assertThat(spyTextView.getShowingMinimalPopup()).isEqualTo(true);
+    }
+
+    @Test
+    public void configureMinimalPopupFalse_minimalPopupFalse() {
+        BubbleTextView spyTextView = spy(mBubbleTextView);
+
+        spyTextView.configureMinimalPopup(false);
+
+        assertThat(spyTextView.getShowingMinimalPopup()).isEqualTo(false);
+    }
+
     @Test
     public void applyIconAndLabel_setsImageSpan_whenInactiveArchivedApp() {
         // Given
@@ -453,7 +414,6 @@ public class BubbleTextViewTest {
         assertThat(actualSpan.getVerticalAlignment()).isEqualTo(ALIGN_CENTER);
     }
 
-    @EnableFlags({FLAG_ENABLE_SUPPORT_FOR_ARCHIVING, FLAG_USE_NEW_ICON_FOR_ARCHIVED_APPS})
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
     @Test
     public void applyIconAndLabel_setsBoldDrawable_whenBoldedTextForArchivedApp() {
@@ -518,4 +478,137 @@ public class BubbleTextViewTest {
         assertThat(mBubbleTextView.getIcon()).isNotInstanceOf(PreloadIconDelegate.class);
     }
 
+    /**
+     * Creates a BubbleTextView with a mocked display type set during construction.
+     * This allows testing constructor logic that depends on XML attributes.
+     */
+    private BubbleTextView createBubbleTextViewWithDisplay(int displayType) {
+        // Spy on the context to intercept the call to obtainStyledAttributes
+        TestActivityContext spyContext = spy(mContext);
+
+        // Create a real TypedArray by calling the original method. This is more robust than a full
+        // mock, as we only need to override one value.
+        TypedArray realTypedArray = mContext.obtainStyledAttributes(
+                null, R.styleable.BubbleTextView, 0, 0);
+
+        // Spy the real TypedArray to override one of its methods
+        TypedArray spyTypedArray = spy(realTypedArray);
+
+        // When getInteger is called for iconDisplay, return our desired value
+        doReturn(displayType).when(spyTypedArray).getInteger(
+                eq(R.styleable.BubbleTextView_iconDisplay), anyInt());
+
+        // When the spied context calls obtainStyledAttributes, return our spied TypedArray
+        doReturn(spyTypedArray).when(spyContext).obtainStyledAttributes(
+                nullable(AttributeSet.class),
+                eq(R.styleable.BubbleTextView),
+                anyInt(),
+                anyInt());
+
+        return new BubbleTextView(spyContext, null, 0);
+    }
+
+    @Test
+    public void constructor_whenDisplayTaskbar_textIsHidden() {
+        // Verifies that the text is hidden when the view is constructed for the taskbar.
+        BubbleTextView taskbarBtv = createBubbleTextViewWithDisplay(DISPLAY_TASKBAR);
+        float actualAlpha = taskbarBtv.getTextContainerVisibility();
+
+        assertEquals(
+                "The text view is expected to be hidden when displayed in task bar, but the "
+                        + "actual alpha was "
+                        + actualAlpha, 0f, actualAlpha, 1e-5);
+    }
+
+    @Test
+    public void constructor_whenDisplayWorkspace_textIsVisible() {
+        // Verifies that the text is visible for a non-taskbar display type.
+        BubbleTextView workspaceBtv = createBubbleTextViewWithDisplay(DISPLAY_WORKSPACE);
+        float actualAlpha = workspaceBtv.getTextContainerVisibility();
+
+        assertEquals(
+                "The text view is expected to be visible when displayed in workspace, but the "
+                        + "actual alpha was "
+                        + actualAlpha, 1f, actualAlpha, 1e-5);
+    }
+
+    @Test
+    public void applyIconAndLabel_setsAutomation_forItemInfoWithIcon() {
+        mItemInfoWithIcon.runtimeStatusFlags &= ~FLAG_AUTOMATED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mItemInfoWithIcon));
+
+        mItemInfoWithIcon.runtimeStatusFlags |= FLAG_AUTOMATED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mItemInfoWithIcon));
+
+        assertThat(mBubbleTextView.getIcon().getDelegate())
+                .isInstanceOf(AutomatedIconDelegate.class);
+    }
+
+    @Test
+    public void applyIconAndLabel_unsetsAutomation_forItemInfoWithIcon() {
+        mItemInfoWithIcon.runtimeStatusFlags |= FLAG_AUTOMATED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mItemInfoWithIcon));
+
+        mItemInfoWithIcon.runtimeStatusFlags &= ~FLAG_AUTOMATED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mItemInfoWithIcon));
+
+        assertThat(mBubbleTextView.getIcon().getDelegate())
+                .isNotInstanceOf(AutomatedIconDelegate.class);
+    }
+
+    @Test
+    public void applyIconAndLabel_updatesAutomatedIcon_onBitmapChange() {
+        mGmailAppInfo.runtimeStatusFlags |= FLAG_AUTOMATED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+        FastBitmapDrawable firstIcon = mBubbleTextView.getIcon();
+        assertThat(firstIcon.getDelegate()).isInstanceOf(AutomatedIconDelegate.class);
+
+        mGmailAppInfo.bitmap = BitmapInfo.fromBitmap(Bitmap.createBitmap(1, 1, Config.ARGB_8888));
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+
+        assertThat(mBubbleTextView.getIcon()).isNotSameInstanceAs(firstIcon);
+        assertThat(mBubbleTextView.getIcon().getDelegate())
+                .isInstanceOf(AutomatedIconDelegate.class);
+    }
+
+    @Test
+    public void applyIconAndLabel_updatesInstallingIcon_onBitmapChange() {
+        mGmailAppInfo.runtimeStatusFlags |= FLAG_INSTALL_SESSION_ACTIVE;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+        FastBitmapDrawable firstIcon = mBubbleTextView.getIcon();
+        assertThat(firstIcon.getDelegate()).isInstanceOf(PreloadIconDelegate.class);
+
+        mGmailAppInfo.bitmap = BitmapInfo.fromBitmap(Bitmap.createBitmap(1, 1, Config.ARGB_8888));
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+
+        assertThat(mBubbleTextView.getIcon()).isNotSameInstanceAs(firstIcon);
+        assertThat(mBubbleTextView.getIcon().getDelegate())
+                .isInstanceOf(PreloadIconDelegate.class);
+    }
+
+    @Test
+    public void applyIconAndLabel_updatesUnarchivingIcon_onBitmapChange() {
+        mGmailAppInfo.runtimeStatusFlags |= FLAG_INSTALL_SESSION_ACTIVE;
+        mGmailAppInfo.runtimeStatusFlags |= FLAG_ARCHIVED;
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+        FastBitmapDrawable firstIcon = mBubbleTextView.getIcon();
+        assertThat(firstIcon.getDelegate()).isInstanceOf(PreloadIconDelegate.class);
+
+        mGmailAppInfo.bitmap = BitmapInfo.fromBitmap(Bitmap.createBitmap(1, 1, Config.ARGB_8888));
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR,
+                () -> mBubbleTextView.applyIconAndLabel(mGmailAppInfo));
+
+        assertThat(mBubbleTextView.getIcon()).isNotSameInstanceAs(firstIcon);
+        assertThat(mBubbleTextView.getIcon().getDelegate())
+                .isInstanceOf(PreloadIconDelegate.class);
+    }
 }

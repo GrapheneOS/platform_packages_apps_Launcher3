@@ -16,6 +16,9 @@
 
 package com.android.launcher3.widgetpicker.ui.components
 
+import android.platform.test.rule.DeniedDevices
+import android.platform.test.rule.DeviceProduct
+import android.platform.test.rule.LimitDevicesRule
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,14 +30,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEditable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,7 +61,10 @@ import org.junit.runner.RunWith
  * component with rest of picker.
  */
 @RunWith(AndroidJUnit4::class)
+@DeniedDevices(denied = [DeviceProduct.ROBOLECTRIC])
 class WidgetsSearchBarTest {
+    @get:Rule val limitDevicesRule = LimitDevicesRule()
+
     @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @OptIn(ExperimentalCoroutinesApi::class) private val testDispatcher = UnconfinedTestDispatcher()
@@ -75,17 +88,18 @@ class WidgetsSearchBarTest {
 
             composeTestRule.onNode(hasText(NOT_IN_SEARCH_MODE_TEXT)).assertExists()
 
-            composeTestRule
-                .onNode(isEditable())
-                .assertExists()
-                .assertHasClickAction()
-                .performClick()
+            val searchBar = composeTestRule.onNode(isEditable())
+            searchBar.assertExists().assertHasClickAction().performClick()
 
             testScope.runCurrent()
             composeTestRule.awaitIdle()
 
             // Enters search mode
             composeTestRule.onNode(hasText(SEARCH_MODE_TEXT)).assertExists()
+            composeTestRule.waitUntil {
+                searchBar.fetchSemanticsNode().config[SemanticsProperties.Focused] == true
+            }
+            searchBar.assertIsFocused()
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -110,6 +124,7 @@ class WidgetsSearchBarTest {
                 .onNode(isEditable())
                 .assertExists()
                 .assertIsEnabled()
+                .assertIsFocused()
                 .performTextInput(RESULT_TEXT)
 
             testScope.runCurrent()
@@ -121,6 +136,61 @@ class WidgetsSearchBarTest {
             composeTestRule.onNode(hasText(SEARCH_MODE_TEXT)).assertExists()
         }
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun recreateSearchBar_textAndCursorPositionPreserved() {
+        testScope.runTest {
+            val restorationTester = StateRestorationTester(composeTestRule)
+            restorationTester.setContent {
+                var input by rememberSaveable { mutableStateOf("") }
+                var isSearching by rememberSaveable { mutableStateOf(true) }
+
+                WidgetPickerTheme {
+                    WidgetsSearchBar(
+                        text = input,
+                        isSearching = isSearching,
+                        onSearch = { input = it },
+                        onToggleSearchMode = { isSearching = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            testScope.runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Type some text
+            composeTestRule
+                .onNode(isEditable())
+                .assertExists()
+                .assertIsFocused()
+                .performTextInput(RESULT_TEXT)
+
+            testScope.runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify cursor is at the end of the typed text
+            composeTestRule
+                .onNode(isEditable())
+                .assert(hasTextSelection(TextRange(RESULT_TEXT.length)))
+
+            // Simulate recreation (e.g. fold/unfold)
+            restorationTester.emulateSavedInstanceStateRestore()
+
+            testScope.runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Check that the text is still present and cursor is still at the end
+            composeTestRule
+                .onNode(isEditable())
+                .assertExists()
+                .assert(hasTextSelection(TextRange(RESULT_TEXT.length)))
+        }
+    }
+
+    private fun hasTextSelection(expectedRange: TextRange): SemanticsMatcher =
+        SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, expectedRange)
 
     @Composable
     fun WidgetsSearchBarTestContent(isSearching: Boolean, onToggleSearchMode: (Boolean) -> Unit) {

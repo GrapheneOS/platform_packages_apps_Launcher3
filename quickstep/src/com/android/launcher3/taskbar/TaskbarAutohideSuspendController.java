@@ -16,8 +16,12 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.util.FlagDebugUtils.appendFlag;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+
+
 
 import androidx.annotation.IntDef;
+
 
 import com.android.quickstep.SystemUiProxy;
 
@@ -45,16 +49,18 @@ public class TaskbarAutohideSuspendController implements
     public static final int FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER = 1 << 4;
     // Transient Taskbar is temporarily unstashed (pending a timeout).
     public static final int FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR = 1 << 5;
-    // User has hovered the taskbar.
+    // User has hovered the Taskbar.
     public static final int FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS = 1 << 6;
     // User has multi instance window open.
     public static final int FLAG_AUTOHIDE_SUSPEND_MULTI_INSTANCE_MENU_OPEN = 1 << 7;
-    // User has taskbar overflow open.
+    // User has Taskbar overflow open.
     public static final int FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW = 1 << 8;
     // Growth Framework nudge overlay is open above the Taskbar.
     public static final int FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN = 1 << 9;
     // Taskbar hiding is suspended due to expanded bubbles or animating bubbles.
     public static final int FLAG_AUTOHIDE_SUSPEND_BUBBLES = 1 << 10;
+    // User is hovering the pinned Taskbar.
+    public static final int FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR = 1 << 11;
 
     @IntDef(flag = true, value = {
             FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
@@ -68,9 +74,14 @@ public class TaskbarAutohideSuspendController implements
             FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW,
             FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN,
             FLAG_AUTOHIDE_SUSPEND_BUBBLES,
+            FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutohideSuspendFlag {}
+
+    public interface StashSuspensionListener {
+        void onStashSuspensionChanged(boolean isSuspended);
+    }
 
     /** Flags that require the taskbar window to be visible. */
     private static final int FLAGS_FORCE_VISIBLE =
@@ -80,6 +91,11 @@ public class TaskbarAutohideSuspendController implements
     private final SystemUiProxy mSystemUiProxy;
 
     private @AutohideSuspendFlag int mAutohideSuspendFlags = 0;
+    private StashSuspensionListener mStashSuspensionListener;
+
+    // Counter to correctly track the enabled state of FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS,
+    // as hover exit events may fire after hover enter events when moving between icons.
+    private int mHoverIconCount = 0;
 
     public TaskbarAutohideSuspendController(TaskbarActivityContext activity) {
         mActivity = activity;
@@ -88,26 +104,61 @@ public class TaskbarAutohideSuspendController implements
 
     public void onDestroy() {
         mSystemUiProxy.notifyTaskbarAutohideSuspend(false);
+        mStashSuspensionListener = null;
+    }
+
+    public void setStashSuspensionListener(StashSuspensionListener listener) {
+        mStashSuspensionListener = listener;
     }
 
     /**
      * Adds or removes the given flag, then notifies system UI proxy whether to suspend auto-hide.
      */
     public void updateFlag(@AutohideSuspendFlag int flag, boolean enabled) {
+
+        boolean wasStashingSuspended = isTransientTaskbarStashingSuspended();
         int flagsBefore = mAutohideSuspendFlags;
+
+        if (flag == FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS) {
+            // When moving the mouse from one icon to another, the hover exit event on the old
+            // icon may fire after the hover enter event on the new icon. We use a counter to
+            // ensure the flag remains enabled during this transition, preventing it from being
+            // incorrectly disabled by the delayed exit event.
+            if (enabled) {
+                mHoverIconCount++;
+            } else {
+                mHoverIconCount--;
+            }
+            enabled = mHoverIconCount > 0;
+        }
+
         if (enabled) {
             mAutohideSuspendFlags |= flag;
         } else {
             mAutohideSuspendFlags &= ~flag;
         }
+
         if (flagsBefore == mAutohideSuspendFlags) {
             // Nothing has changed, no need to notify.
             return;
         }
 
+        boolean isStashingSuspended = isTransientTaskbarStashingSuspended();
+
         boolean isSuspended = isSuspended();
         mSystemUiProxy.notifyTaskbarAutohideSuspend(isSuspended);
-        mActivity.onTransientAutohideSuspendFlagChanged(isTransientTaskbarStashingSuspended());
+        mActivity.onTransientAutohideSuspendFlagChanged(isStashingSuspended,
+                shouldImmediateHideOnFlagChange(flag));
+
+        if (wasStashingSuspended != isStashingSuspended && mStashSuspensionListener != null) {
+            mStashSuspensionListener.onStashSuspensionChanged(isStashingSuspended);
+        }
+    }
+
+    private boolean shouldImmediateHideOnFlagChange(int changedFlag) {
+        boolean immediate = (changedFlag & (FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR
+                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN | FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS)) != 0;
+        return enableDesktopTaskbarInFullscreenMode() && immediate;
     }
 
     /**
@@ -133,9 +184,16 @@ public class TaskbarAutohideSuspendController implements
      * Returns whether Transient Taskbar should avoid auto-stashing.
      */
     public boolean isTransientTaskbarStashingSuspended() {
-        return (mAutohideSuspendFlags
-                & ~FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR
-                & ~FLAG_AUTOHIDE_SUSPEND_BUBBLES) != 0;
+        return (mAutohideSuspendFlags & ~FLAGS_FORCE_VISIBLE) != 0;
+    }
+
+    /**
+     * Returns whether the user is currently hovering over the pinned taskbar while desktop
+     * taskbar mode is enabled.
+     */
+    public boolean isHoveredOnPinnedTaskbar() {
+        return enableDesktopTaskbarInFullscreenMode()
+                && (mAutohideSuspendFlags & FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR) != 0;
     }
 
     @Override
@@ -145,7 +203,17 @@ public class TaskbarAutohideSuspendController implements
         pw.println(prefix + "\tmAutohideSuspendFlags=" + getStateString(mAutohideSuspendFlags));
     }
 
-    private static String getStateString(int flags) {
+    /**
+     * Returns a string representation of the current flags.
+     */
+    public String getFlagsString() {
+        return getStateString(mAutohideSuspendFlags);
+    }
+
+    /**
+     * Returns a string representation of the given flags.
+     */
+    public static String getStateString(int flags) {
         StringJoiner str = new StringJoiner("|");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
                 "FLAG_AUTOHIDE_SUSPEND_FULLSCREEN");
@@ -166,6 +234,8 @@ public class TaskbarAutohideSuspendController implements
                 "FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_BUBBLES,
                 "FLAG_AUTOHIDE_SUSPEND_BUBBLES");
+        appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
+                "FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR");
         return str.toString();
     }
 }

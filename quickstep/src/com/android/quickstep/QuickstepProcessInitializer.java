@@ -17,14 +17,18 @@ package com.android.quickstep;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.ImageDecoder;
 import android.os.Looper;
 import android.os.Trace;
 import android.os.UserManager;
 import android.util.Log;
+import android.view.SurfaceControl;
 import android.view.ThreadedRenderer;
+import android.view.ViewRootImpl;
 
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.MainProcessInitializer;
+import com.android.launcher3.R;
 import com.android.quickstep.util.QuickstepProtoLogGroup;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
@@ -36,13 +40,17 @@ import javax.inject.Inject;
 public class QuickstepProcessInitializer extends MainProcessInitializer {
 
     private static final String TAG = "QuickstepProcessInitializer";
-    private static final int SETUP_DELAY_MILLIS = 5000;
 
     @Inject
     public QuickstepProcessInitializer() {
-        // Fake call to create an instance of InteractionJankMonitor to avoid binder calls during
-        // its initialization during transitions.
-        InteractionJankMonitorWrapper.cancel(-1);
+        try {
+            // Fake call to create an instance of InteractionJankMonitor to avoid binder calls
+            // during its initialization during transitions.
+            InteractionJankMonitorWrapper.cancel(-1);
+        } catch (Throwable t) {
+            Log.w(TAG, "InteractionJankMonitor.cancel failed. This call is not critical"
+                    + " but this failure can affect performance testing", t);
+        }
     }
 
     @Override
@@ -55,7 +63,7 @@ public class QuickstepProcessInitializer extends MainProcessInitializer {
             PackageManager pm = context.getPackageManager();
             pm.setApplicationEnabledSetting(context.getPackageName(),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0 /* flags */);
-            Log.w(TAG, "Disabling " + BuildConfig.APPLICATION_ID
+            Log.w(TAG, "Disabling " + context.getPackageName()
                     + ", unable to run in a managed profile");
             return;
         }
@@ -96,5 +104,21 @@ public class QuickstepProcessInitializer extends MainProcessInitializer {
         }
 
         QuickstepProtoLogGroup.initProtoLog();
+        SurfaceControl.setDebugUsageAfterRelease(true);
+        ViewRootImpl.setDebugWrongThreadInit(true);
+
+        setupImageDecoder(context);
     }
+
+    private void setupImageDecoder(Context context) {
+        // Limit the max memory usage.
+        int maxMemoryMb = context.getResources().getInteger(R.integer.max_launcher_memory_mb);
+        long maxMemoryBytes = maxMemoryMb * 1024L * 1024L;
+        // Get the allowed mime types from the resources.
+        Set<String> allowedMimeTypes = Set.of(context.getResources().getStringArray(
+                R.array.allowed_image_mime_types));
+        ImageDecoder.setDefaultProcessListener(
+                new LauncherProcessImageListener(maxMemoryBytes, allowedMimeTypes));
+    }
+
 }

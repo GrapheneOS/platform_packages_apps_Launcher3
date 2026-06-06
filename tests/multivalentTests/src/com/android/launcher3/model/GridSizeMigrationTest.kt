@@ -27,10 +27,19 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.WORKSPACE_SIZE
 import com.android.launcher3.LauncherSettings.Favorites.*
+import com.android.launcher3.WorkspaceLayoutManager.FIRST_SCREEN_ID
+import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.model.GridSizeMigrationTest.FirstRowModule
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.LauncherDbUtils
 import com.android.launcher3.util.SandboxApplication
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import dagger.Module
+import dagger.Provides
+import dagger.multibindings.ElementsIntoSet
+import javax.inject.Named
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -40,6 +49,7 @@ import org.junit.runner.RunWith
 /** Unit tests for [GridSizeMigrationDBController, GridSizeMigrationLogic] */
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = LauncherAppComponent::class, installModules = [FirstRowModule::class])
 class GridSizeMigrationTest {
 
     @get:Rule val context = SandboxApplication().withModelDependency()
@@ -60,12 +70,8 @@ class GridSizeMigrationTest {
 
     @Before
     fun setUp() {
-        dbHelper =
-            DatabaseHelper(
-                context,
-                null,
-                UserCache.INSTANCE.get(context)::getSerialNumberForUser,
-            ) {}
+        context.initDaggerComponent(mutatedComponentBuilder())
+        dbHelper = DatabaseHelper(context, null) {}
         db = dbHelper.writableDatabase
 
         idp = InvariantDeviceProfile.INSTANCE[context]
@@ -965,5 +971,30 @@ class GridSizeMigrationTest {
         values.put(INTENT, Intent(Intent.ACTION_MAIN).setPackage(packageName).toUri(0))
         db.insert(tableName, null, values)
         return id
+    }
+
+    @Module
+    object FirstRowModule {
+
+        /** Maximum number of columns on both source and target grid used during migration */
+        private const val MAX_COLUMN_COUNT = 10
+
+        @Provides
+        @ElementsIntoSet
+        @Named("MODEL_ITEMS")
+        @JvmStatic
+        fun provideFirstRowWidget(): Set<ItemInfo> =
+            IntArray(MAX_COLUMN_COUNT) { it }
+                .map {
+                    ItemInfo().apply {
+                        container = CONTAINER_DESKTOP
+                        screenId = FIRST_SCREEN_ID
+                        cellX = it
+                        cellY = 0
+                        spanX = 1
+                        spanY = 1
+                    }
+                }
+                .toSet()
     }
 }

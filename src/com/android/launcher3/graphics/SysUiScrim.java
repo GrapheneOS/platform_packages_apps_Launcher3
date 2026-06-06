@@ -90,7 +90,8 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
     private boolean mSkipScrimAnimationForTest = false;
 
     private boolean mAnimateScrimOnNextDraw = false;
-    private final AnimatedFloat mSysUiAnimMultiplier = new AnimatedFloat(this::reapplySysUiAlpha);
+    private final AnimatedFloat mSysUiAnimMultiplier =
+            new AnimatedFloat(this::reapplySysUiAlpha, 1f);
     private final AnimatedFloat mSysUiProgress = new AnimatedFloat(this::reapplySysUiAlpha);
 
     public SysUiScrim(View view) {
@@ -169,7 +170,9 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
     public void onInsetsChanged(Rect insets) {
         DeviceProfile dp = mContainer.getDeviceProfile();
         mDrawTopScrim = insets.top > 0;
-        mDrawBottomScrim = !dp.isVerticalBarLayout() && !dp.getDeviceProperties().isGestureMode() && !dp.isTaskbarPresent;
+        mDrawBottomScrim = !dp.isVerticalBarLayout()
+                && !dp.getDeviceProperties().getDeviceConfiguration().isGestureMode()
+                && !dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
     }
 
     @Override

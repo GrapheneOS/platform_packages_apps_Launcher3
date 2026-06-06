@@ -18,40 +18,49 @@ package {
     default_team: "trendy_team_launcher",
 }
 
-// Source code used for test
-filegroup {
-    name: "launcher-tests-src",
-    srcs: [
-        "src/**/*.java",
-        "src/**/*.kt",
-        "multivalentTests/src/**/*.java",
-        "multivalentTests/src/**/*.kt",
-        "src_e2e/**/*.java",
-        "src_e2e/**/*.kt",
+android_library {
+    name: "launcher-aosp-tapl",
+    libs: [
+        "framework-statsd.stubs.module_lib",
     ],
-    exclude_srcs: [
-        ":launcher-non-quickstep-tests-src",
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.runner",
+        "androidx.test.rules",
+        "androidx.test.uiautomator_uiautomator",
+        "androidx.preference_preference",
+        "SystemUISharedLib",
+        "//frameworks/libs/systemui:animationlib",
+        "//frameworks/libs/systemui:contextualeducationlib",
+        "launcher-testing-shared",
+        "com_android_launcher3_flags_lib",
+    ],
+    srcs: [
+        "src_tapl/**/*.java",
+        "src_tapl/**/*.kt",
+    ],
+    resource_dirs: [],
+    manifest: "src_tapl/AndroidManifest.xml",
+    platform_apis: true,
+}
+
+// Source code used for test. Includes all tests + legacy tests + api_wrappers + shared utils
+filegroup {
+    name: "launcher-unit-tests-inproc-src",
+    srcs: [
+        ":launcher3-unit-tests-src",
+        "src_legacy_inproc_e2e/**/*.java",
+        "src_legacy_inproc_e2e/**/*.kt",
+        ":launcher-shared-e2e-oop",
     ],
 }
 
 filegroup {
-    name: "launcher3-robo-src",
-    // multivalentTests directory is a shared folder for not only robolectric converted test
-    // classes but also shared helper classes.
+    name: "launcher3-screenshot-tests-src",
+    path: "screenshotTests",
     srcs: [
-        "multivalentTests/src/**/*.java",
-        "multivalentTests/src/**/*.kt",
-        "src_deviceless/**/*.java",
-        "src_deviceless/**/*.kt",
-    ],
-}
-
-// Source code used for non-quickstep tests
-filegroup {
-    name: "launcher-non-quickstep-tests-src",
-    srcs: [
-        "src/com/android/launcher3/nonquickstep/**/*.java",
-        "src/com/android/launcher3/nonquickstep/**/*.kt",
+        "screenshotTests/src/**/*.kt",
+        "screenshotTests/src/**/*.java",
     ],
 }
 
@@ -59,8 +68,18 @@ filegroup {
 filegroup {
     name: "launcher-oop-tests-src",
     srcs: [
-        ":launcher-testing-helpers",
-        ":launcher-oop-tests-only",
+        "src_oop/**/*.java",
+        "src_oop/**/*.kt",
+        ":launcher-shared-e2e-oop",
+    ],
+}
+
+// Combination of tests and utils in the launcher3 package
+filegroup {
+    name: "launcher-shared-e2e-oop",
+    srcs: [
+        "src_shared_e2e_oop/**/*.java",
+        "src_shared_e2e_oop/**/*.kt",
     ],
 }
 
@@ -68,8 +87,6 @@ filegroup {
 android_library {
     name: "Launcher3TestLib",
     srcs: [],
-    asset_dirs: ["assets"],
-    resource_dirs: ["res"],
     static_libs: [
         "flag-junit-base",
         "launcher-aosp-tapl",
@@ -83,6 +100,7 @@ android_library {
         "androidx.test.uiautomator_uiautomator",
         "mockito-kotlin2",
         "mockito-target-extended-minus-junit4",
+        "mutable-dagger-annotations",
         "launcher_log_protos_lite",
         "truth",
         "kotlinx_coroutines_test",
@@ -93,13 +111,16 @@ android_library {
         "com_android_systemui_shared_flags_lib",
         "android.appwidget.flags-aconfig-java",
         "platform-parametric-runner-lib",
+        "desktop-test-lib",
         "kotlin-reflect",
         "kotlin-test",
+        "systemui-helper",
+        "systemui-tapl",
+        "Launcher3TestResources",
+        "android.security.flags-aconfig-java",
     ],
-    manifest: "AndroidManifest-common.xml",
+    package_name: "com.android.launcher3.tests",
     platform_apis: true,
-    // TODO(b/319712088): re-enable use_resource_processor
-    use_resource_processor: false,
 }
 
 android_library {
@@ -111,24 +132,16 @@ android_library {
     static_libs: [
         "kotlin-reflect",
     ],
+    manifest: "AndroidManifest-common.xml",
 }
 
 android_test {
     name: "Launcher3Tests",
-    defaults: [
-        "launcher_compose_tests_defaults",
-    ],
     srcs: [
-        ":launcher-tests-src",
-        ":launcher-non-quickstep-tests-src",
-    ],
-    exclude_srcs: [
-        // Launcher3 tests setup has an issue with resolving a few resources within transitive
-        // compose dependencies that work fine in actual Launcher3 app.
-        "src_e2e/com/android/launcher3/widget/TaplAddWidgetTest.java",
+        ":launcher-unit-tests-inproc-src",
     ],
     static_libs: [
-        "Launcher3TestLib",
+        "Launcher3TestInprocHelper",
         "com_android_launcher3_flags_lib",
         "com_android_systemui_shared_flags_lib",
     ],
@@ -144,95 +157,21 @@ android_test {
     ],
     use_embedded_native_libs: false,
     compile_multilib: "both",
-    instrumentation_for: "Launcher3",
+    instrumentation_for: "Launcher3QuickStep",
     manifest: "AndroidManifest.xml",
     platform_apis: true,
-    test_config: "Launcher3Tests.xml",
-    data: [":Launcher3"],
-    plugins: ["dagger2-compiler"],
+    data: [":Launcher3QuickStep"],
+    enable_ksp: true,
+    plugins: [
+        "mutable-dagger-compiler",
+        "dagger2-compiler",
+    ],
     test_suites: ["general-tests"],
     lint: {
         baseline_filename: "lint-baseline.xml",
     },
-}
-
-filegroup {
-    name: "launcher-testing-helpers-robo",
-    srcs: [
-        "src/**/*.java",
-        "src/**/*.kt",
-        "multivalentTests/src/**/*.java",
-        "multivalentTests/src/**/*.kt",
-        "src/com/android/launcher3/util/ui/AbstractLauncherUiTest.java",
-        "src/com/android/launcher3/util/ui/BaseLauncherTaplTest.java",
-        "tapl/com/android/launcher3/tapl/*.java",
-        "tapl/com/android/launcher3/tapl/*.kt",
+    kotlincflags: [
+        "-Xallow-no-source-files",
+        "-Xemit-jvm-type-parameters",
     ],
-    exclude_srcs: [
-        // Test classes
-        "src/**/*Test.java",
-        "src/**/*Test.kt",
-        "src/**/RoboApiWrapper.kt",
-        "src/**/EventsRule.kt",
-        "src/**/LauncherCustomizer.kt",
-        "multivalentTests/src/**/*Test.java",
-        "multivalentTests/src/**/*Test.kt",
-    ],
-}
-
-filegroup {
-    name: "launcher-testing-helpers",
-    srcs: [
-        ":launcher-testing-helpers-robo",
-        "src/**/RoboApiWrapper.kt",
-    ],
-}
-
-android_robolectric_test {
-    enabled: true,
-    name: "Launcher3RoboTests",
-    srcs: [
-        ":launcher3-robo-src",
-        ":launcher-testing-helpers-robo",
-    ],
-    exclude_srcs: [
-        //"src/com/android/launcher3/util/CellContentDimensionsTest.kt", // Failing - b/316553889
-
-        // requires modification to work with inline mock maker
-        "src/com/android/launcher3/util/rule/StaticMockitoRule.java",
-    ],
-    java_resource_dirs: ["config"],
-    static_libs: [
-        "flag-junit-base",
-        "flag-junit",
-        "com_android_launcher3_flags_lib",
-        "com_android_wm_shell_flags_lib",
-        "com_android_systemui_shared_flags_lib",
-        "androidx.test.uiautomator_uiautomator",
-        "androidx.core_core-animation-testing",
-        "androidx.test.ext.junit",
-        "androidx.test.espresso.core",
-        "androidx.test.espresso.contrib",
-        "androidx.test.espresso.intents",
-        "androidx.test.rules",
-        "uiautomator-helpers",
-        "inline-mockito-robolectric-prebuilt",
-        "mockito-kotlin-nodeps",
-        "platform-parametric-runner-lib",
-        "platform-test-rules-deviceless",
-        "testables",
-        "Launcher3TestResources",
-        "SystemUISharedLib",
-        "launcher-testing-shared",
-        "android.appwidget.flags-aconfig-java",
-    ],
-    libs: [
-        "android.test.runner.stubs.system",
-        "android.test.base.stubs.system",
-        "android.test.mock.stubs.system",
-        "truth",
-    ],
-    instrumentation_for: "Launcher3",
-    plugins: ["dagger2-compiler"],
-    strict_mode: false,
 }

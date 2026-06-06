@@ -19,7 +19,7 @@ package com.android.launcher3.uioverrides
 import android.app.ActivityThread
 import android.content.Context
 import android.content.ContextWrapper
-import com.android.launcher3.BuildConfig
+import com.android.launcher3.R
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.ListenableAppWidgetHost
@@ -29,14 +29,14 @@ object QuickstepAppWidgetHostProvider {
     /** Static widget host which is always listening and is lazily created */
     @JvmStatic
     val staticQuickstepHost: ListenableAppWidgetHost by lazy {
+        val context = ActivityThread.currentApplication()
         ListenableAppWidgetHost(
-                LooperContext(
-                    ActivityThread.currentApplication(),
-                    ListenableAppWidgetHost.widgetHolderExecutor,
-                ),
+                LooperContext(context, ListenableAppWidgetHost.widgetHolderExecutor),
                 LauncherWidgetHolder.APPWIDGET_HOST_ID,
             )
-            .apply { if (BuildConfig.WIDGETS_ENABLED) startListening() }
+            .apply {
+                if (context.resources.getBoolean(R.bool.config_widgets_enabled)) startListening()
+            }
     }
 
     private class LooperContext(ctx: Context, val executor: LooperExecutor) : ContextWrapper(ctx) {

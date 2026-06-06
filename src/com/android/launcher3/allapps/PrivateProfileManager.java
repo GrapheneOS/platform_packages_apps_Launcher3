@@ -34,7 +34,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_UNLOCK_TAP;
 import static com.android.launcher3.model.data.AppsListData.FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.SettingsCache.PRIVATE_SPACE_HIDE_WHEN_LOCKED_URI;
 
@@ -47,7 +46,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Trace;
 import android.os.UserHandle;
-import android.os.UserManager;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -63,7 +61,6 @@ import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.app.animation.Interpolators;
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
@@ -77,6 +74,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.PrivateSpaceInstallAppButtonInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.util.ApiWrapper;
+import com.android.launcher3.util.LooperExecutor;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.views.ActivityContext;
@@ -84,6 +82,7 @@ import com.android.launcher3.views.RecyclerViewFastScroller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -107,6 +106,7 @@ public class PrivateProfileManager extends UserProfileManager {
     private static final int NO_DELAY = 0;
     private static final int CONTAINER_OPACITY_DURATION = 150;
     private final ActivityAllAppsContainerView<?> mAllApps;
+    private final LooperExecutor mUiExecutor;
     private final Predicate<UserHandle> mPrivateProfileMatcher;
     private final int mPsHeaderHeight;
     private final int mFloatingMaskViewCornerRadius;
@@ -149,12 +149,14 @@ public class PrivateProfileManager extends UserProfileManager {
     private final String mUnLockedStateContentDesc;
     private final String mPSAppTitleOverride;
 
-    public PrivateProfileManager(UserManager userManager,
+    public PrivateProfileManager(
             ActivityAllAppsContainerView<?> allApps,
+            LooperExecutor uiExecutor,
             StatsLogManager statsLogManager,
             UserCache userCache) {
-        super(userManager, statsLogManager, userCache);
+        super(statsLogManager, userCache);
         mAllApps = allApps;
+        mUiExecutor = uiExecutor;
         mPrivateProfileMatcher = (user) -> userCache.getUserInfo(user).isPrivate();
 
         Context appContext = allApps.getContext().getApplicationContext();
@@ -237,15 +239,20 @@ public class PrivateProfileManager extends UserProfileManager {
                 .hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED);
         int updatedState = isEnabled ? STATE_ENABLED : STATE_DISABLED;
         setCurrentState(updatedState);
-        if (Flags.privateSpaceAddFloatingMaskView()) {
-            mFloatingMaskView = null;
-        }
+        mFloatingMaskView = null;
         // It's possible that previousState is 0 when reset is first called.
         mIsStateTransitioning = previousState != STATE_UNKNOWN && previousState != updatedState;
         if (previousState == STATE_DISABLED && updatedState == STATE_ENABLED) {
             postUnlock();
         } else if (previousState == STATE_ENABLED && updatedState == STATE_DISABLED){
             executeLock();
+        } else if (previousState == STATE_UNKNOWN && updatedState == STATE_ENABLED) {
+            // When views are recreated (e.g. during theme change) while Private Space is already
+            // unlocked, the adapter initially configures private space with STATE_UNKNOWN and omits
+            // apps. Triggering onAppsUpdated() immediately displays private apps without an unlock
+            // transition animation. Note: STATE_UNKNOWN -> STATE_DISABLED does not require an
+            // update, as the initial STATE_UNKNOWN adapter setup correctly excludes private apps.
+            mAllApps.getPersonalAppList().onAppsUpdated();
         }
         addPrivateSpaceDecorator();
         Trace.endSection();
@@ -276,7 +283,7 @@ public class PrivateProfileManager extends UserProfileManager {
         UserHandle profileUser = getProfileUser();
         if (profileUser != null) {
             mAppInstallerIntent = apiWrapper
-                    .getAppMarketActivityIntent(BuildConfig.APPLICATION_ID, profileUser);
+                    .getAppMarketActivityIntent(appContext.getPackageName(), profileUser);
         }
         setPrivateSpaceSettingsAvailable(apiWrapper.getPrivateSpaceSettingsIntent() != null);
     }
@@ -312,16 +319,16 @@ public class PrivateProfileManager extends UserProfileManager {
      */
     void postUnlock() {
         if (mAllApps.isSearching()) {
-            MAIN_EXECUTOR.post(this::exitSearchAndExpand);
+            mUiExecutor.post(this::exitSearchAndExpand);
         } else {
-            MAIN_EXECUTOR.post(this::expandPrivateSpace);
+            mUiExecutor.post(this::expandPrivateSpace);
         }
     }
 
     /** Collapses the private space before the app list has been updated. */
     void executeLock() {
         Trace.beginSection("PrivateProfileManager#executeLock");
-        MAIN_EXECUTOR.execute(() -> updatePrivateStateAnimator(false));
+        mUiExecutor.execute(() -> updatePrivateStateAnimator(false));
         Trace.endSection();
     }
 
@@ -346,7 +353,7 @@ public class PrivateProfileManager extends UserProfileManager {
      * When the list of system apps is empty, all apps are treated as system.
      */
     public Predicate<AppInfo> splitIntoUserInstalledAndSystemApps(Context context) {
-        List<String> preInstallApps = UserCache.getInstance(context)
+        Set<String> preInstallApps = UserCache.getInstance(context)
                 .getPreInstallApps(getProfileUser());
         return appInfo -> !preInstallApps.isEmpty()
                 && (appInfo.componentName == null
@@ -357,9 +364,14 @@ public class PrivateProfileManager extends UserProfileManager {
     public void bindPrivateSpaceHeaderViewElements(RelativeLayout parent) {
         mPSHeader = parent;
         Log.d(TAG, "bindPrivateSpaceHeaderViewElements: " + "Binding private space.");
+        if (getCurrentState() == STATE_UNKNOWN) {
+            boolean isEnabled = !mAllApps.getAppsStore()
+                    .hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED);
+            setCurrentState(isEnabled ? STATE_ENABLED : STATE_DISABLED);
+        }
         updateView();
         if (mOnPSHeaderAdded != null) {
-            MAIN_EXECUTOR.execute(mOnPSHeaderAdded);
+            mUiExecutor.execute(mOnPSHeaderAdded);
             mOnPSHeaderAdded = null;
         }
     }
@@ -646,7 +658,7 @@ public class PrivateProfileManager extends UserProfileManager {
      * here.
      */
     private void updatePrivateStateAnimator(boolean expand) {
-        if (!Flags.enablePrivateSpace() || !Flags.privateSpaceAnimation()) {
+        if (!Flags.enablePrivateSpace()) {
             return;
         }
         if (mPSHeader == null) {
@@ -693,15 +705,13 @@ public class PrivateProfileManager extends UserProfileManager {
             Log.d(TAG, "updatePrivateStateAnimator: settingsCog visibility: "
                     + mPrivateSpaceSettingsButton.getVisibility()
                     + " settingsCogAlpha: " + mPrivateSpaceSettingsButton.getAlpha());
-            if (!expand) {
-                // Call onAppsUpdated() because it may be canceled when this animation occurs.
-                if (!Utilities.isRunningInTestHarness()) {
-                    mAllApps.getPersonalAppList().onAppsUpdated();
-                }
-                if (isPrivateSpaceHidden()) {
-                    // TODO (b/325455879): Figure out if we can avoid this.
-                    getMainRecyclerView().getAdapter().notifyDataSetChanged();
-                }
+            // Call onAppsUpdated() because it may be canceled when this animation occurs.
+            if (!Utilities.isRunningInTestHarness()) {
+                mAllApps.getPersonalAppList().onAppsUpdated();
+            }
+            if (!expand && isPrivateSpaceHidden()) {
+                // TODO (b/325455879): Figure out if we can avoid this.
+                getMainRecyclerView().getAdapter().notifyDataSetChanged();
             }
         }));
         if (expand) {
@@ -752,7 +762,7 @@ public class PrivateProfileManager extends UserProfileManager {
 
     /** Fades out the private space container. */
     private ValueAnimator translateFloatingMaskView(boolean animateIn) {
-        if (!Flags.privateSpaceAddFloatingMaskView() || mFloatingMaskView == null) {
+        if (mFloatingMaskView == null) {
             return new ValueAnimator().setDuration(0);
         }
         // Translate base on the height amount. Translates out on expand and in on collapse.
@@ -834,8 +844,7 @@ public class PrivateProfileManager extends UserProfileManager {
         List<BaseAllAppsAdapter.AdapterItem> adapterItems =
                 mainAdapterHolder.mAppsList.getAdapterItems();
         Trace.beginSection("PrivateProfileManager#expandPrivateSpace");
-        if (Flags.enablePrivateSpace() && Flags.privateSpaceAnimation()
-                && mAllApps.isPersonalTab()) {
+        if (Flags.enablePrivateSpace() && mAllApps.isPersonalTab()) {
             // Animate the text and settings icon.
             DeviceProfile deviceProfile =
                     ActivityContext.lookupContext(mAllApps.getContext()).getDeviceProfile();
@@ -850,7 +859,7 @@ public class PrivateProfileManager extends UserProfileManager {
         mAllApps.updateHeaderScroll(0);
         // Animate to A-Z with 0 time to reset the animation with proper state management.
         mAllApps.animateToSearchState(false, 0);
-        MAIN_EXECUTOR.post(() -> {
+        mUiExecutor.post(() -> {
             mAllApps.mSearchUiManager.resetSearch();
             mAllApps.switchToTab(ActivityAllAppsContainerView.AdapterHolder.MAIN);
             expandPrivateSpace();
@@ -859,7 +868,7 @@ public class PrivateProfileManager extends UserProfileManager {
 
     private void attachFloatingMaskView(boolean expand) {
         // Floating mask can't block the transparent background if blur is enabled, so don't add it.
-        if (!Flags.privateSpaceAddFloatingMaskView() || mAllApps.isBackgroundBlurEnabled()) {
+        if (mAllApps.isBackgroundBlurEnabled()) {
             return;
         }
         // Use getLocationOnScreen() as simply checking for mPSHeader.getBottom() is only relative

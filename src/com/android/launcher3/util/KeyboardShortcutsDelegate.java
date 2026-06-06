@@ -17,7 +17,6 @@ package com.android.launcher3.util;
 
 import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.NORMAL;
-import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.getSupportedActions;
 
 import android.util.Log;
@@ -28,10 +27,10 @@ import android.view.Menu;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.Launcher;
-import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate;
+import com.android.launcher3.popup.WorkspaceLongPressOptions;
 import com.android.launcher3.testing.shared.TestProtocol;
 
 import java.util.ArrayList;
@@ -88,7 +87,7 @@ public class KeyboardShortcutsDelegate {
                     break;
                 case KeyEvent.KEYCODE_W:
                     if (mLauncher.isInState(NORMAL)) {
-                        mLauncher.openWidgetPicker();
+                        WorkspaceLongPressOptions.openWidgetPicker(mLauncher.asContext());
                         return true;
                     }
                     break;
@@ -121,14 +120,9 @@ public class KeyboardShortcutsDelegate {
                 // Close all apps if there are no open floating views.
                 mLauncher.getStateManager().goToState(NORMAL, true);
                 return true;
-            } else if (mLauncher.isInState(LauncherState.OVERVIEW)
-                    || mLauncher.isInState(LauncherState.OVERVIEW_SPLIT_SELECT)) {
-                // Close Overview and return to home.
-                mLauncher.getStateManager().goToState(NORMAL, true);
-                return true;
-            } else if (mLauncher.isInState(LauncherState.OVERVIEW_MODAL_TASK)) {
-                // Return to the previous state (Overview) when the modal task is open.
-                mLauncher.getStateManager().goToState(OVERVIEW, true);
+            } else if (mLauncher.getStateManager().getState().isInOverview()) {
+                // Treat escape in any Overview state the same as a back press.
+                mLauncher.onBackPressed();
                 return true;
             }
         }

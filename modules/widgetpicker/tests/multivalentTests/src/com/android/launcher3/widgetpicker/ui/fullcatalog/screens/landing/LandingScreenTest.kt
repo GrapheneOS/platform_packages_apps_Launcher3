@@ -40,7 +40,6 @@ import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.widgetpicker.TestUtils
 import com.android.launcher3.widgetpicker.TestUtils.PERSONAL_TEST_APPS
 import com.android.launcher3.widgetpicker.TestUtils.WORK_TEST_APPS
@@ -53,8 +52,10 @@ import com.android.launcher3.widgetpicker.repository.FakeWidgetUsersRepository
 import com.android.launcher3.widgetpicker.repository.FakeWidgetsRepository
 import com.android.launcher3.widgetpicker.shared.model.WidgetHostInfo
 import com.android.launcher3.widgetpicker.shared.model.WidgetUserProfiles
+import com.android.launcher3.widgetpicker.ui.CreateButtonProvider
 import com.android.launcher3.widgetpicker.ui.rememberViewModel
 import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -76,7 +77,6 @@ class LandingScreenTest {
 
     @OptIn(ExperimentalCoroutinesApi::class) private val testDispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(testDispatcher)
-    private val context = InstrumentationRegistry.getInstrumentation().context
 
     private lateinit var viewModel: LandingScreenViewModel
     private val widgetsRepository = FakeWidgetsRepository()
@@ -238,6 +238,29 @@ class LandingScreenTest {
             .assertDoesNotExist()
     }
 
+    @Test
+    fun onSelectedSubSectionChange_resetsSelectedAppIds() =
+        testScope.runTest {
+            val appId = PERSONAL_TEST_APPS[0].id
+
+            // Initially we are on FEATURED tab. Switch to BROWSE and set an app.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.BROWSE)
+            viewModel.onSelectedPersonalAppToggle(appId)
+            assertThat(viewModel.selectedPersonalAppId).isEqualTo(appId)
+
+            // Switch to WORK tab. Personal app selection should be cleared.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.WORK)
+            assertThat(viewModel.selectedPersonalAppId).isNull()
+
+            // Set an app in WORK tab.
+            viewModel.onSelectedWorkAppToggle(appId)
+            assertThat(viewModel.selectedWorkAppId).isEqualTo(appId)
+
+            // Switch to FEATURED tab. Work app selection should be cleared.
+            viewModel.onSelectedSubSectionChange(LandingScreenSubSection.FEATURED)
+            assertThat(viewModel.selectedWorkAppId).isNull()
+        }
+
     @Composable
     private fun LandingScreenTestContent(isCompact: Boolean) {
         val viewModel = rememberViewModel { viewModel }
@@ -249,6 +272,7 @@ class LandingScreenTest {
             } else {
                 LandingScreen(
                     isCompact = isCompact,
+                    createButtonProvider = remember { CreateButtonProvider() },
                     onEnterSearchMode = { isSearchMode = true },
                     onWidgetInteraction = {},
                     showDragShadow = true,

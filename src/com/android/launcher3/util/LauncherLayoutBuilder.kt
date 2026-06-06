@@ -41,13 +41,19 @@ import com.android.launcher3.GridSizeUtil.Companion.ROW_ATTR
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.containerToString
+import com.android.launcher3.util.LayoutImportExportHelper.Companion.ATTR_SOURCE_DEVICE
 import java.io.IOException
 import java.io.StringWriter
 import java.io.Writer
 import org.xmlpull.v1.XmlSerializer
 
 /** Helper class to build xml for Launcher Layout */
-class LauncherLayoutBuilder(private val rows: Int? = null, private val columns: Int? = null) {
+class LauncherLayoutBuilder(
+    private val rows: Int? = null,
+    private val columns: Int? = null,
+    private val sourceDevice: String? = null,
+    private val allAppsVerticalGestureEduRequired: Boolean = false,
+) {
     private val nodes = ArrayList<Node>()
 
     fun atHotseat(rank: Int) =
@@ -72,6 +78,8 @@ class LauncherLayoutBuilder(private val rows: Int? = null, private val columns: 
 
     @Throws(IOException::class) fun build() = StringWriter().apply { build(this) }.toString()
 
+    fun isEmpty() = nodes.isEmpty()
+
     @Throws(IOException::class)
     fun build(writer: Writer) {
         Xml.newSerializer().apply {
@@ -81,6 +89,10 @@ class LauncherLayoutBuilder(private val rows: Int? = null, private val columns: 
             startTag(null, TAG_WORKSPACE)
             rows?.let { attribute(null, ROW_ATTR, it.toString()) }
             columns?.let { attribute(null, COLUMN_ATTR, it.toString()) }
+            sourceDevice?.let { attribute(null, ATTR_SOURCE_DEVICE, it) }
+            if (allAppsVerticalGestureEduRequired) {
+                attribute(null, ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED, "true")
+            }
             writeNodes(nodes)
             endTag(null, TAG_WORKSPACE)
             endDocument()
@@ -230,4 +242,8 @@ class LauncherLayoutBuilder(private val rows: Int? = null, private val columns: 
         val attrs: Map<String, String>,
         val children: List<Node>? = null,
     )
+
+    companion object {
+        const val ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED = "allAppsVerticalGestureEduRequired"
+    }
 }

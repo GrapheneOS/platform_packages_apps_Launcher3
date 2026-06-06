@@ -18,12 +18,13 @@ package com.android.quickstep.window
 
 import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import com.android.launcher3.Flags
+import com.android.launcher3.OverviewFlags
 
 object RecentsWindowFlags {
     @JvmField
     val enableLauncherOverviewInWindow: DesktopExperienceFlag =
         DesktopExperienceFlag(
-            Flags::enableLauncherOverviewInWindow,
+            OverviewFlags::enableLauncherOverviewInWindow,
             false,
             Flags.FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW,
         )
@@ -31,35 +32,8 @@ object RecentsWindowFlags {
     @JvmField
     val enableFallbackOverviewInWindow: DesktopExperienceFlag =
         DesktopExperienceFlag(
-            Flags::enableFallbackOverviewInWindow,
+            OverviewFlags::enableFallbackOverviewInWindow,
             false,
             Flags.FLAG_ENABLE_FALLBACK_OVERVIEW_IN_WINDOW,
         )
-
-    @JvmField
-    val enableOverviewOnConnectedDisplays: DesktopExperienceFlag =
-        DesktopExperienceFlag(
-            Flags::enableOverviewOnConnectedDisplays,
-            true,
-            Flags.FLAG_ENABLE_OVERVIEW_ON_CONNECTED_DISPLAYS,
-        )
-
-    @JvmStatic
-    val enableOverviewInWindow
-        get() =
-            enableLauncherOverviewInWindow.isTrue ||
-                enableFallbackOverviewInWindow.isTrue ||
-                enableOverviewOnConnectedDisplays.isTrue
-
-    @JvmStatic
-    val enableDesktopMenuOnSecondaryDisplay: Boolean
-        get() =
-            DesktopExperienceFlag(
-                    Flags::enableDesktopMenuOnSecondaryDisplayBugfix,
-                    false,
-                    Flags.FLAG_ENABLE_DESKTOP_MENU_ON_SECONDARY_DISPLAY_BUGFIX,
-                )
-                .isTrue
-
-    @JvmStatic fun enableOverviewOnConnectedDisplays() = enableOverviewOnConnectedDisplays.isTrue
 }

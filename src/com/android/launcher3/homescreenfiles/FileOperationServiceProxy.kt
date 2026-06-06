@@ -1,0 +1,291 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.homescreenfiles
+
+import android.Manifest.permission.MANAGE_DOCUMENTS
+import android.content.ClipDescription
+import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Message
+import android.os.PersistableBundle
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.MediaStore.Files.FileColumns.DATA
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.core.os.BundleCompat
+import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
+import com.android.launcher3.concurrent.annotations.Background
+import com.android.launcher3.concurrent.annotations.ThreadPool
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.util.DaggerSingletonObject
+import com.android.launcher3.util.LooperExecutor
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import javax.inject.Inject
+
+/**
+ * Helper that proxies file operation requests needed to power CUJs for files on home screen to the
+ * service provided by DocumentsUI - the default Files app on desktop devices. Intended to be a
+ * temporary solution to be removed in favor of an analogous, yet to be implemented public API.
+ */
+@LauncherAppSingleton
+class FileOperationServiceProxy
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    @Background private val looperExecutor: LooperExecutor,
+    private val messengerFactory: MessengerFactory,
+    @ThreadPool private val threadPoolExecutor: Executor,
+) {
+    /** Denotes a method supported by the file operation service. */
+    enum class Method(val stringValue: String) {
+        COPY(METHOD_COPY),
+        COPY_OR_MOVE(METHOD_COPY_OR_MOVE),
+    }
+
+    /** Returns whether the file operation service proxy is enabled. */
+    val isEnabled: Boolean by lazy {
+        if (!enableHomeScreenFilesCopyPaste()) {
+            return@lazy false
+        }
+
+        // NOTE: This is a load-bearing check to ensure that we are proxying calls to the file
+        // operation service that we expect and not to an imposter.
+        runCatching {
+                with(context.packageManager) {
+                    resolveContentProvider(AUTH, 0)?.packageName?.let { packageName ->
+                        checkPermission(MANAGE_DOCUMENTS, packageName)
+                    } == PERMISSION_GRANTED
+                }
+            }
+            .getOrElse {
+                Log.e(TAG, "Failed to verify file operation service", it)
+                false
+            }
+    }
+
+    /**
+     * Returns whether the file operation service is likely to support the URIs associated with the
+     * given clip [description]. Note that this does NOT establish trust and any usages of this API
+     * should degrade gracefully as false positives are possible.
+     */
+    fun isSupportedUntrusted(description: ClipDescription?): Boolean =
+        description?.extras?.keySet()?.any { it.startsWith(DOCS_UI_EXTRA_PREFIX) } == true
+
+    /**
+     * Marks the specified clip [description] as likely being supported by the file operation
+     * service. Note that this does NOT establish trust.
+     */
+    fun markSupportedUntrusted(description: ClipDescription) {
+        if (description.extras == null) description.extras = PersistableBundle()
+        description.extras.putString(DOCS_UI_EXTRA_PREFIX, null)
+    }
+
+    /**
+     * Copies or moves the files backed by the specified [uriList] to the [relativeFolderPath]
+     * within the home screen directory. The returned futures complete with the URIs of the
+     * copied/moved files if successful, otherwise null.
+     */
+    fun copyOrMoveToHomeScreen(
+        method: Method,
+        uriList: List<Uri>,
+        relativeFolderPath: String,
+    ): List<CompletableFuture<Uri?>> =
+        List(uriList.size) { CompletableFuture<Uri?>() }
+            .also { futures ->
+                Log.d(TAG, "Attempting to copy or move to home screen")
+
+                if (!isEnabled) {
+                    Log.e(TAG, "Failed to copy or move due to disabled proxy")
+                    futures.forEach { it.complete(null) }
+                    return@also
+                }
+
+                CompletableFuture.runAsync(
+                    {
+                        val enqueued =
+                            runCatching {
+                                    // NOTE: The file operation service operates on Document URIs.
+                                    val docUriList =
+                                        uriList.map { uri ->
+                                            if (DocumentsContract.isDocumentUri(context, uri)) uri
+                                            else MediaStore.getDocumentUri(context, uri)
+                                        }
+
+                                    val incompleteFutures = futures.toMutableList()
+
+                                    // NOTE: The file operation service continues to propagate
+                                    // already created URIs with each progress update, so we need to
+                                    // filter them out.
+                                    var alreadyCreatedUrisCount = 0
+                                    val onUrisCreated: (List<Uri>) -> Unit = { uris ->
+                                        uris.drop(alreadyCreatedUrisCount).forEach {
+                                            alreadyCreatedUrisCount += 1
+                                            incompleteFutures.removeFirstOrNull()?.run {
+
+                                                // NOTE: The file operation service triggers a media
+                                                // scan after creating a new URI that ideally should
+                                                // complete before we start interacting with it.
+                                                // Trigger an additional media scan on a best effort
+                                                // basis so that we can wait for all media scans to
+                                                // complete before resolving our future.
+                                                scan(it).whenComplete { _, _ -> complete(it) }
+                                            }
+                                        }
+                                    }
+
+                                    // NOTE: The file operation service continues to propagate
+                                    // already failed URIs with each progress update, so we need to
+                                    // filter them out.
+                                    var alreadyFailedUrisCount = 0
+                                    val onUrisFailed: (List<Uri>) -> Unit = { uris ->
+                                        uris.drop(alreadyFailedUrisCount).forEach {
+                                            alreadyFailedUrisCount += 1
+                                            incompleteFutures.removeFirstOrNull()?.complete(null)
+                                        }
+                                    }
+
+                                    val onMessage: (Message) -> Unit = { msg ->
+                                        runCatching {
+                                                Log.d(TAG, "Attempting to handle message")
+                                                getCreatedUris(msg)?.run(onUrisCreated)
+                                                getFailedUris(msg)?.run(onUrisFailed)
+                                            }
+                                            .also {
+                                                // NOTE: Ensure that all futures are completed when
+                                                // the file operation service finishes.
+                                                if (msg.what == CB_MSG_FINISH) {
+                                                    incompleteFutures.forEach { it.complete(null) }
+                                                    incompleteFutures.clear()
+                                                }
+                                            }
+                                            .onFailure { exception ->
+                                                Log.e(TAG, "Failed to handle message", exception)
+                                            }
+                                    }
+
+                                    context.contentResolver.call(
+                                        AUTH,
+                                        method.stringValue,
+                                        relativeFolderPath,
+                                        Bundle().apply {
+                                            putParcelable(ARG_CALLBACK, createCallback(onMessage))
+                                            putParcelableArrayList(ARG_URIS, ArrayList(docUriList))
+                                        },
+                                    )
+                                }
+                                .mapCatching { it?.getBoolean(RET_SUCCESS) == true }
+                                .getOrElse {
+                                    Log.e(TAG, "Failed to copy or move due to broken contract", it)
+                                    false
+                                }
+
+                        if (!enqueued) {
+                            Log.e(TAG, "Failed to enqueue copy or move operation")
+                            futures.forEach { it.complete(null) }
+                        }
+                    },
+                    looperExecutor,
+                )
+            }
+
+    /**
+     * Creates a callback for handling messages from a file operation.
+     *
+     * @param onMessage Invoked whenever a message is received.
+     */
+    private fun createCallback(onMessage: (Message) -> Unit) =
+        messengerFactory.create(
+            Handler(looperExecutor.looper) { msg ->
+                onMessage.invoke(msg)
+                true
+            }
+        )
+
+    /** Returns the list of created URIs, if any exist, from the specified message. */
+    private fun getCreatedUris(msg: Message) =
+        BundleCompat.getParcelableArrayList(msg.data, CB_ARG_CREATED_URIS, Uri::class.java)
+
+    /** Returns the list of failed URIs, if any exist, from the specified message. */
+    private fun getFailedUris(msg: Message) =
+        BundleCompat.getParcelableArrayList(msg.data, CB_ARG_FAILED_URIS, Uri::class.java)
+
+    /** Attempts to retrieve the path for the specified [uri]. */
+    private fun getPath(uri: Uri): CompletableFuture<String?> =
+        CompletableFuture.supplyAsync(
+            {
+                runCatching {
+                        Log.d(TAG, "Attempting to retrieve path")
+                        context.contentResolver.query(uri, arrayOf(DATA), null, null)?.use {
+                            if (it.moveToFirst()) it.getString(it.getColumnIndexOrThrow(DATA))
+                            else null
+                        }
+                    }
+                    .onFailure { Log.e(TAG, "Failed to retrieve path", it) }
+                    .onSuccess { if (it == null) Log.e(TAG, "Failed to retrieve path") }
+                    .getOrNull()
+            },
+            threadPoolExecutor,
+        )
+
+    /** Attempts to scan the file backed by the specified [uri]. */
+    private fun scan(uri: Uri) =
+        CompletableFuture<Void>().also { future ->
+            Log.d(TAG, "Attempting to scan")
+            getPath(uri).thenAccept { path ->
+                if (path.isNullOrEmpty()) {
+                    Log.e(TAG, "Failed to scan")
+                    future.complete(null)
+                    return@thenAccept
+                }
+                MediaScannerConnection.scanFile(context, arrayOf(path), null) { path, uri ->
+                    future.complete(null)
+                }
+            }
+        }
+
+    companion object {
+        private const val TAG = "FileOperationServiceProxy"
+
+        @JvmField
+        val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getFileOperationServiceProxy)
+
+        @VisibleForTesting const val ARG_CALLBACK = "callback"
+        @VisibleForTesting const val ARG_URIS = "uris"
+        @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
+        @VisibleForTesting const val CB_ARG_CREATED_URIS = "createdUris"
+        @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
+        @VisibleForTesting const val CB_MSG_FINISH = 2
+        @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
+        @VisibleForTesting const val RET_SUCCESS = "success"
+
+        // TODO(b/519320602): Update string once ag/39924874 lands.
+        @VisibleForTesting const val METHOD_COPY_OR_MOVE = "copyToHomeScreen"
+
+        // Used as part of an imperfect proxy to restrict operations from other apps to only those
+        // originating from DocsUI. This does NOT establish trust and any usages should degrade
+        // gracefully if extras matching this prefix are provided from another app.
+        @VisibleForTesting const val DOCS_UI_EXTRA_PREFIX = "clipper:"
+    }
+}

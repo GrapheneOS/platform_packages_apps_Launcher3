@@ -26,11 +26,11 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.os.UserHandle
-import android.os.UserManager
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherModel.ModelUpdateTask
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.CacheLookupFlag
@@ -59,11 +59,10 @@ constructor(
     private val userCache: UserCache,
     private val apiWrapper: ApiWrapper,
     private val iconCache: IconCache,
+    private val automationRepo: AutomationRepository,
     @Assisted private val maxItemCount: Int,
     @Assisted private val predictorState: PredictorState,
 ) : ItemFactory<ItemInfo> {
-
-    private val quietModeCache = mutableMapOf<UserHandle, Boolean>()
 
     // Number of items persisted can be different than what is needed if the grid changed between
     // the two operations
@@ -82,14 +81,10 @@ constructor(
                 val info =
                     AppInfo(
                         lai,
-                        userCache.getUserInfo(user),
+                        userCache.userManagerState.getCachedInfo(user),
                         apiWrapper,
                         pmHelper,
-                        quietModeCache.getOrPut(user) {
-                            context
-                                .getSystemService(UserManager::class.java)
-                                ?.isQuietModeEnabled(user) ?: true
-                        },
+                        automationRepo,
                     )
                 info.container = predictorState.containerId
                 iconCache.getTitleAndIcon(info, lai, predictorState.lookupFlag)

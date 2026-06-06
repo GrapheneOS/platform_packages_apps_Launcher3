@@ -92,6 +92,22 @@ class ThemeManagerTest {
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
         assertEquals(disabledIconState, themeManager.iconState)
     }
+
+    @Test
+    fun `folderShapeData changes with icon shape generation`() {
+        var iconSize = ShapeDelegate.DEFAULT_PATH_SIZE_INT
+        assertEquals(iconSize, themeManager.fileShapeData.pathSize)
+
+        themeManager.generateIconShape(++iconSize)
+        assertEquals(iconSize, themeManager.fileShapeData.pathSize)
+    }
+
+    @Test
+    fun `folderShapeData is not regenerated unnecessarily`() {
+        val fileShapeData = themeManager.fileShapeData
+        themeManager.generateIconShape(ShapeDelegate.DEFAULT_PATH_SIZE_INT)
+        assertThat(themeManager.fileShapeData).isSameInstanceAs(fileShapeData)
+    }
 }
 
 @LauncherAppSingleton

@@ -20,11 +20,11 @@ import static android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED;
 
 import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 
-import static com.android.launcher3.BuildConfig.IS_DEBUG_DEVICE;
-import static com.android.launcher3.BuildConfig.IS_STUDIO_BUILD;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
-import static com.android.launcher3.states.RotationHelper.ALLOW_ROTATION_PREFERENCE_KEY;
+import static com.android.launcher3.LauncherPrefs.KEY_SHOW_QSB_ON_HOMESCREEN;
+import static com.android.launcher3.settings.SettingsUtils.EXTRA_FRAGMENT_ROOT_KEY;
+import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -52,17 +52,19 @@ import androidx.preference.PreferenceGroup.PreferencePositionCallback;
 import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
-import com.android.launcher3.states.RotationHelper;
-import com.android.launcher3.util.DisplayController;
+import com.android.launcher3.Utilities;
+import com.android.launcher3.dagger.LauncherComponentProvider;
+import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.display.LauncherDisplayInfo;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SettingsCache;
 
 /**
- * Settings activity for Launcher. Currently implements the following setting: Allow rotation
+ * Settings activity for Launcher.
  */
 public class SettingsActivity extends FragmentActivity
         implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback {
@@ -78,11 +80,13 @@ public class SettingsActivity extends FragmentActivity
 
     // Intent extra to indicate the pref-key to highlighted when opening the settings activity
     public static final String EXTRA_FRAGMENT_HIGHLIGHT_KEY = ":settings:fragment_args_key";
-    // Intent extra to indicate the pref-key of the root screen when opening the settings activity
-    public static final String EXTRA_FRAGMENT_ROOT_KEY = ARG_PREFERENCE_ROOT;
 
     private static final int DELAY_HIGHLIGHT_DURATION_MILLIS = 600;
     public static final String SAVE_HIGHLIGHTED_KEY = "android:preference_highlighted";
+
+    public static final String HOME_SEARCH_BAR_SETTINGS = "home_search_bar_settings";
+    public static final String KEY_SEARCH_PROVIDER = "pref_search_provider";
+    public static final String KEY_CUSTOMIZE_SEARCH = "pref_customize_search_bar";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -165,8 +169,9 @@ public class SettingsActivity extends FragmentActivity
     /**
      * This fragment shows the launcher preferences.
      */
-    public static class LauncherSettingsFragment extends PreferenceFragmentCompat implements
-            SettingsCache.OnChangeListener {
+    public static class LauncherSettingsFragment extends PreferenceFragmentCompat {
+
+        private @Nullable SafeCloseable mSettingCacheSafeCloseable;
 
         protected boolean mDeveloperOptionsEnabled = false;
 
@@ -178,11 +183,19 @@ public class SettingsActivity extends FragmentActivity
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
-            if (BuildConfig.IS_DEBUG_DEVICE) {
+            if (Utilities.IS_DEBUG_DEVICE) {
+                // Query DEVELOPMENT_SETTINGS_ENABLED and recreate activity if such setting
+                // has changed.
                 Uri devUri = Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED);
                 SettingsCache settingsCache = SettingsCache.INSTANCE.get(getContext());
                 mDeveloperOptionsEnabled = settingsCache.getValue(devUri);
-                settingsCache.register(devUri, this);
+                mSettingCacheSafeCloseable = settingsCache.getListenableRef(devUri).forEach(
+                        MAIN_EXECUTOR, (v) -> {
+                            if (v != mDeveloperOptionsEnabled) {
+                                tryRecreateActivity();
+                            }
+                            return null;
+                        });
             }
             super.onCreate(savedInstanceState);
         }
@@ -291,33 +304,18 @@ public class SettingsActivity extends FragmentActivity
          * will remove that preference from the list.
          */
         protected boolean initPreference(Preference preference) {
-            DisplayController.Info info = DisplayController.INSTANCE.get(getContext()).getInfo();
+            LauncherDisplayInfo info = DisplayController.INSTANCE.get(getContext()).getInfo();
             switch (preference.getKey()) {
                 case NOTIFICATION_DOTS_PREFERENCE_KEY:
-                    return BuildConfig.NOTIFICATION_DOTS_ENABLED;
-                case ALLOW_ROTATION_PREFERENCE_KEY:
-                    if (Flags.oneGridSpecs()) {
-                        return false;
-                    }
-                    if (info.isTablet(info.realBounds)) {
-                        // Launcher supports rotation by default. No need to show this setting.
-                        return false;
-                    }
-                    // Initialize the UI once
-                    preference.setDefaultValue(RotationHelper.getAllowRotationDefaultValue(info));
-                    return true;
+                    return getContext().getResources()
+                            .getBoolean(R.bool.config_notification_dots_enabled);
                 case DEVELOPER_OPTIONS_KEY:
-                    if (IS_STUDIO_BUILD) {
-                        preference.setOrder(0);
-                    }
                     return mDeveloperOptionsEnabled;
                 case FIXED_LANDSCAPE_MODE:
-                    if (!Flags.oneGridSpecs()
-                            // adding this condition until fixing b/378972567
-                            || InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
-                            == TYPE_MULTI_DISPLAY
-                            || InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
-                            == TYPE_TABLET) {
+                    if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
+                                    == TYPE_MULTI_DISPLAY)
+                            || (InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
+                                    == TYPE_TABLET)) {
                         return false;
                     }
                     // When the setting changes rotate the screen accordingly to showcase the result
@@ -332,7 +330,30 @@ public class SettingsActivity extends FragmentActivity
                                 return true;
                             }
                     );
-                    return !info.isTablet(info.realBounds);
+                    return !info.isLargeScreen(info.realBounds);
+
+                case KEY_SEARCH_PROVIDER: {
+                    var intent = LauncherComponentProvider.get(getContext())
+                            .getOseWidgetOptionsProvider().getSearchEngineConfigurationIntent();
+                    if (intent != null) {
+                        preference.setIntent(intent);
+                        return true;
+                    } else {
+                        return false;
+                    }
+                }
+                case KEY_CUSTOMIZE_SEARCH: {
+                    var activity = getActivity();
+                    if (activity == null) return false;
+                    LauncherComponentProvider.get(activity).getOseWidgetOptionsProvider()
+                            .bindWidgetReconfigureOption(activity, preference);
+                    return true;
+                }
+                case KEY_SHOW_QSB_ON_HOMESCREEN: {
+                    return Flags.enableFixedQsbAtBottom();
+                }
+                case HOME_SEARCH_BAR_SETTINGS:
+                    return Flags.enableFixedQsbAtBottom();
             }
             return true;
         }
@@ -355,17 +376,11 @@ public class SettingsActivity extends FragmentActivity
         }
 
         @Override
-        public void onSettingsChanged(boolean isEnabled) {
-            // Developer options changed, try recreate
-            tryRecreateActivity();
-        }
-
-        @Override
         public void onDestroy() {
             super.onDestroy();
-            if (IS_DEBUG_DEVICE) {
-                SettingsCache.INSTANCE.get(getContext())
-                        .unregister(Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED), this);
+            if (mSettingCacheSafeCloseable != null) {
+                mSettingCacheSafeCloseable.close();
+                mSettingCacheSafeCloseable = null;
             }
         }
 

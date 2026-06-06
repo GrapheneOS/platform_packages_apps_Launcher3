@@ -23,36 +23,27 @@ import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.ProxyPrefs
 import com.android.launcher3.WorkspaceLayoutManager
-import com.android.launcher3.compose.core.widgetpicker.NoOpWidgetPickerModule
-import com.android.launcher3.concurrent.ExecutorsModule
-import com.android.launcher3.dagger.ApiWrapperModule
-import com.android.launcher3.dagger.AppModule
 import com.android.launcher3.dagger.ApplicationContext
-import com.android.launcher3.dagger.HomeScreenFilesModule
+import com.android.launcher3.dagger.BootSafeModules
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.dagger.LauncherConcurrencyModule
-import com.android.launcher3.dagger.LauncherModelModule
+import com.android.launcher3.dagger.NoOpLoggerModule
 import com.android.launcher3.dagger.PerDisplayModule
-import com.android.launcher3.dagger.PluginManagerWrapperModule
-import com.android.launcher3.dagger.SettingsModule
-import com.android.launcher3.dagger.StaticObjectModule
-import com.android.launcher3.dagger.SystemDragModule
-import com.android.launcher3.dagger.WindowManagerProxyModule
-import com.android.launcher3.model.LayoutParserFactory
-import com.android.launcher3.model.LayoutParserFactory.XmlLayoutParserFactory
+import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.model.ModelInitializer
 import com.android.launcher3.model.data.LoaderParams
+import com.android.launcher3.organizer.dagger.NoOpGeneratorModule
+import com.android.launcher3.organizer.dagger.NoOpOrganizerModule
 import com.android.launcher3.provider.LauncherDbUtils.selectionForWorkspaceScreen
-import com.android.launcher3.qsb.QsbAppWidgetHost
+import com.android.launcher3.qsb.OseWidgetManager
 import com.android.launcher3.util.SandboxContext
-import com.android.launcher3.util.dagger.LauncherExecutorsModule
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.android.launcher3.widget.LocalColorExtractor
 import com.android.launcher3.widget.util.WidgetSizeHandler
-import com.android.systemui.shared.Flags
+import com.android.launcher3.widgetpicker.NoOpWidgetPickerModule
+import com.android.launcher3.workspacefunctions.NoOpWorkspaceFunctionsModule
 import dagger.Binds
 import dagger.BindsInstance
 import dagger.Component
@@ -75,6 +66,7 @@ constructor(
     widgetHostId: Int = LauncherWidgetHolder.APPWIDGET_HOST_ID,
     layoutXml: String? = null,
     workspacePageId: Int = WorkspaceLayoutManager.FIRST_SCREEN_ID,
+    workspaceHideItemsLabel: Boolean = false,
 ) : SandboxContext(base) {
     private val mPrefName: String
 
@@ -86,6 +78,9 @@ constructor(
         val prefs = ProxyPrefs(this, getSharedPreferences(mPrefName, MODE_PRIVATE))
         prefs.putOrRemove(LauncherPrefs.GRID_NAME, gridName)
         prefs.put(LauncherPrefs.FIXED_LANDSCAPE_MODE, false)
+        if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
+            prefs.put(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN, workspaceHideItemsLabel)
+        }
 
         val isTwoPanel =
             base.appComponent.idp.supportedProfiles.any { it.deviceProperties.isTwoPanels }
@@ -103,27 +98,24 @@ constructor(
             )
         )
 
-        // Bind the LauncherApp's single QsbAppWidgetHost to PreviewComponent. This way same
-        // AppWidgetHost is shared between the Preview and Launcher.
-        // If the AppWidgetHost's are different, they will compete with each other for the same
-        // AppWidgetHost Id and this will cause either launcher appcomponent or preview to app
-        // component to go out of sync.
-        builder.bindQsbAppWidgetHost(base.appComponent.qsbAppWidgetHost)
+        // Bind the LauncherApp's single OseWidgetManager to PreviewComponent. This way same
+        // OseWidgetManager is shared between the Preview and Launcher.
+        // If the OseWidgetManager's are different, QsbAppWidgetHost will be different and this will
+        // cause either launcher appcomponent or preview to app component to go out of sync.
+        builder.bindOseWidgetManager(base.appComponent.oseWidgetManager)
 
-        if (layoutXml.isNullOrEmpty() || !Flags.extendibleThemeManager()) {
+        if (layoutXml.isNullOrEmpty()) {
             mDbDir = null
-            builder
-                .bindParserFactory(LayoutParserFactory(this))
-                .bindWidgetsFactory(base.appComponent.widgetHolderFactory)
+            initDaggerComponent(builder.bindWidgetsFactory(base.appComponent.widgetHolderFactory))
         } else {
             mDbDir = File(base.filesDir, randomUid)
             emptyDbDir()
             mDbDir.mkdirs()
-            builder.bindParserFactory(XmlLayoutParserFactory(this, layoutXml)).bindWidgetsFactory {
-                NonPrimaryWidgetHolder(it, widgetHostId)
-            }
+            initDaggerComponent(
+                builder.bindWidgetsFactory { NonPrimaryWidgetHolder(it, widgetHostId) }
+            )
+            appComponent.layoutParserFactory.overrideXmlLayout(layoutXml)
         }
-        initDaggerComponent(builder)
 
         if (!TextUtils.isEmpty(layoutXml)) {
             // Use null the DB file so that we use a new in-memory DB
@@ -155,8 +147,11 @@ constructor(
 
     class NoOpWidgetSizeHandler
     @Inject
-    constructor(@ApplicationContext context: Context, idp: InvariantDeviceProfile) :
-        WidgetSizeHandler(context, idp) {
+    constructor(
+        @ApplicationContext context: Context,
+        idp: InvariantDeviceProfile,
+        themePreference: ThemePreference,
+    ) : WidgetSizeHandler(context, idp, themePreference) {
 
         override fun updateSizeRangesAsync(
             widgetId: Int,
@@ -164,6 +159,10 @@ constructor(
             spanY: Int,
             executor: Executor,
         ) {
+            // Ignore
+        }
+
+        override fun updateHotseatQsbSizeRangesAsync(widgetId: Int, executor: Executor) {
             // Ignore
         }
     }
@@ -184,21 +183,14 @@ constructor(
     @Component(
         modules =
             [
-                WindowManagerProxyModule::class,
-                ApiWrapperModule::class,
-                PluginManagerWrapperModule::class,
-                StaticObjectModule::class,
-                AppModule::class,
                 PerDisplayModule::class,
-                LauncherConcurrencyModule::class,
-                ExecutorsModule::class,
-                LauncherExecutorsModule::class,
                 NoOpWidgetPickerModule::class,
-                LauncherModelModule::class,
+                NoOpWorkspaceFunctionsModule::class,
+                NoOpLoggerModule::class,
                 PreviewModule::class,
-                HomeScreenFilesModule::class,
-                SettingsModule::class,
-                SystemDragModule::class,
+                BootSafeModules::class,
+                NoOpOrganizerModule::class,
+                NoOpGeneratorModule::class,
             ]
     )
     interface PreviewAppComponent : LauncherAppComponent {
@@ -211,13 +203,11 @@ constructor(
         interface Builder : LauncherAppComponent.Builder {
             @BindsInstance fun bindPrefs(prefs: LauncherPrefs): Builder
 
-            @BindsInstance fun bindParserFactory(parserFactory: LayoutParserFactory): Builder
-
             @BindsInstance fun bindWidgetsFactory(holderFactory: WidgetHolderFactory): Builder
 
             @BindsInstance fun bindLoaderParams(params: LoaderParams): Builder
 
-            @BindsInstance fun bindQsbAppWidgetHost(host: QsbAppWidgetHost): Builder
+            @BindsInstance fun bindOseWidgetManager(oseWidgetManager: OseWidgetManager): Builder
 
             override fun build(): PreviewAppComponent
         }

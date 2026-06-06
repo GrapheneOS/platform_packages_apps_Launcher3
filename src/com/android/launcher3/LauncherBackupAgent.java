@@ -8,7 +8,7 @@ import android.app.backup.BackupDataOutput;
 import android.os.ParcelFileDescriptor;
 
 import com.android.launcher3.logging.FileLog;
-import com.android.launcher3.provider.RestoreDbTask;
+import com.android.launcher3.provider.RestoreStateManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -52,7 +52,7 @@ public class LauncherBackupAgent extends BackupAgent {
 
     @Override
     public void onRestoreFinished() {
-        RestoreDbTask.setPending(this);
+        RestoreStateManager.setPending(this);
         FileLog.d(TAG, "onRestoreFinished: set pending for RestoreDbTask");
         markIfFilesWereNotActuallyRestored();
     }

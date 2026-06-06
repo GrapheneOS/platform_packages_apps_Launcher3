@@ -29,7 +29,7 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.folder.FolderIcon
-import com.android.launcher3.model.ModelWriter
+import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -37,6 +37,7 @@ import com.android.launcher3.model.data.ItemViewProvider
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemFactory
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.touch.WorkspaceItemCustomActionsListener
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.PendingAppWidgetHostView
@@ -65,7 +66,9 @@ class ItemInflater<T>(
         return when (item.itemType) {
             Favorites.ITEM_TYPE_APPLICATION,
             Favorites.ITEM_TYPE_DEEP_SHORTCUT,
-            Favorites.ITEM_TYPE_SEARCH_ACTION ->
+            Favorites.ITEM_TYPE_SEARCH_ACTION,
+            Favorites.ITEM_TYPE_FILE_SYSTEM_FILE,
+            Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER ->
                 createShortcut(
                     info =
                         when (item) {
@@ -86,7 +89,7 @@ class ItemInflater<T>(
                     )
                     .apply { onFocusChangeListener = focusListener }
 
-            Favorites.ITEM_TYPE_APP_PAIR ->
+            Favorites.ITEM_TYPE_APP_GROUP ->
                 AppPairIcon.inflateIcon(
                     R.layout.app_pair_icon,
                     context,
@@ -119,6 +122,8 @@ class ItemInflater<T>(
             LayoutInflater.from(parent.context).inflate(layout, parent, false) as BubbleTextView
         favorite.applyFromWorkspaceItem(info)
         favorite.setOnClickListener(clickListener)
+
+        favorite.customActionsListener = WorkspaceItemCustomActionsListener
         favorite.onFocusChangeListener = focusListener
 
         // If the icon is directly being added on homescreen, verify the high resolution icon
@@ -130,7 +135,7 @@ class ItemInflater<T>(
         return favorite
     }
 
-    private fun inflateAppWidget(item: LauncherAppWidgetInfo, writer: ModelWriter): View? {
+    private fun inflateAppWidget(item: LauncherAppWidgetInfo, writer: IModelWriter): View? {
         TraceHelper.INSTANCE.beginSection("BIND_WIDGET_id=" + item.appWidgetId)
         try {
             val (type, reason, _, isUpdate, widgetInfo) = widgetInflater.inflateAppWidget(item)

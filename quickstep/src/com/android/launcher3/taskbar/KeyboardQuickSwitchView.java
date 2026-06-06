@@ -18,7 +18,6 @@ package com.android.launcher3.taskbar;
 import static androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
 
 import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsFlatenning;
-import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAltTabKqsOnConnectedDisplays;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -34,6 +33,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.icu.text.MessageFormat;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -63,6 +63,7 @@ import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
+import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
 import com.android.systemui.shared.recents.model.Task;
@@ -84,6 +85,7 @@ import java.util.Locale;
  */
 public class KeyboardQuickSwitchView extends ConstraintLayout {
 
+    private static final String TAG = "KeyboardQuickSwitchView";
     private static final long OUTLINE_ANIMATION_DURATION_MS = 333;
     private static final float OUTLINE_START_HEIGHT_FACTOR = 0.45f;
     private static final float OUTLINE_START_RADIUS_FACTOR = 0.25f;
@@ -111,6 +113,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     private static final int STROKE_ALPHA = 51;
     private static final int DARK_THEME_SHADOW_ALPHA = 51;
     private static final int LIGHT_THEME_SHADOW_ALPHA = 25;
+    private static final long KQS_OPEN_DELAY_MS = 100;
 
     private final AnimatedFloat mOutlineAnimationProgress = new AnimatedFloat(
             this::invalidateOutline);
@@ -312,12 +315,12 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             boolean updateTasks,
             int currentFocusIndexOverride,
             @NonNull KeyboardQuickSwitchViewController.ViewCallbacks viewCallbacks,
-            boolean useDesktopTaskView) {
+            boolean useDesktopTaskView,
+            boolean useAnimationStartDelay) {
         mContent.removeAllViews();
 
         mViewCallbacks = viewCallbacks;
         Resources resources = context.getResources();
-        Resources.Theme theme = context.getTheme();
 
         View previousTaskView = null;
         LayoutInflater layoutInflater = LayoutInflater.from(context);
@@ -329,9 +332,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                     /* isFinalView= */ i == tasksToDisplay - 1
                             && numHiddenTasks == 0 && !useDesktopTaskView,
                     /* useSmallStartSpacing= */ false,
-                    mViewCallbacks.isAspectRatioSquare()
-                            ? R.layout.keyboard_quick_switch_taskview_square
-                            : R.layout.keyboard_quick_switch_taskview,
+                    getDesktopTaskLayoutRes(groupTask),
                     layoutInflater,
                     previousTaskView);
 
@@ -355,8 +356,12 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
             currentTaskView.setThumbnailsForSplitTasks(
                     task1,
                     task2,
-                    updateTasks ? mViewCallbacks::updateThumbnailInBackground : null,
-                    updateTasks ? mViewCallbacks::updateIconInBackground : null,
+                    updateTasks || viewCallbacks.isTaskRunning(groupTask)
+                            ? (task, callback) ->
+                                    viewCallbacks.updateThumbnailInBackground(
+                                            task, viewCallbacks.isTaskRunning(groupTask), callback)
+                            : null,
+                    updateTasks ? viewCallbacks::updateIconInBackground : null,
                     groupTask instanceof SplitTask splitTask ? splitTask.getSplitBounds() : null);
 
             previousTaskView = currentTaskView;
@@ -420,11 +425,48 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                     @Override
                     public void onGlobalLayout() {
                         registerOnBackInvokedCallback();
-                        animateOpen(currentFocusIndexOverride);
+                        animateOpen(currentFocusIndexOverride, useAnimationStartDelay);
 
                         getViewTreeObserver().removeOnGlobalLayoutListener(this);
                     }
                 });
+    }
+
+    @LayoutRes
+    private int getDesktopTaskLayoutRes(GroupTask groupTask) {
+        // Before KQS flattening, res ID was decided based on device aspect ratio. This will also
+        // be followed for non-desktop tasks.
+        if (!enableAltTabKqsFlatenning.isTrue() || !(groupTask instanceof DesktopTask)) {
+            return getDefaultLayoutRes();
+        }
+
+        // Check if a task is available to evaluate its aspect ratio. This is a safe guard against
+        // edge case.
+        if (groupTask.getTasks().isEmpty() || groupTask.getTasks().getFirst().appBounds == null) {
+            return getDefaultLayoutRes();
+        }
+
+        // Always use square view if the task bounds are within the square aspect ratio limit.
+        Rect taskBounds = groupTask.getTasks().getFirst().appBounds;
+        if (LayoutUtils.isAspectRatioSquare((float) taskBounds.width() / taskBounds.height())) {
+            return R.layout.keyboard_quick_switch_taskview_square;
+        }
+
+        // Determine if a task is in landscape orientation based on task bounds.
+        boolean isTaskBoundsInLandscape = taskBounds.width() > taskBounds.height();
+
+        // If both device and task's bounds match, that is either both are landscape or both are
+        // portrait, then use the default view otherwise use the square version to differentiate.
+        return (mViewCallbacks.isLandscape() == isTaskBoundsInLandscape)
+                ? R.layout.keyboard_quick_switch_taskview
+                : R.layout.keyboard_quick_switch_taskview_square;
+    }
+
+    @LayoutRes
+    private int getDefaultLayoutRes() {
+        return mViewCallbacks.isAspectRatioSquare()
+                ? R.layout.keyboard_quick_switch_taskview_square
+                : R.layout.keyboard_quick_switch_taskview;
     }
 
     void enableScrollArrowSupport() {
@@ -509,9 +551,8 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         // Unregister the back invoked callback after the view is closed and before the
         // mViewCallbacks is reset.
         unregisterOnBackInvokedCallback();
-        if (enableAltTabKqsOnConnectedDisplays.isTrue()) {
-            SystemUiProxy.INSTANCE.get(getContext()).getFocusState().removeListener(mViewCallbacks);
-        }
+        SystemUiProxy.INSTANCE.get(getContext()).getFocusState().removeListener(mViewCallbacks);
+
         mViewCallbacks = null;
     }
 
@@ -583,7 +624,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         animator.play(contentAlphaAnimation);
     }
 
-    protected void animateOpen(int currentFocusIndexOverride) {
+    protected void animateOpen(int currentFocusIndexOverride, boolean useStartDelay) {
         if (mOpenAnimation != null) {
             // Restart animation since currentFocusIndexOverride can change the initial scroll.
             mOpenAnimation.cancel();
@@ -595,6 +636,11 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         mNoRecentItemsPane.setAlpha(0);
 
         mOpenAnimation = new AnimatorSet();
+
+        if (useStartDelay) {
+            // Use a start delay to make the quick alt-tab case smoother
+            mOpenAnimation.setStartDelay(KQS_OPEN_DELAY_MS);
+        }
 
         Animator outlineAnimation = mOutlineAnimationProgress.animateToValue(1f);
         outlineAnimation.setDuration(OUTLINE_ANIMATION_DURATION_MS);
@@ -622,6 +668,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 super.onAnimationStart(animation);
                 InteractionJankMonitorWrapper.begin(
                         KeyboardQuickSwitchView.this, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationStart");
                 setClipToPadding(false);
                 setClipToOutline(true);
                 setOutlineProvider(new ViewOutlineProvider() {
@@ -674,16 +721,15 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 displayedContent.setVisibility(VISIBLE);
                 setVisibility(VISIBLE);
                 requestFocus();
-                if (enableAltTabKqsOnConnectedDisplays.isTrue()) {
-                    SystemUiProxy.INSTANCE.get(getContext()).getFocusState().addListener(
-                            mViewCallbacks);
-                }
+                SystemUiProxy.INSTANCE.get(getContext()).getFocusState().addListener(
+                        mViewCallbacks);
             }
 
             @Override
             public void onAnimationCancel(Animator animation) {
                 super.onAnimationCancel(animation);
                 InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationCancel");
             }
 
             @Override
@@ -695,6 +741,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 invalidateOutline();
                 mOpenAnimation = null;
                 InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
+                Log.d(TAG, "onAnimationEnd");
 
                 View focusedTask = getTaskAt(defaultFocusedTaskIndex);
                 if (focusedTask != null) {
@@ -709,6 +756,10 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
     protected void animateFocusMove(int fromIndex, int toIndex) {
         if (!mDisplayingRecentTasks) {
             return;
+        }
+        if (mOpenAnimation != null && fromIndex != -1) {
+            // Skip open animation on first tab after starting the animation
+            mOpenAnimation.end();
         }
         KeyboardQuickSwitchTaskView focusedTask = getTaskAt(toIndex);
         if (focusedTask == null) {

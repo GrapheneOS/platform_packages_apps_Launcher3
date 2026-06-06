@@ -17,7 +17,6 @@ package com.android.launcher3.widget;
 
 import static android.app.Activity.RESULT_CANCELED;
 
-import static com.android.launcher3.BuildConfig.WIDGETS_ENABLED;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.widget.LauncherAppWidgetProviderInfo.fromProviderInfo;
 import static com.android.launcher3.widget.ListenableAppWidgetHost.getWidgetHolderExecutor;
@@ -30,7 +29,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
-import android.util.Log;
 import android.util.SparseArray;
 import android.widget.Toast;
 
@@ -66,8 +64,6 @@ import java.util.function.IntConsumer;
  * background.
  */
 public class LauncherWidgetHolder {
-
-    private static final String TAG = "LauncherWidgetHolder";
 
     public static final int APPWIDGET_HOST_ID = 1024;
 
@@ -105,8 +101,14 @@ public class LauncherWidgetHolder {
     @Nullable IntConsumer mAppWidgetRemovedCallback;
 
     @AssistedInject
-    protected LauncherWidgetHolder(@Assisted("UI_CONTEXT") @NonNull Context context) {
+    protected LauncherWidgetHolder(
+            @Assisted("UI_CONTEXT") @NonNull Context context,
+            ProvidersUpdateDispatcher updateDispatcher) {
         this(context, APPWIDGET_HOST_ID);
+        // In case of Launcher3, there is no central widget host, but there can only be one active
+        // host at a time. Adding a dispatcher to every created host ensures and the active host
+        // eventually dispatches the update
+        mWidgetHost.registerUpdateDispatcher(updateDispatcher);
     }
 
     public LauncherWidgetHolder(@NonNull Context context, int hostId) {
@@ -122,10 +124,6 @@ public class LauncherWidgetHolder {
 
     /** Starts listening to the widget updates from the server side */
     public void startListening() {
-        if (!WIDGETS_ENABLED) {
-            return;
-        }
-
         getWidgetHolderExecutor().execute(() -> {
             try {
                 mWidgetHost.startListening();
@@ -199,24 +197,16 @@ public class LauncherWidgetHolder {
      * Called when the launcher is destroyed
      */
     public void destroy() {
-        try {
-            MAIN_EXECUTOR.submit(() -> {
-                clearViews();
-                mWidgetHost.getHolders().remove(this);
-            }).get();
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to remove self from holder list", e);
-        }
+        MAIN_EXECUTOR.execute(() -> {
+            clearViews();
+            mWidgetHost.getHolders().remove(this);
+        });
     }
 
     /**
      * @return The allocated app widget id if allocation is successful, returns -1 otherwise
      */
     public int allocateAppWidgetId() {
-        if (!WIDGETS_ENABLED) {
-            return AppWidgetManager.INVALID_APPWIDGET_ID;
-        }
-
         return mWidgetHost.allocateAppWidgetId();
     }
 
@@ -243,6 +233,12 @@ public class LauncherWidgetHolder {
         mOnViewCreationCallback = callback;
     }
 
+    /** Returns a previously set view creation callback */
+    @Nullable
+    public Consumer<LauncherAppWidgetHostView> getOnViewCreationCallback() {
+        return mOnViewCreationCallback;
+    }
+
     /** Sets a callback for listening app widget removals */
     public void setAppWidgetRemovedCallback(@Nullable IntConsumer callback) {
         mAppWidgetRemovedCallback = callback;
@@ -255,11 +251,6 @@ public class LauncherWidgetHolder {
      * @param requestCode The request code
      */
     public void startConfigActivity(@NonNull BaseActivity activity, int widgetId, int requestCode) {
-        if (!WIDGETS_ENABLED) {
-            sendActionCancelled(activity, requestCode);
-            return;
-        }
-
         try {
             TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "start: startConfigActivity");
             mWidgetHost.startAppWidgetConfigureActivityForResult(activity, widgetId, 0, requestCode,
@@ -270,7 +261,7 @@ public class LauncherWidgetHolder {
         }
     }
 
-    private void sendActionCancelled(final BaseActivity activity, final int requestCode) {
+    protected void sendActionCancelled(final BaseActivity activity, final int requestCode) {
         MAIN_EXECUTOR.execute(
                 () -> activity.onActivityResult(requestCode, RESULT_CANCELED, null));
     }
@@ -306,11 +297,6 @@ public class LauncherWidgetHolder {
      */
     public void startBindFlow(@NonNull BaseActivity activity,
             int appWidgetId, @NonNull AppWidgetProviderInfo info, int requestCode) {
-        if (!WIDGETS_ENABLED) {
-            sendActionCancelled(activity, requestCode);
-            return;
-        }
-
         Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
@@ -322,9 +308,6 @@ public class LauncherWidgetHolder {
 
     /** Stop the host from listening to the widget updates */
     public void stopListening() {
-        if (!WIDGETS_ENABLED) {
-            return;
-        }
         getWidgetHolderExecutor().execute(() -> {
             mWidgetHost.stopListening();
             setListeningFlag(false);
@@ -377,10 +360,7 @@ public class LauncherWidgetHolder {
     public AppWidgetHostView createView(
             int appWidgetId, @NonNull LauncherAppWidgetProviderInfo appWidget) {
         if (appWidget.isCustomWidget()) {
-            LauncherAppWidgetHostView lahv = new LauncherAppWidgetHostView(mContext);
-            lahv.setAppWidget(0, appWidget);
-            CustomWidgetManager.INSTANCE.get(mContext).onViewCreated(lahv);
-            return lahv;
+            return CustomWidgetManager.INSTANCE.get(mContext).createView(mContext, appWidget);
         }
 
         LauncherAppWidgetHostView view = createViewInternal(appWidgetId, appWidget);
@@ -542,6 +522,9 @@ public class LauncherWidgetHolder {
      * Returns the new LauncherWidgetHolder instance
      */
     public static LauncherWidgetHolder newInstance(Context context) {
+        if (!context.getResources().getBoolean(R.bool.config_widgets_enabled)) {
+            return new NonListeningWidgetHolder(context);
+        }
         return LauncherComponentProvider.get(context).getWidgetHolderFactory().newInstance(context);
     }
 

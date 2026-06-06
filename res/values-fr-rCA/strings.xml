@@ -35,6 +35,7 @@
     <string name="close_task_accessibility" msgid="4765872229211282647">"Fermer %1$s"</string>
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"Nouvelle fenêtre"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"Gérer les fenêtres"</string>
+    <string name="close_app_taskbar" msgid="3238979263877091273">"Fermer"</string>
     <string name="save_app_pair" msgid="5647523853662686243">"Enr. paire d\'applis"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"Cette paire d\'applis n\'est pas prise en charge sur cet appareil"</string>
@@ -62,12 +63,10 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{# raccourci}one{# raccourci}other{# raccourcis}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"Widgets"</string>
-    <string name="widgets_full_sheet_search_bar_hint" msgid="8484659090860596457">"Recherchez"</string>
-    <string name="widgets_full_sheet_cancel_button_description" msgid="5766167035728653605">"Effacer le texte dans le champ de recherche"</string>
     <string name="no_widgets_available" msgid="4337693382501046170">"Aucun widget ou raccourci proposé"</string>
     <string name="no_search_results" msgid="3787956167293097509">"Aucun widget ni raccourci trouvé"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Personnels"</string>
-    <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Professionnels"</string>
+    <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Travail"</string>
     <string name="widget_category_conversations" msgid="8894438636213590446">"Conversations"</string>
     <string name="widget_category_note_taking" msgid="3469689394504266039">"Prise de note"</string>
     <string name="widget_cell_tap_to_show_add_button_label" msgid="4354194214317043581">"Afficher le bouton Ajouter"</string>
@@ -103,9 +102,29 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"Ne pas suggérer d\'appli"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"Épingler la prédiction"</string>
     <string name="bubble" msgid="3072951361014076670">"Bulle"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"Verrouillage d\'appli"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Retirer verr. appli"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Paramètres"</string>
-    <string name="pin_to_taskbar" msgid="5914002252642242332">"Éping. (barre tâche)"</string>
-    <string name="unpin_from_taskbar" msgid="1025883383457627426">"Ann. (barre tâche)"</string>
+    <string name="add_to_taskbar" msgid="1442306985857150792">"Ajout. : Barre tâche"</string>
+    <string name="remove_from_taskbar" msgid="5817026706030273018">"Ret. : Barre tâches"</string>
+    <string name="no_room_in_taskbar" msgid="6885243748717395469">"Pas de place dans la Barre des tâches"</string>
+    <string name="app_added_to_taskbar" msgid="6348755169793615171">"Appli ajoutée à la Barre des tâches"</string>
+    <string name="app_removed_from_taskbar" msgid="3471754847898675396">"Appli retirée de la Barre des tâches"</string>
+    <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Retirer"</string>
+    <string name="home_screen_files_context_menu_copy_label" msgid="8769381168712216221">"Copier"</string>
+    <string name="home_screen_files_context_menu_open_in_app_label" msgid="7930552598671791537">"Ouvrir"</string>
+    <string name="home_screen_files_context_menu_paste_label" msgid="4805526083755566560">"Coller"</string>
+    <string name="home_screen_files_context_menu_rename_label" msgid="699579827537411711">"Renommer"</string>
+    <string name="home_screen_files_context_menu_delete_permanently_label" msgid="8660443461874174185">"Supprimer définitivement"</string>
+    <string name="home_screen_files_context_menu_move_to_trash_label" msgid="1145655050674479315">"Déplacer vers la corbeille"</string>
+    <string name="home_screen_files_moved_to_trash_message" msgid="2848141584483641247">"Élément déplacé vers la corbeille"</string>
+    <string name="home_screen_files_move_to_trash_error_message" msgid="3836240816166417826">"Impossible de déplacer l\'élément dans la corbeille. Un problème est survenu."</string>
+    <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"Cette action est irréversible. Accédez à l\'appli Fichiers pour restaurer l\'élément."</string>
+    <string name="actions_popup_menu_button" msgid="2442187572711557413">"Actions"</string>
+    <string name="shortcuts_popup_menu_button" msgid="766598805805882499">"Raccourcis"</string>
+    <string name="actions_popup_menu_button_description" msgid="4224192559473869722">"Afficher le menu des actions"</string>
+    <string name="shortcuts_popup_menu_button_description" msgid="7566698511556454634">"Afficher le menu des raccourcis des applis"</string>
+    <string name="pause_app_label" msgid="6796255881727695791">"Interrompre l\'appli"</string>
     <string name="permlab_install_shortcut" msgid="5632423390354674437">"installer des raccourcis"</string>
     <string name="permdesc_install_shortcut" msgid="923466509822011139">"Permet à une appli d\'ajouter des raccourcis sans l\'intervention de l\'utilisateur."</string>
     <string name="permlab_read_settings" msgid="5136500343007704955">"lire les paramètres et les raccourcis de la page d\'accueil"</string>
@@ -121,26 +140,44 @@
     <string name="paginate_right" msgid="6701038155201975878">"Paginer vers la droite"</string>
     <string name="disabled_app_label" msgid="6673129024321402780">"L\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> est désactivée"</string>
     <string name="dotted_app_label" msgid="1865617679843363410">"{count,plural, =1{{app_name} a # notification}one{{app_name} a # notification}other{{app_name} a # notifications}}"</string>
+    <string name="hotseat_prediction_content_description" msgid="7680403232742709704">"Appli prédite : <xliff:g id="TITLE">%1$s</xliff:g>"</string>
     <string name="default_scroll_format" msgid="7475544710230993317">"Page %1$d sur %2$d"</string>
     <string name="workspace_scroll_format" msgid="8458889198184077399">"Écran d\'accueil %1$d sur %2$d"</string>
+    <string name="page_indicator_description" msgid="1876831508665405067">"Indicateur de page"</string>
     <string name="workspace_new_page" msgid="257366611030256142">"Nouvelle page d\'écran d\'accueil"</string>
     <string name="app_running_state_description" msgid="5645053189564740904">"Actif"</string>
     <string name="app_minimized_state_description" msgid="710740620044902509">"Réduit"</string>
+    <string name="app_group_opened" msgid="1009539868549242034">"Groupe d\'applis ouvert, <xliff:g id="WIDTH">%1$d</xliff:g> par <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
+    <string name="app_group_tap_to_close" msgid="4958481063185629444">"Touchez pour fermer le groupe d\'applis"</string>
+    <string name="app_group_tap_to_rename" msgid="5936022754085698127">"Touchez pour enregistrer le nouveau nom"</string>
+    <string name="app_group_closed" msgid="3831288932574898853">"Groupe d\'applis fermé"</string>
+    <string name="app_group_renamed" msgid="5091331997585064036">"Le groupe d\'applis a été renommé <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="app_group_name_format_exact" msgid="6852633290424433717">"Groupe d\'applis : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> élément(s)"</string>
+    <string name="app_group_name_format_exact_with_dot" msgid="1142589160194685751">"Groupe d\'applis : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> élément(s), comporte des notifications"</string>
+    <string name="app_group_name_format_overflow" msgid="6300393340391181616">"Groupe d\'applis : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> éléments ou plus"</string>
+    <string name="app_group_name_format_overflow_with_dot" msgid="3237669408606660547">"Groupe d\'applis : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> éléments ou plus, comporte des notifications"</string>
+    <string name="unnamed_app_group" msgid="103344411509486483">"Groupe d\'applis sans nom"</string>
     <string name="folder_opened" msgid="94695026776264709">"Dossier ouvert, <xliff:g id="WIDTH">%1$d</xliff:g> par <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="folder_tap_to_close" msgid="4625795376335528256">"Touchez pour fermer le dossier"</string>
-    <string name="folder_tap_to_rename" msgid="4017685068016979677">"Touchez pour enregistrer le nouveau nom"</string>
     <string name="folder_closed" msgid="4100806530910930934">"Dossier fermé"</string>
     <string name="folder_renamed" msgid="1794088362165669656">"Nouveau nom du dossier : <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="folder_name_format_exact" msgid="8626242716117004803">"Dossier : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> élément(s)"</string>
+    <string name="folder_name_format_exact_with_dot" msgid="30828041991324911">"Dossier : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> éléments, contient des notifications"</string>
     <string name="folder_name_format_overflow" msgid="4270108890534995199">"Dossier : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> éléments ou plus"</string>
+    <string name="folder_name_format_overflow_with_dot" msgid="9174809519194154156">"Dossier : <xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="SIZE">%2$d</xliff:g> éléments ou plus, contient des notifications"</string>
     <string name="unnamed_folder" msgid="2420192029474044442">"Dossier sans nom"</string>
+    <string name="files_folder_name" msgid="924182732972108781">"Dossier : <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="app_pair_name_format" msgid="8134106404716224054">"Paire d\'applis : <xliff:g id="APP1">%1$s</xliff:g> et <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="styles_wallpaper_button_text" msgid="8216961355289236794">"Fond d\'écran et style"</string>
     <string name="edit_home_screen" msgid="8947858375782098427">"Modifier l\'écran d\'accueil"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"Paramètres d\'accueil"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"Cette fonction est désactivée par votre administrateur"</string>
-    <string name="allow_rotation_title" msgid="7222049633713050106">"Autoriser la rotation de l\'écran d\'accueil"</string>
+    <string name="settings_home_organizer" msgid="5184766349407080054">"Organisateur Home"</string>
+    <string name="settings_paste_button_text" msgid="6263003086681640143">"Coller"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"Lorsque vous faites pivoter le téléphone"</string>
+    <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
+    <string name="enable_composition_tracing_title" msgid="8989606591739368424">"Activer le traçage de la composition"</string>
+    <string name="enable_composition_tracing_desc" msgid="7187566039216492405">"Activez le traçage de la composition lors de la prise d\'une trace Perfetto dans l\'aperçu"</string>
     <string name="landscape_mode_title" msgid="5138814555934843926">"Mode Paysage"</string>
     <string name="landscape_mode_desc" msgid="3085236452297838664">"Réglez l\'écran d\'accueil en mode Paysage"</string>
     <string name="notification_dots_title" msgid="9062440428204120317">"Pastilles de notification"</string>
@@ -150,6 +187,11 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Pour afficher les points de notification, activez les notifications d\'appli pour <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Modifier les paramètres"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Afficher les points de notification"</string>
+    <string name="search_bar_settings" msgid="1566929945994276459">"Paramètres de la barre de recherche"</string>
+    <string name="search_bar_customize" msgid="2012819771443648692">"Personnaliser la barre de recherche"</string>
+    <string name="title_show_search_bar" msgid="742968698681995986">"Afficher la barre de recherche"</string>
+    <string name="subtitle_show_search_bar" msgid="4879536730195711936">"En bas de votre écran d\'accueil"</string>
+    <string name="search_provider_title" msgid="8171139293335758722">"Moteur de recherche"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Options pour les développeurs"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Ajouter les icônes des applis à l\'écran d\'accueil"</string>
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"Pour les nouvelles applis"</string>
@@ -177,11 +219,16 @@
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"Déplacer à la ligne <xliff:g id="NUMBER_0">%1$s</xliff:g> colonne <xliff:g id="NUMBER_1">%2$s</xliff:g> dans <xliff:g id="STRING">%3$s</xliff:g>"</string>
     <string name="move_to_position" msgid="6750008980455459790">"Déplacer vers la position <xliff:g id="NUMBER">%1$s</xliff:g>"</string>
     <string name="move_to_hotseat_position" msgid="6295412897075147808">"Déplacer vers la position <xliff:g id="NUMBER">%1$s</xliff:g> dans les favoris"</string>
+    <string name="hotseat_overflow_opened" msgid="1273604341120684925">"Panneau à développer ouvert"</string>
+    <string name="move_to_hotseat_overflow_position" msgid="4304953075135620079">"Déplacer vers la position <xliff:g id="NUMBER">%1$s</xliff:g> des applis à développer"</string>
     <string name="item_moved" msgid="4606538322571412879">"Élément déplacé"</string>
     <string name="add_to_folder" msgid="9040534766770853243">"Ajouter au dossier : <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="add_to_folder_with_position" msgid="4457486890869662">"Ajouter au dossier <xliff:g id="NAME">%1$s</xliff:g>. Ligne <xliff:g id="NUMBER_0">%2$s</xliff:g>, colonne <xliff:g id="NUMBER_1">%3$s</xliff:g> dans <xliff:g id="STRING">%4$s</xliff:g>"</string>
     <string name="add_to_folder_with_app" msgid="4534929978967147231">"Ajouter au dossier contenant <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="add_to_folder_with_app_with_position" msgid="6670979489897093325">"Ajouter au dossier avec <xliff:g id="NAME">%1$s</xliff:g>. Ligne <xliff:g id="NUMBER_0">%2$s</xliff:g>, colonne <xliff:g id="NUMBER_1">%3$s</xliff:g>, dans <xliff:g id="STRING">%4$s</xliff:g>"</string>
     <string name="added_to_folder" msgid="4793259502305558003">"Élément ajouté au dossier"</string>
     <string name="create_folder_with" msgid="4050141361160214248">"Créer un dossier avec : <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="create_folder_with_position" msgid="3093164349445159115">"Créer un dossier avec <xliff:g id="NAME">%1$s</xliff:g>. Ligne <xliff:g id="NUMBER_0">%2$s</xliff:g>, colonne <xliff:g id="NUMBER_1">%3$s</xliff:g>, dans <xliff:g id="STRING">%4$s</xliff:g>"</string>
     <string name="folder_created" msgid="6409794597405184510">"Dossier créé"</string>
     <string name="action_move_to_workspace" msgid="39528912300293768">"Déplacer sur l\'écran d\'accueil"</string>
     <string name="action_resize" msgid="1802976324781771067">"Redimensionner"</string>
@@ -189,10 +236,17 @@
     <string name="action_increase_height" msgid="459390020612501122">"Augmenter la hauteur"</string>
     <string name="action_decrease_width" msgid="1374549771083094654">"Diminuer la largeur"</string>
     <string name="action_decrease_height" msgid="282377193880900022">"Diminuer la hauteur"</string>
+    <string name="resize_handle_start" msgid="431073846880883794">"Poignée de redim. gauche"</string>
+    <string name="resize_handle_top" msgid="280799523356834542">"Poignée de redim. supérieure"</string>
+    <string name="resize_handle_end" msgid="8411240534474246075">"Poignée de redim. droite"</string>
+    <string name="resize_handle_bottom" msgid="4217171801060928429">"Poignée de redim. inférieure"</string>
+    <string name="tap_to_show_resize_buttons" msgid="964815552123289232">"Afficher les boutons de redim."</string>
     <string name="widget_resized" msgid="9130327887929620">"Le widget a été redimensionné (largeur : <xliff:g id="NUMBER_0">%1$s</xliff:g>, hauteur : <xliff:g id="NUMBER_1">%2$s</xliff:g>)"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Menu des raccourcis"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Cadre de redimensionnement du widget pour <xliff:g id="STRING">%1$s</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Fermer"</string>
+    <string name="action_copy" msgid="891203006154511812">"Copier"</string>
+    <string name="action_paste" msgid="6815421913849632534">"Coller"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Ignorer"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Fermer"</string>
     <string name="all_apps_personal_tab" msgid="4190252696685155002">"Personnel"</string>
@@ -229,4 +283,35 @@
     <string name="four_sided_cookie_shape_title" msgid="3275212586290522151">"Biscuit à quatre côtés"</string>
     <string name="seven_sided_cookie_shape_title" msgid="4862560582029671668">"Biscuit à sept côtés"</string>
     <string name="arch_shape_title" msgid="2213843822192871318">"Arche"</string>
+    <string name="create_new_folder_button_text" msgid="4037052463794735069">"Nouveau dossier"</string>
+    <string name="default_new_folder_name" msgid="8821062664729412079">"Nouveau dossier"</string>
+    <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"Effacer"</string>
+    <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"Annuler"</string>
+    <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Renommer"</string>
+    <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Renommer le fichier"</string>
+    <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Renommer le dossier"</string>
+    <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"Les fichiers avec . au début du nom sont masqués"</string>
+    <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{Impossible de faire glisser plus de # fichier à la fois}one{Impossible de faire glisser plus de # fichier à la fois}other{Impossible de faire glisser plus de # fichiers à la fois}}"</string>
+    <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"Vous ne pouvez faire glisser que les fichiers qui se trouvent sur votre appareil vers votre écran d\'accueil"</string>
+    <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{Impossible de coller plus de # fichier à la fois}one{Impossible de coller plus de # fichiers à la fois}other{Impossible de coller plus de # fichiers à la fois}}"</string>
+    <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"Impossible d\'afficher plus de fichiers sur l\'écran d\'accueil"</string>
+    <string name="something_went_wrong" msgid="1492883246069060632">"Un problème est survenu"</string>
+    <string name="organizer_create_screen_title" msgid="1052454457895703433">"Créer un écran"</string>
+    <string name="organizer_create_screen_description" msgid="6627332625811690387">"Choisissez une catégorie pour ajouter des applis\net des widgets à partir de votre téléphone"</string>
+    <string name="organizer_choose_layout_title" msgid="127228966942084947">"Choisir la mise en page"</string>
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Ajouter une mise en page"</string>
+    <string name="folder_creator_title" msgid="4030254299988927842">"Sélectionnez des groupes d\'applis"</string>
+    <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Retirez les doublons sur l\'écran d\'accueil"</string>
+    <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Sélectionnez les catégories de groupes d\'applis ci-dessus"</string>
+    <string name="folder_creator_error_title" msgid="693654695806283442">"Oups"</string>
+    <string name="folder_creator_error_subtitle" msgid="3789963433595654">"Essayez de télécharger plus d\'applis pour générer des groupes d\'applis"</string>
+    <string name="triggering_launcher_all_apps_title_text" msgid="7182409765229660719">"Vous essayez de trouver vos applis?"</string>
+    <string name="triggering_launcher_all_apps_description_text" msgid="542153561988284184">"Balayez l\'écran d\'accueil du milieu vers le haut pour afficher toutes vos applis"</string>
+    <string name="all_apps_edu_popup_feedback_up" msgid="3447427690426531881">"J\'aime"</string>
+    <string name="all_apps_edu_popup_feedback_down" msgid="8868061881717961362">"Je n\'aime pas"</string>
+    <string name="delete_screen_title" msgid="2460856369190107345">"Supprimer l\'écran?"</string>
+    <string name="delete_screen_body_question" msgid="2857312552502364420">"Voulez-vous vraiment supprimer votre écran?"</string>
+    <string name="delete_screen_body_confirmation" msgid="5879541425091330295">"Confirmez ou annulez."</string>
+    <string name="delete_screen_cancel" msgid="3249599513198316537">"Annuler"</string>
+    <string name="delete_screen_confirm" msgid="304119244768310497">"Confirmer"</string>
 </resources>

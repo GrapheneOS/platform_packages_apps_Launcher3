@@ -16,10 +16,10 @@
 
 package com.android.launcher3.model;
 
-import static com.android.launcher3.Flags.enableLauncherBrMetricsFixed;
 import static com.android.launcher3.LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE;
 import static com.android.launcher3.icons.CacheableShortcutInfo.convertShortcutsToCacheableShortcuts;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
+import static com.android.launcher3.model.FirstScreenBroadcastHelper.DISABLE_INSTALLED_APPS_BROADCAST;
 import static com.android.launcher3.model.ModelUtils.WIDGET_FILTER;
 import static com.android.launcher3.model.ModelUtils.currentScreenContentFilter;
 import static com.android.launcher3.model.data.AppsListData.FLAG_HAS_SHORTCUT_PERMISSION;
@@ -28,7 +28,9 @@ import static com.android.launcher3.model.data.AppsListData.FLAG_QUIET_MODE_CHAN
 import static com.android.launcher3.model.data.AppsListData.FLAG_QUIET_MODE_ENABLED;
 import static com.android.launcher3.model.data.AppsListData.FLAG_WORK_PROFILE_QUIET_MODE_ENABLED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
+import static com.android.launcher3.model.tasks.BrowserIconMigrator.PREF_MIGRATION_PENDING;
 import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
+import static com.android.launcher3.util.Executors.THREAD_POOL_EXECUTOR;
 import static com.android.launcher3.util.LooperExecutor.CALLER_LOADER_TASK;
 import static com.android.launcher3.util.PackageManagerHelper.hasShortcutsPermission;
 
@@ -41,11 +43,11 @@ import android.content.pm.LauncherApps;
 import android.content.pm.PackageInstaller.SessionInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Process;
 import android.os.Trace;
 import android.os.UserHandle;
-import android.os.UserManager;
-import android.provider.Settings;
 import android.util.Log;
 import android.util.LongSparseArray;
 
@@ -59,10 +61,15 @@ import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.Utilities;
+import com.android.launcher3.automation.AutomationRepository;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.folder.FolderNameInfos;
 import com.android.launcher3.folder.FolderNameProvider;
+import com.android.launcher3.homescreenfiles.HomeScreenFile;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdateTask;
 import com.android.launcher3.icons.CacheableShortcutCachingLogic;
 import com.android.launcher3.icons.CacheableShortcutInfo;
 import com.android.launcher3.icons.IconCache;
@@ -79,20 +86,25 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.LoaderParams;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.model.tasks.BrowserIconMigratorFactory;
 import com.android.launcher3.pm.InstallSessionHelper;
 import com.android.launcher3.pm.PackageInstallInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.pm.UserCache.CachedUserInfo;
+import com.android.launcher3.pm.UserManagerState;
 import com.android.launcher3.shortcuts.ShortcutKey;
 import com.android.launcher3.shortcuts.ShortcutRequest;
 import com.android.launcher3.shortcuts.ShortcutRequest.QueryResult;
 import com.android.launcher3.util.ApiWrapper;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.util.IOUtils;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.IntSet;
-import com.android.launcher3.util.LooperIdleLock;
 import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.util.PackageUserKey;
+import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.util.TraceHelper;
+import com.android.launcher3.util.UserIconInfo;
 import com.android.launcher3.widget.WidgetInflater;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
 
@@ -102,6 +114,7 @@ import dagger.assisted.AssistedInject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -110,6 +123,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 
 import javax.inject.Named;
 import javax.inject.Provider;
@@ -127,6 +141,7 @@ public class LoaderTask implements Runnable {
 
     private static final boolean DEBUG = true;
 
+    public final String name;
     private final Context mContext;
     private final LauncherModel mModel;
     private final InvariantDeviceProfile mIDP;
@@ -139,15 +154,12 @@ public class LoaderTask implements Runnable {
     private final WidgetSizeHandler mWidgetSizeHandler;
 
     private final ModelDelegate mModelDelegate;
-    private boolean mIsRestoreFromBackup;
-
-    private FirstScreenBroadcast mFirstScreenBroadcast;
+    private final boolean mIsRestoreFromBackup;
 
     @NonNull
     private final BaseLauncherBinder mLauncherBinder;
 
     private final LauncherApps mLauncherApps;
-    private final UserManager mUserManager;
     private final UserCache mUserCache;
     private final PackageManagerHelper mPmHelper;
 
@@ -166,6 +178,15 @@ public class LoaderTask implements Runnable {
     private String mDbName;
     private final Provider<FolderNameProvider> mFolderNameProviderFactory;
     private final Provider<LauncherRestoreEventLogger> mRestoreEventLoggerProvider;
+    private final WorkspaceItemSpaceFinder mWorkspaceItemSpaceFinder;
+    private final CompletableFuture<Map<Uri, HomeScreenFile>> mHomeScreenFilesQueryResult;
+    private final HomeScreenFilesUpdateTask.Factory mHomeScreenFilesUpdateTask;
+    private final FirstScreenBroadcastHelper mFirstScreenBroadcastHelper;
+    private final SettingsCache mSettingsCache;
+    private final ModelTaskController mModelTaskController;
+    private final BrowserIconMigratorFactory mBrowserIconMigratorFactory;
+    private final LauncherPrefs mPrefs;
+    private final AutomationRepository mAutomationRepo;
 
     @AssistedInject
     protected LoaderTask(
@@ -181,12 +202,22 @@ public class LoaderTask implements Runnable {
             LoaderCursorFactory loaderCursorFactory,
             Provider<FolderNameProvider> folderNameProviderFactory,
             @Named("SAFE_MODE") boolean isSafeModeEnabled,
+            @Assisted @NonNull String callerName,
             @Assisted @NonNull BaseLauncherBinder launcherBinder,
-            @Assisted UserManagerState userManagerState,
             Provider<LauncherRestoreEventLogger> restoreEventLoggerFactory,
             @Named("MODEL_ITEMS") Provider<Set<ItemInfo>> extraItemsProvider,
             WidgetSizeHandler widgetSizeHandler,
-            LoaderParams params) {
+            LoaderParams params,
+            WorkspaceItemSpaceFinder workspaceItemSpaceFinder,
+            HomeScreenFilesProvider homeScreenFilesProvider,
+            HomeScreenFilesUpdateTask.Factory homeScreenFilesUpdateTask,
+            FirstScreenBroadcastHelper firstScreenBroadcastHelper,
+            SettingsCache settingsCache,
+            BrowserIconMigratorFactory browserIconMigratorFactory,
+            ModelTaskController modelTaskController,
+            LauncherPrefs prefs,
+            AutomationRepository automationRepo) {
+        name = callerName;
         mContext = context;
         mIDP = idp;
         mModel = model;
@@ -197,28 +228,33 @@ public class LoaderTask implements Runnable {
         mLauncherBinder = launcherBinder;
         mLoaderCursorFactory = loaderCursorFactory;
         mLauncherApps = mContext.getSystemService(LauncherApps.class);
-        mUserManager = mContext.getSystemService(UserManager.class);
         mUserCache = userCache;
         mPmHelper = pmHelper;
         mSessionHelper = sessionHelper;
         mIconCache = iconCache;
-        mUserManagerState = userManagerState;
         mInstallingPkgsCached = null;
         mFolderNameProviderFactory = folderNameProviderFactory;
         mRestoreEventLoggerProvider = restoreEventLoggerFactory;
         mExtraItemsProvider = extraItemsProvider;
         mWidgetSizeHandler = widgetSizeHandler;
         mParams = params;
-    }
+        mWorkspaceItemSpaceFinder = workspaceItemSpaceFinder;
+        mHomeScreenFilesUpdateTask = homeScreenFilesUpdateTask;
+        mFirstScreenBroadcastHelper = firstScreenBroadcastHelper;
+        mSettingsCache = settingsCache;
+        mUserManagerState = mUserCache.getUserManagerState();
+        mBrowserIconMigratorFactory = browserIconMigratorFactory;
+        mModelTaskController = modelTaskController;
+        mPrefs = prefs;
+        mAutomationRepo = automationRepo;
 
-    protected synchronized void waitForIdle() {
-        // Wait until the either we're stopped or the other threads are done.
-        // This way we don't start loading all apps until the workspace has settled
-        // down.
-        LooperIdleLock idleLock = mLauncherBinder.newIdleLock(this);
-        // Just in case mFlushingWorkerThread changes but we aren't woken up,
-        // wait no longer than 1sec at a time
-        while (!mStopped && idleLock.awaitLocked(1000));
+        mIsRestoreFromBackup = mPrefs.get(IS_FIRST_LOAD_AFTER_RESTORE);
+        // NOTE: Wait for the provider to become ready before querying for file system items.
+        mHomeScreenFilesQueryResult =
+                homeScreenFilesProvider.onReady()
+                    .thenCompose((unused) -> mStopped
+                            ? CompletableFuture.completedFuture(Collections.emptyMap())
+                            : homeScreenFilesProvider.query());
     }
 
     private synchronized void verifyNotStopped() throws CancellationException {
@@ -237,32 +273,24 @@ public class LoaderTask implements Runnable {
                 mBgDataModel.itemsIdMap.stream()
                         .filter(currentScreenContentFilter(firstScreens))
                         .toList();
-        final int disableArchivingLauncherBroadcast = Settings.Secure.getInt(
-                mContext.getContentResolver(),
-                "disable_launcher_broadcast_installed_apps",
-                /* default */ 0);
         boolean shouldAttachArchivingExtras = mIsRestoreFromBackup
-                && disableArchivingLauncherBroadcast == 0
-                && Flags.enableFirstScreenBroadcastArchivingExtras();
-        if (shouldAttachArchivingExtras) {
-            List<FirstScreenBroadcastModel> broadcastModels =
-                    FirstScreenBroadcastHelper.createModelsForFirstScreenBroadcast(
-                            mPmHelper,
-                            firstScreenItems,
-                            mInstallingPkgsCached,
-                            mBgDataModel.itemsIdMap.stream().filter(WIDGET_FILTER).toList()
-                    );
-            logASplit("Sending first screen broadcast with additional archiving Extras");
-            FirstScreenBroadcastHelper.sendBroadcastsForModels(mContext, broadcastModels);
-        } else {
-            logASplit("Sending first screen broadcast");
-            mFirstScreenBroadcast.sendBroadcasts(mContext, firstScreenItems);
-        }
+                && !mSettingsCache.getValue(DISABLE_INSTALLED_APPS_BROADCAST);
+        List<FirstScreenBroadcastModel> broadcastModels =
+                mFirstScreenBroadcastHelper.createModelsForFirstScreenBroadcast(
+                        firstScreenItems,
+                        mInstallingPkgsCached,
+                        mBgDataModel.itemsIdMap.stream().filter(WIDGET_FILTER).toList(),
+                        shouldAttachArchivingExtras
+                );
+        logASplit("Sending first screen broadcast with shouldAttachArchivingExtras="
+                + shouldAttachArchivingExtras);
+        broadcastModels.forEach(bm -> bm.sentBroadcast(mContext));
     }
 
     private void loadAllSurfacesOrdered(
             LoaderMemoryLogger memoryLogger, LauncherRestoreEventLogger restoreEventLogger) {
 
+        IconCacheUpdateHandler updateHandler = mIconCache.getUpdateHandler();
         List<CacheableShortcutInfo> allShortcuts = new ArrayList<>();
         Trace.beginSection("LoadWorkspace");
         try {
@@ -290,6 +318,18 @@ public class LoaderTask implements Runnable {
         mLauncherBinder.bindWorkspace(true /* incrementBindId */, /* isBindSync= */ false);
         logASplit("bindWorkspace finished");
 
+        // NOTE: Model task must be enqueued after the loader has finished. Since MODEL_EXECUTOR
+        // runs the task immediately if the caller is on the same thread, using a different executor
+        // (THREAD_POOL_EXECUTOR) ensures the task runs after the current code-block is complete.
+        final CompletableFuture<Void> unused =
+                mHomeScreenFilesQueryResult.thenRunAsync(() ->
+                    mModel.enqueueModelUpdateTask(
+                            mHomeScreenFilesUpdateTask.create(
+                                    HomeScreenFilesUpdate.createDelayedInit(
+                                            mHomeScreenFilesQueryResult,
+                                            Process.myUserHandle()))),
+                    THREAD_POOL_EXECUTOR);
+
         if (!mParams.getLoadNonWorkspaceItems()) {
             logASplit("Skipping remaining items");
             return;
@@ -299,8 +339,6 @@ public class LoaderTask implements Runnable {
         // Notify the installer packages of packages with active installs on the first screen.
         sendFirstScreenActiveInstallsBroadcast();
 
-        // Take a break
-        waitForIdle();
         logASplit("step 1 loading workspace complete");
         verifyNotStopped();
 
@@ -319,7 +357,6 @@ public class LoaderTask implements Runnable {
         logASplit("bindAllApps finished");
 
         verifyNotStopped();
-        IconCacheUpdateHandler updateHandler = mIconCache.getUpdateHandler();
         setIgnorePackages(updateHandler);
         updateHandler.updateIcons(allActivityList,
                 LauncherActivityCachingLogic.INSTANCE,
@@ -331,8 +368,6 @@ public class LoaderTask implements Runnable {
         updateHandler.updateIcons(allShortcuts, CacheableShortcutCachingLogic.INSTANCE,
                 mModel::onPackageIconsUpdated);
 
-        // Take a break
-        waitForIdle();
         logASplit("step 2 loading AllApps complete");
         verifyNotStopped();
 
@@ -347,8 +382,6 @@ public class LoaderTask implements Runnable {
                 CacheableShortcutCachingLogic.INSTANCE,
                 (pkgs, user) -> { });
 
-        // Take a break
-        waitForIdle();
         logASplit("step 3 loading all shortcuts complete");
         verifyNotStopped();
 
@@ -388,20 +421,22 @@ public class LoaderTask implements Runnable {
         TraceHelper.INSTANCE.beginSection(TAG);
         MODEL_EXECUTOR.elevatePriority(CALLER_LOADER_TASK);
         LoaderMemoryLogger memoryLogger = new LoaderMemoryLogger();
-        mIsRestoreFromBackup =
-                LauncherPrefs.get(mContext).get(IS_FIRST_LOAD_AFTER_RESTORE);
-        LauncherRestoreEventLogger restoreEventLogger = null;
-        if (enableLauncherBrMetricsFixed()) {
-            restoreEventLogger = mRestoreEventLoggerProvider.get();
-        }
+        LauncherRestoreEventLogger restoreEventLogger = mRestoreEventLoggerProvider.get();
+
         try (LauncherModel.LoaderTransaction transaction = mModel.beginLoader(this)) {
             loadAllSurfacesOrdered(memoryLogger, restoreEventLogger);
 
             transaction.commit();
             memoryLogger.clearLogs();
             if (mIsRestoreFromBackup) {
-                mIsRestoreFromBackup = false;
-                LauncherPrefs.get(mContext).putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(false));
+                mPrefs.putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(false));
+                // For desktop devices, we want to always display workspace labels.
+                // Reset the preference here after restore so that if the user later
+                // restores from this desktop to a phone, they don't inherit a hidden
+                // label setting that they couldn't change on desktop.
+                if (DefaultsValueProvider.get(mContext).getWorkspaceItemsLabelAlwaysVisible()) {
+                    mPrefs.put(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN, false);
+                }
                 if (restoreEventLogger != null) {
                     restoreEventLogger.reportLauncherRestoreResults();
                 }
@@ -417,9 +452,9 @@ public class LoaderTask implements Runnable {
         TraceHelper.INSTANCE.endSection();
     }
 
-    public synchronized void stopLocked() {
-        FileLog.w(TAG, "stopLocked: Loader stopping");
+    public synchronized void stopLocked(String callerName) {
         mStopped = true;
+        FileLog.w(TAG, "stopLocked: Loader [" + name + "] stopping be caller: " + callerName);
         this.notify();
     }
 
@@ -440,7 +475,9 @@ public class LoaderTask implements Runnable {
         }
 
         Log.d(TAG, "loadWorkspace: loading default favorites if necessary");
-        dbController.loadDefaultFavoritesIfNecessary();
+        if (dbController.loadDefaultFavoritesIfNecessary()) {
+            mPrefs.put(PREF_MIGRATION_PENDING, true);
+        }
 
         synchronized (mBgDataModel) {
             mBgDataModel.clear();
@@ -454,8 +491,6 @@ public class LoaderTask implements Runnable {
             installingPkgs.forEach(mIconCache::updateSessionCache);
             FileLog.d(TAG, "loadWorkspace: Packages with active install/update sessions: "
                     + installingPkgs.keySet().stream().map(info -> info.mPackageName).toList());
-
-            mFirstScreenBroadcast = new FirstScreenBroadcast(installingPkgs);
 
             mShortcutKeyToPinnedShortcuts = new HashMap<>();
             final LoaderCursor c = mLoaderCursorFactory.createLoaderCursor(
@@ -471,18 +506,17 @@ public class LoaderTask implements Runnable {
 
                 mWorkspaceIconRequestInfos = new ArrayList<>();
                 itemProcessor = new WorkspaceItemProcessor(c, memoryLogger,
-                        mUserCache, mUserManagerState, mLauncherApps, mPendingPackages,
+                        mUserManagerState, mLauncherApps, mPendingPackages,
                         mShortcutKeyToPinnedShortcuts, mContext, mIDP, mIconCache,
                         mIsSafeModeEnabled, installingPkgs, isSdCardReady, widgetInflater,
                         mPmHelper, mWorkspaceIconRequestInfos, unlockedUsers, allDeepShortcuts,
-                        mWidgetSizeHandler);
+                        mWidgetSizeHandler, mWorkspaceItemSpaceFinder, mHomeScreenFilesQueryResult,
+                        mAutomationRepo);
 
                 if (mStopped) {
                     Log.w(TAG, "loadWorkspaceImpl: Loader stopped, skipping item processing");
                 } else {
-                    if (Flags.injectableModelItems()) {
-                        itemProcessor.processPreloadedItems(mExtraItemsProvider.get());
-                    }
+                    itemProcessor.processPreloadedItems(mExtraItemsProvider.get());
                     while (!mStopped && c.moveToNext()) {
                         itemProcessor.processItem();
                     }
@@ -499,8 +533,16 @@ public class LoaderTask implements Runnable {
             }
 
             mBgDataModel.updateStringCache(mContext);
-            mBgDataModel.dataLoadComplete(
-                    itemProcessor.finalizeData(mModelDelegate, mModel.getModelDbController()));
+
+            var loadedItems =
+                    itemProcessor.finalizeData(mModelDelegate, mModel.getModelDbController());
+            if (mIsRestoreFromBackup || mPrefs.get(PREF_MIGRATION_PENDING)) {
+                mBrowserIconMigratorFactory
+                        .createBrowserIconMigrator(loadedItems,
+                                mModelTaskController.getModelWriter()).performMigration();
+            }
+
+            mBgDataModel.dataLoadComplete(loadedItems, name /* reason */);
         }
     }
 
@@ -515,11 +557,10 @@ public class LoaderTask implements Runnable {
     @WorkerThread
     private void queryPinnedShortcutsForUnlockedUsers(Context context,
             LongSparseArray<Boolean> unlockedUsers) {
-        mUserManagerState.init(mUserCache, mUserManager);
-
-        for (UserHandle user : mUserCache.getUserProfiles()) {
-            long serialNo = mUserCache.getSerialNumberForUser(user);
-            boolean userUnlocked = mUserManager.isUserUnlocked(user);
+        for (CachedUserInfo cachedInfo : mUserManagerState.getAllCachedInfos()) {
+            UserHandle user = cachedInfo.getIconInfo().user;
+            long serialNo = cachedInfo.getIconInfo().userSerial;
+            boolean userUnlocked = cachedInfo.isUnlocked();
 
             // We can only query for shortcuts when the user is unlocked.
             if (userUnlocked) {
@@ -544,7 +585,6 @@ public class LoaderTask implements Runnable {
             }
             unlockedUsers.put(serialNo, userUnlocked);
         }
-
     }
 
     private void tryLoadWorkspaceIconsInBulk(
@@ -602,7 +642,6 @@ public class LoaderTask implements Runnable {
     }
 
     private List<LauncherActivityInfo> loadAllApps() {
-        final List<UserHandle> profiles = mUserCache.getUserProfiles();
         List<LauncherActivityInfo> allActivityList = new ArrayList<>();
         // Clear the list of apps
         mBgAllAppsList.clear();
@@ -610,7 +649,10 @@ public class LoaderTask implements Runnable {
         List<IconRequestInfo<AppInfo>> allAppsItemRequestInfos = new ArrayList<>();
         boolean isWorkProfileQuiet = false;
         boolean isPrivateProfileQuiet = false;
-        for (UserHandle user : profiles) {
+        for (CachedUserInfo cachedUserInfo : mUserManagerState.getAllCachedInfos()) {
+            UserIconInfo iconInfo = cachedUserInfo.getIconInfo();
+            UserHandle user = iconInfo.user;
+
             // Query for the set of apps
             final List<LauncherActivityInfo> apps = mLauncherApps.getActivityList(null, user);
             // Fail if we don't have any apps
@@ -618,20 +660,20 @@ public class LoaderTask implements Runnable {
             if (apps == null || apps.isEmpty()) {
                 return allActivityList;
             }
-            boolean quietMode = mUserManagerState.isUserQuiet(user);
+            boolean quietMode = cachedUserInfo.isQuietModeEnabled();
 
             if (Flags.enablePrivateSpace()) {
-                if (mUserCache.getUserInfo(user).isWork()) {
+                if (iconInfo.isWork()) {
                     isWorkProfileQuiet = quietMode;
-                } else if (mUserCache.getUserInfo(user).isPrivate()) {
+                } else if (iconInfo.isPrivate()) {
                     isPrivateProfileQuiet = quietMode;
                 }
             }
             // Create the ApplicationInfos
             for (int i = 0; i < apps.size(); i++) {
                 LauncherActivityInfo app = apps.get(i);
-                AppInfo appInfo = new AppInfo(app, mUserCache.getUserInfo(user),
-                        ApiWrapper.INSTANCE.get(mContext), mPmHelper, quietMode);
+                AppInfo appInfo = new AppInfo(app, cachedUserInfo,
+                        ApiWrapper.INSTANCE.get(mContext), mPmHelper, mAutomationRepo);
                 if (Flags.enableSupportForArchiving() && app.getApplicationInfo().isArchived) {
                     // For archived apps, include progress info in case there is a pending
                     // install session post restart of device.
@@ -659,16 +701,14 @@ public class LoaderTask implements Runnable {
 
         try {
             mIconCache.getTitlesAndIconsInBulk(allAppsItemRequestInfos);
-            if (Flags.restoreArchivedAppIconsFromDb()) {
-                for (IconRequestInfo<AppInfo> iconRequestInfo : allAppsItemRequestInfos) {
-                    AppInfo appInfo = iconRequestInfo.itemInfo;
-                    if (mIconCache.isDefaultIcon(appInfo.bitmap, appInfo.user)) {
-                        logASplit("LoadAllAppsIconsInBulk: default icon found for "
-                                + appInfo.getTargetComponent()
-                                + ", will attempt to load from iconBlob: "
-                                + Arrays.toString(iconRequestInfo.iconBlob));
-                        iconRequestInfo.loadIconFromDbBlob(mContext);
-                    }
+            for (IconRequestInfo<AppInfo> iconRequestInfo : allAppsItemRequestInfos) {
+                AppInfo appInfo = iconRequestInfo.itemInfo;
+                if (mIconCache.isDefaultIcon(appInfo.bitmap, appInfo.user)) {
+                    logASplit("LoadAllAppsIconsInBulk: default icon found for "
+                            + appInfo.getTargetComponent()
+                            + ", will attempt to load from iconBlob: "
+                            + Arrays.toString(iconRequestInfo.iconBlob));
+                    iconRequestInfo.loadIconFromDbBlob(mContext);
                 }
             }
             allAppsItemRequestInfos.forEach(iconRequestInfo ->
@@ -702,7 +742,7 @@ public class LoaderTask implements Runnable {
             List<IconRequestInfo<WorkspaceItemInfo>> workspaceRequestInfos,
             boolean isRestoreFromBackup
     ) {
-        if (Flags.restoreArchivedAppIconsFromDb() && isRestoreFromBackup) {
+        if (isRestoreFromBackup) {
             Optional<IconRequestInfo<WorkspaceItemInfo>> workspaceIconRequest =
                     workspaceRequestInfos.stream()
                             .filter(request -> appInfo.getTargetComponent().equals(
@@ -717,6 +757,7 @@ public class LoaderTask implements Runnable {
                         appInfo,
                         activityInfo,
                         workspaceIconRequest.get().iconBlob,
+                        workspaceIconRequest.get().isBlobFullBleed,
                         DEFAULT_LOOKUP_FLAG.withUseLowRes(false)
                 );
                 if (!iconRequestInfo.loadIconFromDbBlob(mContext)) {
@@ -743,10 +784,11 @@ public class LoaderTask implements Runnable {
         List<ShortcutInfo> allShortcuts = new ArrayList<>();
 
         if (mBgAllAppsList.hasShortcutHostPermission()) {
-            for (UserHandle user : mUserCache.getUserProfiles()) {
-                if (mUserManager.isUserUnlocked(user)) {
-                    List<ShortcutInfo> shortcuts = new ShortcutRequest(mContext, user)
-                            .query(ShortcutRequest.ALL);
+            for (CachedUserInfo cachedUserInfo : mUserManagerState.getAllCachedInfos()) {
+                if (cachedUserInfo.isUnlocked()) {
+                    List<ShortcutInfo> shortcuts =
+                            new ShortcutRequest(mContext, cachedUserInfo.getIconInfo().user)
+                                    .query(ShortcutRequest.ALL);
                     allShortcuts.addAll(shortcuts);
                     mBgDataModel.updateDeepShortcutCounts(shortcuts);
                 }
@@ -788,7 +830,7 @@ public class LoaderTask implements Runnable {
     @AssistedFactory
     public interface LoaderTaskFactory {
 
-        LoaderTask newLoaderTask(BaseLauncherBinder binder, UserManagerState userState);
+        /** Creates a new LoaderTask */
+        LoaderTask newLoaderTask(String callerName, BaseLauncherBinder binder);
     }
-
 }

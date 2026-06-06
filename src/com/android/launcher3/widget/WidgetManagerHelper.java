@@ -16,8 +16,6 @@
 
 package com.android.launcher3.widget;
 
-import static com.android.launcher3.BuildConfig.WIDGETS_ENABLED;
-
 import android.annotation.TargetApi;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
@@ -34,6 +32,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.launcher3.R;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.pm.UserCache;
@@ -56,6 +55,7 @@ public class WidgetManagerHelper {
 
     final AppWidgetManager mAppWidgetManager;
     final Context mContext;
+    private final boolean mWidgetsEnabled;
 
     public WidgetManagerHelper(Context context) {
         this(context, AppWidgetManager.getInstance(context));
@@ -65,6 +65,7 @@ public class WidgetManagerHelper {
     public WidgetManagerHelper(Context context, AppWidgetManager appWidgetManager) {
         mContext = context;
         mAppWidgetManager = appWidgetManager;
+        mWidgetsEnabled = mContext.getResources().getBoolean(R.bool.config_widgets_enabled);
     }
 
     /**
@@ -95,7 +96,7 @@ public class WidgetManagerHelper {
      */
     @TargetApi(Build.VERSION_CODES.O)
     public List<AppWidgetProviderInfo> getAllProviders(@Nullable PackageUserKey packageUser) {
-        if (!WIDGETS_ENABLED) {
+        if (!mWidgetsEnabled) {
             return Collections.emptyList();
         }
 
@@ -122,7 +123,7 @@ public class WidgetManagerHelper {
      */
     public boolean bindAppWidgetIdIfAllowed(int appWidgetId, AppWidgetProviderInfo info,
             Bundle options) {
-        if (!WIDGETS_ENABLED) {
+        if (!mWidgetsEnabled) {
             return false;
         }
         if (appWidgetId <= LauncherAppWidgetInfo.CUSTOM_WIDGET_ID) {
@@ -133,7 +134,7 @@ public class WidgetManagerHelper {
     }
 
     public LauncherAppWidgetProviderInfo findProvider(ComponentName provider, UserHandle user) {
-        if (!WIDGETS_ENABLED) {
+        if (!mWidgetsEnabled) {
             return null;
         }
         for (AppWidgetProviderInfo info :
@@ -151,7 +152,7 @@ public class WidgetManagerHelper {
      * Returns if a AppWidgetProvider has marked a widget restored
      */
     public boolean isAppWidgetRestored(int appWidgetId) {
-        return WIDGETS_ENABLED && mAppWidgetManager.getAppWidgetOptions(appWidgetId)
+        return mWidgetsEnabled && mAppWidgetManager.getAppWidgetOptions(appWidgetId)
                 .getBoolean(WIDGET_OPTION_RESTORE_COMPLETED);
     }
 

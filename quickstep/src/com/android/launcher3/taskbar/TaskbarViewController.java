@@ -15,29 +15,31 @@
  */
 package com.android.launcher3.taskbar;
 
-import static android.animation.LayoutTransition.APPEARING;
-import static android.animation.LayoutTransition.CHANGE_APPEARING;
-import static android.animation.LayoutTransition.CHANGE_DISAPPEARING;
 import static android.animation.LayoutTransition.DISAPPEARING;
-import static android.view.Display.DEFAULT_DISPLAY;
+import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.LINEAR;
-import static com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY;
+import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
+import static com.android.launcher3.Flags.enableTaskbarIconContainer;
+import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y;
+import static com.android.launcher3.LauncherAnimUtils.getScaleProperty;
+import static com.android.launcher3.LauncherModel.useModelRepositoryBinding;
+import static com.android.launcher3.Utilities.dpToPx;
 import static com.android.launcher3.Utilities.mapRange;
 import static com.android.launcher3.anim.AnimatedFloat.VALUE;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
-import static com.android.launcher3.config.FeatureFlags.ENABLE_TASKBAR_NAVBAR_UNIFICATION;
-import static com.android.launcher3.config.FeatureFlags.enableTaskbarPinning;
+import static com.android.launcher3.taskbar.TaskbarActivityContext.TASKBAR_WINDOW_ICONS_TRANSITION;
 import static com.android.launcher3.taskbar.TaskbarPinningController.PINNING_PERSISTENT;
 import static com.android.launcher3.taskbar.TaskbarPinningController.PINNING_TRANSIENT;
 import static com.android.launcher3.taskbar.bubbles.BubbleBarView.FADE_IN_ANIM_ALPHA_DURATION_MS;
 import static com.android.launcher3.taskbar.bubbles.BubbleBarView.FADE_OUT_ANIM_POSITION_DURATION_MS;
+import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_BUBBLE_BAR_ANIM;
 import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_NAV_BAR_ANIM;
@@ -53,7 +55,6 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.graphics.Rect;
-import android.util.FloatProperty;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -67,6 +68,7 @@ import androidx.core.view.OneShotPreDrawListener;
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
 import com.android.launcher3.Reorderable;
@@ -80,21 +82,27 @@ import com.android.launcher3.anim.RoundedRectRevealOutlineProvider;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.deviceprofile.TaskbarProfile;
-import com.android.launcher3.model.ModelWriter;
+import com.android.launcher3.model.IModelWriter;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.TaskItemInfo;
+import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
+import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
-import com.android.launcher3.taskbar.customization.TaskbarAllAppsButtonContainer;
-import com.android.launcher3.taskbar.customization.TaskbarDividerContainer;
-import com.android.launcher3.taskbar.customization.TaskbarIconsContainer;
+import com.android.launcher3.taskbar.customization.TaskbarContainer;
+import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
+import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer;
+import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
+import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
 import com.android.launcher3.util.MultiPropertyFactory;
-import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.SandboxContext;
+import com.android.launcher3.views.PredictedAppIcon;
+import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
@@ -102,10 +110,13 @@ import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
 import java.io.PrintWriter;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Handles properties/data collection, then passes the results to TaskbarView to render.
@@ -137,14 +148,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Used if an unexpected edge case is hit in {@link #getPositionInHotseat}. */
     private static final float ERROR_POSITION_IN_HOTSEAT_NOT_FOUND = -100;
 
-    private static final int TRANSITION_DELAY = 50;
-    static final int TRANSITION_DEFAULT_DURATION = 500;
-    private static final int TRANSITION_FADE_IN_DURATION = 167;
-    private static final int TRANSITION_FADE_OUT_DURATION = 83;
-
     private final TaskbarActivityContext mActivity;
     private @Nullable TaskbarDragLayerController mDragLayerController;
-    private final TaskbarView mTaskbarView;
+    private @NonNull TaskbarView mTaskbarView;
+    private @NonNull TaskbarUiState mTaskbarUiState;
     private final MultiValueAlpha mTaskbarIconAlpha;
     private final AnimatedFloat mTaskbarIconScaleForStash = new AnimatedFloat(this::updateScale);
     public final AnimatedFloat mTaskbarIconTranslationYForHome = new AnimatedFloat(
@@ -155,8 +162,12 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     private final AnimatedFloat mTaskbarIconScaleForPinning = new AnimatedFloat(
             this::updateTaskbarIconsScale);
 
-    private final AnimatedFloat mTaskbarIconTranslationXForPinning = new AnimatedFloat(
-            () -> updateTaskbarIconTranslationXForPinning());
+    private final AnimatedFloat mTaskbarIconTranslationXForPinning =
+            new AnimatedFloat(
+                    () -> {
+                        updateTaskbarIconTranslationXForBubbleBar();
+                        updateTaskbarIconTranslationXForPinning();
+                    });
 
     private final AnimatedFloat mIconsTranslationXForNavbar = new AnimatedFloat(
             this::updateTranslationXForNavBar);
@@ -166,6 +177,22 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
 
     private final TransitionEndBoundsChangedNotifier mTransitionEndBoundsChangedNotifier =
             new TransitionEndBoundsChangedNotifier();
+    private final TransitionListener mUpdateRunningStateOnDisappear = new TransitionListener() {
+        @Override
+        public void startTransition(LayoutTransition transition, ViewGroup container, View view,
+                int type) {
+            if (type == DISAPPEARING && view instanceof BubbleTextView btv) {
+                // Running state updates happen after removing this view, so update it here.
+                updateRunningState(btv);
+            }
+        }
+
+        @Override
+        public void endTransition(LayoutTransition transition, ViewGroup container, View view,
+                int type) {
+            // Do nothing.
+        }
+    };
 
     @Nullable
     private Animator mTaskbarShiftXAnim;
@@ -195,9 +222,15 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
 
     private final View.OnLayoutChangeListener mTaskbarViewLayoutChangeListener =
             (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                if (mBubbleControllers == null) return;
-                mControllers.navbarButtonsViewController.onLayoutsUpdated();
-                adjustTaskbarXForBubbleBar();
+                if (mBubbleControllers != null) {
+                    mControllers.navbarButtonsViewController.onLayoutsUpdated();
+                    adjustTaskbarXForBubbleBar();
+                    BubbleBarViewController bbvc = mBubbleControllers.bubbleBarViewController;
+                    if (bbvc.isExpanded()) {
+                        bbvc.adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded = */ true);
+                    }
+                }
+                updateTaskbarIconsActualBounds();
             };
 
     // Animation to align icons with Launcher, created lazily. This allows the controller to be
@@ -225,14 +258,22 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
 
     private final TaskbarRunningAppStateAnimationController mRunningStateController;
 
-    public TaskbarViewController(TaskbarActivityContext activity, TaskbarView taskbarView) {
+    private final OverflownAppsContainerController mOverflownAppsContainerController;
+
+    public TaskbarViewController(
+            TaskbarActivityContext activity,
+            TaskbarView taskbarView,
+            @NonNull TaskbarUiState taskbarUiState) {
         mActivity = activity;
         mTransientTaskbarProfile = mActivity.getTransientTaskbarProfile();
         mPersistentTaskbarProfile = mActivity.getPersistentTaskbarProfile();
 
-        mTransientIconSize = mTransientTaskbarProfile.getIconSize();
-        mPersistentIconSize = mPersistentTaskbarProfile.getIconSize();
+        mTransientIconSize = dpToPx(
+                TaskbarIconSpecs.INSTANCE.getDefaultTransientIconSize().getSize(), mActivity);
+        mPersistentIconSize = dpToPx(
+                TaskbarIconSpecs.INSTANCE.getDefaultPersistentIconSize().getSize(), mActivity);
         mTaskbarView = taskbarView;
+        mTaskbarUiState = taskbarUiState;
         mTaskbarIconAlpha = new MultiValueAlpha(mTaskbarView, NUM_ALPHA_CHANNELS);
         mTaskbarIconAlpha.setUpdateVisibility(true);
         mModelCallbacks = TaskbarModelCallbacksFactory.newInstance(mActivity)
@@ -245,6 +286,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         mTaskbarLeftRightMargin = mActivity.getResources().getDimensionPixelSize(
                 R.dimen.transient_taskbar_padding);
         mRunningStateController = new TaskbarRunningAppStateAnimationController(mActivity);
+        mOverflownAppsContainerController = new OverflownAppsContainerController(mActivity,
+                mRunningStateController);
     }
 
     /**
@@ -273,15 +316,19 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             }
         }
 
-        mTaskbarView.init(TaskbarViewCallbacksFactory.newInstance(mActivity).create(
-                mActivity, mControllers, mTaskbarView));
+        TaskbarViewCallbacks viewCallbacks = new TaskbarViewCallbacks(
+                mActivity, mControllers, mTaskbarView);
+        mTaskbarView.init(viewCallbacks);
         // Pinning popup feature availability depends on taskbar controllers, wait for the
         // controllers state initialization before evaluating the feature.
         mControllers.runAfterInit(mTaskbarView::updatePinningPopupEventHandlers);
         mTaskbarView.getLayoutParams().height = mActivity.isPhoneMode()
                 ? mActivity.getResources().getDimensionPixelSize(R.dimen.taskbar_phone_size)
                 : mActivity.getDeviceProfile().getTaskbarProfile().getHeight();
-
+        mOverflownAppsContainerController.init(viewCallbacks);
+        if (enableTaskbarDragAndDrop()) {
+            mControllers.taskbarViewDragDropController.setUpCallbacks(mModelCallbacks);
+        }
         mTaskbarIconScaleForStash.updateValue(1f);
         float pinningValue =
                 mActivity.isTransientTaskbar() ? PINNING_TRANSIENT : PINNING_PERSISTENT;
@@ -293,8 +340,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         if (mActivity.isUserSetupComplete()
                 && !(mActivity.getApplicationContext() instanceof SandboxContext)) {
             // Only load the callbacks if user setup is completed
-            controllers.runAfterInit(() -> LauncherAppState.getInstance(mActivity).getModel()
-                    .addCallbacksAndLoad(mModelCallbacks));
+            if (useModelRepositoryBinding()) {
+                controllers.runAfterInit(
+                        () -> LauncherAppState.getInstance(mActivity).getModel().activate());
+            } else {
+                // Adding callbacks to LauncherModel is synchronized and we should move it to main
+                // thread to avoid jank on taskbar ui thread.
+                controllers.runAfterInit(() -> MAIN_EXECUTOR.execute(
+                        () -> LauncherAppState.getInstance(mActivity).getModel()
+                                .addCallbacksAndLoad(mModelCallbacks)));
+                mActivity.closeOnDestroy(() -> MAIN_EXECUTOR.execute(
+                        () -> LauncherAppState.getInstance(mActivity).getModel()
+                                .removeCallbacks(mModelCallbacks)));
+            }
+            controllers.runAfterInit(mModelCallbacks::bindWorkspaceRepository);
         }
         mTaskbarNavButtonTranslationY =
                 controllers.navbarButtonsViewController.getTaskbarNavButtonTranslationY();
@@ -303,15 +362,23 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         mDragLayerController = controllers.taskbarDragLayerController;
         mActivity.addOnDeviceProfileChangeListener(mDeviceProfileChangeListener);
 
-        if (ENABLE_TASKBAR_NAVBAR_UNIFICATION) {
-            // This gets modified in NavbarButtonsViewController, but the initial value it reads
-            // may be incorrect since it's state gets destroyed on taskbar recreate, so reset here
-            mTaskbarIconAlpha.get(ALPHA_INDEX_SMALL_SCREEN).setValue(
-                    mActivity.isPhoneMode() ? 0 : 1);
-        }
-        if (enableTaskbarPinning()) {
-            mTaskbarView.addOnLayoutChangeListener(mTaskbarViewLayoutChangeListener);
-        }
+        // This gets modified in NavbarButtonsViewController, but the initial value it reads
+        // may be incorrect since it's state gets destroyed on taskbar recreate, so reset here
+        mTaskbarIconAlpha.get(ALPHA_INDEX_SMALL_SCREEN).setValue(mActivity.isPhoneMode() ? 0 : 1);
+
+        mTaskbarView.addOnLayoutChangeListener(mTaskbarViewLayoutChangeListener);
+    }
+
+    /**
+     * Toggles whether mTaskbarView is important for accessibility during a drag.
+     */
+    public void setImportantForAccessibilityForDrag(boolean isDragging) {
+        // If it's dragging, set important for accessibility to NO_HIDE_DESCENDANTS
+        // to prevent TalkBack from focusing on taskbar icons and interrupting the drag.
+        // If it's not dragging, set it back to AUTO.
+        mTaskbarView.setImportantForAccessibility(isDragging
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
     }
 
     /**
@@ -325,6 +392,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Adjusts start aligned taskbar layout accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationUpdated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w(TAG, "Skipping bubble bar location update.");
+            return;
+        }
         updateCurrentBubbleBarLocation(location);
         if (mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ false);
@@ -339,6 +410,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Animates start aligned taskbar accordingly to the bubble bar position. */
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
+        if (mControllers.navbarButtonsViewController.shouldSkipBubbleBarLocationUpdate(location)) {
+            Log.w(TAG, "Skipping bubble bar location update.");
+            return;
+        }
         boolean locationUpdated = updateCurrentBubbleBarLocation(location);
         if (mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ true);
@@ -374,7 +449,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     private int getTransientTaskbarShiftXForBubbleBar() {
-        if (mBubbleControllers == null || !mActivity.isTransientTaskbar()) {
+        if (mBubbleControllers == null || mCurrentBubbleBarLocation == null
+                || !mActivity.isTransientTaskbar()) {
             return 0;
         }
         return mBubbleControllers.bubbleBarViewController
@@ -398,13 +474,6 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     /**
-     * Announcement for Accessibility when Taskbar stashes/unstashes.
-     */
-    public void announceForAccessibility() {
-        mTaskbarView.announceAccessibilityChanges();
-    }
-
-    /**
      * Called with destroying Taskbar with animation.
      */
     public void onDestroyAnimation(AnimatorSet animatorSet) {
@@ -414,10 +483,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     public void onDestroy() {
-        if (enableTaskbarPinning()) {
-            mTaskbarView.removeOnLayoutChangeListener(mTaskbarViewLayoutChangeListener);
-        }
-        LauncherAppState.getInstance(mActivity).getModel().removeCallbacks(mModelCallbacks);
+        mTaskbarView.removeOnLayoutChangeListener(mTaskbarViewLayoutChangeListener);
         mActivity.removeOnDeviceProfileChangeListener(mDeviceProfileChangeListener);
         mRunningStateController.onDestroy();
     }
@@ -438,9 +504,9 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     /** Creates a ModelWriter for updating model properties */
-    public ModelWriter getModelWriter() {
+    public IModelWriter getModelWriter() {
         return LauncherAppState.getInstance(mActivity).getModel()
-                .getWriter(false, mActivity.getCellPosMapper(), mModelCallbacks);
+                .getWriter(false, mActivity, mModelCallbacks);
     }
 
     /**
@@ -489,6 +555,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         return mTaskbarView.getTransientTaskbarIconLayoutBoundsInParent();
     }
 
+    /** Returns taskbar visual icon bounds on the screen. **/
+    public Rect getTaskbarIconsBoundsOnScreen() {
+        return mTaskbarView.getTaskbarIconsActualBounds();
+    }
+
     public View[] getIconViews() {
         return mTaskbarView.getIconViews();
     }
@@ -530,6 +601,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * Applies scale properties for the taskbar icons
      */
     private void updateTaskbarIconsScale() {
+        if (mActivity.isThreeButtonNav()) return;
         float scale = mTaskbarIconScaleForPinning.value;
         View[] iconViews = mTaskbarView.getIconViews();
 
@@ -558,25 +630,27 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         }
     }
 
-    void updateTaskbarIconTranslationXForPinning() {
-        updateTaskbarIconTranslationXForPinning(/* updateShiftXForBubbleBar = */ true);
+    void updateTaskbarIconTranslationXForBubbleBar() {
+        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null) {
+            cancelCurrentTranslationXAnimation();
+            float scale = mTaskbarIconTranslationXForPinning.value;
+            int translationXForTransientTaskbar =
+                    mBubbleControllers.bubbleBarViewController
+                            .getTransientTaskbarTranslationXForBubbleBar(mCurrentBubbleBarLocation);
+            float currentTranslationXForTransientTaskbar =
+                    mapRange(scale, translationXForTransientTaskbar, 0);
+            mTranslationXForBubbleBar.updateValue(currentTranslationXForTransientTaskbar);
+        }
     }
 
-    void updateTaskbarIconTranslationXForPinning(boolean updateShiftXForBubbleBar) {
+    void updateTaskbarIconTranslationXForPinning() {
+        if (mActivity.isThreeButtonNav()) return;
         View[] iconViews = mTaskbarView.getIconViews();
         float scale = mTaskbarIconTranslationXForPinning.value;
         float transientTaskbarAllAppsOffset = mActivity.getResources().getDimension(
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(true));
         float persistentTaskbarAllAppsOffset = mActivity.getResources().getDimension(
                 mTaskbarView.getAllAppsButtonContainer().getAllAppsButtonTranslationXOffset(false));
-        if (mBubbleControllers != null && updateShiftXForBubbleBar) {
-            cancelCurrentTranslationXAnimation();
-            int translationXForTransientTaskbar = mBubbleControllers.bubbleBarViewController
-                    .getTransientTaskbarTranslationXForBubbleBar(mCurrentBubbleBarLocation);
-            float currentTranslationXForTransientTaskbar = mapRange(scale,
-                    translationXForTransientTaskbar, 0);
-            mTranslationXForBubbleBar.updateValue(currentTranslationXForTransientTaskbar);
-        }
         float allAppIconTranslateRange = mapRange(scale, transientTaskbarAllAppsOffset,
                 persistentTaskbarAllAppsOffset);
         // Task icons are laid out so the taskbar content is centered. The taskbar width (used for
@@ -618,14 +692,34 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             View iconView = iconViews[iconIndex];
             MultiTranslateDelegate translateDelegate =
                     ((Reorderable) iconView).getTranslateDelegate();
-            translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
-                    finalMarginScale * (middleIndex - iconIndex) + sizeDiffTranslationRange);
+
+            float xTranslations =
+                    finalMarginScale * (middleIndex - iconIndex) + sizeDiffTranslationRange;
+            TaskbarRecentsAppsIconContainer traic = mTaskbarView.getRecentsAppIconContainer();
+            if (shouldTranslateTaskbarIconContainer() && iconView == traic.getChildAt(0)) {
+                traic.setTranslationX(xTranslations);
+                translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(0);
+            } else {
+                if (shouldTranslateTaskbarIconContainer() && traic.indexOfChild(iconView) != -1) {
+                    float recentContainerTranslation = traic.getTranslationX();
+                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                            xTranslations - recentContainerTranslation);
+                } else {
+                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                            xTranslations);
+                }
+            }
 
             if (iconView.equals(mTaskbarView.getAllAppsButtonContainer())) {
                 mTaskbarView.getAllAppsButtonContainer().setTranslationXForTaskbarAllAppsIcon(
                         allAppIconTranslateRange);
             }
         }
+    }
+
+    public boolean shouldTranslateTaskbarIconContainer() {
+        return enableTaskbarIconContainer() && mTaskbarView.getRecentsAppIconContainer() != null
+                && mActivity.isPinnedTaskbar() && mTaskbarView.canTransitionToTransientTaskbar();
     }
 
     /**
@@ -640,7 +734,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         float left = iconViews[0].getX();
 
         int rightIndex = iconViews.length - 1;
-        float right = iconViews[rightIndex].getRight() + iconViews[rightIndex].getTranslationX();
+        int[] location = new int[2];
+        iconViews[rightIndex].getLocationOnScreen(location);
+        int width = iconViews[rightIndex].getWidth();
+        int absoluteRight = location[0] + width;
+        float right = absoluteRight + iconViews[rightIndex].getTranslationX();
 
         return right - left + (2 * mTaskbarLeftRightMargin);
     }
@@ -662,11 +760,24 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     private void updateTranslationY() {
-        mTaskbarView.setTranslationY(mTaskbarIconTranslationYForHome.value
+        final float oldTranslationY = mTaskbarView.getTranslationY();
+        final float newTranslationY = mTaskbarIconTranslationYForHome.value
                 + mTaskbarIconTranslationYForStash.value
                 + mTaskbarIconTranslationYForSwipe
                 + getTaskbarIconTranslationYForPinningValue()
-                + mTaskbarIconTranslationYForSpringOnStash);
+                + mTaskbarIconTranslationYForSpringOnStash;
+        if (newTranslationY != oldTranslationY) {
+            mTaskbarView.setTranslationY(newTranslationY);
+            // Updating mTaskbarView's translationY will not trigger layout pass but it will change
+            // taskbar icons' bounds on screen, thus we need to update taskbar icons bounds here.
+            if (mTaskbarView.isShown()) {
+                updateTaskbarIconsActualBounds();
+            }
+        }
+    }
+
+    private void updateTaskbarIconsActualBounds() {
+        mTaskbarUiState.setTaskbarIconsActualBounds(mTaskbarView.getTaskbarIconsActualBounds());
     }
 
     private void updateTranslationXForNavBar() {
@@ -694,10 +805,13 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * Computes translation y for taskbar pinning.
      */
     private float getTaskbarIconTranslationYForPinningValue() {
-        if (mControllers.getSharedState() == null) return 0f;
+        if (mControllers.getSharedState() == null || mActivity.isThreeButtonNav()) return 0f;
 
         float scale = mTaskbarIconTranslationYForPinning.value;
         float taskbarIconTranslationYForPinningValue;
+
+        int transientIconSize = dpToPx(
+                TaskbarIconSpecs.INSTANCE.getDefaultTransientIconSize().getSize(), mActivity);
 
         // transY is calculated here by adding/subtracting the taskbar bottom margin
         // aligning the icon bound to be at bottom of current taskbar view and then
@@ -707,14 +821,14 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                     + (mTransientTaskbarProfile.getHeight()
                         - mTaskbarView.getTransientTaskbarIconLayoutBounds().bottom)
                             - (mPersistentTaskbarProfile.getHeight()
-                            - mTransientTaskbarProfile.getIconSize()) / 2f;
+                            - transientIconSize) / 2f;
             taskbarIconTranslationYForPinningValue = mapRange(scale, 0f, transY);
         } else {
             float transY = -mTransientTaskbarProfile.getBottomMargin()
                     + (mPersistentTaskbarProfile.getHeight()
                         - mTaskbarView.getTransientTaskbarIconLayoutBounds().bottom)
                             - (mTransientTaskbarProfile.getHeight()
-                            - mTransientTaskbarProfile.getIconSize())
+                            - transientIconSize)
                             / 2f;
             taskbarIconTranslationYForPinningValue = mapRange(scale, transY, 0f);
         }
@@ -776,24 +890,33 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * and minimized tasks.
      */
     public void updateIconViewsRunningStates() {
-        for (View iconView : getIconViews()) {
-            if (iconView instanceof BubbleTextView btv) {
-                updateRunningState(btv);
-                if (shouldUpdateIconContentDescription(btv)) {
-                    btv.setContentDescription(
-                            btv.getContentDescription() + " " + btv.getIconStateDescription());
-                }
-            }
+        for (BubbleTextView iconView : getAllAppIcons()) {
+            updateRunningState(iconView);
+            updateDescriptionWithRunningState(iconView);
         }
     }
 
-    private boolean shouldUpdateIconContentDescription(BubbleTextView btv) {
-        boolean isInDesktopMode =
-                mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar(
-                        DEFAULT_DISPLAY);
-        boolean isAllAppsButton = btv instanceof TaskbarAllAppsButtonContainer;
-        boolean isDividerButton = btv instanceof TaskbarDividerContainer;
-        return isInDesktopMode && !isAllAppsButton && !isDividerButton;
+    void updateDescriptionWithRunningState(BubbleTextView btv) {
+        final Object tag = btv.getTag();
+        final CharSequence tagDescription;
+        if (tag instanceof ItemInfo itemInfo) {
+            tagDescription = itemInfo.contentDescription;
+        } else if (tag instanceof SingleTask singleTask) {
+            tagDescription = singleTask.getTask().titleDescription;
+        } else {
+            return; // Tag does not support running state.
+        }
+
+        if (!mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar(
+                mActivity.getPrimaryDisplayId())) {
+            btv.setContentDescription(tagDescription);
+            return;
+        }
+        final String iconStateDescription = btv.getIconStateDescription();
+        btv.setContentDescription(iconStateDescription.isEmpty()
+                ? tagDescription
+                : mActivity.getString(
+                        R.string.running_app_description, tagDescription, iconStateDescription));
     }
 
     /**
@@ -806,16 +929,102 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         }
 
         Set<Integer> shownTasks = new HashSet<>();
-        for (View iconView : getIconViews()) {
-            if (iconView instanceof BubbleTextView btv) {
-                if (btv.getTag() instanceof TaskItemInfo itemInfo) {
-                    shownTasks.add(itemInfo.getTaskId());
-                } else if (btv.getTag() instanceof SingleTask task) {
-                    shownTasks.add(task.getTask().getKey().id);
+
+        // Add IDs for all running tasks currently visible on the taskbar.
+        for (BubbleTextView iconView : getAllAppIcons()) {
+            addTaskIdFromTag(iconView.getTag(), shownTasks);
+        }
+
+        // Add IDs for pinned apps that are running but currently hidden in the overflow.
+        // Required only when the overflow is not open.
+        boolean isOverflowOpen = mOverflownAppsContainerController.isOpen();
+        if (!isOverflowOpen) {
+            TaskbarOverflowView pinnedOverflow = mTaskbarView.getTaskbarPinnedOverflowView();
+            if (pinnedOverflow != null) {
+                for (ItemInfo item : pinnedOverflow.getOverflowInfoList()) {
+                    addTaskIdFromTag(item, shownTasks);
                 }
             }
         }
+
         return shownTasks;
+    }
+
+    private void addTaskIdFromTag(Object tag, Set<Integer> outSet) {
+        if (tag instanceof TaskItemInfo taskItem) {
+            outSet.add(taskItem.getTaskId());
+        } else if (tag instanceof SingleTask task) {
+            outSet.add(task.getTask().key.id);
+        }
+    }
+
+    /**
+     * Returns all app icons that are currently in the taskbar, including the icons in TaskbarView
+     * and the icons in overflown container if it is opened.
+     */
+    private BubbleTextView[] getAllAppIcons() {
+        Stream<BubbleTextView> taskbarIcons = Arrays.stream(mTaskbarView.getIconViews()).filter(
+                v -> v instanceof BubbleTextView).map(v -> (BubbleTextView) v);
+        Stream<BubbleTextView> overflownIcons =
+                mOverflownAppsContainerController.getOverflownApps().stream();
+
+        return Stream.concat(taskbarIcons, overflownIcons).toArray(BubbleTextView[]::new);
+    }
+
+    /**
+     * Returns the bounds of the Taskbar app icon for the given task ID, or null if the app icon
+     * couldn't be found.
+     *
+     * <p>If the app icon is in the overflow menu the bounds of the overflow icon are returned.
+     */
+    public Rect getAppIconBounds(int taskId) {
+        if (taskId == INVALID_TASK_ID) return null;
+
+        for (BubbleTextView btv : getAllAppIcons()) {
+            if (matchesTaskId(btv, taskId)) {
+                return getScreenLocation(btv);
+            }
+        }
+
+        // If the task isn't in the Taskbar itself, check the overflow menu.
+        TaskbarOverflowView pinnedOverflow = mTaskbarView.getTaskbarRecentsOverflowView();
+        if (pinnedOverflow != null && pinnedOverflow.containsTask(taskId)) {
+            return getScreenLocation(pinnedOverflow);
+        }
+        return null;
+    }
+
+    private static Rect getScreenLocation(View view) {
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return new Rect(
+                location[0],
+                location[1],
+                location[0] + view.getWidth(),
+                location[1] + view.getHeight());
+    }
+
+    private boolean matchesTaskId(BubbleTextView btv, int taskId) {
+        // TODO: b/502859870 - support multi-instance app icons
+        Object tag = btv.getTag();
+        if (tag instanceof TaskItemInfo taskItem) {
+            return mControllers
+                .taskbarRecentAppsController
+                .getAssociatedTaskIds(taskItem).contains(taskId);
+        } else if (tag instanceof SingleTask task) {
+            return task.getTask().key.id == taskId;
+        }
+        return false;
+    }
+
+    /**
+     * Manually triggers a bounce animation on the given icon view.
+     *
+     * Primarily used to provide visual click feedback for items that lack standard window launch
+     * transitions, such as deep shortcuts.
+     */
+    public void startBounceAnimation(BubbleTextView btv) {
+        mRunningStateController.startBounceAnimation(btv);
     }
 
     private void updateRunningState(BubbleTextView btv) {
@@ -879,7 +1088,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         for (int i = parent.getChildCount() - 1; i >= 0; i--) {
             View child = parent.getChildAt(i);
             boolean isQsb = child == mTaskbarView.getQsb();
-            if (child instanceof TaskbarIconsContainer tic) {
+            if (child instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) child;
                 animateIconsForReveal(tic, reveal, as, isStashed, totalNumIcons, duration,
                         stashedBounds, dispatchOnAnimationStart);
                 continue;
@@ -939,12 +1149,16 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     void notifyIconLayoutBoundsChanged() {
-        if (isTaskbarAppTransitionRunning()) {
+        if (isAnyTaskbarAppTransitionRunning()) {
             // Defers notify until after transitions finish.
             mTransitionEndBoundsChangedNotifier.mIsCanceled = false;
         } else {
             mControllers.uiController.onIconLayoutBoundsChanged();
         }
+    }
+
+    public int getNumbersOfTaskbarIconsOverflowing() {
+        return mTaskbarView.getNumbersOfTaskbarIconsOverflowing();
     }
 
     /**
@@ -971,9 +1185,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             mIsIconAlignedWithHotseat = isIconAlignedWithHotseat;
             mIsStashed = isStashed;
 
-            if (isTaskbarAppTransitionRunning()) {
+            if (isAnyTaskbarAppTransitionRunning()) {
                 mTransitionEndBoundsChangedNotifier.mIsCanceled = true;
-                mTaskbarView.getLayoutTransition().cancel();
+                if (mTaskbarView.getLayoutTransition() != null) {
+                    mTaskbarView.getLayoutTransition().cancel();
+                }
             }
             mIconAlignControllerLazy = createIconAlignmentController(launcherDp);
         }
@@ -998,7 +1214,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     private void adjustTaskbarXForBubbleBar() {
-        if (mBubbleControllers != null && mActivity.isTransientTaskbar()) {
+        if (mBubbleControllers != null && mCurrentBubbleBarLocation != null
+                && mActivity.isTransientTaskbar()) {
             translateTaskbarXForBubbleBar(/* animate= */ true);
         }
     }
@@ -1008,21 +1225,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      */
     private AnimatorPlaybackController createIconAlignmentController(DeviceProfile launcherDp) {
         PendingAnimation setter = new PendingAnimation(100);
-        // icon alignment not needed for pinned taskbar.
-        if (mActivity.getTaskbarFeatureEvaluator().isPersistent()) {
+        // icon alignment not needed for pinned taskbar or when recents is enabled.
+        if (mControllers.taskbarRecentAppsController.getCanShowRecentApps()
+                || mActivity.getTaskbarFeatureEvaluator().isPersistent()) {
             return setter.createPlaybackController();
         }
         mOnControllerPreCreateCallback.run();
         DeviceProfile taskbarDp = mActivity.getDeviceProfile();
         boolean isTransientTaskbar = mActivity.isTransientTaskbar();
 
-        boolean isDeviceLocked = mControllers.taskbarStashController.isDeviceLocked();
         // If Hotseat is not the top element, Taskbar should maintain in-app state as it fades out,
         // or fade in while already in in-app state.
         Interpolator interpolator = mIsHotseatIconOnTopWhenAligned ? LINEAR : FINAL_FRAME;
 
-        int offsetY =
-                isDeviceLocked ? taskbarDp.getTaskbarOffsetY() : launcherDp.getTaskbarOffsetY();
+        int offsetY = taskbarDp.getTaskbarOffsetY();
         setter.setFloat(mTaskbarIconTranslationYForHome, VALUE, -offsetY, interpolator);
         setter.setFloat(mTaskbarNavButtonTranslationY, VALUE, -offsetY, interpolator);
         setter.setFloat(mTaskbarNavButtonTranslationYForInAppDisplay, VALUE, offsetY, interpolator);
@@ -1066,27 +1282,30 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             DeviceProfile launcherDp, DeviceProfile taskbarDp, int hotseatNavBarTranslationX,
             Interpolator interpolator) {
         boolean isToHome = mControllers.uiController.isIconAlignedWithHotseat();
-        float scaleUp = ((float) launcherDp.getWorkspaceIconProfile().getIconSizePx())
-                / taskbarDp.getTaskbarProfile().getIconSize();
-        int borderSpacing = launcherDp.hotseatBorderSpace;
+        float scaleUp = ((float) launcherDp.getWorkspaceProfile().getIconSizePx())
+                / mTransientIconSize;
+        int borderSpacing = launcherDp.getHotseatProfile().getBorderSpace();
         Rect hotseatPadding = launcherDp.getHotseatLayoutPadding(mActivity);
         int hotseatCellSize = DeviceProfile.calculateCellWidth(
                 launcherDp.getDeviceProperties().getAvailableWidthPx()
                         - hotseatPadding.left
                         - hotseatPadding.right,
                 borderSpacing,
-                launcherDp.numShownHotseatIcons);
+                launcherDp.getHotseatProfile().getNumShownIcons());
 
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             boolean isAllAppsButton = child == mTaskbarView.getAllAppsButtonContainer();
+            boolean isRemoteAppsButton = enableTaskbarRemoteApps()
+                    && child == mTaskbarView.getRemoteAppsButtonContainer();
             boolean isTaskbarDividerView = child == mTaskbarView.getTaskbarDividerViewContainer();
-            boolean isTaskbarOverflowView = child == mTaskbarView.getTaskbarOverflowView();
+            boolean isTaskbarOverflowView = child == mTaskbarView.getTaskbarRecentsOverflowView();
             boolean isRecentTask = child.getTag() instanceof GroupTask;
             // TODO(b/343522351): show recents on the home screen.
             final boolean isRecentsInHotseat = false;
 
-            if (child instanceof TaskbarIconsContainer tic) {
+            if (child instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                ViewGroup tic = (ViewGroup) child;
                 animateChildViews(tic, setter, launcherDp, taskbarDp, hotseatNavBarTranslationX,
                         interpolator);
                 continue;
@@ -1098,9 +1317,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 // to avoid icons disappearing rather than fading out visually.
                 setter.setViewAlpha(child, 0, Interpolators.clampToProgress(LINEAR, 0.8f, 1f));
             } else if ((isAllAppsButton && !FeatureFlags.enableAllAppsButtonInHotseat())
-                    || (isTaskbarDividerView && enableTaskbarPinning())
+                    || isTaskbarDividerView
                     || (isRecentTask && !isRecentsInHotseat)
-                    || isTaskbarOverflowView) {
+                    || isTaskbarOverflowView
+                    || isRemoteAppsButton) {
                 if (!isToHome
                         && mIsHotseatIconOnTopWhenAligned
                         && mIsStashed) {
@@ -1119,9 +1339,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 float hotseatIconCenter = isRtl
                         ? launcherDp.getDeviceProperties().getWidthPx()
                         - hotseatPadding.right + borderSpacing
-                        + launcherDp.hotseatQsbWidth / 2f
-                        : hotseatPadding.left - borderSpacing - launcherDp.hotseatQsbWidth / 2f;
-                if (taskbarDp.isQsbInline) {
+                        + launcherDp.getHotseatProfile().getQsbWidth() / 2f
+                        : hotseatPadding.left - borderSpacing
+                                - launcherDp.getHotseatProfile().getQsbWidth() / 2f;
+                if (taskbarDp.getHotseatProfile().isQsbInline()) {
                     hotseatIconCenter += hotseatNavBarTranslationX;
                 }
                 float childCenter = (child.getLeft() + child.getRight()) / 2f;
@@ -1130,11 +1351,12 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                             INDEX_TASKBAR_PINNING_ANIM).getValue();
                 }
                 float halfQsbIconWidthDiff =
-                        (launcherDp.hotseatQsbWidth - taskbarDp.getTaskbarProfile().getIconSize())
+                        (launcherDp.getHotseatProfile().getQsbWidth()
+                                - taskbarDp.getTaskbarProfile().getIconSize())
                                 / 2f;
                 float scale = ((float) taskbarDp.getTaskbarProfile().getIconSize())
                         / launcherDp.getHotseatProfile().getQsbVisualHeight();
-                setter.addFloat(child, SCALE_PROPERTY, scale, 1f, interpolator);
+                setter.addFloat(child, getScaleProperty(), scale, 1f, interpolator);
 
                 float fromX = isRtl ? -halfQsbIconWidthDiff : halfQsbIconWidthDiff;
                 float toX = hotseatIconCenter - childCenter;
@@ -1154,7 +1376,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                     setter.addFloat(child, VIEW_ALPHA, 0f, 1f,
                             isToHome
                                     ? Interpolators.clampToProgress(LINEAR, 0f, 0.35f)
-                                    : mActivity.getDeviceProfile().isQsbInline
+                                    : mActivity.getDeviceProfile().getHotseatProfile().isQsbInline()
                                             ? Interpolators.clampToProgress(LINEAR, 0f, 1f)
                                             : Interpolators.clampToProgress(LINEAR, 0.84f, 1f));
                 }
@@ -1170,7 +1392,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 }
                 recentTaskIndex = i - firstRecentTaskIndex;
             }
-            float positionInHotseat = getPositionInHotseat(taskbarDp.numShownHotseatIcons, child,
+            float positionInHotseat = getPositionInHotseat(
+                    taskbarDp.getHotseatProfile().getNumShownIcons(), child,
                     mIsRtl, isAllAppsButton, isTaskbarDividerView,
                     mTaskbarView.isDividerForRecents(), recentTaskIndex);
             if (positionInHotseat == ERROR_POSITION_IN_HOTSEAT_NOT_FOUND) continue;
@@ -1191,8 +1414,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             }
             hotseatIconCenter += hotseatNavBarTranslationX;
             float childCenter = (child.getLeft() + child.getRight()) / 2f;
-            if (parent instanceof TaskbarIconsContainer  tic) {
-                childCenter += tic.getLeft();
+            if (parent instanceof TaskbarContainer container && container.isGroupIconContainer()) {
+                childCenter += parent.getLeft();
             }
             childCenter += ((Reorderable) child).getTranslateDelegate().getTranslationX(
                     INDEX_TASKBAR_PINNING_ANIM).getValue();
@@ -1207,7 +1430,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 setter.setFloat(child, VIEW_TRANSLATE_X, toX, interpolator);
                 setter.setFloat(child, VIEW_TRANSLATE_Y, mTaskbarBottomMargin, interpolator);
             }
-            setter.setFloat(child, SCALE_PROPERTY, scaleUp, interpolator);
+            setter.setFloat(child, getScaleProperty(), scaleUp, interpolator);
         }
     }
 
@@ -1288,22 +1511,40 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             taskbarWindowSize = Math.max(taskbarWindowSize, bubbleBarMaxHeight);
         }
         mActivity.setTaskbarWindowSize(taskbarWindowSize);
-        mTaskbarNavButtonTranslationY.updateValue(-deviceProfile.getTaskbarOffsetY());
+        mTaskbarNavButtonTranslationY.updateValue(
+                -mActivity.getDeviceProfile().getTaskbarOffsetY());
     }
 
     public LauncherBindableItemsContainer getContent() {
         return mModelCallbacks;
     }
 
+    /** Returns the current hotseat items in Taskbar. */
+    public IntSparseArrayMap<ItemInfo> getHotseatItems() {
+        return mModelCallbacks.getHotseatItems();
+    }
+
+    /** Returns the index of the given hotseat item, or -1 if not found. */
+    public int getHotseatItemIndex(ItemInfo itemInfo) {
+        IntSparseArrayMap<ItemInfo> hotseatItems = mModelCallbacks.getHotseatItems();
+        for (int i = 0; i < hotseatItems.size(); i++) {
+            if (TaskItemInfo.isSameItem(hotseatItems.valueAt(i), itemInfo)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     /**
      * Returns the first icon to match the given parameter, in priority from:
      * 1) Icons directly on Taskbar
      * 2) FolderIcon of the Folder containing the given icon
-     * 3) All Apps button
+     * 3) All Apps button if defaultToAllApps is true or null if defaultToAllApps is false
      */
-    public View getFirstIconMatch(Predicate<ItemInfo> matcher) {
+    public View getFirstIconMatch(Predicate<ItemInfo> matcher, Boolean defaultToAllApps) {
         View icon = mModelCallbacks.getFirstMatch(matcher, ItemInfoMatcher.forFolderMatch(matcher));
-        return icon != null ? icon : mTaskbarView.getAllAppsButtonContainer();
+        View defaultView = defaultToAllApps ? mTaskbarView.getAllAppsButtonContainer() : null;
+        return icon != null ? icon : defaultView;
     }
 
     /**
@@ -1317,100 +1558,38 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Called when there's a change in running apps to update the UI. */
     public void commitRunningAppsToUI() {
         mModelCallbacks.commitRunningAppsToUI();
-        if (!mActivity.isTransientTaskbar() && mTaskbarView.getLayoutTransition() == null) {
+        if (mTaskbarView.getLayoutTransition() == null) {
             // Set up after the first commit so that the initial recents do not animate (janky).
-            mTaskbarView.setLayoutTransition(createLayoutTransitionForRunningApps());
+            TaskbarLayoutTransitionFactory factory = new TaskbarLayoutTransitionFactory(
+                    mTransitionEndBoundsChangedNotifier, mUpdateRunningStateOnDisappear);
+            if (!Flags.enableTaskbarIconContainer()) {
+                mTaskbarView.setLayoutTransition(factory.createForTaskbarView());
+            }
+            Optional.ofNullable(mTaskbarView.getTaskbarHotseatIconsContainer()).ifPresent(
+                    c -> c.setLayoutTransition(factory.createForTaskbarContainer()));
         }
     }
 
-    private LayoutTransition createLayoutTransitionForRunningApps() {
-        LayoutTransition layoutTransition = new LayoutTransition();
-        layoutTransition.setDuration(TRANSITION_DEFAULT_DURATION);
-        layoutTransition.addTransitionListener(new TransitionListener() {
+    /** Called when there's a change in handoff suggestions to update the UI. */
+    public void commitHandoffSuggestionsToUI() {
+        if (!android.companion.Flags.taskContinuity()) {
+            return;
+        }
 
-            @Override
-            public void startTransition(
-                    LayoutTransition transition, ViewGroup container, View view, int type) {
-                if (type == APPEARING) {
-                    view.setAlpha(0f);
-                    view.setScaleX(0f);
-                    view.setScaleY(0f);
-                } else if (type == DISAPPEARING && view instanceof BubbleTextView btv) {
-                    // Running state updates happen after removing this view, so update it here.
-                    updateRunningState(btv);
-                }
-            }
-
-            @Override
-            public void endTransition(
-                    LayoutTransition transition, ViewGroup container, View view, int type) {
-                // Do nothing.
-            }
-        });
-        layoutTransition.addTransitionListener(mTransitionEndBoundsChangedNotifier);
-
-        // Appearing.
-        AnimatorSet appearingSet = new AnimatorSet();
-        Animator appearingAlphaAnimator = ObjectAnimator.ofFloat(null, "alpha", 0f, 1f);
-        appearingAlphaAnimator.setInterpolator(Interpolators.clampToProgress(LINEAR, 0f,
-                (float) TRANSITION_FADE_IN_DURATION / TRANSITION_DEFAULT_DURATION));
-        Animator appearingScaleAnimator = ObjectAnimator.ofFloat(null, SCALE_PROPERTY, 0f, 1f);
-        appearingScaleAnimator.setInterpolator(EMPHASIZED);
-        appearingSet.playTogether(appearingAlphaAnimator, appearingScaleAnimator);
-        layoutTransition.setAnimator(APPEARING, appearingSet);
-        layoutTransition.setStartDelay(APPEARING, TRANSITION_DELAY);
-
-        // Disappearing.
-        AnimatorSet disappearingSet = new AnimatorSet();
-        Animator disappearingAlphaAnimator = ObjectAnimator.ofFloat(null, "alpha", 1f, 0f);
-        disappearingAlphaAnimator.setInterpolator(Interpolators.clampToProgress(LINEAR,
-                (float) TRANSITION_DELAY / TRANSITION_DEFAULT_DURATION,
-                (float) (TRANSITION_DELAY + TRANSITION_FADE_OUT_DURATION)
-                        / TRANSITION_DEFAULT_DURATION));
-        Animator disappearingScaleAnimator = ObjectAnimator.ofFloat(null, SCALE_PROPERTY, 1f, 0f);
-        disappearingScaleAnimator.setInterpolator(EMPHASIZED);
-        disappearingSet.playTogether(disappearingAlphaAnimator, disappearingScaleAnimator);
-        layoutTransition.setAnimator(DISAPPEARING, disappearingSet);
-
-        // Change transitions.
-        FloatProperty<View> translateXPinning = new FloatProperty<>("translateXPinning") {
-            @Override
-            public void setValue(View view, float value) {
-                getTranslationXForPinning(view).setValue(value);
-            }
-
-            @Override
-            public Float get(View view) {
-                return getTranslationXForPinning(view).getValue();
-            }
-
-            private MultiProperty getTranslationXForPinning(View view) {
-                return ((Reorderable) view).getTranslateDelegate()
-                        .getTranslationX(INDEX_TASKBAR_PINNING_ANIM);
-            }
-        };
-        AnimatorSet changeSet = new AnimatorSet();
-        changeSet.playTogether(
-                layoutTransition.getAnimator(CHANGE_APPEARING),
-                ObjectAnimator.ofFloat(null, translateXPinning, 0f, 1f));
-
-        // Change appearing.
-        layoutTransition.setAnimator(CHANGE_APPEARING, changeSet);
-        layoutTransition.setInterpolator(CHANGE_APPEARING, EMPHASIZED);
-
-        // Change disappearing.
-        layoutTransition.setAnimator(CHANGE_DISAPPEARING, changeSet);
-        layoutTransition.setInterpolator(CHANGE_DISAPPEARING, EMPHASIZED);
-        layoutTransition.setStartDelay(CHANGE_DISAPPEARING, TRANSITION_DELAY);
-
-        return layoutTransition;
+        mModelCallbacks.commitHandoffSuggestionsToUI();
     }
 
+    /** Returns whether a LayoutTransition is currently running on any Taskbar ViewGroup. */
+    private boolean isAnyTaskbarAppTransitionRunning() {
+        return isTaskbarAppTransitionRunning(mTaskbarView)
+                || isTaskbarAppTransitionRunning(mTaskbarView.getTaskbarHotseatIconsContainer());
+    }
 
-    /** Returns whether a LayoutTransition is currently running on the TaskbarView. */
-    public boolean isTaskbarAppTransitionRunning() {
-        LayoutTransition transition = mTaskbarView.getLayoutTransition();
-        return transition != null && transition.isRunning();
+    private static boolean isTaskbarAppTransitionRunning(@Nullable ViewGroup viewGroup) {
+        return Optional.ofNullable(viewGroup)
+                .map(ViewGroup::getLayoutTransition)
+                .map(LayoutTransition::isRunning)
+                .orElse(false);
     }
 
     public boolean isTaskbarInMinimalState() {
@@ -1421,22 +1600,94 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
      * To be called when the given Task is updated, so that we can tell TaskbarView to also update.
      * @param task The Task whose e.g. icon changed.
      */
-    public void onTaskUpdated(Task task) {
+    public void onTaskUpdated(Task task, GroupTask parentGroupTask) {
+        if (mTaskbarView.getRecentsAppIconContainer() != null) {
+            mTaskbarView.getRecentsAppIconContainer().onTaskUpdated(task, parentGroupTask);
+            return;
+        }
         // Find the icon view(s) that changed.
         for (View view : mTaskbarView.getIconViews()) {
-            if (view instanceof BubbleTextView btv
-                    && view.getTag() instanceof GroupTask groupTask) {
-                if (groupTask.containsTask(task.key.id)) {
-                    mTaskbarView.applyGroupTaskToBubbleTextView(btv, groupTask);
+            Object tag = view.getTag();
+            if (view instanceof BubbleTextView btv && tag instanceof SingleTask st) {
+                if (st.containsTask(task.key.id)) {
+                    mTaskbarView.applySingleTaskToBubbleTextView(btv, st);
+                    updateDescriptionWithRunningState(btv);
                 }
             } else if (view instanceof AppPairIcon appPairIcon
                     && view.getTag() instanceof SplitTask st
                     && st.containsTask(task.key.id)) {
                 appPairIcon.updateInfo(st.toAppPairInfo());
-            } else if (view instanceof TaskbarOverflowView overflowButton) {
-                overflowButton.updateTaskIsShown(task);
+            } else if (view instanceof TaskbarOverflowView overflowButton
+                    && parentGroupTask instanceof SingleTask singleTask) {
+                overflowButton.updateTaskIsShown(singleTask);
             }
         }
+    }
+
+    /**
+     * To be called when a {@link DesktopTask} for a {@link BubbleTextView} is updated.
+     */
+    public void onDesktopTaskUpdated(DesktopTask task) {
+        if (mTaskbarView.getRecentsAppIconContainer() != null) {
+            mTaskbarView.getRecentsAppIconContainer().onDesktopTaskUpdated(task);
+            return;
+        }
+        for (View view : mTaskbarView.getIconViews()) {
+            if (view instanceof BubbleTextView btv && task.equals(view.getTag())) {
+                mTaskbarView.applyDesktopTaskToBubbleTextView(btv, task);
+            }
+        }
+    }
+
+    public void onHandoffSuggestionUpdated(HandoffSuggestion suggestion) {
+        // Find the icon view(s) that changed.
+        for (View view : mTaskbarView.getIconViews()) {
+            if (view instanceof PredictedAppIcon pai
+                    && view.getTag() instanceof HandoffSuggestion handoffSuggestion
+                    && handoffSuggestion.equals(suggestion)) {
+                mTaskbarView.applyHandoffSuggestionToPredictedAppIcon(pai, suggestion);
+            }
+        }
+    }
+
+    OverflownAppsContainerController getOverflownAppsContainerController() {
+        return mOverflownAppsContainerController;
+    }
+
+    void openOverflowContainer() {
+        TaskbarOverflowView overflowIcon = mTaskbarView.getTaskbarPinnedOverflowView();
+        if (overflowIcon == null) {
+            return;
+        }
+        mOverflownAppsContainerController.openOverflownAppsView(overflowIcon);
+    }
+
+    void closeOverflowContainer() {
+        mOverflownAppsContainerController.closeOverflownAppsView();
+    }
+
+    @VisibleForTesting
+    boolean isOverflowContainerShowing() {
+        return mOverflownAppsContainerController.isOpen();
+    }
+
+    /**
+     * Updates the remote apps button with the given info, or hides it if null.
+     */
+    public void updateRemoteAppsButton(@Nullable WorkspaceItemInfo info) {
+        boolean isVisible = info != null;
+        mTaskbarView.setRemoteAppsButtonShown(isVisible);
+        if (isVisible) {
+            mTaskbarView.getRemoteAppsButtonContainer().updateIcon(info);
+        }
+        if (mTaskbarView.updateMaxNumIcons()) {
+            commitRunningAppsToUI();
+        }
+    }
+
+    @Nullable
+    public TaskbarRemoteAppsButtonContainer getRemoteAppsButtonContainer() {
+        return mTaskbarView.getRemoteAppsButtonContainer();
     }
 
     @Override
@@ -1474,19 +1725,23 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         public void startTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount++;
+
+            if (mActivity.isTaskbarWindowFullscreen()) {
+                mActivity.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICONS_TRANSITION);
+            }
         }
 
         @Override
         public void endTransition(
                 LayoutTransition transition, ViewGroup container, View view, int type) {
             mRunningTransitionsCount--;
-            if (mRunningTransitionsCount == 0
-                    && !mControllers.taskbarPopupController.isPopupOpened()) {
+
+            if (mRunningTransitionsCount == 0) {
                 // Reset the taskbar window size to default after all animations are done so
                 // there won't be janky animation with window resize.
-                mActivity.setTaskbarWindowFullscreen(false);
+                mActivity.setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_ICONS_TRANSITION);
             }
-            if (!transition.isRunning() && !mIsCanceled) {
+            if (!isAnyTaskbarAppTransitionRunning() && !mIsCanceled) {
                 mControllers.uiController.onIconLayoutBoundsChanged();
             }
         }

@@ -9,7 +9,8 @@
 -keepclasseswithmembernames class com.android.systemui.shared.** {*;}
 -keep,allowshrinking,allowoptimization class com.android.quickstep.** {*;}
 -keepclasseswithmembernames class com.android.quickstep.** {*;}
-
+-keep class android.gui.BoxShadowSettings
+-keep class android.gui.BorderSettings
 # Proguard will strip methods required for talkback to properly scroll to
 # next row when focus is on the last item of last row when using a RecyclerView
 # Keep optimized and shrunk proguard to prevent issues like this when using
@@ -38,6 +39,10 @@
     public float getProgress();
 }
 
+# The Jetpack animation-tooling-internal library is internal and
+# unavailable to published libraries.
+-dontwarn androidx.compose.animation.tooling.**
+
 # BUG(70852369): Surpress additional warnings after changing from Proguard to R8
 -dontwarn android.app.**
 -dontwarn android.graphics.**
@@ -51,3 +56,29 @@
 # platform version.  We know about them, and they are safe.
 -dontwarn android.support.**
 -dontwarn org.apache.http.**
+
+# Explicitly keep these for Shark Heap Analysis in tests
+-keep class com.android.launcher3.util.BaseContext {
+  *;
+}
+-keep class com.android.launcher3.util.LifecycleRegistryWrapper {
+  *;
+}
+-keep class androidx.lifecycle.LifecycleRegistry {
+  *;
+}
+
+# Keep all classes annotated with @AppFunctionSerializable and their members.
+# These classes are serialized and their structure must be preserved.
+-keep @androidx.appfunctions.AppFunctionSerializable class * {
+    <fields>;
+    <init>(...);
+}
+
+# Force keep the MainDispatcherFactory interface and all implementations
+# to prevent ExceptionInInitializerError ("Module with the Main dispatcher
+# is missing") in tests.
+-keep interface kotlinx.coroutines.internal.MainDispatcherFactory { *; }
+-keep class * implements kotlinx.coroutines.internal.MainDispatcherFactory {
+    public <init>();
+}

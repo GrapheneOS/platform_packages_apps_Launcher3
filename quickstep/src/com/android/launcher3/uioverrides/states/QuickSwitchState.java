@@ -17,7 +17,6 @@ package com.android.launcher3.uioverrides.states;
 
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_BACKGROUND;
 
-import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherUiState;
 
@@ -52,12 +51,13 @@ public class QuickSwitchState extends BackgroundAppState {
     }
 
     @Override
-    public boolean isTaskbarStashed(DeviceProfile deviceProfile) {
-        return !deviceProfile.isTaskbarPresentInApps;
+    public boolean isTaskbarStashed(LauncherUiState launcherUiState) {
+        return launcherUiState.isTaskbarStashedInApp();
     }
 
     @Override
     public boolean detachDesktopCarousel() {
         return true;
     }
+
 }

@@ -20,28 +20,30 @@ import android.R
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInstaller.SessionParams
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.LauncherModel
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_PAIR
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.UtilitiesKt.isPersistedModelItem
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.util.Executors.MAIN_EXECUTOR
-import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.LauncherModelHelper.TEST_ACTIVITY
 import com.android.launcher3.util.LauncherModelHelper.TEST_ACTIVITY2
 import com.android.launcher3.util.LauncherModelHelper.TEST_PACKAGE
 import com.android.launcher3.util.ModelTestExtensions.bgDataModel
+import com.android.launcher3.util.ModelTestExtensions.setEmptyModelLayout
+import com.android.launcher3.util.ModelTestExtensions.setModelLayout
 import java.util.function.Supplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,15 +65,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LayoutImportExportHelperTest {
     @get:Rule val context = SandboxApplication().withModelDependency()
-    @get:Rule val layout = LayoutResource(context)
-
-    private val model: LauncherModel
-        get() = context.appComponent.testableModelState.model
 
     private val workspaceItems: List<ItemInfo>
         get() =
             context.bgDataModel.itemsIdMap.filter {
-                it.container == CONTAINER_DESKTOP || it.container == CONTAINER_HOTSEAT
+                it.isPersistedModelItem() &&
+                    (it.container == CONTAINER_DESKTOP || it.container == CONTAINER_HOTSEAT)
             }
 
     @Test
@@ -204,7 +203,7 @@ class LayoutImportExportHelperTest {
                 .build()
         ) {
             1 == workspaceItems.size &&
-                ITEM_TYPE_APP_PAIR == workspaceItems[0].itemType &&
+                ITEM_TYPE_APP_GROUP == workspaceItems[0].itemType &&
                 2 == (workspaceItems[0] as AppPairInfo).getContents().size &&
                 "CustomAppPair" == workspaceItems[0].title
         }
@@ -227,10 +226,36 @@ class LayoutImportExportHelperTest {
             val folderInfo = workspaceItems[0] as FolderInfo
             val appPairInfo = folderInfo.getContents()[1] as AppPairInfo
 
-            ITEM_TYPE_APP_PAIR == appPairInfo.itemType &&
+            ITEM_TYPE_APP_GROUP == appPairInfo.itemType &&
                 2 == appPairInfo.getContents().size &&
                 "CustomAppPair" == appPairInfo.title
         }
+    }
+
+    @Test
+    fun exportIncludesNewAttributes() {
+        context.setEmptyModelLayout()
+        val exportedXml =
+            context.appComponent.layoutImportExportHelper.exportModelDbAsXmlFuture().get()
+        assertTrue(exportedXml.contains("sourceDevice=\"${Build.MANUFACTURER}\""))
+        assertFalse(exportedXml.contains("allAppsVerticalGestureEduRequired=\"true\""))
+    }
+
+    @Test
+    fun importExtractsAttributesToPrefs() {
+        val sourceDevice = "test_source_device"
+        val layoutXml =
+            LauncherLayoutBuilder(
+                    sourceDevice = sourceDevice,
+                    allAppsVerticalGestureEduRequired = true,
+                )
+                .build()
+
+        context.appComponent.layoutImportExportHelper.importModelFromXml(layoutXml)
+
+        val prefs = LauncherPrefs.get(context)
+        assertEquals(sourceDevice, prefs.get(LauncherPrefs.RESTORED_SOURCE_DEVICE))
+        assertTrue(prefs.get(LauncherPrefs.ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED))
     }
 
     @Test
@@ -250,7 +275,7 @@ class LayoutImportExportHelperTest {
                 .addApp(TEST_PACKAGE, TEST_ACTIVITY)
                 .addApp(TEST_PACKAGE, TEST_ACTIVITY2)
                 .build()
-        LayoutImportExportHelper.importModelFromXml(context, layoutXml.build())
+        context.appComponent.layoutImportExportHelper.importModelFromXml(layoutXml.build())
         assertEquals(differentGridOption.numRows, idp.numRows)
         assertEquals(differentGridOption.numColumns, idp.numColumns)
     }
@@ -259,24 +284,18 @@ class LayoutImportExportHelperTest {
         layoutBuilder: LauncherLayoutBuilder,
         verification: Supplier<Boolean>,
     ) {
-        layout.set(layoutBuilder)
+        context.setModelLayout(layoutBuilder)
         assertTrue(verification.get())
 
-        val exportedXml = LayoutImportExportHelper.exportModelDbAsXmlFuture(context).get()
+        val exportedXml =
+            context.appComponent.layoutImportExportHelper.exportModelDbAsXmlFuture().get()
 
         // To test the exported XML, we merely clear the DB and re-load it. If the XML is
         // well-formatted, it will be loaded into the DB properly. Otherwise, it will be rejected.
-        MODEL_EXECUTOR.submit {
-                try {
-                    model.modelDbController.createEmptyDB()
-                } catch (_: Exception) {}
-            }
-            .get()
-        MAIN_EXECUTOR.submit { model.forceReload() }.get()
-        MODEL_EXECUTOR.submit {}.get()
+        context.setEmptyModelLayout()
         assertFalse(verification.get())
 
-        LayoutImportExportHelper.importModelFromXml(context, exportedXml)
+        context.setModelLayout(exportedXml)
         assertTrue(verification.get())
     }
 }

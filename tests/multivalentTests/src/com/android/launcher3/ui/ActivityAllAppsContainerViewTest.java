@@ -20,52 +20,66 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.doReturn;
 
 import android.content.ComponentName;
 import android.content.Intent;
-import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.View;
 
+import androidx.test.annotation.UiThreadTest;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-import androidx.test.runner.AndroidJUnit4;
 
+import com.android.launcher3.Flags;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
+import com.android.launcher3.allapps.AlphabeticalAppsList;
+import com.android.launcher3.allapps.SearchRecyclerView;
 import com.android.launcher3.allapps.WorkProfileManager;
+import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.taskbar.TaskbarInteractor;
+import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
 import com.android.launcher3.util.UserIconInfo;
+import com.android.launcher3.util.rule.MockUsersRule;
+import com.android.launcher3.util.rule.MockUsersRule.MockUser;
+import com.android.users.UserType;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
+@MockUser(userType = UserType.MAIN)
+@MockUser(userType = UserType.WORK)
 public class ActivityAllAppsContainerViewTest {
 
-    private static final UserHandle WORK_HANDLE = new UserHandle(13);
-
     @Rule public MockitoRule mockitoRule = MockitoJUnit.rule();
-    @Rule public TestActivityContext mContext = new TestActivityContext();
+    @Rule public SandboxApplication app = new SandboxApplication().withModelDependency();
+    @Rule public MockUsersRule mockUserRule = new MockUsersRule(app);
+    @Rule public TestActivityContext mContext = new TestActivityContext(app);
+
+    private UserHandle mWorkHandle;
 
     @Mock
     private StatsLogManager mStatsLogManager;
     @Mock
-    private UserCache mUserCache;
-    @Mock
-    private UserManager mUserManager;
+    private TaskbarInteractor mTaskbarInteractor;
     private AppInfo[] mWorkAppInfo;
     private ActivityAllAppsContainerView<?> mActivityAllAppsContainerView;
     private WorkProfileManager mWorkManager;
@@ -75,18 +89,15 @@ public class ActivityAllAppsContainerViewTest {
     @Before
     public void setUp() {
         mActivityAllAppsContainerView = new ActivityAllAppsContainerView(mContext);
-        when(mUserCache.getUserProfiles())
-                .thenReturn(Arrays.asList(Process.myUserHandle(), WORK_HANDLE));
-        when(mUserCache.getUserInfo(Process.myUserHandle()))
-                .thenReturn(new UserIconInfo(Process.myUserHandle(), 0));
-        when(mUserCache.getUserInfo(WORK_HANDLE))
-                .thenReturn(new UserIconInfo(WORK_HANDLE, 1));
-        mWorkManager = new WorkProfileManager(mUserManager, mActivityAllAppsContainerView,
-                mStatsLogManager, mUserCache);
+        mWorkHandle = mockUserRule.findUser(UserIconInfo::isWork);
+        mContext.setMyTaskbarInteractor(mTaskbarInteractor);
+
+        mWorkManager = new WorkProfileManager(mActivityAllAppsContainerView,
+                mStatsLogManager, UserCache.getInstance(app));
         mActivityAllAppsContainerView.setWorkManager(mWorkManager);
         ComponentName componentName = new ComponentName(mContext,
                 "com.android.launcher3.tests.Activity" + "Gmail");
-        AppInfo gmailWorkAppInfo = new AppInfo(componentName, "Gmail", WORK_HANDLE, new Intent());
+        AppInfo gmailWorkAppInfo = new AppInfo(componentName, "Gmail", mWorkHandle, new Intent());
         mWorkAppInfo = new AppInfo[]{gmailWorkAppInfo};
     }
 
@@ -111,18 +122,106 @@ public class ActivityAllAppsContainerViewTest {
     @Test
     public void testWorkProfileEnabled_requestQuietModeCalledCorrectly() throws Exception {
         /* Setup */
-        when(mUserManager.requestQuietModeEnabled(false, WORK_HANDLE))
-                .thenReturn(true);
+        UserManager userManager = app.spyService(UserManager.class);
+        doReturn(true).when(userManager).requestQuietModeEnabled(false, mWorkHandle);
 
         /* Execution */
         mWorkManager.setWorkProfileEnabled(true);
 
         /* Assertion */
         awaitTasksCompleted();
-        Mockito.verify(mUserManager).requestQuietModeEnabled(false, WORK_HANDLE);
+        verify(userManager).requestQuietModeEnabled(false, mWorkHandle);
+    }
+
+    @Test
+    public void testSetVisibility_isGone() {
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    public void testSetVisibility_isInvisible() {
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        mActivityAllAppsContainerView.setVisibility(View.INVISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.INVISIBLE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenSurfaceEnabledandTaskbarInteractorNotNull_doesNotChange() {
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenSurfaceEnabledandTaskbarInteractorIsNull_becomesVisible() {
+        mContext.setMyTaskbarInteractor(null);
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    public void testSetVisibility_whenAllAppsSurfaceDisabled_becomesVisible() {
+        mActivityAllAppsContainerView.setVisibility(View.GONE);
+        mActivityAllAppsContainerView.setVisibility(View.VISIBLE);
+        assertThat(mActivityAllAppsContainerView.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @Test
+    @UiThreadTest
+    public void testSetSearchResults_whenShouldScrollToTopIsFalse_doesNotScrollToTop() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ false);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+    }
+
+    @Test
+    @UiThreadTest
+    public void testSetSearchResults_whenShouldScrollToTopIsTrue_scrollToTop() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(1)).scrollToTop();
+
+        appsContainerViewSpy.setSearchResults(new ArrayList<>(),
+                /*shouldScrollToTopOnChange*/ true);
+        verify(appsContainerViewSpy.getSearchRecyclerView(), times(2)).scrollToTop();
     }
 
     private static void awaitTasksCompleted() throws Exception {
         UI_HELPER_EXECUTOR.submit(() -> null).get();
+    }
+
+    private ActivityAllAppsContainerView<?> setupMocksForSearchTest() {
+        ActivityAllAppsContainerView<?> appsContainerViewSpy =
+                spy(mActivityAllAppsContainerView);
+
+        SearchRecyclerView searchRecyclerViewMock = mock(SearchRecyclerView.class);
+        doReturn(searchRecyclerViewMock).when(appsContainerViewSpy).getSearchRecyclerView();
+
+        SearchAdapterProvider<?> searchAdapterProviderMock =
+                mock(SearchAdapterProvider.class);
+        doReturn(searchAdapterProviderMock).when(appsContainerViewSpy).getMainAdapterProvider();
+
+        AlphabeticalAppsList searchResultListMock = mock(AlphabeticalAppsList.class);
+        doReturn(searchResultListMock).when(appsContainerViewSpy).getSearchResultList();
+        doReturn(true).when(searchResultListMock).setSearchResults(any());
+        doNothing().when(appsContainerViewSpy).animateToSearchState(anyBoolean());
+
+        return appsContainerViewSpy;
     }
 }

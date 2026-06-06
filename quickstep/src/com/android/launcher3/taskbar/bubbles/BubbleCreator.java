@@ -35,6 +35,7 @@ import android.content.pm.ShortcutInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
 import android.os.UserHandle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -49,6 +50,9 @@ import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.BubbleIconFactory;
 import com.android.launcher3.shortcuts.ShortcutRequest;
 import com.android.launcher3.taskbar.bubbles.flyout.BubbleBarFlyoutMessage;
+import com.android.launcher3.taskbar.bubbles.model.BubbleIcon;
+import com.android.launcher3.util.UserIconInfo;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.shared.bubbles.BubbleInfo;
 import com.android.wm.shell.shared.bubbles.ParcelableFlyoutMessage;
 
@@ -103,11 +107,21 @@ public class BubbleCreator {
             Log.w(TAG, "Unable to find appInfo: " + info.getPackageName());
             return null;
         }
-        // TODO: Can use BubbleInfo to get icon and label
         PackageManager pm = context.getPackageManager();
         String appName = info.getAppName();
-        Drawable appIcon = appInfo.loadUnbadgedIcon(pm);
-
+        Drawable appIcon = null;
+        // Prioritize the icon provided in BubbleInfo. This icon is resolved by WMShell
+        // (BubbleData) to be the activity-specific icon.
+        if (info.isApp()) {
+            Icon iconFromBubbleInfo = info.getIcon();
+            if (iconFromBubbleInfo != null) {
+                appIcon = iconFromBubbleInfo.loadDrawable(context);
+            }
+        }
+        // Fallback to loading the application's unbadged icon
+        if (appIcon == null) {
+            appIcon = appInfo.loadUnbadgedIcon(pm);
+        }
         return populateBubble(context, info, appIcon, appName, barView, existingBubble);
     }
 
@@ -117,8 +131,7 @@ public class BubbleCreator {
     @Nullable
     @VisibleForTesting
     public BubbleBarBubble populateBubble(Context context, BubbleInfo info,
-            Drawable appIcon, String appName,
-            ViewGroup barView,
+            Drawable appIcon, String appName, ViewGroup barView,
             @Nullable BubbleBarBubble existingBubble) {
         boolean isImportantConvo = info.isImportantConversation();
         ShortcutRequest.QueryResult result = new ShortcutRequest(context,
@@ -134,16 +147,14 @@ public class BubbleCreator {
                     + " with shortcutId: " + info.getShortcutId());
         }
 
+        UserIconInfo userIconInfo = new UserIconInfo(
+                UserHandle.of(info.getUserId()), info.getUserType());
+
         // Badged bubble image
-        Drawable bubbleDrawable = mIconFactory.getBubbleDrawable(
-                context, shortcutInfo, info.getIcon());
-        if (bubbleDrawable == null) {
-            // Default to app icon
-            bubbleDrawable = appIcon;
-        }
+        BubbleIcon bubbleIcon =
+                getBubbleIcon(context, info, appIcon, shortcutInfo, mIconFactory, userIconInfo);
         BitmapInfo badgeBitmapInfo = mIconFactory.getBadgeBitmap(
-                appIcon, new UserHandle(info.getUserId()), isImportantConvo);
-        Bitmap bubbleBitmap = mIconFactory.getBubbleBitmap(bubbleDrawable);
+                appIcon, userIconInfo, isImportantConvo);
 
         int dotColor = ColorUtils.blendARGB(badgeBitmapInfo.color,
                 Color.WHITE, WHITE_SCRIM_ALPHA / 255f);
@@ -157,19 +168,35 @@ public class BubbleCreator {
                     R.layout.bubblebar_item_view, barView, false /* attachToRoot */);
 
             BubbleBarBubble bubble = new BubbleBarBubble(info, bubbleView,
-                    badgeBitmapInfo, bubbleBitmap, dotColor, appName, flyoutMessage);
+                    badgeBitmapInfo, bubbleIcon, dotColor, appName, flyoutMessage);
             bubbleView.setBubble(bubble);
             return bubble;
         } else {
             // If we already have a bubble (so it already has an inflated view), update it.
             existingBubble.setInfo(info);
             existingBubble.setBadge(badgeBitmapInfo);
-            existingBubble.setIcon(bubbleBitmap);
+            existingBubble.setIcon(bubbleIcon);
             existingBubble.setDotColor(dotColor);
             existingBubble.setAppName(appName);
             existingBubble.setFlyoutMessage(flyoutMessage);
             return existingBubble;
         }
+    }
+
+    private static BubbleIcon getBubbleIcon(Context context, BubbleInfo info, Drawable appIcon,
+            ShortcutInfo shortcutInfo, BubbleIconFactory iconFactory, UserIconInfo userIconInfo) {
+        if (info.isApp()) {
+            return new BubbleIcon.AppIcon(
+                    iconFactory.getAppBubbleBitmapInfo(appIcon, userIconInfo));
+        }
+
+        Drawable bubbleDrawable =
+                iconFactory.getBubbleDrawable(context, shortcutInfo, info.getIcon());
+        if (bubbleDrawable == null) {
+            // Default to app icon
+            bubbleDrawable = appIcon;
+        }
+        return new BubbleIcon.Custom(iconFactory.getBubbleBitmap(bubbleDrawable));
     }
 
     @Nullable
@@ -209,5 +236,4 @@ public class BubbleCreator {
                         .setBitmapGenerationMode(MODE_WITH_SHADOW)
                         .setExtractedColor(Color.TRANSPARENT)).icon;
     }
-
 }

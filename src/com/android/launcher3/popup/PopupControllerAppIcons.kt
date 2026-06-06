@@ -16,13 +16,13 @@
 
 package com.android.launcher3.popup
 
-import android.content.Context
+import android.os.Trace
 import android.view.View
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
-import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.popup.PopupContainerWithArrow.Companion.getOpen
+import com.android.launcher3.popup.ui.PopupItem
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.ShortcutUtil
 import com.android.launcher3.views.ActivityContext
@@ -32,42 +32,72 @@ import java.util.stream.Collectors
  * Controller for app icons. It handles actions for the popups such as showing and dismissing
  * popups. This is used for icons and shortcuts in the workspace, hotseat, and all apps.
  */
-class PopupControllerForAppIcon<T> : PopupController<T> where T : Context, T : ActivityContext {
+class PopupControllerForAppIcon : PopupController {
+
     override fun show(view: View): Popup? {
+        val container: PopupContainer<ActivityContext>
         val icon = view as BubbleTextView
-        val launcher = Launcher.getLauncher(icon.context)
-        if (getOpen(launcher) != null) {
-            // There is already an items container open, so don't open this one.
-            icon.clearFocus()
-            return null
-        }
+        val activityContext: ActivityContext = ActivityContext.lookupContext(icon.context)
         val item = icon.tag as ItemInfo
-        if (!ShortcutUtil.supportsShortcuts(item)) {
-            return null
+        try {
+            Trace.beginSection("showPopupMenu")
+            if (PopupContainer.getOpen(activityContext) != null) {
+                // There is already an items container open, so don't open this one.
+                icon.clearFocus()
+                return null
+            }
+            if (!ShortcutUtil.supportsShortcuts(item)) {
+                return null
+            }
+            val popupDataProvider = activityContext.activityComponent.popupDataProvider
+            val deepShortcutCount = popupDataProvider.getShortcutCountForItem(item)
+            val systemShortcuts =
+                activityContext
+                    .getSupportedShortcuts(item)
+                    .map<SystemShortcut<ActivityContext>> { s ->
+                        s.getShortcut(activityContext, item, icon)
+                    }
+                    .filter { it != null }
+                    .collect(Collectors.toList())
+
+            container =
+                PopupContainerWithArrow.create(
+                    context = activityContext.asContext(),
+                    originalView = icon,
+                    itemInfo = item,
+                )
+            container.deepShortcutDragHandler =
+                LauncherDeepShortcutDragHandler(activityContext as Launcher, container)
+            container.configureForLauncher(activityContext, item)
+            if (Flags.expandableLongPressMenu()) {
+                val systemShortcutRedesign =
+                    systemShortcuts.map { shortcut ->
+                        PopupItem(
+                            iconResId = shortcut.iconResId,
+                            labelResId = shortcut.labelResId,
+                            popupAction = { shortcut.onClick(view) },
+                            category =
+                                if (shortcut.mIsCollapsible) PopupCategory.SYSTEM_SHORTCUT
+                                else PopupCategory.SYSTEM_SHORTCUT_FIXED,
+                        )
+                    }
+
+                container.showComposePopup(
+                    if (view.showingMinimalPopup) emptyList() else systemShortcutRedesign,
+                    deepShortcutCount,
+                )
+            } else {
+                container.populateAndShowRows(
+                    deepShortcutCount,
+                    if (view.showingMinimalPopup) emptyList() else systemShortcuts,
+                )
+            }
+            activityContext.refreshAndBindWidgetsForPackageUser(PackageUserKey.fromItemInfo(item))
+            container.requestFocus()
+        } finally {
+            logEvent(activityContext.statsLogManager, item.itemType, PopupEvent.OPEN)
+            Trace.endSection()
         }
-        val popupDataProvider = launcher.activityComponent.popupDataProvider
-        val deepShortcutCount = popupDataProvider.getShortcutCountForItem(item)
-        val systemShortcuts =
-            launcher
-                .getSupportedShortcuts(item.container)
-                .map<SystemShortcut<Launcher>> { s ->
-                    s.getShortcut(launcher, item, icon) as SystemShortcut<Launcher>?
-                }
-                .filter { it != null }
-                .collect(Collectors.toList())
-
-        val container: PopupContainerWithArrow<Launcher> =
-            launcher.layoutInflater.inflate(R.layout.popup_container, launcher.dragLayer, false)
-                as PopupContainerWithArrow<Launcher>
-
-        container.configureForLauncher(launcher, item)
-        container.populateAndShowRows(icon, deepShortcutCount, systemShortcuts)
-        launcher.refreshAndBindWidgetsForPackageUser(PackageUserKey.fromItemInfo(item))
-        container.requestFocus()
         return container
-    }
-
-    override fun dismiss() {
-        TODO("Not yet implemented")
     }
 }

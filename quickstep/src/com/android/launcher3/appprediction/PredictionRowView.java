@@ -34,7 +34,6 @@ import androidx.annotation.Nullable;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.FloatingHeaderRow;
@@ -85,7 +84,8 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
         mFocusHelper = new SimpleFocusIndicatorHelper(this);
         mActivityContext = ActivityContext.lookupContext(context);
-        mNumPredictedAppsPerRow = mActivityContext.getDeviceProfile().numShownAllAppsColumns;
+        mNumPredictedAppsPerRow =
+                mActivityContext.getDeviceProfile().getAllAppsProfile().getNumShownAllAppsColumns();
         mTopRowExtraHeight = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_search_top_row_extra_height);
         mVerticalPadding = getResources().getDimensionPixelSize(
@@ -199,7 +199,7 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
-        mNumPredictedAppsPerRow = dp.numShownAllAppsColumns;
+        mNumPredictedAppsPerRow = dp.getAllAppsProfile().getNumShownAllAppsColumns();
         removeAllViews();
         applyPredictionApps();
     }
@@ -230,16 +230,7 @@ public class PredictionRowView<T extends Context & ActivityContext>
                 icon.setOnFocusChangeListener(mFocusHelper);
 
                 LayoutParams lp = (LayoutParams) icon.getLayoutParams();
-                if (Flags.enableFocusOutline()) {
-                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                } else {
-                    // Ensure the all apps icon height matches the workspace icons in portrait mode.
-                    lp.height =
-                            mActivityContext
-                                    .getDeviceProfile()
-                                    .getAllAppsProfile()
-                                    .getCellHeightPx();
-                }
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                 lp.width = 0;
                 lp.weight = 1;
                 addView(icon);

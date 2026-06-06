@@ -16,16 +16,212 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import android.util.Log
+import android.widget.Toast
+import androidx.annotation.StringRes
+import com.android.launcher3.Flags.enableHomeScreenFilesTrashing
 import com.android.launcher3.Flags.showFilesOnHomeScreen
+import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
+import com.android.launcher3.R
+import com.android.launcher3.Workspace
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemCoordinates
+import com.android.launcher3.util.ClipboardUtil
+import com.android.launcher3.util.PluralMessageFormat
+import com.android.launcher3.util.runOnFirstFailure
+import com.android.launcher3.views.ActivityContext
+import com.android.providers.media.flags.Flags.enableTrashAndRestoreByFilePathApi
 
 /** Other utility methods related to managing files on the home screen. */
 class HomeScreenFilesUtils {
     companion object {
+        const val LAUNCH_INTENT_DEFAULT_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+        private const val TAG = "HomeScreenFilesUtils"
+
         /** Returns `true` if the feature to show files on the home screen is enabled. */
-        fun isFeatureEnabled(context: Context): Boolean {
-            // TODO(b/424465906): also check `R.bool.desktop_form_factor`.
-            return showFilesOnHomeScreen()
+        @JvmStatic
+        val isFeatureEnabled: Boolean by lazy {
+            showFilesOnHomeScreen() && Environment.isExternalStorageManager()
         }
+
+        /** Returns whether an [itemType] represents a file system item. */
+        @JvmStatic
+        fun isFileSystemItemType(itemType: Int?): Boolean =
+            itemType == ITEM_TYPE_FILE_SYSTEM_FILE || itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER
+
+        /** Returns `true` if the "Move to trash" feature is enabled. */
+        fun isTrashingEnabled() =
+            enableHomeScreenFilesTrashing() && enableTrashAndRestoreByFilePathApi()
+
+        /** Returns the appropriate item type for the given [homeScreenFile]. */
+        fun buildItemType(homeScreenFile: HomeScreenFile) =
+            if (homeScreenFile.isDirectory) {
+                ITEM_TYPE_FILE_SYSTEM_FOLDER
+            } else {
+                ITEM_TYPE_FILE_SYSTEM_FILE
+            }
+
+        /**
+         * Creates an [Intent] to open [homeScreenFile] in the app associated with its MIME type.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun buildLaunchIntent(uri: Uri, homeScreenFile: HomeScreenFile? = null) =
+            Intent(Intent.ACTION_VIEW).apply {
+                addFlags(LAUNCH_INTENT_DEFAULT_FLAGS)
+                setDataAndType(
+                    uri,
+                    if (homeScreenFile?.isDirectory == true) MIME_TYPE_DIR
+                    else homeScreenFile?.mimeType,
+                )
+            }
+
+        /** Copies a given [file] to the clipboard, returning success/failure. */
+        @JvmStatic
+        fun copyToClipboard(context: Context, file: HomeScreenFile): Boolean {
+            val mimeType = if (file.isDirectory) MIME_TYPE_DIR else file.mimeType
+            val clip = ClipData("", arrayOf(mimeType), ClipData.Item(file.uri))
+            FileOperationServiceProxy.INSTANCE[context].markSupportedUntrusted(clip.description)
+            return ClipboardUtil.copyToClipboard(context, clip)
+        }
+
+        /** Returns whether files can be pasted from the clipboard to the given context/item. */
+        @JvmStatic
+        @JvmOverloads
+        fun canPasteFromClipboard(context: Context, itemInfo: ItemInfo? = null): Boolean =
+            when {
+                itemInfo?.isFileSystemFolderItem() == false -> {
+                    Log.i(TAG, "Paste not supported by item info")
+                    false
+                }
+                !FileOperationServiceProxy.INSTANCE[context].isSupportedUntrusted(
+                    ClipboardUtil.getClipDescription(context)
+                ) -> {
+                    Log.i(TAG, "Paste not supported by file operation service proxy")
+                    false
+                }
+                !HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen() -> {
+                    Log.i(TAG, "Paste not supported by home screen files provider")
+                    false
+                }
+                ClipboardUtil.clipboardContainsContentUri(context) != true -> {
+                    Log.i(TAG, "Paste not supported for clipboard contents")
+                    false
+                }
+                else -> true
+            }
+
+        /** Attempts to paste files from the clipboard to the given context/item. */
+        @JvmStatic
+        @JvmOverloads
+        fun pasteFromClipboard(activityContext: ActivityContext, item: ItemInfo? = null): Boolean {
+            if (item?.isFileSystemFolderItem() == false) {
+                Log.e(TAG, "Cannot paste due to unsupported item")
+                showToast(activityContext, R.string.something_went_wrong)
+                return false
+            }
+
+            val context = activityContext.asContext()
+            val contentUriList = ClipboardUtil.getContentUriListFromClipboard(context)
+            if (contentUriList.isNullOrEmpty()) {
+                Log.e(TAG, "Cannot paste due to null or empty content URI list")
+                showToast(activityContext, R.string.something_went_wrong)
+                return false
+            }
+
+            val provider = HomeScreenFilesProvider.INSTANCE[context]
+            val canCopyToHomeScreen = provider.canCopyToHomeScreen(contentUriList)
+            if (!canCopyToHomeScreen.allowed) {
+                if (canCopyToHomeScreen == CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED) {
+                    Log.e(TAG, "Cannot paste due to max batch size exceeded")
+                    showToast(
+                        activityContext,
+                        PluralMessageFormat.getIcuPluralString(
+                            context,
+                            R.string.home_screen_files_paste_max_batch_size_exceeded,
+                            HomeScreenFilesProvider.MAX_BATCH_SIZE,
+                        ),
+                    )
+                    activityContext.statsLogManager
+                        .logger()
+                        .log(LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED)
+                } else {
+                    Log.e(TAG, "Cannot paste due to unspecified reason")
+                    showToast(activityContext, R.string.something_went_wrong)
+                }
+                return false
+            }
+
+            val launcher = context as? Launcher
+            val currentScreenId = launcher?.currentScreenId ?: Workspace.FIRST_SCREEN_ID
+
+            // NOTE: This causes the launcher to auto-scroll to the new file once created
+            // provided that no further touch interaction occurs during the async operation.
+            launcher?.resetLastTouchUpTime()
+
+            val extras =
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(WorkspaceItemCoordinates(currentScreenId))
+                    .build()
+
+            provider
+                .copyToHomeScreen(
+                    contentUriList.map { uri -> uri to extras },
+                    relativeFolderPath = item?.homeScreenFile?.displayName,
+                )
+                .runOnFirstFailure { showToast(activityContext, R.string.something_went_wrong) }
+
+            return true
+        }
+    }
+}
+
+/** Creates a [HomeScreenFile] from [ItemInfo]. */
+val ItemInfo.homeScreenFile: HomeScreenFile?
+    get() {
+        return if (isFileSystemItem()) {
+            HomeScreenFile(
+                uri = requireNotNull(requireNotNull(intent).data),
+                displayName = title?.toString() ?: "",
+                mimeType = requireNotNull(intent).type,
+                isDirectory = itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                user = user,
+            )
+        } else null
+    }
+
+/** Returns whether an [ItemInfo] represents a file system item. */
+fun ItemInfo.isFileSystemItem(): Boolean = HomeScreenFilesUtils.isFileSystemItemType(itemType)
+
+/** Returns whether an [ItemInfo] represents a file system folder. */
+fun ItemInfo.isFileSystemFolderItem(): Boolean = itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER
+
+/** Returns the ID of the currently displayed screen. */
+private val Launcher.currentScreenId
+    get() = workspace.run { getScreenIdForPageIndex(currentPage) }
+
+/** Shows a toast with the specified context/resId. */
+private fun showToast(activityContext: ActivityContext, @StringRes resId: Int) {
+    showToast(activityContext, activityContext.asContext().getString(resId))
+}
+
+/** Shows a toast with the specified context/message. */
+private fun showToast(activityContext: ActivityContext, message: CharSequence) {
+    activityContext.uiExecutor.post {
+        Toast.makeText(activityContext.asContext(), message, Toast.LENGTH_SHORT).show()
     }
 }

@@ -18,28 +18,33 @@ package com.android.launcher3.taskbar
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.View
+import android.view.ViewGroup
+import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.InMemoryLauncherPrefs
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.compose.widgetpicker.LauncherWidgetPickerModule
-import com.android.launcher3.concurrent.ExecutorsModule
-import com.android.launcher3.dagger.ApiWrapperModule
-import com.android.launcher3.dagger.AppModule
-import com.android.launcher3.dagger.HomeScreenFilesModule
+import com.android.launcher3.dagger.BasePerDisplayModule
+import com.android.launcher3.dagger.BootSafeModules
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
-import com.android.launcher3.dagger.LauncherConcurrencyModule
-import com.android.launcher3.dagger.LauncherModelModule
-import com.android.launcher3.dagger.PerDisplayModule
-import com.android.launcher3.dagger.SettingsModule
-import com.android.launcher3.dagger.StaticObjectModule
-import com.android.launcher3.dagger.SystemDragModule
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
+import com.android.launcher3.dagger.NoOpLoggerModule
+import com.android.launcher3.dagger.PerDisplayRepositoriesModule
 import com.android.launcher3.dagger.WidgetModule
-import com.android.launcher3.dagger.WindowManagerProxyModule
+import com.android.launcher3.organizer.dagger.NoOpGeneratorModule
+import com.android.launcher3.organizer.dagger.NoOpOrganizerModule
+import com.android.launcher3.qsb.QsbWidgetFactory
+import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.PluginManagerWrapper
 import com.android.launcher3.util.SandboxContext
-import com.android.launcher3.util.dagger.LauncherExecutorsModule
+import com.android.launcher3.widgetpicker.NoOpWidgetPickerModule
+import com.android.launcher3.workspacefunctions.NoOpWorkspaceFunctionsModule
+import com.android.quickstep.SystemUiProxy
+import dagger.Binds
 import dagger.BindsInstance
 import dagger.Component
+import dagger.Module
+import javax.inject.Inject
 
 /**
  * Sandbox for enabling Taskbar in direct boot mode.
@@ -54,6 +59,10 @@ class TaskbarBootAppContext(base: Context) : SandboxContext(base) {
             DaggerTaskbarBootComponent.builder()
                 .bindPrefs(InMemoryLauncherPrefs(this))
                 .bindPluginManagerWrapper(PluginManagerWrapper())
+                .bindSystemUiProxy(base.appComponent.systemUiProxy)
+                .bindTaskbarFeatureEvaluatorRepo(
+                    base.appComponent.taskbarFeatureEvaluatorRepository
+                )
         )
     }
 
@@ -71,24 +80,32 @@ class TaskbarBootAppContext(base: Context) : SandboxContext(base) {
     }
 }
 
+class NoOpQsbFactory @Inject constructor() : QsbWidgetFactory() {
+
+    override fun createView(container: ViewGroup): View =
+        View(container.context).apply { layoutParams = ViewGroup.LayoutParams(0, 0) }
+}
+
+@Module
+abstract class QsbWidgetModule {
+
+    @Binds abstract fun bindQsbWidgetModule(impl: NoOpQsbFactory): QsbWidgetFactory
+}
+
 @LauncherAppSingleton
 @Component(
     modules =
         [
-            WindowManagerProxyModule::class,
-            ApiWrapperModule::class,
-            StaticObjectModule::class,
+            BasePerDisplayModule::class,
+            PerDisplayRepositoriesModule::class,
+            QsbWidgetModule::class,
+            NoOpWidgetPickerModule::class,
             WidgetModule::class,
-            AppModule::class,
-            PerDisplayModule::class,
-            LauncherConcurrencyModule::class,
-            ExecutorsModule::class,
-            LauncherExecutorsModule::class,
-            LauncherWidgetPickerModule::class,
-            LauncherModelModule::class,
-            HomeScreenFilesModule::class,
-            SettingsModule::class,
-            SystemDragModule::class,
+            NoOpLoggerModule::class,
+            BootSafeModules::class,
+            NoOpWorkspaceFunctionsModule::class,
+            NoOpOrganizerModule::class,
+            NoOpGeneratorModule::class,
         ]
 )
 interface TaskbarBootComponent : LauncherAppComponent {
@@ -97,6 +114,13 @@ interface TaskbarBootComponent : LauncherAppComponent {
         @BindsInstance fun bindPrefs(prefs: LauncherPrefs): Builder
 
         @BindsInstance fun bindPluginManagerWrapper(wrapper: PluginManagerWrapper): Builder
+
+        @BindsInstance fun bindSystemUiProxy(wrapper: SystemUiProxy): Builder
+
+        @BindsInstance
+        fun bindTaskbarFeatureEvaluatorRepo(
+            taskbarFeatureEvaluatorRepo: PerDisplayRepository<TaskbarFeatureEvaluator>
+        ): Builder
 
         override fun build(): TaskbarBootComponent
     }

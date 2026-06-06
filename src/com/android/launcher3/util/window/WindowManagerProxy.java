@@ -17,6 +17,8 @@ package com.android.launcher3.util.window;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.launcher3.Flags.enableAutohiddenDesktopTaskbarInsetsFix;
+import static com.android.launcher3.Flags.enableScalabilityForDesktopExperience;
 import static com.android.launcher3.Utilities.dpToPx;
 import static com.android.launcher3.Utilities.dpiFromPx;
 import static com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE;
@@ -30,6 +32,8 @@ import static com.android.launcher3.testing.shared.ResourceUtils.STATUS_BAR_HEIG
 import static com.android.launcher3.util.RotationUtils.deltaRotation;
 import static com.android.launcher3.util.RotationUtils.rotateRect;
 import static com.android.launcher3.util.RotationUtils.rotateSize;
+import static com.android.window.flags.Flags.enableDesktopTaskbarAutohideOnHomescreen;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -50,13 +54,13 @@ import android.view.WindowMetrics;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.dagger.LauncherBaseAppComponent;
+import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.util.DaggerSingletonObject;
-import com.android.launcher3.util.DisplayController;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.WindowBounds;
 
@@ -109,23 +113,9 @@ public class WindowManagerProxy {
     }
 
     /**
-     * Returns if we are in desktop mode or not.
-     */
-    public boolean isInDesktopMode(int displayId) {
-        return false;
-    }
-
-    /**
      * Returns if the display is in desktop-first mode.
      */
     public boolean isDisplayDesktopFirst(Context displayInfoContext) {
-        return false;
-    }
-
-    /**
-     * Returns if the pinned taskbar should be shown when home is visible.
-     */
-    public boolean showLockedTaskbarOnHome(Context displayInfoContext) {
         return false;
     }
 
@@ -134,13 +124,6 @@ public class WindowManagerProxy {
      * and showing desktop tasks.
      */
     public boolean showDesktopTaskbarForFreeformDisplay(Context displayInfoContext) {
-        return false;
-    }
-
-    /**
-     * Returns if the home is visible.
-     */
-    public boolean isHomeVisible() {
         return false;
     }
 
@@ -155,8 +138,8 @@ public class WindowManagerProxy {
         // uses DisplayController instance to determine whether taskbar is shown on home, and this
         // method gets called while initializing DisaplayController.
         normalizeWindowInsets(displayInfoContext,
-                showLockedTaskbarOnHome(displayInfoContext) || showDesktopTaskbarForFreeformDisplay(
-                        displayInfoContext), windowMetrics.getWindowInsets(), insets);
+                showDesktopTaskbarForFreeformDisplay(displayInfoContext),
+                windowMetrics.getWindowInsets(), insets);
         return new WindowBounds(windowMetrics.getBounds(), insets, info.rotation);
     }
 
@@ -166,9 +149,8 @@ public class WindowManagerProxy {
     public WindowInsets normalizeWindowInsets(Context context,
             WindowInsets oldInsets,
             Rect outInsets) {
-        return normalizeWindowInsets(context,
-                DisplayController.showLockedTaskbarOnHome(context)
-                        || DisplayController.showDesktopTaskbarForFreeformDisplay(context),
+        LauncherDisplayInfo info = DisplayController.getInfo(context);
+        return normalizeWindowInsets(context, info.getShowDesktopTaskbarForFreeformDisplay(),
                 oldInsets, outInsets);
     }
 
@@ -229,6 +211,19 @@ public class WindowManagerProxy {
             Insets oldTappableInsets = oldInsets.getInsets(WindowInsets.Type.tappableElement());
             Insets newTappableInsets = Insets.of(oldTappableInsets.left, oldTappableInsets.top,
                     oldTappableInsets.right, 0);
+            insetsBuilder.setInsets(WindowInsets.Type.tappableElement(), newTappableInsets);
+        }
+
+        // If taskbar is shown on home, reserve space for taskbar at the bottom, unless taskbar
+        // auto-hides on home (which is the case with enableDesktopTaskbarInFullscreenMode()
+        // feature). Default insets are set to match auto-hide state.
+        if (isLargeScreen && taskbarShownOnHome && enableAutohiddenDesktopTaskbarInsetsFix()
+                && !(enableDesktopTaskbarInFullscreenMode()
+                && enableDesktopTaskbarAutohideOnHomescreen())) {
+            Insets oldTappableInsets = oldInsets.getInsets(WindowInsets.Type.tappableElement());
+            Insets newTappableInsets = Insets.of(oldTappableInsets.left, oldTappableInsets.top,
+                    oldTappableInsets.right,
+                    context.getResources().getDimensionPixelSize(R.dimen.taskbar_size));
             insetsBuilder.setInsets(WindowInsets.Type.tappableElement(), newTappableInsets);
         }
 
@@ -524,11 +519,6 @@ public class WindowManagerProxy {
         return NavigationMode.NO_BUTTON;
     }
 
-    /** Returns whether overview on connected displays is enabled */
-    public boolean enableOverviewOnConnectedDisplays() {
-        return Flags.enableOverviewOnConnectedDisplays();
-    }
-
     /**
      * @see DisplayCutout#getSafeInsets
      */
@@ -537,48 +527,11 @@ public class WindowManagerProxy {
                 cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
     }
 
-    /** Registers a listener for Taskbar changes in Desktop Mode.  */
-    public void registerDesktopVisibilityListener(DesktopVisibilityListener listener) { }
-
-    /** Removes a previously registered listener for Taskbar changes in Desktop Mode.  */
-    public void unregisterDesktopVisibilityListener(DesktopVisibilityListener listener) { }
-
-    /** A listener for when the user enters/exits Desktop Mode.  */
-    public interface DesktopVisibilityListener {
-        /**
-         * Called whenever the conditions that allow the creation of desks change.
-         *
-         * @param canCreateDesks whether it is possible to create new desks.
-         */
-        default void onCanCreateDesksChanged(boolean canCreateDesks) {
-        }
-
-        /**
-         * Called when a new desk is added.
-         *
-         * @param displayId The ID of the display on which the desk was added.
-         * @param deskId The ID of the newly added desk.
-         */
-        default void onDeskAdded(int displayId, int deskId) {}
-
-        /**
-         * Called when an existing desk is removed.
-         *
-         * @param displayId The ID of the display on which the desk was removed.
-         * @param deskId The ID of the desk that was removed.
-         */
-        default void onDeskRemoved(int displayId, int deskId) {}
-
-        /**
-         * Called when the active desk changes.
-         *
-         * @param displayId The ID of the display on which the desk activation change is happening.
-         * @param newActiveDesk The ID of the new active desk or -1 if no desk is active anymore
-         *                      (i.e. exit desktop mode).
-         * @param oldActiveDesk The ID of the desk that was previously active, or -1 if no desk was
-         *                      active before.
-         */
-        default void onActiveDeskChanged(int displayId, int newActiveDesk, int oldActiveDesk) {}
+    /**
+     * Returns whether device is Desktop Form Factor
+     */
+    public boolean isDesktopFormFactor(Context context) {
+        return enableScalabilityForDesktopExperience()
+                && context.getResources().getBoolean(R.bool.desktop_form_factor);
     }
-
 }

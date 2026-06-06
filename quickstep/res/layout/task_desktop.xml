@@ -26,24 +26,22 @@
     launcher:focusBorderColor="@color/materialColorOutline"
     launcher:hoverBorderColor="@color/materialColorPrimary">
 
-    <ViewStub
+    <include
         android:id="@+id/icon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:inflatedId="@id/icon" />
+        layout="@layout/icon_app_chip_view" />
 
     <com.android.quickstep.views.DesktopTaskContentView
         android:id="@+id/desktop_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- TODO(b/405863833): Fix desktop tile background in portrait. -->
-        <com.android.quickstep.views.FixedSizeImageView
+        <View
             android:id="@+id/background"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="matrix" />
+            android:layout_height="match_parent" />
 
     </com.android.quickstep.views.DesktopTaskContentView>
+
+    <include layout="@layout/task_dismiss_button" />
 
 </com.android.quickstep.views.DesktopTaskView>

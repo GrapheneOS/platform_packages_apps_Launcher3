@@ -43,7 +43,7 @@ public class ActiveGestureErrorDetector {
         LAUNCHER_DESTROYED, RECENT_TASKS_MISSING, INVALID_VELOCITY_ON_SWIPE_UP,
         RECENTS_ANIMATION_START_PENDING, QUICK_SWITCH_FROM_HOME_FALLBACK,
         QUICK_SWITCH_FROM_HOME_FAILED, NAVIGATION_MODE_SWITCHED, RECENTS_ANIMATION_START_TIMEOUT,
-        INCORRECT_HOME_GESTURE_REQUEST, UNFINISHED_TASK_LAUNCH,
+        INCORRECT_HOME_GESTURE_REQUEST, UNFINISHED_TASK_LAUNCH, ON_INVALID_STATE_REACHED,
 
         /**
          * These GestureEvents are specifically associated to state flags that get set in
@@ -314,6 +314,13 @@ public class ActiveGestureErrorDetector {
                             true,
                             prefix,
                             /* errorMessage= */ "Recents animation start timed out.",
+                            writer);
+                    break;
+                case ON_INVALID_STATE_REACHED:
+                    errorDetected |= printErrorIfTrue(
+                            true,
+                            prefix,
+                            /* errorMessage= */ "Invalid state reached during gesture.",
                             writer);
                     break;
                 case EXPECTING_TASK_APPEARED:

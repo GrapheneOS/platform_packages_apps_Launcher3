@@ -20,5 +20,19 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 
 interface TaskThumbnailDataSource {
-    suspend fun getThumbnail(task: Task): ThumbnailData?
+    suspend fun getThumbnail(
+        task: Task,
+        requestResolution: RequestResolution,
+        shouldMakeRequestIfNeeded: Boolean = true,
+    ): ThumbnailData?
+
+    fun getCacheSize(): Int
+
+    fun updateCacheSizeAndRemoveExcess(): Boolean
+
+    enum class RequestResolution {
+        LOW_RES,
+        HIGH_RES,
+        ANY_RES,
+    }
 }

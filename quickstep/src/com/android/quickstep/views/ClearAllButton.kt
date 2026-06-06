@@ -21,7 +21,6 @@ import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.FloatProperty
 import android.widget.Button
-import com.android.launcher3.Flags.enableFocusOutline
 import com.android.launcher3.R
 import com.android.launcher3.util.KFloatProperty
 import com.android.launcher3.util.MultiPropertyDelegate
@@ -51,6 +50,11 @@ constructor(
     var contentAlpha by MultiPropertyDelegate(clearAllButtonAlpha, Alpha.CONTENT)
     var visibilityAlpha by MultiPropertyDelegate(clearAllButtonAlpha, Alpha.VISIBILITY)
     var dismissAlpha by MultiPropertyDelegate(clearAllButtonAlpha, Alpha.DISMISS)
+    private var splitAlpha by MultiPropertyDelegate(clearAllButtonAlpha, Alpha.SPLIT)
+
+    fun setSplitSelectionActive(isActive: Boolean) {
+        splitAlpha = if (isActive) 0f else 1f
+    }
 
     var fullscreenProgress = 1f
         set(value) {
@@ -114,24 +118,22 @@ constructor(
                 return
             }
             field = value
-            focusBorderAnimator?.setBorderVisibility(visible = field && isFocused, animated = true)
+            focusBorderAnimator.setBorderVisibility(visible = field && isFocused, animated = true)
         }
 
-    private val focusBorderAnimator: BorderAnimator? =
-        if (enableFocusOutline())
-            createSimpleBorderAnimator(
-                context.resources.getDimensionPixelSize(R.dimen.recents_clear_all_outline_radius),
-                context.resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_border_width),
-                this::getBorderBounds,
-                this,
-                context
-                    .obtainStyledAttributes(attrs, R.styleable.ClearAllButton)
-                    .getColor(
-                        R.styleable.ClearAllButton_focusBorderColor,
-                        BorderAnimator.DEFAULT_BORDER_COLOR,
-                    ),
-            )
-        else null
+    private val focusBorderAnimator: BorderAnimator =
+        createSimpleBorderAnimator(
+            context.resources.getDimensionPixelSize(R.dimen.recents_clear_all_outline_radius),
+            context.resources.getDimensionPixelSize(R.dimen.keyboard_quick_switch_border_width),
+            this::getBorderBounds,
+            this,
+            context
+                .obtainStyledAttributes(attrs, R.styleable.ClearAllButton)
+                .getColor(
+                    R.styleable.ClearAllButton_focusBorderColor,
+                    BorderAnimator.DEFAULT_BORDER_COLOR,
+                ),
+        )
 
     private fun getBorderBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)
@@ -148,12 +150,12 @@ constructor(
     ) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
         if (borderEnabled) {
-            focusBorderAnimator?.setBorderVisibility(gainFocus, /* animated= */ true)
+            focusBorderAnimator.setBorderVisibility(gainFocus, /* animated= */ true)
         }
     }
 
     override fun draw(canvas: Canvas) {
-        focusBorderAnimator?.drawBorder(canvas)
+        focusBorderAnimator.drawBorder(canvas)
         super.draw(canvas)
     }
 
@@ -195,20 +197,19 @@ constructor(
             )
     }
 
-    fun getScrollAdjustment(fullscreenEnabled: Boolean, gridEnabled: Boolean): Float {
-        var scrollAdjustment = 0f
+    fun getScrollAdjustment(fullscreenEnabled: Boolean, gridEnabled: Boolean) =
+        getOffsetAdjustment(fullscreenEnabled, gridEnabled) + scrollOffsetPrimary
+
+    fun getOffsetAdjustment(fullscreenEnabled: Boolean, gridEnabled: Boolean): Float {
+        var offsetAdjustment = 0f
         if (fullscreenEnabled) {
-            scrollAdjustment += fullscreenTranslationPrimary
+            offsetAdjustment += fullscreenTranslationPrimary
         }
         if (gridEnabled) {
-            scrollAdjustment += gridTranslationPrimary + gridScrollOffset
+            offsetAdjustment += gridTranslationPrimary + gridScrollOffset
         }
-        scrollAdjustment += scrollOffsetPrimary
-        return scrollAdjustment
+        return offsetAdjustment
     }
-
-    fun getOffsetAdjustment(fullscreenEnabled: Boolean, gridEnabled: Boolean) =
-        getScrollAdjustment(fullscreenEnabled, gridEnabled)
 
     private fun applyPrimaryTranslation() {
         val recentsView = recentsView ?: return
@@ -242,6 +243,7 @@ constructor(
             CONTENT,
             VISIBILITY,
             DISMISS,
+            SPLIT,
         }
 
         @JvmField

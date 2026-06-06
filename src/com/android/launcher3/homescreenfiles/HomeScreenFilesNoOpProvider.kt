@@ -17,12 +17,54 @@
 package com.android.launcher3.homescreenfiles
 
 import android.net.Uri
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.util.MutableListenableStream
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Future
 
 /** No-op implementation of [HomeScreenFilesProvider]. */
 class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
-    override fun query(): Future<Map<Uri, HomeScreenFile>> {
-        return CompletableFuture.completedFuture(emptyMap())
-    }
+    override val iconProvider = HomeScreenFilesNoOpIconProvider()
+
+    override val updates = MutableListenableStream<HomeScreenFilesUpdate>()
+
+    override fun onReady(): CompletableFuture<Void> = CompletableFuture.completedFuture(null)
+
+    override fun canCreateNewFolder(): Boolean = false
+
+    override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> =
+        CompletableFuture.completedFuture(false)
+
+    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?) =
+        CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+
+    override fun copyOrMoveToHomeScreen(
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
+        relativeFolderPath: String?,
+    ): List<CompletableFuture<Boolean>> = uriList.map { CompletableFuture.completedFuture(false) }
+
+    override fun canCopyToHomeScreen(): Boolean = false
+
+    override fun canCopyToHomeScreen(uriList: List<Uri>?) = CanCopyToHomeScreen.FALSE_UNSPECIFIED
+
+    override fun copyToHomeScreen(
+        uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
+        relativeFolderPath: String?,
+    ): List<CompletableFuture<Boolean>> = uriList.map { CompletableFuture.completedFuture(false) }
+
+    override fun deletePermanently(uri: Uri) {}
+
+    override fun moveToTrash(name: String): CompletableFuture<String?> =
+        CompletableFuture.completedFuture(null)
+
+    override fun restoreFromTrash(
+        trashPath: String,
+        extras: HomeScreenFilesUpdate.Extras,
+    ): CompletableFuture<Boolean> = CompletableFuture.completedFuture(false)
+
+    override fun query(): CompletableFuture<Map<Uri, HomeScreenFile>> =
+        CompletableFuture.completedFuture(emptyMap())
+
+    override fun rename(uri: Uri, name: String): CompletableFuture<Boolean> =
+        CompletableFuture.completedFuture(false)
 }

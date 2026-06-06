@@ -18,21 +18,20 @@ package com.android.launcher3.taskbar.customization
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color.TRANSPARENT
+import android.graphics.Insets
+import android.graphics.Rect
 import android.util.AttributeSet
+import android.util.Size
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
-import androidx.core.view.setPadding
+import androidx.annotation.VisibleForTesting
 import com.android.launcher3.R
-import com.android.launcher3.Utilities.dpToPx
-import com.android.launcher3.config.FeatureFlags.enableTaskbarPinning
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarViewCallbacks
-import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.IconButtonView
 import com.android.quickstep.DeviceConfigWrapper
@@ -51,37 +50,86 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var allAppsButtonTouchDelayMs: Long = ViewConfiguration.getLongPressTimeout().toLong()
     private var isTaskbarInMinimalState = false
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
+    private var isAppsViewActive = false
+
+    override val minimumIconsToShowWithOverflow: Int = 1
+
+    override val isGroupIconContainer: Boolean = false
+
+    override var itemCount = 1
+
+    override var shownItemCount = 1
 
     override val spaceNeeded: Int
         get() {
-            return dpToPx(
-                activityContext.taskbarSpecsEvaluator.taskbarIconSize.size.toFloat(),
-                activityContext,
-            )
+            return taskbarIconViewSize.width
         }
+
+    override val taskbarIconViewSize: Size by lazy {
+        val width = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonWidth.toInt()
+        val height = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonHeight.toInt()
+        Size(width, height)
+    }
+
+    override val taskbarIconViewPadding: Insets by lazy {
+        val iconWidth =
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt()
+        val iconHeight =
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt()
+        val leftRight = (taskbarIconViewSize.width - iconWidth) / 2
+        val topDown = (taskbarIconViewSize.height - iconHeight) / 2
+        Insets.of(leftRight, topDown, leftRight, topDown)
+    }
 
     init {
         contentDescription = context.getString(R.string.all_apps_button_label)
+        isAppsViewActive = activityContext.controllers?.taskbarAllAppsController?.isOpen ?: false
         setUpIcon()
     }
 
-    @SuppressLint("UseCompatLoadingForDrawables", "ResourceAsColor")
+    @SuppressLint("UseCompatLoadingForDrawables")
     private fun setUpIcon() {
+        val shouldUseTransientBg =
+            activityContext.taskbarFeatureEvaluator.isTransient ||
+                activityContext.taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar
+        background =
+            resources.getDrawable(
+                if (shouldUseTransientBg) {
+                    R.drawable.transient_taskbar_all_apps_button_background
+                } else {
+                    R.drawable.taskbar_all_apps_button_background
+                },
+                context.theme,
+            )
+
+        val taskbarBackgroundPadding = Rect()
+        background.getPadding(taskbarBackgroundPadding)
+        val paddingOffsetX = (taskbarBackgroundPadding.left - taskbarBackgroundPadding.right) / 2
+        val paddingOffsetY = (taskbarBackgroundPadding.top - taskbarBackgroundPadding.bottom) / 2
+        setPadding(
+            (taskbarIconViewPadding.left + paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.top + paddingOffsetY).coerceAtLeast(0),
+            (taskbarIconViewPadding.right - paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.bottom - paddingOffsetY).coerceAtLeast(0),
+        )
+
         val drawable =
             resources.getDrawable(
-                getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient)
+                getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient),
+                context.theme,
             )
-        backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
         setIconDrawable(drawable)
-        if (!activityContext.isTransientTaskbar) {
-            setPadding(
-                dpToPx(
-                    (activityContext.taskbarSpecsEvaluator.taskbarIconPadding).toFloat(),
-                    activityContext,
-                )
-            )
-        }
-        setForegroundTint(activityContext.getColor(R.color.all_apps_button_color))
+        icon.setBounds(
+            0,
+            0,
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt(),
+            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt(),
+        )
+        // Call updateIcon to apply the icon's updated bounds.
+        updateIcon(icon)
+        width = taskbarIconViewSize.width
+        height = taskbarIconViewSize.height
+        updateColors()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -112,8 +160,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
         val shouldSelectTransientIcon =
             isTransientTaskbar ||
-                (enableTaskbarPinning() &&
-                    activityContext.taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar)
+                activityContext.taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar
         return if (shouldSelectTransientIcon) R.drawable.ic_transient_taskbar_all_apps_search_button
         else R.drawable.ic_taskbar_all_apps_search_button
     }
@@ -151,7 +198,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         when (ev.action) {
             MotionEvent.ACTION_DOWN -> {
                 allAppsTouchTriggered = false
-                MAIN_EXECUTOR.handler.postDelayed(allAppsTouchRunnable!!, allAppsButtonTouchDelayMs)
+                getTaskbarUiThread()
+                    .handler
+                    .postDelayed(allAppsTouchRunnable!!, allAppsButtonTouchDelayMs)
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> cancelAllAppsButtonTouch()
@@ -160,7 +209,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     private fun cancelAllAppsButtonTouch() {
-        MAIN_EXECUTOR.handler.removeCallbacks(allAppsTouchRunnable!!)
+        getTaskbarUiThread().handler.removeCallbacks(allAppsTouchRunnable!!)
         // ACTION_UP is first triggered, then click listener / long-click listener is triggered on
         // the next frame, so we need to post twice and delay the reset.
         this.post { this.post { allAppsTouchTriggered = false } }
@@ -174,9 +223,35 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     // Handle long click from Switch Access and Voice Access
     private fun onAllAppsButtonLongClick(view: View): Boolean {
-        if (!MAIN_EXECUTOR.handler.hasCallbacks(allAppsTouchRunnable!!) && !allAppsTouchTriggered) {
+        if (
+            !getTaskbarUiThread().handler.hasCallbacks(allAppsTouchRunnable!!) &&
+                !allAppsTouchTriggered
+        ) {
             taskbarViewCallbacks.triggerAllAppsButtonLongClick()
         }
         return true
+    }
+
+    fun setAppsViewActive(active: Boolean) {
+        if (isAppsViewActive != active) {
+            isAppsViewActive = active
+            updateColors()
+        }
+    }
+
+    @VisibleForTesting fun isAppsViewActiveForTesting(): Boolean = isAppsViewActive
+
+    private fun updateColors() {
+        val (bgTint, fgTint) =
+            if (isAppsViewActive) {
+                R.color.taskbar_all_apps_button_background_tint_active to
+                    R.color.taskbar_all_apps_button_icon_tint_active
+            } else {
+                R.color.taskbar_all_apps_button_background_tint_inactive to
+                    R.color.taskbar_all_apps_button_icon_tint_inactive
+            }
+
+        backgroundTintList = context.getColorStateList(bgTint)
+        setForegroundTint(context.getColor(fgTint))
     }
 }

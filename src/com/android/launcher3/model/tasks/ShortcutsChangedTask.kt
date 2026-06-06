@@ -17,14 +17,11 @@ package com.android.launcher3.model.tasks
 
 import android.content.pm.ShortcutInfo
 import android.os.UserHandle
-import com.android.launcher3.Flags
 import com.android.launcher3.LauncherModel.ModelUpdateTask
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
-import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.model.AllAppsList
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelTaskController
-import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.shortcuts.ShortcutKey
 import com.android.launcher3.shortcuts.ShortcutRequest
@@ -51,26 +48,21 @@ class ShortcutsChangedTask(
 
         // Find WorkspaceItemInfo's that have changed on the workspace.
         val matchingShortcutIds = mutableSetOf<String>()
-        synchronized(dataModel) {
-            dataModel.updateAndCollectWorkspaceItemInfos(
-                user,
-                {
-                    if (itemFilter.invoke(it)) matchingShortcutIds.add(it.deepShortcutId)
+        dataModel.updateAndCollectWorkspaceItemInfos(
+            user,
+            {
+                if (itemFilter.invoke(it)) matchingShortcutIds.add(it.deepShortcutId)
 
-                    // We don't care about the returned list
-                    false
-                },
-            )
-        }
+                // We don't care about the returned list
+                false
+            },
+        )
 
         if (matchingShortcutIds.isNotEmpty()) {
             val infoWrapper = ApplicationInfoWrapper(context, packageName, user)
             if (shortcuts.isEmpty()) {
                 // Verify that the app is indeed installed.
-                if (
-                    (!infoWrapper.isInstalled() && !infoWrapper.isArchived()) ||
-                        (Flags.restoreArchivedShortcuts() && infoWrapper.isArchived())
-                ) {
+                if (!infoWrapper.isInstalled() || infoWrapper.isArchived()) {
                     // App is not installed or is archived, ignoring package events
                     return
                 }
@@ -82,33 +74,23 @@ class ShortcutsChangedTask(
                     .query(ShortcutRequest.ALL)
                     .associateBy { it.id }
             val nonPinnedIds = matchingShortcutIds.toMutableSet()
-            val updatedWorkspaceItemInfos: List<ItemInfo>
-            synchronized(dataModel) {
-                updatedWorkspaceItemInfos =
-                    dataModel.updateAndCollectWorkspaceItemInfos(
-                        user,
-                        {
-                            if (!itemFilter.invoke(it))
-                                return@updateAndCollectWorkspaceItemInfos false
-                            val shortcutId =
-                                it.deepShortcutId ?: return@updateAndCollectWorkspaceItemInfos false
-                            val fullDetails =
-                                pinnedShortcuts[shortcutId]
-                                    ?: return@updateAndCollectWorkspaceItemInfos false
+            val updatedWorkspaceItemInfos =
+                dataModel.updateAndCollectWorkspaceItemInfos(
+                    user,
+                    {
+                        if (!itemFilter.invoke(it)) return@updateAndCollectWorkspaceItemInfos false
+                        val shortcutId =
+                            it.deepShortcutId ?: return@updateAndCollectWorkspaceItemInfos false
+                        val fullDetails =
+                            pinnedShortcuts[shortcutId]
+                                ?: return@updateAndCollectWorkspaceItemInfos false
 
-                            if (!fullDetails.isPinned && !Flags.restoreArchivedShortcuts())
-                                return@updateAndCollectWorkspaceItemInfos false
-
-                            nonPinnedIds.remove(shortcutId)
-                            it.updateFromDeepShortcutInfo(fullDetails, context)
-                            taskController.iconCache.getShortcutIcon(
-                                it,
-                                CacheableShortcutInfo(fullDetails, infoWrapper),
-                            )
-                            true
-                        },
-                    )
-            }
+                        nonPinnedIds.remove(shortcutId)
+                        it.updateFromDeepShortcutInfo(fullDetails, context)
+                        taskController.iconCache.getShortcutIcon(it, fullDetails, infoWrapper)
+                        true
+                    },
+                )
 
             taskController.bindUpdatedWorkspaceItems(updatedWorkspaceItemInfos)
             if (nonPinnedIds.isNotEmpty()) {

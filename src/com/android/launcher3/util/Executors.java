@@ -18,16 +18,22 @@ package com.android.launcher3.util;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 import static android.os.Process.THREAD_PRIORITY_FOREGROUND;
 
+import static com.android.launcher3.Flags.enableTaskbarUiThread;
+
 import android.os.Looper;
 import android.os.Process;
 
+import androidx.annotation.VisibleForTesting;
+
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -43,7 +49,6 @@ public class Executors {
 
     private static final int POOL_SIZE =
             Math.max(Runtime.getRuntime().availableProcessors(), 2);
-    private static final int KEEP_ALIVE = 1;
 
     /** Dedicated executor instances for work depending on other packages. */
     private static final Map<String, LooperExecutor> PACKAGE_EXECUTORS = new ConcurrentHashMap<>();
@@ -55,8 +60,8 @@ public class Executors {
      * executor annotated with
      * {@link com.android.launcher3.concurrent.annotations.ThreadPool} instead.
      */
-    public static final ThreadPoolExecutor THREAD_POOL_EXECUTOR = new ThreadPoolExecutor(
-            POOL_SIZE, POOL_SIZE, KEEP_ALIVE, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    public static final ScheduledThreadPoolExecutor THREAD_POOL_EXECUTOR =
+            new ScheduledThreadPoolExecutor(POOL_SIZE);
 
     /**
      * An {@link LooperExecutor} to be used with async task where order is important.
@@ -76,6 +81,11 @@ public class Executors {
      */
     public static final LooperExecutor MAIN_EXECUTOR =
             new LooperExecutor(Looper.getMainLooper(), THREAD_PRIORITY_FOREGROUND);
+
+    public static final Executor IMMEDIATE_EXECUTOR = Runnable::run;
+
+    private static final LooperExecutor TASKBAR_UI_THREAD =
+            new LooperExecutor("TASKBAR_UI_THREAD", THREAD_PRIORITY_FOREGROUND);
 
     /**
      * A background executor for using time sensitive actions where user is waiting for response.
@@ -99,21 +109,7 @@ public class Executors {
             new LooperExecutor("DataThreadHelper", Process.THREAD_PRIORITY_DEFAULT);
 
     /**
-     * A background executor to preinflate views.
-     *
-     * @deprecated Prefer using an executor annotated from the
-     * {@link com.android.launcher3.concurrent} package.
-     */
-    public static final ExecutorService VIEW_PREINFLATION_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(
-                    new SimpleThreadFactory(
-                            "preinflate-allapps-icons", THREAD_PRIORITY_BACKGROUND));
-
-    /**
      * Executor used for running Launcher model related tasks (eg loading icons or updated db)
-     *
-     * @deprecated Prefer using an executor annotated from the
-     * {@link com.android.launcher3.concurrent} package.
      */
     public static final LooperExecutor MODEL_EXECUTOR = new LooperExecutor("launcher-loader");
 
@@ -126,6 +122,23 @@ public class Executors {
      */
     public static LooperExecutor getPackageExecutor(String packageName) {
         return PACKAGE_EXECUTORS.computeIfAbsent(packageName, LooperExecutor::new);
+    }
+
+    @VisibleForTesting
+    public static List<ExecutorService> getAllExecutorsForTesting() {
+        return Arrays.asList(
+                MODEL_EXECUTOR,
+                MAIN_EXECUTOR,
+                UI_HELPER_EXECUTOR,
+                DATA_HELPER_EXECUTOR,
+                THREAD_POOL_EXECUTOR,
+                ORDERED_BG_EXECUTOR,
+                TASKBAR_UI_THREAD
+        );
+    }
+
+    public static LooperExecutor getTaskbarUiThread() {
+        return enableTaskbarUiThread() ? TASKBAR_UI_THREAD : MAIN_EXECUTOR;
     }
 
     /**

@@ -60,7 +60,7 @@ public interface DropTarget {
         /** The data associated with the object, after item is dropped. */
         public ItemInfo dragInfo = null;
 
-        /** The data associated with the object  being dragged */
+        /** The data associated with the object being dragged */
         public ItemInfo originalDragInfo = null;
 
         /** Where the drag originated */
@@ -82,6 +82,9 @@ public interface DropTarget {
 
         /** Used for matching DROP event with its corresponding DRAG event on the server side. */
         public final InstanceId logInstanceId = new InstanceIdSequence().newInstanceId();
+
+        /** Whether the drag/drop operation is currently within the associated window. */
+        public boolean isDragWithinWindow = false;
 
         public DragObject(Context context) {
             folderNameSuggestionLoader = LauncherComponentProvider.get(context)

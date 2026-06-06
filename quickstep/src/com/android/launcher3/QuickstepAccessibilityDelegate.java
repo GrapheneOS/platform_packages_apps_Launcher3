@@ -23,6 +23,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
@@ -31,8 +32,8 @@ import com.android.launcher3.accessibility.LauncherAccessibilityDelegate;
 import com.android.launcher3.allapps.AllAppsRecyclerView;
 import com.android.launcher3.allapps.SearchRecyclerView;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.uioverrides.PredictedAppIcon;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
+import com.android.launcher3.views.PredictedAppIcon;
 
 import java.util.List;
 
@@ -58,9 +59,6 @@ public class QuickstepAccessibilityDelegate extends LauncherAccessibilityDelegat
     }
 
     private void scrollToPositionIfNeeded(View view) {
-        if (!Flags.accessibilityScrollOnAllapps()) {
-            return;
-        }
         AllAppsRecyclerView contentView = mLauncher.getAppsView().getActiveRecyclerView();
         if (contentView instanceof SearchRecyclerView) {
             return;
@@ -96,16 +94,20 @@ public class QuickstepAccessibilityDelegate extends LauncherAccessibilityDelegat
     }
 
     @Override
-    protected void getSupportedActions(View host, ItemInfo item, List<LauncherAction> out) {
-        if (host instanceof PredictedAppIcon && !((PredictedAppIcon) host).isPinned()) {
-            out.add(new LauncherAction(PIN_PREDICTION, R.string.pin_prediction,
-                    KeyEvent.KEYCODE_P));
+    protected void getSupportedActions(
+            @Nullable View host, @Nullable ItemInfo item, List<LauncherAction> out) {
+        if (host != null && item != null) {
+            if (host instanceof PredictedAppIcon && !((PredictedAppIcon) host).isPinned()) {
+                out.add(new LauncherAction(PIN_PREDICTION, R.string.pin_prediction,
+                        KeyEvent.KEYCODE_P));
+            }
         }
         super.getSupportedActions(host, item, out);
     }
 
     @Override
-    protected boolean performAction(View host, ItemInfo item, int action, boolean fromKeyboard) {
+    protected boolean performAction(
+            @Nullable View host, @Nullable ItemInfo item, int action, boolean fromKeyboard) {
         QuickstepLauncher launcher = (QuickstepLauncher) mContext;
         if (action == PIN_PREDICTION) {
             if (launcher.getHotseatPredictionController() == null) {

@@ -15,8 +15,7 @@
  */
 package com.android.launcher3.allapps;
 
-import static com.android.launcher3.Flags.clearScrimOnReset;
-import static com.android.launcher3.Flags.enableExpandingPauseWorkButton;
+import static com.android.launcher3.LauncherModel.useModelRepositoryBinding;
 import static com.android.launcher3.allapps.ActivityAllAppsContainerView.AdapterHolder.MAIN;
 import static com.android.launcher3.allapps.ActivityAllAppsContainerView.AdapterHolder.SEARCH;
 import static com.android.launcher3.allapps.ActivityAllAppsContainerView.AdapterHolder.WORK;
@@ -26,7 +25,6 @@ import static com.android.launcher3.allapps.BaseAllAppsAdapter.VIEW_TYPE_WORK_ED
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_COUNT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_TAP_ON_WORK_TAB;
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.ScrollableLayoutManager.PREDICTIVE_BACK_MIN_SCALE;
 import static com.android.launcher3.views.RecyclerViewFastScroller.FastScrollerLocation.ALL_APPS_SCROLLER;
 
@@ -46,7 +44,6 @@ import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.Process;
-import android.os.UserManager;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.SparseArray;
@@ -76,21 +73,23 @@ import com.android.launcher3.DropTarget.DragObject;
 import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.InsettableFrameLayout;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.search.AllAppsSearchUiDelegate;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.keyboard.FocusedItemDecorator;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.repository.StringCacheRepository;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.ItemInfoMatcher;
-import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.Themes;
+import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.RecyclerViewFastScroller;
@@ -98,6 +97,8 @@ import com.android.launcher3.views.ScrimView;
 import com.android.launcher3.views.SpringRelativeLayout;
 import com.android.launcher3.workprofile.PersonalWorkSlidingTabStrip;
 import com.android.systemui.plugins.AllAppsRow;
+
+import kotlin.Unit;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -133,7 +134,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected WorkProfileManager mWorkManager;
     protected final PrivateProfileManager mPrivateProfileManager;
     protected final Point mFastScrollerOffset = new Point();
-    protected final int mScrimColor;
     protected final float mHeaderThreshold;
     protected final AllAppsSearchUiDelegate mSearchUiDelegate;
 
@@ -181,9 +181,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private float[] mBottomSheetCornerRadii;
     private ScrimView mScrimView;
     private int mHeaderColor;
-    private int mBottomSheetBackgroundColorBlurFallback;
-    private int mBottomSheetBackgroundColorOverBlur;
-    private int mBottomSheetBackgroundColorLegacy;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
 
@@ -200,19 +197,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext = ActivityContext.lookupContext(context);
         mAllAppsStore = mActivityContext.getActivityComponent().getAppsStore();
 
-        mScrimColor = Themes.getAttrColor(context, R.attr.allAppsScrimColor);
         mHeaderThreshold = getResources().getDimensionPixelSize(
                 R.dimen.dynamic_grid_cell_border_spacing);
         mHeaderProtectionColor = Themes.getAttrColor(context, R.attr.allappsHeaderProtectionColor);
 
         mWorkManager = new WorkProfileManager(
-                mActivityContext.getSystemService(UserManager.class),
                 this,
                 mActivityContext.getStatsLogManager(),
                 UserCache.INSTANCE.get(mActivityContext));
         mPrivateProfileManager = new PrivateProfileManager(
-                mActivityContext.getSystemService(UserManager.class),
                 this,
+                mActivityContext.getUiExecutor(),
                 mActivityContext.getStatsLogManager(),
                 UserCache.INSTANCE.get(mActivityContext));
         mPrivateSpaceBottomExtraSpace = context.getResources().getDimensionPixelSize(
@@ -223,7 +218,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         AllAppsStore.OnUpdateListener onAppsUpdated = this::onAppsUpdated;
         mAllAppsStore.addUpdateListener(onAppsUpdated);
-
+        initProfileStatus();
         // This is a focus listener that proxies focus from a view into the list view.  This is to
         // work around the search box from getting first focus and showing the cursor.
         setOnFocusChangeListener((v, hasFocus) -> {
@@ -244,6 +239,22 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     public AllAppsSearchUiDelegate getSearchUiDelegate() {
         return mSearchUiDelegate;
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        // If the allAppsSurface flag is enabled, All Apps must render inside the separate overlay
+        // window managed by TaskbarActivityContext instead of the standard Launcher activity. We
+        // check if a taskbar interactor is active (i.e., not running in a headless in-process unit
+        // test environment) to structurally block the in-process container view from accidentally
+        // becoming visible.
+        if (visibility == VISIBLE && Flags.allAppsSurface()
+                && mActivityContext.getTaskbarInteractor() != null) {
+            Log.e(TAG, "ActivityAllAppsContainerView set to VISIBLE while "
+                    + "allAppsSurface flag is enabled!", new Exception());
+            return;
+        }
+        super.setVisibility(visibility);
     }
 
     /**
@@ -315,19 +326,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 0 // Bottom left
         };
 
-        if (Flags.allAppsBlur()) {
-            int layerFg = getContext().getColor(R.color.blur_shade_panel_fg);
-            int layerBg = getContext().getColor(R.color.blur_shade_panel_bg);
-            mBottomSheetBackgroundColorOverBlur = ColorUtils.compositeColors(layerFg, layerBg);
-            mBottomSheetBackgroundColorBlurFallback = getContext().getColor(
-                    Utilities.isDarkTheme(getContext()) ? android.R.color.system_accent2_800
-                            : android.R.color.system_accent2_200);
+        // Hide the drag handle for desktop devices.
+        if (mActivityContext.getDeviceProfile().inv.deviceType
+                == InvariantDeviceProfile.TYPE_DESKTOP) {
+            View bottomSheetHandle = findViewById(R.id.bottom_sheet_handle);
+            bottomSheetHandle.setVisibility(GONE);
         }
 
-        mBottomSheetBackgroundColorLegacy = getContext().getColor(R.color.materialColorSurfaceDim);
-
-        updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         mSearchUiManager.initializeSearch(this);
+        if (useModelRepositoryBinding()) {
+            ViewEx.registerLifecycleTask(this,
+                    () -> StringCacheRepository.getStringCache(getContext())
+                            .forEach(mActivityContext.getUiExecutor(), c -> updateWorkUI()));
+        }
     }
 
     @Override
@@ -366,11 +377,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     /**
      * Sets results list for search
+     *
+     * @param shouldScrollToTopOnChange {@code true} to scroll the search results list to the top
+     *                                  if the provided results are different to the currently
+     *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results) {
+    public void setSearchResults(ArrayList<AdapterItem> results,
+            boolean shouldScrollToTopOnChange) {
         getMainAdapterProvider().clearHighlightedItem();
+
         if (getSearchResultList().setSearchResults(results)) {
-            getSearchRecyclerView().onSearchResultsChanged();
+            if (shouldScrollToTopOnChange) {
+                getSearchRecyclerView().scrollToTop();
+            }
         }
         if (results != null) {
             animateToSearchState(true);
@@ -380,15 +399,33 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * Sets results list for search.
      *
-     * @param searchResultCode indicates if the result is final or intermediate for a given query
-     *                         since we can get search results from multiple sources.
+     * @param searchResultCode          indicates if the result is final or intermediate for a given
+     *                                  query since we can get search results
+     *                                  from multiple sources.
+     * @param shouldScrollToTopOnChange {@code true} to scroll the search results list to the top
+     *                                  if the provided results are different to the currently
+     *                                  displayed results.
      */
-    public void setSearchResults(ArrayList<AdapterItem> results, int searchResultCode) {
-        setSearchResults(results);
+    public void setSearchResults(ArrayList<AdapterItem> results,
+            int searchResultCode, boolean shouldScrollToTopOnChange) {
+        setSearchResults(results, shouldScrollToTopOnChange);
         mSearchUiDelegate.onSearchResultsChanged(results, searchResultCode);
     }
 
-    private void animateToSearchState(boolean goingToSearch) {
+    /**
+     * Sets results list for search
+     */
+    public void setSearchResults(ArrayList<AdapterItem> results) {
+        setSearchResults(results, /* shouldScrollToTopOnChange */  true);
+    }
+
+    /**
+     * Animates the All Apps UI into or out of the search state.
+     *
+     * @param goingToSearch {@code true} to transition into the search state, {@code false} to
+     *                      transition back to the A-Z apps list.
+     */
+    @VisibleForTesting public void animateToSearchState(boolean goingToSearch) {
         animateToSearchState(goingToSearch, DEFAULT_SEARCH_TRANSITION_DURATION_MS);
     }
 
@@ -487,17 +524,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mHeader != null && mHeader.getVisibility() == VISIBLE) {
             mHeader.reset(animate);
         }
-        updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         // Reset the base recycler view after transitioning home.
         updateHeaderScroll(0);
         if (exitSearch) {
             // Reset the search bar and search RV after transitioning home.
-            MAIN_EXECUTOR.getHandler().post(mSearchUiManager::resetSearch);
+            mActivityContext.getUiExecutor().getHandler().post(mSearchUiManager::resetSearch);
         }
         if (isSearching()) {
             mWorkManager.reset();
         }
-        if (clearScrimOnReset() && mScrimView != null && clearScrim) {
+        if (mScrimView != null && clearScrim) {
             mScrimView.setDrawingController(null);
         }
     }
@@ -511,7 +547,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         // conflict with following scrolling to bottom, so we need it with 0 time here.
         animateToSearchState(false, 0);
 
-        MAIN_EXECUTOR.getHandler().post(() -> {
+        mActivityContext.getUiExecutor().getHandler().post(() -> {
             // Reset the search bar after transitioning home.
             // When `resetSearch` is called after `animateToSearchState` is finished, the inside
             // `animateToSearchState` with delay is a just no-op and return early.
@@ -561,7 +597,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     /**
      * @return {@code true} if back gesture should exit search rather than change launcher state.
-      */
+     */
     public boolean shouldBackExitSearch() {
         return isSearching();
     }
@@ -586,7 +622,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mWorkManager.onActivePageChanged(currentActivePage);
     }
 
-    protected void rebindAdapters() {
+    /**
+     * Rebinds the adapters to the RecyclerView.
+     */
+    @VisibleForTesting
+    public void rebindAdapters() {
         rebindAdapters(false /* force */);
     }
 
@@ -622,11 +662,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mAH.get(AdapterHolder.MAIN).setup(mainRecyclerView, mPersonalMatcher);
             mAH.get(AdapterHolder.WORK).setup(workRecyclerView, mWorkManager.getItemInfoMatcher());
             workRecyclerView.setId(R.id.apps_list_view_work);
-            if (enableExpandingPauseWorkButton()
-                    || FeatureFlags.ENABLE_EXPANDING_PAUSE_WORK_BUTTON.get()) {
-                mAH.get(AdapterHolder.WORK).mRecyclerView.addOnScrollListener(
-                        mWorkManager.newScrollListener());
-            }
+            mAH.get(AdapterHolder.WORK).mRecyclerView.addOnScrollListener(
+                    mWorkManager.newScrollListener());
             mViewPager.getPageIndicator().setActiveMarker(AdapterHolder.MAIN);
             findViewById(R.id.tab_personal)
                     .setOnClickListener((View view) -> {
@@ -634,6 +671,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         if (mViewPager.snapToPage(AdapterHolder.MAIN)) {
                             mActivityContext.getStatsLogManager().logger()
                                     .log(LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB);
+                        } else {
+                            if (mainRecyclerView != null) {
+                                mainRecyclerView.smoothScrollToPosition(0);
+                            }
                         }
                     });
             findViewById(R.id.tab_work)
@@ -642,6 +683,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         if (mViewPager.snapToPage(AdapterHolder.WORK)) {
                             mActivityContext.getStatsLogManager().logger()
                                     .log(LAUNCHER_ALLAPPS_TAP_ON_WORK_TAB);
+                        } else {
+                            if (workRecyclerView != null) {
+                                workRecyclerView.smoothScrollToPosition(0);
+                            }
                         }
                     });
             setDeviceManagementResources();
@@ -657,8 +702,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         setUpCustomRecyclerViewPool(
                 mainRecyclerView,
                 workRecyclerView,
-                mAllAppsStore.getRecyclerViewPool());
+                mActivityContext.getActivityComponent().getSharedAppsPool());
         setupHeader();
+
+        if (mUsingTabs) {
+            int currentPage = mViewPager.getNextPage();
+            if (mAH.get(currentPage).mRecyclerView != null) {
+                mAH.get(currentPage).mRecyclerView.bindFastScrollbar(
+                        mFastScroller, ALL_APPS_SCROLLER);
+            }
+        }
 
         if (isSearchBarFloating()) {
             // Keep the scroller above the search bar.
@@ -666,12 +719,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     (LayoutParams) mFastScroller.getLayoutParams();
             scrollerLayoutParams.bottomMargin = mSearchContainer.getHeight()
                     + getResources().getDimensionPixelSize(
-                            R.dimen.fastscroll_bottom_margin_floating_search);
+                    R.dimen.fastscroll_bottom_margin_floating_search);
         }
 
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.MAIN).mRecyclerView);
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.WORK).mRecyclerView);
         mAllAppsStore.registerIconContainer(mAH.get(AdapterHolder.SEARCH).mRecyclerView);
+
+        if (mHasPrivateApps) {
+            mPrivateProfileManager.reset();
+        }
     }
 
     /**
@@ -686,13 +743,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             @NonNull AllAppsRecyclerView mainRecyclerView,
             @Nullable AllAppsRecyclerView workRecyclerView,
             @NonNull AllAppsRecyclerViewPool recycledViewPool) {
-        final boolean hasWorkProfile = workRecyclerView != null;
-        recycledViewPool.setHasWorkProfile(hasWorkProfile);
         mainRecyclerView.setRecycledViewPool(recycledViewPool);
         if (workRecyclerView != null) {
             workRecyclerView.setRecycledViewPool(recycledViewPool);
         }
-        mainRecyclerView.updatePoolSize(hasWorkProfile);
+        mainRecyclerView.updatePoolSize();
     }
 
     private void replaceAppsRVContainer(boolean showTabs) {
@@ -828,34 +883,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     protected int getHeaderColor(float blendRatio) {
-        if (!mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()) {
-            return ColorUtils.setAlphaComponent(
-                    ColorUtils.blendARGB(mScrimColor, mHeaderProtectionColor, blendRatio),
-                    (int) (mSearchContainer.getAlpha() * 255));
-        }
         return isBackgroundBlurEnabled()
                 ? ColorUtils.setAlphaComponent(mHeaderProtectionColor, (int) (blendRatio * 255))
                 : ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
     }
 
-    private int getBackgroundColor() {
-        return mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
-                ? getBottomSheetBackgroundColor() : mScrimColor;
-    }
-
-    int getBottomSheetBackgroundColor() {
-        if (!Flags.allAppsBlur()) {
-            return mBottomSheetBackgroundColorLegacy;
-        }
-        if (!mActivityContext.isAllAppsBackgroundBlurEnabled()) {
-            // Don't apply any alpha if the blur is disabled.
-            return mBottomSheetBackgroundColorBlurFallback;
-        }
-        return mBottomSheetBackgroundColorOverBlur;
+    int getBackgroundColor() {
+        return BlurBackgroundHelper.Companion.getBlurPanelColor(mActivityContext.asContext(),
+                isBackgroundBlurEnabled());
     }
 
     boolean isBackgroundBlurEnabled() {
-        return Flags.allAppsBlur() && mActivityContext.isAllAppsBackgroundBlurEnabled();
+        return mActivityContext.isAllAppsBackgroundBlurEnabled();
     }
 
     /**
@@ -901,7 +940,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      */
     public int getFloatingSearchBarRestingMarginStart() {
         DeviceProfile dp = mActivityContext.getDeviceProfile();
-        return dp.allAppsLeftRightMargin + dp.getAllAppsIconStartMargin(mActivityContext);
+        return dp.getAllAppsProfile().getLeftRightMargin()
+                + dp.getAllAppsIconStartMargin(mActivityContext);
     }
 
     /**
@@ -914,7 +954,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      */
     public int getFloatingSearchBarRestingMarginEnd() {
         DeviceProfile dp = mActivityContext.getDeviceProfile();
-        return dp.allAppsLeftRightMargin + dp.getAllAppsIconStartMargin(mActivityContext);
+        return dp.getAllAppsProfile().getLeftRightMargin()
+                + dp.getAllAppsIconStartMargin(mActivityContext);
     }
 
     private void layoutBelowSearchContainer(View v, boolean includeTabsMargin) {
@@ -1031,8 +1072,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
         for (AdapterHolder holder : mAH) {
-            holder.mAdapter.setAppsPerRow(dp.numShownAllAppsColumns);
-            holder.mAppsList.setNumAppsPerRowAllApps(dp.numShownAllAppsColumns);
+            holder.mAdapter.setAppsPerRow(dp.getAllAppsProfile().getNumShownAllAppsColumns());
+            holder.mAppsList.setNumAppsPerRowAllApps(
+                    dp.getAllAppsProfile().getNumShownAllAppsColumns());
             if (holder.mRecyclerView != null) {
                 // Remove all views and clear the pool, while keeping the data same. After this
                 // call, all the viewHolders will be recreated.
@@ -1040,7 +1082,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 holder.mRecyclerView.getRecycledViewPool().clear();
             }
         }
-        updateBackgroundVisibility(dp);
 
         int navBarScrimColor = Themes.getNavBarScrimColor(mActivityContext);
         if (mNavBarScrimPaint.getColor() != navBarScrimColor) {
@@ -1049,21 +1090,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    protected void updateBackgroundVisibility(DeviceProfile deviceProfile) {
-        mBottomSheetBackground.setVisibility(
-                deviceProfile.shouldShowAllAppsOnSheet() ? View.VISIBLE : View.GONE);
-        // Note: The opaque sheet background and header protection are added in drawOnScrim.
-        // For the taskbar entrypoint, the scrim is drawn by its abstract slide in view container,
-        // so its header protection is derived from this scrim instead.
-    }
-
     @VisibleForTesting
     public void onAppsUpdated() {
         Log.d(TAG, "onAppsUpdated; number of apps: " + mAllAppsStore.getApps().length);
-        mHasWorkApps = Stream.of(mAllAppsStore.getApps())
-                .anyMatch(mWorkManager.getItemInfoMatcher());
-        mHasPrivateApps = Stream.of(mAllAppsStore.getApps())
-                .anyMatch(mPrivateProfileManager.getItemInfoMatcher());
+        initProfileStatus();
         if (!isSearching()) {
             rebindAdapters();
         }
@@ -1163,6 +1193,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
+    private void initProfileStatus() {
+        mHasWorkApps = Stream.of(mAllAppsStore.getApps())
+                .anyMatch(mWorkManager.getItemInfoMatcher());
+        mHasPrivateApps = Stream.of(mAllAppsStore.getApps())
+                .anyMatch(mPrivateProfileManager.getItemInfoMatcher());
+    }
+
     /**
      * The container for A-Z apps (the ViewPager for main+work tabs, or main RV). This is currently
      * hidden while searching.
@@ -1195,7 +1232,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Override
-    public void onDropCompleted(View target, DragObject d, boolean success) {}
+    public void onDropCompleted(@Nullable View target, DragObject d, boolean success) {}
 
     @Override
     public void setInsets(Rect insets) {
@@ -1206,7 +1243,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         MarginLayoutParams mlp = (MarginLayoutParams) getLayoutParams();
         // Ignore left/right insets on tablet because we are already centered in-screen.
-        if (grid.getDeviceProperties().isTablet()) {
+        if (grid.getDeviceProperties().isLargeScreen()) {
             mlp.leftMargin = mlp.rightMargin = 0;
         } else {
             mlp.leftMargin = insets.left;
@@ -1214,14 +1251,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         setLayoutParams(mlp);
 
-        if (!grid.isVerticalBarLayout() || FeatureFlags.enableResponsiveWorkspace()) {
-            int topPadding = grid.allAppsPadding.top;
-            if (isSearchBarFloating() && !grid.shouldShowAllAppsOnSheet()) {
-                topPadding += getResources().getDimensionPixelSize(
-                        R.dimen.all_apps_additional_top_padding_floating_search);
-            }
-            setPadding(grid.allAppsLeftRightMargin, topPadding, grid.allAppsLeftRightMargin, 0);
-        }
+        int topPadding = grid.getAllAppsProfile().getPadding().top;
+        setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
+                grid.getAllAppsProfile().getLeftRightMargin(), 0);
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
 
@@ -1277,19 +1309,20 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight);
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.bottom = bottomPadding;
-            adapterHolder.mPadding.left = grid.allAppsPadding.left;
-            adapterHolder.mPadding.right = grid.allAppsPadding.right;
+            adapterHolder.mPadding.left = grid.getAllAppsProfile().getPadding().left;
+            adapterHolder.mPadding.right = grid.getAllAppsProfile().getPadding().right;
             adapterHolder.applyPadding();
         });
     }
 
     private void setDeviceManagementResources() {
-        if (mActivityContext.getStringCache() != null) {
+        StringCache cache = mActivityContext.getStringCache();
+        if (cache != null) {
             Button personalTab = findViewById(R.id.tab_personal);
-            personalTab.setText(mActivityContext.getStringCache().allAppsPersonalTab);
+            personalTab.setText(cache.allAppsPersonalTab);
 
             Button workTab = findViewById(R.id.tab_work);
-            workTab.setText(mActivityContext.getStringCache().allAppsWorkTab);
+            workTab.setText(cache.allAppsWorkTab);
         }
     }
 
@@ -1311,12 +1344,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     /** Called in Launcher#bindStringCache() to update the UI when cache is updated. */
-    public void updateWorkUI() {
+    public Unit updateWorkUI() {
         setDeviceManagementResources();
         if (mWorkManager.getWorkUtilityView() != null) {
             mWorkManager.getWorkUtilityView().updateStringFromCache();
         }
         inflateWorkCardsIfNeeded();
+        return Unit.INSTANCE;
     }
 
     private void inflateWorkCardsIfNeeded() {
@@ -1436,10 +1470,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * animation of backing out of all apps search view to all apps view.
      */
     public void setAllAppsSearchBackAnimatorListener(Animator.AnimatorListener listener) {
-        Preconditions.assertNotNull(mAllAppsTransitionController);
-        if (mAllAppsTransitionController == null) {
-            return;
-        }
+        if (mAllAppsTransitionController == null) return;
         mAllAppsTransitionController.setAllAppsSearchBackAnimationListener(listener);
     }
 
@@ -1451,7 +1482,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     public void drawOnScrimWithScaleAndBottomOffset(
             Canvas canvas, float scale, @Px int bottomOffsetPx) {
         final View panel = mBottomSheetBackground;
-        final boolean hasBottomSheet = panel.getVisibility() == VISIBLE;
         final float translationY = ((View) panel.getParent()).getTranslationY();
 
         final float horizontalScaleOffset = (1 - scale) * panel.getWidth() / 2;
@@ -1466,28 +1496,27 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         final float rightWithScale = right - horizontalScaleOffset;
         final float bottomWithOffset = panel.getBottom() + bottomOffsetPx;
         // Draw full background panel if presenting on a sheet.
-        int bottomSheetBackgroundColor = getBottomSheetBackgroundColor();
-        float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
-        if (hasBottomSheet) {
-            mHeaderPaint.setColor(bottomSheetBackgroundColor);
-            mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255));
+        int backgroundColor = getBackgroundColor();
+        float backgroundAlpha = Color.alpha(backgroundColor) / 255.0f;
+        mHeaderPaint.setColor(backgroundColor);
+        mHeaderPaint.setAlpha((int) (backgroundAlpha * 255));
 
-            mTmpRectF.set(
-                    leftWithScale,
-                    topWithScale,
-                    rightWithScale,
-                    bottomWithOffset);
-            mTmpPath.reset();
-            mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-            canvas.drawPath(mTmpPath, mHeaderPaint);
+        mTmpRectF.set(
+                leftWithScale,
+                topWithScale,
+                rightWithScale,
+                bottomWithOffset);
+        mTmpPath.reset();
+        mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+        canvas.drawPath(mTmpPath, mHeaderPaint);
 
-            // When the background panel is blurred (or fallback), we don't add header protection.
-            // TODO (b/414671116): Apply header protection whenever search bar is focused.
-            if (Flags.allAppsBlur()) {
-                return;
-            }
-        }
+        // TODO (b/414671116): Apply header protection whenever search bar is focused.
+        // applyHeaderProtection(canvas, scale, backgroundAlpha, topNoScale, topWithScale,
+        //         leftWithScale, rightWithScale);
+    }
 
+    private void applyHeaderProtection(Canvas canvas, float scale, float backgroundAlpha,
+            float topNoScale, float topWithScale, float leftWithScale, float rightWithScale) {
         if (DEBUG_HEADER_PROTECTION) {
             mHeaderPaint.setColor(Color.MAGENTA);
             mHeaderPaint.setAlpha(255);
@@ -1503,32 +1532,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
 
-        if (hasBottomSheet) {
-            mHeaderPaint.setAlpha((int) (mHeaderPaint.getAlpha() * bottomSheetBackgroundAlpha));
-        }
+        mHeaderPaint.setAlpha((int) (mHeaderPaint.getAlpha() * backgroundAlpha));
 
         // Draw header on background panel
         final float headerBottomNoScale =
                 getHeaderBottom() + getVisibleContainerView().getPaddingTop();
         final float headerHeightNoScale = headerBottomNoScale - topNoScale;
         final float headerBottomWithScaleOnTablet = topWithScale + headerHeightNoScale * scale;
-        final float headerBottomOffset = (getVisibleContainerView().getHeight() * (1 - scale) / 2);
-        final float headerBottomWithScaleOnPhone = headerBottomNoScale * scale + headerBottomOffset;
         final FloatingHeaderView headerView = getFloatingHeaderView();
-        if (hasBottomSheet) {
-            // Start adding header protection if search bar or tabs will attach to the top.
-            if (!isSearchBarFloating() || mUsingTabs) {
-                mTmpRectF.set(
-                        leftWithScale,
-                        topWithScale,
-                        rightWithScale,
-                        headerBottomWithScaleOnTablet);
-                mTmpPath.reset();
-                mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-                canvas.drawPath(mTmpPath, mHeaderPaint);
-            }
-        } else {
-            canvas.drawRect(0, 0, canvas.getWidth(), headerBottomWithScaleOnPhone, mHeaderPaint);
+        // Start adding header protection if search bar or tabs will attach to the top.
+        if (!isSearchBarFloating() || mUsingTabs) {
+            mTmpRectF.set(
+                    leftWithScale,
+                    topWithScale,
+                    rightWithScale,
+                    headerBottomWithScaleOnTablet);
+            mTmpPath.reset();
+            mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+            canvas.drawPath(mTmpPath, mHeaderPaint);
         }
 
         // If tab exist (such as work profile), extend header with tab height
@@ -1538,28 +1559,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mHeaderPaint.setColor(Color.BLUE);
                 mHeaderPaint.setAlpha(255);
             } else {
-                float tabAlpha = getAlpha() * mTabsProtectionAlpha;
-                if (hasBottomSheet) {
-                    tabAlpha *= bottomSheetBackgroundAlpha;
-                }
-                mHeaderPaint.setAlpha((int) tabAlpha);
-            }
-            left = 0f;
-            right = canvas.getWidth();
-            if (hasBottomSheet) {
-                left = leftWithScale;
-                right = rightWithScale;
+                mHeaderPaint.setAlpha((int) (getAlpha() * mTabsProtectionAlpha * backgroundAlpha));
             }
 
-            final float tabTopWithScale = hasBottomSheet
-                    ? headerBottomWithScaleOnTablet
-                    : headerBottomWithScaleOnPhone;
+            final float tabTopWithScale = headerBottomWithScaleOnTablet;
             final float tabBottomWithScale = tabTopWithScale + tabsHeight * scale;
 
             canvas.drawRect(
-                    left,
+                    leftWithScale,
                     tabTopWithScale,
-                    right,
+                    rightWithScale,
                     tabBottomWithScale,
                     mHeaderPaint);
         }
@@ -1594,10 +1603,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     public int getHeaderBottom() {
         int bottom = (int) getTranslationY() + mHeader.getClipTop();
         if (isSearchBarFloating()) {
-            if (mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()) {
-                return bottom + mBottomSheetBackground.getTop();
-            }
-            return bottom;
+            return bottom + mBottomSheetBackground.getTop();
         }
         return bottom + mHeader.getTop();
     }
@@ -1610,7 +1616,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * Returns a view that denotes the visible part of all apps container view.
      */
     public View getVisibleContainerView() {
-        return mBottomSheetBackground.getVisibility() == VISIBLE ? mBottomSheetBackground : this;
+        return mBottomSheetBackground;
     }
 
     protected void onInitializeRecyclerView(RecyclerView rv) {

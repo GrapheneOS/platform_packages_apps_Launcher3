@@ -154,13 +154,18 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
     };
 
     public AbstractSlideInView(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, attrs, defStyleAttr, /* ignoreMouseDrag= */ false);
+    }
+
+    public AbstractSlideInView(Context context, AttributeSet attrs, int defStyleAttr,
+            boolean ignoreMouseDrag) {
         super(context, attrs, defStyleAttr);
         mActivityContext = ActivityContext.lookupContext(context);
 
         mScrollInterpolator = Interpolators.SCROLL_CUBIC;
         mScrollDuration = DEFAULT_DURATION;
-        mSwipeDetector = new SingleAxisSwipeDetector(context, this,
-                SingleAxisSwipeDetector.VERTICAL);
+        mSwipeDetector = new SingleAxisSwipeDetector(
+                context, this, SingleAxisSwipeDetector.VERTICAL, ignoreMouseDrag);
 
         mOpenCloseAnimation = new PendingAnimation(0).createPlaybackController();
 
@@ -186,13 +191,17 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
      * @see #setUpOpenCloseAnimation(float, float, long)
      */
     protected final AnimatorPlaybackController setUpOpenAnimation(long duration) {
-        return setUpOpenCloseAnimation(
-                TRANSLATION_SHIFT_CLOSED, TRANSLATION_SHIFT_OPENED, duration);
+        boolean isTranslating = mTranslationShift != TRANSLATION_SHIFT_OPENED
+                && mTranslationShift != TRANSLATION_SHIFT_CLOSED;
+        return setUpOpenCloseAnimation(isTranslating ? mTranslationShift
+                : TRANSLATION_SHIFT_CLOSED, TRANSLATION_SHIFT_OPENED, duration);
     }
 
     private AnimatorPlaybackController setUpCloseAnimation(long duration) {
-        return setUpOpenCloseAnimation(
-                TRANSLATION_SHIFT_OPENED, TRANSLATION_SHIFT_CLOSED, duration);
+        boolean isTranslating = mTranslationShift != TRANSLATION_SHIFT_OPENED
+                && mTranslationShift != TRANSLATION_SHIFT_CLOSED;
+        return setUpOpenCloseAnimation(isTranslating ? mTranslationShift
+                : TRANSLATION_SHIFT_OPENED, TRANSLATION_SHIFT_CLOSED, duration);
     }
 
     /**
@@ -223,6 +232,12 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
 
         mOpenCloseAnimation = animation.createPlaybackController();
         return mOpenCloseAnimation;
+    }
+
+    protected void setScrimAlpha(float alpha) {
+        if (mColorScrim != null) {
+            mColorScrim.setAlpha(alpha);
+        }
     }
 
     /**
@@ -407,7 +422,7 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         return getPopupContainer().isEventOverView(mContent, ev);
     }
 
-    private boolean isOpeningAnimationRunning() {
+    protected boolean isOpeningAnimationRunning() {
         return mIsOpen && mOpenCloseAnimation.getAnimationPlayer().isRunning();
     }
 
@@ -435,8 +450,10 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
 
     @Override
     public void onDragEnd(float velocity) {
-        float successfulShiftThreshold = mActivityContext.getDeviceProfile().getDeviceProperties().isTablet()
-                ? TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS : SUCCESS_TRANSITION_PROGRESS;
+        float successfulShiftThreshold =
+                mActivityContext.getDeviceProfile().getDeviceProperties().isLargeScreen()
+                        ? TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS
+                        : SUCCESS_TRANSITION_PROGRESS;
         if ((mSwipeDetector.isFling(velocity) && velocity > 0)
                 || mTranslationShift > successfulShiftThreshold) {
             mScrollInterpolator = scrollInterpolatorForVelocity(velocity);

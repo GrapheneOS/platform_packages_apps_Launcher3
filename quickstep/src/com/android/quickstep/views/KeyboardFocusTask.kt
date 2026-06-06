@@ -27,14 +27,15 @@ sealed class KeyboardFocusTask {
     // Focus the current page TaskView
     data object CurrentPageTaskView : KeyboardFocusTask()
 
-    // Focus the TaskView with task ids matching a given set
-    data class TaskViewWithIds(val taskIds: Set<Int>) : KeyboardFocusTask()
+    // Focus the task that is expected to be the current task.
+    // See comments in RecentsViewUtils#getExpectedCurrentTask() for more details.
+    data object ExpectedCurrentTask : KeyboardFocusTask()
 
     override fun toString(): String {
         return when (this) {
             is Unfocused -> "Unfocused"
             is CurrentPageTaskView -> "CurrentPageTaskView"
-            is TaskViewWithIds -> "TaskViewWithIds( $taskIds )"
+            is ExpectedCurrentTask -> "ExpectedCurrentTask"
         }
     }
 }

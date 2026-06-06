@@ -17,6 +17,7 @@ package com.android.launcher3.uioverrides.touchcontrollers
 
 import android.content.Context
 import android.graphics.Rect
+import android.util.Log
 import android.view.MotionEvent
 import androidx.dynamicanimation.animation.SpringAnimation
 import com.android.app.animation.Interpolators.DECELERATE
@@ -57,12 +58,9 @@ import kotlin.math.ceil
 
 /** Touch controller for handling task view card dismiss swipes */
 class TaskViewDismissTouchController<CONTAINER, T : BaseState<T>>(
-    private val container: CONTAINER,
-    private val taskViewRecentsTouchContext: TaskViewRecentsTouchContext,
-) : TouchController, SingleAxisSwipeDetector.Listener where
-CONTAINER : Context,
-CONTAINER : RecentsViewContainer,
-CONTAINER : StatefulContainer<T> {
+    private val container: CONTAINER
+) : TouchController, SingleAxisSwipeDetector.Listener
+    where CONTAINER : Context, CONTAINER : RecentsViewContainer, CONTAINER : StatefulContainer<T> {
     private val recentsView: RecentsView<*, *> = container.getOverviewPanel()
     private val detector: SingleAxisSwipeDetector =
         SingleAxisSwipeDetector(
@@ -125,24 +123,19 @@ CONTAINER : StatefulContainer<T> {
                 false
             }
 
-            // Disable swiping if the task overlay is modal.
-            taskViewRecentsTouchContext.isRecentsModal -> {
-                debugLog(TAG, "Not intercepting touch in modal overlay.")
-                false
-            }
-
             // Do not allow dismiss while recents is scrolling.
             !recentsView.scroller.isFinished -> {
                 debugLog(TAG, "Not intercepting touch, recents scrolling.")
                 false
             }
 
-            else ->
-                taskViewRecentsTouchContext.isRecentsInteractive.also { isRecentsInteractive ->
-                    if (!isRecentsInteractive) {
-                        debugLog(TAG, "Not intercepting touch, recents not interactive.")
-                    }
-                }
+            // Allow dismiss when recentsView is not interactive. to allow users to dismiss a task view mid transition.
+            !container.getStateManager().state.isTaskViewInteractive -> {
+                debugLog(TAG, "Not intercepting touch, recents not interactive.")
+                false
+            }
+
+            else -> true
         }
 
     override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -316,6 +309,8 @@ CONTAINER : StatefulContainer<T> {
 
     override fun onDragEnd(velocity: Float) {
         val taskBeingDragged = taskBeingDragged ?: return
+
+        Log.d(TAG, "onDragEnd: committing task drag end for dismissal")
         taskDragDisplacementValue?.dispose()
         taskBeingDragged.isBeingDraggedForDismissal = false
 

@@ -3,6 +3,8 @@ package com.android.launcher3;
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE;
 
+import static com.android.launcher3.BaseActivity.EVENT_RESUMED;
+import static com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_RECONFIGURE_APPWIDGET;
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.DISMISS_PREDICTION;
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.INVALID;
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.RECONFIGURE;
@@ -42,8 +44,10 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.util.ApplicationInfoWrapper;
+import com.android.launcher3.util.PendingRequestArgs;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 
 import java.net.URISyntaxException;
@@ -238,11 +242,24 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
     @Override
     public void completeDrop(final DragObject d) {
         ComponentName target = performDropAction(getViewUnderDrag(d.dragInfo), d.dragInfo);
-        mDropTargetHandler.onSecondaryTargetCompleteDrop(target, d);
+        if (d.dragSource instanceof DeferredOnComplete deferred) {
+            if (target != null) {
+                deferred.mPackageName = target.getPackageName();
+                mLauncher.addEventCallback(EVENT_RESUMED, deferred::onLauncherResume);
+            } else {
+                deferred.sendFailure();
+            }
+        }
     }
 
     private View getViewUnderDrag(ItemInfo info) {
-        return mDropTargetHandler.getViewUnderDrag(info);
+        if (info instanceof LauncherAppWidgetInfo
+                && info.container == LauncherSettings.Favorites.CONTAINER_DESKTOP
+                && mLauncher.getWorkspace().getDragInfo() != null
+        ) {
+            return mLauncher.getWorkspace().getDragInfo().cell;
+        }
+        return null;
     }
 
     /**
@@ -277,7 +294,10 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
         if (action == RECONFIGURE) {
             int widgetId = getReconfigurableWidgetId(view);
             if (widgetId != INVALID_APPWIDGET_ID) {
-                mDropTargetHandler.reconfigureWidget(widgetId, info);
+                mLauncher.setWaitingForResult(
+                        PendingRequestArgs.forWidgetInfo(widgetId, null, info));
+                mLauncher.getAppWidgetHolder().startConfigActivity(
+                        mLauncher, widgetId, REQUEST_RECONFIGURE_APPWIDGET);
             }
             return null;
         }
@@ -338,7 +358,7 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
         }
 
         @Override
-        public void onDropCompleted(View target, DragObject d,
+        public void onDropCompleted(@Nullable View target, DragObject d,
                 boolean success) {
             mDragObject = d;
         }

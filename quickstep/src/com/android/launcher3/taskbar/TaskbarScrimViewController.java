@@ -21,7 +21,7 @@ import static com.android.launcher3.taskbar.bubbles.BubbleBarController.isBubble
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_MANAGE_MENU_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
-import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_EXPANDED_SCRIM_ALPHA;
+import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXPANDED_SCRIM_ALPHA;
 
 import android.animation.ObjectAnimator;
 import android.view.animation.Interpolator;
@@ -47,7 +47,9 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
 
     private final TaskbarActivityContext mActivity;
     private final TaskbarScrimView mScrimView;
+    private ObjectAnimator mScrimAlphaAnimator;
     private boolean mTaskbarVisible;
+    private boolean mShowingScrim = false;
     @SystemUiStateFlags
     private long mSysUiStateFlags;
 
@@ -71,14 +73,22 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
     }
 
     /**
+     * Destroys the controller
+     */
+    public void onDestroy() {
+        cancelAlphaAnimationIfRunning();
+    }
+
+    /**
      * Called when the taskbar visibility changes.
      *
      * @param visibility the current visibility of {@link TaskbarView}.
      */
     public void onTaskbarVisibilityChanged(int visibility) {
         mTaskbarVisible = visibility == VISIBLE;
-        if (shouldShowScrim()) {
-            showScrim(true, computeScrimAlpha(), false /* skipAnim */);
+        float scrimAlpha = computeScrimAlpha();
+        if (shouldShowScrimForExpandedBubbles()) {
+            showScrim(true, scrimAlpha, false /* skipAnim */);
         } else if (mScrimView.getScrimAlpha() > 0f) {
             showScrim(false, 0, false /* skipAnim */);
         }
@@ -98,26 +108,46 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
             return;
         }
         mSysUiStateFlags = stateFlags;
-        showScrim(shouldShowScrim(), computeScrimAlpha(), skipAnim);
+        showScrim(shouldShowScrimForExpandedBubbles(), computeScrimAlpha(), skipAnim);
     }
 
-    private boolean shouldShowScrim() {
-        final boolean bubblesExpanded = (mSysUiStateFlags & SYSUI_STATE_BUBBLES_EXPANDED) != 0;
-        boolean isShadeVisible = (mSysUiStateFlags & SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) != 0;
+    /** Re-evaluates whether the scrim should be shown and updates its visibility. */
+    public void updateScrimVisibility(boolean skipAnim) {
+        boolean shouldShowScrim = shouldShowScrimForExpandedBubbles();
+        // If scrim visibility isn`t changed and should not be immediately applied - return
+        if (shouldShowScrim == mShowingScrim && !skipAnim) {
+            return;
+        }
+        updateStateForSysuiFlags(mSysUiStateFlags, skipAnim);
+    }
+
+    private boolean shouldShowScrimForExpandedBubbles() {
+        if ((mSysUiStateFlags & SYSUI_STATE_BUBBLES_EXPANDED) == 0) {
+            // bubbles not expanded - scrim should not be applied
+            return false;
+        }
+        if (mActivity.isBubblePinningEnabled()) {
+            return false;
+        }
+        if ((mSysUiStateFlags & SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) != 0) {
+            // notification shade is open - scrim should not be applied
+            return false;
+        }
         BubbleControllers bubbleControllers = mActivity.getBubbleControllers();
-        boolean isBubbleControllersPresented = bubbleControllers != null;
-        // when the taskbar is in persistent mode, we hide the task bar icons on bubble bar expand,
-        // which makes the taskbar invisible, so need to check if the bubble bar is not on home
-        // to show the scrim view
-        boolean showScrimForBubbles = bubblesExpanded
-                && !mTaskbarVisible
-                && isBubbleControllersPresented
-                && !mActivity.isTransientTaskbar()
-                && !bubbleControllers.bubbleStashController.isBubblesShowingOnHome();
-        return bubblesExpanded && !mControllers.navbarButtonsViewController.isImeVisible()
-                && !isShadeVisible
+        if (bubbleControllers == null) {
+            // no bubble controllers - scrim should not be applied
+            return false;
+        }
+        if (bubbleControllers.bubbleStashController.isBubblesShowingOnHome()) {
+            // bubbles are on the launcher home screen - scrim should not be applied
+            return false;
+        }
+        if (!mTaskbarVisible) {
+            // taskbar is not visible - scrim should not be applied
+            return false;
+        }
+        return !mControllers.navbarButtonsViewController.isImeVisible()
                 && !mControllers.taskbarStashController.isStashed()
-                && (mTaskbarVisible || showScrimForBubbles)
                 && !mControllers.taskbarStashController.isHiddenForBubbles();
     }
 
@@ -129,10 +159,10 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
         if (isPersistentTaskBarVisible && manageMenuExpanded) {
             // When manage menu shows for persistent task bar there's the first scrim and second
             // scrim so figure out what the total transparency would be.
-            return BUBBLE_EXPANDED_SCRIM_ALPHA
-                    + (BUBBLE_EXPANDED_SCRIM_ALPHA * (1 - BUBBLE_EXPANDED_SCRIM_ALPHA));
-        } else if (shouldShowScrim()) {
-            return BUBBLE_EXPANDED_SCRIM_ALPHA;
+            return BUBBLE_BAR_EXPANDED_SCRIM_ALPHA
+                    + (BUBBLE_BAR_EXPANDED_SCRIM_ALPHA * (1 - BUBBLE_BAR_EXPANDED_SCRIM_ALPHA));
+        } else if (shouldShowScrimForExpandedBubbles()) {
+            return BUBBLE_BAR_EXPANDED_SCRIM_ALPHA;
         } else {
             return 0;
         }
@@ -141,13 +171,22 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
     private void showScrim(boolean showScrim, float alpha, boolean skipAnim) {
         mScrimView.setOnClickListener(showScrim ? (view) -> onClick() : null);
         mScrimView.setClickable(showScrim);
+        mShowingScrim = showScrim;
+        cancelAlphaAnimationIfRunning();
         if (skipAnim) {
             mScrimAlpha.updateValue(alpha);
         } else {
-            ObjectAnimator anim = mScrimAlpha.animateToValue(showScrim ? alpha : 0);
-            anim.setInterpolator(showScrim ? SCRIM_ALPHA_IN : SCRIM_ALPHA_OUT);
-            anim.start();
+            mScrimAlphaAnimator = mScrimAlpha.animateToValue(showScrim ? alpha : 0);
+            mScrimAlphaAnimator.setInterpolator(showScrim ? SCRIM_ALPHA_IN : SCRIM_ALPHA_OUT);
+            mScrimAlphaAnimator.start();
         }
+    }
+
+    private void cancelAlphaAnimationIfRunning() {
+        if (mScrimAlphaAnimator != null && mScrimAlphaAnimator.isRunning()) {
+            mScrimAlphaAnimator.cancel();
+        }
+        mScrimAlphaAnimator = null;
     }
 
     private void updateScrimAlpha() {
@@ -191,4 +230,5 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
     float getScrimAlpha() {
         return mScrimAlpha.value;
     }
+
 }

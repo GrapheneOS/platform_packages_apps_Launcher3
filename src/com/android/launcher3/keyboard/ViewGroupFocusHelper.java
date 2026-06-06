@@ -19,7 +19,6 @@ package com.android.launcher3.keyboard;
 import android.graphics.Rect;
 import android.view.View;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.PagedView;
 
 /**
@@ -37,13 +36,13 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
 
     @Override
     protected boolean shouldDraw(View item) {
-        if (Flags.enableFocusOutline()) {
-            // Not draw outline in page transition because the outline just remains fully
-            // persistent during the transition and does not look smooth
-            return super.shouldDraw(item) && !isInPageTransition(item);
-        } else {
-            return super.shouldDraw(item);
+        if (!item.hasWindowFocus()) {
+            return false;
         }
+
+        // Not draw outline in page transition because the outline just remains fully
+        // persistent during the transition and does not look smooth
+        return super.shouldDraw(item) && !isInPageTransition(item);
     }
 
     private boolean isInPageTransition(View view) {
@@ -63,8 +62,9 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
         // e.g. making the Rect bigger than the content to leave some padding between view and
         // outline
         v.getFocusedRect(sTempRect);
-        outRect.left = sTempRect.left;
-        outRect.top = sTempRect.top;
+        // Subtract scroll because getFocusedRect() is relative to the scrolled content.
+        outRect.left = sTempRect.left - v.getScrollX();
+        outRect.top = sTempRect.top - v.getScrollY();
 
         computeLocationRelativeToContainer(v, outRect);
 
@@ -94,6 +94,11 @@ public class ViewGroupFocusHelper extends FocusIndicatorHelper {
             if (parent instanceof PagedView) {
                 PagedView page = (PagedView) parent;
                 outRect.left -= page.getScrollForPage(page.indexOfChild(child));
+            } else {
+                // Subtract parent scroll because parent's scroll shifts the
+                // visual position of its children.
+                outRect.left -= parent.getScrollX();
+                outRect.top -= parent.getScrollY();
             }
 
             computeLocationRelativeToContainer(parent, outRect);

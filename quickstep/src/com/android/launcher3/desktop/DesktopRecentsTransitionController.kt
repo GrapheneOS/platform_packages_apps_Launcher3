@@ -25,16 +25,14 @@ import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransition
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
+import com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
-import com.android.quickstep.util.DesksUtils.Companion.areMultiDesksFlagsEnabled
 import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.TaskContainer
-import com.android.quickstep.views.TaskView
-import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import java.util.function.Consumer
 
@@ -43,8 +41,11 @@ class DesktopRecentsTransitionController(
     private val stateManager: StateManager<*, *>,
     private val systemUiProxy: SystemUiProxy,
     private val appThread: IApplicationThread,
-    private val depthController: DepthController?,
+    private val depthController: DepthController<*, *>?,
 ) {
+    private var desktopLaunchRunner: RemoteDesktopLaunchTransitionRunner? = null
+
+    fun isDesktopLaunchOngoing() = desktopLaunchRunner != null
 
     /**
      * Launch desktop tasks from recents view and activate the new freeform task with id
@@ -56,30 +57,29 @@ class DesktopRecentsTransitionController(
         taskIdToReorderToFront: Int? = null,
         callback: Consumer<Boolean>? = null,
     ) {
+        if (desktopLaunchRunner != null) {
+            Log.d(TAG, "launchDesktopFromRecents - runner already exists: $desktopLaunchRunner")
+            callback?.accept(false)
+            return
+        }
         val animRunner =
             RemoteDesktopLaunchTransitionRunner(
-                desktopTaskView,
-                animated,
-                stateManager,
-                depthController,
-                callback,
-            )
+                    desktopTaskView,
+                    animated,
+                    stateManager,
+                    depthController,
+                ) { result ->
+                    this.desktopLaunchRunner = null
+                    callback?.accept(result)
+                }
+                .also { this.desktopLaunchRunner = it }
         val transition = RemoteTransition(animRunner, appThread, "RecentsToDesktop")
-        if (areMultiDesksFlagsEnabled()) {
-            systemUiProxy.activateDesk(
-                desktopTaskView.deskId,
-                transition,
-                taskIdToReorderToFront,
-                DesktopModeTransitionSource.RECENTS,
-            )
-        } else {
-            systemUiProxy.showDesktopApps(
-                desktopTaskView.displayId,
-                transition,
-                taskIdToReorderToFront,
-                DesktopModeTransitionSource.RECENTS,
-            )
-        }
+        systemUiProxy.activateDesk(
+            desktopTaskView.deskId,
+            transition,
+            taskIdToReorderToFront,
+            DesktopModeTransitionSource.RECENTS,
+        )
     }
 
     /** Launch desktop tasks from recents view */
@@ -102,39 +102,78 @@ class DesktopRecentsTransitionController(
     }
 
     private class RemoteDesktopLaunchTransitionRunner(
-        private val taskView: TaskView,
+        private val desktopTaskView: DesktopTaskView,
         private val animated: Boolean,
         private val stateManager: StateManager<*, *>,
-        private val depthController: DepthController?,
+        private val depthController: DepthController<*, *>?,
         private val successCallback: Consumer<Boolean>?,
     ) : RemoteTransitionStub() {
 
+        override fun onTransitionConsumed(transition: IBinder?, aborted: Boolean) {
+            Log.d(
+                TAG,
+                "onTransitionConsumed: ${desktopTaskView.groupTask},  aborted: $aborted, runner: $this",
+            )
+            // When transition is consumed, we only need to run animation in case there are
+            // no RemoteAnimationTargets, otherwise it'll be animated via
+            // RecentsView.launchSideTaskInLiveTileMode called from onTasksAppeared.
+            val runLaunchAnimation =
+                if (refactorEmptyDeskLaunch()) desktopTaskView.areAllTasksMinimized() else aborted
+            if (runLaunchAnimation) {
+                Log.d(
+                    TAG,
+                    "onTransitionConsumed - runDeskLaunchAnimationOnMain: ${desktopTaskView.groupTask}, runner: $this",
+                )
+                // This transition can be consumed in the empty desk case when there are no windows
+                // to animate, which means the launcher won't animate to a NORMAL state. However in
+                // this case we still want to animate launcher back from OVERVIEW to NORMAL state.
+                runDeskLaunchAnimationOnMain(
+                    transitionInfo = null,
+                    transaction = null,
+                    finishCallback = null,
+                )
+            } else {
+                // This can happen when we bring a task to front while the task a desk is in live
+                // tile. launchSideTaskInLiveTileMode will animate the task launching, so do nothing
+                // here.
+                successCallback?.accept(true)
+            }
+        }
+
         override fun startAnimation(
             token: IBinder,
-            info: TransitionInfo,
-            t: SurfaceControl.Transaction,
+            transitionInfo: TransitionInfo,
+            transaction: SurfaceControl.Transaction,
             finishCallback: IRemoteTransitionFinishedCallback,
+        ) {
+            Log.d(TAG, "startAnimation: ${desktopTaskView.groupTask}, runner: $this")
+            handleAnimationAfterReboot(transitionInfo)
+            runDeskLaunchAnimationOnMain(transitionInfo, transaction, finishCallback)
+        }
+
+        private fun runDeskLaunchAnimationOnMain(
+            transitionInfo: TransitionInfo?,
+            transaction: SurfaceControl.Transaction?,
+            finishCallback: IRemoteTransitionFinishedCallback?,
         ) {
             val errorHandlingFinishCallback = Runnable {
                 try {
-                    finishCallback.onTransitionFinished(null /* wct */, null /* sct */)
+                    finishCallback?.onTransitionFinished(null /* wct */, null /* sct */)
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Failed to call finish callback for desktop recents animation", e)
                 }
             }
 
-            if (Flags.enableDesktopWindowingPersistence()) {
-                handleAnimationAfterReboot(info)
-            }
             MAIN_EXECUTOR.execute {
                 val animator =
                     TaskViewUtils.composeRecentsDesktopLaunchAnimator(
-                        taskView,
+                        desktopTaskView,
                         stateManager,
                         depthController,
-                        info,
-                        t,
+                        transitionInfo,
+                        transaction,
                     ) {
+                        Log.d(TAG, "finishedAnimation: ${desktopTaskView.groupTask}, runner: $this")
                         errorHandlingFinishCallback.run()
                         successCallback?.accept(true)
                     }

@@ -26,7 +26,9 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.taskbar.growth.NudgeController;
+import com.android.launcher3.taskbar.handoff.TaskbarHandoffController;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController;
 import com.android.systemui.shared.rotation.RotationButtonController;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
@@ -68,14 +70,18 @@ public class TaskbarControllers {
     public final TaskbarPinningController taskbarPinningController;
     public final Optional<BubbleControllers> bubbleControllers;
     public final TaskbarDesktopModeController taskbarDesktopModeController;
+    public final TaskbarHandoffController taskbarHandoffController;
+    public final CueBarController cueBarController;
     public final NudgeController nudgeController;
     public final NudgeViewController nudgeViewController;
+    public final TaskbarViewDragDropController taskbarViewDragDropController;
+    public final Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController;
 
     @Nullable private LoggableTaskbarController[] mControllersToLog = null;
     @Nullable private BackgroundRendererController[] mBackgroundRendererControllers = null;
 
     /** Do not store this controller, as it may change at runtime. */
-    @NonNull public TaskbarUIController uiController = TaskbarUIController.DEFAULT;
+    @NonNull public volatile TaskbarUIController uiController = new TaskbarUIController();
 
     private boolean mAreAllControllersInitialized;
     private final List<Runnable> mPostInitCallbacks = new ArrayList<>();
@@ -90,7 +96,7 @@ public class TaskbarControllers {
      *   * Call init
      *   * Call onDestroy
      *   * Add to mControllersToLog
-     *   * Add tests by adding this controller to TaskbarBaseTestCase.kt and extending that class
+     *   * Add tests using TaskbarUnitTestRule, but include a reference in TaskbarBaseTestCase.
      */
     public TaskbarControllers(TaskbarActivityContext taskbarActivityContext,
             TaskbarDragController taskbarDragController,
@@ -119,8 +125,12 @@ public class TaskbarControllers {
             TaskbarPinningController taskbarPinningController,
             Optional<BubbleControllers> bubbleControllers,
             TaskbarDesktopModeController taskbarDesktopModeController,
+            CueBarController cueBarController,
             NudgeController nudgeController,
-            NudgeViewController nudgeViewController) {
+            NudgeViewController nudgeViewController,
+            TaskbarHandoffController taskbarHandoffController,
+            TaskbarViewDragDropController taskbarViewDragDropController,
+            Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController) {
         this.taskbarActivityContext = taskbarActivityContext;
         this.taskbarDragController = taskbarDragController;
         this.navButtonController = navButtonController;
@@ -148,8 +158,12 @@ public class TaskbarControllers {
         this.taskbarPinningController = taskbarPinningController;
         this.bubbleControllers = bubbleControllers;
         this.taskbarDesktopModeController = taskbarDesktopModeController;
+        this.cueBarController = cueBarController;
         this.nudgeController = nudgeController;
         this.nudgeViewController = nudgeViewController;
+        this.taskbarHandoffController = taskbarHandoffController;
+        this.taskbarViewDragDropController = taskbarViewDragDropController;
+        this.taskbarRemoteAppsController = taskbarRemoteAppsController;
     }
 
     /**
@@ -158,7 +172,7 @@ public class TaskbarControllers {
      * in constructors for now, as some controllers may still be waiting for init().
      */
     public void init(@NonNull TaskbarSharedState sharedState, AnimatorSet startAnimation,
-            TaskbarUiState taskbarUiState) {
+            TaskbarUiState taskbarUiState, boolean userUnlocked) {
         mAreAllControllersInitialized = false;
         mSharedState = sharedState;
 
@@ -184,11 +198,14 @@ public class TaskbarControllers {
         voiceInteractionWindowController.init(this);
         taskbarRecentAppsController.init(this, sharedState.recentTasksBeforeTaskbarRecreate);
         taskbarTranslationController.init(this);
-        taskbarEduTooltipController.init(this, taskbarUiState);
+        taskbarEduTooltipController.init(this, taskbarUiState, userUnlocked);
         keyboardQuickSwitchController.init(this);
         taskbarPinningController.init(this, mSharedState);
         taskbarDesktopModeController.init(this, mSharedState, taskbarUiState);
         nudgeController.init(this);
+        taskbarHandoffController.init(this);
+        cueBarController.init(this);
+        taskbarRemoteAppsController.ifPresent(c -> c.init(this));
 
         mControllersToLog = new LoggableTaskbarController[] {
                 taskbarDragController, navButtonController, navbarButtonsViewController,
@@ -199,7 +216,7 @@ public class TaskbarControllers {
                 voiceInteractionWindowController, taskbarRecentAppsController,
                 taskbarTranslationController, taskbarEduTooltipController,
                 keyboardQuickSwitchController, taskbarPinningController,
-                nudgeController
+                nudgeController, cueBarController
         };
         mBackgroundRendererControllers = new BackgroundRendererController[] {
                 taskbarDragLayerController, taskbarScrimViewController,
@@ -278,8 +295,10 @@ public class TaskbarControllers {
         rotationButtonController.onDestroy();
         taskbarDragLayerController.onDestroy();
         taskbarUnfoldAnimationController.onDestroy();
+        taskbarEduTooltipController.onDestroy();
         taskbarViewController.onDestroy();
         stashedHandleViewController.onDestroy();
+        cueBarController.onDestroy();
         nudgeViewController.onDestroy();
         taskbarAutohideSuspendController.onDestroy();
         taskbarPopupController.onDestroy();
@@ -292,8 +311,11 @@ public class TaskbarControllers {
         taskbarRecentAppsController.onDestroy();
         keyboardQuickSwitchController.onDestroy();
         taskbarStashController.onDestroy();
+        taskbarHandoffController.onDestroy();
+        taskbarScrimViewController.onDestroy();
         bubbleControllers.ifPresent(controllers -> controllers.onDestroy());
         taskbarDesktopModeController.onDestroy();
+        taskbarRemoteAppsController.ifPresent(TaskbarRemoteAppsController::onDestroy);
         mControllersToLog = null;
         mBackgroundRendererControllers = null;
         mSharedState = null;

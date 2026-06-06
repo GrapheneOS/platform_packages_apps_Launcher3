@@ -20,6 +20,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
+import androidx.annotation.VisibleForTesting
+import com.android.internal.jank.Cuj
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -27,13 +30,20 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_MULTI_INSTANCE_MENU_OPEN
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
+import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.TouchController
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.RecentsModel
-import com.android.quickstep.SystemUiProxy
-import com.android.quickstep.util.DesktopTask
+import com.android.quickstep.util.GroupTask
+import com.android.quickstep.util.SingleTask
+import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
+import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.window.flags.Flags
+import com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode
+import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer
 
@@ -59,28 +69,37 @@ class ManageWindowsTaskbarShortcut<T>(
     private val recentsModel = RecentsModel.INSTANCE[controllers.taskbarActivityContext]
 
     override fun onClick(v: View?) {
+        activate()
+    }
+
+    fun activate() {
         val targetPackage = itemInfo?.getTargetPackage()
         val targetUserId = itemInfo?.user?.identifier
-        val isTargetPackageTask: (Task) -> Boolean = { task ->
-            task.key?.packageName == targetPackage && task.key.userId == targetUserId
-        }
 
-        recentsModel.getTasks { tasks ->
-            val desktopTask = tasks.filterIsInstance<DesktopTask>().firstOrNull()
-            val packageDesktopTasks =
-                (desktopTask?.tasks ?: emptyList()).filter(isTargetPackageTask)
-            val nonDesktopPackageTasks =
-                tasks.flatMap { it.tasks }.filter { isTargetPackageTask(it) }
-
-            // Add tasks from the fetched tasks, deduplicating by task ID
-            val packageTasks =
-                (packageDesktopTasks + nonDesktopPackageTasks).distinctBy { it.key.id }
-
+        val activateForTasks = { tasks: List<Task> ->
             // Since fetching thumbnails is asynchronous, use `awaitedTaskIds` to gate until the
             // tasks are ready to display
-            val awaitedTaskIds = packageTasks.map { it.key.id }.toMutableSet()
+            val awaitedTaskIds = tasks.map { it.key.id }.toMutableSet()
+            createAndShowTaskShortcutView(tasks, awaitedTaskIds)
+        }
 
-            createAndShowTaskShortcutView(packageTasks, awaitedTaskIds)
+        if (enableDesktopTaskbarInFullscreenMode()) {
+            val tasks =
+                controllers.taskbarRecentAppsController.getRunningTasksForPackage(
+                    targetPackage,
+                    targetUserId,
+                )
+            activateForTasks(tasks)
+        } else {
+            recentsModel.getTasks { tasks ->
+                val packageTasks =
+                    TaskbarRecentAppsController.getMultiInstanceTasks(
+                        tasks,
+                        targetPackage,
+                        targetUserId,
+                    )
+                activateForTasks(packageTasks)
+            }
         }
     }
 
@@ -92,19 +111,32 @@ class ManageWindowsTaskbarShortcut<T>(
      * thumbnails and positions it appropriately.
      */
     private fun createAndShowTaskShortcutView(tasks: List<Task>, pendingTaskIds: MutableSet<Int>) {
-        val taskList = arrayListOf<Pair<Int, Bitmap?>>()
-
+        val taskMap = mutableMapOf<Int, Bitmap>()
         tasks.forEach { task ->
             recentsModel.thumbnailCache.getThumbnailInBackground(task) {
                 thumbnailData: ThumbnailData ->
                 pendingTaskIds.remove(task.key.id)
                 // Add the current pair of task id and ThumbnailData to the list of all tasks
-                if (thumbnailData.thumbnail != null) {
-                    taskList.add(task.key.id to thumbnailData.thumbnail)
-                }
+                thumbnailData.thumbnail?.let { thumbnail -> taskMap[task.key.id] = thumbnail }
                 // If the set is empty, all thumbnails have been fetched
-                if (pendingTaskIds.isEmpty() && taskList.isNotEmpty()) {
-                    createAndPositionTaskbarShortcut(taskList)
+                if (pendingTaskIds.isEmpty()) {
+                    val taskList =
+                        ArrayList<Pair<Int, Bitmap?>>(
+                            tasks
+                                .sortedByDescending {
+                                    if (Flags.enableDesktopAlttabLastfocusedtime()) {
+                                        it.key.lastFocusedTime
+                                    } else {
+                                        it.key.lastActiveTime
+                                    }
+                                }
+                                .mapNotNull { t ->
+                                    taskMap[t.key.id]?.let { bitmap -> Pair(t.key.id, bitmap) }
+                                }
+                        )
+                    if (taskList.isNotEmpty()) {
+                        getTaskbarUiThread().execute { createAndPositionTaskbarShortcut(taskList) }
+                    }
                 }
             }
         }
@@ -114,20 +146,37 @@ class ManageWindowsTaskbarShortcut<T>(
      * Creates and positions the [TaskbarShortcutManageWindowsView] with the provided thumbnails.
      */
     private fun createAndPositionTaskbarShortcut(taskList: ArrayList<Pair<Int, Bitmap?>>) {
-        val onIconClickListener =
-            ({ taskId: Int? ->
-                taskbarShortcutAllWindowsView.animateClose()
-                if (taskId != null) {
-                    SystemUiProxy.INSTANCE.get(target)
-                        .showDesktopApp(
-                            taskId,
-                            /* transition= */ null,
-                            DesktopTaskToFrontReason.TASKBAR_MANAGE_WINDOW,
-                        )
-                }
-            })
+        val onIconClickListener = { taskId: Int ->
+            taskbarShortcutAllWindowsView.animateClose()
 
-        val onOutsideClickListener = { taskbarShortcutAllWindowsView.animateClose() }
+            val parentTask =
+                controllers.taskbarRecentAppsController.getRunningGroupTaskContainingTask(taskId)
+            val taskToLaunch: GroupTask? =
+                if (parentTask is SplitTask) {
+                    parentTask
+                } else {
+                    controllers.taskbarRecentAppsController.getRunningTaskWithId(taskId)?.let {
+                        SingleTask(it)
+                    }
+                }
+
+            if (taskToLaunch != null) {
+                controllers.taskbarActivityContext.handleGroupTaskLaunch(
+                    taskToLaunch,
+                    /* remoteTransition= */ null,
+                    controllers.taskbarActivityContext.isTaskbarShowingDesktopTasks,
+                    DesktopTaskToFrontReason.TASKBAR_MANAGE_WINDOW,
+                    originalView,
+                    DesktopModeTransitionSource.TASKBAR,
+                )
+            }
+        }
+
+        val onCloseContainerRequested = { taskbarShortcutAllWindowsView.animateClose() }
+
+        val onCloseInstanceClickListener = { taskId: Int ->
+            ActivityManagerWrapper.getInstance().removeTask(taskId)
+        }
 
         taskbarShortcutAllWindowsView =
             TaskbarShortcutManageWindowsView(
@@ -135,7 +184,8 @@ class ManageWindowsTaskbarShortcut<T>(
                 controllers.taskbarOverlayController.requestWindow(),
                 taskList,
                 onIconClickListener,
-                onOutsideClickListener,
+                onCloseContainerRequested,
+                onCloseInstanceClickListener,
                 controllers,
             )
 
@@ -157,6 +207,11 @@ class ManageWindowsTaskbarShortcut<T>(
         )
     }
 
+    fun isMultiInstanceMenuOpen(): Boolean {
+        return ::taskbarShortcutAllWindowsView.isInitialized &&
+            taskbarShortcutAllWindowsView.menuView.scrollableMenuView.isAttachedToWindow
+    }
+
     /** Closes the multi-instance menu if it has been initialized. */
     fun closeMultiInstanceMenu() {
         if (::taskbarShortcutAllWindowsView.isInitialized) {
@@ -175,7 +230,8 @@ class ManageWindowsTaskbarShortcut<T>(
         private val taskbarOverlayContext: TaskbarOverlayContext,
         snapshotList: ArrayList<Pair<Int, Bitmap?>>,
         onIconClickListener: (Int) -> Unit,
-        onOutsideClickListener: () -> Unit,
+        onCloseContainerRequested: () -> Unit,
+        onCloseInstanceClickListener: (Int) -> Unit,
         private val controllers: TaskbarControllers,
     ) :
         ManageWindowsViewContainer(
@@ -186,9 +242,23 @@ class ManageWindowsTaskbarShortcut<T>(
         private val taskbarActivityContext = controllers.taskbarActivityContext
 
         init {
-            createAndShowMenuView(snapshotList, onIconClickListener, onOutsideClickListener)
+            createAndShowMenuView(
+                snapshotList,
+                onIconClickListener,
+                onCloseContainerRequested,
+                onCloseInstanceClickListener,
+                /* updateMenuOnInstanceClose= */ true,
+            )
             taskbarOverlayContext.dragLayer.addTouchController(this)
-            animateOpen()
+            InteractionJankMonitorWrapper.begin(
+                originalView,
+                Cuj.CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN,
+            )
+            animateOpen {
+                InteractionJankMonitorWrapper.end(
+                    Cuj.CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN
+                )
+            }
         }
 
         /** Adds the carousel menu to the taskbar overlay drag layer */
@@ -203,11 +273,19 @@ class ManageWindowsTaskbarShortcut<T>(
                 taskbarActivityContext,
                 AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY,
             )
-            menuView.scrollableMenuView.minimumHeight = menuView.scrollableMenuHeight
-            menuView.scrollableMenuView.minimumWidth = menuView.menuWidth
+            val layoutParams =
+                FrameLayout.LayoutParams(menuView.menuWidth, menuView.scrollableMenuHeight)
+            taskbarOverlayContext.dragLayer?.addView(menuView.scrollableMenuView, layoutParams)
 
-            taskbarOverlayContext.dragLayer?.addView(menuView.scrollableMenuView)
             menuView.scrollableMenuView.requestFocus()
+        }
+
+        override fun updateContainerSize() {
+            val layoutParams = menuView.scrollableMenuView.layoutParams as FrameLayout.LayoutParams
+            layoutParams.width = menuView.menuWidth
+            layoutParams.height = menuView.scrollableMenuHeight
+            menuView.scrollableMenuView.layoutParams = layoutParams
+            positionCarouselMenu()
         }
 
         /**
@@ -216,7 +294,8 @@ class ManageWindowsTaskbarShortcut<T>(
          * Calculates the Y position to place the carousel above the taskbar, and the X position to
          * align with the calling app while ensuring it doesn't go beyond the screen edge.
          */
-        private fun positionCarouselMenu() {
+        @VisibleForTesting
+        public fun positionCarouselMenu() {
             val deviceProfile = taskbarActivityContext.deviceProfile
             val margin =
                 context.resources.getDimension(
@@ -224,23 +303,31 @@ class ManageWindowsTaskbarShortcut<T>(
                 )
 
             // Calculate the Y position to place the carousel above the taskbar
-            menuView.scrollableMenuView.y =
+            menuView.scrollableMenuView.translationY =
                 deviceProfile.deviceProperties.availableHeightPx -
                     menuView.scrollableMenuHeight -
                     controllers.taskbarStashController.touchableHeight -
                     margin
 
+            // Calculate the max X position to avoid clashing with the screen edge.
+            val maxMenuX =
+                deviceProfile.deviceProperties.availableWidthPx - menuView.menuWidth - margin
+
             // Calculate the X position to align with the calling app,
             // but avoid clashing with the screen edge
+            val originalViewLocationOnScreen = IntArray(2)
+            originalView.getLocationOnScreen(originalViewLocationOnScreen)
+            val originalViewCenterX = originalViewLocationOnScreen[0] + originalView.width / 2
             menuView.scrollableMenuView.translationX =
                 if (Utilities.isRtl(context.resources)) {
-                    -(deviceProfile.deviceProperties.availableWidthPx - menuView.menuWidth) / 2f
+                    (originalViewCenterX + menuView.menuWidth / 2 -
+                            deviceProfile.deviceProperties.availableWidthPx)
+                        .toFloat()
+                        .coerceIn(-maxMenuX, -margin)
                 } else {
-                    val maxX =
-                        deviceProfile.deviceProperties.availableWidthPx -
-                            menuView.menuWidth -
-                            margin
-                    minOf(originalView.x, maxX)
+                    (originalViewCenterX - menuView.menuWidth / 2)
+                        .toFloat()
+                        .coerceIn(margin, maxMenuX)
                 }
         }
 
