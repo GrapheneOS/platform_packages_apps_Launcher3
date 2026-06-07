@@ -27,9 +27,9 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_BUBBLES_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_PINNING_EDU_SEEN_FLAG
+import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_RECENTS_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SEARCH_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SPLIT_EDU_SEEN_FLAG
-import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SWIPE_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
@@ -216,7 +216,7 @@ class TaskbarEduTooltipControllerTest {
     fun testMaybeShowFeaturesEdu_whenFeatureEduAlreadyShown_doesNotShowFeatureEdu_eduCombinator() {
         tooltipEduCombinator.setFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)
-        tooltipEduCombinator.setFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG)
+        tooltipEduCombinator.setFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
         assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
@@ -241,7 +241,7 @@ class TaskbarEduTooltipControllerTest {
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SWIPE_EDU_SEEN_FLAG)).isTrue()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)).isTrue()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)).isTrue()
-        assertThat(tooltipEduCombinator.getFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG)).isTrue()
+        assertThat(tooltipEduCombinator.getFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)).isTrue()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)).isTrue()
         assertThat(taskbarEduTooltipController.isTooltipOpen).isTrue()
     }
@@ -263,7 +263,7 @@ class TaskbarEduTooltipControllerTest {
     fun testMaybeShowPinningEdu_whenTaskbarIsInThreeButtonMode_doesNotShowPinningEdu_eduCombinator() {
         tooltipEduCombinator.setFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)
-        tooltipEduCombinator.setFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG)
+        tooltipEduCombinator.setFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
         assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
@@ -329,7 +329,7 @@ class TaskbarEduTooltipControllerTest {
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SWIPE_EDU_SEEN_FLAG)).isFalse()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)).isFalse()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)).isFalse()
-        assertThat(tooltipEduCombinator.getFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG)).isFalse()
+        assertThat(tooltipEduCombinator.getFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)).isFalse()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)).isFalse()
         assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
     }

@@ -276,8 +276,8 @@
     <string name="taskbar_edu_bubbles_animation_description">Animation showing how to create a bubble from the taskbar using a drag gesture</string>
     <!-- Text description to describe Taskbar education animation for split screen functionality. [CHAR_LIMIT=NONE] -->
     <string name="taskbar_edu_split_screen_animation_description">Animation showing how to create a split screen, by dragging and dropping an app from the taskbar above an open app</string>
-    <!-- Text description to describe Taskbar education animation for app suggestion functionality. [CHAR_LIMIT=NONE] -->
-    <string name="taskbar_edu_suggested_app_animation_description">Animation showing how to access suggested apps on your device</string>
+    <!-- Text description to describe Taskbar education animation for recent apps functionality. [CHAR_LIMIT=NONE] -->
+    <string name="taskbar_edu_recent_apps_animation_description">Animation showing how to access recent apps on your device</string>
     <!-- Text description to describe Taskbar education animation for app suggestion functionality. [CHAR_LIMIT=NONE] -->
     <string name="taskbar_edu_suggested_search_animation_description">Animation showing how to search for an item on screen, by touching and holding the action key and selecting the area the item is in</string>
     <!-- Accessibility title for the Taskbar education window. [CHAR_LIMIT=NONE] -->
@@ -288,8 +288,8 @@
     <string name="taskbar_edu_bubbles">Drag to the bottom corners to make it float</string>
     <!-- Text in dialog that lets a user know how they can show the Taskbar on their device. [CHAR_LIMIT=60] -->
     <string name="taskbar_edu_stashing">Swipe up slowly to show the Taskbar</string>
-    <!-- Text in dialog that lets a user know how the Taskbar suggests apps based on their usage. [CHAR_LIMIT=60] -->
-    <string name="taskbar_edu_suggestions">Get app suggestions based on your routine</string>
+    <!-- Text in dialog that lets a user know how the Taskbar shows up to two of their most recently used apps. [CHAR_LIMIT=60] -->
+    <string name="taskbar_edu_recents">Quickly open recently used apps</string>
     <!-- Title in dialog that shows a user how to pin the Taskbar. [CHAR_LIMIT 60] -->
     <string name="taskbar_edu_pinning">Long press on the divider to pin the Taskbar</string>
     <!-- Title in dialog that shows a user what they can do with the Taskbar. [CHAR_LIMIT=60] -->

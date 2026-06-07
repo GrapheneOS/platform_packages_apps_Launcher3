@@ -33,9 +33,9 @@ import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_BUBBLES_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_PINNING_EDU_SEEN_FLAG
+import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_RECENTS_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SEARCH_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SPLIT_EDU_SEEN_FLAG
-import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipEduCombinator.Companion.TASKBAR_SWIPE_EDU_SEEN_FLAG
 import com.android.launcher3.taskbar.edu.TooltipsEduPage.DisplayLocation
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
@@ -94,9 +94,9 @@ class TooltipEduCombinatorTest {
         get() = getFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)
         set(value) = setFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG, value)
 
-    private var suggestionsEduSeen: Boolean
-        get() = getFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG)
-        set(value) = setFlag(TASKBAR_SUGGESTIONS_EDU_SEEN_FLAG, value)
+    private var recentsEduSeen: Boolean
+        get() = getFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)
+        set(value) = setFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG, value)
 
     private var pinningEduSeen: Boolean
         get() = getFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)
@@ -169,7 +169,7 @@ class TooltipEduCombinatorTest {
         assertThat(swipeEduSeen).isFalse()
         assertThat(splitEduSeen).isFalse()
         assertThat(bubblesEduSeen).isFalse()
-        assertThat(suggestionsEduSeen).isFalse()
+        assertThat(recentsEduSeen).isFalse()
         assertThat(pinningEduSeen).isFalse()
         val eduPages = tooltipEduCombinator.getFeaturesTooltipsEduPages()!!
 
@@ -186,7 +186,7 @@ class TooltipEduCombinatorTest {
                 listOf(
                     { checkIfSplitScreenTooltip(it) },
                     { checkIfBubbleTooltip(it) },
-                    { checkIfSuggestionsTooltip(it) },
+                    { checkIfRecentsTooltip(it) },
                 ),
             location = DisplayLocation.TASKBAR_CENTER,
         )
@@ -203,7 +203,7 @@ class TooltipEduCombinatorTest {
         assertThat(swipeEduSeen).isTrue()
         assertThat(splitEduSeen).isTrue()
         assertThat(bubblesEduSeen).isTrue()
-        assertThat(suggestionsEduSeen).isTrue()
+        assertThat(recentsEduSeen).isTrue()
         assertThat(pinningEduSeen).isTrue()
     }
 
@@ -224,7 +224,7 @@ class TooltipEduCombinatorTest {
             tooltipCheckers =
                 listOf(
                     { checkIfBubbleTooltip(it) },
-                    { checkIfSuggestionsTooltip(it) },
+                    { checkIfRecentsTooltip(it) },
                     { checkIfPinningTooltip(it, isStandAlone = false) },
                 ),
             location = DisplayLocation.TASKBAR_CENTER,
@@ -251,7 +251,7 @@ class TooltipEduCombinatorTest {
             tooltipCheckers =
                 listOf(
                     { checkIfSplitScreenTooltip(it) },
-                    { checkIfSuggestionsTooltip(it) },
+                    { checkIfRecentsTooltip(it) },
                     { checkIfPinningTooltip(it, isStandAlone = false) },
                 ),
             location = DisplayLocation.TASKBAR_CENTER,
@@ -278,7 +278,7 @@ class TooltipEduCombinatorTest {
     fun getFeaturesTooltipsEduPages_allFeaturesExceptPinningEduSeenBefore_returnsPinningEdu() {
         tooltipStep = 1
         bubblesEduSeen = true
-        suggestionsEduSeen = true
+        recentsEduSeen = true
 
         val eduPages = tooltipEduCombinator.getFeaturesTooltipsEduPages()!!
 
@@ -309,7 +309,7 @@ class TooltipEduCombinatorTest {
             tooltipCheckers =
                 listOf(
                     { checkIfBubbleTooltip(it, isStandAlone = false) },
-                    { checkIfSuggestionsTooltip(it) },
+                    { checkIfRecentsTooltip(it) },
                 ),
             location = DisplayLocation.TASKBAR_CENTER,
         )
@@ -333,7 +333,7 @@ class TooltipEduCombinatorTest {
                 listOf(
                     { checkIfSplitScreenTooltip(it, isTransient = false) },
                     { checkIfBubbleTooltip(it, isTransient = false) },
-                    { checkIfSuggestionsTooltip(it, isTransient = false) },
+                    { checkIfRecentsTooltip(it, isTransient = false) },
                 ),
             location = DisplayLocation.TASKBAR_CENTER,
         )
@@ -471,17 +471,17 @@ class TooltipEduCombinatorTest {
             animationDescriptionResId = R.string.taskbar_edu_bubbles_animation_description,
         )
 
-    private fun checkIfSuggestionsTooltip(tooltipInfo: TooltipInfo, isTransient: Boolean = true) =
+    private fun checkIfRecentsTooltip(tooltipInfo: TooltipInfo, isTransient: Boolean = true) =
         checkTooltip(
             tooltipInfo = tooltipInfo,
-            messageResId = R.string.taskbar_edu_suggestions,
+            messageResId = R.string.taskbar_edu_recents,
             animationResId =
                 if (isTransient) {
-                    R.raw.taskbar_edu_suggestions_transient
+                    R.raw.taskbar_edu_recents_transient
                 } else {
-                    R.raw.taskbar_edu_suggestions_persistent
+                    R.raw.taskbar_edu_recents_persistent
                 },
-            animationDescriptionResId = R.string.taskbar_edu_suggested_app_animation_description,
+            animationDescriptionResId = R.string.taskbar_edu_recent_apps_animation_description,
         )
 
     private fun checkIfPinningTooltip(tooltipInfo: TooltipInfo, isStandAlone: Boolean = false) =

@@ -267,7 +267,7 @@ constructor(
             val swipeAnimation = requireViewById<LottieAnimationView>(R.id.swipe_animation)
             swipeAnimation.contentDescription =
                 context.getString(R.string.taskbar_edu_swipe_animation_description)
-            swipeAnimation.supportLightTheme()
+            swipeAnimation.applyDynamicColors()
             handleEduAnimations(listOf(swipeAnimation))
             show()
         }
@@ -305,30 +305,30 @@ constructor(
             val bubblesAnim = requireViewById<LottieAnimationView>(R.id.bubbles_animation)
             bubblesAnim.contentDescription =
                 context.getString(R.string.taskbar_edu_bubbles_animation_description)
-            val suggestionsAnim = requireViewById<LottieAnimationView>(R.id.suggestions_animation)
-            suggestionsAnim.contentDescription =
-                context.getString(R.string.taskbar_edu_suggested_app_animation_description)
+            val recentsAnim = requireViewById<LottieAnimationView>(R.id.recents_animation)
+            recentsAnim.contentDescription =
+                context.getString(R.string.taskbar_edu_recent_apps_animation_description)
             val pinningAnim = requireViewById<LottieAnimationView>(R.id.pinning_animation)
             pinningAnim.contentDescription =
                 context.getString(R.string.taskbar_edu_pinning_animation_description)
             val pinningEdu = requireViewById<View>(R.id.pinning_edu)
             val bubblesEdu = requireViewById<View>(R.id.bubbles_edu)
-            splitscreenAnim.supportLightTheme()
-            bubblesAnim.supportLightTheme()
-            suggestionsAnim.supportLightTheme()
-            pinningAnim.supportLightTheme()
+            splitscreenAnim.applyDynamicColors()
+            bubblesAnim.applyDynamicColors()
+            recentsAnim.applyDynamicColors()
+            pinningAnim.applyDynamicColors()
             // TODO(b/444693509) implement logic to show
             bubblesEdu.visibility = GONE
-            handleEduAnimations(listOf(splitscreenAnim, bubblesAnim, suggestionsAnim, pinningAnim))
+            handleEduAnimations(listOf(splitscreenAnim, bubblesAnim, recentsAnim, pinningAnim))
             if (activityContext.isTransientTaskbar) {
                 splitscreenAnim.setAnimation(R.raw.taskbar_edu_splitscreen_transient)
                 bubblesAnim.setAnimation(R.raw.taskbar_edu_bubbles_transient)
-                suggestionsAnim.setAnimation(R.raw.taskbar_edu_suggestions_transient)
+                recentsAnim.setAnimation(R.raw.taskbar_edu_recents_transient)
                 pinningEdu.visibility = VISIBLE
             } else {
                 splitscreenAnim.setAnimation(R.raw.taskbar_edu_splitscreen_persistent)
                 bubblesAnim.setAnimation(R.raw.taskbar_edu_bubbles_persistent)
-                suggestionsAnim.setAnimation(R.raw.taskbar_edu_suggestions_persistent)
+                recentsAnim.setAnimation(R.raw.taskbar_edu_recents_persistent)
                 pinningEdu.visibility = GONE
             }
 
@@ -345,7 +345,7 @@ constructor(
                 FontFamily.GSF_BODY_MEDIUM,
             )
             TypefaceUtils.setTypeface(
-                requireViewById(R.id.suggestions_text),
+                requireViewById(R.id.recents_text),
                 FontFamily.GSF_BODY_MEDIUM,
             )
             TypefaceUtils.setTypeface(
@@ -413,7 +413,7 @@ constructor(
                 requireViewById<LottieAnimationView>(R.id.standalone_pinning_animation)
             pinningAnim.contentDescription =
                 context.getString(R.string.taskbar_edu_pinning_animation_description)
-            pinningAnim.supportLightTheme()
+            pinningAnim.applyDynamicColors()
             handleEduAnimations(listOf(pinningAnim))
             updateLayoutParams<BaseDragLayer.LayoutParams> {
                 if (activityContext.isTransientTaskbar) {
@@ -500,7 +500,7 @@ constructor(
             val searchEdu = requireViewById<LottieAnimationView>(R.id.search_edu_animation)
             searchEdu.contentDescription =
                 context.getString(R.string.taskbar_edu_suggested_search_animation_description)
-            searchEdu.supportLightTheme()
+            searchEdu.applyDynamicColors()
             handleEduAnimations(listOf(searchEdu))
             val eduSubtitle: TextView = requireViewById(R.id.search_edu_text)
 
@@ -754,7 +754,7 @@ constructor(
     ) {
         val tooltipAnimation = requireViewById<LottieAnimationView>(lottieAnimationViewId)
         tooltipAnimation.contentDescription = tooltipInfo.animationDescription
-        tooltipAnimation.supportLightTheme()
+        tooltipAnimation.applyDynamicColors()
         tooltipAnimation.setAnimation(tooltipInfo.animationResId)
         handleEduAnimation(tooltipAnimation)
 
@@ -831,28 +831,30 @@ constructor(
     }
 }
 
-/**
- * Maps colors in the dark-themed Lottie assets to their light-themed equivalents.
- *
- * For instance, `".blue100" to R.color.lottie_blue400` means objects that are material blue100 in
- * dark theme should be changed to material blue400 in light theme.
- */
-private val DARK_TO_LIGHT_COLORS =
+/** Maps the Lottie color tokens to their corresponding dynamic colors. */
+private val TOKENS_TO_DYNAMIC_COLORS =
     mapOf(
         ".primary" to R.color.materialColorPrimary,
         ".secondary" to R.color.materialColorSecondary,
+        ".tertiary" to R.color.materialColorTertiary,
         ".onSurface" to R.color.materialColorOnSurface,
         ".onSurfaceVariant" to R.color.materialColorOnSurfaceVariant,
+        ".onPrimary" to R.color.materialColorOnPrimary,
         ".onTertiary" to R.color.materialColorSurfaceContainer, // b/394336837#comment19
         ".outline" to R.color.materialColorOutline,
         ".outlineVariant" to R.color.materialColorOutlineVariant,
+        ".inversePrimary" to R.color.materialColorInversePrimary,
+        ".inverseSurface" to R.color.materialColorInverseSurface,
+        ".secondaryContainer" to R.color.materialColorSecondaryContainer,
+        ".onSecondaryContainer" to R.color.materialColorOnSecondaryContainer,
+        ".scLow" to R.color.materialColorSurfaceContainerLow,
+        ".brandA" to R.color.customColorBrandA,
+        ".brandB" to R.color.customColorBrandB,
+        ".brandC" to R.color.customColorBrandC,
+        ".brandD" to R.color.customColorBrandD,
     )
 
-private fun LottieAnimationView.supportLightTheme() {
+private fun LottieAnimationView.applyDynamicColors() {
     Preconditions.assertTaskbarUiThread()
-    if (Utilities.isDarkTheme(context)) {
-        return
-    }
-
-    LottieAnimationColorUtils.updateToColorResources(this, DARK_TO_LIGHT_COLORS, context.theme)
+    LottieAnimationColorUtils.updateToColorResources(this, TOKENS_TO_DYNAMIC_COLORS, context.theme)
 }
