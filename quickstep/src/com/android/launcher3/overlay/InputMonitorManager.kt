@@ -148,10 +148,10 @@ class InputMonitorManager(private var overlayHost: OverlayHost, inputListener: I
         if (!isTest) {
             Executors.UI_HELPER_EXECUTOR.execute {
                 // Disposing the input receiver will try to consume any pending batched events, so
-                // it
-                // must be called on the same looper thread as passed into the InputEventReceiver.
-                // Since the receiver is initialized on the UIHelper thread above, also execute this
-                // on the UIHelper thread before posting to main thread to ensure the right ordering
+                // it must be called on the same looper thread as passed into the
+                // InputEventReceiver. Since the receiver is initialized on the UIHelper thread
+                // above, also execute this on the UIHelper thread before posting to main thread to
+                // ensure the right ordering.
                 Executors.MAIN_EXECUTOR.execute {
                     inputReceiver?.dispose()
                     monitor?.dispose()

@@ -23,6 +23,7 @@ import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.taskbar.TaskbarActivityContext
+import com.android.launcher3.taskbar.TaskbarOverflowView
 import com.android.launcher3.util.ViewCache
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
@@ -78,22 +79,36 @@ class TaskbarRecentsAppsIconsViewFactory(
         }
     }
 
+    /**
+     * Finds a view to recycle for the given [item].
+     *
+     * Because [TaskbarOverflowView] is at index 0 (START) in Recents, it shifts all app icon views
+     * by +1. We offset the search index (`currentIndex + 1`) to avoid inspecting (and accidentally
+     * recycling) views that were already processed and kept in previous steps. This offset also
+     * ensures we never inspect index 0, so we don't need to check for [TaskbarOverflowView] inside
+     * the loop.
+     */
     override fun findViewToRecycle(
         item: GroupTask,
         expectedLayoutResId: Int,
         currentIndex: Int,
     ): View? {
-        while (currentIndex < parentView.childCount) {
-            val itemView = parentView[currentIndex]
+        val hasOverflow = parentView.childCount > 0 && parentView[0] is TaskbarOverflowView
+        val candidateIndex = if (hasOverflow) currentIndex + 1 else currentIndex
+        while (candidateIndex < parentView.childCount) {
+            val itemView = parentView[candidateIndex]
             if (
                 itemView.sourceLayoutResId == expectedLayoutResId &&
                     itemView.tag == item &&
                     itemView !is AppPairIcon
             ) {
                 return itemView
-            } else {
-                removeAndRecycle(itemView)
             }
+            // If it doesn't match, we recycle it.
+            // Because removeAndRecycle removes the view from parentView, the "next" view shifts
+            // into the current candidateIndex.
+            // We do NOT increment candidateIndex here.
+            removeAndRecycle(itemView)
         }
         return null
     }

@@ -192,6 +192,10 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 numMaxIcons,
             )
 
+        if (isOverflowViewShowing && taskbarContainerIconsBySection.overflownItems.isEmpty()) {
+            removeView(overflowView)
+        }
+
         TaskbarIconContainerUtil.forEachIcon(
             "TaskbarPinnedAppIconContainer#forEachIcon.icon",
             taskbarContainerIconsBySection.nonOverflownItems,
@@ -213,7 +217,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             }
 
             if (itemView !in this) {
-                addView(itemView, lp)
+                addView(itemView, index, lp)
             } else {
                 itemView.layoutParams = lp
             }
@@ -240,9 +244,16 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             setItemViewListeners(itemView)
         }
 
-        // Recycle the remaining view if view count is more than items to show
-        while (childCount > taskbarContainerIconsBySection.nonOverflownItems.size) {
-            itemViewFactory.removeAndRecycle(this[childCount - 1])
+        // Recycle the remaining views if view count is more than items to show
+        val expectedChildCount =
+            taskbarContainerIconsBySection.nonOverflownItems.size +
+                (if (isOverflowViewShowing) 1 else 0)
+        for (i in childCount - 1 downTo 0) {
+            if (childCount <= expectedChildCount) break
+            val child = getChildAt(i)
+            if (child != overflowView) {
+                itemViewFactory.removeAndRecycle(child)
+            }
         }
 
         if (isOverflowEnabled) {
