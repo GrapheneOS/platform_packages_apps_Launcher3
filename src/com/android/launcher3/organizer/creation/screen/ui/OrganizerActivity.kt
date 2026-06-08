@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.creation.screen.ui
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -25,12 +26,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.android.launcher3.LauncherApplication
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScreen
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayout
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.LoadingClassification
-import com.android.launcher3.logging.StatsLogManager
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizer
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.dagger.OrganizerComponent
@@ -46,10 +47,11 @@ class OrganizerActivity : ComponentActivity() {
         val appComponent = (application as LauncherApplication).appComponent
 
         organizerComponent = appComponent.getOrganizerComponentBuilder().build()
+        organizerComponent.getDeviceProfileRepository().update(this)
 
         val sessionInstanceId = organizerComponent.getSessionInstanceId()
-        val statsLogManager = StatsLogManager.newInstance(this)
-            .withDefaultInstanceId(sessionInstanceId)
+        val statsLogManager =
+            StatsLogManager.newInstance(this).withDefaultInstanceId(sessionInstanceId)
         if (startMode == MODE_WORKSPACE) {
             statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_ENTER)
         }
@@ -64,7 +66,9 @@ class OrganizerActivity : ComponentActivity() {
                 NavHost(navController = navController, startDestination = startMode) {
                     composable(MODE_WORKSPACE) {
                         val workspaceViewModel: WorkspaceOrganizerViewModel =
-                            viewModel(activity) { organizerComponent.getWorkspaceOrganizerViewModel() }
+                            viewModel(activity) {
+                                organizerComponent.getWorkspaceOrganizerViewModel()
+                            }
                         WorkspaceOrganizer(
                             uiState = workspaceViewModel.uiState,
                             onArrowBack = { finish() },
@@ -75,7 +79,8 @@ class OrganizerActivity : ComponentActivity() {
                             onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
                             onSelectPage = workspaceViewModel::selectPage,
                             onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
-                            onMoveSelectedWorkspacePage = workspaceViewModel::moveSelectedWorkspacePage,
+                            onMoveSelectedWorkspacePage =
+                                workspaceViewModel::moveSelectedWorkspacePage,
                             onRemoveSelectedWorkspacePage =
                                 workspaceViewModel::removeSelectedWorkspacePage,
                         )
@@ -132,6 +137,11 @@ class OrganizerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         BlurController(this).apply()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        organizerComponent.getDeviceProfileRepository().update(this)
     }
 
     companion object {
