@@ -24,6 +24,7 @@ import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_GESTURE_CANCELLED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_HANDLER_INVALIDATED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_LAUNCHER_PRESENT;
+import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 import static com.android.wm.shell.shared.split.SplitBounds.KEY_EXTRA_SPLIT_BOUNDS;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
@@ -127,6 +128,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 public abstract class AbsSwipeUpHandlerTestCase<
         STATE_TYPE extends BaseState<STATE_TYPE>,
@@ -387,7 +389,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     @Test
     public void testOnConsumerAboutToBeSwitched_midQuickSwitch_unregistersActivityInitListener() {
-        createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.NEW_TASK)
+        createSwipeUpHandlerForGesture(NEW_TASK)
                 .onConsumerAboutToBeSwitched();
 
         runOnMainSync(() -> verify(mContextInitListener)
@@ -427,7 +429,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 /* taskInfo= */ mRunningTaskInfo,
                 /* allowEnterPip= */ false);
 
-        when(mGestureState.getEndTarget()).thenReturn(GestureState.GestureEndTarget.NEW_TASK);
+        when(mGestureState.getEndTarget()).thenReturn(NEW_TASK);
 
         swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
         onRecentsAnimationStart(swipeHandler);
@@ -445,7 +447,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     public void testOnRecentsAnimationCanceled_midQuickSwitch_launchesCorrectTask() {
         SWIPE_HANDLER swipeHandler = createSwipeHandler();
 
-        when(mGestureState.getEndTarget()).thenReturn(GestureState.GestureEndTarget.NEW_TASK);
+        when(mGestureState.getEndTarget()).thenReturn(NEW_TASK);
 
         swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
         onRecentsAnimationStart(swipeHandler);
@@ -461,7 +463,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     public void testOnRecentsAnimationStartTimedOut_midQuickSwitch_launchesCorrectTask() {
         SWIPE_HANDLER swipeHandler = createSwipeHandler();
 
-        when(mGestureState.getEndTarget()).thenReturn(GestureState.GestureEndTarget.NEW_TASK);
+        when(mGestureState.getEndTarget()).thenReturn(NEW_TASK);
 
         swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
         swipeHandler.onRecentsAnimationStartTimedOut();
@@ -864,6 +866,36 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
+    public void testSuccessfulStartNewTask_withSyntheticTransition_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(true);
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, /* runningTaskView= */ null, /* launchResult= */ true);
+
+        runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+    }
+
+    @Test
+    public void testSuccessfulStartNewTask_withSyntheticTransition_canceledAnimation_doesNothing() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(true);
+        when(mGestureState.isRecentsAnimationRunning()).thenReturn(true);
+        when(mGestureState.getEndTarget()).thenReturn(NEW_TASK);
+
+        startNewTaskWithLaunchResult(
+                handler,
+                mNextPageTaskView, /* runningTaskView= */ null,
+                /* launchResult= */ true,
+                unused -> handler.onConsumerAboutToBeSwitched());
+
+        runOnMainSync(() ->
+                verify(mRecentsAnimationController, never()).finish(anyBoolean(), any(), any()));
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_PREVIOUSLY_APPEARED_TASK_VIEW_CHECK)
     public void testSuccessfulStartNewTask_withNoRunningTaskViewTaskIds_doesNothing() {
         SWIPE_HANDLER handler = createSwipeHandler();
@@ -927,14 +959,23 @@ public abstract class AbsSwipeUpHandlerTestCase<
             @Nullable TaskView taskToLaunch,
             @Nullable TaskView runningTaskView,
             boolean launchResult) {
+        startNewTaskWithLaunchResult(
+                handler, taskToLaunch, runningTaskView, launchResult, unused -> {});
+    }
+
+    private void startNewTaskWithLaunchResult(
+            SWIPE_HANDLER handler,
+            @Nullable TaskView taskToLaunch,
+            @Nullable TaskView runningTaskView,
+            boolean launchResult,
+            @NonNull Consumer<Boolean> resultCallback) {
         ArgumentCaptor<Function1<Boolean, Unit>> callbackCaptor =
                 ArgumentCaptor.forClass(Function1.class);
 
         onRecentsAnimationStart(handler);
 
         runOnMainSync(() -> {
-            handler.startNewTask(taskToLaunch, runningTaskView, unused -> {
-            });
+            handler.startNewTask(taskToLaunch, runningTaskView, resultCallback);
 
             if (taskToLaunch != null) {
                 verify(taskToLaunch).launchWithoutAnimation(anyBoolean(), callbackCaptor.capture());
@@ -978,7 +1019,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     private SWIPE_HANDLER createSwipeUpHandlerForGesture(
             GestureState.GestureEndTarget endTarget, boolean triggerOnActivityInit) {
-        boolean isQuickSwitch = endTarget == GestureState.GestureEndTarget.NEW_TASK;
+        boolean isQuickSwitch = endTarget == NEW_TASK;
 
         doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
         when(mGestureState.getEndTarget()).thenReturn(endTarget);

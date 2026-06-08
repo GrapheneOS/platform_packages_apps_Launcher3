@@ -2863,16 +2863,17 @@ public abstract class AbsSwipeUpHandler<
         }
         mGestureState.setLastStartedTasks(taskToLaunch.getGroupTask());
 
+        boolean useSyntheticTransition = mGestureState.useSyntheticRecentsTransition();
         boolean hasTaskPreviouslyAppeared =
                 enablePreviouslyAppearedTaskViewCheck() && !enableShellTopTaskTracking()
                         ? taskIds.stream().anyMatch(taskId ->
-                                runningTaskView != null
-                                        && runningTaskView.getTaskIdSet().contains(taskId))
+                        runningTaskView != null
+                                && runningTaskView.getTaskIdSet().contains(taskId))
                         // GestureState.getPreviouslyAppearedTaskIds is only reliable when shell top
                         // task tracking is enabled (see GestureState.getRunningTaskIds)
                         : taskIds.stream().anyMatch(taskId ->
                                 mGestureState.getPreviouslyAppearedTaskIds().contains(taskId));
-        if (!hasTaskPreviouslyAppeared) {
+        if (!hasTaskPreviouslyAppeared && !useSyntheticTransition) {
             ActiveGestureLog.INSTANCE.trackEvent(EXPECTING_TASK_APPEARED);
         }
         ActiveGestureProtoLogProxy.logStartNewTask(nextTaskLog);
@@ -2880,18 +2881,27 @@ public abstract class AbsSwipeUpHandler<
         taskToLaunch.launchWithoutAnimation(true, success -> {
             resultCallback.accept(success);
             if (success) {
-                if (hasTaskPreviouslyAppeared) {
-                    // Finish the controller here, since we won't get onTaskAppeared() for a task
-                    // that already appeared. Normally, we call resumeLastTask() when returning to
-                    // the previously running task, but this handles a specific edge case: if we
-                    // switch from A to B, and back to A before B appears, we need to start A again
-                    // to ensure it stays on top.
+                if (hasTaskPreviouslyAppeared || (useSyntheticTransition && !mAnimationCanceled)) {
+                    // We do not expect to receive a onTasksAppeared callback for a task that has
+                    // already appeared. Normally, we call resumeLastTask() when returning to the
+                    // previously running task, but this handles a specific edge case: if we switch
+                    // from A to B, and back to A before B appears, we need to start A again to
+                    // ensure it stays on top.
+
+                    // We also do not expect to receive a onTasksAppeared callback for synthetic
+                    // transitions. If the user triggered another quick switch before this task
+                    // launch finished, let the following swipe handler finish the recents
+                    // animation.
                     if (mRecentsAnimationController != null) {
                         mRecentsAnimationController.finish(
                                 /* toHome= */ false,
                                 /* onfinishComplete= */ null,
-                                /* reason= */ new ActiveGestureLog.CompoundString(
-                                        "AbsSwipeUpHandler.onRestartPreviouslyAppearedTask"));
+                                new ActiveGestureLog.CompoundString(
+                                        "AbsSwipeUpHandler.startNewTask: "
+                                                + (hasTaskPreviouslyAppeared
+                                                ? "Task has previously appeared"
+                                                : "Finishing synthetic transition for quick "
+                                                        + "switch")));
                     }
                     reset();
                 }
