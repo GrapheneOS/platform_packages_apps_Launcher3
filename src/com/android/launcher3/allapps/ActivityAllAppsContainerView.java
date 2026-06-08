@@ -315,16 +315,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 /* Filter out A-Z apps */ itemInfo -> false);
         rebindAdapters(true /* force */);
         float cornerRadius = Themes.getDialogCornerRadius(getContext());
-        mBottomSheetCornerRadii = new float[]{
-                cornerRadius,
-                cornerRadius, // Top left radius in px
-                cornerRadius,
-                cornerRadius, // Top right radius in px
-                0,
-                0, // Bottom right
-                0,
-                0 // Bottom left
-        };
+        mBottomSheetCornerRadii = getAllAppsSheetCornerRadii(cornerRadius);
 
         // Hide the drag handle for desktop devices.
         if (mActivityContext.getDeviceProfile().inv.deviceType
@@ -1305,7 +1296,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    private void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
+    protected void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
         int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight);
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.bottom = bottomPadding;
@@ -1313,6 +1304,28 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             adapterHolder.mPadding.right = grid.getAllAppsProfile().getPadding().right;
             adapterHolder.applyPadding();
         });
+    }
+
+    /** Sets padding and invokes applyPadding on the adapter holder. */
+    protected void applyAdapterPadding(AdapterHolder holder, int left, int right, int bottom) {
+        holder.mPadding.left = left;
+        holder.mPadding.right = right;
+        holder.mPadding.bottom = bottom;
+        holder.applyPadding();
+    }
+
+    /** Returns the bottom sheet corner radii. */
+    protected float[] getAllAppsSheetCornerRadii(float cornerRadius) {
+        return new float[]{
+                cornerRadius,
+                cornerRadius, // Top left radius in px
+                cornerRadius,
+                cornerRadius, // Top right radius in px
+                0,
+                0, // Bottom right
+                0,
+                0 // Bottom left
+        };
     }
 
     private void setDeviceManagementResources() {
@@ -1639,7 +1652,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         public final BaseAllAppsAdapter mAdapter;
         final RecyclerView.LayoutManager mLayoutManager;
         final AlphabeticalAppsList mAppsList;
-        final Rect mPadding = new Rect();
+        public final Rect mPadding = new Rect();
         AllAppsRecyclerView mRecyclerView;
         private OnFocusChangeListener mOnFocusChangeListener;
 
@@ -1674,7 +1687,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             applyPadding();
         }
 
-        void applyPadding() {
+        public void applyPadding() {
             if (mRecyclerView != null) {
                 int bottomOffset = 0;
                 if (isWork() && mWorkManager.getWorkUtilityView() != null) {
