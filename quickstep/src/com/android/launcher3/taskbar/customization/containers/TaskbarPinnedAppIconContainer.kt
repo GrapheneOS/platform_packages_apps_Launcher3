@@ -32,7 +32,6 @@ import androidx.core.view.contains
 import androidx.core.view.get
 import androidx.core.view.isEmpty
 import androidx.core.view.isVisible
-import androidx.core.view.setPadding
 import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
@@ -173,7 +172,15 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     private fun updateIconsInternal(itemInfos: List<ItemInfo>, forceUpdate: Boolean) {
         var numViewsAnimated = 0
-        itemCount = itemInfos.size
+
+        var itemList =
+            if (isOverflowEnabled) {
+                itemInfos
+            } else {
+                itemInfos.dropLast(activityContext.ignorePinnedIconCountForNonDesktop)
+            }
+        if (isRtl) itemList = itemList.reversed()
+        itemCount = itemList.size
 
         val numMaxIcons =
             getMaxIconCount(
@@ -182,8 +189,6 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 isOverflowEnabled,
                 minimumIconsToShowWithOverflow,
             )
-        var itemList = itemInfos
-        if (isRtl) itemList = itemList.reversed()
 
         val taskbarContainerIconsBySection =
             TaskbarIconContainerUtil.getOverflowAndNonOverflowLists(
