@@ -125,8 +125,11 @@ class TaskbarPopupControllerTest {
     @Test
     fun showForIcon_hotseatItem() {
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(hotseatIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(hotseatIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -134,8 +137,11 @@ class TaskbarPopupControllerTest {
     fun showForIcon_recentTask() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(recentTaskIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -143,8 +149,11 @@ class TaskbarPopupControllerTest {
     fun showForIcon_folderItem() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(folderIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(folderIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -152,8 +161,11 @@ class TaskbarPopupControllerTest {
         // Verifies popup menu is shown for recent tasks even when not in desktop mode.
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(recentTaskIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -183,9 +195,45 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             recentTaskIcon.tag = mismatchedSingleTask
             assertThat(hasPopupMenu()).isFalse()
-            popupController.show(recentTaskIcon)
+            taskbarContext.showPopupMenuForIcon(recentTaskIcon)
         }
-        assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
+    }
+
+    @Test
+    fun showForIcon_recentTask_mismatchedPackage() {
+        // Create a task with a component name that doesn't match any in AllAppsStore,
+        // but has the same package name as one of the apps.
+        val originalTask = (recentTaskIcon.tag as SingleTask).task
+        val mismatchedComponent = ComponentName("MismatchedPackage", "MismatchedActivity")
+        val mismatchedTask =
+            Task().apply {
+                key =
+                    TaskKeyUtil.createTaskKey(
+                        taskId = 123,
+                        windowingMode = originalTask.key.windowingMode,
+                        intent =
+                            originalTask.key.baseIntent
+                                .cloneFilter()
+                                .setComponent(mismatchedComponent),
+                        sourceComponent = mismatchedComponent,
+                        userId = originalTask.key.userId,
+                        lastActiveTime = originalTask.key.lastActiveTime,
+                        lastFocusedTime = originalTask.key.lastFocusedTime,
+                    )
+            }
+        val mismatchedSingleTask = SingleTask(mismatchedTask)
+
+        runOnTaskbarUiThreadSync {
+            recentTaskIcon.tag = mismatchedSingleTask
+            assertThat(hasPopupMenu()).isFalse()
+            taskbarContext.showPopupMenuForIcon(recentTaskIcon)
+        }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isFalse()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -196,10 +244,12 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             hotseatIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
-        assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
@@ -212,9 +262,11 @@ class TaskbarPopupControllerTest {
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
         assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
@@ -228,10 +280,12 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasPopupMenu()).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
