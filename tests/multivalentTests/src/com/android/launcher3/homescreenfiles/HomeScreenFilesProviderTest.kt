@@ -248,6 +248,16 @@ class HomeScreenFilesProviderTest {
             verify(executorService, never()).schedule(any(), any(), any())
             verify(contentResolver, never()).query(eq(uri), anyOrNull(), anyOrNull(), anyOrNull())
         }
+
+        // Verify deletion of temporary directories.
+        if (expectReady) {
+            verify(contentResolver)
+                .delete(
+                    MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                    "$RELATIVE_PATH = ? AND $DISPLAY_NAME LIKE ?",
+                    arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, ".tmp%"),
+                )
+        }
     }
 
     @Test
