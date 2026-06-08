@@ -79,6 +79,7 @@ import com.android.launcher3.util.WindowBlurStateConstants;
 import com.android.launcher3.util.coroutines.ProductionDispatchers;
 import com.android.launcher3.util.window.RefreshRateTracker;
 import com.android.launcher3.util.window.WindowManagerProxy;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory;
 import com.android.launcher3.widget.custom.CustomWidgetManager;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
@@ -133,6 +134,8 @@ public interface LauncherBaseAppComponent {
     WidgetPickerComposeWrapper getWidgetPickerComposeWrapper();
     WidgetSizeHandler getWidgetSizeHandler();
     MainProcessInitializer getMainProcessInitializer();
+    /** Returns the factory for creating LauncherAppWidgetHostView */
+    LauncherAppWidgetHostView.Factory getWidgetViewFactory();
 
     OseWidgetManager getOseWidgetManager();
     OSEManager getOseManager();

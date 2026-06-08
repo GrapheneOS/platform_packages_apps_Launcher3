@@ -72,9 +72,14 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     // Map to all pending updated keyed with appWidgetId;
     private final SparseArray<PendingUpdate> mPendingUpdateMap = new SparseArray<>();
 
+    private final LauncherAppWidgetHostView.Factory mViewFactory;
+
     @AssistedInject
-    public QuickstepWidgetHolder(@Assisted("UI_CONTEXT") @NonNull Context context) {
+    public QuickstepWidgetHolder(
+            @Assisted("UI_CONTEXT") @NonNull Context context,
+            LauncherAppWidgetHostView.Factory viewFactory) {
         super(context, getStaticQuickstepHost());
+        mViewFactory = viewFactory;
     }
 
     @Override
@@ -191,7 +196,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     protected LauncherAppWidgetHostView createViewInternal(
             int appWidgetId, @NonNull LauncherAppWidgetProviderInfo appWidget) {
-        LauncherAppWidgetHostView widgetView = new LauncherAppWidgetHostView(mContext);
+        LauncherAppWidgetHostView widgetView = mViewFactory.createView(mContext);
         widgetView.setAppWidget(appWidgetId, appWidget);
         widgetView.updateAppWidget(getHolderListener(appWidgetId).addHolder(mUpdateHandler));
         return widgetView;
