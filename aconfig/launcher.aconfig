@@ -654,6 +654,16 @@ flag {
 }
 
 flag {
+  name: "enable_collapse_sysui_panels_for_quick_actions"
+  namespace: "launcher"
+  description: "Collapses system UI panels in response to taskbar clicks when quick actions overlay is showing"
+  bug: "521130622"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "enable_recents_window_livetile_fix"
   namespace: "launcher"
   description: "Enables moving the RecentsWindowManager to rest state on task moved to front"
