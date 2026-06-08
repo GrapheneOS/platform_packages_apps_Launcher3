@@ -29,6 +29,7 @@ import com.android.internal.R
 import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.internal.util.LatencyTracker
 import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.DeviceProfile
 import com.android.launcher3.Flags.enableSystemDrag
 import com.android.launcher3.Launcher
 import com.android.launcher3.automation.AutomationRepository
@@ -134,6 +135,9 @@ abstract class ActivityContextModule {
         @DisplayId
         fun provideDisplayId(activityContext: ActivityContext): Int =
             activityContext.asContext().displayId
+
+        @Provides
+        fun provideDeviceProfile(context: ActivityContext): DeviceProfile = context.deviceProfile
     }
 }
 

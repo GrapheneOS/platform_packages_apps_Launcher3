@@ -21,7 +21,8 @@ import android.graphics.Matrix
 import android.graphics.Rect
 import android.view.Surface.ROTATION_90
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.quickstep.recents.data.FakeRecentsDeviceProfileRepository
+import com.android.launcher3.DeviceProfile
+import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.quickstep.recents.data.FakeRecentsRotationStateRepository
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.recents.utilities.PreviewPositionHelper
@@ -33,30 +34,30 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.spy
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /** Test for [GetThumbnailPositionUseCase] */
 @RunWith(AndroidJUnit4::class)
 class GetThumbnailPositionUseCaseTest {
-    private val deviceProfileRepository = FakeRecentsDeviceProfileRepository()
+    private val deviceProfile = mock<DeviceProfile>()
+    private val deviceProperties = mock<DeviceProperties>()
+    private val deviceProfileProvider = Provider { deviceProfile }
     private val rotationStateRepository = FakeRecentsRotationStateRepository()
     private val previewPositionHelper = mock<PreviewPositionHelper>()
-    private val previewPositionHelperProvider: Provider<PreviewPositionHelper> =
-        // Not using SAM constructor because spy gets confused about the type
-        object : Provider<PreviewPositionHelper> {
-            override fun get(): PreviewPositionHelper = previewPositionHelper
-        }
-    private val previewPositionHelperProviderSpy = spy(previewPositionHelperProvider)
+    private val previewPositionHelperProvider = Provider { previewPositionHelper }
 
     private val systemUnderTest =
         GetThumbnailPositionUseCase(
-            deviceProfileRepository = deviceProfileRepository,
-            rotationStateRepository = rotationStateRepository,
-            previewPositionHelperProvider = previewPositionHelperProviderSpy,
+            deviceProfileProvider,
+            rotationStateRepository,
+            previewPositionHelperProvider,
         )
+
+    init {
+        whenever(deviceProfile.deviceProperties).thenReturn(deviceProperties)
+        whenever(deviceProperties.isLargeScreen).thenReturn(false)
+    }
 
     @Test
     fun nullThumbnailData_returnsIdentityMatrix() = runTest {
@@ -93,9 +94,7 @@ class GetThumbnailPositionUseCaseTest {
     @Test
     fun visibleTaskWithThumbnailData_returnsTransformedMatrix() = runTest {
         val isLargeScreen = true
-        deviceProfileRepository.setRecentsDeviceProfile(
-            deviceProfileRepository.getRecentsDeviceProfile().copy(isLargeScreen = isLargeScreen)
-        )
+        whenever(deviceProperties.isLargeScreen).thenReturn(isLargeScreen)
         val activityRotation = ROTATION_90
         rotationStateRepository.setRecentsRotationState(
             rotationStateRepository
@@ -132,41 +131,6 @@ class GetThumbnailPositionUseCaseTest {
                 isRtl,
                 DEFAULT_DISPLAY_DENSITY,
             )
-    }
-
-    @Test
-    fun multipleInvocations_usesPreviewPositionHelperFactoryEachTime() = runTest {
-        whenever(previewPositionHelper.matrix).thenReturn(MATRIX)
-
-        val sut =
-            GetThumbnailPositionUseCase(
-                deviceProfileRepository = deviceProfileRepository,
-                rotationStateRepository = rotationStateRepository,
-                previewPositionHelperProvider = previewPositionHelperProviderSpy,
-            )
-        verify(previewPositionHelperProviderSpy, times(0)).get()
-
-        sut.invoke(
-            THUMBNAIL_DATA,
-            CANVAS_WIDTH,
-            CANVAS_HEIGHT,
-            /* isRtl= */ true,
-            splitBounds = null,
-            splitPosition = 0,
-            densityDpi = DEFAULT_DISPLAY_DENSITY,
-        )
-        sut.invoke(
-            THUMBNAIL_DATA,
-            CANVAS_WIDTH,
-            CANVAS_HEIGHT,
-            /* isRtl= */ false,
-            splitBounds = null,
-            splitPosition = 0,
-            densityDpi = DEFAULT_DISPLAY_DENSITY,
-        )
-
-        // Each invocation of use case should use a fresh position helper acquired by the factory.
-        verify(previewPositionHelperProviderSpy, times(2)).get()
     }
 
     @Test

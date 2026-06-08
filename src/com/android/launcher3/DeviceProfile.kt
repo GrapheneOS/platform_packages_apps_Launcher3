@@ -39,8 +39,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.PrettyPrinter
 import com.android.systemui.shared.Flags
 import java.io.PrintWriter
-import java.util.function.Supplier
-import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -653,11 +651,6 @@ data class DeviceProfile(
          *   app widget scale of this device profile.
          */
         fun getScaleFromItemInfo(itemInfo: ItemInfo?): PointF
-    }
-
-    class Getter @Inject constructor(private val deviceProfileSupplier: Supplier<DeviceProfile>) {
-
-        fun get(): DeviceProfile = deviceProfileSupplier.get()
     }
 
     companion object {
