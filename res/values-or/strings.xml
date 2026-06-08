@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ସ୍କ୍ରିନ ତିଆରି କରନ୍ତୁ"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ଆପଣଙ୍କ ଫୋନରୁ ଆପ୍ସ\nଏବଂ ୱିଜେଟଗୁଡ଼ିକ ଯୋଗ କରିବାକୁ ଏକ ବର୍ଗ ବାଛନ୍ତୁ"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"ଲେଆଉଟ ବାଛନ୍ତୁ"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"ଲେଆଉଟ ଯୋଗ କରନ୍ତୁ"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ଆପ ଗ୍ରୁପ ଚୟନ କରନ୍ତୁ"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"ହୋମ ସ୍କ୍ରିନରେ ଡୁପ୍ଲିକେଟଗୁଡ଼ିକୁ କାଢ଼ି ଦିଅନ୍ତୁ"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ଉପରେ ଆପ ଗ୍ରୁପ ବର୍ଗଗୁଡ଼ିକୁ ଚୟନ କରନ୍ତୁ"</string>

@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"மொபைலில் இருந்து ஆப்ஸையும்\nவிட்ஜெட்களையும் சேர்க்க ஒரு வகையைத் தேர்வுசெய்யுங்கள்"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"தளவமைப்பைத் தேர்வுசெய்தல்"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"தளவமைப்பைச் சேர்"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ஆப்ஸ் குழுக்களைத் தேர்ந்தெடுங்கள்"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"முகப்புத் திரையில் உள்ள நகல்களை அகற்றுதல்"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"மேலே உள்ள ஆப்ஸ் குழு வகைகளைத் தேர்ந்தெடுக்கவும்"</string>

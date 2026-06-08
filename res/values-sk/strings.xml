@@ -297,7 +297,7 @@
     <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"Na ploche sa nedajú zobraziť ďalšie súbory"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"Niečo sa pokazilo"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Vytvoriť obrazovku"</string>
-    <string name="organizer_create_screen_description" msgid="6627332625811690387">"Vyberte kategóriu, do ktorej chcete pridať aplikácie\n a miniaplikácie z telefónu"</string>
+    <string name="organizer_create_screen_description" msgid="6627332625811690387">"Vyberte kategóriu, do ktorej chcete pridať aplikácie\na miniaplikácie z telefónu"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Vyberte rozloženie"</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Pridať rozloženie"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Vyberte skupiny aplikácií"</string>

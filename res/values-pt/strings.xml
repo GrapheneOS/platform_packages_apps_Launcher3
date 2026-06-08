@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Criar tela"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Escolha uma categoria para adicionar apps\ne widgets do seu telefone"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Escolher layout"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Adicionar layout"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Selecionar grupos de apps"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Remover itens duplicados na tela inicial"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Selecione as categorias de grupos de apps acima"</string>
