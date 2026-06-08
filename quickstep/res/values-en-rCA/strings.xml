@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Swipe up"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Tap the home button"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablet"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"device"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"phone"</string>
     <string name="action_share" msgid="2648470652637092375">"Share"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Screenshot"</string>
@@ -175,8 +174,7 @@
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Move right"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Dismiss all"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circle to Search"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
-    <skip />
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> app has been paused"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"App icon"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"App title"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Close"</string>
