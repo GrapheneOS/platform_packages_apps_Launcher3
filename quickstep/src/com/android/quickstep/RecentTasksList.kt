@@ -29,7 +29,6 @@ import android.view.Display
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.content.getSystemService
-import com.android.launcher3.Flags.hideAutomatedTasksInOverview
 import com.android.launcher3.OverviewFlags.enableLaterIsLockedCheck
 import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.concurrent.annotations.LightweightBackground
@@ -376,9 +375,6 @@ constructor(
     }
 
     private fun isTaskAutomated(taskKey: TaskKey): Boolean {
-        if (!hideAutomatedTasksInOverview()) {
-            return false
-        }
         return automationRepository.isPackageAutomated(taskKey.userId, taskKey.packageName)
     }
 
