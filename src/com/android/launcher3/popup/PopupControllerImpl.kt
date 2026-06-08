@@ -18,6 +18,7 @@ package com.android.launcher3.popup
 
 import android.os.Trace
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
@@ -37,7 +38,8 @@ class PopupControllerImpl
 constructor(
     private val activityContext: ActivityContext,
     @Named(ICON_POPUP_DATA_MAPPER)
-    private val iconMappers: Set<@JvmSuppressWildcards PopupDataMapper>,
+    @get:VisibleForTesting
+    val iconMappers: Set<@JvmSuppressWildcards PopupDataMapper>,
     @Named(POPUP_DATA_MAPPER)
     private val extraItemMappers: Set<@JvmSuppressWildcards PopupDataMapper>,
     private val popupDataProvider: PopupDataProvider,

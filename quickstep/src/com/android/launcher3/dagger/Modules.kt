@@ -51,10 +51,16 @@ import com.android.launcher3.logging.StatsLogManager.StatsImpressionLogger
 import com.android.launcher3.logging.StatsLogManager.StatsLatencyLogger
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.model.WellbeingModel
+import com.android.launcher3.popup.BubblePopupDataMapper
+import com.android.launcher3.popup.PinToTaskbarShortcut
+import com.android.launcher3.popup.PopupDataMapper
+import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
+import com.android.launcher3.popup.WellbeingPopupDataMapper
 import com.android.launcher3.qsb.QsbAppWidgetHost
 import com.android.launcher3.qsb.QuickstepQsbHostImpl
 import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
 import com.android.launcher3.secondarydisplay.SecondaryDisplayQuickstepDelegateImpl
+import com.android.launcher3.splitscreen.SplitShortcut
 import com.android.launcher3.testing.TestInformationHandler
 import com.android.launcher3.uioverrides.QuickstepProvidersUpdateDispatcher
 import com.android.launcher3.uioverrides.QuickstepWidgetHolder.QuickstepWidgetHolderFactory
@@ -99,6 +105,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
+import dagger.multibindings.IntoSet
 import java.util.function.Consumer
 import javax.inject.Named
 
@@ -115,6 +122,7 @@ abstract class WindowManagerProxyModule {
             SystemDragModule::class,
             LauncherRecentsModule::class,
             PerDisplayScopedProviderModule::class,
+            PopupProvidersModule::class,
         ]
 )
 abstract class ActivityContextModule {
@@ -359,4 +367,32 @@ object TaskOverlayModule {
 @Module
 interface AutomationModule {
     @Binds fun bindAutomatedRepository(impl: AutomationRepositoryImpl): AutomationRepository
+}
+
+@Module
+object PopupProvidersModule {
+
+    @Provides
+    @JvmStatic
+    @IntoSet
+    @Named(ICON_POPUP_DATA_MAPPER)
+    fun bubbleSource(bubbleMapper: BubblePopupDataMapper): PopupDataMapper = bubbleMapper
+
+    @Provides
+    @JvmStatic
+    @IntoSet
+    @Named(ICON_POPUP_DATA_MAPPER)
+    fun pinToTaskbarSource(pinToTaskbar: PinToTaskbarShortcut): PopupDataMapper = pinToTaskbar
+
+    @Provides
+    @JvmStatic
+    @IntoSet
+    @Named(ICON_POPUP_DATA_MAPPER)
+    fun wellbeingSource(wellbeing: WellbeingPopupDataMapper): PopupDataMapper = wellbeing
+
+    @Provides
+    @JvmStatic
+    @IntoSet
+    @Named(ICON_POPUP_DATA_MAPPER)
+    fun splitScreenSource(splitShortcut: SplitShortcut): PopupDataMapper = splitShortcut
 }

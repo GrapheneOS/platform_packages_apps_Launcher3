@@ -59,10 +59,10 @@ constructor(
     private val homeRepo: HomeScreenRepository,
     private val idp: InvariantDeviceProfile,
     private val modelWriterFactory: ModelWriterFactory,
-) : Factory<ActivityContext> {
+) : Factory<ActivityContext>, PopupDataMapper {
 
     @VisibleForTesting
-    fun evaluatePopupType(itemInfo: ItemInfo): PopupType {
+    fun evaluatePopupType(itemInfo: ItemInfo, allowRemoveInHotseat: Boolean = true): PopupType {
         if (
             displayController.getInfoForDisplay(displayId)?.showDesktopTaskbarForFreeformDisplay !=
                 true && !desktopVisibilityController.isInDesktopMode(displayId)
@@ -70,7 +70,7 @@ constructor(
             return PopupType.NONE
 
         if (!canContainerHavePinContextMenu(itemInfo.container)) return PopupType.NONE
-        if (itemInfo.container == CONTAINER_HOTSEAT) return PopupType.UNPIN
+        if (allowRemoveInHotseat && itemInfo.container == CONTAINER_HOTSEAT) return PopupType.UNPIN
         val myKey = itemInfo.componentKey ?: return PopupType.NONE
 
         val hotseatItems =
@@ -191,6 +191,33 @@ constructor(
             activity.asContext().getString(R.string.app_added_to_taskbar)
         )
     }
+
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
+        when (evaluatePopupType(itemInfo, allowRemoveInHotseat = false)) {
+            PopupType.PIN ->
+                listOf(
+                    PopupData(
+                        iconResId = R.drawable.ic_pin,
+                        labelResId = R.string.add_to_taskbar,
+                        category = PopupCategory.SYSTEM_SHORTCUT,
+                        type = "pin_to_taskbar",
+                    ) { _, _, _ ->
+                        handleItemPinned(itemInfo)
+                    }
+                )
+            PopupType.UNPIN ->
+                listOf(
+                    PopupData(
+                        iconResId = R.drawable.ic_unpin,
+                        labelResId = R.string.remove_from_taskbar,
+                        category = PopupCategory.SYSTEM_SHORTCUT,
+                        type = "pin_to_taskbar",
+                    ) { _, _, _ ->
+                        handleItemUnpinned(itemInfo)
+                    }
+                )
+            else -> null
+        }
 
     override fun getShortcut(
         context: ActivityContext,
