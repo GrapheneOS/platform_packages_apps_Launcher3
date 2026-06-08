@@ -122,15 +122,15 @@ class TaskbarAllAppsViewControllerTest {
                 .getAllAppsButtonView()
 
         val buttonContainer = allAppsButton as TaskbarAllAppsButtonContainer
-        assertThat(buttonContainer.isAppsViewActiveForTesting()).isFalse()
+        assertThat(buttonContainer.isActivated).isFalse()
 
         runOnTaskbarUiThreadSync { viewController.show(false) }
         RoboApiWrapper.waitForLooperSync(getTaskbarUiThread().looper)
-        assertThat(buttonContainer.isAppsViewActiveForTesting()).isTrue()
+        assertThat(buttonContainer.isActivated).isTrue()
 
         runOnTaskbarUiThreadSync { viewController.close(false) }
         RoboApiWrapper.waitForLooperSync(getTaskbarUiThread().looper)
-        assertThat(buttonContainer.isAppsViewActiveForTesting()).isFalse()
+        assertThat(buttonContainer.isActivated).isFalse()
     }
 
     @Test
