@@ -139,12 +139,7 @@ public class QuickstepOnboardingPrefs {
         if (Flags.enableAllAppsEduForOverswipe()) {
             boolean eduRequiredByLayout = prefs
                     .get(LauncherPrefs.ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED);
-            String currentManufacturer = Build.MANUFACTURER;
-            String restoredBrand = prefs
-                    .get(LauncherPrefs.RESTORED_SOURCE_DEVICE);
-            if (eduRequiredByLayout && (!restoredBrand.isEmpty()
-                    && !currentManufacturer.equalsIgnoreCase(restoredBrand))) {
-
+            if (eduRequiredByLayout) {
                 AllAppsEduSwipeOrchestrator orchestrator =
                         new AllAppsEduSwipeOrchestrator(launcher);
                 if (orchestrator.isEligible()) {

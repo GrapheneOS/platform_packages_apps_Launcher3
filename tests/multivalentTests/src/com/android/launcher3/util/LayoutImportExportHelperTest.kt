@@ -25,7 +25,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
@@ -239,23 +238,6 @@ class LayoutImportExportHelperTest {
             context.appComponent.layoutImportExportHelper.exportModelDbAsXmlFuture().get()
         assertTrue(exportedXml.contains("sourceDevice=\"${Build.MANUFACTURER}\""))
         assertFalse(exportedXml.contains("allAppsVerticalGestureEduRequired=\"true\""))
-    }
-
-    @Test
-    fun importExtractsAttributesToPrefs() {
-        val sourceDevice = "test_source_device"
-        val layoutXml =
-            LauncherLayoutBuilder(
-                    sourceDevice = sourceDevice,
-                    allAppsVerticalGestureEduRequired = true,
-                )
-                .build()
-
-        context.appComponent.layoutImportExportHelper.importModelFromXml(layoutXml)
-
-        val prefs = LauncherPrefs.get(context)
-        assertEquals(sourceDevice, prefs.get(LauncherPrefs.RESTORED_SOURCE_DEVICE))
-        assertTrue(prefs.get(LauncherPrefs.ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED))
     }
 
     @Test

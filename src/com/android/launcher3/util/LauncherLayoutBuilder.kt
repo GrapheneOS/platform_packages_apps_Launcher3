@@ -17,12 +17,14 @@ package com.android.launcher3.util
 
 import android.util.Xml
 import androidx.annotation.VisibleForTesting
+import com.android.launcher3.AutoInstallsLayout.ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED
 import com.android.launcher3.AutoInstallsLayout.ATTR_CLASS_NAME
 import com.android.launcher3.AutoInstallsLayout.ATTR_CONTAINER
 import com.android.launcher3.AutoInstallsLayout.ATTR_PACKAGE_NAME
 import com.android.launcher3.AutoInstallsLayout.ATTR_RANK
 import com.android.launcher3.AutoInstallsLayout.ATTR_SCREEN
 import com.android.launcher3.AutoInstallsLayout.ATTR_SHORTCUT_ID
+import com.android.launcher3.AutoInstallsLayout.ATTR_SOURCE_DEVICE
 import com.android.launcher3.AutoInstallsLayout.ATTR_SPAN_X
 import com.android.launcher3.AutoInstallsLayout.ATTR_SPAN_Y
 import com.android.launcher3.AutoInstallsLayout.ATTR_TITLE
@@ -41,7 +43,6 @@ import com.android.launcher3.GridSizeUtil.Companion.ROW_ATTR
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.containerToString
-import com.android.launcher3.util.LayoutImportExportHelper.Companion.ATTR_SOURCE_DEVICE
 import java.io.IOException
 import java.io.StringWriter
 import java.io.Writer
@@ -243,7 +244,4 @@ class LauncherLayoutBuilder(
         val children: List<Node>? = null,
     )
 
-    companion object {
-        const val ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED = "allAppsVerticalGestureEduRequired"
-    }
 }
