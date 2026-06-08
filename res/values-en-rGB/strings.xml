@@ -107,7 +107,7 @@
     <string name="widget_settings" msgid="5280157748464495511">"Settings"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Add to taskbar"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Remove from taskbar"</string>
-    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the Taskbar"</string>
+    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the taskbar"</string>
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"App added to Taskbar"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"App removed from Taskbar"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Remove"</string>
@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Create screen"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Choose a category to add apps\nand widgets from your phone"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Choose layout"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Add layout"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Select app groups"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Remove duplicates on home screen"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Select app group categories above"</string>

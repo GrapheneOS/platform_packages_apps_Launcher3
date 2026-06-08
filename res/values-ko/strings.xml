@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"화면 만들기"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"휴대전화에서 앱과 위젯을 추가할\n카테고리를 선택하세요."</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"레이아웃 선택"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"레이아웃 추가"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"앱 그룹 선택"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"홈 화면에서 중복 항목 삭제"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"위에서 앱 그룹 카테고리 선택"</string>

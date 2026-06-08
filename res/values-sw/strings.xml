@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Anzisha skrini"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Chagua aina ili uweke programu\nna wijeti kutoka kwenye simu yako"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Chagua muundo"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Weka muundo"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Chagua vikundi vya programu"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Ondoa nakala kwenye skrini ya kwanza"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Chagua aina za vikundi vya programu hapo juu"</string>

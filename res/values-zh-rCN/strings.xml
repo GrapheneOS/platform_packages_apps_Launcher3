@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"创建屏幕"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"选择一个类别，\n以便从手机添加应用和微件"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"选择布局"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"添加布局"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"选择应用组"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"移除主屏幕上的重复应用"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"在上方选择应用组类别"</string>

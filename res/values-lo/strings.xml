@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ສ້າງໜ້າຈໍ"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ເລືອກໝວດໝູ່ເພື່ອເພີ່ມແອັບ\nແລະ ວິດເຈັດຈາກໂທລະສັບຂອງທ່ານ"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"ເລືອກໂຄງຮ່າງ"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"ເພີ່ມໂຄງຮ່າງ"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ເລືອກກຸ່ມແອັບ"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"ລຶບລາຍການທີ່ຊ້ຳກັນອອກຈາກໂຮມສະກຣີນ"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ເລືອກໝວດໝູ່ກຸ່ມແອັບທາງເທິງ"</string>

@@ -50,7 +50,7 @@
     <string name="widget_preview_context_description" msgid="9045841361655787574">"Widget „<xliff:g id="WIDGET_NAME">%1$s</xliff:g>“"</string>
     <string name="widget_preview_name_and_dims_content_description" msgid="8489038126122831595">"Widget „<xliff:g id="WIDGET_NAME">%1$s</xliff:g>“, %2$d breit und %3$d hoch"</string>
     <string name="add_item_request_drag_hint" msgid="8730547755622776606">"Wenn du das Widget auf dem Startbildschirm verschieben möchtest, halte es gedrückt"</string>
-    <string name="add_to_home_screen" msgid="9168649446635919791">"Zum Startbildschirm hinzufügen"</string>
+    <string name="add_to_home_screen" msgid="9168649446635919791">"Zu Start hinzufügen"</string>
     <string name="added_to_home_screen_accessibility_text" msgid="4451545765448884415">"<xliff:g id="WIDGET_NAME">%1$s</xliff:g>-Widget zum Startbildschirm hinzugefügt"</string>
     <string name="suggested_widgets_header_title" msgid="1844314680798145222">"Vorschläge"</string>
     <string name="productivity_widget_recommendation_category_label" msgid="3811812719618323750">"Must-haves"</string>
@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Bildschirm erstellen"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Wähle eine Kategorie aus, um Apps und Widgets\nvon deinem Smartphone hinzuzufügen"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Layout auswählen"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Layout hinzufügen"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"App-Gruppen auswählen"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Duplikate auf dem Startbildschirm entfernen"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"App-Gruppenkategorien oben auswählen"</string>

@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Krijo ekranin"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Zgjidh një kategori për të shtuar aplikacione\ndhe miniaplikacione nga telefoni"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Zgjidh strukturën"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Shto strukturën"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Zgjidh grupet e aplikacioneve"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Hiq dublikatat në ekranin bazë"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Zgjidh kategoritë e grupeve të aplikacioneve më sipër"</string>
