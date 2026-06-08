@@ -71,7 +71,9 @@ fun PaginationArrowCompose(
     // for the right arrow (Direction.END), we simply rotate it 180 degrees.
     val rotation = if (direction == Direction.END) 180f else 0f
     val contentDescription =
-        if (direction == Direction.START) {
+        if (!enabled) {
+            null
+        } else if (direction == Direction.START) {
             stringResource(R.string.paginate_left)
         } else {
             stringResource(R.string.paginate_right)

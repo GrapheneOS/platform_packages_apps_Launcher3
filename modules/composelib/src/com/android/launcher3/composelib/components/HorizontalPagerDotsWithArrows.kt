@@ -16,6 +16,10 @@
 
 package com.android.launcher3.composelib.components
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -45,6 +53,7 @@ import androidx.compose.ui.unit.dp
  * @param arrowColor Color of the arrow icons.
  * @param arrowBgColor Background color of the arrows when pressed/hovered.
  * @param showArrows Whether the arrows should be shown.
+ * @param animateArrows Whether to animate the arrows showing/hiding and keep layout stable.
  */
 @Composable
 fun HorizontalPagerDotsWithArrows(
@@ -61,6 +70,7 @@ fun HorizontalPagerDotsWithArrows(
     arrowColor: Color = Color.Unspecified,
     arrowBgColor: Color = Color.Transparent,
     showArrows: Boolean = true,
+    animateArrows: Boolean = false,
 ) {
     val touchboxSize = IndicatorDimens.touchboxSize
     val compensation = IndicatorDimens.compensation
@@ -68,22 +78,22 @@ fun HorizontalPagerDotsWithArrows(
     val effectiveWidth = touchboxSize + compensation + compensation
 
     Row(
-        modifier = modifier,
+        modifier = modifier.semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showArrows) {
-            Box(modifier = Modifier.width(effectiveWidth), contentAlignment = Alignment.Center) {
-                PaginationArrowCompose(
-                    direction = Direction.START,
-                    enabled = pagerState.finalPosition > 0,
-                    onClick = onPrevClick,
-                    color = arrowColor,
-                    backgroundColor = arrowBgColor,
-                    modifier = Modifier.alpha(alpha).wrapContentSize(unbounded = true),
-                )
-            }
-        }
+        PagerArrow(
+            visible = showArrows,
+            animate = animateArrows,
+            direction = Direction.START,
+            enabled = pagerState.finalPosition > 0,
+            onClick = onPrevClick,
+            color = arrowColor,
+            backgroundColor = arrowBgColor,
+            alpha = alpha,
+            traversalIndex = 1f,
+            width = effectiveWidth,
+        )
 
         HorizontalPagerDotsCompose(
             numPages = numPages,
@@ -92,17 +102,53 @@ fun HorizontalPagerDotsWithArrows(
             getScalingFactor = getScalingFactor,
             alpha = alpha,
             onActiveDotBoundsChanged = onActiveDotBoundsChanged,
-            modifier = dotsModifier,
+            modifier = dotsModifier.clearAndSetSemantics {},
         )
 
-        if (showArrows) {
-            Box(modifier = Modifier.width(effectiveWidth), contentAlignment = Alignment.Center) {
+        PagerArrow(
+            visible = showArrows,
+            animate = animateArrows,
+            direction = Direction.END,
+            enabled = pagerState.finalPosition < numPages - 1,
+            onClick = onNextClick,
+            color = arrowColor,
+            backgroundColor = arrowBgColor,
+            alpha = alpha,
+            traversalIndex = 3f,
+            width = effectiveWidth,
+        )
+    }
+}
+
+@Composable
+private fun PagerArrow(
+    visible: Boolean,
+    animate: Boolean,
+    direction: Direction,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    color: Color,
+    backgroundColor: Color,
+    alpha: Float,
+    traversalIndex: Float,
+    width: Dp,
+) {
+    if (visible || animate) {
+        Box(
+            modifier = Modifier.width(width).semantics { this.traversalIndex = traversalIndex },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = if (animate) visible else true,
+                enter = if (animate) fadeIn() else EnterTransition.None,
+                exit = if (animate) fadeOut() else ExitTransition.None,
+            ) {
                 PaginationArrowCompose(
-                    direction = Direction.END,
-                    enabled = pagerState.finalPosition < numPages - 1,
-                    onClick = onNextClick,
-                    color = arrowColor,
-                    backgroundColor = arrowBgColor,
+                    direction = direction,
+                    enabled = enabled,
+                    onClick = onClick,
+                    color = color,
+                    backgroundColor = backgroundColor,
                     modifier = Modifier.alpha(alpha).wrapContentSize(unbounded = true),
                 )
             }
