@@ -47,7 +47,6 @@ class WorkspaceMutationManager(
                 transactionFactory.createRemoveItemTransaction(params).execute()
             },
             successMessage = "Item removed",
-            successChanges = "Removed item ${params.item}",
             proof = Proof.REMOVE_ITEM_PROOF,
         )
     }
@@ -64,7 +63,6 @@ class WorkspaceMutationManager(
             validator = MoveItemValidator(params, repository),
             executeTransaction = { transactionFactory.createMoveItemTransaction(params).execute() },
             successMessage = "Item moved",
-            successChanges = "Moved item ${params.source} to ${params.destination}",
             proof = Proof.MOVE_ITEM_PROOF,
         )
     }
@@ -81,7 +79,6 @@ class WorkspaceMutationManager(
             validator = AddItemValidator(params, repository),
             executeTransaction = { transactionFactory.createAddItemTransaction(params).execute() },
             successMessage = "Item added",
-            successChanges = "Added item ${params.item} to ${params.location}",
             proof = Proof.ADD_ITEM_PROOF,
         )
     }
@@ -100,7 +97,6 @@ class WorkspaceMutationManager(
                 transactionFactory.createRemoveScreenTransaction(screenIndex).execute()
             },
             successMessage = "Screen removed",
-            successChanges = "Removed screen $screenIndex",
             proof = Proof.REMOVE_SCREEN_PROOF,
         )
     }
@@ -119,37 +115,38 @@ class WorkspaceMutationManager(
                 transactionFactory.createCreateFolderTransaction(params).execute()
             },
             successMessage = "Folder created",
-            successChanges = "Created folder ${params.title}",
             proof = Proof.CREATE_FOLDER_PROOF,
         )
     }
 
     private suspend fun executeMutation(
         validator: SelectorValidator,
-        executeTransaction: suspend () -> Unit,
+        executeTransaction: suspend () -> WorkspaceSpec,
         successMessage: String,
-        successChanges: String,
         proof: Proof,
     ): WorkspaceUpdateResult {
         logbook.log(TAG, "Validating mutation...")
         return when (val validationResult = validator.validate()) {
             is ValidationResult.Valid -> {
                 logbook.log(TAG, "Validation successful, executing transaction")
-                try {
-                    executeTransaction()
+                val beforeWorkspace = repository.getWorkspace()
+                val afterWorkspace = try {
+                    val after = executeTransaction()
                     workspaceReloader.reload()
+                    after
                 } catch (e: Exception) {
                     logbook.log(TAG, "Transaction failed: ${e.message}")
                     throw ErrorCode(ErrorCode.PROVIDER_ERROR)
                         .toAppFunctionException(e.message ?: "Unknown error")
                 }
 
-                // TODO b/494314201: add diffing logic
+                val diffString = WorkspaceDiff.diff(beforeWorkspace, afterWorkspace)
+
                 // TODO b/493993708: replace any dummy data with real implementation
                 WorkspaceUpdateResult(
                     success = true,
                     message = successMessage,
-                    changes = successChanges,
+                    changes = diffString,
                     errorCode = null,
                     resolvedItemIdentifier = null,
                     resolutionDetails = null,

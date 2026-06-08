@@ -18,6 +18,7 @@ package com.android.launcher3.workspacefunctions.testing
 import com.android.launcher3.appfunctions.workspace.AddItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.MoveItemParamsSpec
 import com.android.launcher3.appfunctions.workspace.RemoveItemParamsSpec
+import com.android.launcher3.appfunctions.workspace.WorkspaceSpec
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransaction
 import com.android.launcher3.appfunctions.workspace.WorkspaceTransactionFactory
 
@@ -28,35 +29,46 @@ class FakeWorkspaceTransactionFactory : WorkspaceTransactionFactory {
     var lastAddItemParams: AddItemParamsSpec? = null
     var lastRemoveScreenIndex: Int? = null
     var lastCreatedTransaction: FakeWorkspaceTransaction? = null
+    var nextTransactionResult: WorkspaceSpec? = null
 
     override fun createRemoveItemTransaction(params: RemoveItemParamsSpec): WorkspaceTransaction {
         lastRemoveItemParams = params
-        lastCreatedTransaction = FakeWorkspaceTransaction()
+        lastCreatedTransaction = FakeWorkspaceTransaction().apply {
+            resultWorkspace = nextTransactionResult
+        }
         return lastCreatedTransaction!!
     }
 
     override fun createMoveItemTransaction(params: MoveItemParamsSpec): WorkspaceTransaction {
         lastMoveItemParams = params
-        lastCreatedTransaction = FakeWorkspaceTransaction()
+        lastCreatedTransaction = FakeWorkspaceTransaction().apply {
+            resultWorkspace = nextTransactionResult
+        }
         return lastCreatedTransaction!!
     }
 
     override fun createAddItemTransaction(params: AddItemParamsSpec): WorkspaceTransaction {
         lastAddItemParams = params
-        lastCreatedTransaction = FakeWorkspaceTransaction()
+        lastCreatedTransaction = FakeWorkspaceTransaction().apply {
+            resultWorkspace = nextTransactionResult
+        }
         return lastCreatedTransaction!!
     }
 
     override fun createRemoveScreenTransaction(screenIndex: Int): WorkspaceTransaction {
         lastRemoveScreenIndex = screenIndex
-        lastCreatedTransaction = FakeWorkspaceTransaction()
+        lastCreatedTransaction = FakeWorkspaceTransaction().apply {
+            resultWorkspace = nextTransactionResult
+        }
         return lastCreatedTransaction!!
     }
 
     override fun createCreateFolderTransaction(
         params: com.android.launcher3.appfunctions.workspace.CreateFolderParamsSpec
     ): WorkspaceTransaction {
-        lastCreatedTransaction = FakeWorkspaceTransaction()
+        lastCreatedTransaction = FakeWorkspaceTransaction().apply {
+            resultWorkspace = nextTransactionResult
+        }
         return lastCreatedTransaction!!
     }
 }

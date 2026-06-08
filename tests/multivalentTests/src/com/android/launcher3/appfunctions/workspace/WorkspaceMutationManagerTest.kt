@@ -31,15 +31,18 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class WorkspaceMutationManagerTest {
 
     private val fakeRepository = FakeWorkspaceRepository()
     private val fakeTransactionFactory = FakeWorkspaceTransactionFactory()
-    private val fakeLogbook = mock<AppFunctionLogbook>()
-    private val mockWorkspaceReloader = mock<WorkspaceReloader>()
+    private val fakeLogbook = object : AppFunctionLogbook {
+        override suspend fun log(component: String, message: String) {}
+    }
+    private val mockWorkspaceReloader = object : WorkspaceReloader {
+        override suspend fun reload() {}
+    }
     private val mutationManager =
         WorkspaceMutationManager(
             fakeRepository,
@@ -369,6 +372,108 @@ class WorkspaceMutationManagerTest {
             }
         assertThat(exception.errorMessage).isEqualTo("[INVALID_PARAMETERS] Invalid unplaced item")
         assertThat(fakeTransactionFactory.lastCreatedTransaction).isNull()
+    }
+
+    @Test
+    fun removeItem_returnsDiffInChanges(): Unit = runBlocking {
+        val item = WorkspaceItemSpec(
+            x = 1, y = 1,
+            packageName = "com.android.gm",
+            className = "com.android.gm.MainActivity",
+            label = "Gmail"
+        )
+        fakeRepository.workspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(items = listOf(item))),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        val afterWorkspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(emptyList())),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        fakeTransactionFactory.nextTransactionResult = afterWorkspace
+
+        val params = RemoveItemParamsSpec(item = createSelector(screenIndex = 0, x = 1, y = 1))
+        val result = mutationManager.removeItem(params)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.changes).isEqualTo(
+            "  [Screen 0]\n-   (1, 1): App \"Gmail\" (com.android.gm/com.android.gm.MainActivity)"
+        )
+    }
+
+    @Test
+    fun addItem_returnsDiffInChanges(): Unit = runBlocking {
+        fakeRepository.workspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(emptyList())),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        val item = WorkspaceItemSpec(
+            x = 2, y = 2,
+            packageName = "com.android.maps",
+            className = "com.google.android.maps.MapsActivity",
+            label = "Maps"
+        )
+        val afterWorkspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(items = listOf(item))),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        fakeTransactionFactory.nextTransactionResult = afterWorkspace
+        fakeRepository.installedApps = listOf(
+            UnplacedAppSpec("com.android.maps", "com.google.android.maps.MapsActivity", "Maps")
+        )
+
+        val params = AddItemParamsSpec(
+            item = UnplacedItemSpec(appLabel = "Maps", packageName = "com.android.maps"),
+            location = LocationSelectorSpec(0, 2, 2, null, null, null)
+        )
+        val result = mutationManager.addItem(params)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.changes).isEqualTo(
+            "  [Screen 0]\n+   (2, 2): App \"Maps\" (com.android.maps/com.google.android.maps.MapsActivity)"
+        )
+    }
+
+    @Test
+    fun moveItem_returnsDiffInChanges(): Unit = runBlocking {
+        val beforeItem = WorkspaceItemSpec(
+            x = 1, y = 1,
+            packageName = "com.android.gm",
+            className = "com.android.gm.MainActivity",
+            label = "Gmail"
+        )
+        fakeRepository.workspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(items = listOf(beforeItem))),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        val afterItem = WorkspaceItemSpec(
+            x = 3, y = 3,
+            packageName = "com.android.gm",
+            className = "com.android.gm.MainActivity",
+            label = "Gmail"
+        )
+        val afterWorkspace = WorkspaceSpec(
+            screens = listOf(WorkspaceScreenSpec(items = listOf(afterItem))),
+            hotseat = HotseatSpec(emptyList()),
+            rows = 5, columns = 5,
+        )
+        fakeTransactionFactory.nextTransactionResult = afterWorkspace
+
+        val params = MoveItemParamsSpec(
+            source = createSelector(screenIndex = 0, x = 1, y = 1),
+            destination = LocationSelectorSpec(0, 3, 3, null, null, null)
+        )
+        val result = mutationManager.moveItem(params)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.changes).isEqualTo(
+            "  [Screen 0]\n-   (1, 1): App \"Gmail\" (com.android.gm/com.android.gm.MainActivity)\n+   (3, 3): App \"Gmail\" (com.android.gm/com.android.gm.MainActivity)"
+        )
     }
 
     private fun createSelector(
