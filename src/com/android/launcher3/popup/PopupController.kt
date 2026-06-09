@@ -19,6 +19,9 @@ package com.android.launcher3.popup
 import android.view.View
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherModel
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemFactory
+import com.android.launcher3.util.ShortcutUtil
 import com.android.launcher3.views.ActivityContext
 
 /**
@@ -60,5 +63,16 @@ interface PopupController {
             Flags.injectablePopupController() &&
                 Flags.expandableLongPressMenu() &&
                 LauncherModel.useModelRepositoryBinding()
+
+        /** Converts the provided view tag into an [ItemInfo] for dragging */
+        @JvmStatic
+        fun ActivityContext.getItemInfoForDragFromViewTag(tag: Any?): ItemInfo? =
+            when {
+                tag is ItemInfo && ShortcutUtil.supportsShortcuts(tag) -> tag
+                tag is WorkspaceItemFactory -> tag.makeWorkspaceItem(asContext())
+                // Prioritize WorkspaceItemFactory over items which do not support shortcuts
+                tag is ItemInfo -> tag
+                else -> null
+            }
     }
 }

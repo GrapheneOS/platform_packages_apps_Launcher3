@@ -46,11 +46,11 @@ import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE;
+import static com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt.isFileSystemItem;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
-
 import static java.util.Objects.requireNonNull;
 
 import android.animation.Animator;
@@ -169,11 +169,7 @@ import com.android.launcher3.widget.PendingAddWidgetInfo;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayCallbacks;
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy;
-
 import com.google.android.msdl.data.model.MSDLToken;
-
-import kotlin.Pair;
-import kotlin.collections.CollectionsKt;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -185,6 +181,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import kotlin.Pair;
+import kotlin.collections.CollectionsKt;
 
 /**
  * The workspace is a wide area with a wallpaper and a finite number of pages.
@@ -1882,7 +1881,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return null;
         }
 
-        if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
+        if (isFileSystemItem(item)) {
             final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(item);
             if (file == null) {
                 return null;
@@ -1977,16 +1976,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         if (child.getTag() instanceof ItemInfo item) {
-            if (child instanceof BubbleTextView && !HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
-                BubbleTextView btv = (BubbleTextView) child;
+            if (child instanceof BubbleTextView btv && !isFileSystemItem(item)) {
                 if (!dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
+                    Popup popup = mLauncher.getPopupControllerForAppIcons().show(btv);
                     dragOptions.preDragCondition =
-                            btv.startLongPressAction(mLauncher.getPopupControllerForAppIcons());
+                            popup != null ? popup.createPreDragCondition() : null;
                 }
                 if (btv.isDisplaySearchResult()) {
                     dragOptions.preDragEndScale = (float) mAllAppsIconSize / btv.getIconSize();
                 }
-            } else if ((child instanceof Poppable || HomeScreenFilesUtilsKt.isFileSystemItem(item))
+            } else if ((child instanceof Poppable || isFileSystemItem(item))
                     && !dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
                 Popup popup = mLauncher.getPopupControllerForHomeScreenItems()
                         .show(child);
@@ -1996,14 +1995,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         }
 
-        if (dragOptions.preDragCondition != null) {
-            int xDragOffSet = dragOptions.preDragCondition.getDragOffset().x;
-            int yDragOffSet = dragOptions.preDragCondition.getDragOffset().y;
-            if (xDragOffSet != 0 || yDragOffSet != 0) {
-                dragLayerX += xDragOffSet;
-                dragLayerY += yDragOffSet;
-            }
-        }
+        dragLayerX += (int) dragOptions.startDragOffset.x;
+        dragLayerY += (int) dragOptions.startDragOffset.y;
 
         DragView dv = null;
         // TODO(458058227): Move this entire code block to [DragController].
@@ -2278,7 +2271,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     final Integer itemTypeHint = systemDragItemInfo.getItemTypeHint();
                     isFileSystemItem = HomeScreenFilesUtils.isFileSystemItemType(itemTypeHint);
                 } else {
-                    isFileSystemItem = HomeScreenFilesUtilsKt.isFileSystemItem(dragInfo);
+                    isFileSystemItem = isFileSystemItem(dragInfo);
                 }
                 if (isFileSystemItem) {
                     return true;

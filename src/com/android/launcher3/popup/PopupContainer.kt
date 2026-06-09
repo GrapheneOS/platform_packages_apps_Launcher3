@@ -360,8 +360,9 @@ open class PopupContainer<T : ActivityContext>(
                 return distanceDragged > startDragThreshold
             }
 
-            override fun onPreDragStart(dragObject: DragObject) {
-                if (iconViewController == null || !updateIconUi) return
+            override fun onPreDragStart(dragObject: DragObject, options: DragOptions) {
+                if (iconViewController == null || !updateIconUi || options.hasStartDragOffset())
+                    return
                 iconViewController.setForceHideDot(true)
                 if (mIsAboveIcon) {
                     // Hide only the icon, keep the text visible.

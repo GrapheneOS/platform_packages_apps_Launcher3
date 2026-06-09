@@ -17,6 +17,7 @@
 package com.android.launcher3.popup;
 
 import android.graphics.Point;
+import android.graphics.PointF;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -55,7 +56,7 @@ public class TaskbarPopupItemDragHandler implements PopupItemDragHandler {
         sv.setWillDrawIcon(false);
 
         // Move the icon to align with the center-top of the touch point
-        Point iconShift = new Point();
+        PointF iconShift = new PointF();
         iconShift.x = mIconLastTouchPos.x - sv.getIconCenter().x;
         iconShift.y = mIconLastTouchPos.y
                 - mContext.getDeviceProfile()
@@ -64,7 +65,8 @@ public class TaskbarPopupItemDragHandler implements PopupItemDragHandler {
 
         DragOptions dragOptions = new DragOptions();
         dragOptions.isMouseDrag = mIsMouseDrag;
-        mContext.getDragController().startDragOnLongClickWithOptions(sv, iconShift, dragOptions);
+        dragOptions.startDragOffset = iconShift;
+        mContext.getDragController().startDragOnLongClick(sv, null, dragOptions);
         return false;
     }
 }

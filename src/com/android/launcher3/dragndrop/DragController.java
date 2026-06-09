@@ -17,7 +17,6 @@
 package com.android.launcher3.dragndrop;
 
 import static android.view.View.VISIBLE;
-
 import static com.android.launcher3.AbstractFloatingView.TYPE_DISCOVERY_BOUNCE;
 import static com.android.launcher3.Flags.enableDragStartEndMultiDispatch;
 import static com.android.launcher3.Flags.enableSystemDrag;
@@ -35,7 +34,6 @@ import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.app.animation.Interpolators;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget;
@@ -297,7 +295,7 @@ public class DragController implements DragDriver.EventListener, TouchController
                 }
 
                 @Override
-                public void onPreDragStart(DragObject dragObject) {
+                public void onPreDragStart(DragObject dragObject, DragOptions options) {
                     // Set it to visible so the text of FolderIcon would not flash (avoid it from
                     // being invisible and then visible)
                     v.setVisibility(VISIBLE);
@@ -355,11 +353,8 @@ public class DragController implements DragDriver.EventListener, TouchController
         mDragObject.dragSource = source;
         mDragObject.dragInfo = dragInfo;
         mDragObject.originalDragInfo = dragInfo;
-
-        if (mOptions.preDragCondition != null) {
-            dragView.setHasDragOffset(mOptions.preDragCondition.getDragOffset().x != 0
-                    || mOptions.preDragCondition.getDragOffset().y != 0);
-        }
+        dragView.setHasDragOffset(
+                mOptions.startDragOffset.x != 0 || mOptions.startDragOffset.y != 0);
 
         if (dragRegion != null) {
             dragView.setDragRegion(new Rect(dragRegion));
@@ -371,7 +366,7 @@ public class DragController implements DragDriver.EventListener, TouchController
         if (!mIsInPreDrag) {
             callOnDragStart();
         } else if (mOptions.preDragCondition != null) {
-            mOptions.preDragCondition.onPreDragStart(mDragObject);
+            mOptions.preDragCondition.onPreDragStart(mDragObject, mOptions);
         }
 
         handleMoveEvent(mLastTouch.x, mLastTouch.y);
@@ -429,16 +424,7 @@ public class DragController implements DragDriver.EventListener, TouchController
             mOptions.preDragCondition.onPreDragEnd(mDragObject, true /* dragStarted*/);
         }
         mIsInPreDrag = false;
-        if (mOptions.preDragEndScale != 0) {
-            mDragObject.dragView
-                    .animate()
-                    .scaleX(mOptions.preDragEndScale)
-                    .scaleY(mOptions.preDragEndScale)
-                    .setInterpolator(Interpolators.EMPHASIZED)
-                    .setDuration(DRAG_VIEW_SCALE_DURATION_MS)
-                    .start();
-        }
-        mDragObject.dragView.onDragStart();
+        mDragObject.dragView.onDragStart(mOptions);
         for (DragSessionListener listener : new ArrayList<>(mSessionListeners)) {
             listener.onDragSessionStart(mDragObject, mOptions);
         }

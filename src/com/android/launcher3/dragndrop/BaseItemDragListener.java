@@ -264,7 +264,7 @@ public abstract class BaseItemDragListener<T extends ActivityContext>
     }
 
     @Override
-    public void onPreDragStart(DragObject dragObject) {
+    public void onPreDragStart(DragObject dragObject, DragOptions options) {
         // The predrag starts when the workspace is not yet loaded. In some cases we set
         // the dragLayer alpha to 0 to have a nice fade-in animation. But that will prevent the
         // dragView from being visible. Instead just skip the fade-in animation here.

@@ -434,14 +434,8 @@ public class SecondaryDisplayLauncher extends BaseActivity implements BgDataMode
             dragLayerY += dragRect.top;
         }
 
-        if (options.preDragCondition != null) {
-            int xOffSet = options.preDragCondition.getDragOffset().x;
-            int yOffSet = options.preDragCondition.getDragOffset().y;
-            if (xOffSet != 0 && yOffSet != 0) {
-                dragLayerX += xOffSet;
-                dragLayerY += yOffSet;
-            }
-        }
+        dragLayerX += (int) options.startDragOffset.x;
+        dragLayerY += (int) options.startDragOffset.y;
 
         if (contentView != null) {
             mDragController.startDrag(

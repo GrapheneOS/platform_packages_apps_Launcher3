@@ -21,7 +21,6 @@ import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.view.Gravity;
-import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,7 +33,6 @@ import com.android.launcher3.LauncherModel;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.appprediction.PredictionRowView;
-import com.android.launcher3.dragndrop.DragOptions.PreDragCondition;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.taskbar.TaskbarControllers;
@@ -324,11 +322,4 @@ public final class TaskbarAllAppsController {
         return mAppsView.getActiveRecyclerView().computeVerticalScrollOffset();
     }
 
-    /** @see TaskbarSearchSessionController#createPreDragConditionForSearch(View) */
-    @Nullable
-    public PreDragCondition createPreDragConditionForSearch(View view) {
-        return mSearchSessionController != null
-                ? mSearchSessionController.createPreDragConditionForSearch(view)
-                : null;
-    }
 }

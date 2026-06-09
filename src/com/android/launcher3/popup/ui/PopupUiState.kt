@@ -35,7 +35,11 @@ data class DeepShortcutClickEvent(val item: ItemInfoWithIcon?, val iconBounds: R
     PopupClickEvent
 
 /** Represents a press on a deep shortcut. */
-data class DeepShortcutPressEvent(val offset: Offset, val isMouseDrag: Boolean)
+data class DeepShortcutPressEvent(
+    val iconPosition: Offset,
+    val touchPosition: Offset,
+    val isMouseDrag: Boolean,
+)
 
 /** Data class which stores all the values we need to create a long press menu shortcut. */
 data class PopupItem(
