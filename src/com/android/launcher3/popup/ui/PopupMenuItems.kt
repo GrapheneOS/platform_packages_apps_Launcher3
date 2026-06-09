@@ -375,7 +375,10 @@ fun DeepShortcutMenuItem(
                 {
                     val isAddHovered by addInteractionSource.collectIsHoveredAsState()
                     val isAddFocused by addInteractionSource.collectIsFocusedAsState()
-                    val addButtonContentDesc = stringResource(R.string.action_add_to_workspace)
+                    val addButtonContentDesc = stringResource(
+                        R.string.action_add_to_workspace,
+                        shortcut.title.toString()
+                    )
                     Surface(
                         onClick = { onAddButtonClick(shortcut) },
                         modifier =
@@ -403,8 +406,7 @@ fun DeepShortcutMenuItem(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_add_circle_filled),
                                 tint = colorResource(R.color.materialColorSecondary),
-                                contentDescription =
-                                    stringResource(R.string.action_add_to_workspace),
+                                contentDescription = null,
                             )
                         }
                     }
