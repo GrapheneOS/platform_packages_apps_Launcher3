@@ -734,7 +734,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             addAllAppsButtonContainer();
             addRemoteAppsButtonContainer();
             addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
-            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
+            addHotseatContainer(hotseatItemInfos, recentTasks.size(), forceUpdateHotseat);
             addRecentsDividerButtonContainer(hasRecentsOrHandoff);
             addRecentsContainer(recentTasks);
             addHandoffSuggestionsContainer(handoffSuggestions);
@@ -742,7 +742,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             addHandoffSuggestionsContainer(handoffSuggestions);
             addRecentsContainer(recentTasks.reversed());
             addRecentsDividerButtonContainer(hasRecentsOrHandoff);
-            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
+            addHotseatContainer(hotseatItemInfos, recentTasks.size(), forceUpdateHotseat);
             addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
             addRemoteAppsButtonContainer();
             addAllAppsButtonContainer();
@@ -794,11 +794,23 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 : indexOfChild(mHotseatIconsContainer) + 1);
     }
 
-    private void addHotseatContainer(ItemInfo[] hotseatItemInfos, boolean forceUpdateHotseat) {
+    private void addHotseatContainer(ItemInfo[] hotseatItemInfos, int recentIconsCount,
+            boolean forceUpdateHotseat) {
         if (mHotseatIconsContainer.getParent() == null) {
             addView(mHotseatIconsContainer);
         }
-        mHotseatIconsContainer.updateIcons(Arrays.asList(hotseatItemInfos), forceUpdateHotseat);
+        // If taskbar icons are overflowing, the overflow needs to be split between pinned apps
+        // and recents apps sections. Pinned apps are prioritized, so move as much as possible of
+        // overflow to recents apps container.
+        // TODO(315355128): Generalize this into a TaskbarIconsContainerCoordinator that calculates
+        // number of icons per container based on their declared priority and capacity.
+        int minRecentAppIcons =
+                mRecentsAppIconContainer != null
+                        ? mRecentsAppIconContainer.getMinimumIconsToShowWithOverflow() : 0;
+        int numRecentAppsEligibleForOverflow = Math.max(recentIconsCount - minRecentAppIcons, 0);
+        mHotseatIconsContainer.updateIcons(Arrays.asList(hotseatItemInfos),
+                Math.max(0, mNumbersOfTaskbarIconsOverflowing - numRecentAppsEligibleForOverflow),
+                forceUpdateHotseat);
     }
 
     private void addAllAppsDividerButtonContainer(boolean hasRecents) {

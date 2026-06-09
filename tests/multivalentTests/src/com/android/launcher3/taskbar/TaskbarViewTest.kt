@@ -927,7 +927,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
-                createHotseatItems(maxShownHotseat + 1),
+                createHotseatItems(taskbarView.maxNumIconViews),
                 createRecents(recentsSize),
                 emptyList(),
             )
@@ -963,7 +963,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         assertThat(taskbarView)
             .hasIconTypes(
                 ALL_APPS,
-                *HOTSEAT * (maxShownHotseat - 1),
+                *HOTSEAT * (maxIconCount - 3 - minimumIconsToShowWithOverflow),
                 OVERFLOW,
                 DIVIDER,
                 OVERFLOW,
@@ -1022,7 +1022,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
                 OVERFLOW,
                 DIVIDER,
                 OVERFLOW,
-                *HOTSEAT * (maxShownHotseat - 1),
+                *HOTSEAT * (maxIconCount - 3 - minimumIconsToShowWithOverflow),
                 ALL_APPS,
             )
     }
