@@ -27,7 +27,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
@@ -226,6 +225,8 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
         Person[] persons = ApiWrapper.INSTANCE.get(context).getPersons(shortcutInfo);
         personKeys = persons.length == 0 ? Utilities.EMPTY_STRING_ARRAY
             : Arrays.stream(persons).map(Person::getKey).sorted().toArray(String[]::new);
+        runtimeStatusFlags &= ~FLAG_DISABLED_NOT_AVAILABLE;
+        runtimeStatusFlags &= ~FLAG_SHOW_DOWNLOAD_PROGRESS_MASK;
     }
 
     @Nullable

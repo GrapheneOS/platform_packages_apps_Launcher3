@@ -36,6 +36,7 @@ import com.android.launcher3.model.BgDataModel.ModificationSource.ModelTask
 import com.android.launcher3.model.ModelTaskController
 import com.android.launcher3.model.TestableModelState
 import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.model.repository.AppsListRepository
 import com.android.launcher3.model.tasks.ModelRepoTestEx.trackUpdate
@@ -122,6 +123,7 @@ class PackageUpdatedTaskTest {
             whenever(applicationInfo).thenReturn(mockApplicationInfo)
             whenever(activityInfo).thenReturn(mockActivityInfo)
             whenever(componentName).thenReturn(expectedComponent)
+            whenever(loadingProgress).thenReturn(1f)
         }
     }
 
@@ -154,6 +156,27 @@ class PackageUpdatedTaskTest {
             .isEqualTo(AppInfo(context, expectedActivityInfo, mUser).componentName)
         assertThat(modelState.appsRepo.appsListStateRef.value.apps.firstOrNull()?.componentName)
             .isEqualTo(AppInfo(context, expectedActivityInfo, mUser).componentName)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
+    fun `OP_ADD clears download progress flags when restoring promise icon`() {
+        expectedWorkspaceItem.apply {
+            status = WorkspaceItemInfo.FLAG_RESTORED_ICON
+            runtimeStatusFlags =
+                ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE or
+                    ItemInfoWithIcon.FLAG_INCREMENTAL_DOWNLOAD_ACTIVE
+        }
+        modelState.dataModel.addItems(context, listOf(expectedWorkspaceItem), ModelTask)
+
+        executeTask(OP_ADD)
+
+        assertThat(expectedWorkspaceItem.status).isEqualTo(WorkspaceItemInfo.DEFAULT)
+        assertThat(
+                expectedWorkspaceItem.runtimeStatusFlags and
+                    ItemInfoWithIcon.FLAG_SHOW_DOWNLOAD_PROGRESS_MASK
+            )
+            .isEqualTo(0)
     }
 
     @Test
