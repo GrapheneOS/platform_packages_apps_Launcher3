@@ -828,3 +828,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_blur_for_compose_menus"
+  namespace: "launcher"
+  description: "Enables blur for compose menus"
+  bug: "445515910"
+}
