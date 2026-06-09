@@ -68,7 +68,6 @@ public final class TaskbarAllAppsController {
     private @NonNull AppInfo[] mApps = EMPTY_ARRAY;
     private int mAppsModelFlags;
     private @NonNull List<ItemInfo> mPredictedApps = Collections.emptyList();
-    private @Nullable List<ItemInfo> mZeroStateSearchSuggestions;
     private boolean mDisallowGlobalDrag;
     private boolean mDisallowLongClick;
     private float mTaskbarAllAppsConnectedDisplayCustomHeightMultiple;
@@ -131,11 +130,6 @@ public final class TaskbarAllAppsController {
         if (mSearchSessionController != null) {
             mSearchSessionController.setZeroStatePredictedItems(predictedApps);
         }
-    }
-
-    /** Updates the current search suggestions. */
-    public void setZeroStateSearchSuggestions(List<ItemInfo> zeroStateSearchSuggestions) {
-        mZeroStateSearchSuggestions = zeroStateSearchSuggestions;
     }
 
     /** Toggles visibility of {@link TaskbarAllAppsContainerView} in the overlay window. */
@@ -204,9 +198,6 @@ public final class TaskbarAllAppsController {
         mSearchSessionController = TaskbarSearchSessionController.newInstance(mOverlayContext);
         mOverlayContext.setSearchSessionController(mSearchSessionController);
         mSearchSessionController.setZeroStatePredictedItems(mPredictedApps);
-        if (mZeroStateSearchSuggestions != null) {
-            mSearchSessionController.setZeroStateSearchSuggestions(mZeroStateSearchSuggestions);
-        }
         mSearchSessionController.startLifecycle();
 
         mSlideInView = (TaskbarAllAppsSlideInView) mOverlayContext.getLayoutInflater().inflate(
