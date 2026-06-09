@@ -743,6 +743,16 @@ constructor(
         LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED(2809),
         @UiEvent(doc = "Failed to delete page in Workspace Organizer")
         LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED(2810),
+        @UiEvent(doc = "User selected positive feedback in All Apps Edu.")
+        LAUNCHER_ALL_APPS_EDU_POSITIVE_FEEDBACK(2798),
+        @UiEvent(doc = "User selected negative feedback in All Apps Edu.")
+        LAUNCHER_ALL_APPS_EDU_NEGATIVE_FEEDBACK(2800),
+        @UiEvent(doc = "User dismissed the tip in All Apps Edu.")
+        LAUNCHER_ALL_APPS_EDU_DISMISSED(2802),
+        @UiEvent(doc = "User dismissed the tip in All Apps Edu by tapping outside.")
+        LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT(2854),
+        @UiEvent(doc = "User dismissed the tip in All Apps Edu by performing the gesture.")
+        LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE(2855),
         // ADD MORE
     }
 

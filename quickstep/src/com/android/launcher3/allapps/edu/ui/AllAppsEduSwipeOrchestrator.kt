@@ -17,7 +17,6 @@
 package com.android.launcher3.allapps.edu.ui
 
 import android.util.Log
-import android.view.Display
 import android.view.MotionEvent
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs

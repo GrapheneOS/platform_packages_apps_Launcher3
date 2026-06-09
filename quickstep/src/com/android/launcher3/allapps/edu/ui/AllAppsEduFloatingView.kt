@@ -26,6 +26,13 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.android.launcher3.Utilities
+import com.android.launcher3.logging.StatsLogManager.EventEnum
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_NEGATIVE_FEEDBACK
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_POSITIVE_FEEDBACK
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_SHOWN
 import com.android.launcher3.uioverrides.touchcontrollers.PortraitStatesTouchController
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
@@ -45,6 +52,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private val allAppsGestureDetector = AllAppsEduGestureDetector(context, this)
 
     private var canInterceptTouch = false
+    private var dismissalEvent: EventEnum = LAUNCHER_ALL_APPS_EDU_DISMISSED
 
     private val viewModel by lazy { AllAppsEduViewModel(AllAppsEduPrefs(context)) }
 
@@ -67,19 +75,24 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             onThumbsUpClick = { selected ->
                 viewModel.onThumbsUpClick(selected) { handleClose(animate = true) }
             },
-            onThumbsDownClick = viewModel::onThumbsDownClick,
-            onBackgroundClick = { handleClose(animate = true) },
+            onThumbsDownClick = { selected -> viewModel.onThumbsDownClick(selected) },
+            onBackgroundClick = {
+                dismissalEvent = LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT
+                handleClose(animate = true)
+            },
             onDismissEnd = { activityContext.dragLayer.removeView(this@AllAppsEduFloatingView) },
         )
     }
 
-    override fun onGestureDetected() {
-        viewModel.positiveFeedbackSelected = true
-        viewModel.negativeFeedbackSelected = false
+    private fun logEvent(event: EventEnum) {
+            activityContext.statsLogManager.logger().log(event)
+    }
 
+    override fun onGestureDetected() {
         if (activityContext is Launcher) {
             activityContext.stateManager.goToState(LauncherState.ALL_APPS)
         }
+        dismissalEvent = LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE
         handleClose(animate = true)
     }
 
@@ -97,6 +110,17 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         if (viewModel.isDismissingState.value) return
         viewModel.isDismissingState.value = true
         mIsOpen = false
+
+        viewModel.persistFeedback()
+        if (viewModel.positiveFeedbackSelected) {
+            logEvent(LAUNCHER_ALL_APPS_EDU_POSITIVE_FEEDBACK)
+        } else {
+            if (viewModel.negativeFeedbackSelected) {
+                logEvent(LAUNCHER_ALL_APPS_EDU_NEGATIVE_FEEDBACK)
+            }
+            logEvent(dismissalEvent)
+        }
+
         if (!animate) {
             activityContext.dragLayer.removeView(this)
         }
@@ -125,6 +149,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
         val intercept = shouldInterceptTouch(ev)
         if (ev.action == MotionEvent.ACTION_DOWN && !intercept) {
+            dismissalEvent = LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT
             handleClose(animate = true)
         }
         if (intercept) {
@@ -139,8 +164,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private fun updateAnimationOnTouchEvent(ev: MotionEvent) {
         if (touchController?.isDraggingOrSettling() == true) {
             viewModel.isDraggingOrSettlingState.value = true
-            viewModel.positiveFeedbackSelected = true
-            viewModel.negativeFeedbackSelected = false
+            dismissalEvent = LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE
             handleClose(animate = true)
         }
     }
@@ -176,6 +200,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 }
             view.addView(composeView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
             activityContext.dragLayer.addView(view)
+            activityContext.statsLogManager.logger().log(LAUNCHER_ALL_APPS_EDU_SHOWN)
         }
     }
 }
