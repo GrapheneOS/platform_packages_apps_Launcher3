@@ -95,11 +95,10 @@ class TaskbarDesktopModeController(
     }
 
     fun isTopTask(taskId: Int): Boolean {
+        val task = taskbarControllers.taskbarRecentAppsController.getRunningTaskWithId(taskId)
+        val displayId = task?.key?.displayId ?: taskbarActivityContext.displayId
         return TopTaskTracker.INSTANCE.get(taskbarActivityContext)
-            .getCachedTopTask(
-                /*filterOnlyVisibleRecents=*/ true,
-                taskbarActivityContext.displayId,
-            )
+            .getCachedTopTask(/* filterOnlyVisibleRecents= */ true, displayId)
             .topGroupedTaskContainsTask(taskId)
     }
 
