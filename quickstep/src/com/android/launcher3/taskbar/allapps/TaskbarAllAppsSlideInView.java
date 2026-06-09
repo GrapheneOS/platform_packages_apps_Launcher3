@@ -339,4 +339,9 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
             super.onBackInvoked();
         }
     }
+
+    @Override
+    public boolean isAnimating() {
+        return super.isAnimating() || mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
+    }
 }

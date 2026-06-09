@@ -603,6 +603,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         return false;
     }
 
+    /** Returns whether a state transition animation is currently running. */
+    public boolean isStateTransitionRunning() {
+        return false;
+    }
+
     /**
      * Refreshes the resumed state of this ui controller.
      */

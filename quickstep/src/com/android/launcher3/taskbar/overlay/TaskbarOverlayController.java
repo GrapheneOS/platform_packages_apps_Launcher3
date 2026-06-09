@@ -58,6 +58,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarBootAppContext;
 import com.android.launcher3.taskbar.TaskbarControllers;
+import com.android.launcher3.taskbar.allapps.TaskbarAllAppsSlideInView;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter.Listener;
 import com.android.systemui.shared.system.BlurUtils;
@@ -471,6 +472,17 @@ public final class TaskbarOverlayController
         public boolean onControllerInterceptTouchEvent(MotionEvent ev) {
             return false;
         }
+    }
+
+    /** Returns whether the overlay window or its views are currently animating. */
+    public boolean isOverlayAnimating() {
+        if (mOverlayContext == null) {
+            return false;
+        }
+        View appsView = mOverlayContext.getDragLayer().findViewById(R.id.apps_view);
+        return appsView != null
+                && appsView.getParent() instanceof TaskbarAllAppsSlideInView slideInView
+                && slideInView.isAnimating();
     }
 
     public void updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo insetsInfo) {

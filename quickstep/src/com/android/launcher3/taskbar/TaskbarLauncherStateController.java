@@ -1354,6 +1354,10 @@ public class TaskbarLauncherStateController {
         return hasAnyFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION) && mLauncherState == ALL_APPS;
     }
 
+    public boolean isStateTransitionRunning() {
+        return hasAnyFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION);
+    }
+
     private final class TaskBarRecentsAnimationListener implements
             RecentsAnimationCallbacks.RecentsAnimationListener {
         private final RecentsAnimationCallbacks mCallbacks;
