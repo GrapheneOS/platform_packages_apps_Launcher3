@@ -66,8 +66,8 @@ public class AccessibilityActionsView extends View implements StateListener<Laun
     public AccessibilityNodeInfo createAccessibilityNodeInfo() {
         AccessibilityNodeInfo info = super.createAccessibilityNodeInfo();
         for (PopupData item : WorkspaceLongPressOptions.getAll(getContext())) {
-            info.addAction(new AccessibilityAction(item.getLabelResId(),
-                    getContext().getString(item.getLabelResId())));
+            info.addAction(new AccessibilityAction(
+                    item.getId(), item.getLabel().getText(getContext())));
         }
         return info;
     }
@@ -84,7 +84,7 @@ public class AccessibilityActionsView extends View implements StateListener<Laun
             return true;
         }
         for (PopupData item : WorkspaceLongPressOptions.getAll(l)) {
-            if (item.getLabelResId() == action) {
+            if (item.getId() == action) {
                 if (item.getEventId().getId() > 0) {
                     l.getStatsLogManager().logger().log(item.getEventId());
                 }

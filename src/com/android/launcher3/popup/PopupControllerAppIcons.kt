@@ -74,7 +74,7 @@ class PopupControllerForAppIcon : PopupController {
                     systemShortcuts.map { shortcut ->
                         PopupItem(
                             iconResId = shortcut.iconResId,
-                            labelResId = shortcut.labelResId,
+                            label = shortcut.label,
                             popupAction = { shortcut.onClick(view) },
                             category =
                                 if (shortcut.mIsCollapsible) PopupCategory.SYSTEM_SHORTCUT

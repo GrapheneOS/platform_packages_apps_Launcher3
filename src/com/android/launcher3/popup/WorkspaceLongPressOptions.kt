@@ -193,7 +193,8 @@ object WorkspaceLongPressOptions {
     @JvmStatic
     fun getAllAsOptionItems(context: Context): List<OptionItem> =
         getAll(context).map {
-            OptionItem(context, it.labelResId, it.iconResId, it.eventId) { v ->
+            OptionItem(it.label.getText(context), context.getDrawable(it.iconResId), it.eventId) { v
+                ->
                 it.popupAction.invoke(ActivityContext.lookupContext(v.context), ItemInfo(), v)
                 true
             }

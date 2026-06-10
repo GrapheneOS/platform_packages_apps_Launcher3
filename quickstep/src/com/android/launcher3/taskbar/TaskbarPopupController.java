@@ -211,7 +211,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
             List<PopupItem> systemShortcutPopups =
                     systemShortcuts.stream().map(shortcut -> new PopupItem(
                             shortcut.getIconResId(),
-                            shortcut.getLabelResId(),
+                            shortcut.getLabel(),
                             () -> {
                                 shortcut.onClick(icon);
                                 return kotlin.Unit.INSTANCE;

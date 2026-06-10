@@ -246,7 +246,7 @@ fun SystemShortcutMenuItem(
     onClick: (PopupClickEvent) -> Unit,
     isIconOnly: Boolean = false,
 ) {
-    val title = stringResource(id = shortcut.labelResId)
+    val title = shortcut.label.getText()
     val painter: Painter = painterResource(id = shortcut.iconResId)
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
