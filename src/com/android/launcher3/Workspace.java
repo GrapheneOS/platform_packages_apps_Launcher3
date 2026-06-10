@@ -49,6 +49,7 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
+import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
 
 import static java.util.Objects.requireNonNull;
 
@@ -136,7 +137,6 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
-import com.android.launcher3.model.data.WorkspaceItemCoordinates;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.popup.Poppable;
@@ -2381,9 +2381,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
                 final HomeScreenFilesUpdate.Extras extras =
                         HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
-                                        dropOverInfo.screenId, dropOverInfo.cellX,
-                                        dropOverInfo.cellY, dropOverInfo.container))
+                                .findSpaceStartingFrom(dropOverInfo)
                                 .build();
 
                 final List<CompletableFuture<Boolean>> results =
@@ -3258,8 +3256,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // information about the underlying file system metadata.
                 final List<Uri> uriList = requireNonNull(payload.getUriList());
                 final WorkspaceItemInfo info = new WorkspaceItemInfo();
-                info.itemType = dragInfo.getItemTypeHint();
+                info.itemType = Objects.requireNonNull(dragInfo.getItemTypeHint());
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
+                info.runtimeStatusFlags |= FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
                 d.dragInfo = info;
                 systemDragUriListPayload = Optional.of(payload);
             }
