@@ -36,12 +36,10 @@ import com.android.cuebar.ui.viewmodel.ActionType
 import com.android.cuebar.ui.viewmodel.ActionViewModel
 import com.android.cuebar.ui.viewmodel.IconViewModel
 import com.android.cuebar.ui.viewmodel.PillStyleViewModel
+import com.android.cuebar.data.CueBarPrefs
+import com.android.cuebar.data.TaskbarSessionInfo
 import com.android.launcher3.Flags.enableCueBarDesktopFormFactor
-import com.android.launcher3.LauncherPrefChangeListener
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.concurrent.annotations.Ui
-import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_FIRST_TIME_SHOWN_AT
-import com.android.launcher3.util.OnboardingPrefs.AMBIENT_CUE_LONG_PRESS_SEEN
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.widgetpicker.ui.ViewModel
 import com.android.quickstep.cuebar.domain.interactor.AmbientCueInteractor
@@ -64,7 +62,8 @@ class AmbientCueViewModel
 @AssistedInject
 constructor(
     private val ambientCueInteractor: AmbientCueInteractor,
-    private val launcherPrefs: LauncherPrefs,
+    private val cueBarPrefs: CueBarPrefs,
+    private val taskbarSessionInfo: TaskbarSessionInfo,
     private val ambientCueLogger: AmbientCueLogger,
     private val ambientCueAceLogger: AmbientCueAceLogger,
     private val isDesktopFormFactor: Boolean,
@@ -112,15 +111,6 @@ constructor(
 
     var onVisibilityChanged: (Boolean) -> Unit = {}
     private var isSessionStarted = false
-
-    private val prefListener = LauncherPrefChangeListener { key ->
-        if (
-            key == AMBIENT_CUE_FIRST_TIME_SHOWN_AT.sharedPrefKey ||
-                key == AMBIENT_CUE_LONG_PRESS_SEEN.sharedPrefKey
-        ) {
-            recalculateStates()
-        }
-    }
 
     override suspend fun onInit() {
         recalculateStates()
@@ -252,31 +242,13 @@ constructor(
     }
 
     private fun registerListeners() {
-        // Recalculate everything whenever any of the source states change.
-        listeners.add(ambientCueInteractor.isImeVisible.forEach(uiExecutor) { recalculateStates() })
-        listeners.add(
-            ambientCueInteractor.isOccludedBySystemUi.forEach(uiExecutor) { recalculateStates() }
-        )
+        listeners.add(taskbarSessionInfo.changes.forEach(uiExecutor) { recalculateStates() })
+        listeners.add(cueBarPrefs.changes.forEach(uiExecutor) { recalculateStates() })
         listeners.add(
             ambientCueInteractor.isDeactivated.forEach(uiExecutor) { recalculateStates() }
         )
-        listeners.add(
-            ambientCueInteractor.isAmbientCueEnabled.forEach(uiExecutor) { recalculateStates() }
-        )
-        listeners.add(ambientCueInteractor.isGestureNav.forEach(uiExecutor) { recalculateStates() })
-        listeners.add(
-            ambientCueInteractor.isTaskBarVisible.forEach(uiExecutor) { recalculateStates() }
-        )
-        listeners.add(
-            ambientCueInteractor.recentsButtonPosition.forEach(uiExecutor) { recalculateStates() }
-        )
-        listeners.add(
-            ambientCueInteractor.globallyFocusedTaskId.forEach(uiExecutor) { recalculateStates() }
-        )
         // Handles actions separately for debouncing empty lists and updating the internal state.
         listeners.add(ambientCueInteractor.actions.forEach(uiExecutor, ::onUnfilteredActionsChange))
-        launcherPrefs.addListener(prefListener, AMBIENT_CUE_FIRST_TIME_SHOWN_AT)
-        launcherPrefs.addListener(prefListener, AMBIENT_CUE_LONG_PRESS_SEEN)
     }
 
     private fun recalculateStates() {
@@ -284,18 +256,18 @@ constructor(
             return
         }
         val oldVisibility = isVisible
-        val globallyFocusedTaskId = ambientCueInteractor.globallyFocusedTaskId.value
+        val globallyFocusedTaskId = taskbarSessionInfo.globallyFocusedTaskId
         val isRootAttached =
             ambientCueInteractor.isTestMode.value ||
                 currentUnfilteredActions.isNotEmpty() &&
-                    ambientCueInteractor.isAmbientCueEnabled.value &&
+                    taskbarSessionInfo.isAmbientCueEnabled &&
                     !ambientCueInteractor.isDeactivated.value &&
                     globallyFocusedTaskId == targetTaskId
         if (isRootAttached && !isSessionStarted) {
             isSessionStarted = true
             var maCount = 0
             var mrCount = 0
-            val packageName = ambientCueInteractor.frontTaskPackageName.value
+            val packageName = taskbarSessionInfo.frontTaskPackageName ?: ""
             currentUnfilteredActions.forEach { action ->
                 when (action.actionType) {
                     "ma" -> maCount++
@@ -327,8 +299,8 @@ constructor(
                 )
             }
         }
-        val isGestureNav = ambientCueInteractor.isGestureNav.value
-        val isTaskBarVisible = ambientCueInteractor.isTaskBarVisible.value
+        val isGestureNav = taskbarSessionInfo.isGestureNav
+        val isTaskBarVisible = taskbarSessionInfo.isTaskBarVisible
         pillStyle =
             when {
                 enableCueBarDesktopFormFactor() && isDesktopFormFactor ->
@@ -336,7 +308,7 @@ constructor(
                 isGestureNav && !isTaskBarVisible -> PillStyleViewModel.NavBarPillStyle
                 else -> {
                     val position =
-                        if (isGestureNav) null else ambientCueInteractor.recentsButtonPosition.value
+                        if (isGestureNav) null else taskbarSessionInfo.recentsButtonPosition
                     PillStyleViewModel.ShortPillStyle(position?.toComposeRect())
                 }
             }
@@ -351,10 +323,10 @@ constructor(
             cancelDeactivation()
         }
 
-        val firstTimeShown = launcherPrefs.get(AMBIENT_CUE_FIRST_TIME_SHOWN_AT)
+        val firstTimeShown = cueBarPrefs.firstTimeShownAt
         showFirstTimeEducation = firstTimeShown == -1L
 
-        val shouldShowLongPress = launcherPrefs.get(AMBIENT_CUE_LONG_PRESS_SEEN)
+        val shouldShowLongPress = cueBarPrefs.longPressSeen
         val firstTimeSeenAtMs =
             (if (firstTimeShown == -1L) SystemClock.elapsedRealtime() else firstTimeShown)
                 .milliseconds
@@ -366,7 +338,7 @@ constructor(
 
         isVisible =
             isRootAttached &&
-                !ambientCueInteractor.isOccludedBySystemUi.value &&
+                !taskbarSessionInfo.isOccludedBySystemUi &&
                 actions.isNotEmpty()
 
         if (!isVisible && isExpanded) {
@@ -443,7 +415,7 @@ constructor(
      * the IME is shown.
      */
     private fun updateActionViewModelList() {
-        val isImeVisible = ambientCueInteractor.isImeVisible.value
+        val isImeVisible = taskbarSessionInfo.isImeVisible
         val filteredActions =
             if (isImeVisible) {
                 currentUnfilteredActions.filter { it.isEnabledWithImeVisible }
@@ -472,7 +444,7 @@ constructor(
                         onPerformSecondaryAction = {
                             action.onPerformSecondaryAction()
                             hide()
-                            launcherPrefs.put(AMBIENT_CUE_LONG_PRESS_SEEN, false)
+                            cueBarPrefs.longPressSeen = false
                         },
                         actionType =
                             when (action.actionType) {
@@ -497,7 +469,7 @@ constructor(
         deactivateCueBarJob?.cancel()
         deactivateCueBarJob =
             scope.launch {
-                delay(ambientCueInteractor.ambientCueTimeoutMs.value.milliseconds)
+                delay(taskbarSessionInfo.ambientCueTimeoutMs.milliseconds)
                 ambientCueInteractor.setDeactivated(true)
                 Log.i(TAG, "Cuebar deactivated due to timeout")
                 ambientCueLogger.setReachedTimeoutStatus()
@@ -520,7 +492,7 @@ constructor(
     fun disableFirstTimeHint() {
         if (showFirstTimeEducation) {
             Log.i(TAG, "Suppressing first time tooltip")
-            launcherPrefs.put(AMBIENT_CUE_FIRST_TIME_SHOWN_AT, SystemClock.elapsedRealtime())
+            cueBarPrefs.firstTimeShownAt = SystemClock.elapsedRealtime()
             // Trigger a recalculation to update the education state immediately
             recalculateStates()
         }
@@ -529,7 +501,7 @@ constructor(
     private fun disableLongPressHint() {
         if (showLongPressEducation) {
             Log.i(TAG, "Suppressing long press tooltip")
-            launcherPrefs.put(AMBIENT_CUE_LONG_PRESS_SEEN, false)
+            cueBarPrefs.longPressSeen = false
             // Trigger a recalculation to update the education state immediately
             recalculateStates()
         }
@@ -544,12 +516,12 @@ constructor(
         pw.println("$prefix   deactivateCueBarJob: $deactivateCueBarJob")
         pw.println("$prefix  targetTaskId: $targetTaskId")
         pw.println(
-            "$prefix  frontTaskPackageName(source): ${ambientCueInteractor.frontTaskPackageName.value}"
+            "$prefix  frontTaskPackageName(source): ${taskbarSessionInfo.frontTaskPackageName}"
         )
         pw.println("$prefix  isSessionStarted: $isSessionStarted")
-        pw.println("$prefix   isImeVisible(source): ${ambientCueInteractor.isImeVisible.value}")
+        pw.println("$prefix   isImeVisible(source): ${taskbarSessionInfo.isImeVisible}")
         pw.println(
-            "$prefix   isOccluded(source): ${ambientCueInteractor.isOccludedBySystemUi.value}"
+            "$prefix   isOccluded(source): ${taskbarSessionInfo.isOccludedBySystemUi}"
         )
     }
 
