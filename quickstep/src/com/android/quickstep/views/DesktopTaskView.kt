@@ -563,7 +563,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         // Remove the task's [taskContainer] and its associated Views.
         val taskContainer = getTaskContainerById(taskId) ?: return
         removeAndRecycleThumbnailView(taskContainer)
-        taskContainer.destroy()
+        taskContainer.onUnbind()
         taskContainers = taskContainers.filterNot { it == taskContainer }
 
         // If this task has a live window, then hide it.

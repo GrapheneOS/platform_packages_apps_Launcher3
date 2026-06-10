@@ -95,7 +95,7 @@ class TaskViewModelTest {
     @Test
     fun singleTaskRetrieved_when_validTaskId() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
             val expectedResult =
                 TaskTileUiState(
                     tasks = listOf(TASK_MODEL_1.toUiState()),
@@ -128,7 +128,7 @@ class TaskViewModelTest {
                         getDesktopTaskLayoutStateUseCase = getDesktopTaskLayoutStateUseCase,
                         lightweightBackgroundDispatcher = unconfinedTestDispatcher,
                     )
-                sut.bind(type, TASK_MODEL_1.id)
+                sut.onBind(type, TASK_MODEL_1.id)
                 assertThat(sut.state.first().hasHeader).isEqualTo(expectedResult)
             }
         }
@@ -136,7 +136,7 @@ class TaskViewModelTest {
     @Test
     fun multipleTasksRetrieved_when_validTaskIds() =
         testScope.runTest {
-            sut.bind(
+            sut.onBind(
                 TaskViewType.DESKTOP,
                 TASK_MODEL_1.id,
                 TASK_MODEL_2.id,
@@ -167,7 +167,7 @@ class TaskViewModelTest {
             recentsViewData.runningTaskShowScreenshot.value = false
             recentsViewData.runningTaskIds.value =
                 setOf(TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
-            sut.bind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
+            sut.onBind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
             val expectedResult =
                 TaskTileUiState(
                     tasks =
@@ -191,7 +191,7 @@ class TaskViewModelTest {
             recentsViewData.runningTaskShowScreenshot.value = false
             recentsViewData.runningTaskIds.value =
                 setOf(TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id, TASK_MODEL_MINIMIZED.id)
-            sut.bind(
+            sut.onBind(
                 TaskViewType.DESKTOP,
                 TASK_MODEL_1.id,
                 TASK_MODEL_2.id,
@@ -222,7 +222,7 @@ class TaskViewModelTest {
             recentsViewData.runningTaskShowScreenshot.value = true
             recentsViewData.runningTaskIds.value =
                 setOf(TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
-            sut.bind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
+            sut.onBind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
             val expectedResult =
                 TaskTileUiState(
                     tasks =
@@ -245,7 +245,7 @@ class TaskViewModelTest {
         testScope.runTest {
             recentsViewData.runningTaskShowScreenshot.value = false
             recentsViewData.runningTaskIds.value = setOf(TASK_MODEL_1.id, TASK_MODEL_2.id)
-            sut.bind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
+            sut.onBind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
             val expectedResult =
                 TaskTileUiState(
                     tasks =
@@ -269,7 +269,7 @@ class TaskViewModelTest {
             recentsViewData.runningTaskShowScreenshot.value = false
             recentsViewData.runningTaskIds.value =
                 setOf(TASK_MODEL_1.id, TASK_MODEL_2.id, TASK_MODEL_3.id)
-            sut.bind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id)
+            sut.onBind(TaskViewType.DESKTOP, TASK_MODEL_1.id, TASK_MODEL_2.id)
             val expectedResult =
                 TaskTileUiState(
                     tasks = listOf(TASK_MODEL_1.toUiState(), TASK_MODEL_2.toUiState()),
@@ -285,7 +285,7 @@ class TaskViewModelTest {
     @Test
     fun noDataAvailable_when_InvalidTaskId() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, INVALID_TASK_ID)
+            sut.onBind(TaskViewType.SINGLE, INVALID_TASK_ID)
             val expectedResult =
                 TaskTileUiState(
                     listOf(TaskData.NoData(INVALID_TASK_ID)),
@@ -300,7 +300,7 @@ class TaskViewModelTest {
     @Test
     fun taskOverlayEnabled_when_OverlayIsEnabledForVisibleSingleTask() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
             recentsViewData.overlayEnabled.value = true
             recentsViewData.settledFullyVisibleTaskIds.value = setOf(1)
 
@@ -310,7 +310,7 @@ class TaskViewModelTest {
     @Test
     fun taskOverlayDisabled_when_OverlayIsEnabledForInvisibleTask() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
             recentsViewData.overlayEnabled.value = true
             recentsViewData.settledFullyVisibleTaskIds.value = setOf(2)
 
@@ -320,7 +320,7 @@ class TaskViewModelTest {
     @Test
     fun taskOverlayDisabled_when_OverlayIsDisabledForVisibleTask() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
             recentsViewData.overlayEnabled.value = false
             recentsViewData.settledFullyVisibleTaskIds.value = setOf(1)
 
@@ -331,7 +331,7 @@ class TaskViewModelTest {
     fun taskOverlayDisabled_when_OverlayIsEnabledForVisibleDesktopTask() =
         testScope.runTest {
             sut = createTaskViewModel()
-            sut.bind(TaskViewType.DESKTOP, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.DESKTOP, TASK_MODEL_1.id)
             recentsViewData.overlayEnabled.value = true
             recentsViewData.settledFullyVisibleTaskIds.value = setOf(1)
 
@@ -342,7 +342,7 @@ class TaskViewModelTest {
     fun taskOverlayDisabled_when_OverlayIsEnabledForVisibleGroupedTask() =
         testScope.runTest {
             sut = createTaskViewModel()
-            sut.bind(TaskViewType.GROUPED, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.GROUPED, TASK_MODEL_1.id)
             recentsViewData.overlayEnabled.value = true
             recentsViewData.settledFullyVisibleTaskIds.value = setOf(1)
 
@@ -352,7 +352,7 @@ class TaskViewModelTest {
     @Test
     fun isCentralTask_when_CentralTaskIdsMatchTaskIds() =
         testScope.runTest {
-            sut.bind(TaskViewType.GROUPED, TASK_MODEL_1.id, TASK_MODEL_2.id)
+            sut.onBind(TaskViewType.GROUPED, TASK_MODEL_1.id, TASK_MODEL_2.id)
             recentsViewData.centralTaskIds.value = setOf(TASK_MODEL_1.id, TASK_MODEL_2.id)
 
             assertThat(sut.state.first().isCentralTask).isTrue()
@@ -361,7 +361,7 @@ class TaskViewModelTest {
     @Test
     fun isNotCentralTask_when_CentralTaskIdsDoMatchTaskIds() =
         testScope.runTest {
-            sut.bind(TaskViewType.GROUPED, TASK_MODEL_1.id, TASK_MODEL_2.id)
+            sut.onBind(TaskViewType.GROUPED, TASK_MODEL_1.id, TASK_MODEL_2.id)
             recentsViewData.centralTaskIds.value = setOf(TASK_MODEL_3.id)
 
             assertThat(sut.state.first().isCentralTask).isFalse()
@@ -370,7 +370,7 @@ class TaskViewModelTest {
     @Test
     fun state_emitsEmptyTasks_when_boundAsDesktopWithNoTasks() =
         testScope.runTest {
-            sut.bind(TaskViewType.DESKTOP)
+            sut.onBind(TaskViewType.DESKTOP)
 
             val state = sut.state.first()
             assertThat(state.tasks).isEmpty()
@@ -379,7 +379,7 @@ class TaskViewModelTest {
     @Test
     fun canDismissTask_isPropagated_when_boundAsDesktopWithNoTasks() =
         testScope.runTest {
-            sut.bind(TaskViewType.DESKTOP)
+            sut.onBind(TaskViewType.DESKTOP)
 
             recentsViewData.canDismissDesktopTask.value = true
             assertThat(sut.state.first().canDismissTask).isTrue()
@@ -391,7 +391,7 @@ class TaskViewModelTest {
     @Test
     fun canDismissTask_isAlwaysTrue_when_boundAsNonDesktopTask() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
             recentsViewData.canDismissDesktopTask.value = false
 
             val state = sut.state.first()
@@ -401,7 +401,7 @@ class TaskViewModelTest {
     @Test
     fun isAppLocked_when_TaskIsAppLocked() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_APP_LOCKED.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_APP_LOCKED.id)
 
             val state = sut.state.first()
             val taskData = state.tasks.first() as TaskData.Data
@@ -412,7 +412,7 @@ class TaskViewModelTest {
     @Test
     fun isNotAppLocked_when_TaskIsNotAppLocked() =
         testScope.runTest {
-            sut.bind(TaskViewType.SINGLE, TASK_MODEL_1.id)
+            sut.onBind(TaskViewType.SINGLE, TASK_MODEL_1.id)
 
             val state = sut.state.first()
             val taskData = state.tasks.first() as TaskData.Data
