@@ -657,6 +657,10 @@ public abstract class RecentsView<
      * {@link #mTaskViewIdCount}.
      */
     protected int mRunningTaskViewId = -1;
+
+    // The top task when entering Overview. Used for returning to the entry point.
+    @Nullable
+    private GroupedTaskInfo mEntryTaskInfo = null;
     private int mTaskViewIdCount;
     protected boolean mRunningTaskTileHidden;
 
@@ -2441,6 +2445,7 @@ public abstract class RecentsView<
         mIgnoreResetTaskId = -1;
         mAppliedTaskListChangeId = -1;
         mAnyTaskHasBeenDismissed = false;
+        mEntryTaskInfo = null;
         setTaskIconVisible(true);
         setActiveGestureGroupedTaskInfo(null);
         if (mAddDesktopButton != null) {
@@ -2511,6 +2516,14 @@ public abstract class RecentsView<
 
     public @Nullable TaskView getRunningTaskView() {
         return getTaskViewFromTaskViewId(mRunningTaskViewId);
+    }
+
+    /** where Overview is entered from **/
+    public @Nullable TaskView getEntryTaskView() {
+        if (mEntryTaskInfo == null) {
+            return null;
+        }
+        return mUtils.getRunningTaskViewFromGroupTaskInfo(mEntryTaskInfo);
     }
 
     @Nullable
@@ -2611,6 +2624,7 @@ public abstract class RecentsView<
             updateSizeAndPadding();
         }
 
+        mEntryTaskInfo = groupedTaskInfo;
         showCurrentTask(groupedTaskInfo, "onGestureAnimationStart");
         setEnableFreeScroll(false);
         setEnableDrawingLiveTile(false);
