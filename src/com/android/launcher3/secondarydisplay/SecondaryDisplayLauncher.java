@@ -55,6 +55,7 @@ import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.deviceprofile.AllAppsProfile;
 import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.graphics.DragPreviewProvider;
@@ -342,8 +343,8 @@ public class SecondaryDisplayLauncher extends BaseActivity implements BgDataMode
     }
 
     @Override
-    public View.OnLongClickListener getAllAppsItemLongClickListener() {
-        return v -> mDragLayer.onIconLongClicked(v);
+    public DragOnLongClickListener getAllAppsItemLongClickListener() {
+        return (v, o) -> mDragLayer.onIconLongClicked(v, o);
     }
 
     private void onIconClicked(View v) {

@@ -73,6 +73,7 @@ import com.android.launcher3.DropTarget;
 import com.android.launcher3.R;
 import com.android.launcher3.dragndrop.BaseItemDragListener;
 import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
@@ -122,6 +123,8 @@ public class TaskbarDragController extends DragController implements
     private final BaseTaskbarContext mActivity;
     private final int mDragIconSize;
     private final int[] mTempXY = new int[2];
+    private final DragOnLongClickListener mDragOnLongClickListener =
+            (v, o) -> startDragOnLongClick(v, null, null, o);
 
     // Initialized in init.
     TaskbarControllers mControllers;
@@ -193,13 +196,11 @@ public class TaskbarDragController extends DragController implements
     }
 
     /**
-     * Attempts to start a system drag and drop operation for the given View, using its tag to
-     * generate the ClipDescription and Intent.
-     *
-     * @return Whether {@link View#startDragAndDrop} started successfully.
+     * Returns a listener which attempts to start a system drag and drop operation for the given
+     * View, using its tag to generate the ClipDescription and Intent.
      */
-    public boolean startDragOnLongClick(View view) {
-        return startDragOnLongClick(view, null, null, new DragOptions());
+    public DragOnLongClickListener getDragOnLongClickListener() {
+        return mDragOnLongClickListener;
     }
 
     /**

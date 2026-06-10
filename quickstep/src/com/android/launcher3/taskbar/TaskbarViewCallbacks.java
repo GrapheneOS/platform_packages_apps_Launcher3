@@ -151,7 +151,7 @@ public class TaskbarViewCallbacks {
     }
 
     public View.OnLongClickListener getIconOnLongClickListener() {
-        return mControllers.taskbarDragController::startDragOnLongClick;
+        return mControllers.taskbarDragController.getDragOnLongClickListener();
     }
 
     /** Gets the hover listener for the provided icon view. */
