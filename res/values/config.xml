@@ -221,7 +221,18 @@
     <integer name="home_screen_files_folder_icon_path_intrinsic_size">24</integer>
 
     <string-array name="sorted_popup_types" translatable="false">
+        <item>app_info</item>
+        <item>wellbeing</item>
+        <item>pin_prediction</item>
+        <item>split_screen</item>
+        <item>widgets</item>
         <item>remove</item>
+        <item>add_to_home</item>
+        <item>do_not_suggest</item>
+        <item>install_to_private</item>
+        <item>uninstall</item>
+        <item>bubble</item>
+        <item>app_lock</item>
         <item>widget_configure</item>
     </string-array>
 

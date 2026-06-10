@@ -152,6 +152,12 @@ constructor(
         val uri = getContentUri(VOLUME_EXTERNAL_PRIMARY)
         context.contentResolver.registerContentObserver(uri, true, observer)
         lifecycle.addCloseable { context.contentResolver.unregisterContentObserver(observer) }
+
+        // NOTE: If launcher crashes or otherwise shuts down while delegating copies/moves to the
+        // file operation service, temporary directories may have been created but not cleaned up.
+        // To prevent these orphaned directories from continuing to use up disk space, explicitly
+        // delete them when the file system has been marked ready.
+        onReady().whenComplete { result, throwable -> deleteAllTempDirs() }
     }
 
     private fun isReady() =
@@ -465,6 +471,24 @@ constructor(
             .onFailure { Log.e(TAG, "Failed to create temp dir", it) }
             .onSuccess { result -> if (result == null) Log.e(TAG, "Failed to create temp dir") }
             .getOrNull()
+
+    private fun deleteAllTempDirs() =
+        supplyAsync(
+            {
+                runCatching {
+                        Log.d(TAG, "Attempting to delete all temp dirs")
+                        context.contentResolver.delete(
+                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                            "$RELATIVE_PATH = ? AND $DISPLAY_NAME LIKE ?",
+                            arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, ".tmp%"),
+                        )
+                        true
+                    }
+                    .onFailure { Log.e(TAG, "Failed to delete all temp dirs", it) }
+                    .getOrDefault(false)
+            },
+            executorService,
+        )
 
     @WorkerThread
     private fun deleteTempDir(tempDir: File) =

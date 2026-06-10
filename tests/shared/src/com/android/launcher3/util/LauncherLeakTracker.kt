@@ -42,6 +42,8 @@ import shark.HeapAnalysisSuccess
 import shark.HeapAnalyzer
 import shark.HeapObject
 import shark.HeapObject.HeapInstance
+import shark.HprofHeapGraph.Companion.openHeapGraph
+import shark.HprofRecordTag
 import shark.OnAnalysisProgressListener
 
 object LauncherLeakTracker {
@@ -193,16 +195,23 @@ object LauncherLeakTracker {
             false
         }
 
+        val indexedGcRootTags = HprofRecordTag.rootTags
+
         val analysis =
+            hprofFile.openHeapGraph(
+                proguardMapping = null,
+                indexedGcRootTypes = indexedGcRootTags)
+                .use { graph ->
             heapAnalyzer.analyze(
-                hprofFile,
-                FilteringLeakingObjectFinder(filters),
-                AndroidReferenceMatchers.appDefaults,
-                true,
-                AndroidObjectInspectors.appDefaults,
-                AndroidMetadataExtractor,
-                null,
+                heapDumpFile = hprofFile,
+                graph = graph,
+                leakingObjectFinder = FilteringLeakingObjectFinder(filters),
+                referenceMatchers = AndroidReferenceMatchers.appDefaults,
+                computeRetainedHeapSize = true,
+                objectInspectors = AndroidObjectInspectors.appDefaults,
+                metadataExtractor = AndroidMetadataExtractor
             )
+        }
 
         val analysisResult = analysis.toString()
 

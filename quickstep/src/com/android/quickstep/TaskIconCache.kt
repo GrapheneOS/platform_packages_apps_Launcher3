@@ -262,10 +262,7 @@ constructor(
             return ic.iconFactory.use {
                 it.createBadgedIconBitmap(
                     icon.toDrawable(context.resources),
-                    IconOptions()
-                        .setUser(userInfo)
-                        .setExtractedColor(0)
-                        .setWrapperBackgroundColor(desc.primaryColor),
+                    IconOptions().setUser(userInfo).setWrapperBackgroundColor(desc.primaryColor),
                 )
             }
         }
@@ -281,7 +278,6 @@ constructor(
                 IconOptions()
                     .setUser(userInfo)
                     .setInstantApp(appInfo.isInstantApp)
-                    .setExtractedColor(0)
                     .setWrapperBackgroundColor(desc.primaryColor)
                     .setSourceHint(request.sourceHint),
             )

@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"స్క్రీన్‌ను క్రియేట్ చేయండి"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"మీ ఫోన్ నుండి యాప్‌లను,\nవిడ్జెట్‌లను జోడించడానికి ఒక కేటగిరీని ఎంచుకోండి"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"లేఅవుట్‌ను ఎంపిక చేసుకోండి"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"లేఅవుట్‌ను జోడించండి"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"యాప్ గ్రూప్‌లను ఎంచుకోండి"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"మొదటి స్క్రీన్‌లో డూప్లికేట్‌లను తీసివేయండి"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"పైన యాప్ గ్రూప్ కేటగిరీలను ఎంచుకోండి"</string>

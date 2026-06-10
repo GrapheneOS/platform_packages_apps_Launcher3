@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Crear pantalla"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Elige una categoría para agregar apps\ny widgets desde tu teléfono"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Elegir diseño"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Agregar diseño"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Selecciona los grupos de apps"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Quita los duplicados de la pantalla principal"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Selecciona las categorías de grupos de apps anteriores"</string>

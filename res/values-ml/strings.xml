@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"സ്ക്രീൻ സൃഷ്ടിക്കുക"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"നിങ്ങളുടെ ഫോണിൽ നിന്ന് ആപ്പുകളും\nവിജറ്റുകളും ചേർക്കാൻ ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"ലേഔട്ട് തിരഞ്ഞെടുക്കുക"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"ലേഔട്ട് ചേർക്കുക"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ആപ്പ് ഗ്രൂപ്പുകൾ തിരഞ്ഞെടുക്കുക"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"ഹോം സ്ക്രീനിലെ ഡ്യൂപ്ലിക്കേറ്റുകൾ നീക്കം ചെയ്യുക"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"മുകളിലുള്ള ആപ്പ് ഗ്രൂപ്പ് വിഭാഗങ്ങൾ തിരഞ്ഞെടുക്കുക"</string>

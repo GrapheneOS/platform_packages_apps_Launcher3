@@ -1549,6 +1549,54 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         assertThat(spacing).isEqualTo(margin)
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    fun testUpdateItems_nonDesktopContainer_hotseatIconsAboveMax_hotseatTruncated() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        limitAppIcons(4)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(6), emptyList(), emptyList())
+        }
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, DIVIDER, *HOTSEAT * 4)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    fun testUpdateItems_nonDesktopContainer_enoughSpaceForHotseatAndRecents_allIconsShown() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        limitAppIcons(6)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())
+        }
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, *HOTSEAT * 4, DIVIDER, *RECENT * 2)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    fun testUpdateItems_nonDesktopContainer_hotseatAndRecentsGreaterThanMax_hotseatTruncated() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        limitAppIcons(5)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())
+        }
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, *HOTSEAT * 3, DIVIDER, *RECENT * 2)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
+    @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    fun testUpdateItems_nonDesktopContainer_hotseatGreaterThanMaxWithRecents_hotseatTruncated() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        limitAppIcons(4)
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())
+        }
+        assertThat(taskbarView).hasIconTypes(ALL_APPS, *HOTSEAT * 2, DIVIDER, *RECENT * 2)
+    }
+
     /** Returns the number of expected recents outside of the overflow based on [hotseatSize]. */
     private fun getExpectedNumRecentsWithOverflow(hotseatSize: Int = 0): Int {
         return 0.coerceAtLeast(maxShownRecents - hotseatSize - 1)
@@ -1571,5 +1619,11 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
                 taskbarView.bottom,
             )
         }
+    }
+
+    private fun limitAppIcons(maxAppIcons: Int) {
+        // Include spots for All Apps and Divider.
+        taskbarView.limitMaxNumIconViewsForTest(maxAppIcons + 2)
+        taskbarView.updateMaxNumIcons()
     }
 }

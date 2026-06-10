@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Sungula isikrini"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Khetha isigaba ukuze ukufake ama-app \nnamawijethi efonini yakho"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Khetha uhlaka"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Engeza uhlaka"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Khetha amaqembu e-app"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Susa okuphindaphindiwe esikrinini sasekhaya"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Khetha izigaba zeqembu le-app ngenhla"</string>

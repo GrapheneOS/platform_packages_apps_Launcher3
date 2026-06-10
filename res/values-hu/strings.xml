@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Képernyő létrehozása"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Válasszon kategóriát az alkalmazások\nés modulok telefonról való hozzáadásához"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Elrendezés kiválasztása"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Elrendezés hozzáadása"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Alkalmazáscsoportok kiválasztása"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Ismétlődő elemek eltávolítása a kezdőképernyőről"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Válasszon ki alkalmazáscsoport-kategóriákat feljebb"</string>

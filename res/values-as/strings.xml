@@ -299,8 +299,7 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"স্ক্ৰীন সৃষ্টি কৰক"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"আপোনাৰ ফ’নৰ পৰা এপ্\nআৰু ৱিজেট যোগ দিবলৈ এটা শিতান বাছনি কৰক"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"লে’আউট বাছনি কৰক"</string>
-    <!-- no translation found for organizer_add_layout_button_text (3219826860356553218) -->
-    <skip />
+    <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"লে’আউট যোগ দিয়ক"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"এপৰ গোট বাছনি কৰক"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"গৃহ স্ক্ৰীনত থকা ডুপ্লিকেটসমূহ আঁতৰাওক"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ওপৰত থকা এপৰ গোটৰ শিতান বাছনি কৰক"</string>
