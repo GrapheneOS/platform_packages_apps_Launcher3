@@ -36,6 +36,5 @@ class DefaultTopicProvider @Inject constructor() : TopicProvider {
         MAPS(R.string.topic_category_maps),
         PRODUCTIVITY(R.string.topic_category_productivity),
         ACCESSIBILITY(R.string.topic_category_accessibility),
-        MOST_USED(R.string.topic_category_most_used),
     }
 }

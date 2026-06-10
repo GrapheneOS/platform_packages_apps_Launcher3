@@ -105,14 +105,16 @@ constructor(
                     .groupingBy { it.topic }
                     .eachCount()
             val topicDataList =
-                availableTopics.mapNotNull { topic ->
-                    val count = appsCountByTopic[topic] ?: 0
-                    if (count >= MIN_APPS_PER_TOPIC) {
-                        TopicData(topic, topicIcons[topic] ?: emptyList())
-                    } else {
-                        null
+                availableTopics
+                    .mapNotNull { topic ->
+                        val count = appsCountByTopic[topic] ?: 0
+                        if (count >= MIN_APPS_PER_TOPIC) {
+                            TopicData(topic, topicIcons[topic] ?: emptyList())
+                        } else {
+                            null
+                        }
                     }
-                }
+                    .sortedByDescending { it.topic.isSpecialTopic }
             updateState(topicDataList)
             loadingClassification = false
 

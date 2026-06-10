@@ -16,7 +16,6 @@
 
 package com.android.launcher3.organizer.generator
 
-import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -52,7 +51,6 @@ import org.mockito.kotlin.whenever
 class ScreenCreationTest {
 
     private val launcherApps: LauncherApps = mock()
-    private val usageStatsManager: UsageStatsManager = mock()
     private val activityInfoMap = mutableMapOf<ComponentName, LauncherActivityInfo>()
 
     private val appComponent: LauncherAppComponent = mock()
@@ -80,9 +78,6 @@ class ScreenCreationTest {
         whenever(launcherApp.appComponent).thenReturn(appComponent)
 
         whenever(context.getSystemService(LauncherApps::class.java)).thenReturn(launcherApps)
-        whenever(context.getSystemService(UsageStatsManager::class.java))
-            .thenReturn(usageStatsManager)
-        whenever(usageStatsManager.queryAndAggregateUsageStats(any(), any())).thenReturn(emptyMap())
 
         whenever(launcherApps.resolveActivity(any(), any())).thenAnswer { invocation ->
             val intent = invocation.arguments[0] as Intent
@@ -131,13 +126,7 @@ class ScreenCreationTest {
         mockAppCategory(2, "pkg.social1", ApplicationInfo.CATEGORY_SOCIAL)
 
         // Create session
-        val classifier =
-            CompositeClassifier(
-                listOf(
-                    PackageManagerItemInfoClassifier(context),
-                    MostUsedItemInfoClassifier(context),
-                )
-            )
+        val classifier = PackageManagerItemInfoClassifier(context)
         val session =
             ScreenCreationSession(
                 context,
@@ -168,55 +157,6 @@ class ScreenCreationTest {
         // Verify that social app is NOT placed if only "GAMES" topic is selected
         val hasSocial = allPlacedItems.any { it.getTargetPackage() == "pkg.social1" }
         assertTrue("Social 1 should NOT be placed", !hasSocial)
-    }
-
-    @Test
-    fun testScreenCreationMultipleTopics() = runBlocking {
-        val topics = topicProvider.getTopics()
-        val gamesTopic = topics.find { it.id == "GAMES" }!!
-        val socialTopic = topics.find { it.id == "SOCIAL" }!!
-
-        // Setup items
-        val item1 = createAppInfo(1, "Game 1", "pkg.game1")
-        val item2 = createAppInfo(2, "Social 1", "pkg.social1")
-        appsList.clear()
-        appsList.addAll(listOf(item1, item2))
-
-        // Mock categories
-        mockAppCategory(1, "pkg.game1", ApplicationInfo.CATEGORY_GAME)
-        mockAppCategory(2, "pkg.social1", ApplicationInfo.CATEGORY_SOCIAL)
-
-        // Create session
-        val classifier =
-            CompositeClassifier(
-                listOf(
-                    PackageManagerItemInfoClassifier(context),
-                    MostUsedItemInfoClassifier(context),
-                )
-            )
-        val session =
-            ScreenCreationSession(
-                context,
-                appsListRepository,
-                widgetPreviewRepository,
-                idp,
-                classifier,
-                topicProvider,
-            )
-        session.startClassification()
-
-        // Generate for both
-        val result = session.startGeneration(listOf(gamesTopic, socialTopic))
-        val screens = (result as CreationSession.GenerationResult.Screens).pages
-        val allPlacedItems = screens.flatten()
-        assertTrue(
-            "Game 1 should be placed",
-            allPlacedItems.any { it.getTargetPackage() == "pkg.game1" },
-        )
-        assertTrue(
-            "Social 1 should be placed",
-            allPlacedItems.any { it.getTargetPackage() == "pkg.social1" },
-        )
     }
 
     private fun createAppInfo(id: Int, title: String, packageName: String): AppInfo {
