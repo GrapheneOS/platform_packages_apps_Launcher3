@@ -925,4 +925,30 @@ class TaskbarActivityContextTest {
         assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
             .isEqualTo(0)
     }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun setTaskbarWindowFocusable_false_flagEnabled_windowIsFocusable() {
+        runOnTaskbarUiThreadSync {
+            activityContext.setTaskbarWindowFocusable(false, false)
+            val lp = activityContext.windowLayoutParams
+            assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                .isEqualTo(0)
+            assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+                .isNotEqualTo(0)
+        }
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun setTaskbarWindowFocusable_false_flagDisabled_windowIsNotFocusable() {
+        runOnTaskbarUiThreadSync {
+            activityContext.setTaskbarWindowFocusable(false, false)
+            val lp = activityContext.windowLayoutParams
+            assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                .isNotEqualTo(0)
+            assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+                .isEqualTo(0)
+        }
+    }
 }
