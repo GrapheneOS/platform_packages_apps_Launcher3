@@ -98,7 +98,7 @@ import com.android.quickstep.DisplayModel;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsActivity;
 import com.android.quickstep.SystemUiProxy;
-import com.android.quickstep.cuebar.data.repository.AmbientCueRepository;
+import com.android.cuebar.data.AmbientCueRepository;
 import com.android.quickstep.dagger.SysUIConnectionSingleton;
 import com.android.quickstep.util.ContextualSearchInvoker;
 import com.android.quickstep.util.SystemUiFlagUtils;

@@ -62,6 +62,7 @@ import com.android.cuebar.data.AmbientCueActions
 import com.android.cuebar.data.IconModel
 import com.android.cuebar.data.InsightListener
 import com.android.cuebar.logger.AceLoggingContext
+import com.android.cuebar.data.AmbientCueRepository
 import com.android.cuebar.logger.AmbientCueAceLogger
 import com.android.cuebar.logger.AmbientCueLogger
 import com.android.launcher3.R
@@ -98,58 +99,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Source of truth for ambient actions and visibility of their system space. */
-interface AmbientCueRepository {
-    /** Chips that should be visible on the UI. */
-    val actions: ListenableRef<AmbientCueActions>
-
-    /** If IME is visible or not. */
-    val isImeVisible: ListenableRef<Boolean>
-
-    /** If the UI is occluded. (Hard to determine globally from Launcher) */
-    val isOccludedBySystemUi: ListenableRef<Boolean>
-
-    /** If the UI is deactivated, such as closed by user or not used for a long period. */
-    val isDeactivated: MutableListenableRef<Boolean>
-
-    /** If the taskbar is fully visible and not stashed. */
-    val isTaskBarVisible: MutableListenableRef<Boolean>
-
-    /** True if in gesture nav mode, false when in 3-button navbar. */
-    val isGestureNav: MutableListenableRef<Boolean>
-
-    val recentsButtonPosition: MutableListenableRef<Rect?>
-
-    /* If AmbientCue is enabled. */
-    val isAmbientCueEnabled: ListenableRef<Boolean>
-
-    /* The timeout for Ambient Cue to disappear. */
-    val ambientCueTimeoutMs: ListenableRef<Int>
-
-    /** Task Id which is globally focused on display. */
-    val globallyFocusedTaskId: ListenableRef<Int>
-
-    /** The package name of the task that is in the foreground. */
-    val frontTaskPackageName: ListenableRef<String>
-
-    val isTestMode: ListenableRef<Boolean>
-
-    fun updateActions(actionsBundle: AmbientCueActions)
-
-    fun connectToAce()
-
-    fun disconnectFromAce()
-
-    fun dump(pw: PrintWriter, prefix: String)
-
-    fun reportCloseEvent(loggingContext: AceLoggingContext?)
-
-    fun onInsightEgressed(insight: ContextInsight, loggingContext: AceLoggingContext?)
-
-    /** Triggers a dummy insight for TAPL/Scenario testing. */
-    @VisibleForTesting fun injectTestInsightForCueBar()
-}
 
 class AmbientCueRepositoryImpl
 @AssistedInject
