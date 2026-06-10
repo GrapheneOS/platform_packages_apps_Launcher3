@@ -110,6 +110,7 @@ class TaskbarRecentsAppsIconContainerTest {
 
         // 1. Initial update with overflow
         val items1 = createRecents(overflowSize)
+        container.assignedOverflowingItems = 3
         getOnTaskbarUiThread { container.updateIcons(items1) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
@@ -127,6 +128,7 @@ class TaskbarRecentsAppsIconContainerTest {
 
         // 3. Update with different items but still overflowing
         val items2 = createRecents(overflowSize + 1)
+        container.assignedOverflowingItems = 3
         getOnTaskbarUiThread { container.updateIcons(items2) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
@@ -136,6 +138,7 @@ class TaskbarRecentsAppsIconContainerTest {
 
         // 4. Update with fewer items, no overflow
         val items3 = createRecents(maxIcons - 1)
+        container.assignedOverflowingItems = 0
         getOnTaskbarUiThread { container.updateIcons(items3) }
 
         assertThat(container.isOverflowViewShowing).isFalse()
@@ -152,6 +155,7 @@ class TaskbarRecentsAppsIconContainerTest {
         val maxIcons = container.minimumIconsToShowWithOverflow
         val overflowSize = maxIcons + 3
         val items = createRecents(overflowSize)
+        container.assignedOverflowingItems = 3
 
         getOnTaskbarUiThread { container.updateIcons(items) }
 

@@ -109,6 +109,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         get() = taskbarViewCallbacks.pinnedOverflowOnLongClickListener
 
     override val isGroupIconContainer: Boolean = true
+    override val supportsOverflow: Boolean = true
+    override var assignedOverflowingItems: Int = 0
 
     override var itemCount = 0
 
@@ -129,7 +131,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             viewId = null,
         )
 
-    private val isOverflowEnabled
+    override val isOverflowEnabled
         get() = TaskbarPopupController.canPinAppsOverflow()
 
     val overflowView: TaskbarOverflowView =
@@ -155,9 +157,19 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         this.taskbarViewCallbacks = taskbarViewCallbacks
     }
 
-    fun updateIcons(itemInfos: List<ItemInfo>, overflownIcons: Int, forceUpdate: Boolean) {
+    fun prepareForOverflow(itemInfos: List<ItemInfo>) {
+        val itemList =
+            if (isOverflowEnabled) {
+                itemInfos
+            } else {
+                itemInfos.dropLast(activityContext.ignorePinnedIconCountForNonDesktop)
+            }
+        itemCount = itemList.size
+    }
+
+    fun updateIcons(itemInfos: List<ItemInfo>, forceUpdate: Boolean) {
         traceSection("TaskbarPinnedAppIconContainer#updateIcons") {
-            updateIconsInternal(itemInfos, overflownIcons, forceUpdate)
+            updateIconsInternal(itemInfos, forceUpdate)
         }
     }
 
@@ -171,18 +183,14 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         itemView.setTag(R.id.taskbar_icon_has_hover_listener, true)
     }
 
-    private fun updateIconsInternal(
-        itemInfos: List<ItemInfo>,
-        overflownIcons: Int,
-        forceUpdate: Boolean,
-    ) {
+    private fun updateIconsInternal(itemInfos: List<ItemInfo>, forceUpdate: Boolean) {
         var numViewsAnimated = 0
 
         var itemList =
             if (isOverflowEnabled) {
                 itemInfos
             } else {
-                itemInfos.dropLast(overflownIcons)
+                itemInfos.dropLast(activityContext.ignorePinnedIconCountForNonDesktop)
             }
         if (isRtl) itemList = itemList.reversed()
         itemCount = itemList.size
@@ -190,7 +198,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         numMaxIcons =
             getMaxIconCount(
                 itemCount,
-                overflownIcons,
+                assignedOverflowingItems,
                 isOverflowEnabled,
                 minimumIconsToShowWithOverflow,
             )

@@ -31,4 +31,14 @@ interface TaskbarContainer {
     val isGroupIconContainer: Boolean
     var itemCount: Int
     var shownItemCount: Int
+
+    val supportsOverflow: Boolean
+        get() = false
+
+    val isOverflowEnabled: Boolean
+        get() = false
+
+    var assignedOverflowingItems: Int
+        get() = 0
+        set(value) {}
 }
