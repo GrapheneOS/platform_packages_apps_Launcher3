@@ -387,8 +387,16 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     boolean updateMaxNumIcons() {
         int oldMaxNumIcons = mMaxNumIcons;
         mMaxNumIcons = calculateMaxNumIcons();
-        return oldMaxNumIcons != mMaxNumIcons
-                && (mIdealNumIcons > oldMaxNumIcons || mIdealNumIcons > mMaxNumIcons);
+        if (oldMaxNumIcons == mMaxNumIcons) return false;
+
+        if (mIdealNumIcons > oldMaxNumIcons || mIdealNumIcons > mMaxNumIcons) {
+            // Either the old or new layout had more ideal icons than could fit, meaning icons need
+            // to transition to or from the overflow container.
+            return true;
+        }
+
+        // Should update if there is now room for icons that were previously excluded.
+        return mMaxNumIcons > oldMaxNumIcons && mIgnoreTaskbarIconCount > 0;
     }
 
     /**
