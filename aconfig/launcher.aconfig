@@ -817,6 +817,9 @@ flag {
   namespace: "launcher"
   description: "Enables animating the fallback recent view's empty recents list message alpha"
   bug: "438279907"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }
 
 flag {
