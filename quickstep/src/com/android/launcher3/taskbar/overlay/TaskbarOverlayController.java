@@ -30,11 +30,13 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
 
 import android.annotation.SuppressLint;
+import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.gui.EarlyWakeupInfo;
 import android.os.Binder;
+import android.os.IBinder;
 import android.os.Trace;
 import android.util.Log;
 import android.view.AttachedSurfaceControl;
@@ -87,6 +89,7 @@ public final class TaskbarOverlayController
     private final LayoutParams mLayoutParams;
     private final int mMaxBlurRadius;
     private final BubbleActivityStarter mBubbleBarActivityStarter;
+    private final WallpaperManager mWallpaperManager;
     private String mDebugTouchableReason = "";
     private final Rect mDebugTouchableBounds = new Rect();
 
@@ -165,6 +168,7 @@ public final class TaskbarOverlayController
         mEarlyWakeupInfo.token = new Binder();
         mEarlyWakeupInfo.trace = TaskbarOverlayController.class.getName();
         mBubbleBarActivityStarter = BubbleActivityStarter.INSTANCE.get(taskbarContext);
+        mWallpaperManager = taskbarContext.getSystemService(WallpaperManager.class);
     }
 
     /** Initialize the controller. */
@@ -323,6 +327,17 @@ public final class TaskbarOverlayController
         layoutParams.setSystemApplicationOverlay(true);
         layoutParams.privateFlags |= PRIVATE_FLAG_CONSUME_IME_INSETS;
         return layoutParams;
+    }
+
+    /**
+     * Sets the wallpaper zoom for the overlay window.
+     */
+    public void setWallpaperZoom(float zoom) {
+        if (mOverlayContext == null) return;
+        IBinder token = mOverlayContext.getRootView().getWindowToken();
+        if (token != null) {
+            mWallpaperManager.setWallpaperZoomOut(token, zoom);
+        }
     }
 
     /**

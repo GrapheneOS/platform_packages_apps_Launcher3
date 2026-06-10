@@ -121,7 +121,7 @@ public class AllAppsState extends LauncherState {
 
     @Override
     protected float getDepthUnchecked(ActivityContext context) {
-        return shouldReduceWorkspaceBlurUsage(context.asContext())
+        return Flags.allAppsSurface() || shouldReduceWorkspaceBlurUsage(context.asContext())
                 ? 0f
                 : context.getDeviceProfile().getBottomSheetProfile().getBottomSheetDepth();
     }
