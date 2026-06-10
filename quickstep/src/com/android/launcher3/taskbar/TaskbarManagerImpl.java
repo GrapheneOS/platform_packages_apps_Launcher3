@@ -194,11 +194,6 @@ public class TaskbarManagerImpl {
                             if (tac != null) {
                                 tac.getControllers().taskbarStashController
                                         .updateFlagForDesktopModeOnCD(/* fromInit= */ false);
-                                // Ensure UI controller reflects initial desk state
-                                if (resource.getDisplayId() == mPrimaryDisplayId
-                                        && tac.getControllers() != null) {
-                                    tac.getControllers().uiController.refreshResumedState();
-                                }
                             }
                         });
                     });
@@ -223,12 +218,6 @@ public class TaskbarManagerImpl {
                         controllers.taskbarStashController.updateFlagForDesktopModeOnCD(
                                 /* fromInit= */ false);
 
-                        // Notify the UI controller that the desk state changed so it can
-                        // re-evaluate FLAG_VISIBLE_BEHIND_DESKTOP
-                        if (resource.getDisplayId() == mPrimaryDisplayId
-                                && taskbarActivityContext.shouldShowHomeBehindDesktop()) {
-                            controllers.uiController.refreshResumedState();
-                        }
                         if (taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
                             // When home is shown behind desktop, taskbar launcher state controller
                             // uses home visibility state (e.g. whether home is shown behind desktop
