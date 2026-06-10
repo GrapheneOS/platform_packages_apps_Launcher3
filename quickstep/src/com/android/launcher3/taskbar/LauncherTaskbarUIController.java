@@ -131,8 +131,15 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                         boolean behindDesktop) {
 
                     getTaskbarUiThread().execute(
-                            () -> onLauncherVisibilityChanged(
-                                    isVisible, isVisible && behindDesktop));
+                            () -> {
+                                boolean isVisibleBehindDesktop = behindDesktop || (
+                                        mControllers.taskbarActivityContext
+                                                .shouldShowHomeBehindDesktop()
+                                                && isAnyDeskActive());
+                                onLauncherVisibilityChanged(
+                                        isVisible,
+                                        isVisible && isVisibleBehindDesktop);
+                            });
                 }
             };
 
@@ -325,7 +332,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      */
     @Override
     public void onLauncherVisibilityChanged(boolean isVisible) {
-        onLauncherVisibilityChanged(isVisible, false);
+        onLauncherVisibilityChanged(isVisible, isVisible
+                && (mHomeState.isHomeBehindDesktop() || isAnyDeskActive()));
     }
 
     private void onLauncherVisibilityChanged(boolean isVisible, boolean visibleBehindDesktop) {
@@ -678,7 +686,12 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     private boolean isLauncherVisibleBehindDesktop() {
-        return mHomeState.isHomeVisible() && mHomeState.isHomeBehindDesktop();
+        return mHomeState.isHomeVisible()
+                && (mHomeState.isHomeBehindDesktop() || isAnyDeskActive());
+    }
+
+    private boolean isAnyDeskActive() {
+        return mControllers != null && mControllers.taskbarActivityContext.isInDesktopMode();
     }
 
     @Override
