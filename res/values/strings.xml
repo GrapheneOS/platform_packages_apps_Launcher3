@@ -708,6 +708,10 @@
     <string name="create_new_folder_button_text">New folder</string>
     <!-- Default name for a newly created folder -->
     <string name="default_new_folder_name">New folder</string>
+    <!-- Text shown to indicate that a file system file on the home screen is not currently available. -->
+    <string name="home_screen_files_file_not_available">File isn\'t available</string>
+    <!-- Text shown to indicate that a file system folder on the home screen is not currently available.  -->
+    <string name="home_screen_files_folder_not_available">Folder isn\'t available</string>
     <!-- Clear button label for the dialog which allows the user to rename files/folders. -->
     <string name="home_screen_files_rename_dialog_clear_button">Clear</string>
     <!-- Neutral button label for the dialog which allows the user to rename files/folders. -->

@@ -39,6 +39,7 @@ import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -493,7 +494,7 @@ class HomeScreenFilesUpdateTaskTest {
     fun testExecuteUpdateWhichUpdatesAnItemByPlaceholderId() {
         // Create file system backed items.
         var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
-        val itemToUpdate = createItem(fileToUpdate)
+        val itemToUpdate = createItem(fileToUpdate, isPlaceholder = true)
 
         // Mock data model.
         items.add(itemToUpdate)
@@ -511,6 +512,7 @@ class HomeScreenFilesUpdateTaskTest {
         // Verify expected data model modifications.
         assertThat(items).containsExactly(itemToUpdate)
         with(itemToUpdate) {
+            assertThat(hasFlagDisabledFileSystemItemPlaceholder()).isFalse()
             assertThat(title).isEqualTo(fileToUpdate.displayName)
             verify(modelWriter).updateItemInDatabase(this)
         }
@@ -576,9 +578,14 @@ class HomeScreenFilesUpdateTaskTest {
         extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
     ) = HomeScreenFilesUpdate.createIncrementalUpdate(uri, supplyAsync { file }, user, extras)
 
-    private fun createItem(file: HomeScreenFile, isInitialized: Boolean = true) =
+    private fun createItem(
+        file: HomeScreenFile,
+        isInitialized: Boolean = true,
+        isPlaceholder: Boolean = false,
+    ) =
         WorkspaceItemInfo().apply {
             setFlagDisabledFileSystemNotReady(!isInitialized)
+            setFlagDisabledFileSystemItemPlaceholder(isPlaceholder)
             bitmap = BitmapInfo.LOW_RES_INFO
             cellX = nextCellX.getAndIncrement()
             cellY = nextCellY.getAndIncrement()
@@ -608,12 +615,24 @@ class HomeScreenFilesUpdateTaskTest {
 
     private fun List<HomeScreenFile>.associateByUri() = associateBy(HomeScreenFile::uri)
 
+    private fun WorkspaceItemInfo.hasFlag(flag: Int): Boolean =
+        (runtimeStatusFlags or flag) == runtimeStatusFlags
+
+    private fun WorkspaceItemInfo.setFlag(flag: Int, enabled: Boolean) {
+        runtimeStatusFlags = FlagOp.NO_OP.setFlag(flag, enabled).apply(runtimeStatusFlags)
+    }
+
+    private fun WorkspaceItemInfo.hasFlagDisabledFileSystemItemPlaceholder() =
+        hasFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER)
+
+    private fun WorkspaceItemInfo.setFlagDisabledFileSystemItemPlaceholder(enabled: Boolean) {
+        setFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER, enabled)
+    }
+
     private fun WorkspaceItemInfo.hasFlagDisabledFileSystemNotReady() =
-        (runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_NOT_READY) != 0
+        hasFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY)
 
     private fun WorkspaceItemInfo.setFlagDisabledFileSystemNotReady(enabled: Boolean) {
-        runtimeStatusFlags =
-            FlagOp.NO_OP.setFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY, enabled)
-                .apply(runtimeStatusFlags)
+        setFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY, enabled)
     }
 }

@@ -31,8 +31,24 @@ private constructor(
     val filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
     val user: UserHandle,
     val extras: Extras,
-    val isDelayedInit: Boolean,
+    val type: Type,
 ) {
+    /** Represents the type of update. */
+    enum class Type {
+        /** See [createDelayedInit]. */
+        DELAYED_INIT,
+        /** See [createIncrementalUpdate]. */
+        INCREMENTAL_UPDATE,
+    }
+
+    /** Returns whether this is a delayed initialization. */
+    val isDelayedInit: Boolean
+        get() = type == Type.DELAYED_INIT
+
+    /** Returns whether this is an incremental update. */
+    val isIncrementalUpdate: Boolean
+        get() = type == Type.INCREMENTAL_UPDATE
+
     companion object {
         /**
          * Creates an update for a delayed initialization of all items shown on the home screen.
@@ -52,7 +68,7 @@ private constructor(
             HomeScreenFilesUpdate(
                 extras = Extras.builder().build(),
                 filesByUri = filesByUri,
-                isDelayedInit = true,
+                type = Type.DELAYED_INIT,
                 user = user,
             )
 
@@ -73,7 +89,7 @@ private constructor(
             HomeScreenFilesUpdate(
                 extras = extras,
                 filesByUri = file.thenApply { mapOf(uri to it) },
-                isDelayedInit = false,
+                type = Type.INCREMENTAL_UPDATE,
                 user = user,
             )
     }
