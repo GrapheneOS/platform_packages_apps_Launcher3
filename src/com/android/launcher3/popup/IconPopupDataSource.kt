@@ -75,24 +75,26 @@ constructor(
     override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData> = buildList {
 
         // App Info
-        add(
-            PopupData(
-                iconResId = R.drawable.info_24px,
-                labelResId = R.string.app_info_drop_target_label,
-                category = PopupCategory.SYSTEM_SHORTCUT,
-                eventId = LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_APP_INFO_TAP,
-                type = "app_info",
-                popupAction = { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
-                    val sourceBounds = Utilities.getViewBounds(view)
-                    PackageManagerHelper.startDetailsActivityForInfo(
-                        view.context,
-                        itemInfo,
-                        sourceBounds,
-                        activityContext.getActivityLaunchOptions(view, itemInfo).toBundle(),
-                    )
-                },
+        if (PackageManagerHelper.parseTargetForAppInfo(itemInfo) != null) {
+            add(
+                PopupData(
+                    iconResId = R.drawable.info_24px,
+                    labelResId = R.string.app_info_drop_target_label,
+                    category = PopupCategory.SYSTEM_SHORTCUT,
+                    eventId = LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_APP_INFO_TAP,
+                    type = "app_info",
+                    popupAction = { activityContext, itemInfo, view ->
+                        val sourceBounds = Utilities.getViewBounds(view)
+                        PackageManagerHelper.startDetailsActivityForInfo(
+                            view.context,
+                            itemInfo,
+                            sourceBounds,
+                            activityContext.getActivityLaunchOptions(view, itemInfo).toBundle(),
+                        )
+                    },
+                )
             )
-        )
+        }
 
         // Remove
         if (

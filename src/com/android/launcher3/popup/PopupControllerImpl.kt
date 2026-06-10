@@ -71,6 +71,9 @@ constructor(
             itemInfo = tag
         } else if (tag is WorkspaceItemFactory) {
             itemInfo = tag.makeWorkspaceItem(activityContext.asContext())
+        } else if (tag is ItemInfo) {
+            // Prioritize WorkspaceItemFactory over items which do not support shortcuts
+            itemInfo = tag
         }
 
         if (itemInfo == null) {
