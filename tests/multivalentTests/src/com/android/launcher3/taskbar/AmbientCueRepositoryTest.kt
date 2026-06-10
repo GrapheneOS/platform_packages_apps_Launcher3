@@ -491,7 +491,7 @@ class AmbientCueRepositoryTest {
         // Create a HintInvalidationInsight with the matching UUID
         val invalidationHint = mock(HintInvalidationHint::class.java)
         `when`(invalidationHint.invalidatedHintId).thenReturn(conversationHint.hintId)
-        `when`(invalidationHint.convertToPublishedHint(any(), any(), any()))
+        `when`(invalidationHint.attachPublisherInfo(any(), any(), any()))
             .thenReturn(invalidationHint)
         val publishedInvalidationHint =
             PublishedContextHint.Builder(
@@ -530,7 +530,7 @@ class AmbientCueRepositoryTest {
         // Create a HintInvalidationInsight with a mismatching UUID
         val invalidationHint = mock(HintInvalidationHint::class.java)
         `when`(invalidationHint.invalidatedHintId).thenReturn(UUID.randomUUID())
-        `when`(invalidationHint.convertToPublishedHint(any(), any(), any()))
+        `when`(invalidationHint.attachPublisherInfo(any(), any(), any()))
             .thenReturn(invalidationHint)
         val publishedInvalidationHint =
             PublishedContextHint.Builder(
