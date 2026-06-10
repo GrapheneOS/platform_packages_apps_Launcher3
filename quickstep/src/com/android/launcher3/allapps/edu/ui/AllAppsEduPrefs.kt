@@ -24,17 +24,12 @@ class AllAppsEduPrefs(context: Context) {
     private val sharedPrefs: SharedPreferences =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-    var hasPositiveFeedback: Boolean
-        get() = sharedPrefs.getBoolean(KEY_THUMBS_UP_SELECTED, false)
-        set(value) = sharedPrefs.edit().putBoolean(KEY_THUMBS_UP_SELECTED, value).apply()
-
     var hasNegativeFeedback: Boolean
         get() = sharedPrefs.getBoolean(KEY_THUMBS_DOWN_SELECTED, false)
         set(value) = sharedPrefs.edit().putBoolean(KEY_THUMBS_DOWN_SELECTED, value).apply()
 
     companion object {
         const val PREF_NAME = "AllAppsEduPrefs"
-        const val KEY_THUMBS_UP_SELECTED = "thumbs_up_selected"
         const val KEY_THUMBS_DOWN_SELECTED = "thumbs_down_selected"
     }
 }

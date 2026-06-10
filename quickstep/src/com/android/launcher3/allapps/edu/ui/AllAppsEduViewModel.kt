@@ -16,7 +16,9 @@
 
 package com.android.launcher3.allapps.edu.ui
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * An ephemeral view model for [AllAppsEduFloatingView] that holds the state necessary to show the
@@ -24,17 +26,8 @@ import androidx.compose.runtime.mutableStateOf
  */
 class AllAppsEduViewModel(private val eduPrefs: AllAppsEduPrefs) {
 
-    var positiveFeedbackSelected: Boolean
-        get() = eduPrefs.hasPositiveFeedback
-        set(value) {
-            eduPrefs.hasPositiveFeedback = value
-        }
-
-    var negativeFeedbackSelected: Boolean
-        get() = eduPrefs.hasNegativeFeedback
-        set(value) {
-            eduPrefs.hasNegativeFeedback = value
-        }
+    var positiveFeedbackSelected by mutableStateOf(false)
+    var negativeFeedbackSelected by mutableStateOf(false)
 
     val isDismissingState = mutableStateOf(false)
     val isDraggingOrSettlingState = mutableStateOf(false)
@@ -52,5 +45,10 @@ class AllAppsEduViewModel(private val eduPrefs: AllAppsEduPrefs) {
         if (selected) {
             positiveFeedbackSelected = false
         }
+    }
+
+    /** Persists negative feedback and disable this edu for the user. */
+    fun persistFeedback() {
+        eduPrefs.hasNegativeFeedback = negativeFeedbackSelected
     }
 }
