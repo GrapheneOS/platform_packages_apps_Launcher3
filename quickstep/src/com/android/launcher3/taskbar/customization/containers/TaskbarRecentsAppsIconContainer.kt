@@ -16,7 +16,6 @@
 
 package com.android.launcher3.taskbar.customization.containers
 
-import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Insets
@@ -31,6 +30,7 @@ import android.widget.LinearLayout
 import android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW
 import androidx.core.view.contains
 import androidx.core.view.get
+import androidx.core.view.isVisible
 import androidx.core.view.iterator
 import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
@@ -57,6 +57,7 @@ import com.android.launcher3.taskbar.customization.listeners.TaskbarIconsContain
 import com.android.launcher3.taskbar.customization.listeners.TaskbarIconsContainerOverflowClickListeners
 import com.android.launcher3.taskbar.customization.overflow.TaskbarIconsContainerOverflowViewHelper
 import com.android.launcher3.taskbar.customization.overflow.TaskbarOverflowIconWrapper
+import com.android.launcher3.taskbar.customization.util.TaskbarContainerIconsBySection
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerLayoutParams
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil
 import com.android.launcher3.taskbar.customization.util.TaskbarIconContainerUtil.DEFAULT_BOUNCE_SCALE
@@ -86,6 +87,9 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     private var reorderBounceScale = DEFAULT_BOUNCE_SCALE
     private val isRtl = isRtl(activityContext.resources)
 
+    private var currentItems: List<GroupTask> = emptyList()
+    private var maxIconsCount = -1
+    lateinit var itemsBySection: TaskbarContainerIconsBySection<GroupTask>
     override var itemCount = 0
 
     override var shownItemCount = 0
@@ -139,7 +143,6 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     init {
         orientation = HORIZONTAL
         gravity = CENTER_VERTICAL
-        layoutTransition = LayoutTransition()
         layoutParams = LayoutParams(WRAP_CONTENT, MATCH_PARENT)
     }
 
@@ -154,49 +157,58 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     }
 
     private fun updateIconsInternal(items: List<GroupTask>) {
-        itemCount = items.size
-
         val numMaxIcons =
             getMaxIconCount(
-                itemCount,
+                items.size,
                 activityContext.numbersOfTaskbarIconsOverflowing,
                 isOverflowEnabled,
                 minimumIconsToShowWithOverflow,
             )
+
+        // List of items is unchanged and also the maximum numbers of icon we can show is also same.
+        if (currentItems == items && maxIconsCount == numMaxIcons) return
+
+        itemCount = items.size
+        currentItems = items
+        maxIconsCount = numMaxIcons
+
         val itemList = if (isRtl) items.asReversed() else items
 
-        val taskbarContainerIconsBySection =
+        val wasOverflowVisible = overflowView.isVisible
+
+        itemsBySection =
             TaskbarIconContainerUtil.getOverflowAndNonOverflowLists(
                 itemList,
                 OverflowIconPosition.START,
                 numMaxIcons,
             )
 
-        if (isOverflowViewShowing && taskbarContainerIconsBySection.overflownItems.isEmpty()) {
+        // Remove overflow view first, since overflow view is present, but it won't be after update.
+        // Also, since this helps us simply the recycling view.
+        if (wasOverflowVisible && itemsBySection.overflownItems.isEmpty()) {
             removeView(overflowView)
         }
 
         TaskbarIconContainerUtil.forEachIcon(
             "TaskbarRecentsAppIconContainer#forEachIcon.icon",
-            taskbarContainerIconsBySection.nonOverflownItems,
+            itemsBySection.nonOverflownItems,
         ) { index, item ->
-            val itemView = itemViewFactory.getView(item, index)
+            val nonOverflowIndex = if (isOverflowViewShowing) index + 1 else index
+            val itemView = itemViewFactory.getView(item, nonOverflowIndex)
             itemView.setPadding(
                 taskbarIconViewPadding.left,
                 taskbarIconViewPadding.top,
                 taskbarIconViewPadding.right,
                 taskbarIconViewPadding.bottom,
             )
-            val lp = getLayoutParams(index, itemCount)
+            val lp = getLayoutParams(nonOverflowIndex, itemCount)
             if (itemView in this) {
                 updateItem(itemView, item)
                 itemView.layoutParams = lp
                 return@forEachIcon
             }
 
-            val hasOverflow = childCount > 0 && getChildAt(0) is TaskbarOverflowView
-            val physicalIndex = if (hasOverflow) index + 1 else index
-            addView(itemView, physicalIndex, lp)
+            addView(itemView, nonOverflowIndex, lp)
 
             updateItem(itemView, item)
 
@@ -209,21 +221,18 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             itemView.setTag(R.id.taskbar_icon_has_hover_listener, true)
         }
 
-        // Recycle the remaining views if view count is more than items to show
-        val expectedChildCount =
-            taskbarContainerIconsBySection.nonOverflownItems.size +
-                (if (isOverflowViewShowing) 1 else 0)
-        for (i in childCount - 1 downTo 0) {
-            if (childCount <= expectedChildCount) break
-            val child = getChildAt(i)
-            if (child != overflowView) {
-                itemViewFactory.removeAndRecycle(child)
-            }
+        // Include overflow icon to count if overflow is present.
+        val containerItemCount =
+            if (isOverflowViewShowing) itemsBySection.nonOverflownItems.size + 1
+            else itemsBySection.nonOverflownItems.size
+
+        // Recycle the remaining view if view count is more than items to show
+        while (childCount > containerItemCount) {
+            itemViewFactory.removeAndRecycle(this[childCount - 1])
         }
 
-        if (isOverflowEnabled) {
-            val overflowItems =
-                taskbarContainerIconsBySection.overflownItems.filter { item -> item is SingleTask }
+        if (isOverflowEnabled && itemsBySection.overflownItems.isNotEmpty()) {
+            val overflowItems = itemsBySection.overflownItems.filter { item -> item is SingleTask }
             taskbarIconsContainerOverflowHelper.setUpOverflowView(
                 overflowItems,
                 itemMarginLeftRight,

@@ -261,7 +261,8 @@ class TaskbarViewSubject(failureMetadata: FailureMetadata, private val view: Tas
             view?.iconViews?.map {
                 when (it) {
                     view.allAppsButtonContainer -> ALL_APPS
-                    view.taskbarDividerViewContainer -> DIVIDER
+                    view.taskbarDividerViewContainer,
+                    view.taskbarRecentsDividerViewContainer -> DIVIDER
                     view.remoteAppsButtonContainer -> REMOTE_APPS
                     view.taskbarRecentsOverflowView -> OVERFLOW
                     view.taskbarPinnedOverflowView -> OVERFLOW

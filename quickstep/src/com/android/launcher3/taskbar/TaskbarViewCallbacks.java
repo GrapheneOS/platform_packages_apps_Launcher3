@@ -16,6 +16,8 @@
 
 package com.android.launcher3.taskbar;
 
+import static android.view.View.GONE;
+
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_SUCCESSFUL_META;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_LONG_PRESS;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_TAP;
@@ -314,7 +316,8 @@ public class TaskbarViewCallbacks {
     }
 
     private float getDividerCenterX() {
-        View divider = mTaskbarView.getTaskbarDividerViewContainer();
+        View divider = mTaskbarView.getVisibleTaskbarDividerViewContainer();
+
         if (divider == null) {
             return 0.0f;
         }
