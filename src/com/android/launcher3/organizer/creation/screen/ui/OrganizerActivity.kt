@@ -20,20 +20,51 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.android.launcher3.LauncherApplication
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScreen
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayout
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.LoadingClassification
-import com.android.launcher3.logging.StatsLogManager
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizer
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.dagger.OrganizerComponent
+
+private val ParallaxExitLeft =
+    slideOutHorizontally(
+        targetOffsetX = { -it / 3 },
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+    ) + fadeOut(animationSpec = tween(durationMillis = 100, easing = LinearEasing))
+
+private val ParallaxEnterLeft =
+    slideInHorizontally(
+        initialOffsetX = { -it / 3 },
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+    ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing))
+
+private val ParallaxEnterRight =
+    slideInHorizontally(
+        initialOffsetX = { it },
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+    ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing))
+
+private val ParallaxExitRight =
+    slideOutHorizontally(
+        targetOffsetX = { it },
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+    ) + fadeOut(animationSpec = tween(durationMillis = 100, easing = LinearEasing))
 
 /** Activity that handles workspace organizer and space creation flows. */
 class OrganizerActivity : ComponentActivity() {
@@ -48,8 +79,8 @@ class OrganizerActivity : ComponentActivity() {
         organizerComponent = appComponent.getOrganizerComponentBuilder().build()
 
         val sessionInstanceId = organizerComponent.getSessionInstanceId()
-        val statsLogManager = StatsLogManager.newInstance(this)
-            .withDefaultInstanceId(sessionInstanceId)
+        val statsLogManager =
+            StatsLogManager.newInstance(this).withDefaultInstanceId(sessionInstanceId)
         if (startMode == MODE_WORKSPACE) {
             statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_ENTER)
         }
@@ -62,9 +93,15 @@ class OrganizerActivity : ComponentActivity() {
 
             OrganizerTheme {
                 NavHost(navController = navController, startDestination = startMode) {
-                    composable(MODE_WORKSPACE) {
+                    composable(
+                        route = MODE_WORKSPACE,
+                        exitTransition = { ParallaxExitLeft },
+                        popEnterTransition = { ParallaxEnterLeft },
+                    ) {
                         val workspaceViewModel: WorkspaceOrganizerViewModel =
-                            viewModel(activity) { organizerComponent.getWorkspaceOrganizerViewModel() }
+                            viewModel(activity) {
+                                organizerComponent.getWorkspaceOrganizerViewModel()
+                            }
                         WorkspaceOrganizer(
                             uiState = workspaceViewModel.uiState,
                             onArrowBack = { finish() },
@@ -75,13 +112,20 @@ class OrganizerActivity : ComponentActivity() {
                             onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
                             onSelectPage = workspaceViewModel::selectPage,
                             onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
-                            onMoveSelectedWorkspacePage = workspaceViewModel::moveSelectedWorkspacePage,
+                            onMoveSelectedWorkspacePage =
+                                workspaceViewModel::moveSelectedWorkspacePage,
                             onRemoveSelectedWorkspacePage =
                                 workspaceViewModel::removeSelectedWorkspacePage,
                         )
                     }
 
-                    composable(MODE_LOADING_CLASSIFICATION) {
+                    composable(
+                        route = MODE_LOADING_CLASSIFICATION,
+                        enterTransition = { ParallaxEnterRight },
+                        exitTransition = { ParallaxExitLeft },
+                        popEnterTransition = { ParallaxEnterLeft },
+                        popExitTransition = { ParallaxExitRight },
+                    ) {
                         val spaceViewModel: SpaceCreatorViewModel =
                             viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
                         LoadingClassification(
@@ -97,7 +141,13 @@ class OrganizerActivity : ComponentActivity() {
                         )
                     }
 
-                    composable(MODE_SPACE) {
+                    composable(
+                        route = MODE_SPACE,
+                        enterTransition = { ParallaxEnterRight },
+                        exitTransition = { ParallaxExitLeft },
+                        popEnterTransition = { ParallaxEnterLeft },
+                        popExitTransition = { ParallaxExitRight },
+                    ) {
                         val spaceViewModel: SpaceCreatorViewModel =
                             viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
                         CreateScreen(
@@ -110,7 +160,13 @@ class OrganizerActivity : ComponentActivity() {
                         )
                     }
 
-                    composable(MODE_SPACE_CHOOSER) {
+                    composable(
+                        route = MODE_SPACE_CHOOSER,
+                        enterTransition = { ParallaxEnterRight },
+                        exitTransition = { ParallaxExitLeft },
+                        popEnterTransition = { ParallaxEnterLeft },
+                        popExitTransition = { ParallaxExitRight },
+                    ) {
                         val spaceViewModel: SpaceCreatorViewModel =
                             viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
                         ChooseLayout(
