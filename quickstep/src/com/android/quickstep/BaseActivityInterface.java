@@ -132,7 +132,8 @@ public abstract class BaseActivityInterface<STATE_TYPE extends BaseState<STATE_T
         }
 
         @Override
-        public void createContainerInterface(long transitionLength, boolean runningOverHome) {
+        public void createContainerInterface(
+                long transitionLength, boolean runningOverHome, boolean isTrackpad) {
             PendingAnimation pa = new PendingAnimation(transitionLength * 2);
             createBackgroundToOverviewAnim(mActivity, pa);
             AnimatorPlaybackController controller = pa.createPlaybackController();
@@ -148,7 +149,7 @@ public abstract class BaseActivityInterface<STATE_TYPE extends BaseState<STATE_T
                     AnimatorControllerWithResistance.createForRecents(controller, mActivity,
                             recentsView.getPagedViewOrientedState(), mActivity.getDeviceProfile(),
                             recentsView, RECENTS_SCALE_PROPERTY, recentsView,
-                            TASK_SECONDARY_TRANSLATION);
+                            TASK_SECONDARY_TRANSLATION, /* runningOverHome= */ false, isTrackpad);
             mCallback.accept(controllerWithResistance);
 
             // Creating the activity controller animation sometimes reapplies the launcher state

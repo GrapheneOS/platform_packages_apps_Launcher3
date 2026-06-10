@@ -383,7 +383,7 @@ public abstract class AbsSwipeUpHandler<
     private AnimatorControllerWithResistance mLauncherTransitionController;
     private boolean mHasEndedLauncherTransition;
 
-    private AnimationFactory mAnimationFactory = (t, b) -> { };
+    private AnimationFactory mAnimationFactory = (t, b, i) -> { };
 
     private boolean mWasLauncherAlreadyVisible;
 
@@ -963,7 +963,8 @@ public abstract class AbsSwipeUpHandler<
         mAnimationFactory.createContainerInterface(
                 mTransitionDragLength,
                 mGestureState.getRunningTask() != null
-                        && mGestureState.getRunningTask().isHomeTask());
+                        && mGestureState.getRunningTask().isHomeTask(),
+                mGestureState.isThreeFingerTrackpadGesture());
     }
 
     /**
@@ -2852,8 +2853,8 @@ public abstract class AbsSwipeUpHandler<
             });
         }
 
-        // Disable scrolling in RecentsView for trackpad 3-finger swipe up gesture.
-        if (!mGestureState.isThreeFingerTrackpadGesture()) {
+        // Disable scrolling in RecentsView for atomic transitions.
+        if (!mGestureState.isHandlingAtomicEvent()) {
             mRecentsViewScrollLinked = true;
         }
     }
