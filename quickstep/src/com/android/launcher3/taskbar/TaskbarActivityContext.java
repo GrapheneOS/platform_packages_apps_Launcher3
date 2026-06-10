@@ -58,6 +58,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_V
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 import static com.android.window.flags.Flags.enableShellSlideInForRunningTaskFromTaskbar;
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
+import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
 import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
@@ -544,6 +545,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     @Override
     public NavigationMode getNavigationMode() {
+        if (hide3buttonNavOnExternalDisplay()) {
+            return DisplayController.getNavigationMode(this);
+        }
         return isPrimaryDisplay() ? DisplayController.getNavigationMode(this)
                 : NavigationMode.THREE_BUTTONS;
     }
