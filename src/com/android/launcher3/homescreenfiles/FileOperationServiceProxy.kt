@@ -278,10 +278,8 @@ constructor(
         @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
         @VisibleForTesting const val CB_MSG_FINISH = 2
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
+        @VisibleForTesting const val METHOD_COPY_OR_MOVE = "moveOrCopyToHomeScreen"
         @VisibleForTesting const val RET_SUCCESS = "success"
-
-        // TODO(b/519320602): Update string once ag/39924874 lands.
-        @VisibleForTesting const val METHOD_COPY_OR_MOVE = "copyToHomeScreen"
 
         // Used as part of an imperfect proxy to restrict operations from other apps to only those
         // originating from DocsUI. This does NOT establish trust and any usages should degrade
