@@ -118,9 +118,9 @@ class CueBarController(private val activity: TaskbarActivityContext) :
         if (!cueBarAceMigration()) {
             return
         }
-        ambientCueRepository.connectToAce()
         taskbarControllers = controllers
         createCueBar()
+        ambientCueRepository.connectToAce()
     }
 
     private fun createCueBar() {

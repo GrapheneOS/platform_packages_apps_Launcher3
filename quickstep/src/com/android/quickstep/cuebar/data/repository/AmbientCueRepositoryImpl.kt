@@ -167,6 +167,14 @@ constructor(
 
     private val focusListener = AmbientCueFocusListener(WeakReference(this), bgExecutor)
 
+    init {
+        isDeactivated.forEach(uiExecutor) { deactivated ->
+            if (deactivated) {
+                CueBarInsightRendererService.clearCache()
+            }
+        }
+    }
+
     private fun launchPendingIntent(pendingIntent: PendingIntent) {
         val options = BroadcastOptions.makeBasic()
         options.isInteractive = true
@@ -699,7 +707,10 @@ constructor(
             PublishedContextHint.Builder(hint, SecretKeySpec(ByteArray(16), "HmacSHA256")).build()
         val mockInsight = mockInsightBuilder.addOriginHint(signedHint).build()
         val publishedInsight = PublishedContextInsight(mockInsight, UUID.randomUUID())
-        onInsightReceived(publishedInsight, RenderToken(UUID.randomUUID(), "test_tag"))
+        val token = RenderToken(UUID.randomUUID(), "test_tag")
+        CueBarInsightRendererService.cachedInsight = publishedInsight
+        CueBarInsightRendererService.cachedToken = token
+        onInsightReceived(publishedInsight, token)
     }
 
     private fun applyGradientToDrawable(
