@@ -20,7 +20,6 @@ import static com.android.launcher3.QuickstepTransitionManager.TASKBAR_TO_APP_DU
 import static com.android.launcher3.QuickstepTransitionManager.TRANSIENT_TASKBAR_TRANSITION_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.getTaskbarToHomeDuration;
 import static com.android.launcher3.statemanager.BaseState.FLAG_NON_INTERACTIVE;
-import static com.android.launcher3.taskbar.TaskbarEduTooltipControllerKt.TOOLTIP_STEP_FEATURES;
 import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_ACTIVE;
 import static com.android.launcher3.taskbar.TaskbarLauncherStateController.FLAG_VISIBLE_BEHIND_DESKTOP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP;
@@ -56,7 +55,6 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MultiPropertyFactory;
-import com.android.launcher3.util.OnboardingPrefs;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
@@ -517,17 +515,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         if (eduController.getBlockedBySysuiState()) {
             return false;
         }
-        if (Flags.tooltipEduCombinator()) {
-            return eduController.getHasFeaturesEduToShow();
-        }
-        // Persistent features EDU tooltip.
-        if (!mControllers.taskbarActivityContext.isTransientTaskbar()) {
-            return !OnboardingPrefs.TASKBAR_EDU_TOOLTIP_STEP.hasReachedMax(
-                    mControllers.taskbarActivityContext);
-        }
-
-        // Transient swipe EDU tooltip.
-        return eduController.getTooltipStep() < TOOLTIP_STEP_FEATURES;
+        return eduController.getHasFeaturesEduToShow();
     }
 
     @Override
