@@ -43,6 +43,8 @@ import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
+import com.android.launcher3.homescreenfiles.isFileSystemItemPlaceholder
+import com.android.launcher3.homescreenfiles.setFileSystemItemReady
 import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
@@ -54,7 +56,6 @@ import com.android.launcher3.model.data.IconRequestInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_AUTOMATED
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.PackageInstallInfo
@@ -661,10 +662,10 @@ class WorkspaceItemProcessor(
 
     /** Restores file system items coming from the DB ([LoaderCursor]). */
     private fun processFileSystemItem() {
+        // NOTE: File system items are represented by device-specific URIs that are not unique
+        // across devices. Because we cannot be certain that a backed up URI continues to refer to
+        // the same file across backup-and-restore attempts, we cannot support restore.
         if (c.restoreFlag != 0) {
-            // NOTE: File system items are represented by device-specific URIs that are not unique
-            // across devices. Because we cannot be certain that a backed up URI continues to refer
-            // to the same file across backup-and-restore attempts, we cannot support restore.
             c.markDeleted(
                 "File system items are not restored from backup",
                 RestoreError.FILE_SYSTEM_ITEM_FROM_BACKUP,
@@ -683,21 +684,28 @@ class WorkspaceItemProcessor(
                     }
             }
 
+        // NOTE: File system item placeholders are ephemeral and should never be restored.
+        if (item.isFileSystemItemPlaceholder()) {
+            c.markDeleted(
+                "File system items are not restored from placeholders",
+                RestoreError.FILE_SYSTEM_ITEM_FROM_PLACEHOLDER,
+            )
+            return
+        }
+
         // NOTE: File system items may not yet be available. When that is the case, it signals that
         // the file system is not yet ready and so any file item shortcuts should be disabled. Once
         // the file system is ready a model update task is enqueued to reconcile file system and
         // workspace item states.
         val isDelayedInit = !homeScreenFiles.isDone
-        if (isDelayedInit) {
-            item.runtimeStatusFlags = item.runtimeStatusFlags or FLAG_DISABLED_FILE_SYSTEM_NOT_READY
-        }
+        item.setFileSystemItemReady(!isDelayedInit)
 
         if (isDelayedInit || homeScreenFiles.get().containsKey(item.intent.data)) {
             c.markRestored()
             c.checkAndAddItem(item, loadedItems, memoryLogger)
         } else {
             c.markDeleted(
-                "File system item ${c.title} no longer exists",
+                "File system item no longer exists",
                 RestoreError.FILE_SYSTEM_ITEM_NO_LONGER_EXISTS,
             )
         }

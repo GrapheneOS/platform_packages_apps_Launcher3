@@ -33,8 +33,12 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FO
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils.Companion.LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY
+import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.util.ClipboardUtil
 import com.android.launcher3.util.PluralMessageFormat
@@ -45,12 +49,15 @@ import com.android.providers.media.flags.Flags.enableTrashAndRestoreByFilePathAp
 /** Other utility methods related to managing files on the home screen. */
 class HomeScreenFilesUtils {
     companion object {
+        private const val TAG = "HomeScreenFilesUtils"
+
         const val LAUNCH_INTENT_DEFAULT_FLAGS =
             Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
-        private const val TAG = "HomeScreenFilesUtils"
+        // NOTE: This extra is persisted; do not change without ensuring backwards compatibility.
+        const val LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER = "EXTRA_IS_PLACEHOLDER"
 
         /** Returns `true` if the feature to show files on the home screen is enabled. */
         @JvmStatic
@@ -209,6 +216,43 @@ fun ItemInfo.isFileSystemItem(): Boolean = HomeScreenFilesUtils.isFileSystemItem
 
 /** Returns whether an [ItemInfo] represents a file system folder. */
 fun ItemInfo.isFileSystemFolderItem(): Boolean = itemType == ITEM_TYPE_FILE_SYSTEM_FOLDER
+
+/** Returns whether an [ItemInfoWithIcon] represents a file system item placeholder. */
+fun ItemInfoWithIcon.isFileSystemItemPlaceholder(): Boolean =
+    when {
+        !isFileSystemItem() -> false
+        intent?.extras?.getBoolean(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER) == true -> true
+        runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER != 0 -> true
+        else -> false
+    }
+
+/** Sets whether an [ItemInfoWithIcon] represents a file system item placeholder. */
+fun ItemInfoWithIcon.setFileSystemItemPlaceholder(value: Boolean) {
+    if (!isFileSystemItem()) {
+        return
+    }
+    if (value) {
+        intent?.putExtra(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER, true)
+        runtimeStatusFlags = runtimeStatusFlags or FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
+    } else {
+        intent?.removeExtra(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER)
+        runtimeStatusFlags = runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER.inv()
+    }
+}
+
+/** Returns whether an [ItemInfoWithIcon] represents a file system item that is ready. */
+fun ItemInfoWithIcon.isFileSystemItemReady(): Boolean =
+    isFileSystemItem() && runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY == 0
+
+/** Sets whether an [ItemInfoWithIcon] represents a file system item that is ready. */
+fun ItemInfoWithIcon.setFileSystemItemReady(value: Boolean) {
+    if (!isFileSystemItem()) {
+        return
+    }
+    runtimeStatusFlags =
+        if (value) runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY.inv()
+        else runtimeStatusFlags or FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY
+}
 
 /** Returns the ID of the currently displayed screen. */
 private val Launcher.currentScreenId

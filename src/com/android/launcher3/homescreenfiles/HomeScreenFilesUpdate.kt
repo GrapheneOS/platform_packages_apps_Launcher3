@@ -21,7 +21,6 @@ import android.os.UserHandle
 import com.android.launcher3.Workspace
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import java.util.concurrent.CompletableFuture
 
@@ -54,8 +53,7 @@ private constructor(
          * Creates an update for a delayed initialization of all items shown on the home screen.
          *
          * Any files absent from the update will be removed from the workspace. Additionally, any
-         * file items which have already been initialized as indicated by the absence of the
-         * [FLAG_DISABLED_FILE_SYSTEM_NOT_READY] runtime status flag are ignored.
+         * file items which have already been initialized are ignored.
          *
          * @param filesByUri The collection of file items that were updated.
          * @param user The user for which file items were updated.

@@ -49,7 +49,6 @@ import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
-import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
 
 import static java.util.Objects.requireNonNull;
 
@@ -3258,7 +3257,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 final WorkspaceItemInfo info = new WorkspaceItemInfo();
                 info.itemType = Objects.requireNonNull(dragInfo.getItemTypeHint());
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
-                info.runtimeStatusFlags |= FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
+                HomeScreenFilesUtilsKt.setFileSystemItemPlaceholder(info, true);
                 d.dragInfo = info;
                 systemDragUriListPayload = Optional.of(payload);
             }

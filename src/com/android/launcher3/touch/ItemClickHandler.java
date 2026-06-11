@@ -20,8 +20,8 @@ import static com.android.launcher3.LauncherConstants.ActivityCodes.REQUEST_RECO
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_OPEN;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_INSTALL_APP_BUTTON_TAP;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_BY_PUBLISHER;
+import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
-import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_LOCKED_USER;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_QUIET_USER;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_SAFEMODE;
@@ -307,8 +307,8 @@ public class ItemClickHandler {
             } else if ((runtimeStatusFlags & FLAG_DISABLED_BY_PUBLISHER) != 0
                     || (runtimeStatusFlags & FLAG_DISABLED_LOCKED_USER) != 0) {
                 error = R.string.shortcut_not_available;
-            } else if ((runtimeStatusFlags & FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER) != 0
-                    || (runtimeStatusFlags & FLAG_DISABLED_FILE_SYSTEM_NOT_READY) != 0) {
+            } else if ((runtimeStatusFlags & FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY) != 0
+                    || (runtimeStatusFlags & FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER) != 0) {
                 error = HomeScreenFilesUtilsKt.isFileSystemFolderItem(shortcut)
                          ? R.string.home_screen_files_folder_not_available
                          : R.string.home_screen_files_file_not_available;

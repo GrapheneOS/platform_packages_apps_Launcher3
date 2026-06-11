@@ -39,11 +39,8 @@ import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.util.FlagOp
 import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.StaticMockRule
@@ -212,14 +209,14 @@ class HomeScreenFilesUpdateTaskTest {
             with(get(0) as WorkspaceItemInfo) {
                 assertThat(this).isEqualTo(itemToIgnore)
                 assertThat(bitmap).isEqualTo(BitmapInfo.LOW_RES_INFO)
-                assertThat(hasFlagDisabledFileSystemNotReady()).isFalse()
+                assertThat(isFileSystemItemReady()).isTrue()
                 assertThat(title).isEqualTo(fileToIgnore.displayName)
                 verify(modelWriter, times(0)).updateItemInDatabase(this)
             }
             with(get(1) as WorkspaceItemInfo) {
                 assertThat(this).isEqualTo(itemToUpdate)
                 assertThat(bitmap).isEqualTo(iconsByUri[itemToUpdate.intent?.data])
-                assertThat(hasFlagDisabledFileSystemNotReady()).isFalse()
+                assertThat(isFileSystemItemReady()).isTrue()
                 assertThat(title).isEqualTo(fileToUpdate.displayName)
                 verify(modelWriter).updateItemInDatabase(this)
             }
@@ -228,7 +225,7 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(cellX).isEqualTo(itemToAdd.cellX)
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
-                assertThat(hasFlagDisabledFileSystemNotReady()).isFalse()
+                assertThat(isFileSystemItemReady()).isTrue()
                 assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
                 assertThat(intent?.flags).isEqualTo(itemToAdd.intent?.flags)
                 assertThat(intent?.scheme).isEqualTo(itemToAdd.intent?.scheme)
@@ -343,7 +340,7 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(cellX).isEqualTo(itemToAdd.cellX)
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
-                assertThat(hasFlagDisabledFileSystemNotReady()).isFalse()
+                assertThat(isFileSystemItemReady()).isTrue()
                 assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
                 assertThat(intent?.flags).isEqualTo(itemToAdd.intent?.flags)
                 assertThat(intent?.scheme).isEqualTo(itemToAdd.intent?.scheme)
@@ -481,7 +478,7 @@ class HomeScreenFilesUpdateTaskTest {
         assertThat(items).containsExactly(itemToIgnore, itemToUpdate)
         with(itemToUpdate) {
             assertThat(bitmap).isEqualTo(iconsByUri[intent?.data])
-            assertThat(hasFlagDisabledFileSystemNotReady()).isFalse()
+            assertThat(isFileSystemItemReady()).isTrue()
             assertThat(title).isEqualTo(fileToUpdate.displayName)
             verify(modelWriter).updateItemInDatabase(this)
         }
@@ -512,7 +509,7 @@ class HomeScreenFilesUpdateTaskTest {
         // Verify expected data model modifications.
         assertThat(items).containsExactly(itemToUpdate)
         with(itemToUpdate) {
-            assertThat(hasFlagDisabledFileSystemItemPlaceholder()).isFalse()
+            assertThat(isFileSystemItemPlaceholder()).isFalse()
             assertThat(title).isEqualTo(fileToUpdate.displayName)
             verify(modelWriter).updateItemInDatabase(this)
         }
@@ -584,8 +581,6 @@ class HomeScreenFilesUpdateTaskTest {
         isPlaceholder: Boolean = false,
     ) =
         WorkspaceItemInfo().apply {
-            setFlagDisabledFileSystemNotReady(!isInitialized)
-            setFlagDisabledFileSystemItemPlaceholder(isPlaceholder)
             bitmap = BitmapInfo.LOW_RES_INFO
             cellX = nextCellX.getAndIncrement()
             cellY = nextCellY.getAndIncrement()
@@ -598,6 +593,8 @@ class HomeScreenFilesUpdateTaskTest {
             spanY = 1
             title = file.displayName
             user = file.user
+            setFileSystemItemReady(isInitialized)
+            setFileSystemItemPlaceholder(isPlaceholder)
         }
 
     private fun createTask(update: HomeScreenFilesUpdate) =
@@ -614,25 +611,4 @@ class HomeScreenFilesUpdateTaskTest {
     private fun HomeScreenFilesUpdateTask.execute() = execute(taskController, dataModel, apps)
 
     private fun List<HomeScreenFile>.associateByUri() = associateBy(HomeScreenFile::uri)
-
-    private fun WorkspaceItemInfo.hasFlag(flag: Int): Boolean =
-        (runtimeStatusFlags or flag) == runtimeStatusFlags
-
-    private fun WorkspaceItemInfo.setFlag(flag: Int, enabled: Boolean) {
-        runtimeStatusFlags = FlagOp.NO_OP.setFlag(flag, enabled).apply(runtimeStatusFlags)
-    }
-
-    private fun WorkspaceItemInfo.hasFlagDisabledFileSystemItemPlaceholder() =
-        hasFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER)
-
-    private fun WorkspaceItemInfo.setFlagDisabledFileSystemItemPlaceholder(enabled: Boolean) {
-        setFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER, enabled)
-    }
-
-    private fun WorkspaceItemInfo.hasFlagDisabledFileSystemNotReady() =
-        hasFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY)
-
-    private fun WorkspaceItemInfo.setFlagDisabledFileSystemNotReady(enabled: Boolean) {
-        setFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY, enabled)
-    }
 }
