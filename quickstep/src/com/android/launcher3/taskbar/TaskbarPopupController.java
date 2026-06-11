@@ -180,7 +180,8 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     @Override
     public Popup show(@NonNull View view) {
         if (PopupController.shouldUseInjectablePopupController()) {
-            return mContext.getActivityComponent().getPopupController().show(view);
+            BaseTaskbarContext context = ActivityContext.lookupContext(view.getContext());
+            return context.getActivityComponent().getPopupController().show(view);
         }
         if (view instanceof FolderIcon folder) {
             return showPopupContainerForFolder(folder);
