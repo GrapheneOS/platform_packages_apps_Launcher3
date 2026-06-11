@@ -54,6 +54,8 @@ import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener;
 import com.android.launcher3.views.UpdateDeferrableView;
 
+import javax.inject.Inject;
+
 /**
  * {@inheritDoc}
  */
@@ -95,7 +97,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     private int mFocusRectOutsets = 0;
 
-    public LauncherAppWidgetHostView(Context context) {
+    protected LauncherAppWidgetHostView(Context context) {
         super(context);
         mActivityContext = ActivityContext.lookupContext(context);
         mLongPressHelper = new CheckLongPressHelper(this, this);
@@ -446,6 +448,18 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
             super.dispatchRestoreInstanceState(container);
         } catch (Exception e) {
             Log.i(TAG, "Exception: " + e);
+        }
+    }
+
+    /** Factory to create a new instance of LauncherAppWidgetHostView */
+    public static class Factory {
+
+        @Inject
+        public Factory() { }
+
+        /** Create a new widget view */
+        public LauncherAppWidgetHostView createView(Context context) {
+            return new LauncherAppWidgetHostView(context);
         }
     }
 }
