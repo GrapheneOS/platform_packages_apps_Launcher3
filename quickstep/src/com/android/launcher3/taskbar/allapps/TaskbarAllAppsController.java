@@ -28,8 +28,10 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.appprediction.PredictionRowView;
 import com.android.launcher3.dragndrop.DragOptions.PreDragCondition;
 import com.android.launcher3.model.data.AppInfo;
@@ -56,6 +58,11 @@ import java.util.Map;
  * the models for the next all apps session.
  */
 public final class TaskbarAllAppsController {
+
+    @VisibleForTesting
+    static final float MAX_DESKTOP_ALL_APPS_HEIGHT_DP = 1280f;
+    @VisibleForTesting
+    static final float DESKTOP_ALL_APPS_HEIGHT_RATIO = 2.0f / 3.0f;
 
     private TaskbarControllers mControllers;
     private TaskbarUiState mTaskbarUiState;
@@ -203,25 +210,26 @@ public final class TaskbarAllAppsController {
         mSlideInView = (TaskbarAllAppsSlideInView) mOverlayContext.getLayoutInflater().inflate(
                 R.layout.taskbar_all_apps_sheet, mOverlayContext.getDragLayer(), false);
 
-        if (!mOverlayContext.isPrimaryDisplay()) {
-            // Not doing these calculations in init because the device properties may change, for
-            // example if there's a display size setting change.
-            DeviceProfile dp = mOverlayContext.getDeviceProfile();
-            int maxAllAppsHeight = (int) Math.ceil(mTaskbarAllAppsConnectedDisplayCustomHeightLimit
-                    * dp.getDeviceProperties().getAvailableHeightPx());
-            int allAppsHeight = (int) Math.ceil(dp.getAllAppsProfile().getCellHeightPx()
-                    * mTaskbarAllAppsConnectedDisplayCustomHeightMultiple
-                    * dp.getAllAppsProfile().getNumShownAllAppsColumns());
+        // Height proportional to screen height (2/3) starting from the taskbar in desktops
+        DeviceProfile dp = mOverlayContext.getDeviceProfile();
+        boolean isDesktopDevice = dp.inv.deviceType == InvariantDeviceProfile.TYPE_DESKTOP;
 
-            // If the desired height of all apps is greater than the limit then continue with
-            // fullscreen all apps.
-            if (allAppsHeight <= maxAllAppsHeight) {
-                BaseDragLayer.LayoutParams lp =
-                        (BaseDragLayer.LayoutParams) mSlideInView.getLayoutParams();
-                Rect padding = dp.getAllAppsProfile().getPadding();
-                lp.height = allAppsHeight + padding.top + padding.bottom;
-                lp.gravity = Gravity.BOTTOM;
-            }
+        if (isDesktopDevice || !mOverlayContext.isPrimaryDisplay()) {
+            int screenHeight = dp.getDeviceProperties().getHeightPx();
+            int maxAllAppsHeight =
+                    Utilities.dpToPx(MAX_DESKTOP_ALL_APPS_HEIGHT_DP, mOverlayContext);
+            int allAppsHeight =
+                    Math.min(maxAllAppsHeight,
+                                    (int) (screenHeight * DESKTOP_ALL_APPS_HEIGHT_RATIO));
+            BaseDragLayer.LayoutParams lp =
+                    (BaseDragLayer.LayoutParams) mSlideInView.getLayoutParams();
+            // Retrieve layout paddings. padding.top represents the top spacing offset of the All
+            // Apps container, which is subtracted from the container bounds during layout to
+            // position the visible sheet. We add padding.top to the container height so the visible
+            // card is exactly 2/3rds.
+            Rect padding = dp.getAllAppsProfile().getPadding();
+            lp.height = Math.min(screenHeight, allAppsHeight + padding.top + padding.bottom);
+            lp.gravity = Gravity.BOTTOM;
         }
 
         // Ensures All Apps gets touch events in case it is not the top floating view. Floating

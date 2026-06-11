@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.appprediction.PredictionRowView
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -40,6 +41,7 @@ import com.android.launcher3.util.ModelTestExtensions.preloadAppList
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,6 +217,23 @@ class TaskbarAllAppsControllerTest {
                 overlayController.requestWindow().appsView.searchUiManager.editText?.hasFocus()
             }
         assertThat(hasFocus).isTrue()
+    }
+
+    @Test
+    fun testAllApps_nonDesktopDevice_hasDefaultHeight() {
+        val isTablet = context.appComponent.idp.deviceType == InvariantDeviceProfile.TYPE_TABLET
+        assumeTrue("Test only runs on tablet devices", isTablet)
+
+        runOnTaskbarUiThreadSync { allAppsController.toggle() }
+
+        val overlayContext = TestUtil.getOnTaskbarUiThread { overlayController.requestWindow() }
+        val appsView = overlayContext.appsView
+        assertThat(appsView).isNotNull()
+
+        val slideInView = appsView.parent as TaskbarAllAppsSlideInView
+        val lp = slideInView.layoutParams as com.android.launcher3.views.BaseDragLayer.LayoutParams
+
+        assertThat(lp.height).isEqualTo(android.view.ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
     companion object {
