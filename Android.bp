@@ -32,6 +32,14 @@ java_defaults {
     ],
 }
 
+java_defaults {
+    name: "launcher-lint-defaults",
+    lint: {
+        extra_check_modules: ["Launcher3LintChecker"],
+        baseline_filename: "lint-baseline.xml",
+    },
+}
+
 // Common source files used to build launcher (java and kotlin)
 // All sources are split so they can be reused in many other libraries/apps in other folders
 
@@ -216,6 +224,7 @@ java_library {
 // Library with all the dependencies for building Launcher3
 android_library {
     name: "Launcher3ResLib",
+    defaults: ["launcher-lint-defaults"],
     srcs: select(product_variable("debuggable"), {
         true: ["src_build_config/debug/**/*.java"],
         default: ["src_build_config/release/**/*.java"],
@@ -270,9 +279,6 @@ android_library {
     manifest: "AndroidManifest-common.xml",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
     flags_packages: [
         "com_android_launcher3_flags",
         "android.security.flags-aconfig",
@@ -294,6 +300,7 @@ android_app {
     name: "Launcher3",
     defaults: [
         "launcher-non-platform-apis-defaults",
+        "launcher-lint-defaults",
     ],
 
     static_libs: [
@@ -332,10 +339,6 @@ android_app {
     additional_manifests: [
         "AndroidManifest-common.xml",
     ],
-    lint: {
-        extra_check_modules: ["Launcher3LintChecker"],
-        baseline_filename: "lint-baseline.xml",
-    },
     kotlincflags: [
         "-Xjvm-default=all",
     ],
@@ -388,6 +391,7 @@ android_library {
 // Library with all the source code and dependencies for building Launcher Go
 android_library {
     name: "Launcher3GoLib",
+    defaults: ["launcher-lint-defaults"],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",
@@ -424,14 +428,13 @@ android_library {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
+
 }
 
 // Library with all the source code and dependencies for building Quickstep
 android_library {
     name: "Launcher3QuickStepLib",
+    defaults: ["launcher-lint-defaults"],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",
@@ -465,14 +468,13 @@ android_library {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
+
 }
 
 // Build rule for Quickstep app.
 android_app {
     name: "Launcher3QuickStep",
+    defaults: ["launcher-lint-defaults"],
     static_libs: ["Launcher3QuickStepLib"],
     optimize: {
         proguard_flags_files: [":launcher-proguard-rules"],
@@ -516,6 +518,7 @@ android_app {
 // eventually be merged into a single target
 android_app {
     name: "Launcher3Go",
+    defaults: ["launcher-lint-defaults"],
     static_libs: ["Launcher3GoLib"],
     resource_dirs: [],
 
@@ -554,6 +557,7 @@ android_app {
 
 android_app {
     name: "Launcher3QuickStepGo",
+    defaults: ["launcher-lint-defaults"],
     static_libs: ["Launcher3GoLib"],
     resource_dirs: [],
 
