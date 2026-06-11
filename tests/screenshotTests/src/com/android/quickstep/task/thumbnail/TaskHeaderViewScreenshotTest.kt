@@ -49,6 +49,7 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                 TaskHeaderUiState.ThumbnailHeader(
                     BitmapDrawable(activity.resources, createSplash()),
                     "Example",
+                    "Example description",
                 ) {}
             )
             container
@@ -66,6 +67,7 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                 TaskHeaderUiState.ThumbnailHeader(
                     BitmapDrawable(activity.resources, createSplash()),
                     "Example",
+                    "Example description",
                 ) {}
             )
             container
@@ -83,6 +85,7 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                 TaskHeaderUiState.ThumbnailHeader(
                     BitmapDrawable(activity.resources, createSplash()),
                     "Example",
+                    "Example description",
                 ) {}
             )
             // Simulate hover state on the close button
@@ -103,6 +106,7 @@ class TaskHeaderViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                 TaskHeaderUiState.ThumbnailHeader(
                     BitmapDrawable(activity.resources, createSplash()),
                     "Example",
+                    "Example description",
                 ) {}
             )
             // Simulate press state on the close button

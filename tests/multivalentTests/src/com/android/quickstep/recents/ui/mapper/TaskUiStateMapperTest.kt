@@ -65,12 +65,17 @@ class TaskUiStateMapperTest {
                 TASK_DATA.copy(isLiveTile = true),
                 TASK_DATA.copy(isLiveTile = true, thumbnailData = null),
                 TASK_DATA.copy(isLiveTile = true, isLocked = true),
-                TASK_DATA.copy(isLiveTile = true, title = null),
+                TASK_DATA.copy(isLiveTile = true, title = TASK_TITLE),
                 TASK_DATA.copy(isLiveTile = true, isAppLocked = true),
             )
         val closeCallback: () -> Unit = {}
         val expected =
-            TaskHeaderUiState.ThumbnailHeader(TASK_ICON, TASK_TITLE_DESCRIPTION, closeCallback)
+            TaskHeaderUiState.ThumbnailHeader(
+                TASK_ICON,
+                TASK_TITLE,
+                TASK_TITLE_DESCRIPTION,
+                closeCallback,
+            )
         inputs.forEach { taskData ->
             val result =
                 TaskUiStateMapper.toTaskHeaderState(
@@ -94,7 +99,8 @@ class TaskUiStateMapperTest {
         val expected =
             TaskHeaderUiState.ThumbnailHeader(
                 icon = null,
-                title = TASK_TITLE_DESCRIPTION,
+                title = TASK_TITLE,
+                contentDescription = TASK_TITLE_DESCRIPTION,
                 onClickClose = closeCallback,
             )
         assertThat(result).isEqualTo(expected)
@@ -105,7 +111,7 @@ class TaskUiStateMapperTest {
         val closeCallback: () -> Unit = {}
         val result =
             TaskUiStateMapper.toTaskHeaderState(
-                taskData = TASK_DATA.copy(isLiveTile = true, titleDescription = null),
+                taskData = TASK_DATA.copy(isLiveTile = true, title = null, titleDescription = null),
                 hasHeader = true,
                 onClickClose = closeCallback,
             )
@@ -113,6 +119,7 @@ class TaskUiStateMapperTest {
             TaskHeaderUiState.ThumbnailHeader(
                 icon = TASK_ICON,
                 title = null,
+                contentDescription = null,
                 onClickClose = closeCallback,
             )
         assertThat(result).isEqualTo(expected)
@@ -354,6 +361,7 @@ class TaskUiStateMapperTest {
     }
 
     private companion object {
+        const val TASK_TITLE = "Task 1"
         const val TASK_TITLE_DESCRIPTION = "Title Description 1"
         var TASK_ID = 1
         var PACKAGE_NAME = "com.test"
@@ -368,7 +376,7 @@ class TaskUiStateMapperTest {
             TaskData.Data(
                 TASK_ID,
                 packageName = PACKAGE_NAME,
-                title = "Task 1",
+                title = TASK_TITLE,
                 titleDescription = TASK_TITLE_DESCRIPTION,
                 icon = TASK_ICON,
                 thumbnailData = TASK_THUMBNAIL_DATA,
