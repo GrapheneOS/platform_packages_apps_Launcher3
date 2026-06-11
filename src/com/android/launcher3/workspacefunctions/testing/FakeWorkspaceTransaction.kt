@@ -22,9 +22,10 @@ import com.android.launcher3.appfunctions.workspace.WorkspaceTransaction
 /** A fake implementation of [WorkspaceTransaction] for testing purposes. */
 class FakeWorkspaceTransaction : WorkspaceTransaction {
     var executeCalled = false
+    var resultWorkspace: WorkspaceSpec? = null
 
     override suspend fun execute(): WorkspaceSpec {
         executeCalled = true
-        return WorkspaceSpec(emptyList(), HotseatSpec(emptyList()), null, null)
+        return resultWorkspace ?: WorkspaceSpec(emptyList(), HotseatSpec(emptyList()), null, null)
     }
 }

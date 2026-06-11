@@ -35,6 +35,7 @@ android_library {
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceTransactionFactory.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceTypeTranslator.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceMutationManager.kt",
+        "src/com/android/launcher3/appfunctions/workspace/WorkspaceDiff.kt",
         "src/com/android/launcher3/appfunctions/workspace/WorkspaceReloader.kt",
         "src/com/android/launcher3/appfunctions/workspace/validators/SelectorValidator.kt",
         "src/com/android/launcher3/appfunctions/workspace/validators/ItemSelectorValidator.kt",
