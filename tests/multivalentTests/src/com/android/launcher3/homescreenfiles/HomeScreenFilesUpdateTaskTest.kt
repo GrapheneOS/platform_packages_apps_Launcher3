@@ -64,6 +64,7 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -210,13 +211,15 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(this).isEqualTo(itemToIgnore)
                 assertThat(bitmap).isEqualTo(BitmapInfo.LOW_RES_INFO)
                 assertThat(isFileSystemItemReady()).isTrue()
+                assertThat(isFileSystemItemPlaceholder()).isFalse()
                 assertThat(title).isEqualTo(fileToIgnore.displayName)
-                verify(modelWriter, times(0)).updateItemInDatabase(this)
+                verify(modelWriter, never()).updateItemInDatabase(this)
             }
             with(get(1) as WorkspaceItemInfo) {
                 assertThat(this).isEqualTo(itemToUpdate)
                 assertThat(bitmap).isEqualTo(iconsByUri[itemToUpdate.intent?.data])
                 assertThat(isFileSystemItemReady()).isTrue()
+                assertThat(isFileSystemItemPlaceholder()).isFalse()
                 assertThat(title).isEqualTo(fileToUpdate.displayName)
                 verify(modelWriter).updateItemInDatabase(this)
             }
@@ -226,6 +229,7 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
                 assertThat(isFileSystemItemReady()).isTrue()
+                assertThat(isFileSystemItemPlaceholder()).isFalse()
                 assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
                 assertThat(intent?.flags).isEqualTo(itemToAdd.intent?.flags)
                 assertThat(intent?.scheme).isEqualTo(itemToAdd.intent?.scheme)
@@ -238,11 +242,9 @@ class HomeScreenFilesUpdateTaskTest {
                 verify(modelWriter).addItemsToDatabase(listOf(this))
             }
             verifyNoMoreInteractions(modelWriter)
+            verify(statsLogger).withCardinality(3)
+            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COUNT)
         }
-
-        verify(statsLogger, times(1)).withCardinality(3)
-        verify(statsLogger, times(1))
-            .log(StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COUNT)
     }
 
     @Test
@@ -294,7 +296,7 @@ class HomeScreenFilesUpdateTaskTest {
     }
 
     @Test
-    fun testExecuteUpdateWhichAddsAnItem() {
+    fun testExecuteIncrementalUpdateWhichAddsAnItem() {
         // Create file system backed items.
         val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
         val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
@@ -341,6 +343,7 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
                 assertThat(isFileSystemItemReady()).isTrue()
+                assertThat(isFileSystemItemPlaceholder()).isFalse()
                 assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
                 assertThat(intent?.flags).isEqualTo(itemToAdd.intent?.flags)
                 assertThat(intent?.scheme).isEqualTo(itemToAdd.intent?.scheme)
@@ -353,14 +356,13 @@ class HomeScreenFilesUpdateTaskTest {
                 verify(modelWriter).addItemsToDatabase(listOf(this))
             }
             verifyNoMoreInteractions(modelWriter)
+            verifyNoInteractions(statsLogger)
         }
-
-        verifyNoInteractions(statsLogger)
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
-    fun testExecuteUpdateWhichAddsItemWhenMaxItemCountRestrictionsAreImposed() {
+    fun testExecuteIncrementalUpdateWhichAddsItemWhenMaxItemCountRestrictionsAreImposed() {
         // Create files.
         val fileList = buildList {
             repeat(HomeScreenFilesUpdateTask.MAX_ITEM_COUNT) {
@@ -405,7 +407,7 @@ class HomeScreenFilesUpdateTaskTest {
     }
 
     @Test
-    fun testExecuteUpdateWhichFailedToAddAndFindSpaceForNewItem() {
+    fun testExecuteIncrementalUpdateWhichFailedToAddAndFindSpaceForNewItem() {
         // Create file system backed items.
         val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
         val itemToAdd = createItem(fileToAdd)
@@ -437,7 +439,7 @@ class HomeScreenFilesUpdateTaskTest {
     }
 
     @Test
-    fun testExecuteUpdateWhichDeletesAnItem() {
+    fun testExecuteIncrementalUpdateWhichDeletesAnItem() {
         // Create file system backed items.
         val fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
         val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
@@ -454,12 +456,11 @@ class HomeScreenFilesUpdateTaskTest {
         // Verify expected data model modifications.
         assertThat(items).containsExactly(itemToIgnore)
         verifyNoMoreInteractions(modelWriter)
-
         verifyNoInteractions(statsLogger)
     }
 
     @Test
-    fun testExecuteUpdateWhichUpdatesAnItem() {
+    fun testExecuteIncrementalUpdateWhichUpdatesAnItem() {
         // Create file system backed items.
         val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
@@ -479,16 +480,16 @@ class HomeScreenFilesUpdateTaskTest {
         with(itemToUpdate) {
             assertThat(bitmap).isEqualTo(iconsByUri[intent?.data])
             assertThat(isFileSystemItemReady()).isTrue()
+            assertThat(isFileSystemItemPlaceholder()).isFalse()
             assertThat(title).isEqualTo(fileToUpdate.displayName)
             verify(modelWriter).updateItemInDatabase(this)
         }
         verifyNoMoreInteractions(modelWriter)
-
         verifyNoInteractions(statsLogger)
     }
 
     @Test
-    fun testExecuteUpdateWhichUpdatesAnItemByPlaceholderId() {
+    fun testExecuteIncrementalUpdateWhichUpdatesAnItemByPlaceholderId() {
         // Create file system backed items.
         var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
         val itemToUpdate = createItem(fileToUpdate, isPlaceholder = true)
@@ -510,6 +511,158 @@ class HomeScreenFilesUpdateTaskTest {
         assertThat(items).containsExactly(itemToUpdate)
         with(itemToUpdate) {
             assertThat(isFileSystemItemPlaceholder()).isFalse()
+            assertThat(title).isEqualTo(fileToUpdate.displayName)
+            verify(modelWriter).updateItemInDatabase(this)
+        }
+        verifyNoMoreInteractions(modelWriter)
+        verifyNoInteractions(statsLogger)
+    }
+
+    @Test
+    fun testExecutePlaceholderUpdateWhichAddsAnItem() {
+        // Create file system backed items.
+        var fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
+        val itemToAdd = createItem(fileToAdd)
+        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val itemToIgnore = createItem(fileToIgnore)
+
+        // Mock space finding for [itemToAdd].
+        whenever(
+                workspaceItemSpaceFinder.findSpaceForItem(
+                    argThat { knownItems -> knownItems.isEmpty() },
+                    eq(itemToAdd.spanX),
+                    eq(itemToAdd.spanY),
+                    eq(IntSet()),
+                    eq(
+                        WorkspaceItemCoordinates(
+                            itemToAdd.screenId,
+                            itemToAdd.cellX,
+                            itemToAdd.cellY,
+                        )
+                    ),
+                )
+            )
+            .thenAnswer { it.getArgument(4) }
+
+        // Mock data model.
+        items.add(itemToIgnore)
+
+        // Execute update.
+        val update =
+            createPlaceholderUpdate(
+                fileToAdd.uri,
+                file = fileToAdd,
+                HomeScreenFilesUpdate.Extras.builder()
+                    .findSpaceStartingFrom(itemToAdd)
+                    .placeholderItemId(itemToAdd.id)
+                    .build(),
+            )
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        with(items) {
+            assertThat(size).isEqualTo(2)
+            assertThat(get(0)).isEqualTo(itemToIgnore)
+            with(get(1) as WorkspaceItemInfo) {
+                assertThat(bitmap).isEqualTo(BitmapInfo.LOW_RES_INFO)
+                assertThat(cellX).isEqualTo(itemToAdd.cellX)
+                assertThat(cellY).isEqualTo(itemToAdd.cellY)
+                assertThat(container).isEqualTo(itemToAdd.container)
+                assertThat(isFileSystemItemReady()).isTrue()
+                assertThat(isFileSystemItemPlaceholder()).isTrue()
+                assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
+                assertThat(intent?.flags).isEqualTo(itemToAdd.intent?.flags)
+                assertThat(intent?.scheme).isEqualTo(itemToAdd.intent?.scheme)
+                assertThat(itemType).isEqualTo(itemToAdd.itemType)
+                assertThat(screenId).isEqualTo(itemToAdd.screenId)
+                assertThat(spanX).isEqualTo(itemToAdd.spanX)
+                assertThat(spanY).isEqualTo(itemToAdd.spanY)
+                assertThat(title).isEqualTo(itemToAdd.title)
+                assertThat(user).isEqualTo(itemToAdd.user)
+                verify(modelWriter).addItemsToDatabase(listOf(this))
+            }
+            verifyNoMoreInteractions(modelWriter)
+            verifyNoInteractions(statsLogger)
+        }
+    }
+
+    @Test
+    fun testExecutePlaceholderUpdateWhichDeletesAnItem() {
+        // Create file system backed items.
+        var fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
+        val itemToDelete = createItem(fileToDelete, isPlaceholder = true)
+        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val itemToIgnore = createItem(fileToIgnore)
+
+        // Mock data model.
+        items.addAll(listOf(itemToDelete, itemToIgnore))
+
+        // Execute update.
+        val update =
+            createPlaceholderUpdate(
+                fileToDelete.uri,
+                file = null,
+                HomeScreenFilesUpdate.Extras.builder().placeholderItemId(itemToDelete.id).build(),
+            )
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items).containsExactly(itemToIgnore)
+        verifyNoMoreInteractions(modelWriter)
+        verifyNoInteractions(statsLogger)
+    }
+
+    @Test
+    fun testExecutePlaceholderUpdateWhichIgnoresAnItem() {
+        // Create file system backed item.
+        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val itemToIgnore = createItem(fileToIgnore, isPlaceholder = false)
+
+        // Mock data model.
+        items.add(itemToIgnore)
+
+        // Execute update.
+        // NOTE: Even though the [itemToIgnore] is being targeted via the supplied extras it should
+        // be ignored during the placeholder update since it has already been finalized.
+        val update =
+            createPlaceholderUpdate(
+                fileToIgnore.uri,
+                file = null,
+                HomeScreenFilesUpdate.Extras.builder().placeholderItemId(itemToIgnore.id).build(),
+            )
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items).containsExactly(itemToIgnore)
+        verifyNoMoreInteractions(modelWriter)
+        verifyNoInteractions(statsLogger)
+    }
+
+    @Test
+    fun testExecutePlaceholderUpdateWhichUpdatesAnItem() {
+        // Create file system backed items.
+        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val itemToIgnore = createItem(fileToIgnore)
+        var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
+        val itemToUpdate = createItem(fileToUpdate, isPlaceholder = true)
+
+        // Mock data model.
+        items.addAll(listOf(itemToIgnore, itemToUpdate))
+
+        // Execute update.
+        fileToUpdate = fileToUpdate.copy(displayName = "updated.txt")
+        val update =
+            createPlaceholderUpdate(
+                fileToUpdate.uri,
+                fileToUpdate,
+                HomeScreenFilesUpdate.Extras.builder().placeholderItemId(itemToUpdate.id).build(),
+            )
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items).containsExactly(itemToIgnore, itemToUpdate)
+        with(itemToUpdate) {
+            assertThat(isFileSystemItemPlaceholder()).isTrue()
             assertThat(title).isEqualTo(fileToUpdate.displayName)
             verify(modelWriter).updateItemInDatabase(this)
         }
@@ -574,6 +727,12 @@ class HomeScreenFilesUpdateTaskTest {
         file: HomeScreenFile?,
         extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
     ) = HomeScreenFilesUpdate.createIncrementalUpdate(uri, supplyAsync { file }, user, extras)
+
+    private fun createPlaceholderUpdate(
+        uri: Uri,
+        file: HomeScreenFile?,
+        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
+    ) = HomeScreenFilesUpdate.createPlaceholderUpdate(uri, supplyAsync { file }, user, extras)
 
     private fun createItem(
         file: HomeScreenFile,

@@ -38,6 +38,8 @@ private constructor(
         DELAYED_INIT,
         /** See [createIncrementalUpdate]. */
         INCREMENTAL_UPDATE,
+        /** See [createPlaceholderUpdate]. */
+        PLACEHOLDER_UPDATE,
     }
 
     /** Returns whether this is a delayed initialization. */
@@ -47,6 +49,10 @@ private constructor(
     /** Returns whether this is an incremental update. */
     val isIncrementalUpdate: Boolean
         get() = type == Type.INCREMENTAL_UPDATE
+
+    /** Returns whether this is a placeholder update. */
+    val isPlaceholderUpdate: Boolean
+        get() = type == Type.PLACEHOLDER_UPDATE
 
     companion object {
         /**
@@ -88,6 +94,27 @@ private constructor(
                 extras = extras,
                 filesByUri = file.thenApply { mapOf(uri to it) },
                 type = Type.INCREMENTAL_UPDATE,
+                user = user,
+            )
+
+        /**
+         * Creates an update for a single item placeholder shown on the home screen.
+         *
+         * @param uri The URI of the file item placeholder that was updated.
+         * @param file The file item placeholder that was updated.
+         * @param user The user for which a file item placeholder was updated.
+         */
+        @JvmStatic
+        fun createPlaceholderUpdate(
+            uri: Uri,
+            file: CompletableFuture<HomeScreenFile?>,
+            user: UserHandle,
+            extras: Extras,
+        ) =
+            HomeScreenFilesUpdate(
+                extras = extras,
+                filesByUri = file.thenApply { mapOf(uri to it) },
+                type = Type.PLACEHOLDER_UPDATE,
                 user = user,
             )
     }

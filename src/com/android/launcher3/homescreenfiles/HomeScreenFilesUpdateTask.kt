@@ -29,6 +29,7 @@ import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.DELAYED_INIT
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.INCREMENTAL_UPDATE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.PLACEHOLDER_UPDATE
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COUNT
@@ -82,7 +83,7 @@ constructor(
         dataModel: BgDataModel,
         apps: AllAppsList,
     ) {
-        Log.d(TAG, "Executing update")
+        Log.d(TAG, "Executing update (${update.type})")
 
         val filesByUri = update.filesByUri.get()
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
@@ -117,6 +118,18 @@ constructor(
                                 } else {
                                     Pair(null, false)
                                 }
+                            PLACEHOLDER_UPDATE ->
+                                // NOTE: During placeholder updates, only the item being updated is
+                                // a candidate for deletion and even then only if it has not already
+                                // been finalized.
+                                if (
+                                    itemInfo.hasId(update.extras.placeholderItemId) &&
+                                        itemInfo.isFileSystemItemPlaceholder()
+                                ) {
+                                    Pair(filesByUri.values.first(), true)
+                                } else {
+                                    Pair(null, false)
+                                }
                         }
 
                     if (file == null) {
@@ -134,11 +147,9 @@ constructor(
                     }
 
                     // NOTE: The presence of a file item in an update implies that the file system
-                    // is ready so the associated shortcut no longer needs to be disabled. It also
-                    // implies that the item has been finalized if it was previously a placeholder.
-                    itemInfo.apply(file, forceIconUpdate = true)
+                    // is ready so the associated shortcut no longer needs to be disabled.
+                    itemInfo.apply(file, forceIconUpdate = true, update)
                     itemInfo.setFileSystemItemReady(true)
-                    itemInfo.setFileSystemItemPlaceholder(false)
 
                     return@updateAndCollectWorkspaceItemInfos true
                 },
@@ -240,7 +251,7 @@ constructor(
                     }
                     .map { coords ->
                         WorkspaceItemInfo()
-                            .apply(file, forceIconUpdate = false)
+                            .apply(file, forceIconUpdate = false, update)
                             .apply(coords::applyTo)
                             .also { knownItems.add(it) }
                     }
@@ -277,11 +288,19 @@ constructor(
         }
     }
 
-    private fun WorkspaceItemInfo.apply(file: HomeScreenFile, forceIconUpdate: Boolean) = apply {
+    private fun WorkspaceItemInfo.apply(
+        file: HomeScreenFile,
+        forceIconUpdate: Boolean,
+        update: HomeScreenFilesUpdate,
+    ) = apply {
         intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
         itemType = HomeScreenFilesUtils.buildItemType(file)
         title = file.displayName
         user = file.user
+
+        // The presence of a file in a placeholder update implies that the item is serving as a
+        // placeholder; the presence of a file in other update types implies the opposite.
+        setFileSystemItemPlaceholder(update.isPlaceholderUpdate)
 
         if (forceIconUpdate) {
             // Update icon in cache.
