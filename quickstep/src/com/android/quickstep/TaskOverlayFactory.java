@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import com.android.launcher3.R;
+import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.SystemShortcut;
@@ -337,8 +338,9 @@ public class TaskOverlayFactory {
         protected void showBlockedByPolicyMessage() {
             ActivityContext activityContext = ActivityContext.lookupContext(
                     mTaskContainer.getTaskView().getContext());
-            String message = activityContext.getStringCache() != null
-                    ? activityContext.getStringCache().disabledByAdminMessage
+            StringCache stringCache = activityContext.getStringCache();
+            String message = stringCache != null && stringCache.disabledByAdminMessage != null
+                    ? stringCache.disabledByAdminMessage
                     : mTaskContainer.getTaskView().getContext().getString(
                             R.string.blocked_by_policy);
 
