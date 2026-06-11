@@ -16,6 +16,8 @@
 
 package com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout
 
+import android.graphics.Point
+import android.graphics.Rect
 import com.android.launcher3.model.data.ItemInfo
 
 /** Size of the Workspace grid used for the ChooseLayoutState. */
@@ -26,4 +28,11 @@ data class ChooseLayoutState(
     val chooseLayoutGridSize: ChooseLayoutGridSize = ChooseLayoutGridSize(0, 0),
     val layouts: List<List<ItemInfo>> = listOf(),
     val selectedLayout: Int = 0,
+    val cellSize: Point = Point(0, 0),
+    val widgetPadding: Rect = Rect(0, 0, 0, 0),
+    val cellLayoutBorderSpacePxX: Int = 0,
+    val cellLayoutBorderSpacePxY: Int = 0,
+    val cellAspectRatio: Float = 0f,
+    val topInsetPx: Int = 0,
+    val bottomInsetPx: Int = 0,
 )

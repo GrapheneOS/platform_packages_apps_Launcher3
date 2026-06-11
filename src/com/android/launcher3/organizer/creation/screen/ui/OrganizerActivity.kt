@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.creation.screen.ui
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -77,6 +78,7 @@ class OrganizerActivity : ComponentActivity() {
         val appComponent = (application as LauncherApplication).appComponent
 
         organizerComponent = appComponent.getOrganizerComponentBuilder().build()
+        organizerComponent.getDeviceProfileRepository().update(this)
 
         val sessionInstanceId = organizerComponent.getSessionInstanceId()
         val statsLogManager =
@@ -188,6 +190,11 @@ class OrganizerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         BlurController(this).apply()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        organizerComponent.getDeviceProfileRepository().update(this)
     }
 
     companion object {

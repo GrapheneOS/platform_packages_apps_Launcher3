@@ -63,23 +63,28 @@ import com.android.launcher3.widgetpicker.ui.components.ImageScaledDimensions
 import com.android.launcher3.widgetpicker.ui.components.WidgetPreviewHostView
 import kotlin.math.roundToInt
 
-/** Renders a different types of preview for an appwidget. */
+/**
+ * Renders a scaled preview of a widget.
+ *
+ * @param sizeInfo Sizing specifications of the widget on the home screen grid, including its ideal
+ *   dimensions ([WidgetSizeInfo.widthPx], [WidgetSizeInfo.heightPx]) and the cell layout container
+ *   dimensions ([WidgetSizeInfo.containerWidthPx], [WidgetSizeInfo.containerHeightPx]) in the
+ *   picker list.
+ * @param cardSize The actual DP size (width and height) of the Composable card where this preview
+ *   is being displayed. The widget will be laid out at its ideal size and then scaled down to fit
+ *   within these dimensions.
+ */
 @Composable
 fun WidgetPreview(
     sizeInfo: WidgetSizeInfo,
     widgetInfoPreview: DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
+    cardSize: DpSize,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
 
     val widgetRadius = dimensionResource(android.R.dimen.system_app_widget_background_radius)
-
-    val density = LocalDensity.current
-    val containerSize =
-        with(density) {
-            DpSize(sizeInfo.containerWidthPx.toDp(), sizeInfo.containerHeightPx.toDp())
-        }
 
     val preview =
         when {
@@ -113,13 +118,12 @@ fun WidgetPreview(
                 .hoverable(interactionSource = interactionSource)
     ) {
         when (preview) {
-            is WidgetPreview.PlaceholderWidgetPreview ->
-                PlaceholderWidgetPreview(size = containerSize)
+            is WidgetPreview.PlaceholderWidgetPreview -> PlaceholderWidgetPreview(size = cardSize)
 
             is WidgetPreview.BitmapWidgetPreview ->
                 BitmapWidgetPreview(
                     bitmap = preview.bitmap,
-                    size = containerSize,
+                    size = cardSize,
                     widgetRadius = widgetRadius,
                 )
 
@@ -128,6 +132,7 @@ fun WidgetPreview(
                     remoteViews = preview.remoteViews,
                     widgetInfo = widgetInfoPreview!!.providerInfo,
                     sizeInfo = sizeInfo,
+                    cardSize = cardSize,
                     widgetRadius = widgetRadius,
                 )
             }
@@ -137,6 +142,7 @@ fun WidgetPreview(
                     previewLayoutProviderInfo = preview.providerInfo,
                     widgetInfo = widgetInfoPreview!!.providerInfo,
                     sizeInfo = sizeInfo,
+                    cardSize = cardSize,
                     widgetRadius = widgetRadius,
                 )
             }
@@ -218,17 +224,14 @@ private fun RemoteViewsWidgetPreview(
     previewLayoutProviderInfo: AppWidgetProviderInfo? = null,
     widgetInfo: AppWidgetProviderInfo,
     sizeInfo: WidgetSizeInfo,
+    cardSize: DpSize,
     widgetRadius: Dp,
 ) {
     val context = LocalContext.current
-    val appWidgetHostView by
+    val appWidgetHostView =
         remember(sizeInfo, widgetInfo) {
-            derivedStateOf {
-                WidgetPreviewHostView(context).apply {
-                    setContainerSizePx(
-                        IntSize(sizeInfo.containerWidthPx, sizeInfo.containerHeightPx)
-                    )
-                }
+            WidgetPreviewHostView(context).apply {
+                setContainerSizePx(IntSize(sizeInfo.widthPx, sizeInfo.heightPx))
             }
         }
 
@@ -239,17 +242,14 @@ private fun RemoteViewsWidgetPreview(
                     // Preview can be dragged / clicked. But we don't support keyboard focus as
                     // the details is focusable.
                     .focusProperties { canFocus = false }
-                    .wrapContentSize()
+                    .scaleToFit(cardSize.width, cardSize.height)
                     .clip(RoundedCornerShape(widgetRadius)),
             factory = { appWidgetHostView },
             update = { view ->
                 // if preview.remoteViews is null, initial layout will render.
                 // the databasePreviewLoader overwrites the initial layout in "preview.providerInfo"
                 // to be the previewLayout.
-                view.setAppWidget(
-                    /*appWidgetId=*/ NO_OP_APP_WIDGET_ID,
-                    /*info=*/ previewLayoutProviderInfo ?: widgetInfo,
-                )
+                view.setAppWidget(NO_OP_APP_WIDGET_ID, previewLayoutProviderInfo ?: widgetInfo)
                 view.updateAppWidget(remoteViews)
             },
             onReset = {}, // enable reuse ("update" sets the and preview info)

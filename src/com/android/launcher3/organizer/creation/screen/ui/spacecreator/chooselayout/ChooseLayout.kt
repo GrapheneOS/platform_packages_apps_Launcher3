@@ -16,6 +16,9 @@
 
 package com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout
 
+import android.graphics.Point
+import android.graphics.Rect
+import android.util.Size
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.compose.foundation.background
@@ -54,16 +57,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.launcher3.BubbleTextView
-import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.HorizontalPagerDotsWithArrows
@@ -79,6 +81,7 @@ import com.android.launcher3.organizer.creation.screen.ui.components.CellLayoutC
 import com.android.launcher3.organizer.creation.screen.ui.components.ItemLocation
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
+import com.android.launcher3.widget.util.WidgetSizes
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import com.android.launcher3.widgetpicker.shared.model.WidgetSizeInfo
 import kotlinx.coroutines.launch
@@ -116,40 +119,48 @@ fun ChooseLayout(
                         y = state.chooseLayoutGridSize.y,
                     )
 
-                val context = LocalContext.current
-                val deviceProfile =
-                    remember(context) {
-                        InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
-                    }
-                val workspaceProfile = deviceProfile.workspaceProfile
-
-                val cellAspectRatio =
-                    remember(workspaceProfile) {
-                        workspaceProfile.cellWidthPx.toFloat() /
-                            workspaceProfile.cellHeightPx.toFloat()
-                    }
-
                 val density = LocalDensity.current
-                val (cellLayoutBorderSpaceHorizontal, cellLayoutBorderSpaceVertical) =
-                    remember(density, workspaceProfile) {
-                        with(density) {
-                            workspaceProfile.cellLayoutBorderSpacePx.x.toDp() to
-                                workspaceProfile.cellLayoutBorderSpacePx.y.toDp()
-                        }
+                val (
+                    topInsetDp,
+                    bottomInsetDp,
+                    cellLayoutBorderSpaceHorizontal,
+                    cellLayoutBorderSpaceVertical,
+                ) = remember(
+                    density,
+                    state.topInsetPx,
+                    state.bottomInsetPx,
+                    state.cellLayoutBorderSpacePxX,
+                    state.cellLayoutBorderSpacePxY,
+                ) {
+                    with(density) {
+                        listOf(
+                            state.topInsetPx.toDp(),
+                            state.bottomInsetPx.toDp(),
+                            state.cellLayoutBorderSpacePxX.toDp(),
+                            state.cellLayoutBorderSpacePxY.toDp(),
+                        )
                     }
+                }
 
                 val cardSize =
-                    remember(screenWidth, screenHeight, deviceProfile, gridSize, density) {
-                        val topInset = with(density) { deviceProfile.insets.top.toDp() }
-                        val bottomInset = with(density) { deviceProfile.insets.bottom.toDp() }
+                    remember(
+                        screenWidth,
+                        screenHeight,
+                        topInsetDp,
+                        bottomInsetDp,
+                        state.cellAspectRatio,
+                        state.chooseLayoutGridSize,
+                        cellLayoutBorderSpaceHorizontal,
+                        cellLayoutBorderSpaceVertical,
+                    ) {
                         ChooseLayoutMath.calculateCardSize(
                             screenWidth = screenWidth,
                             screenHeight = screenHeight,
-                            topInset = topInset,
-                            bottomInset = bottomInset,
-                            cellAspectRatio = cellAspectRatio,
-                            gridColumns = gridSize.x,
-                            gridRows = gridSize.y,
+                            topInset = topInsetDp,
+                            bottomInset = bottomInsetDp,
+                            cellAspectRatio = state.cellAspectRatio,
+                            gridColumns = state.chooseLayoutGridSize.x,
+                            gridRows = state.chooseLayoutGridSize.y,
                             cellLayoutBorderSpaceHorizontal = cellLayoutBorderSpaceHorizontal,
                             cellLayoutBorderSpaceVertical = cellLayoutBorderSpaceVertical,
                         )
@@ -183,6 +194,10 @@ fun ChooseLayout(
                                     cellLayoutBorderSpaceHorizontal,
                                     cellLayoutBorderSpaceVertical,
                                 ),
+                            state.cellLayoutBorderSpacePxX,
+                            state.cellLayoutBorderSpacePxY,
+                            state.cellSize,
+                            state.widgetPadding,
                             getWidgetPreviewInfo = getWidgetPreviewInfo,
                         )
                     }
@@ -235,6 +250,10 @@ fun LayoutPreview(
     width: Dp,
     height: Dp,
     spacing: CellLayoutComposeItemSpacing,
+    cellLayoutBorderSpacePxX: Int,
+    cellLayoutBorderSpacePxY: Int,
+    cellSize: Point,
+    widgetPadding: Rect,
     getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
 ) {
     Row(
@@ -267,10 +286,28 @@ fun LayoutPreview(
                                 Modifier.width(size.width).height(size.height),
                                 contentAlignment = Alignment.Center,
                             ) {
+                                val idealSize =
+                                    remember(
+                                        cellLayoutBorderSpacePxX,
+                                        cellLayoutBorderSpacePxY,
+                                        cellSize,
+                                        widgetPadding,
+                                        itemInfo.spanX,
+                                        itemInfo.spanY,
+                                    ) {
+                                        WidgetSizes.getWidgetSizePx(
+                                            cellLayoutBorderSpacePxX,
+                                            cellLayoutBorderSpacePxY,
+                                            cellSize,
+                                            widgetPadding,
+                                            itemInfo.spanX,
+                                            itemInfo.spanY,
+                                        )
+                                    }
                                 WidgetItemPreview(
                                     itemInfo,
-                                    size.width,
-                                    size.height,
+                                    cardSize = DpSize(size.width, size.height),
+                                    idealSize = idealSize,
                                     getWidgetPreviewInfo,
                                 )
                             }
@@ -305,36 +342,34 @@ fun LayoutPreview(
 @Composable
 private fun WidgetItemPreview(
     widgetItemInfo: LauncherAppWidgetInfo,
-    width: Dp,
-    height: Dp,
+    cardSize: DpSize,
+    idealSize: Size,
     getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
 ) {
-    val density = LocalDensity.current
-    val widthPx = with(density) { width.toPx() }.toInt()
-    val heightPx = with(density) { height.toPx() }.toInt()
     val widgetId = WidgetId(widgetItemInfo.targetComponent!!, widgetItemInfo.user)
-
     val widgetPreviewInfo =
-        produceState<DatabaseWidgetPreviewLoader.WidgetPreviewInfo?>(initialValue = null) {
+        produceState<DatabaseWidgetPreviewLoader.WidgetPreviewInfo?>(
+            initialValue = null,
+            widgetId,
+        ) {
             value = getWidgetPreviewInfo(widgetId)
         }
 
-    Box(Modifier.width(width).height(height), contentAlignment = Alignment.Center) {
-        WidgetPreview(
-            sizeInfo =
-                WidgetSizeInfo(
-                    spanX = widgetItemInfo.spanX,
-                    spanY = widgetItemInfo.spanY,
-                    widthPx = widthPx,
-                    heightPx = heightPx,
-                    containerSpanX = widgetItemInfo.spanX,
-                    containerSpanY = widgetItemInfo.spanY,
-                    containerWidthPx = widthPx,
-                    containerHeightPx = heightPx,
-                ),
-            widgetInfoPreview = widgetPreviewInfo.value,
-        )
-    }
+    WidgetPreview(
+        sizeInfo =
+            WidgetSizeInfo(
+                spanX = widgetItemInfo.spanX,
+                spanY = widgetItemInfo.spanY,
+                widthPx = idealSize.width,
+                heightPx = idealSize.height,
+                containerSpanX = 0,
+                containerSpanY = 0,
+                containerWidthPx = 0,
+                containerHeightPx = 0,
+            ),
+        widgetInfoPreview = widgetPreviewInfo.value,
+        cardSize = cardSize,
+    )
 }
 
 @Composable
