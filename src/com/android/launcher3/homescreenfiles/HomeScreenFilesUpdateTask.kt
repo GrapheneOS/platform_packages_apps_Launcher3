@@ -38,8 +38,6 @@ import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelTaskController
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.IntSet
 import dagger.assisted.Assisted
@@ -128,10 +126,10 @@ constructor(
 
                     addedItems.remove(file)
 
-                    // NOTE: If a file item is not disabled due to file system readiness, it has
-                    // already been initialized and can be ignored during delayed initialization.
-                    // This avoids unnecessary rework and interruption of any scheduled animations.
-                    if (update.isDelayedInit && !itemInfo.hasDisabledFileSystemNotReadyFlag()) {
+                    // NOTE: If a file item is ready, it has already been initialized and can be
+                    // ignored during delayed initialization. This avoids unnecessary rework and
+                    // interruption of any scheduled animations.
+                    if (update.isDelayedInit && itemInfo.isFileSystemItemReady()) {
                         return@updateAndCollectWorkspaceItemInfos false
                     }
 
@@ -139,8 +137,8 @@ constructor(
                     // is ready so the associated shortcut no longer needs to be disabled. It also
                     // implies that the item has been finalized if it was previously a placeholder.
                     itemInfo.apply(file, forceIconUpdate = true)
-                    itemInfo.removeDisabledFileSystemNotReadyFlag()
-                    itemInfo.removeDisabledFileSystemItemPlaceholderFlag()
+                    itemInfo.setFileSystemItemReady(true)
+                    itemInfo.setFileSystemItemPlaceholder(false)
 
                     return@updateAndCollectWorkspaceItemInfos true
                 },
@@ -300,22 +298,6 @@ constructor(
 
     private fun WorkspaceItemInfo.hasId(id: Int): Boolean =
         this.id != ItemInfo.NO_ID && this.id == id
-
-    private fun WorkspaceItemInfo.hasRuntimeStatusFlag(flag: Int): Boolean =
-        (runtimeStatusFlags or flag) == runtimeStatusFlags
-
-    private fun WorkspaceItemInfo.removeRuntimeStatusFlag(flag: Int) {
-        runtimeStatusFlags = runtimeStatusFlags and flag.inv()
-    }
-
-    private fun WorkspaceItemInfo.removeDisabledFileSystemItemPlaceholderFlag() =
-        removeRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER)
-
-    private fun WorkspaceItemInfo.hasDisabledFileSystemNotReadyFlag() =
-        hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY)
-
-    private fun WorkspaceItemInfo.removeDisabledFileSystemNotReadyFlag() =
-        removeRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_NOT_READY)
 
     @AssistedFactory
     interface Factory {
