@@ -552,8 +552,8 @@ constructor(
                     val drawable = context.getDrawable(R.drawable.ic_branded_spark)!!
                     val colors =
                         intArrayOf(
+                            context.getColor(android.R.color.system_primary_fixed),
                             context.getColor(android.R.color.system_accent1_500),
-                            context.getColor(android.R.color.system_accent3_500),
                         )
                     applyGradientToDrawable(context, drawable, colors)
                 } else {
