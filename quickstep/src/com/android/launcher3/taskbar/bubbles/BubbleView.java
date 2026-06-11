@@ -38,6 +38,7 @@ import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.icons.DotRenderer.IconShapeInfo;
 import com.android.wm.shell.shared.animation.Interpolators;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.BubbleInfo;
 
 // TODO: (b/276978250) This is will be similar to WMShell's BadgedImageView, it'd be nice to share.
@@ -199,15 +200,22 @@ public class BubbleView extends ConstraintLayout {
             // These actions only apply to bubbles
             info.addAction(AccessibilityNodeInfo.ACTION_DISMISS);
             if (mController != null) {
-                final AccessibilityNodeInfo.AccessibilityAction action;
                 if (mController.getBubbleBarLocation().isOnLeft(isLayoutRtl())) {
-                    action = new AccessibilityNodeInfo.AccessibilityAction(R.id.action_move_right,
-                            getResources().getString(R.string.bubble_bar_action_move_right));
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            R.id.action_move_right,
+                            getResources().getString(R.string.bubble_bar_action_move_right)));
                 } else {
-                    action = new AccessibilityNodeInfo.AccessibilityAction(R.id.action_move_left,
-                            getResources().getString(R.string.bubble_bar_action_move_left));
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            R.id.action_move_left,
+                            getResources().getString(R.string.bubble_bar_action_move_left)));
                 }
-                info.addAction(action);
+
+                if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            R.id.action_move_to_fullscreen,
+                            getResources().getString(
+                                    R.string.bubble_bar_action_move_to_fullscreen)));
+                }
             }
         }
     }
@@ -246,6 +254,12 @@ public class BubbleView extends ConstraintLayout {
             if (mController != null) {
                 mController.updateBubbleBarLocation(BubbleBarLocation.RIGHT,
                         BubbleBarLocation.UpdateSource.A11Y_ACTION_BUBBLE);
+            }
+            return true;
+        }
+        if (action == R.id.action_move_to_fullscreen) {
+            if (mController != null) {
+                mController.moveToFullscreen(this);
             }
             return true;
         }
@@ -505,5 +519,8 @@ public class BubbleView extends ConstraintLayout {
         /** Request bubble bar location to be updated to the given location */
         void updateBubbleBarLocation(BubbleBarLocation location,
                 @BubbleBarLocation.UpdateSource int source);
+
+        /** Moves the given bubble to fullscreen */
+        void moveToFullscreen(BubbleView bubble);
     }
 }
