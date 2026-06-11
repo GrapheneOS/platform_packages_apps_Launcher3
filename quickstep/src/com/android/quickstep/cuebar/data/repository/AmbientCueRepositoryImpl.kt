@@ -538,6 +538,7 @@ constructor(
         val showBrandedIcon = (themeHint?.data ?: false) && insight is DisplayInsight
 
         val attribution = display.subtitle?.toString()
+        val contentDescription = display.contentDescription?.toString()
         val providedDrawable =
             try {
                 display.icon?.loadDrawable(weakTaskbarActivityContext.get())
@@ -585,6 +586,7 @@ constructor(
                 oneTapDelayMs = DEFAULT_ONE_TAP_DELAY_MS,
                 isEnabledWithImeVisible = isEnabledWithImeVisible,
                 richCardContextHint = richCardContextHint,
+                contentDescription = contentDescription,
             )
         )
     }
@@ -687,9 +689,13 @@ constructor(
         SystemUiProxy.INSTANCE[appContext].focusState.addListener(focusListener)
         val testTitle = "Test Title"
         val testSubtitle = "Test Subtitle"
+        val testContentDescription = "Test Content Description"
         _isTestMode.dispatchValue(true)
         val displayDetails =
-            InsightDisplayDetails.Builder(testTitle).setSubtitle(testSubtitle).build()
+            InsightDisplayDetails.Builder(testTitle)
+                .setSubtitle(testSubtitle)
+                .setContentDescription(testContentDescription)
+                .build()
         val mockInsightBuilder = DisplayInsight.Builder(displayDetails)
 
         val bundle = Bundle().apply { putBoolean(RENDER_IN_CUE_BAR, true) }
