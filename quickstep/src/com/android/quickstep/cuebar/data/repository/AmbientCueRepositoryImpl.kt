@@ -21,6 +21,10 @@ import android.app.ActivityOptions
 import android.app.ActivityTaskManager
 import android.app.BroadcastOptions
 import android.app.PendingIntent
+import android.app.appfunctions.AppFunctionException
+import android.app.appfunctions.AppFunctionManager
+import android.app.appfunctions.ExecuteAppFunctionRequest
+import android.app.appfunctions.ExecuteAppFunctionResponse
 import android.app.assist.ActivityId
 import android.content.Context
 import android.content.Intent
@@ -35,7 +39,10 @@ import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.OutcomeReceiver
 import android.provider.Settings
+import android.service.personalcontext.Flags.enablePersonalContextAppFunctionsSupport
 import android.service.personalcontext.RenderToken
 import android.service.personalcontext.hint.AutofillInlineRequestHint
 import android.service.personalcontext.hint.BundleHint
@@ -472,6 +479,13 @@ constructor(
                         action.hasActionType(InsightActionDetails.ACTION_TYPE_PENDING_INTENT) -> {
                             actionPendingIntent?.let { launchPendingIntent(it) }
                         }
+                        // 3. App Function Action
+                        enablePersonalContextAppFunctionsSupport() &&
+                            action.hasActionType(InsightActionDetails.ACTION_TYPE_APP_FUNCTION) -> {
+                            action.remoteAppFunctionAction?.request?.let { request ->
+                                executeAppFunctionAction(request)
+                            }
+                        }
                     }
                     ambientCueLogger.setFulfilledWithMaStatus()
                 }
@@ -776,6 +790,24 @@ constructor(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
 
         return BitmapDrawable(context.resources, bitmap)
+    }
+
+    private fun executeAppFunctionAction(request: ExecuteAppFunctionRequest) {
+        val appFunctionManager = appContext.getSystemService(AppFunctionManager::class.java)
+        appFunctionManager?.executeAppFunction(
+            request,
+            uiExecutor,
+            CancellationSignal(),
+            object : OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException> {
+                override fun onResult(result: ExecuteAppFunctionResponse) {
+                    Log.d(TAG, "AppFunction execution complete.")
+                }
+
+                override fun onError(e: AppFunctionException) {
+                    Log.e(TAG, "Error in executing AppFunction", e)
+                }
+            },
+        )
     }
 
     companion object {
