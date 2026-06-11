@@ -28,6 +28,7 @@ import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
 import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.util.SystemUiFlagUtils.KEYGUARD_SYSUI_FLAGS
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
@@ -285,5 +286,18 @@ class TaskbarManagerTest {
 
         val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
         assertThat(resource?.sharedState?.navButtonsDarkIntensity).isEqualTo(darkIntensity)
+    }
+
+    @Test
+    fun addDisplay_propagatesKeyguardFlags() {
+        val testFlags =
+            SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING or SYSUI_STATE_NAVIGATION_BAR_DISABLED
+        context.systemUiProxy.lastSystemUiStateFlags = testFlags
+        val displayId = context.virtualDisplayRule.add()
+        val resource = taskbarManager.getPerDisplayResourceForTest(displayId)
+
+        val expectedFlags = testFlags and KEYGUARD_SYSUI_FLAGS
+
+        assertThat(resource!!.sharedState.sysuiStateFlags).isEqualTo(expectedFlags)
     }
 }

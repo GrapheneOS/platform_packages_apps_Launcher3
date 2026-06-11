@@ -43,6 +43,7 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_DESKTOP_MODE_ON_CD
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_DEVICE_LOCKED
@@ -359,6 +360,38 @@ class TaskbarStashControllerTest {
             stashController.applyState(0)
         }
         assertThat(stashController.isStashed).isTrue()
+    }
+
+    @Test
+    fun testIsStashed_secondaryDisplay_deviceLocked_isStashed() {
+        val displayId = context.virtualDisplayRule.add()
+        val secondaryActivityContext =
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(displayId))
+        val secondaryStashController = secondaryActivityContext.controllers.taskbarStashController
+
+        runOnTaskbarUiThreadSync {
+            secondaryStashController.updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, true)
+            secondaryStashController.updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED, true)
+            secondaryStashController.applyState(/* duration= */ 0)
+        }
+
+        assertThat(secondaryStashController.isStashed).isTrue()
+    }
+
+    @Test
+    fun testIsStashed_secondaryDisplay_deviceUnlocked_isNotStashed() {
+        val displayId = context.virtualDisplayRule.add()
+        val secondaryActivityContext =
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(displayId))
+        val secondaryStashController = secondaryActivityContext.controllers.taskbarStashController
+
+        runOnTaskbarUiThreadSync {
+            secondaryStashController.updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, true)
+            secondaryStashController.updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED, false)
+            secondaryStashController.applyState(/* duration= */ 0)
+        }
+
+        assertThat(secondaryStashController.isStashed).isFalse()
     }
 
     @Test
