@@ -17,15 +17,12 @@ package com.android.quickstep;
 
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
-import android.platform.test.annotations.EnableFlags;
 
 import androidx.annotation.NonNull;
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.tapl.KeyboardQuickSwitch;
-import com.android.launcher3.taskbar.KeyboardQuickSwitchController;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.ActivityStartUtils;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
@@ -57,8 +54,7 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
         DISMISS(0),
         LAUNCH_LAST_APP(0),
         LAUNCH_SELECTED_APP(1),
-        DISMISS_WHEN_GOING_HOME(1),
-        LAUNCH_LAST_MAX_TASK(KeyboardQuickSwitchController.MAX_TASKS);
+        DISMISS_WHEN_GOING_HOME(1);
 
         private final int mNumAdditionalRunningTasks;
 
@@ -167,13 +163,6 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
         runTest(TestSurface.LAUNCHED_APP, TestCase.DISMISS_WHEN_GOING_HOME);
     }
 
-    @Test
-    @EnableFlags(value = Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    @DesktopStability(flavors = LOCAL, bug = 486280168)
-    public void testLaunchLastTaskAfterMax_fromHome() {
-        runTest(TestSurface.HOME, TestCase.LAUNCH_LAST_MAX_TASK);
-    }
-
     private void runTest(@NonNull TestSurface testSurface, @NonNull TestCase testCase) {
         for (int i = 0; i < testCase.mNumAdditionalRunningTasks; i++) {
             startTestActivity(4 + i);
@@ -220,14 +209,6 @@ public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
                 break;
             case DISMISS_WHEN_GOING_HOME:
                 kqs.dismissByGoingHome();
-                break;
-            case LAUNCH_LAST_MAX_TASK:
-                kqs.moveFocusBackward();
-                if (!testSurface.mInitialFocusAtZero) {
-                    kqs.moveFocusBackward();
-                }
-                kqs.launchFocusedAppTask(
-                        ActivityStartUtils.getAppPackageName(), TEST_ACTIVITY_2_LABEL);
                 break;
             default:
                 throw new IllegalStateException("Cannot run test case: " + testCase);

@@ -452,8 +452,14 @@ constructor(
                     return true
                 }
                 try {
-                    taskbarInteractor.launchFocusedTask().get()
-                } catch (_: Exception) {}
+                    taskbarInteractor.launchFocusedTask()
+                } catch (e: Exception) {
+                    Log.e(
+                        TAG,
+                        "Error launching KQS focused task from display ${command.displayId}",
+                        e,
+                    )
+                }
 
                 return true
             }

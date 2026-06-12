@@ -21,14 +21,6 @@ import com.android.launcher3.Flags
 
 object TaskbarDesktopExperienceFlags {
     @JvmField
-    val enableAltTabKqsFlatenning: DesktopExperienceFlag =
-        DesktopExperienceFlag(
-            Flags::enableAltTabKqsFlatenning,
-            /* shouldOverrideByDevOption= */ true,
-            Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-        )
-
-    @JvmField
     val enableTaskbarA11yMoreOptionsButton: DesktopExperienceFlag =
         DesktopExperienceFlag(
             Flags::enableTaskbarA11yMoreOptionsButton,

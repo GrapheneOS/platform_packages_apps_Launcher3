@@ -256,13 +256,6 @@ flag {
 }
 
 flag {
-  name: "enable_alt_tab_kqs_flatenning"
-  namespace: "lse_desktop_experience"
-  description: "Enable Alt + Tab KQS view to show apps in flattened structure"
-  bug: "382769617"
-}
-
-flag {
   name: "enable_taskbar_behind_shade"
   namespace: "lse_desktop_experience"
   description: "Keeps taskbar behind notification shade when its pulled down"

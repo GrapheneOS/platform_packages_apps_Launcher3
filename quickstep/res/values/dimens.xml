@@ -595,8 +595,6 @@
     <dimen name="keyboard_quick_switch_taskview_width">168dp</dimen>
     <dimen name="keyboard_quick_switch_taskview_height">276dp</dimen>
     <dimen name="keyboard_quick_switch_taskview_icon_size">52dp</dimen>
-    <dimen name="keyboard_quick_switch_recents_icon_size">20dp</dimen>
-    <dimen name="keyboard_quick_switch_desktop_icon_size">32dp</dimen>
     <dimen name="keyboard_quick_switch_margin_top">56dp</dimen>
     <dimen name="keyboard_quick_switch_margin_bottom">24dp</dimen>
     <dimen name="keyboard_quick_switch_margin_ends">16dp</dimen>
