@@ -366,7 +366,7 @@ class RecentsViewUtilsTest {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureActive).thenReturn(true)
+        whenever(recentsView.isGestureAnimationOngoing).thenReturn(true)
 
         assertThat(utils.isInteractive()).isFalse()
     }
@@ -378,7 +378,7 @@ class RecentsViewUtilsTest {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureActive).thenReturn(false)
+        whenever(recentsView.isGestureAnimationOngoing).thenReturn(false)
 
         assertThat(utils.isInteractive()).isTrue()
     }
@@ -390,7 +390,7 @@ class RecentsViewUtilsTest {
                 whenever(state).thenReturn(HIDDEN)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureActive).thenReturn(false)
+        whenever(recentsView.isGestureAnimationOngoing).thenReturn(false)
 
         assertThat(utils.isInteractive()).isFalse()
     }
