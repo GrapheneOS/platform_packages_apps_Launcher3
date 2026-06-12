@@ -703,6 +703,11 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     @Override
+    public boolean isStateTransitionRunning() {
+        return mTaskbarLauncherStateController.isStateTransitionRunning();
+    }
+
+    @Override
     public RecentsViewInteractor getRecentsViewInteractor() {
         mRecentsViewInteractor =
                 mRecentsViewContainer.getRecentsViewInteractor(mRecentsViewInteractor);

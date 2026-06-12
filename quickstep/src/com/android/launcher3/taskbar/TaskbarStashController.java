@@ -1837,6 +1837,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         return sj.toString();
     }
 
+    /** Returns whether the stash animator is currently running. */
+    public boolean isStashAnimating() {
+        return mAnimator != null && mAnimator.isStarted();
+    }
+
     private class StatePropertyHolder {
         private final LongPredicate mStashCondition;
 
