@@ -474,17 +474,17 @@ public class TaskbarDragController extends DragController implements
 
     @Nullable
     private static ClipDescription createItemSystemDragClipDescription(
-            ItemInfo item, @Nullable String firstMimeType, @Nullable String secondMimeType) {
+            CharSequence title, @Nullable String firstMimeType, @Nullable String secondMimeType) {
         if (firstMimeType != null && secondMimeType != null) {
-            return new ClipDescription(item.title, new String[]{firstMimeType, secondMimeType});
+            return new ClipDescription(title, new String[]{firstMimeType, secondMimeType});
         }
 
         if (firstMimeType != null) {
-            return new ClipDescription(item.title, new String[]{firstMimeType});
+            return new ClipDescription(title, new String[]{firstMimeType});
         }
 
         if (secondMimeType != null) {
-            return new ClipDescription(item.title, new String[]{secondMimeType});
+            return new ClipDescription(title, new String[]{secondMimeType});
         }
 
         return null;
@@ -542,6 +542,10 @@ public class TaskbarDragController extends DragController implements
                     && enableTaskbarDragAndDrop();
         }
 
+        if (originalView.getTag() instanceof SingleTask) {
+            return isStartingDragToWMShell && enableTaskbarDragAndDrop();
+        }
+
         return false;
     }
 
@@ -571,7 +575,7 @@ public class TaskbarDragController extends DragController implements
                     startSystemDragToWMShell ? (item.itemType == ITEM_TYPE_DEEP_SHORTCUT
                             ? ClipDescription.MIMETYPE_APPLICATION_SHORTCUT
                             : ClipDescription.MIMETYPE_APPLICATION_ACTIVITY) : null;
-            clipDescription = createItemSystemDragClipDescription(item, internalMimeType,
+            clipDescription = createItemSystemDragClipDescription(item.title, internalMimeType,
                     pendingIntentMimeType);
             if (clipDescription == null) {
                 return false;
@@ -622,15 +626,26 @@ public class TaskbarDragController extends DragController implements
                         ObjectWrapper.wrap(item));
                 intent.putExtra(BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO, wrappedItem);
             }
-        } else if (startSystemDragToWMShell && tag instanceof SingleTask singleTask) {
+        } else if (tag instanceof SingleTask singleTask) {
+            ItemInfo item = getItemInfoFromBubbleTextView(btv);
+
             Task task = singleTask.getTask();
-            clipDescription = new ClipDescription(task.titleDescription,
-                    new String[]{
-                            ClipDescription.MIMETYPE_APPLICATION_TASK
-                    });
-            intent = new Intent();
-            intent.putExtra(Intent.EXTRA_TASK_ID, task.key.id);
-            intent.putExtra(Intent.EXTRA_USER, UserHandle.of(task.key.userId));
+            String internalMimeType =
+                    startSystemDragForLauncher ? BaseItemDragListener.getInternalMimeTypeForItem(
+                            item) : null;
+            String pendingIntentMimeType =
+                    startSystemDragToWMShell ? ClipDescription.MIMETYPE_APPLICATION_TASK : null;
+            clipDescription = createItemSystemDragClipDescription(task.titleDescription,
+                    internalMimeType, pendingIntentMimeType);
+            if (clipDescription == null) {
+                return false;
+            }
+
+            if (startSystemDragToWMShell) {
+                intent = new Intent();
+                intent.putExtra(Intent.EXTRA_TASK_ID, task.key.id);
+                intent.putExtra(Intent.EXTRA_USER, UserHandle.of(task.key.userId));
+            }
         } else {
             return false;
         }
