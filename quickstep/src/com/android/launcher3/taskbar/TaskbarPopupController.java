@@ -17,10 +17,12 @@ package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
 import static com.android.launcher3.model.data.AppInfo.COMPONENT_KEY_COMPARATOR;
 import static com.android.launcher3.model.data.AppInfo.PACKAGE_KEY_COMPARATOR;
 import static com.android.launcher3.popup.PopupEventLoggerKt.logEvent;
+import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.window.flags.Flags.enableOverflowButtonForTaskbarPinnedItems;
 
 import android.os.UserHandle;
@@ -82,6 +84,21 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     private static final SystemShortcut.Factory<BaseTaskbarContext>
             UNINSTALL_APP = new SystemShortcut.UninstallAppFactory<>(/* privateSpaceOnly= */ false);
 
+    private static final SystemShortcut.Factory<BaseTaskbarContext> WIDGETS_FACTORY =
+            new SystemShortcut.WidgetsFactory<>();
+
+    private static final SystemShortcut.Factory<BaseTaskbarContext> WIDGETS =
+            (context, itemInfo, originalView) -> {
+                if (!allAppsSurface()) {
+                    return null;
+                }
+                if (itemInfo.container != CONTAINER_ALL_APPS
+                        && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION) {
+                    return null;
+                }
+                return WIDGETS_FACTORY.getShortcut(context, itemInfo, originalView);
+            };
+
     private final TaskbarActivityContext mContext;
 
     // Initialized in init.
@@ -122,6 +139,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         ArrayList<SystemShortcut.Factory<BaseTaskbarContext>> shortcuts = new ArrayList<>();
         shortcuts.add(mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory());
         shortcuts.add(APP_INFO);
+        shortcuts.add(WIDGETS);
         if (Flags.enableDesktopAllAppsUninstall()) {
             shortcuts.add((context, itemInfo, originalView) -> {
                 if (itemInfo.container != CONTAINER_ALL_APPS) {
@@ -162,7 +180,8 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     @Override
     public Popup show(@NonNull View view) {
         if (PopupController.shouldUseInjectablePopupController()) {
-            return mContext.getActivityComponent().getPopupController().show(view);
+            BaseTaskbarContext context = ActivityContext.lookupContext(view.getContext());
+            return context.getActivityComponent().getPopupController().show(view);
         }
         if (view instanceof FolderIcon folder) {
             return showPopupContainerForFolder(folder);

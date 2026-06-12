@@ -27,6 +27,9 @@ import com.android.launcher3.LauncherModel
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.DELAYED_INIT
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.INCREMENTAL_UPDATE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate.Type.PLACEHOLDER_UPDATE
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COUNT
@@ -36,7 +39,6 @@ import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelTaskController
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.IntSet
 import dagger.assisted.Assisted
@@ -81,13 +83,12 @@ constructor(
         dataModel: BgDataModel,
         apps: AllAppsList,
     ) {
-        Log.d(TAG, "Executing update")
+        Log.d(TAG, "Executing update (${update.type})")
 
         val filesByUri = update.filesByUri.get()
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
         val deletedItems = mutableSetOf<Int>()
         val existingItems = mutableListOf<ItemInfo>()
-        val isDelayedInit = update.isDelayedInit
 
         dataModel
             .updateAndCollectWorkspaceItemInfos(
@@ -101,41 +102,54 @@ constructor(
                     existingItems.add(itemInfo)
 
                     val uri = itemInfo.intent?.data
-                    val placeholderItemId = update.extras.placeholderItemId
 
-                    val file =
-                        when {
-                            // NOTE: Placeholders are only used for incremental updates.
-                            placeholderItemId != ItemInfo.NO_ID &&
-                                itemInfo.id == placeholderItemId &&
-                                filesByUri.size == 1 -> filesByUri.values.first()
-                            uri != null -> filesByUri[uri]
-                            else -> null
+                    val (file, deleteItemIfFileAbsent) =
+                        when (update.type) {
+                            DELAYED_INIT ->
+                                // NOTE: During delayed init, any item without a file is deleted.
+                                Pair(uri?.run(filesByUri::get), true)
+                            INCREMENTAL_UPDATE ->
+                                // NOTE: During incremental updates, only the item being updated is
+                                // a candidate for deletion.
+                                if (itemInfo.hasId(update.extras.placeholderItemId)) {
+                                    Pair(filesByUri.values.first(), true)
+                                } else if (uri != null && filesByUri.containsKey(uri)) {
+                                    Pair(filesByUri[uri], true)
+                                } else {
+                                    Pair(null, false)
+                                }
+                            PLACEHOLDER_UPDATE ->
+                                // NOTE: During placeholder updates, only the item being updated is
+                                // a candidate for deletion and even then only if it has not already
+                                // been finalized.
+                                if (
+                                    itemInfo.hasId(update.extras.placeholderItemId) &&
+                                        itemInfo.isFileSystemItemPlaceholder()
+                                ) {
+                                    Pair(filesByUri.values.first(), true)
+                                } else {
+                                    Pair(null, false)
+                                }
                         }
 
                     if (file == null) {
-                        // NOTE: File items which are absent from an update should only result in
-                        // removal from the workspace if: (a) this is a delayed initialization of
-                        // all file system items, or (b) we are processing a file item deletion.
-                        if (isDelayedInit || filesByUri.containsKey(uri)) {
-                            deletedItems.add(itemInfo.id)
-                        }
+                        if (deleteItemIfFileAbsent) deletedItems.add(itemInfo.id)
                         return@updateAndCollectWorkspaceItemInfos false
                     }
 
                     addedItems.remove(file)
 
-                    // NOTE: If a file item is not disabled due to file system readiness, it has
-                    // already been initialized and can be ignored during delayed initialization.
-                    // This avoids unnecessary rework and interruption of any scheduled animations.
-                    if (isDelayedInit && !itemInfo.hasDisabledFileSystemNotReadyFlag()) {
+                    // NOTE: If a file item is ready, it has already been initialized and can be
+                    // ignored during delayed initialization. This avoids unnecessary rework and
+                    // interruption of any scheduled animations.
+                    if (update.isDelayedInit && itemInfo.isFileSystemItemReady()) {
                         return@updateAndCollectWorkspaceItemInfos false
                     }
 
                     // NOTE: The presence of a file item in an update implies that the file system
                     // is ready so the associated shortcut no longer needs to be disabled.
-                    itemInfo.apply(file, forceIconUpdate = true)
-                    itemInfo.removeDisabledFileSystemNotReadyFlag()
+                    itemInfo.apply(file, forceIconUpdate = true, update)
+                    itemInfo.setFileSystemItemReady(true)
 
                     return@updateAndCollectWorkspaceItemInfos true
                 },
@@ -147,10 +161,10 @@ constructor(
                 }
                 processUpdatedItems(updatedItems, taskController)
                 processDeletedItems(deletedItems, taskController)
-                processAddedItems(addedItems, update.extras, taskController)
+                processAddedItems(addedItems, taskController, update)
             }
 
-        if (isDelayedInit) {
+        if (update.isDelayedInit) {
             filesByUri.values
                 .count { it != null }
                 .takeIf { it > 0 }
@@ -212,8 +226,8 @@ constructor(
 
     private fun processAddedItems(
         addedItems: List<HomeScreenFile>,
-        extras: HomeScreenFilesUpdate.Extras,
         taskController: ModelTaskController,
+        update: HomeScreenFilesUpdate,
     ) {
         if (addedItems.isEmpty()) {
             return
@@ -232,12 +246,12 @@ constructor(
                             /* spanX= */ HOME_SCREEN_FILE_ICON_SPAN,
                             /* spanY= */ HOME_SCREEN_FILE_ICON_SPAN,
                             /* excludedScreens= */ IntSet(),
-                            extras.findSpaceStartingFrom,
+                            update.extras.findSpaceStartingFrom,
                         )
                     }
                     .map { coords ->
                         WorkspaceItemInfo()
-                            .apply(file, forceIconUpdate = false)
+                            .apply(file, forceIconUpdate = false, update)
                             .apply(coords::applyTo)
                             .also { knownItems.add(it) }
                     }
@@ -274,11 +288,19 @@ constructor(
         }
     }
 
-    private fun WorkspaceItemInfo.apply(file: HomeScreenFile, forceIconUpdate: Boolean) = apply {
+    private fun WorkspaceItemInfo.apply(
+        file: HomeScreenFile,
+        forceIconUpdate: Boolean,
+        update: HomeScreenFilesUpdate,
+    ) = apply {
         intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
         itemType = HomeScreenFilesUtils.buildItemType(file)
         title = file.displayName
         user = file.user
+
+        // The presence of a file in a placeholder update implies that the item is serving as a
+        // placeholder; the presence of a file in other update types implies the opposite.
+        setFileSystemItemPlaceholder(update.isPlaceholderUpdate)
 
         if (forceIconUpdate) {
             // Update icon in cache.
@@ -293,12 +315,8 @@ constructor(
         }
     }
 
-    private fun WorkspaceItemInfo.hasDisabledFileSystemNotReadyFlag(): Boolean =
-        (runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_NOT_READY) != 0
-
-    private fun WorkspaceItemInfo.removeDisabledFileSystemNotReadyFlag() {
-        runtimeStatusFlags = runtimeStatusFlags and FLAG_DISABLED_FILE_SYSTEM_NOT_READY.inv()
-    }
+    private fun WorkspaceItemInfo.hasId(id: Int): Boolean =
+        this.id != ItemInfo.NO_ID && this.id == id
 
     @AssistedFactory
     interface Factory {

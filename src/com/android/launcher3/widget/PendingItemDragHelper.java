@@ -40,6 +40,7 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.PendingAddItemInfo;
 import com.android.launcher3.R;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.graphics.DragPreviewProvider;
@@ -129,6 +130,8 @@ public class PendingItemDragHelper extends DragPreviewProvider {
 
             int[] previewSizeBeforeScale = new int[1];
 
+            var widgetViewFactory = LauncherComponentProvider.get(launcher).getWidgetViewFactory();
+
             if (mWidgetPreviewInfo != null) {
                 if (mWidgetPreviewInfo.previewBitmap != null) {
                     Drawable drawable = new FastBitmapDrawable(mWidgetPreviewInfo.previewBitmap);
@@ -139,7 +142,7 @@ public class PendingItemDragHelper extends DragPreviewProvider {
                         previewSizeBeforeScale[0] = drawable.getIntrinsicWidth();
                     }
                 } else {
-                    mAppWidgetHostViewPreview = new LauncherAppWidgetHostView(launcher);
+                    mAppWidgetHostViewPreview = widgetViewFactory.createView(launcher);
                     mAppWidgetHostViewPreview.setAppWidget(/* appWidgetId= */ INVALID_APPWIDGET_ID,
                             mWidgetPreviewInfo.providerInfo);
                     mAppWidgetHostViewPreview.setClipChildren(false);
@@ -153,7 +156,7 @@ public class PendingItemDragHelper extends DragPreviewProvider {
                     measureAndUpdateAppWidgetHostViewScale(widgetSizes);
                 }
             } else if (mRemoteViewsPreview != null) {
-                mAppWidgetHostViewPreview = new LauncherAppWidgetHostView(launcher);
+                mAppWidgetHostViewPreview = widgetViewFactory.createView(launcher);
                 mAppWidgetHostViewPreview.setAppWidget(/* appWidgetId= */ INVALID_APPWIDGET_ID,
                         ((PendingAddWidgetInfo) mAddInfo).info);
                 DeviceProfile deviceProfile = launcher.getDeviceProfile();

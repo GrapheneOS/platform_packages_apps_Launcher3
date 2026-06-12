@@ -68,7 +68,6 @@ import androidx.core.view.OneShotPreDrawListener;
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
 import com.android.launcher3.Reorderable;
@@ -276,8 +275,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         mTaskbarUiState = taskbarUiState;
         mTaskbarIconAlpha = new MultiValueAlpha(mTaskbarView, NUM_ALPHA_CHANNELS);
         mTaskbarIconAlpha.setUpdateVisibility(true);
-        mModelCallbacks = TaskbarModelCallbacksFactory.newInstance(mActivity)
-                .create(mActivity, mTaskbarView);
+        mModelCallbacks = new TaskbarModelCallbacks(mActivity, mTaskbarView);
         mTaskbarBottomMargin = activity.getDeviceProfile().getTaskbarProfile().getBottomMargin();
         mStashedHandleHeight = activity.getResources()
                 .getDimensionPixelSize(R.dimen.taskbar_stashed_handle_height);
@@ -697,18 +695,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                     finalMarginScale * (middleIndex - iconIndex) + sizeDiffTranslationRange;
             TaskbarRecentsAppsIconContainer traic = mTaskbarView.getRecentsAppIconContainer();
             if (shouldTranslateTaskbarIconContainer() && iconView == traic.getChildAt(0)) {
-                traic.setTranslationX(xTranslations);
+                traic.getTranslateDelegate().getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                        xTranslations);
                 translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(0);
+            } else if (shouldTranslateTaskbarIconContainer() && traic.indexOfChild(iconView)
+                    != -1) {
+                float recentContainerTranslation = traic.getTranslateDelegate().getTranslationX(
+                        INDEX_TASKBAR_PINNING_ANIM).getValue();
+                translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                        xTranslations - recentContainerTranslation);
             } else {
-                if (shouldTranslateTaskbarIconContainer() && traic.indexOfChild(iconView) != -1) {
-                    float recentContainerTranslation = traic.getTranslationX();
-                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
-                            xTranslations - recentContainerTranslation);
-                } else {
-                    translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
-                            xTranslations);
-                }
+                translateDelegate.getTranslationX(INDEX_TASKBAR_PINNING_ANIM).setValue(
+                        xTranslations);
             }
+
 
             if (iconView.equals(mTaskbarView.getAllAppsButtonContainer())) {
                 mTaskbarView.getAllAppsButtonContainer().setTranslationXForTaskbarAllAppsIcon(
@@ -717,7 +717,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         }
     }
 
-    public boolean shouldTranslateTaskbarIconContainer() {
+    private boolean shouldTranslateTaskbarIconContainer() {
         return enableTaskbarIconContainer() && mTaskbarView.getRecentsAppIconContainer() != null
                 && mActivity.isPinnedTaskbar() && mTaskbarView.canTransitionToTransientTaskbar();
     }
@@ -1562,11 +1562,13 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             // Set up after the first commit so that the initial recents do not animate (janky).
             TaskbarLayoutTransitionFactory factory = new TaskbarLayoutTransitionFactory(
                     mTransitionEndBoundsChangedNotifier, mUpdateRunningStateOnDisappear);
-            if (!Flags.enableTaskbarIconContainer()) {
-                mTaskbarView.setLayoutTransition(factory.createForTaskbarView());
+            mTaskbarView.setLayoutTransition(factory.createForTaskbarView());
+            if (enableTaskbarIconContainer()) {
+                Optional.ofNullable(mTaskbarView.getTaskbarHotseatIconsContainer()).ifPresent(
+                        c -> c.setLayoutTransition(factory.createForTaskbarContainer()));
+                Optional.ofNullable(mTaskbarView.getRecentsAppIconContainer()).ifPresent(
+                        c -> c.setLayoutTransition(factory.createForTaskbarContainer()));
             }
-            Optional.ofNullable(mTaskbarView.getTaskbarHotseatIconsContainer()).ifPresent(
-                    c -> c.setLayoutTransition(factory.createForTaskbarContainer()));
         }
     }
 

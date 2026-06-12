@@ -46,17 +46,7 @@ class AllAppsEduPrefsTest {
 
     @Test
     fun initialValues_areFalse() {
-        assertThat(underTest.hasPositiveFeedback).isFalse()
         assertThat(underTest.hasNegativeFeedback).isFalse()
-    }
-
-    @Test
-    fun hasPositiveFeedback_updatesCorrectly() {
-        underTest.hasPositiveFeedback = true
-        assertThat(underTest.hasPositiveFeedback).isTrue()
-
-        underTest.hasPositiveFeedback = false
-        assertThat(underTest.hasPositiveFeedback).isFalse()
     }
 
     @Test
@@ -66,14 +56,5 @@ class AllAppsEduPrefsTest {
 
         underTest.hasNegativeFeedback = false
         assertThat(underTest.hasNegativeFeedback).isFalse()
-    }
-
-    @Test
-    fun properties_areIndependent() {
-        underTest.hasPositiveFeedback = true
-        assertThat(underTest.hasNegativeFeedback).isFalse()
-
-        underTest.hasNegativeFeedback = true
-        assertThat(underTest.hasPositiveFeedback).isTrue()
     }
 }

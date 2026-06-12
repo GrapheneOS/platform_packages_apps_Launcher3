@@ -429,9 +429,10 @@ constructor(
                     .addCategory(Intent.CATEGORY_HOME)
                     .setPackage(packageName)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                /*options=*/ apiWrapper.createFadeOutAnimOptions().toBundle(),
+                /*options=*/ null,
             )
             finish()
+            overridePendingTransition(0, 0)
         }
 
         /**

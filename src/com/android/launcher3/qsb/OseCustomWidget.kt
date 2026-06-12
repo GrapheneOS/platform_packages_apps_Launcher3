@@ -43,5 +43,8 @@ object OseCustomWidget : CustomWidget {
     override fun createView(
         context: Context,
         info: LauncherAppWidgetProviderInfo,
-    ): AppWidgetHostView = OseWidgetView(context).apply { autoUpdateTag = false }
+    ): AppWidgetHostView =
+        context.appComponent.widgetViewFactory.createView(context).apply {
+            OseWidgetController.applyTo(targetView = this, autoUpdateTag = false)
+        }
 }

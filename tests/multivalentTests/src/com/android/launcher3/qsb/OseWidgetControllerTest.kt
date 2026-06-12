@@ -18,24 +18,25 @@ package com.android.launcher3.qsb
 
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
+import android.view.View.OnAttachStateChangeListener
 import android.widget.RemoteViews
 import androidx.test.annotation.UiThreadTest
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
-import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.WidgetUtils
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.Captor
 import org.mockito.Mock
-import org.mockito.Mockito.doAnswer
-import org.mockito.Mockito.spy
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeastOnce
@@ -48,7 +49,7 @@ import org.mockito.kotlin.whenever
 @UiThreadTest
 @RunWith(LauncherMultivalentJUnit::class)
 @MutatedComponent(target = LauncherAppComponent::class)
-class OseWidgetViewTest {
+class OseWidgetControllerTest {
 
     @get:Rule val sandboxContext = SandboxApplication()
     @get:Rule val mockitoRule = MockitoJUnit.rule()
@@ -57,117 +58,111 @@ class OseWidgetViewTest {
     @BindValue @Mock lateinit var oseWidgetManager: OseWidgetManager
 
     @BindValue @Mock lateinit var oseWidgetOptionsProvider: OseWidgetOptionsProvider
-    @Mock lateinit var closeActionList: RunnableList
 
-    private lateinit var mVut: OseWidgetView
+    @Mock lateinit var mockView: LauncherAppWidgetHostView
+    @Captor lateinit var attachListeners: ArgumentCaptor<OnAttachStateChangeListener>
 
     private val widgetInfo = WidgetUtils.findWidgetProvider(false)
     private val remoteView = RemoteViews(widgetInfo.provider.packageName, 0)
     private val mockProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(widgetInfo)
     private val mockRemoteViews = MutableListenableRef(remoteView)
-    private val capturedRunnables = mutableListOf<Runnable>()
 
     @Before
     fun setUp() {
         sandboxContext.initDaggerComponent(mutatedComponentBuilder())
-        mVut = spy(OseWidgetView(context))
-        mVut.closeActions = closeActionList
-        doNothing().whenever(mVut).setAppWidget(any(), any())
+        doNothing().whenever(mockView).addOnAttachStateChangeListener(attachListeners.capture())
+        doReturn(context).whenever(mockView).context
 
         doReturn(mockProviderInfo).whenever(oseWidgetManager).providerInfo
         doReturn(mockRemoteViews).whenever(oseWidgetManager).views
-        doAnswer { invocation -> capturedRunnables.add(invocation.getArgument(0)) }
-            .whenever(closeActionList)
-            .add(any())
-        doAnswer {
-                capturedRunnables.forEach(Runnable::run)
-                capturedRunnables.clear()
-            }
-            .whenever(closeActionList)
-            .executeAllAndClear()
     }
 
     @Test
     fun when_view_attachedToWindow() {
-        mVut.attachedToWindow()
-        verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
-        verify(mVut).updateAppWidget(remoteView)
-        verify(mVut.closeActions).executeAllAndClear()
-        verify(mVut.closeActions, times(2)).add(any())
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        verify(mockView).updateAppWidget(remoteView)
     }
 
     @Test
     fun when_providerInfo_changes() {
-        mVut.attachedToWindow()
-        verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         mockProviderInfo.dispatchValue(newWidgetInfo)
 
-        verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, newWidgetInfo)
-        verify(mVut, times(1)).updateAppWidget(remoteView)
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, newWidgetInfo)
+        verify(mockView, times(1)).updateAppWidget(remoteView)
     }
 
     @Test
     fun when_providerInfo_changesToNull() {
-        mVut.attachedToWindow()
-        verify(mVut).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
 
         mockProviderInfo.dispatchValue(null)
 
-        verify(mVut, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        verify(mockView, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
         // Verify that setAppWidget calls is followed by broken remoteView call.
-        verify(mVut, atLeastOnce()).updateAppWidget(any())
+        verify(mockView, atLeastOnce()).updateAppWidget(any())
     }
 
     @Test
     fun when_remoteView_changes() {
-        mVut.attachedToWindow()
-        verify(mVut).updateAppWidget(remoteView)
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+        verify(mockView).updateAppWidget(remoteView)
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(newRemoteView)
 
-        verify(mVut, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
-        verify(mVut).updateAppWidget(newRemoteView)
+        verify(mockView, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        verify(mockView).updateAppWidget(newRemoteView)
     }
 
     @Test
     fun when_providerInfo_changes_after_view_detachedFromWindow() {
-        mVut.attachedToWindow()
-        verify(mVut, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
-        mVut.detachedFromWindow()
-        verify(mVut.closeActions, times(2)).executeAllAndClear()
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+
+        verify(mockView, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+        attachListeners.allValues.forEach { it.onViewDetachedFromWindow(mockView) }
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         mockProviderInfo.dispatchValue(newWidgetInfo)
         // setAppWidget is not called since view is detached even though providerInfo changes
-        verify(mVut, times(1)).setAppWidget(any(), any())
+        verify(mockView, times(1)).setAppWidget(any(), any())
 
         val anotherWidgetInfo = WidgetUtils.findWidgetProvider(false)
         mockProviderInfo.dispatchValue(anotherWidgetInfo)
         // setAppWidget is not called since view is detached even though providerInfo changes
-        verify(mVut, times(1)).setAppWidget(any(), any())
+        verify(mockView, times(1)).setAppWidget(any(), any())
     }
 
     @Test
     fun when_remoteView_changes_after_view_detachedFromWindow() {
-        mVut.attachedToWindow()
-        verify(mVut, times(2)).updateAppWidget(any())
-        mVut.detachedFromWindow()
-        verify(mVut.closeActions, times(2)).executeAllAndClear()
+        OseWidgetController.applyTo(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+
+        verify(mockView, times(2)).updateAppWidget(any())
+        attachListeners.allValues.forEach { it.onViewDetachedFromWindow(mockView) }
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(newRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mVut, times(2)).updateAppWidget(any())
+        verify(mockView, times(2)).updateAppWidget(any())
 
         val anotherWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val anotherRemoteView = RemoteViews(anotherWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(anotherRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mVut, times(2)).updateAppWidget(any())
+        verify(mockView, times(2)).updateAppWidget(any())
     }
 }

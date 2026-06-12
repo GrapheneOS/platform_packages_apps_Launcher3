@@ -154,7 +154,7 @@ constructor(
     }
 
     /** Bind the DWB toast to its dependencies. */
-    fun bind(
+    fun onBind(
         task: Task,
         taskView: TaskView,
         snapshotView: View,
@@ -168,7 +168,7 @@ constructor(
     }
 
     /** Mark the DWB toast as destroyed and hide it. */
-    fun destroy() {
+    fun onUnbind() {
         isVisible = false
         isDestroyed = true
     }

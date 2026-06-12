@@ -54,6 +54,7 @@ class TaskHeaderScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                     TaskHeaderUiState.ThumbnailHeader(
                         BitmapDrawable(resources, createSplash()),
                         "Example",
+                        "Example description",
                     ) {},
                 modifier = Modifier.width(widthDp),
             )

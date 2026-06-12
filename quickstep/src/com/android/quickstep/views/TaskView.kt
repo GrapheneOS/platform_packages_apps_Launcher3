@@ -131,7 +131,7 @@ constructor(
     hoverBorderAnimator: BorderAnimator? = null,
     val type: TaskViewType = TaskViewType.SINGLE,
     protected val thumbnailFullscreenParams: FullscreenDrawParams = FullscreenDrawParams(context),
-) : FrameLayout(context, attrs), ViewPool.Reusable {
+) : FrameLayout(context, attrs), TaskViewLifecycle, ViewPool.Reusable {
     protected var boundGroupTask: GroupTask? = null
     /** Returns the current state of Task representing this [TaskView]. */
     open val groupTask: GroupTask?
@@ -747,27 +747,7 @@ constructor(
     }
 
     override fun onRecycle() {
-        isBeingDraggedForDismissal = false
-        isBeingDismissed = false
-        resetPersistentViewTransforms()
-
-        boundGroupTask = null
-        viewModel.unbind()
-        attachAlpha = 1f
-        splitAlpha = 1f
-        splitSplashAlpha = 0f
-        modalAlpha = 1f
-        modalScale = 1f
-        modalPivot = null
-        taskThumbnailSplashAlpha = 0f
-        borderEnabled = false
-        hoverBorderVisible = false
-        taskViewId = UNBOUND_TASK_VIEW_ID
-        // TODO(b/390583187): Clean the components UI State when TaskView is recycled.
-        taskContainers.forEach { it.destroy() }
-
-        getTaskIcons().forEach { (icon, _) -> icon.reset() }
-        recycleTaskDismissButton()
+        onUnbind()
     }
 
     private fun recycleTaskDismissButton() {
@@ -1059,7 +1039,7 @@ constructor(
     }
 
     /** Updates this task view to the given {@param task}. */
-    open fun bind(
+    fun bind(
         singleTask: SingleTask,
         orientedState: RecentsOrientedState,
         taskOverlayFactory: TaskOverlayFactory,
@@ -1080,7 +1060,7 @@ constructor(
         onBind(orientedState, taskOverlayFactory)
     }
 
-    protected open fun onBind(
+    override fun onBind(
         orientedState: RecentsOrientedState,
         taskOverlayFactory: TaskOverlayFactory,
     ) =
@@ -1090,11 +1070,11 @@ constructor(
 
             traceSection("TaskView.onBind.bindViewModel") {
                 Log.d(TAG, "onBind $context ${orientedState.containerInterface}")
-                viewModel.bind(type, *taskIds)
+                viewModel.onBind(type, *taskIds)
             }
 
             taskContainers.forEach { container ->
-                container.bind()
+                container.onBind()
                 container.taskContentView.apply {
                     cornerRadius = thumbnailFullscreenParams.currentCornerRadius
                     taskCornerRadius = thumbnailFullscreenParams.taskCornerRadius
@@ -1107,6 +1087,29 @@ constructor(
             }
             setOrientationState(orientedState)
         }
+
+    override fun onUnbind() {
+        isBeingDraggedForDismissal = false
+        isBeingDismissed = false
+        resetPersistentViewTransforms()
+
+        boundGroupTask = null
+        viewModel.onUnbind()
+        attachAlpha = 1f
+        splitAlpha = 1f
+        splitSplashAlpha = 0f
+        modalAlpha = 1f
+        modalScale = 1f
+        modalPivot = null
+        taskThumbnailSplashAlpha = 0f
+        borderEnabled = false
+        hoverBorderVisible = false
+        taskViewId = UNBOUND_TASK_VIEW_ID
+        taskContainers.forEach { it.onUnbind() }
+
+        getTaskIcons().forEach { (icon, _) -> icon.reset() }
+        recycleTaskDismissButton()
+    }
 
     private fun applyThumbnailSplashAlpha() {
         val alpha = getSplashAlphaProgress()

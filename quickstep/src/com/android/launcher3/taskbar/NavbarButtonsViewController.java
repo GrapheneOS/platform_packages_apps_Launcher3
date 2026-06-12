@@ -67,8 +67,6 @@ import android.content.Context;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -252,6 +250,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
 
     // Initialized in init.
     private TaskbarControllers mControllers;
+    private TaskbarInputDeviceMonitor mInputDeviceMonitor;
+    private TaskbarA11yShortcutMonitor mA11yShortcutMonitor;
     private boolean mIsImeRenderingNavButtons;
     private ImageView mA11yButton;
     private ImageView mMoreOptionsButton;
@@ -424,6 +424,16 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         if (alwaysShowButtons) {
             initButtons(mNavButtonContainer, mEndContextualContainer,
                     mControllers.navButtonController);
+            if (enableTaskbarA11yMoreOptionsButton.isTrue()) {
+                mInputDeviceMonitor = new TaskbarInputDeviceMonitor(mContext, (connected) -> {
+                    updateButtonLayoutSpacing();
+                    return kotlin.Unit.INSTANCE;
+                });
+                mA11yShortcutMonitor = new TaskbarA11yShortcutMonitor(mContext, () -> {
+                    updateButtonLayoutSpacing();
+                    return kotlin.Unit.INSTANCE;
+                });
+            }
             updateButtonLayoutSpacing();
             updateStateForFlag(FLAG_SMALL_SCREEN, isPhoneMode);
 
@@ -732,8 +742,17 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * Dependencies: Feature flag must be on, AND A11y button must be visible.
      */
     private boolean isMoreOptionsButtonVisible() {
-        return enableTaskbarA11yMoreOptionsButton.isTrue()
-                && isA11yButtonVisible();
+        boolean flagEnabled = enableTaskbarA11yMoreOptionsButton.isTrue();
+        boolean a11yVisible = isA11yButtonVisible();
+        boolean hasMultipleShortcuts = mA11yShortcutMonitor != null
+                && mA11yShortcutMonitor.hasMultipleA11yShortcuts();
+        boolean deviceConnected = mInputDeviceMonitor != null
+                && mInputDeviceMonitor.isKeyboardOrPointerConnected();
+
+        return flagEnabled
+            && a11yVisible
+            && hasMultipleShortcuts
+            && deviceConnected;
     }
 
     /**
@@ -1269,6 +1288,14 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     }
 
     public void onDestroy() {
+        if (mInputDeviceMonitor != null) {
+            mInputDeviceMonitor.destroy();
+            mInputDeviceMonitor = null;
+        }
+        if (mA11yShortcutMonitor != null) {
+            mA11yShortcutMonitor.destroy();
+            mA11yShortcutMonitor = null;
+        }
         mPropertyHolders.clear();
         if (mFloatingRotationButton != null) {
             mFloatingRotationButton.hide();

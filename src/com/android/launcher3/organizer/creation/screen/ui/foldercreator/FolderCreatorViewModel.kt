@@ -84,7 +84,10 @@ constructor(
                 availableTopics
                     .map { topic -> FolderTopicData(topic, topicIcons[topic] ?: emptyList()) }
                     .filter { it.icons.size >= 2 }
-                    .sortedByDescending { it.icons.size }
+                    .sortedWith(
+                        compareByDescending<FolderTopicData> { it.topic.isSpecialTopic }
+                            .thenByDescending { it.icons.size }
+                    )
                     .take(6)
             updateState(topicDataList)
 

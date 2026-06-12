@@ -17,18 +17,16 @@
 package com.android.launcher3.qsb
 
 import android.annotation.SuppressLint
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process.myUserHandle
-import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
-import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherSettings.Favorites
@@ -40,7 +38,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.util.ComponentKey
-import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.ViewEx.registerLifecycleTask
 import com.android.launcher3.views.ActivityContext
@@ -50,75 +47,50 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView
  * Renders the On-device search engine's widget [RemoteViews] based on [AppWidgetProviderInfo] by
  * listening to OSE changes through [OseWidgetManager]
  */
-class OseWidgetView
-@JvmOverloads
-constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    LauncherAppWidgetHostView(context) {
+object OseWidgetController {
 
-    private val oseWidgetManager = context.appComponent.oseWidgetManager
-    @VisibleForTesting var closeActions = RunnableList()
-    private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
+    fun applyTo(targetView: LauncherAppWidgetHostView, autoUpdateTag: Boolean = true) {
+        val context = targetView.context
+        val oseWidgetManager = context.appComponent.oseWidgetManager
+        val activityContext: ActivityContext = ActivityContext.lookupContext(context)
 
-    internal var autoUpdateTag = true
-
-    init {
-        activityContext.appWidgetHolder?.onViewCreationCallback?.accept(this)
-        setOnLongClickListener {
+        activityContext.appWidgetHolder?.onViewCreationCallback?.accept(targetView)
+        targetView.setOnLongClickListener {
             PopupContainer.showForMenuItems(
                 activityContext,
-                this,
+                targetView,
                 context.appComponent.getOseWidgetOptionsProvider().getOptionItems(),
             ) != null
         }
-    }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        attachedToWindow()
-    }
-
-    @VisibleForTesting
-    fun attachedToWindow() {
-        closeActions.executeAllAndClear()
-
-        // We use INVALID_APPWIDGET_ID because appWidgetId is not tracked in OseWidgetView. Instead
-        // it is managed by OseWidgetManager and QsbAppWidgetHost.
-        closeActions.add(
+        targetView.registerLifecycleTask {
             oseWidgetManager.providerInfo.forEach(activityContext.uiExecutor) {
-                setAppWidget(INVALID_APPWIDGET_ID, it)
+                targetView.setAppWidget(INVALID_APPWIDGET_ID, it)
                 // We will get valid updateAppWidget remoteview call from OseWidgetManager again.
                 // This is only for resetting the remoteviews using a broken remote view.
-                updateAppWidget(RemoteViews(context.packageName, 0))
-                if (autoUpdateTag) tag = getTagInfo(it)
+                targetView.updateAppWidget(RemoteViews(context.packageName, 0))
+                if (autoUpdateTag) targetView.tag = getTagInfo(it)
                 Log.i(TAG, "setAppWidget providerInfo=$it")
-            }::close
-        )
-        closeActions.add(
+            }
+        }
+
+        targetView.registerLifecycleTask {
             oseWidgetManager.views.forEach(activityContext.uiExecutor) {
-                updateAppWidget(it)
+                targetView.updateAppWidget(it)
                 Log.i(TAG, "updateAppWidget view=$it")
-            }::close
-        )
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        detachedFromWindow()
-    }
-
-    @VisibleForTesting
-    fun detachedFromWindow() {
-        closeActions.executeAllAndClear()
-    }
-
-    override fun shouldDelayChildPressedState(): Boolean {
+            }
+        }
+        targetView.setErrorViewFactory { getErrorView(it) }
         // Delay the ripple effect on the widget view when swiping up from home screen
         // to go to all apps.
-        return true
+        targetView.setShouldDelayChildPressedState(true)
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")
-    override fun getErrorView(): View {
+    private fun getErrorView(targetView: AppWidgetHostView): View {
+        val context = targetView.context
+        val activityContext: ActivityContext = ActivityContext.lookupContext(context)
+
         val view =
             View.inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
         val oseInfo = context.appComponent.getOseManager().oseInfo.value
@@ -153,18 +125,22 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     )
                     // Since we don't have a valid appInfo, just open the default browser
                     // Set the data to a blank page uri
-                    view.setOnClickIntent(Intent(Intent.ACTION_VIEW).setData("http://".toUri()))
+                    view.setOnClickIntent(
+                        targetView,
+                        Intent(Intent.ACTION_VIEW).setData("http://".toUri()),
+                    )
                 } else {
                     appInfo.title = title
                     view.applyFromApplicationInfo(appInfo)
                     view.setOnClickIntent(
+                        targetView,
                         when {
                             // Launch search intent.
                             oseInfo.supportsSearchIntent ->
                                 Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
                             // Launch main activity
                             else -> appInfo.intent
-                        }
+                        },
                     )
                 }
             }
@@ -177,44 +153,42 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         return view
     }
 
-    fun View.setOnClickIntent(intent: Intent) = setOnClickListener {
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (intent.action == Intent.ACTION_VIEW) {
-            // Browser Intent and set the default browser package.
-            val resolveInfo =
-                runCatching {
-                        context.packageManager.resolveActivity(
-                            intent,
-                            PackageManager.MATCH_DEFAULT_ONLY,
-                        )
-                    }
-                    .getOrNull()
-            resolveInfo?.activityInfo?.packageName.apply { intent.setPackage(this) }
+    private fun View.setOnClickIntent(targetView: AppWidgetHostView, intent: Intent) =
+        setOnClickListener {
+            val activityContext: ActivityContext = ActivityContext.lookupContext(targetView.context)
+            intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+            )
+            if (intent.action == Intent.ACTION_VIEW) {
+                // Browser Intent and set the default browser package.
+                val resolveInfo =
+                    runCatching {
+                            context.packageManager.resolveActivity(
+                                intent,
+                                PackageManager.MATCH_DEFAULT_ONLY,
+                            )
+                        }
+                        .getOrNull()
+                resolveInfo?.activityInfo?.packageName.apply { intent.setPackage(this) }
+            }
+            activityContext.startActivitySafely(targetView, intent, targetView.tag as? ItemInfo)
         }
-        activityContext.startActivitySafely(
-            this@OseWidgetView,
-            intent,
-            this@OseWidgetView.tag as? ItemInfo,
-        )
-    }
 
     private class QsbItemInfo : ItemInfo() {
 
         override fun getStableId() = STABLE_ID
     }
 
-    companion object {
-        private const val TAG = "OseWidgetView"
+    private const val TAG = "OseWidgetView"
 
-        private val STABLE_ID = Object()
+    private val STABLE_ID = Object()
 
-        private fun getTagInfo(provider: AppWidgetProviderInfo?): ItemInfo {
-            val info =
-                provider?.let { LauncherAppWidgetInfo(INVALID_APPWIDGET_ID, it.provider) }
-                    ?: QsbItemInfo()
-            info.id = R.id.search_container_hotseat
-            info.container = Favorites.CONTAINER_HOTSEAT
-            return info
-        }
+    private fun getTagInfo(provider: AppWidgetProviderInfo?): ItemInfo {
+        val info =
+            provider?.let { LauncherAppWidgetInfo(INVALID_APPWIDGET_ID, it.provider) }
+                ?: QsbItemInfo()
+        info.id = R.id.search_container_hotseat
+        info.container = Favorites.CONTAINER_HOTSEAT
+        return info
     }
 }

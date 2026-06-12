@@ -27,7 +27,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
-import androidx.annotation.VisibleForTesting
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarViewCallbacks
@@ -50,7 +49,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var allAppsButtonTouchDelayMs: Long = ViewConfiguration.getLongPressTimeout().toLong()
     private var isTaskbarInMinimalState = false
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
-    private var isAppsViewActive = false
 
     override val minimumIconsToShowWithOverflow: Int = 1
 
@@ -83,7 +81,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     init {
         contentDescription = context.getString(R.string.all_apps_button_label)
-        isAppsViewActive = activityContext.controllers?.taskbarAllAppsController?.isOpen ?: false
+        isActivated = activityContext.controllers?.taskbarAllAppsController?.isOpen ?: false
         setUpIcon()
     }
 
@@ -129,7 +127,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         updateIcon(icon)
         width = taskbarIconViewSize.width
         height = taskbarIconViewSize.height
-        updateColors()
+
+        backgroundTintList =
+            context.getColorStateList(R.color.taskbar_all_apps_button_background_tint)
+        foregroundTintList = context.getColorStateList(R.color.taskbar_all_apps_button_icon_tint)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -230,28 +231,5 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             taskbarViewCallbacks.triggerAllAppsButtonLongClick()
         }
         return true
-    }
-
-    fun setAppsViewActive(active: Boolean) {
-        if (isAppsViewActive != active) {
-            isAppsViewActive = active
-            updateColors()
-        }
-    }
-
-    @VisibleForTesting fun isAppsViewActiveForTesting(): Boolean = isAppsViewActive
-
-    private fun updateColors() {
-        val (bgTint, fgTint) =
-            if (isAppsViewActive) {
-                R.color.taskbar_all_apps_button_background_tint_active to
-                    R.color.taskbar_all_apps_button_icon_tint_active
-            } else {
-                R.color.taskbar_all_apps_button_background_tint_inactive to
-                    R.color.taskbar_all_apps_button_icon_tint_inactive
-            }
-
-        backgroundTintList = context.getColorStateList(bgTint)
-        setForegroundTint(context.getColor(fgTint))
     }
 }

@@ -73,6 +73,7 @@ class TaskContentViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
                     TaskHeaderUiState.ThumbnailHeader(
                         BitmapDrawable(activity.resources, createSplash()),
                         "test",
+                        "test description",
                     ) {},
                     BackgroundOnly(Color.YELLOW),
                     NO_TIMER_UI_STATE,

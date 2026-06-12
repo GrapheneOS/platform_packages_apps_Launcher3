@@ -1792,8 +1792,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
             }
         } else {
-            mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
-            mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;
+            if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                mWindowLayoutParams.flags &= ~FLAG_NOT_FOCUSABLE;
+                mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
+            } else {
+                mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
+                mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;
+            }
         }
         notifyUpdateLayoutParams(false);
     }
@@ -2833,7 +2838,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     @Override
     public void showPopupMenuForIcon(View icon) {
         setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICON_POPUP_MENU);
-        icon.post(() -> mControllers.taskbarPopupController.show(icon));
+        icon.post(() -> {
+            boolean success = mControllers.taskbarPopupController.show(icon) != null;
+            if (!success && mVisiblePopupCount == 0) {
+                setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_ICON_POPUP_MENU);
+            }
+        });
     }
 
     public void launchKeyboardFocusedTask() {

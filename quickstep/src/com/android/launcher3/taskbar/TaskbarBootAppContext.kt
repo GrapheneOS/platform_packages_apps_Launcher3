@@ -37,6 +37,7 @@ import com.android.launcher3.qsb.QsbWidgetFactory
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.PluginManagerWrapper
 import com.android.launcher3.util.SandboxContext
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widgetpicker.NoOpWidgetPickerModule
 import com.android.launcher3.workspacefunctions.NoOpWorkspaceFunctionsModule
 import com.android.quickstep.SystemUiProxy
@@ -80,7 +81,8 @@ class TaskbarBootAppContext(base: Context) : SandboxContext(base) {
     }
 }
 
-class NoOpQsbFactory @Inject constructor() : QsbWidgetFactory() {
+class NoOpQsbFactory @Inject constructor(widgetViewFactory: LauncherAppWidgetHostView.Factory) :
+    QsbWidgetFactory(widgetViewFactory) {
 
     override fun createView(container: ViewGroup): View =
         View(container.context).apply { layoutParams = ViewGroup.LayoutParams(0, 0) }

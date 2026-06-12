@@ -36,8 +36,6 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.View
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.view.WindowManager.TRANSIT_OPEN
-import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.WindowContainerToken
@@ -1191,8 +1189,10 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
             // Find the target tasks' root tasks since those are the split stages that need to
             // be animated (the tasks themselves are children and thus inherit animation).
             if (taskId == initialTaskId || taskId == secondTaskId) {
-                check(mode == TRANSIT_OPEN || mode == TRANSIT_TO_FRONT) {
-                    "Expected task to be showing, but it is $mode"
+                check(TransitionUtil.isOpeningMode(mode) || mode == TRANSIT_CHANGE) {
+                    "Expected task to be showing (opening or change), but " +
+                        "taskId=$taskId (initial=$initialTaskId, second=$secondTaskId) " +
+                        "has mode=${TransitionInfo.modeToString(mode)}"
                 }
             }
 

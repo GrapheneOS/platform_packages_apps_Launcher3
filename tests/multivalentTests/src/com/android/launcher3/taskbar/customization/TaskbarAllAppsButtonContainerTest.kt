@@ -44,7 +44,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.spy
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -57,6 +56,8 @@ class TaskbarAllAppsButtonContainerTest {
 
     private lateinit var testContext: Context
     private lateinit var spiedResources: Resources
+    private lateinit var bgStateList: ColorStateList
+    private lateinit var fgStateList: ColorStateList
 
     @Before
     fun setUp() {
@@ -67,6 +68,17 @@ class TaskbarAllAppsButtonContainerTest {
             object : ContextWrapper(baseContext) {
                 override fun getResources(): Resources = spiedResources
             }
+
+        bgStateList =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_activated), intArrayOf()),
+                intArrayOf(Color.RED, Color.BLUE),
+            )
+        fgStateList =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_activated), intArrayOf()),
+                intArrayOf(Color.GREEN, Color.YELLOW),
+            )
     }
 
     @Test
@@ -173,25 +185,40 @@ class TaskbarAllAppsButtonContainerTest {
         stubColors()
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
 
-        assertThat(container.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
+        assertThat(container.isActivated).isFalse()
+        assertThat(container.backgroundTintList).isEqualTo(bgStateList)
+        assertThat(container.foregroundTintList).isEqualTo(fgStateList)
+
+        val resolvedBgColor =
+            container.backgroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(resolvedBgColor).isEqualTo(Color.BLUE)
     }
 
     @Test
     @TaskbarMode(Mode.TRANSIENT)
-    fun testColors_setAppsViewActive_updatesColors() {
+    fun testColors_activatedState_updatesColors() {
         stubColors()
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
-        val spiedContainer = spy(container)
 
         // Set active
-        getOnTaskbarUiThread { spiedContainer.setAppsViewActive(true) }
-        assertThat(spiedContainer.backgroundTintList).isEqualTo(ACTIVE_BG_TINT)
-        verify(spiedContainer).setForegroundTint(ACTIVE_FG_TINT)
+        getOnTaskbarUiThread { container.isActivated = true }
+        assertThat(container.isActivated).isTrue()
+        val activeBgColor =
+            container.backgroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(activeBgColor).isEqualTo(Color.RED)
+        val activeFgColor =
+            container.foregroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(activeFgColor).isEqualTo(Color.GREEN)
 
         // Set inactive
-        getOnTaskbarUiThread { spiedContainer.setAppsViewActive(false) }
-        assertThat(spiedContainer.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
-        verify(spiedContainer).setForegroundTint(INACTIVE_FG_TINT)
+        getOnTaskbarUiThread { container.isActivated = false }
+        assertThat(container.isActivated).isFalse()
+        val inactiveBgColor =
+            container.backgroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(inactiveBgColor).isEqualTo(Color.BLUE)
+        val inactiveFgColor =
+            container.foregroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(inactiveFgColor).isEqualTo(Color.YELLOW)
     }
 
     @Test
@@ -210,8 +237,10 @@ class TaskbarAllAppsButtonContainerTest {
         // Initialization happens during construction
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
 
-        assertThat(container.isAppsViewActiveForTesting()).isFalse()
-        assertThat(container.backgroundTintList).isEqualTo(INACTIVE_BG_TINT)
+        assertThat(container.isActivated).isFalse()
+        val resolvedBgColor =
+            container.backgroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(resolvedBgColor).isEqualTo(Color.BLUE)
     }
 
     @Test
@@ -230,23 +259,19 @@ class TaskbarAllAppsButtonContainerTest {
         // Initialization happens during construction
         val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
 
-        assertThat(container.isAppsViewActiveForTesting()).isTrue()
-        assertThat(container.backgroundTintList).isEqualTo(ACTIVE_BG_TINT)
+        assertThat(container.isActivated).isTrue()
+        val resolvedBgColor =
+            container.backgroundTintList?.getColorForState(container.drawableState, Color.BLACK)
+        assertThat(resolvedBgColor).isEqualTo(Color.RED)
     }
 
     private fun stubColors() {
-        doReturn(ACTIVE_BG_TINT)
+        doReturn(bgStateList)
             .whenever(spiedResources)
-            .getColorStateList(eq(R.color.taskbar_all_apps_button_background_tint_active), any())
-        doReturn(INACTIVE_BG_TINT)
+            .getColorStateList(eq(R.color.taskbar_all_apps_button_background_tint), any())
+        doReturn(fgStateList)
             .whenever(spiedResources)
-            .getColorStateList(eq(R.color.taskbar_all_apps_button_background_tint_inactive), any())
-        doReturn(ACTIVE_FG_TINT)
-            .whenever(spiedResources)
-            .getColor(eq(R.color.taskbar_all_apps_button_icon_tint_active), any())
-        doReturn(INACTIVE_FG_TINT)
-            .whenever(spiedResources)
-            .getColor(eq(R.color.taskbar_all_apps_button_icon_tint_inactive), any())
+            .getColorStateList(eq(R.color.taskbar_all_apps_button_icon_tint), any())
     }
 
     private fun loadAndStubCustomDrawable(targetResId: Int, customTestResId: Int): Rect {
@@ -283,10 +308,5 @@ class TaskbarAllAppsButtonContainerTest {
                 .test_transient_taskbar_all_apps_button_bg_asymmetric
         val EXTREME_TEST_BG =
             com.android.launcher3.tests.R.drawable.test_transient_taskbar_all_apps_button_bg_extreme
-
-        val ACTIVE_BG_TINT = ColorStateList.valueOf(Color.RED)
-        val INACTIVE_BG_TINT = ColorStateList.valueOf(Color.BLUE)
-        val ACTIVE_FG_TINT = Color.GREEN
-        val INACTIVE_FG_TINT = Color.YELLOW
     }
 }

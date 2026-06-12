@@ -347,8 +347,10 @@ class TaskbarViewDragDropController(
         return itemsToShift.toSet() + hashSetOf(itemToUpdate)
     }
 
-    /** Returns the [ItemInfo] from the dragged object. */
-    private fun extractItemInfoFromDragObject(dragObject: DropTarget.DragObject?): ItemInfo? {
+    /** Returns the [WorkspaceItemInfo] from the dragged object. */
+    private fun extractItemInfoFromDragObject(
+        dragObject: DropTarget.DragObject?
+    ): WorkspaceItemInfo? {
         return when (val dragItemInfo = dragObject?.dragInfo) {
             is WorkspaceItemInfo -> dragItemInfo
             is WorkspaceItemFactory -> dragItemInfo.makeWorkspaceItem(activityContext)
@@ -550,7 +552,12 @@ class TaskbarViewDragDropController(
         }
 
         override fun onDrop(dragObject: DropTarget.DragObject?, options: DragOptions?) {
-            val newInfo = extractItemInfoFromDragObject(dragObject) ?: return
+            val newInfo =
+                extractItemInfoFromDragObject(dragObject)?.clone().also {
+                    if (it?.container != CONTAINER_HOTSEAT) {
+                        it?.id = NO_ID
+                    }
+                } ?: return
 
             val createdNewItem = delegate.updateForDroppedItem(newInfo)
 

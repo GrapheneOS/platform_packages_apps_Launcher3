@@ -137,12 +137,7 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
     /**
      * Indicates that the icon is disabled because the file system is not ready.
      */
-    public static final int FLAG_DISABLED_FILE_SYSTEM_NOT_READY = 1 << 17;
-
-    public static final int FLAG_DISABLED_MASK = FLAG_DISABLED_SAFEMODE
-            | FLAG_DISABLED_NOT_AVAILABLE | FLAG_DISABLED_SUSPENDED
-            | FLAG_DISABLED_QUIET_USER | FLAG_DISABLED_BY_PUBLISHER | FLAG_DISABLED_LOCKED_USER
-            | FLAG_DISABLED_VERSION_LOWER | FLAG_DISABLED_FILE_SYSTEM_NOT_READY;
+    public static final int FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY = 1 << 17;
 
     /**
      * Indicates that the package is currently being automated.
@@ -158,6 +153,15 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
      * Flag indicating whether App Lock is enabled for the app.
      */
     public static final int FLAG_APP_LOCK_ENABLED = 1 << 20;
+
+    /** Flag indicating that the icon is disabled because it is a file system item placeholder. */
+    public static final int FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER = 1 << 21;
+
+    public static final int FLAG_DISABLED_MASK = FLAG_DISABLED_SAFEMODE
+            | FLAG_DISABLED_NOT_AVAILABLE | FLAG_DISABLED_SUSPENDED
+            | FLAG_DISABLED_QUIET_USER | FLAG_DISABLED_BY_PUBLISHER | FLAG_DISABLED_LOCKED_USER
+            | FLAG_DISABLED_VERSION_LOWER | FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY
+            | FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER;
 
     /**
      * Status associated with the system state of the underlying item. This is calculated every

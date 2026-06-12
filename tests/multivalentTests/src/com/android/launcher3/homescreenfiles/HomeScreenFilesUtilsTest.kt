@@ -20,12 +20,18 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils.Companion.LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER
+import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY
+import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.SandboxApplication
@@ -174,4 +180,74 @@ class HomeScreenFilesUtilsTest {
             verify(fileOperationServiceProxy).markSupportedUntrusted(description)
         }
     }
+
+    @Test
+    fun testFileSystemItemPlaceholder() {
+        testFileSystemItemPlaceholder(ITEM_TYPE_APPLICATION, expectSupport = false)
+        testFileSystemItemPlaceholder(ITEM_TYPE_FILE_SYSTEM_FILE, expectSupport = true)
+        testFileSystemItemPlaceholder(ITEM_TYPE_FILE_SYSTEM_FOLDER, expectSupport = true)
+    }
+
+    private fun testFileSystemItemPlaceholder(itemType: Int, expectSupport: Boolean) {
+        val item =
+            WorkspaceItemInfo().apply {
+                this.intent = Intent()
+                this.itemType = itemType
+            }
+
+        // Case: Default state.
+        assertThat(item.isFileSystemItemPlaceholder()).isFalse()
+        assertThat(item.getBooleanIntentExtra(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER)).isNull()
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER)).isFalse()
+
+        // Case: Set file system item placeholder.
+        item.setFileSystemItemPlaceholder(true)
+        assertThat(item.isFileSystemItemPlaceholder()).isEqualTo(expectSupport)
+        assertThat(item.getBooleanIntentExtra(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER))
+            .isEqualTo(if (expectSupport) true else null)
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER))
+            .isEqualTo(expectSupport)
+
+        // Case: Unset file system item placeholder.
+        item.setFileSystemItemPlaceholder(false)
+        assertThat(item.isFileSystemItemPlaceholder()).isFalse()
+        assertThat(item.getBooleanIntentExtra(LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER)).isNull()
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER)).isFalse()
+    }
+
+    @Test
+    fun testFileSystemItemReady() {
+        testFileSystemItemReady(ITEM_TYPE_APPLICATION, expectSupport = false)
+        testFileSystemItemReady(ITEM_TYPE_FILE_SYSTEM_FILE, expectSupport = true)
+        testFileSystemItemReady(ITEM_TYPE_FILE_SYSTEM_FOLDER, expectSupport = true)
+    }
+
+    private fun testFileSystemItemReady(itemType: Int, expectSupport: Boolean) {
+        val item =
+            WorkspaceItemInfo().apply {
+                this.intent = Intent()
+                this.itemType = itemType
+            }
+
+        // Case: Default state.
+        assertThat(item.isFileSystemItemReady()).isEqualTo(expectSupport)
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY)).isFalse()
+
+        // Case: Set file system item ready.
+        item.setFileSystemItemReady(false)
+        assertThat(item.isFileSystemItemReady()).isFalse()
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY))
+            .isEqualTo(expectSupport)
+
+        // Case: Unset file system item ready.
+        item.setFileSystemItemReady(true)
+        assertThat(item.isFileSystemItemReady()).isEqualTo(expectSupport)
+        assertThat(item.hasRuntimeStatusFlag(FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY)).isFalse()
+    }
+
+    private fun ItemInfoWithIcon.getBooleanIntentExtra(key: String): Boolean? =
+        intent?.extras?.getBoolean(key)
+
+    private fun ItemInfoWithIcon.hasRuntimeStatusFlag(flag: Int): Boolean =
+        runtimeStatusFlags or flag == runtimeStatusFlags
 }

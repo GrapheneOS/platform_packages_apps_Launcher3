@@ -16,6 +16,7 @@
 
 package com.android.launcher3.widget;
 
+import android.appwidget.AppWidgetHostView;
 import android.content.Context;
 import android.graphics.Outline;
 import android.graphics.Rect;
@@ -31,10 +32,15 @@ import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.WeakDroppableExecutor;
 import com.android.launcher3.views.ActivityContext;
 
+import java.util.function.Function;
+
 /**
  * Launcher AppWidgetHostView with support for rounded corners and a fallback View.
  */
 public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHostView {
+
+    private static final Function<AppWidgetHostView, View> DEFAULT_ERROR_FACTORY = w ->
+            LayoutInflater.from(w.getContext()).inflate(R.layout.appwidget_error, w, false);
 
     private static final ViewOutlineProvider VIEW_OUTLINE_PROVIDER = new ViewOutlineProvider() {
         @Override
@@ -62,7 +68,10 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         }
     };
 
+    private Function<AppWidgetHostView, View> mErrorViewFactory = DEFAULT_ERROR_FACTORY;
+
     private boolean mIsCornerRadiusEnforced;
+    private boolean mShouldDelayChildPressedState = false;
 
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
@@ -79,9 +88,23 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         mEnforcedCornerRadius = RoundedCornerEnforcement.computeEnforcedRadius(getContext());
     }
 
+    /** Sets the factory for creating error views */
+    public void setErrorViewFactory(Function<AppWidgetHostView, View> factory) {
+        mErrorViewFactory = factory;
+    }
+
     @Override
     protected View getErrorView() {
-        return mInflater.inflate(R.layout.appwidget_error, this, false);
+        return mErrorViewFactory.apply(this);
+    }
+
+    public void setShouldDelayChildPressedState(boolean v) {
+        mShouldDelayChildPressedState = v;
+    }
+
+    @Override
+    public boolean shouldDelayChildPressedState() {
+        return mShouldDelayChildPressedState;
     }
 
     /**

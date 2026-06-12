@@ -25,18 +25,25 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Flags.FLAG_ALL_APPS_SURFACE
+import com.android.launcher3.Flags.FLAG_BIND_MODEL_USING_REPOSITORY
 import com.android.launcher3.Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
+import com.android.launcher3.Flags.FLAG_MODEL_REPOSITORY
+import com.android.launcher3.Flags.FLAG_SIMPLIFIED_LAUNCHER_MODEL_BINDING
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.dragndrop.DragView
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.model.WidgetItem
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.model.data.PackageItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut.BubbleShortcut
+import com.android.launcher3.popup.SystemShortcut.Widgets
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatFolderItem
@@ -48,6 +55,7 @@ import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
+import com.android.launcher3.widget.model.WidgetsListContentEntry
 import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
@@ -58,6 +66,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -125,8 +134,11 @@ class TaskbarPopupControllerTest {
     @Test
     fun showForIcon_hotseatItem() {
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(hotseatIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(hotseatIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -134,8 +146,11 @@ class TaskbarPopupControllerTest {
     fun showForIcon_recentTask() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(recentTaskIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -143,8 +158,11 @@ class TaskbarPopupControllerTest {
     fun showForIcon_folderItem() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(folderIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(folderIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -152,8 +170,11 @@ class TaskbarPopupControllerTest {
         // Verifies popup menu is shown for recent tasks even when not in desktop mode.
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
         assertThat(hasPopupMenu()).isFalse()
-        runOnTaskbarUiThreadSync { popupController.show(recentTaskIcon) }
-        assertThat(hasPopupMenu()).isTrue()
+        runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -183,9 +204,45 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             recentTaskIcon.tag = mismatchedSingleTask
             assertThat(hasPopupMenu()).isFalse()
-            popupController.show(recentTaskIcon)
+            taskbarContext.showPopupMenuForIcon(recentTaskIcon)
         }
-        assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
+        closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
+    }
+
+    @Test
+    fun showForIcon_recentTask_mismatchedPackage() {
+        // Create a task with a component name that doesn't match any in AllAppsStore,
+        // but has the same package name as one of the apps.
+        val originalTask = (recentTaskIcon.tag as SingleTask).task
+        val mismatchedComponent = ComponentName("MismatchedPackage", "MismatchedActivity")
+        val mismatchedTask =
+            Task().apply {
+                key =
+                    TaskKeyUtil.createTaskKey(
+                        taskId = 123,
+                        windowingMode = originalTask.key.windowingMode,
+                        intent =
+                            originalTask.key.baseIntent
+                                .cloneFilter()
+                                .setComponent(mismatchedComponent),
+                        sourceComponent = mismatchedComponent,
+                        userId = originalTask.key.userId,
+                        lastActiveTime = originalTask.key.lastActiveTime,
+                        lastFocusedTime = originalTask.key.lastFocusedTime,
+                    )
+            }
+        val mismatchedSingleTask = SingleTask(mismatchedTask)
+
+        runOnTaskbarUiThreadSync {
+            recentTaskIcon.tag = mismatchedSingleTask
+            assertThat(hasPopupMenu()).isFalse()
+            taskbarContext.showPopupMenuForIcon(recentTaskIcon)
+        }
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isFalse()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
     }
 
     @Test
@@ -196,10 +253,12 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             hotseatIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
-        assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
@@ -212,9 +271,11 @@ class TaskbarPopupControllerTest {
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
         assertThat(hasPopupMenu()).isTrue()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
@@ -228,10 +289,12 @@ class TaskbarPopupControllerTest {
         runOnTaskbarUiThreadSync {
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
         assertThat(hasPopupMenu()).isTrue()
         assertThat(hasTaskbarDragView()).isFalse()
 
         closePopupMenu()
+        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
         assertThat(hasTaskbarDragView()).isFalse()
     }
 
@@ -357,5 +420,36 @@ class TaskbarPopupControllerTest {
 
         assertThat(shortcuts).hasSize(1)
         assertThat(shortcuts[0]).isInstanceOf(NewWindowTaskbarShortcut::class.java)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_ALL_APPS_SURFACE,
+        FLAG_BIND_MODEL_USING_REPOSITORY,
+        FLAG_MODEL_REPOSITORY,
+        FLAG_SIMPLIFIED_LAUNCHER_MODEL_BINDING,
+    )
+    fun getAllAppsItemShortcuts_hasWidgetsShortcut() {
+        val itemInfo =
+            (hotseatIcon.tag as WorkspaceItemInfo).clone().apply {
+                container = LauncherSettings.Favorites.CONTAINER_ALL_APPS
+            }
+
+        // Mock widget availability
+        val pkgItemInfo = PackageItemInfo(itemInfo.targetComponent!!.packageName, itemInfo.user)
+        val widgetsList = listOf(mock<WidgetItem>())
+        val widgetsListContentEntry =
+            WidgetsListContentEntry(pkgItemInfo, "sectionName", widgetsList)
+        context.base.appComponent.homeScreenRepository.dispatchWidgetsChange(
+            listOf(widgetsListContentEntry)
+        )
+
+        val systemShortcuts =
+            popupController
+                .getSystemShortcuts()
+                .map { it.getShortcut(taskbarContext, itemInfo, hotseatIcon) }
+                .toList()
+        val hasWidgetsShortcut = systemShortcuts.any { it is Widgets }
+        assertThat(hasWidgetsShortcut).isTrue()
     }
 }

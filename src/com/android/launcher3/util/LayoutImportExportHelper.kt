@@ -21,13 +21,10 @@ import android.content.Context
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseOutputStream
 import android.provider.Settings.Secure
-import android.util.Xml
-import com.android.launcher3.GridSizeUtil
-import com.android.launcher3.R
 import com.android.launcher3.AutoInstallsLayout
+import com.android.launcher3.GridSizeUtil
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
@@ -53,9 +50,7 @@ import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.shortcuts.ShortcutKey
-import com.android.launcher3.util.XmlElement.Companion.getRootElement
 import com.android.users.UserType
-import java.io.StringReader
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.concurrent.CompletableFuture
@@ -164,27 +159,6 @@ constructor(
         Secure.putString(resolver, LAYOUT_PROVIDER_KEY, createBlobProviderKey(digest))
         val xmlString = data.toString(StandardCharsets.UTF_8)
 
-        try {
-            val prefs = LauncherPrefs.get(context)
-            val rootEl = Xml.newPullParser()
-                .apply { setInput(StringReader(xmlString)) }
-                .getRootElement(AutoInstallsLayout.TAG_WORKSPACE)
-            val sourceDevice = rootEl[ATTR_SOURCE_DEVICE]
-            if (!sourceDevice.isNullOrEmpty()) {
-                prefs.put(LauncherPrefs.RESTORED_SOURCE_DEVICE, sourceDevice)
-            }
-            val eduRequired =
-                rootEl[LauncherLayoutBuilder.ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED]
-            if (eduRequired != null) {
-                prefs.put(
-                        LauncherPrefs.ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED,
-                        eduRequired.toBoolean(),
-                    )
-            }
-        } catch (e: Exception) {
-            FileLog.w(TAG, "Failed to extract attributes from XML", e)
-        }
-
         GridSizeUtil(context).parseAndSetGridSize(xmlString)
         FileLog.i(TAG, "Importing XML as Home Screen Layout:\n$xmlString")
 
@@ -243,6 +217,5 @@ constructor(
 
     companion object {
         private const val TAG = "LayoutImportExportHelper"
-        const val ATTR_SOURCE_DEVICE = "sourceDevice"
     }
 }

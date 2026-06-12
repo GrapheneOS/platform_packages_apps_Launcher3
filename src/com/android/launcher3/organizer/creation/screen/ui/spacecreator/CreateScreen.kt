@@ -110,11 +110,16 @@ fun CreateScreenContent(
     val horizontalPadding = ((screenWidth - gridWidth) / 2).coerceAtLeast(0.dp)
 
     Column(
-        modifier =
-            Modifier.padding(padding).padding(start = horizontalPadding, end = horizontalPadding),
+        modifier = Modifier.padding(padding).fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = CreateScreenDimens.contentSidePadding)
+                    .padding(top = CreateScreenDimens.titleBarTopPadding)
+                    .height(CreateScreenDimens.titleBarHeight)
+        ) {
             Box(modifier = Modifier.align(Alignment.CenterStart)) {
                 OrganizerBackButton(onArrowBack)
             }
@@ -126,7 +131,11 @@ fun CreateScreenContent(
             )
         }
         Text(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+            modifier =
+                Modifier.padding(
+                    horizontal = CreateScreenDimens.contentSidePadding,
+                    vertical = CreateScreenDimens.gridVerticalSpacing,
+                ),
             text = stringResource(R.string.organizer_create_screen_description),
             textAlign = TextAlign.Center,
             color = Color.White,
@@ -135,8 +144,8 @@ fun CreateScreenContent(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             horizontalArrangement = Arrangement.spacedBy(CreateScreenDimens.gap),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(CreateScreenDimens.gridVerticalSpacing),
+            modifier = Modifier.weight(1f).padding(horizontal = horizontalPadding),
         ) {
             items(topics.size) { i ->
                 val topicData = topics[i]
@@ -161,7 +170,8 @@ fun TopicPreview(
     Column(
         modifier = modifier.clickable(onClick = { onTopicClick(topic) }),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        verticalArrangement =
+            Arrangement.spacedBy(CreateScreenDimens.topicSpacing, Alignment.CenterVertically),
     ) {
         FlowRow(
             modifier =
@@ -213,6 +223,10 @@ object CreateScreenDimens {
     val gap = 16.dp
     val minPadding = 16.dp
     val topicPaddingHorizontal = 36.dp
+    val contentSidePadding = 24.dp
+    val gridVerticalSpacing = 24.dp
+    val titleBarHeight = 64.dp
+    val titleBarTopPadding = 8.dp
 }
 
 @Preview(name = "CreateScreen UI", showBackground = true)

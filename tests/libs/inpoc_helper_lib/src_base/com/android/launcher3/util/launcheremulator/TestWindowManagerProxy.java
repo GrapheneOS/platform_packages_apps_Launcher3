@@ -63,7 +63,7 @@ public class TestWindowManagerProxy extends WindowManagerProxy {
 
     public TestWindowManagerProxy(DeviceEmulationData device) {
         super(true);
-        mDevice = device;
+        setDevice(device);
     }
 
     @Override
@@ -161,17 +161,12 @@ public class TestWindowManagerProxy extends WindowManagerProxy {
 
     public void setDevice(DeviceEmulationData device) {
         mDevice = device;
+        mIsDesktopFormFactor = device.isDesktop();
+        mIsDisplayDesktopFirst = device.isDesktop();
+        mShowDesktopTaskbar = device.isDesktop();
     }
 
     // --- Public setters to replace Mockito spies in tests ---
-
-    public void setIsDesktopFormFactor(boolean isDesktop) {
-        mIsDesktopFormFactor = isDesktop;
-    }
-
-    public void setIsDisplayDesktopFirst(boolean isFirst) {
-        mIsDisplayDesktopFirst = isFirst;
-    }
 
     public void setShowDesktopTaskbarForFreeformDisplay(boolean show) {
         mShowDesktopTaskbar = show;

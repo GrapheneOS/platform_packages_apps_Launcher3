@@ -147,20 +147,27 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         SystemShortcut<T> getShortcut(T context, ItemInfo itemInfo, @NonNull View originalView);
     }
 
-    public static final Factory<ActivityContext> WIDGETS = (context, itemInfo, originalView) -> {
-        final PackageUserKey packageUserKey = PackageUserKey.fromItemInfo(itemInfo);
-        if (packageUserKey == null) return null;
+    public static class WidgetsFactory<T extends ActivityContext> implements Factory<T> {
+        @Override
+        @Nullable
+        public SystemShortcut<T> getShortcut(T context, ItemInfo itemInfo,
+                @NonNull View originalView) {
+            final PackageUserKey packageUserKey = PackageUserKey.fromItemInfo(itemInfo);
+            if (packageUserKey == null) return null;
 
-        final WidgetPickerData data = LauncherModel.useModelRepositoryBinding()
-                ? LauncherComponentProvider.get(context.asContext())
-                        .getHomeScreenRepository().getAllWidgets().getValue()
-                : context.getWidgetPickerDataProvider().get();
-        if (data.findAllWidgetsForPackageUser(packageUserKey).isEmpty()) {
-            // hides widget picker shortcut if there are no widgets for the package.
-            return null;
+            final WidgetPickerData data = LauncherModel.useModelRepositoryBinding()
+                    ? LauncherComponentProvider.get(context.asContext())
+                            .getHomeScreenRepository().getAllWidgets().getValue()
+                    : context.getWidgetPickerDataProvider().get();
+            if (data.findAllWidgetsForPackageUser(packageUserKey).isEmpty()) {
+                // hides widget picker shortcut if there are no widgets for the package.
+                return null;
+            }
+            return new Widgets<>(context, itemInfo, originalView);
         }
-        return new Widgets(context, itemInfo, originalView);
-    };
+    }
+
+    public static final Factory<ActivityContext> WIDGETS = new WidgetsFactory<>();
 
     public static class Widgets<T extends ActivityContext> extends SystemShortcut<T> {
 
@@ -185,7 +192,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     mItemInfo.getTargetPackage());
             intent.putExtra(Intent.EXTRA_USER, mItemInfo.user);
             intent.setPackage(context.getPackageName());
-            context.startActivity(intent);
+            mTarget.startActivitySafely(view, intent, mItemInfo);
             mTarget.getStatsLogManager().logger().withItemInfo(mItemInfo)
                     .log(LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP);
         }

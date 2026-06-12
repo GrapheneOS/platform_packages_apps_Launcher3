@@ -123,15 +123,14 @@ constructor(
             category = PopupCategory.SYSTEM_SHORTCUT,
             eventId = LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP,
             type = "widgets",
-            popupAction = { activityContext, _, _ ->
+            popupAction = { activityContext, itemInfo, view ->
                 AbstractFloatingView.closeAllOpenViews(activityContext)
-                val context = activityContext.asContext()
                 val intent =
                     Intent(Intent.ACTION_PICK)
                         .putExtra(Intent.EXTRA_PACKAGE_NAME, key.mPackageName)
                         .putExtra(Intent.EXTRA_USER, key.mUser)
-                        .setPackage(context.packageName)
-                context.startActivity(intent)
+                        .setPackage(activityContext.asContext().packageName)
+                activityContext.startActivitySafely(view, intent, itemInfo)
             },
         )
     }

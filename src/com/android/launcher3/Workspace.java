@@ -136,7 +136,6 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
-import com.android.launcher3.model.data.WorkspaceItemCoordinates;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.popup.Poppable;
@@ -2381,9 +2380,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
                 final HomeScreenFilesUpdate.Extras extras =
                         HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(new WorkspaceItemCoordinates(
-                                        dropOverInfo.screenId, dropOverInfo.cellX,
-                                        dropOverInfo.cellY, dropOverInfo.container))
+                                .findSpaceStartingFrom(dropOverInfo)
                                 .build();
 
                 final List<CompletableFuture<Boolean>> results =
@@ -3258,8 +3255,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // information about the underlying file system metadata.
                 final List<Uri> uriList = requireNonNull(payload.getUriList());
                 final WorkspaceItemInfo info = new WorkspaceItemInfo();
-                info.itemType = dragInfo.getItemTypeHint();
+                info.itemType = Objects.requireNonNull(dragInfo.getItemTypeHint());
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
+                HomeScreenFilesUtilsKt.setFileSystemItemPlaceholder(info, true);
                 d.dragInfo = info;
                 systemDragUriListPayload = Optional.of(payload);
             }

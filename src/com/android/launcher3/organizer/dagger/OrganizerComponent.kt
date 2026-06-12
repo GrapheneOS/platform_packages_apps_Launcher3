@@ -20,6 +20,7 @@ import com.android.launcher3.dagger.BuildGeneratorModule
 import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.DeviceProfileRepository
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import dagger.Subcomponent
@@ -48,4 +49,6 @@ interface OrganizerComponent {
     fun getWidgetRepository(): WidgetPreviewRepository
 
     fun getSessionInstanceId(): InstanceId
+
+    fun getDeviceProfileRepository(): DeviceProfileRepository
 }

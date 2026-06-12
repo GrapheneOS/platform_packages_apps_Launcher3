@@ -41,21 +41,20 @@ class AllAppsEduViewModelTest {
 
     @After
     fun tearDown() {
-        eduPrefs.hasPositiveFeedback = false
         eduPrefs.hasNegativeFeedback = false
     }
 
     @Test
-    fun onThumbsUpClick_updatesPrefsAndCallsClose() {
+    fun onThumbsUpClick_updatesStateAndCallsClose() {
         // Setup: Start with negative feedback selected
-        eduPrefs.hasNegativeFeedback = true
+        viewModel.negativeFeedbackSelected = true
 
         var isClosed = false
         viewModel.onThumbsUpClick(selected = true) { isClosed = true }
 
-        assertTrue(eduPrefs.hasPositiveFeedback)
+        assertTrue(viewModel.positiveFeedbackSelected)
         // Verify opposing state is cleared
-        assertFalse(eduPrefs.hasNegativeFeedback)
+        assertFalse(viewModel.negativeFeedbackSelected)
         assertTrue(isClosed)
     }
 
@@ -64,26 +63,42 @@ class AllAppsEduViewModelTest {
         var isClosed = false
         viewModel.onThumbsUpClick(selected = false) { isClosed = true }
 
-        assertFalse(eduPrefs.hasPositiveFeedback)
+        assertFalse(viewModel.positiveFeedbackSelected)
         assertFalse(isClosed)
     }
 
     @Test
-    fun onThumbsDownClick_updatesPrefs() {
+    fun onThumbsDownClick_updatesState() {
         // Setup: Start with positive feedback selected
-        eduPrefs.hasPositiveFeedback = true
+        viewModel.positiveFeedbackSelected = true
 
         viewModel.onThumbsDownClick(selected = true)
 
-        assertTrue(eduPrefs.hasNegativeFeedback)
+        assertTrue(viewModel.negativeFeedbackSelected)
         // Verify opposing state is cleared
-        assertFalse(eduPrefs.hasPositiveFeedback)
+        assertFalse(viewModel.positiveFeedbackSelected)
     }
 
     @Test
-    fun onThumbsDownClick_unselected_updatesPrefs() {
+    fun onThumbsDownClick_unselected_updatesState() {
         viewModel.onThumbsDownClick(selected = false)
 
+        assertFalse(viewModel.negativeFeedbackSelected)
+    }
+
+    @Test
+    fun persistFeedback_savesOnlyNegativeFeedback() {
+        // Case 1: Negative selected
+        viewModel.negativeFeedbackSelected = true
+        viewModel.positiveFeedbackSelected = false
+        viewModel.persistFeedback()
+        assertTrue(eduPrefs.hasNegativeFeedback)
+
+        // Case 2: Positive selected
+        eduPrefs.hasNegativeFeedback = false // reset
+        viewModel.negativeFeedbackSelected = false
+        viewModel.positiveFeedbackSelected = true
+        viewModel.persistFeedback()
         assertFalse(eduPrefs.hasNegativeFeedback)
     }
 }

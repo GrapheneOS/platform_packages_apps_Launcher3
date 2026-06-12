@@ -21,7 +21,6 @@ import android.os.UserHandle
 import com.android.launcher3.Workspace
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_NOT_READY
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import java.util.concurrent.CompletableFuture
 
@@ -31,15 +30,36 @@ private constructor(
     val filesByUri: CompletableFuture<Map<Uri, HomeScreenFile?>>,
     val user: UserHandle,
     val extras: Extras,
-    val isDelayedInit: Boolean,
+    val type: Type,
 ) {
+    /** Represents the type of update. */
+    enum class Type {
+        /** See [createDelayedInit]. */
+        DELAYED_INIT,
+        /** See [createIncrementalUpdate]. */
+        INCREMENTAL_UPDATE,
+        /** See [createPlaceholderUpdate]. */
+        PLACEHOLDER_UPDATE,
+    }
+
+    /** Returns whether this is a delayed initialization. */
+    val isDelayedInit: Boolean
+        get() = type == Type.DELAYED_INIT
+
+    /** Returns whether this is an incremental update. */
+    val isIncrementalUpdate: Boolean
+        get() = type == Type.INCREMENTAL_UPDATE
+
+    /** Returns whether this is a placeholder update. */
+    val isPlaceholderUpdate: Boolean
+        get() = type == Type.PLACEHOLDER_UPDATE
+
     companion object {
         /**
          * Creates an update for a delayed initialization of all items shown on the home screen.
          *
          * Any files absent from the update will be removed from the workspace. Additionally, any
-         * file items which have already been initialized as indicated by the absence of the
-         * [FLAG_DISABLED_FILE_SYSTEM_NOT_READY] runtime status flag are ignored.
+         * file items which have already been initialized are ignored.
          *
          * @param filesByUri The collection of file items that were updated.
          * @param user The user for which file items were updated.
@@ -52,7 +72,7 @@ private constructor(
             HomeScreenFilesUpdate(
                 extras = Extras.builder().build(),
                 filesByUri = filesByUri,
-                isDelayedInit = true,
+                type = Type.DELAYED_INIT,
                 user = user,
             )
 
@@ -73,7 +93,28 @@ private constructor(
             HomeScreenFilesUpdate(
                 extras = extras,
                 filesByUri = file.thenApply { mapOf(uri to it) },
-                isDelayedInit = false,
+                type = Type.INCREMENTAL_UPDATE,
+                user = user,
+            )
+
+        /**
+         * Creates an update for a single item placeholder shown on the home screen.
+         *
+         * @param uri The URI of the file item placeholder that was updated.
+         * @param file The file item placeholder that was updated.
+         * @param user The user for which a file item placeholder was updated.
+         */
+        @JvmStatic
+        fun createPlaceholderUpdate(
+            uri: Uri,
+            file: CompletableFuture<HomeScreenFile?>,
+            user: UserHandle,
+            extras: Extras,
+        ) =
+            HomeScreenFilesUpdate(
+                extras = extras,
+                filesByUri = file.thenApply { mapOf(uri to it) },
+                type = Type.PLACEHOLDER_UPDATE,
                 user = user,
             )
     }

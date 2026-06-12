@@ -57,7 +57,6 @@ import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivi
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
 import dagger.BindsInstance
@@ -192,7 +191,7 @@ class PopupControllerTest {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
         var popup: PopupContainer<Launcher>? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
-            val widgetView = LauncherAppWidgetHostView(l)
+            val widgetView = app.appComponent.widgetViewFactory.createView(l)
             widgetView.tag = widgetItemInfo
             popupDataMapper.addPopupData(widgetView.id, popupData)
             popup = createPopupController(l).show(widgetView) as PopupContainer<Launcher>?
@@ -225,7 +224,7 @@ class PopupControllerTest {
     @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun shouldShowWidgetResizeFrame_shouldReturnTrue() {
         launcherActivity.executeOnLauncher { l: Launcher ->
-            val widgetView = LauncherAppWidgetHostView(l)
+            val widgetView = app.appComponent.widgetViewFactory.createView(l)
             val popupResizeStrategy = DefaultPopupResizeStrategy()
             widgetView.tag = widgetItemInfo
             assert(

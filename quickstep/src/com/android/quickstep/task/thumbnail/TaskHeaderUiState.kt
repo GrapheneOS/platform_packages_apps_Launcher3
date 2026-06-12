@@ -24,6 +24,7 @@ sealed class TaskHeaderUiState {
     data class ThumbnailHeader(
         val icon: Drawable?,
         val title: String?,
+        val contentDescription: String?,
         val onClickClose: () -> Unit,
     ) : TaskHeaderUiState()
 }

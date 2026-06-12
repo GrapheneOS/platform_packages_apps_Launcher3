@@ -253,6 +253,10 @@ public class TaskbarDragController extends DragController implements
         if (!(view instanceof BubbleTextView) || mDisallowLongClick) {
             return false;
         }
+        if (!view.isInTouchMode()) {
+            mActivity.showPopupMenuForIcon(view);
+            return true;
+        }
         TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onTaskbarItemLongClick");
         return startDragWithOptions((BubbleTextView) view, dragPreviewProvider, iconShift,
                 dragOptions);

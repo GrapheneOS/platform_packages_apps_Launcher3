@@ -31,6 +31,7 @@ import android.os.Environment
 import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import android.provider.DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
 import android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME
@@ -56,6 +57,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
 import dagger.assisted.AssistedFactory
@@ -410,6 +412,7 @@ constructor(
                             )
                             .forEachIndexed { index, it ->
                                 val entry = supportedSubList[index]
+                                val uri = entry.uri
                                 val extras = entry.extras
                                 val future = entry.future
                                 it.thenApplyAsync(
@@ -433,6 +436,27 @@ constructor(
                                         executorService,
                                     )
                                     .thenComplete(future)
+                                    .thenRunAsyncIf(
+                                        extras.placeholderItemId != ItemInfo.NO_ID,
+                                        {
+                                            // Remove any lingering placeholders that were orphaned
+                                            // during the copy/move operation. This can happen if
+                                            // the timing of file operation service events and media
+                                            // store events differs from what is expected.
+                                            updates.dispatchValue(
+                                                HomeScreenFilesUpdate.createPlaceholderUpdate(
+                                                    uri = uri,
+                                                    file = CompletableFuture.completedFuture(null),
+                                                    extras = extras,
+                                                    user = Process.myUserHandle(),
+                                                )
+                                            )
+                                        },
+                                        // NOTE: We use the ordered executor service when removing
+                                        // placeholders to allow media store the opportunity to
+                                        // finalize any placeholders prior to their removal.
+                                        orderedExecutorService,
+                                    )
                             }
                     },
                     executorService,
@@ -871,22 +895,27 @@ constructor(
         private fun isExternalPrimaryStorageProviderUri(uri: Uri?) =
             isContentUri(uri) &&
                 uri?.authority == DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY &&
-                runCatching { DocumentsContract.getDocumentId(uri).split(":").firstOrNull() }
-                    .map { it == DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID }
+                runCatching { DocumentsContract.getDocumentId(uri) }
+                    .map { it?.startsWith("$EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID:") == true }
                     .getOrDefault(false)
 
         private fun isExternalStorageDirectoryMounted() =
             Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
                 Environment.MEDIA_MOUNTED
 
-        private fun <T> CompletableFuture<T>.thenComplete(other: CompletableFuture<T>) {
+        private fun <T> CompletableFuture<T>.thenComplete(other: CompletableFuture<T>) =
             whenComplete { result, throwable ->
                 when {
                     throwable != null -> other.completeExceptionally(throwable)
                     else -> other.complete(result)
                 }
             }
-        }
+
+        private fun <T> CompletableFuture<T>.thenRunAsyncIf(
+            condition: Boolean,
+            runnable: () -> Unit,
+            executorService: ExecutorService,
+        ) = if (condition) thenRunAsync(runnable, executorService) else thenRun {}
 
         private fun Uri.hasIdSegment(): Boolean =
             runCatching { ContentUris.parseId(this) != -1L }.getOrDefault(false)

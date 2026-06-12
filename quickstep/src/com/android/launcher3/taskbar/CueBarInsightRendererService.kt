@@ -34,6 +34,8 @@ class CueBarInsightRendererService : InsightRendererService() {
     }
 
     override fun onRender(publishedInsight: PublishedContextInsight, renderToken: RenderToken) {
+        cachedInsight = publishedInsight
+        cachedToken = renderToken
         val listener = listenerRef?.get()
         if (listener != null) {
             // Forward the data to the custom listener (the Repository)
@@ -46,10 +48,18 @@ class CueBarInsightRendererService : InsightRendererService() {
     companion object {
         private const val TAG = "CueBarInsightRenderer"
         private var listenerRef: WeakReference<InsightListener>? = null
+        internal var cachedInsight: PublishedContextInsight? = null
+        internal var cachedToken: RenderToken? = null
 
         @JvmStatic
         fun registerListener(listener: InsightListener) {
             listenerRef = WeakReference(listener)
+            val insight = cachedInsight
+            val token = cachedToken
+            if (insight != null && token != null) {
+                Log.d(TAG, "Delivering cached insight to newly registered listener")
+                listener.onInsightReceived(insight, token)
+            }
         }
 
         @JvmStatic
@@ -57,6 +67,13 @@ class CueBarInsightRendererService : InsightRendererService() {
             if (listenerRef?.get() === listener) {
                 listenerRef = null
             }
+        }
+
+        @JvmStatic
+        fun clearCache() {
+            Log.d(TAG, "Clearing cached insight")
+            cachedInsight = null
+            cachedToken = null
         }
     }
 }
