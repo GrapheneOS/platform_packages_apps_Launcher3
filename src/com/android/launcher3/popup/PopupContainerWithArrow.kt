@@ -60,6 +60,7 @@ private constructor(
     val originalIcon: View,
     itemInfo: ItemInfo,
     updateIconUi: Boolean,
+    val requestFocusOnOpened: Boolean = true,
 ) :
     PopupContainer<T>(context, originalIcon, itemInfo, updateIconUi),
     DragSource,
@@ -128,7 +129,7 @@ private constructor(
     }
 
     override fun requestFocusOnOpened(): Boolean {
-        return true
+        return requestFocusOnOpened
     }
 
     /**
@@ -505,14 +506,22 @@ private constructor(
          * @return A new instance of [PopupContainerWithArrow].
          */
         @JvmStatic
+        @JvmOverloads
         fun <T : ActivityContext> create(
             context: Context,
             originalView: View,
             itemInfo: ItemInfo,
             updateIconUi: Boolean = true,
+            requestFocusOnOpened: Boolean = true,
         ): PopupContainerWithArrow<T> {
             val container =
-                PopupContainerWithArrow<T>(context, originalView, itemInfo, updateIconUi)
+                PopupContainerWithArrow<T>(
+                    context,
+                    originalView,
+                    itemInfo,
+                    updateIconUi,
+                    requestFocusOnOpened,
+                )
             container.id = R.id.popup_container
             container.clipChildren = false
             container.clipToPadding = false
