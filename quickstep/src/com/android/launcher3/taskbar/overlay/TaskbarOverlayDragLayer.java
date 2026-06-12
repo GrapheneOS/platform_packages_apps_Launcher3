@@ -31,6 +31,8 @@ import androidx.annotation.NonNull;
 
 import com.android.app.viewcapture.ViewCaptureFactory;
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.Flags;
+import com.android.launcher3.R;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchController;
@@ -140,6 +142,19 @@ public class TaskbarOverlayDragLayer extends
     public void onViewRemoved(View child) {
         super.onViewRemoved(child);
         mContainer.getOverlayController().maybeCloseWindow();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (!hasWindowFocus && shouldCloseAllAppsOnStatusBarTap()) {
+            AbstractFloatingView.closeAllOpenViews(mContainer);
+        }
+    }
+
+    private boolean shouldCloseAllAppsOnStatusBarTap() {
+        return Flags.enableCloseAllAppsPanelOnStatusBarTap()
+                && getResources().getBoolean(R.bool.desktop_form_factor);
     }
 
     /** Adds a {@link TouchController} to this drag layer. */
