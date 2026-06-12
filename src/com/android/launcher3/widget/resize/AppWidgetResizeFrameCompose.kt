@@ -85,6 +85,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
         requestLayout()
 
+        defaultFocusHighlightEnabled = false
         isFocusableInTouchMode = true
         requestFocus()
     }
