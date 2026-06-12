@@ -1946,6 +1946,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     protected void onTaskbarIconClicked(View view) {
+        Log.d(TAG, "onTaskbarIconClicked");
         TaskbarUIController taskbarUIController = mControllers.uiController;
         RecentsViewInteractor recents = taskbarUIController.getRecentsViewInteractor();
         boolean shouldCloseAllOpenViews = true;
@@ -1956,6 +1957,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         int desktopInstanceCount = getTaskbarIconDesktopInstanceCount(tag);
         if (Flags.enableTaskbarIconDesktopClicks() && desktopInstanceCount > 1) {
+            Log.d(TAG, "onTaskbarIconClicked, multi-instance icon");
             if (mControllers.taskbarPopupController.isManageWindowsViewOpen()) {
                 mControllers.taskbarPopupController.maybeCloseMultiInstanceMenu();
                 return;
@@ -1969,6 +1971,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         GroupTask taskToLaunch = getTaskToLaunchFromTaskbarIcon(tag, recents);
         if (taskToLaunch != null) {
+            Log.d(TAG, "onTaskbarIconClicked, launching GroupTask=" + taskToLaunch);
             handleGroupTaskLaunch(taskToLaunch, getTransitionForTaskLaunch(taskToLaunch),
                     isTaskbarShowingDesktopTasks(), DesktopTaskToFrontReason.TASKBAR_TAP, view,
                     DesktopModeTransitionSource.TASKBAR);
@@ -1991,6 +1994,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else if (tag instanceof WorkspaceItemInfo) {
             // Tapping a launchable icon on Taskbar
             WorkspaceItemInfo info = (WorkspaceItemInfo) tag;
+            Log.d(TAG, "onTaskbarIconClicked, WorkspaceItemInfo=" + info);
             if (!info.isDisabled() || !ItemClickHandler.handleDisabledItemClicked(info, this)) {
                 if (recents != null && recents.isSplitSelectionActive()) {
                     // If we are selecting a second app for split, launch the split tasks
@@ -2057,6 +2061,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else if (tag instanceof AppInfo) {
             // Tapping an item in AllApps
             AppInfo info = (AppInfo) tag;
+            Log.d(TAG, "onTaskbarIconClicked, launching AppInfo=" + info);
             if (recents != null && recents.isSplitSelectionActive()) {
                 // If we are selecting a second app for split, launch the split tasks
                 taskbarUIController.triggerSecondAppForSplit(info, info.intent, view,
@@ -2226,21 +2231,27 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     private RemoteTransition getTransitionForTaskLaunch(GroupTask task) {
-        if (isDesktopWindowingSingleTask(task) && isInDesktopMode()) {
+        boolean isDesktopSingleTask = isDesktopWindowingSingleTask(task);
+        boolean isInDesktopMode = isInDesktopMode();
+        boolean isDesktopOrEmptyHome = isDesktopOrEmptyHome();
+        Log.d(TAG, "getTransitionForTaskLaunch, isDesktopWindowingSingleTask=" + isDesktopSingleTask
+                + ", isInDesktopMode=" + isInDesktopMode
+                + ", isDesktopOrEmptyHome=" + isDesktopOrEmptyHome);
+        if (isDesktopSingleTask && isInDesktopMode) {
             return isTaskbarShowingDesktopTasks() && canUnminimizeDesktopTask(task)
                     ? createDesktopAppLaunchRemoteTransition(AppLaunchType.UNMINIMIZE,
                     Cuj.CUJ_DESKTOP_MODE_APP_LAUNCH_FROM_ICON)
                     : null;
         }
 
-        if (enableShellSlideInForRunningTaskFromTaskbar() && isDesktopWindowingSingleTask(task)
-                && !isDesktopOrEmptyHome()) {
+        if (enableShellSlideInForRunningTaskFromTaskbar() && isDesktopSingleTask
+                && !isDesktopOrEmptyHome) {
             // Don't use RemoteTransition here so the Shell's slide in implementation is used for
             // fullscreen to desk slide in.
             return null;
         }
 
-        if (enableTaskbarDeskToFullscreenSwitch() && isDesktopOrEmptyHome()) {
+        if (enableTaskbarDeskToFullscreenSwitch() && isDesktopOrEmptyHome) {
             // Let the Shell animate a switch from desktop mode to whatever task we're launching. It
             // may result to a desk slide-in/out animation.
             return null;
