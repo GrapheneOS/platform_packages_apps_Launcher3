@@ -11,6 +11,7 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP;
 import static com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE;
+import static com.android.launcher3.util.PackageManagerHelper.parseTargetForAppInfo;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -218,7 +219,9 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
-    public static final Factory<ActivityContext> APP_INFO = AppInfo::new;
+    public static final Factory<ActivityContext> APP_INFO =
+            (context, itemInfo, originalView) -> parseTargetForAppInfo(itemInfo) == null
+                    ? null : new AppInfo<>(context, itemInfo, originalView);
 
     public static class AppInfo<T extends ActivityContext> extends SystemShortcut<T> {
 
