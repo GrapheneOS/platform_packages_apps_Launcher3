@@ -184,6 +184,11 @@ open class PopupContainer<T : ActivityContext>(
 
         val composePopup =
             ComposeView(context).apply {
+                // Ignore the ComposeView wrapper container itself so that TalkBack focus
+                // bypasses the container and lands directly on the first actionable item
+                // inside the Compose layout semantics tree.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+
                 setContent {
                     ComposePopup(
                         viewModel = viewModel,
