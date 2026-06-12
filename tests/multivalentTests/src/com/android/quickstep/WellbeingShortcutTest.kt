@@ -32,6 +32,7 @@ import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.popup.SystemShortcut
+import com.android.launcher3.popup.ui.StringContainer.ResourceString
 import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
@@ -134,8 +135,9 @@ class WellbeingShortcutTest {
     @Test
     fun wellbeingShortcut_inheritsPropertiesFromAction() {
         val innerAction = mock<SystemShortcut<ActivityContext>>()
+        val label = ResourceString(R.string.pause_app_label)
         whenever(innerAction.iconResId).thenReturn(R.drawable.hourglass_24px)
-        whenever(innerAction.labelResId).thenReturn(R.string.pause_app_label)
+        whenever(innerAction.label).thenReturn(label)
 
         val task = createTask()
         taskView.bind(SingleTask(task), orientedState, taskOverlayFactory)
@@ -143,7 +145,7 @@ class WellbeingShortcutTest {
         val wellbeingShortcut = WellbeingShortcut(launcher, taskContainer, innerAction)
 
         assertThat(wellbeingShortcut.iconResId).isEqualTo(R.drawable.hourglass_24px)
-        assertThat(wellbeingShortcut.labelResId).isEqualTo(R.string.pause_app_label)
+        assertThat(wellbeingShortcut.label).isEqualTo(label)
     }
 
     @Test

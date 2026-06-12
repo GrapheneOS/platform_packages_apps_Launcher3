@@ -138,7 +138,7 @@ open class PopupContainer<T : ActivityContext>(
                     inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
 
                 view.iconView.setBackgroundResource(systemShortcut.iconResId)
-                view.bubbleText.setText(systemShortcut.labelResId)
+                view.bubbleText.text = systemShortcut.label.getText(context)
 
                 view.tag = systemShortcut
                 view.setOnClickListener {
@@ -381,7 +381,7 @@ open class PopupContainer<T : ActivityContext>(
     private fun PopupData.toPopupItem() =
         PopupItem(
             iconResId = iconResId,
-            labelResId = labelResId,
+            label = label,
             category = category,
             popupAction = {
                 popupAction.invoke(mActivityContext, itemInfo, originalView)

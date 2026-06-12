@@ -45,6 +45,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.popup.ui.StringContainer;
 import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.util.ActivityOptionsWrapper;
 import com.android.launcher3.util.ApiWrapper;
@@ -72,8 +73,8 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     private static final String TAG = "SystemShortcut";
 
     private final int mIconResId;
-    protected final int mLabelResId;
-    protected int mAccessibilityActionId;
+    private final StringContainer mLabel;
+    public int mAccessibilityActionId;
 
     protected final T mTarget;
     protected final ItemInfo mItemInfo;
@@ -104,8 +105,27 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             View originalView, AbstractFloatingViewHelper abstractFloatingViewHelper,
             boolean isCollapsible) {
         mIconResId = iconResId;
-        mLabelResId = labelResId;
+        mLabel = new StringContainer.ResourceString(labelResId);
         mAccessibilityActionId = labelResId;
+        mTarget = target;
+        mItemInfo = itemInfo;
+        mOriginalView = originalView;
+        mAbstractFloatingViewHelper = abstractFloatingViewHelper;
+        mIsCollapsible = isCollapsible;
+    }
+
+    public SystemShortcut(
+            int iconResId,
+            StringContainer label,
+            T target,
+            ItemInfo itemInfo,
+            View originalView,
+            AbstractFloatingViewHelper abstractFloatingViewHelper,
+            boolean isCollapsible,
+            int accessibilityActionId) {
+        mIconResId = iconResId;
+        mLabel = label;
+        mAccessibilityActionId = accessibilityActionId;
         mTarget = target;
         mItemInfo = itemInfo;
         mOriginalView = originalView;
@@ -118,23 +138,23 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         return mIconResId;
     }
 
-    /** @return the resource id of the label **/
-    public int getLabelResId() {
-        return mLabelResId;
+    /** @return the label **/
+    public StringContainer getLabel() {
+        return mLabel;
     }
     public void setIconAndLabelFor(View iconView, TextView labelView) {
         iconView.setBackgroundResource(mIconResId);
-        labelView.setText(mLabelResId);
+        labelView.setText(mLabel.getText(iconView.getContext()));
     }
 
     public void setIconAndContentDescriptionFor(ImageView view) {
         view.setImageResource(mIconResId);
-        view.setContentDescription(view.getContext().getText(mLabelResId));
+        view.setContentDescription(mLabel.getText(view.getContext()));
     }
 
     public AccessibilityNodeInfo.AccessibilityAction createAccessibilityAction(Context context) {
         return new AccessibilityNodeInfo.AccessibilityAction(
-                mAccessibilityActionId, context.getText(mLabelResId));
+                mAccessibilityActionId, mLabel.getText(context));
     }
 
     public boolean hasHandlerForAction(int action) {

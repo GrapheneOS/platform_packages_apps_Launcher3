@@ -26,6 +26,7 @@ import com.android.launcher3.popup.ui.ExpandedSection
 import com.android.launcher3.popup.ui.MainSegmentsStyle
 import com.android.launcher3.popup.ui.PopupItem
 import com.android.launcher3.popup.ui.PopupViewModel
+import com.android.launcher3.popup.ui.StringContainer.FixedString
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -56,14 +57,14 @@ class PopupViewModelTest {
     private val popupDataUi =
         PopupItem(
             iconResId = 0,
-            labelResId = 0,
+            label = FixedString(""),
             popupAction = {},
             category = PopupCategory.SYSTEM_SHORTCUT,
         )
     private val popupDataUiFixed =
         PopupItem(
             iconResId = 0,
-            labelResId = 0,
+            label = FixedString(""),
             popupAction = {},
             category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
         )
