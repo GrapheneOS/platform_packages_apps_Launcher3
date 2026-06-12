@@ -1571,10 +1571,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.navbarButtonsViewController.onLongPressHomeEnabledChanged();
     }
 
-    public int getIgnorePinnedIconCountForNonDesktop() {
-        return mControllers.taskbarViewController.getIgnorePinnedIconCountForNonDesktop();
-    }
-
     public void onNavigationBarLumaSamplingEnabled(int displayId, boolean enable) {
         mControllers.stashedHandleViewController.onNavigationBarLumaSamplingEnabled(displayId,
                 enable);

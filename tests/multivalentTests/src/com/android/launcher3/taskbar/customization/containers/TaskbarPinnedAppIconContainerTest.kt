@@ -102,12 +102,12 @@ class TaskbarPinnedAppIconContainerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_OVERFLOW)
     fun testUpdateIcons_overflowViewNotBlinking() {
-        val maxIcons = container.minimumIconsToShowWithOverflow
-        val overflowSize = maxIcons + 3
+        val maxIcons = 6
+        val overflowSize = 3
 
         // 1. Initial update with overflow
-        val items1 = createHotseatItems(overflowSize).toList()
-        getOnTaskbarUiThread { container.updateIcons(items1, false) }
+        val items1 = createHotseatItems(maxIcons + overflowSize).toList()
+        getOnTaskbarUiThread { container.updateIcons(items1, overflowSize, false) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
         assertThat(overflowAddCount).isEqualTo(1)
@@ -115,7 +115,7 @@ class TaskbarPinnedAppIconContainerTest {
         assertChildren(numIcons = maxIcons - 1, hasOverflow = true)
 
         // 2. Update with same items, should not remove/add overflow
-        getOnTaskbarUiThread { container.updateIcons(items1, false) }
+        getOnTaskbarUiThread { container.updateIcons(items1, overflowSize, false) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
         assertThat(overflowAddCount).isEqualTo(1)
@@ -123,17 +123,17 @@ class TaskbarPinnedAppIconContainerTest {
         assertChildren(numIcons = maxIcons - 1, hasOverflow = true)
 
         // 3. Update with different items but still overflowing
-        val items2 = createHotseatItems(overflowSize + 1).toList()
-        getOnTaskbarUiThread { container.updateIcons(items2, false) }
+        val items2 = createHotseatItems(maxIcons + overflowSize + 1).toList()
+        getOnTaskbarUiThread { container.updateIcons(items2, overflowSize + 1, false) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
         assertThat(overflowAddCount).isEqualTo(1)
         assertThat(overflowRemoveCount).isEqualTo(0)
-        assertChildren(numIcons = maxIcons, hasOverflow = true)
+        assertChildren(numIcons = maxIcons - 1, hasOverflow = true)
 
         // 4. Update with fewer items, no overflow
         val items3 = createHotseatItems(maxIcons - 1).toList()
-        getOnTaskbarUiThread { container.updateIcons(items3, false) }
+        getOnTaskbarUiThread { container.updateIcons(items3, 0, false) }
 
         assertThat(container.isOverflowViewShowing).isFalse()
         assertThat(overflowAddCount).isEqualTo(1)
@@ -145,11 +145,11 @@ class TaskbarPinnedAppIconContainerTest {
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_OVERFLOW)
     @TaskbarUnitTestRule.ForceRtl
     fun testUpdateIcons_RTL() {
-        val maxIcons = container.minimumIconsToShowWithOverflow
-        val overflowSize = maxIcons + 3
-        val items = createHotseatItems(overflowSize).toList()
+        val maxIcons = 6
+        val overflowSize = 3
+        val items = createHotseatItems(maxIcons + overflowSize).toList()
 
-        getOnTaskbarUiThread { container.updateIcons(items, false) }
+        getOnTaskbarUiThread { container.updateIcons(items, overflowSize, false) }
 
         assertThat(container.isOverflowViewShowing).isTrue()
 
