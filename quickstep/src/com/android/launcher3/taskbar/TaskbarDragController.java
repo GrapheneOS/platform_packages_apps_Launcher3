@@ -73,6 +73,7 @@ import com.android.launcher3.DropTarget;
 import com.android.launcher3.R;
 import com.android.launcher3.dragndrop.BaseItemDragListener;
 import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragDriver;
 import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
@@ -290,7 +291,7 @@ public class TaskbarDragController extends DragController implements
             btv.setIconDisabled(true);
             mControllers.taskbarAutohideSuspendController.updateFlag(
                     TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING, true);
-            mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(false);
+            updateTaskbarStashState(false);
         });
         return true;
     }
@@ -530,13 +531,15 @@ public class TaskbarDragController extends DragController implements
         };
     }
 
-    private boolean shouldStartSystemDragWithinLauncher(BubbleTextView originalView) {
+    private boolean shouldStartSystemDragWithinLauncher(
+            BubbleTextView originalView, boolean isStartingDragToWMShell) {
         if (originalView.getTag() instanceof ItemInfo item) {
             if (item instanceof ItemInfoWithIcon infoWithIcon
                     && (infoWithIcon.runtimeStatusFlags & FLAG_NOT_PINNABLE) != 0) {
                 return false;
             }
-            return isItemFromAllApps(item) && enableTaskbarDragAndDrop();
+            return (isItemFromAllApps(item) || isStartingDragToWMShell)
+                    && enableTaskbarDragAndDrop();
         }
 
         return false;
@@ -552,8 +555,9 @@ public class TaskbarDragController extends DragController implements
     }
 
     private boolean startSystemDragIfNeeded(BubbleTextView btv) {
-        boolean startSystemDragForLauncher = shouldStartSystemDragWithinLauncher(btv);
         boolean startSystemDragToWMShell = shouldStartDragToWMShell();
+        boolean startSystemDragForLauncher =
+                shouldStartSystemDragWithinLauncher(btv, startSystemDragToWMShell);
 
         Object tag = btv.getTag();
         ClipDescription clipDescription = null;
@@ -675,6 +679,20 @@ public class TaskbarDragController extends DragController implements
         mIsSystemDragInProgress = true;
         mTaskbarIsViableTargetForSystemDrag = taskbarIsViableTarget;
         updateIsDragging();
+
+        // Update from InternalDragDriver to SystemDragDriver here after startDragAndDrop is called
+        // because the "pre-drag" phase requires raw MotionEvents (which SystemDragDriver ignores).
+        // Once the system drag starts, update to SystemDragDriver to track OS DragEvents.
+        if (mOptions != null && shouldStartDragToWMShell()) {
+            mOptions.simulatedDndStartPoint = new Point(mLastTouch);
+            mDragDriver = DragDriver.create(
+                    this, mOptions, false, this.getSecondaryEventConsumer());
+        }
+        // Disconnect the DragView from the view tree so it does not render locally
+        // and cause overlapping with system drag view.
+        if (mDragObject != null && mDragObject.dragView != null) {
+            mDragObject.dragView.remove();
+        }
 
         if (enableSystemDrag()) {
             if (mSystemDragHandler == null) {
@@ -1025,6 +1043,18 @@ public class TaskbarDragController extends DragController implements
         void updateDragShadow(float x, float y, float scale, float alpha);
     }
 
+    private void updateTaskbarStashState(boolean stash) {
+        if (mControllers.taskbarActivityContext.isTransientTaskbar()) {
+            mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(
+                    stash);
+        } else if (mControllers.taskbarActivityContext
+                .isTaskbarShowingDesktopTasks()
+                && mControllers.taskbarActivityContext
+                .shouldAllowTaskbarToAutoStash()) {
+            mControllers.taskbarStashController.updateAndAnimatePinnedTaskbar(stash);
+        }
+    }
+
     /**
      * System drag handler that handles drag events from other Launcher windows on a taskbar drag
      * layer. The handler initiates internal drag and drop sequence when drag enters the drag enter,
@@ -1072,7 +1102,7 @@ public class TaskbarDragController extends DragController implements
                             options);
                     mControllers.taskbarAutohideSuspendController.updateFlag(
                             TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING, true);
-                    mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(false);
+                    updateTaskbarStashState(false);
                     return true;
                 }
                 case DragEvent.ACTION_DROP -> {
@@ -1134,18 +1164,6 @@ public class TaskbarDragController extends DragController implements
             return description.hasMimeType(BaseItemDragListener.MIME_TYPE_INTERNAL_APP_SHORTCUT)
                     || description.hasMimeType(
                     BaseItemDragListener.MIME_TYPE_INTERNAL_APP_ACTIVITY);
-        }
-
-        private void updateTaskbarStashState(boolean stash) {
-            if (mControllers.taskbarActivityContext.isTransientTaskbar()) {
-                mControllers.taskbarStashController.updateAndAnimateTransientTaskbar(
-                        stash);
-            } else if (mControllers.taskbarActivityContext
-                    .isTaskbarShowingDesktopTasks()
-                    && mControllers.taskbarActivityContext
-                    .shouldAllowTaskbarToAutoStash()) {
-                mControllers.taskbarStashController.updateAndAnimatePinnedTaskbar(stash);
-            }
         }
     }
 
