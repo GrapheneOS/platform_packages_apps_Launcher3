@@ -263,6 +263,7 @@ public final class LauncherInstrumentation {
     }
 
     public LauncherInstrumentation(int displayId, boolean isLauncherTest) {
+        mContextTracker = new ContextTracker();
         mDisplayId = displayId;
         mUiModeManager = (UiModeManager) INSTRUMENTATION.getContext()
                 .getSystemService(Context.UI_MODE_SERVICE);
@@ -271,7 +272,8 @@ public final class LauncherInstrumentation {
         // Launcher and TAPL is enabled. In-process tests enable this protocol with a direct call
         // into Launcher.
         assertTrue("Device must run in a test harness. "
-                        + "Run `adb shell setprop ro.test_harness 1` to enable it.",
+                        + "Run `adb root && adb shell setprop ro.test_harness 1 "
+                        + "&& adb shell setprop persist.sys.test_harness 1` to enable it.",
                 TestHelpers.isInLauncherProcess() || ActivityManager.isRunningInTestHarness());
 
         final String testPackage = getContext().getPackageName();
@@ -282,7 +284,6 @@ public final class LauncherInstrumentation {
 
         mLauncherProcessInfo =
                 new LauncherProcessInfo(mDisplayId, mTargetLauncherPackageName, isLauncherTest);
-        mContextTracker = new ContextTracker();
     }
 
     public LauncherProcessInfo getLauncherProcessInfo() {
