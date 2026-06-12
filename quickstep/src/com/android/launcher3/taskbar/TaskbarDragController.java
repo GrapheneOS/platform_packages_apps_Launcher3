@@ -464,8 +464,8 @@ public class TaskbarDragController extends DragController implements
         }
 
         // Pre-drag has ended, start the global system drag.
-        boolean startedSystemDrag =
-                startSystemDragIfNeeded((BubbleTextView) mDragObject.originalView);
+        boolean startedSystemDrag = mDragObject.originalView instanceof BubbleTextView originalView
+                && startSystemDragIfNeeded(originalView);
         if (!startedSystemDrag) {
             AbstractFloatingView.closeAllOpenViewsExcept(
                     mActivity, TYPE_TASKBAR_ALL_APPS | TYPE_TASKBAR_OVERFLOW);
@@ -807,7 +807,8 @@ public class TaskbarDragController extends DragController implements
 
     @Override
     protected void endDrag() {
-        if (mDisallowGlobalDrag && !mIsDropHandledByDropTarget) {
+        if (mDisallowGlobalDrag && !mIsDropHandledByDropTarget
+                && mDragObject.originalView instanceof View originalView) {
             // We need to explicitly set deferDragViewCleanupPostAnimation to true here so the
             // super call doesn't remove it from the drag layer before the animation completes.
             // This variable gets set in to false in super.dispatchDropComplete() because it
@@ -821,7 +822,7 @@ public class TaskbarDragController extends DragController implements
             float fromX = mDragObject.x - mDragObject.xOffset;
             float fromY = mDragObject.y - mDragObject.yOffset;
             DragView dragView = mDragObject.dragView;
-            setupReturnDragAnimator(fromX, fromY, (View) mDragObject.originalView,
+            setupReturnDragAnimator(fromX, fromY, originalView,
                     (x, y, scale, alpha) -> {
                         dragView.setTranslationX(x);
                         dragView.setTranslationY(y);
