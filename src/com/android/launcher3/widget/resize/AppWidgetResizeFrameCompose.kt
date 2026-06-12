@@ -199,11 +199,23 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         PopupContainer.getOpen(launcher)?.close(/* animate= */ true)
     }
 
+    override fun onBackInvoked() {
+        dismissPopupMenu()
+        close(/* animate= */ true)
+    }
+
     override fun onKey(v: View, keyCode: Int, event: KeyEvent): Boolean {
-        // Clear the frame and give focus to the widget host view when a directional key is pressed.
-        if (shouldCloseResizeFrame(keyCode)) {
-            close(/* animate= */ false)
-            widgetView.requestFocus()
+        if (!event.hasNoModifiers()) return false
+
+        // Clear the frame and give focus to the widget host view when a directional or esc key is
+        // pressed.
+        val isEscape = keyCode == KeyEvent.KEYCODE_ESCAPE
+        if (isEscape || shouldCloseResizeFrame(keyCode)) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                if (isEscape) dismissPopupMenu()
+                close(/* animate= */ isEscape)
+                widgetView.requestFocus()
+            }
             return true
         }
         return false
