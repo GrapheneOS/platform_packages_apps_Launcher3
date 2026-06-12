@@ -47,6 +47,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator;
 import com.android.launcher3.util.AsyncView;
+import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.ThreadedAnimator;
@@ -572,11 +573,6 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         return false;
     }
 
-    /** Returns whether a state transition animation is currently running. */
-    public boolean isStateTransitionRunning() {
-        return false;
-    }
-
     /**
      * Refreshes the resumed state of this ui controller.
      */
@@ -672,6 +668,11 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             GestureState.GestureEndTarget endTarget,
             long duration,
             @NonNull RecentsAnimationCallbacks callbacks) {
+        return null;
+    }
+
+    /** Returns a RunnableList that will be executed when the state transition animation ends. */
+    public @Nullable RunnableList getStateTransitionEndList() {
         return null;
     }
 }

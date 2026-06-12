@@ -54,6 +54,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MultiPropertyFactory;
+import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
@@ -692,11 +693,6 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     @Override
-    public boolean isStateTransitionRunning() {
-        return mTaskbarLauncherStateController.isStateTransitionRunning();
-    }
-
-    @Override
     public RecentsViewInteractor getRecentsViewInteractor() {
         mRecentsViewInteractor =
                 mRecentsViewContainer.getRecentsViewInteractor(mRecentsViewInteractor);
@@ -825,5 +821,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     /** Adds the given item to the home screen workspace. */
     public void addToHomeScreen(ItemInfo item, Consumer<Boolean> callback) {
         mLauncher.addToWorkspace(item, /* accessibility= */ false, callback);
+    }
+
+    @Override
+    public @Nullable RunnableList getStateTransitionEndList() {
+        return mTaskbarLauncherStateController.getTransitionEndList();
     }
 }

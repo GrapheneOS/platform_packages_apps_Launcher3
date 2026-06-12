@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.taskbar
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Insets
@@ -65,6 +67,7 @@ import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegi
 import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.UI_CONTROLLER_UNTOUCHABLE
 import com.android.launcher3.testing.shared.ResourceUtils
 import com.android.launcher3.util.Executors
+import com.android.launcher3.util.RunnableList
 import com.android.wm.shell.Flags
 import java.io.PrintWriter
 import kotlin.jvm.optionals.getOrNull
@@ -96,6 +99,15 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
             this::onTaskbarOrBubblebarWindowHeightOrInsetsChanged,
         )
     @VisibleForTesting val cachedTouchableRegion = CachedTouchableRegion()
+
+    private var layoutCalled = false
+    private val relayoutRunnable = Runnable {
+        if (layoutCalled) return@Runnable
+        layoutCalled = true
+        context.dragLayer.requestLayout()
+        context.mainThreadHandler.post { layoutCalled = false }
+    }
+    private var lastSubscribedList: RunnableList? = null
 
     // Initialized in init.
     private lateinit var controllers: TaskbarControllers
@@ -367,15 +379,37 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
     }
 
     /**
+     * Returns true if any animation is running that should freeze insets. Note: If you add a new
+     * animation here, ensure it exposes a [RunnableList] that executes when the animation finishes,
+     * and subscribe [relayoutRunnable] to it (guarding with [lastSubscribedList] to avoid duplicate
+     * registrations).
+     */
+    private fun isAnimationRunning(): Boolean {
+        val activeList =
+            controllers.taskbarStashController.runningAnimator?.endRunnableList
+                ?: controllers.taskbarOverlayController.runningAnimator?.endRunnableList
+                ?: controllers.uiController.stateTransitionEndList
+
+        if (activeList != null) {
+            if (activeList != lastSubscribedList) {
+                lastSubscribedList = activeList
+                activeList.add(relayoutRunnable)
+            }
+            return true
+        }
+
+        if (lastSubscribedList != null) {
+            lastSubscribedList = null
+            relayoutRunnable.run()
+        }
+        return false
+    }
+
+    /**
      * Called to update the touchable insets.
      *
      * @see ViewTreeObserver.InternalInsetsInfo.setTouchableInsets
      */
-    private fun isAnimationRunning(): Boolean =
-        controllers.taskbarStashController.isStashAnimating ||
-            controllers.taskbarOverlayController.isOverlayAnimating ||
-            controllers.uiController.isStateTransitionRunning
-
     fun updateInsetsTouchability(insetsInfo: ViewTreeObserver.InternalInsetsInfo) {
         val isImeVisible = controllers.navbarButtonsViewController.isImeVisible
         // Bypass freezing if the window is fullscreen, the notification shade is expanded, the IME
@@ -393,9 +427,6 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
             // recomputing touchable regions on every frame, avoiding unnecessary IPC churn.
             insetsInfo.setTouchableInsets(cachedTouchableRegion.lastSetTouchableInsets)
             insetsInfo.touchableRegion.set(cachedTouchableRegion.lastSetTouchableRegion)
-            // Post a requestLayout to ensure that once the animations/transitions end, a final
-            // layout pass is triggered on the next frame to unfreeze the touchable region.
-            context.dragLayer.post { context.dragLayer.requestLayout() }
             return
         }
         /** Whether bubble bar bounds should be included in the touchable region. */
@@ -614,3 +645,22 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
         }
     }
 }
+
+private class AnimatorRunnableListListener : AnimatorListenerAdapter() {
+    val runnableList = RunnableList()
+
+    override fun onAnimationEnd(animation: Animator) {
+        runnableList.executeAllAndDestroy()
+    }
+}
+
+private val Animator.endRunnableList: RunnableList
+    get() {
+        val existing = listeners?.filterIsInstance<AnimatorRunnableListListener>()?.firstOrNull()
+        if (existing != null) {
+            return existing.runnableList
+        }
+        val listener = AnimatorRunnableListListener()
+        addListener(listener)
+        return listener.runnableList
+    }
