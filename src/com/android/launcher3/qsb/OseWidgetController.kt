@@ -27,7 +27,6 @@ import android.os.Process.myUserHandle
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
-import androidx.core.net.toUri
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
@@ -127,7 +126,9 @@ object OseWidgetController {
                     // Set the data to a blank page uri
                     view.setOnClickIntent(
                         targetView,
-                        Intent(Intent.ACTION_VIEW).setData("http://".toUri()),
+                        context.appComponent.oseWidgetOptionsProvider
+                            .getSearchEngineConfigurationIntent()
+                            ?: Intent(Intent.ACTION_WEB_SEARCH),
                     )
                 } else {
                     appInfo.title = title

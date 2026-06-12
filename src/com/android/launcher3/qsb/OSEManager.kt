@@ -24,10 +24,7 @@ import android.content.Intent.ACTION_PACKAGE_CHANGED
 import android.content.Intent.ACTION_PACKAGE_REMOVED
 import android.content.Intent.ACTION_SEARCH
 import android.content.pm.ActivityInfo
-import android.content.pm.LauncherApps
 import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
-import android.content.pm.PackageManager.NameNotFoundException
 import android.os.Process.myUserHandle
 import android.os.UserHandle
 import android.util.Log
@@ -76,9 +73,11 @@ class OSEManager(
                 ?: context.resources.getString(R.string.fallback_search_package_name))
             .ifEmpty { null }
 
+    private fun getOseConfiguredValue() = settingsObserver.getValue()?.trim()?.ifEmpty { null }
+
     /** Initialize with the current value to that there is no jump on reboot */
     private val mutableOSEInfoRef =
-        MutableListenableRef(OSEInfo(pkg = settingsObserver.getValue() ?: defaultSearchPackage))
+        MutableListenableRef(OSEInfo(pkg = getOseConfiguredValue() ?: defaultSearchPackage))
 
     /**
      * Represents the current OSE Info and this should be used by consumers and listen to the value
@@ -107,23 +106,21 @@ class OSEManager(
     @VisibleForTesting
     fun reloadOse() {
         Preconditions.assertNonUiThread()
-        val oseSettingsValue = settingsObserver.getValue()
+
+        val oseConfiguredValue = getOseConfiguredValue()
+        val oseSettingsValue = oseConfiguredValue ?: defaultSearchPackage
         val appInfoWrapper =
             oseSettingsValue?.let { ApplicationInfoWrapper(context, it, myUserHandle()) }
         val oseApkInstalled = appInfoWrapper?.run { isInstalled() && !isArchived() } ?: false
         val activeInstallSession =
-            oseSettingsValue?.let {
-                installHelper.getActiveSessionInfo(myUserHandle(), oseSettingsValue) != null
-            } ?: false
+            !oseApkInstalled &&
+                (oseSettingsValue?.let {
+                    installHelper.getActiveSessionInfo(myUserHandle(), oseSettingsValue) != null
+                } ?: false)
 
         // Check if package is being installed or is already installed
         val osePkg: String? =
-            when {
-                oseApkInstalled || activeInstallSession -> oseSettingsValue
-                // No install session available, so fallback to defaultSearchPackage
-                isDefaultSearchPackageEnabled() -> defaultSearchPackage
-                else -> null
-            }
+            if (oseApkInstalled || activeInstallSession) oseSettingsValue else null
 
         val oseApkInstallPending =
             when {
@@ -132,8 +129,6 @@ class OSEManager(
                 // No install session available, so apk install is not pending
                 else -> false
             }
-
-        val oseConfigured = oseSettingsValue != null && (oseApkInstalled || activeInstallSession)
 
         unregisterInstallSessionTracker()
         if (!oseApkInstalled) {
@@ -178,19 +173,15 @@ class OSEManager(
                 pkg = osePkg,
                 overlayTarget = overlayTarget,
                 installPending = oseApkInstallPending,
-                isOseConfigured = oseConfigured,
+                isOseConfigured = oseConfiguredValue != null,
                 supportsSearchIntent = supportsSearchIntent,
             )
         Log.i(TAG, "reloadOse oldOseInfo= $oldOseInfo\nnewOseInfo= $newOseInfo")
 
         // Register for package changes for the target package
         packageAvailableReceiver.close()
-        val targetPackage = osePkg ?: defaultSearchPackage
-        targetPackage?.listenForPackageChanges()
+        oseSettingsValue?.listenForPackageChanges()
 
-        // Listen to the OseSettingValue package as well if it's installed little later or
-        // if the app gets archived/restored.
-        if (oseSettingsValue != targetPackage) oseSettingsValue?.listenForPackageChanges()
         if (oldOseInfo.isDifferentFrom(newOseInfo)) {
             mutableOSEInfoRef.dispatchValue(newOseInfo)
         }
@@ -205,23 +196,6 @@ class OSEManager(
                 ACTION_PACKAGE_REMOVED,
             )
         )
-
-    private fun isDefaultSearchPackageEnabled(): Boolean {
-        return try {
-            defaultSearchPackage?.let {
-                context
-                    .getSystemService(LauncherApps::class.java)
-                    ?.getApplicationInfo(
-                        it,
-                        PackageManager.MATCH_UNINSTALLED_PACKAGES,
-                        myUserHandle(),
-                    )
-                    ?.enabled
-            } ?: false
-        } catch (e: NameNotFoundException) {
-            false
-        }
-    }
 
     private fun unregisterInstallSessionTracker() {
         tracker?.close()
