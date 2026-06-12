@@ -170,15 +170,23 @@
         launcher:numAllAppsColumns="6"
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_6_5"
         launcher:devicePaddingId="@xml/paddings_6x5"
-        launcher:dbFile="launcher_6_by_5.db"
+        launcher:inlineQsb="landscape|portrait"
+        launcher:workspaceSpecsId="@xml/spec_desktop_workspace"
+        launcher:allAppsSpecsId="@xml/spec_desktop_all_apps"
+        launcher:folderSpecsId="@xml/spec_desktop_folder"
+        launcher:hotseatSpecsId="@xml/spec_desktop_hotseat"
+        launcher:workspaceCellSpecsId="@xml/spec_desktop_workspace_cell"
+        launcher:allAppsCellSpecsId="@xml/spec_all_apps_cell_match_workspace"
+        launcher:gridSizeSpecsId="@xml/spec_desktop_grid_size"
+        launcher:allAppsSizeSpecsId="@xml/spec_desktop_all_apps_size"
         launcher:defaultLayoutId="@xml/default_workspace_6x5"
         launcher:deviceCategory="desktop" >
 
         <display-option
             launcher:name="Desktop"
-            launcher:minWidthDps="900"
-            launcher:minHeightDps="820"
-            launcher:iconImageSize="60"
+            launcher:minWidthDps="1280"
+            launcher:minHeightDps="800"
+            launcher:iconImageSize="48"
             launcher:canBeDefault="true" />
 
     </grid-option>
