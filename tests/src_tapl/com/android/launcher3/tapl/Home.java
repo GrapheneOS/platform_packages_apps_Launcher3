@@ -63,8 +63,13 @@ public abstract class Home extends Background {
 
     @Override
     protected boolean zeroButtonToOverviewGestureStateTransitionWhileHolding() {
-        return !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
-                || super.zeroButtonToOverviewGestureStateTransitionWhileHolding();
+        return !isHomeBehindDesktopAndActiveDeskEnabled()
+                && !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher());
+    }
+
+    private boolean isHomeBehindDesktopAndActiveDeskEnabled() {
+        return mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                && mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1;
     }
 
     @Override
