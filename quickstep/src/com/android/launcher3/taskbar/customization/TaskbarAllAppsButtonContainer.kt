@@ -28,6 +28,7 @@ import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
 import com.android.launcher3.R
+import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarViewCallbacks
 import com.android.launcher3.util.Executors.getTaskbarUiThread
@@ -41,7 +42,7 @@ import com.android.wm.shell.Flags
 class TaskbarAllAppsButtonContainer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    IconButtonView(context, attrs), TaskbarContainer {
+    IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
 
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
     private var allAppsTouchTriggered = false
@@ -64,18 +65,25 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
     override val taskbarIconViewSize: Size by lazy {
-        val width = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonWidth.toInt()
-        val height = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonHeight.toInt()
+        val width =
+            dpToPx(activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonWidth, activityContext)
+        val height =
+            dpToPx(
+                activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonHeight,
+                activityContext,
+            )
         Size(width, height)
     }
 
     override val taskbarIconViewPadding: Insets by lazy {
-        val iconWidth =
-            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt()
-        val iconHeight =
-            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt()
-        val leftRight = (taskbarIconViewSize.width - iconWidth) / 2
-        val topDown = (taskbarIconViewSize.height - iconHeight) / 2
+        val buttonWidth = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonWidth
+        val buttonHeight = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonHeight
+        val iconWidth = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth
+        val iconHeight = activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight
+
+        // Calculate the difference between button and icon size to center the icon.
+        val leftRight = dpToPx(((buttonWidth - iconWidth) / 2f), activityContext)
+        val topDown = dpToPx(((buttonHeight - iconHeight) / 2f), activityContext)
         Insets.of(leftRight, topDown, leftRight, topDown)
     }
 
@@ -117,12 +125,17 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 context.theme,
             )
         setIconDrawable(drawable)
-        icon.setBounds(
-            0,
-            0,
-            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth.toInt(),
-            activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight.toInt(),
-        )
+        val iconWidth =
+            dpToPx(
+                activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewWidth,
+                activityContext,
+            )
+        val iconHeight =
+            dpToPx(
+                activityContext.taskbarSpecsEvaluator.taskbarAllAppsButtonIconViewHeight,
+                activityContext,
+            )
+        icon.setBounds(0, 0, iconWidth, iconHeight)
         // Call updateIcon to apply the icon's updated bounds.
         updateIcon(icon)
         width = taskbarIconViewSize.width
