@@ -293,6 +293,12 @@ constructor(
         forceIconUpdate: Boolean,
         update: HomeScreenFilesUpdate,
     ) = apply {
+        // NOTE: If the item doesn't already have an ID and this is a placeholder update, then a new
+        // placeholder is being created and an ID can be assigned now.
+        if (id == ItemInfo.NO_ID && update.isPlaceholderUpdate) {
+            id = update.extras.placeholderItemId
+        }
+
         intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
         itemType = HomeScreenFilesUtils.buildItemType(file)
         title = file.displayName

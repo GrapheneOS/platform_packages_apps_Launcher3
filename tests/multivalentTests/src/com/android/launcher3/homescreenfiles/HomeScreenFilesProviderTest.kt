@@ -50,6 +50,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
+import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -111,6 +112,7 @@ class HomeScreenFilesProviderTest {
     @Mock private lateinit var fileFactory: FileFactory
     @Mock private lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
+    @Mock private lateinit var modelDbController: ModelDbController
     @Mock private lateinit var orderedExecutorService: ExecutorService
 
     private val externalStorageDirectory = File("/storage/emulated/0")
@@ -725,23 +727,31 @@ class HomeScreenFilesProviderTest {
             }
         }
 
+        // Mock item ID generation.
+        val nextItemId = AtomicInteger(1)
+        val generatedItemIds = mutableListOf<Int>()
+        whenever(modelDbController.generateNewItemId()).thenAnswer {
+            nextItemId.getAndIncrement().also(generatedItemIds::add)
+        }
+
         // Create extras for each URI.
-        // Note: We explicitly test both with and without placeholder item IDs.
-        val nextPlaceholderItemId = AtomicInteger(1)
-        val extrasByUri: Map<Uri, HomeScreenFilesUpdate.Extras> =
+        // Note: We explicitly test both with and without placeholders.
+        val extrasByUri: MutableMap<Uri, HomeScreenFilesUpdate.Extras> =
             expectSuccessByUri
                 .map(TestCase::uri)
                 .distinct()
                 .mapIndexed { index, uri ->
                     uri to
                         HomeScreenFilesUpdate.Extras.builder()
+                            .createPlaceholder(index == 0)
                             .placeholderItemId(
-                                if (index % 2 == 0) nextPlaceholderItemId.getAndIncrement()
+                                if (index != 0 && index % 2 == 0) nextItemId.getAndIncrement()
                                 else ItemInfo.NO_ID
                             )
                             .build()
                 }
                 .toMap()
+                .toMutableMap()
 
         // Attempt to copy or move URIs to home screen.
         assertEquals(
@@ -769,11 +779,22 @@ class HomeScreenFilesProviderTest {
         // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
         val expectedDeleteTempDirAttempts = if (expectedCopyOrMoveAttempts > 0) 1 else 0
 
+        // NOTE: Placeholder updates are triggered by extras.
+        val expectedPlaceholderUpdates =
+            if (expectedCopyOrMoveAttempts > 0) {
+                expectSuccessByUri.map(TestCase::uri).map(extrasByUri::getValue).count {
+                    it.createPlaceholder || it.placeholderItemId != ItemInfo.NO_ID
+                }
+            } else {
+                0
+            }
+
         val expectedInvocations =
             if (isFileOperationServiceProxyEnabled) {
                 expectedCopyOrMoveAttempts +
                     expectedCreateTempDirAttempts +
-                    expectedDeleteTempDirAttempts
+                    expectedDeleteTempDirAttempts +
+                    expectedPlaceholderUpdates
             } else {
                 1
             }
@@ -782,6 +803,26 @@ class HomeScreenFilesProviderTest {
         // expected, that implies there is a nested execution which could result in deadlock.
         verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
+
+        // Verify placeholder updates.
+        if (expectedPlaceholderUpdates > 0) {
+            expectSuccessByUri
+                .filter { testCase ->
+                    var extras = extrasByUri.getValue(testCase.uri)
+                    if (extras.createPlaceholder) {
+                        val itemId = generatedItemIds.removeFirst()
+                        extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
+                        extrasByUri[testCase.uri] = extras
+                    }
+                    extras.placeholderItemId != ItemInfo.NO_ID
+                }
+                .forEach { testCase ->
+                    with(updates.removeFirst()) {
+                        assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
+                    }
+                }
+        }
 
         // Verify placeholder removal.
         if (expectedCopyOrMoveAttempts > 0) {
@@ -792,7 +833,7 @@ class HomeScreenFilesProviderTest {
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
                         assertThat(filesByUri.get()).isEqualTo(mapOf(uri to null))
-                        assertThat(extras).isSameInstanceAs(extrasByUri.getValue(uri))
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
                     }
                 }
         }
@@ -810,7 +851,7 @@ class HomeScreenFilesProviderTest {
             orderedExecutorServiceRunnableList.executeAllAndClear()
             with(updates.removeFirst()) {
                 assertThat(isIncrementalUpdate).isTrue()
-                assertThat(extras).isSameInstanceAs(extrasByUri.getValue(uri))
+                assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
             }
         }
 
@@ -1120,23 +1161,31 @@ class HomeScreenFilesProviderTest {
                 ),
             )
 
+        // Mock item ID generation.
+        val nextItemId = AtomicInteger(1)
+        val generatedItemIds = mutableListOf<Int>()
+        whenever(modelDbController.generateNewItemId()).thenAnswer {
+            nextItemId.getAndIncrement().also(generatedItemIds::add)
+        }
+
         // Create extras for each URI.
-        // Note: We explicitly test both with and without placeholder item IDs.
-        val nextPlaceholderItemId = AtomicInteger(1)
-        val extrasByUri: Map<Uri, HomeScreenFilesUpdate.Extras> =
+        // Note: We explicitly test both with and without placeholders.
+        val extrasByUri: MutableMap<Uri, HomeScreenFilesUpdate.Extras> =
             expectSuccessByUri
                 .map(TestCase::uri)
                 .distinct()
                 .mapIndexed { index, uri ->
                     uri to
                         HomeScreenFilesUpdate.Extras.builder()
+                            .createPlaceholder(index == 0)
                             .placeholderItemId(
-                                if (index % 2 == 0) nextPlaceholderItemId.getAndIncrement()
+                                if (index != 0 && index % 2 == 0) nextItemId.getAndIncrement()
                                 else ItemInfo.NO_ID
                             )
                             .build()
                 }
                 .toMap()
+                .toMutableMap()
 
         // Attempt to copy URIs to home screen.
         assertEquals(
@@ -1159,13 +1208,45 @@ class HomeScreenFilesProviderTest {
         // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
         val expectedDeleteTempDirAttempts = if (expectedCopyAttempts > 0) 1 else 0
 
+        // NOTE: Placeholder updates are triggered by extras.
+        val expectedPlaceholderUpdates =
+            expectSuccessByUri
+                .filter(TestCase::expectAttempt)
+                .map(TestCase::uri)
+                .map(extrasByUri::getValue)
+                .count { it.createPlaceholder || it.placeholderItemId != ItemInfo.NO_ID }
+
         val expectedInvocations =
-            expectedCopyAttempts + expectedCreateTempDirAttempts + expectedDeleteTempDirAttempts
+            expectedCopyAttempts +
+                expectedCreateTempDirAttempts +
+                expectedDeleteTempDirAttempts +
+                expectedPlaceholderUpdates
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
         verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
+
+        // Verify placeholder updates.
+        if (expectedPlaceholderUpdates > 0) {
+            expectSuccessByUri
+                .filter { testCase ->
+                    if (!testCase.expectAttempt) return@filter false
+                    var extras = extrasByUri.getValue(testCase.uri)
+                    if (extras.createPlaceholder) {
+                        val itemId = generatedItemIds.removeFirst()
+                        extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
+                        extrasByUri[testCase.uri] = extras
+                    }
+                    extras.placeholderItemId != ItemInfo.NO_ID
+                }
+                .forEach { testCase ->
+                    with(updates.removeFirst()) {
+                        assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
+                    }
+                }
+        }
 
         // Verify placeholder removal.
         if (expectedCopyAttempts > 0) {
@@ -1177,7 +1258,7 @@ class HomeScreenFilesProviderTest {
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
                         assertThat(filesByUri.get()).isEqualTo(mapOf(uri to null))
-                        assertThat(extras).isSameInstanceAs(extrasByUri.getValue(uri))
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
                     }
                 }
         }
@@ -1190,7 +1271,7 @@ class HomeScreenFilesProviderTest {
             orderedExecutorServiceRunnableList.executeAllAndClear()
             with(updates.removeFirst()) {
                 assertThat(isIncrementalUpdate).isTrue()
-                assertThat(extras).isSameInstanceAs(extrasByUri.getValue(uri))
+                assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
             }
         }
 
@@ -1852,6 +1933,7 @@ class HomeScreenFilesProviderTest {
             fileOperationServiceProxy,
             iconProvider,
             context.appComponent.daggerSingletonTracker,
+            modelDbController,
             orderedExecutorService,
         )
 
