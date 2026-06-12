@@ -3,7 +3,6 @@ package com.android.launcher3.backuprestore
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import android.provider.Settings
 import androidx.annotation.StringDef
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
@@ -22,8 +21,15 @@ open class LauncherRestoreEventLogger
 @Inject
 constructor(@ApplicationContext protected val context: Context) {
 
-    protected val isDeferred: Boolean by lazy {
-        Settings.Secure.getInt(context.contentResolver, "user_setup_complete", 0) != 0
+    protected var isDeferred: Boolean = false
+
+    /**
+     * Sets metadata for the restore session.
+     *
+     * @param isDeferred true if it is a deferred restore.
+     */
+    open fun setMetadata(isDeferred: Boolean) {
+        this.isDeferred = isDeferred
     }
 
     /** Enumeration of potential errors returned to calls of pause/resume app updates. */

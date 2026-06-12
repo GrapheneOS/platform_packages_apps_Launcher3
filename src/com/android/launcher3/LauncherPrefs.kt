@@ -313,6 +313,9 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         val RESTORED_SOURCE_DEVICE =
             nonRestorableItem("restored_source_device", "", EncryptionType.ENCRYPTED)
         @JvmField
+        val IS_RESTORE_DEFERRED =
+            nonRestorableItem("is_restore_deferred", false, EncryptionType.ENCRYPTED)
+        @JvmField
         val ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED =
             nonRestorableItem("all_apps_vertical_gesture_edu_required", false)
         @JvmField
