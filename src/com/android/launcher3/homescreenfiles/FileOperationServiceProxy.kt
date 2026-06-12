@@ -38,6 +38,8 @@ import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.FileOperationResult.Created
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.FileOperationResult.Failed
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LooperExecutor
 import java.util.concurrent.CompletableFuture
@@ -130,19 +132,31 @@ constructor(
                                     val docUriList =
                                         uriList.map { uri ->
                                             if (DocumentsContract.isDocumentUri(context, uri)) uri
-                                            else MediaStore.getDocumentUri(context, uri)
+                                            else MediaStore.getDocumentUri(context, uri)!!
                                         }
 
-                                    val incompleteFutures = futures.toMutableList()
+                                    val incompleteEntries =
+                                        docUriList
+                                            .mapIndexed { index, uri -> uri to futures[index] }
+                                            .map(::FileOperationEntry)
+                                            .toMutableList()
 
                                     // NOTE: The file operation service continues to propagate
                                     // already created URIs with each progress update, so we need to
                                     // filter them out.
                                     var alreadyCreatedUrisCount = 0
-                                    val onUrisCreated: (List<Uri>) -> Unit = { uris ->
-                                        uris.drop(alreadyCreatedUrisCount).forEach {
+                                    val onUrisCreated: (List<Created>) -> Unit = { results ->
+                                        results.drop(alreadyCreatedUrisCount).forEach { result ->
                                             alreadyCreatedUrisCount += 1
-                                            incompleteFutures.removeFirstOrNull()?.run {
+                                            incompleteEntries.removeFirstOrNull(result.uri)?.run {
+
+                                                // NOTE: The [createdUri] may be null if the file
+                                                // operation service was unable to resolve a media
+                                                // store URI for the created Document URI.
+                                                if (result.createdUri == null) {
+                                                    future.complete(null)
+                                                    return@run
+                                                }
 
                                                 // NOTE: The file operation service triggers a media
                                                 // scan after creating a new URI that ideally should
@@ -150,7 +164,9 @@ constructor(
                                                 // Trigger an additional media scan on a best effort
                                                 // basis so that we can wait for all media scans to
                                                 // complete before resolving our future.
-                                                scan(it).whenComplete { _, _ -> complete(it) }
+                                                scan(result.createdUri).whenComplete { _, _ ->
+                                                    future.complete(result.createdUri)
+                                                }
                                             }
                                         }
                                     }
@@ -159,30 +175,28 @@ constructor(
                                     // already failed URIs with each progress update, so we need to
                                     // filter them out.
                                     var alreadyFailedUrisCount = 0
-                                    val onUrisFailed: (List<Uri>) -> Unit = { uris ->
-                                        uris.drop(alreadyFailedUrisCount).forEach {
+                                    val onUrisFailed: (List<Failed>) -> Unit = { results ->
+                                        results.drop(alreadyFailedUrisCount).forEach { result ->
                                             alreadyFailedUrisCount += 1
-                                            incompleteFutures.removeFirstOrNull()?.complete(null)
+                                            incompleteEntries
+                                                .removeFirstOrNull(result.uri)
+                                                ?.future
+                                                ?.complete(null)
                                         }
                                     }
 
                                     val onMessage: (Message) -> Unit = { msg ->
-                                        runCatching {
-                                                Log.d(TAG, "Attempting to handle message")
-                                                getCreatedUris(msg)?.run(onUrisCreated)
-                                                getFailedUris(msg)?.run(onUrisFailed)
-                                            }
-                                            .also {
-                                                // NOTE: Ensure that all futures are completed when
-                                                // the file operation service finishes.
-                                                if (msg.what == CB_MSG_FINISH) {
-                                                    incompleteFutures.forEach { it.complete(null) }
-                                                    incompleteFutures.clear()
-                                                }
-                                            }
-                                            .onFailure { exception ->
-                                                Log.e(TAG, "Failed to handle message", exception)
-                                            }
+                                        Log.d(TAG, "Attempting to handle message")
+
+                                        getCreatedUris(msg)?.run(onUrisCreated)
+                                        getFailedUris(msg)?.run(onUrisFailed)
+
+                                        // NOTE: Ensure that all futures are completed when the file
+                                        // operation service finishes.
+                                        if (msg.what == CB_MSG_FINISH) {
+                                            incompleteEntries.forEach { it.future.complete(null) }
+                                            incompleteEntries.clear()
+                                        }
                                     }
 
                                     context.contentResolver.call(
@@ -225,11 +239,26 @@ constructor(
 
     /** Returns the list of created URIs, if any exist, from the specified message. */
     private fun getCreatedUris(msg: Message) =
-        BundleCompat.getParcelableArrayList(msg.data, CB_ARG_CREATED_URIS, Uri::class.java)
+        runCatching<List<Created>?> {
+                Log.d(TAG, "Attempting to retrieve created URIs")
+                msg.data
+                    .getParcelableUriArrayList(CB_ARG_CREATED_URIS_SRC_LIST)
+                    ?.zip(msg.data.getParcelableUriArrayList(CB_ARG_CREATED_URIS_DST_LIST)!!)
+                    ?.map(::Created)
+            }
+            .onFailure { Log.e(TAG, "Failed to retrieve created URIs", it) }
+            .onSuccess { if (it == null) Log.e(TAG, "Failed to retrieve created URIs") }
+            .getOrNull()
 
     /** Returns the list of failed URIs, if any exist, from the specified message. */
     private fun getFailedUris(msg: Message) =
-        BundleCompat.getParcelableArrayList(msg.data, CB_ARG_FAILED_URIS, Uri::class.java)
+        runCatching<List<Failed>?> {
+                Log.d(TAG, "Attempting to retrieve failed URIs")
+                msg.data.getParcelableUriArrayList(CB_ARG_FAILED_URIS)?.map(::Failed)
+            }
+            .onFailure { Log.e(TAG, "Failed to retrieve failed URIs", it) }
+            .onSuccess { if (it == null) Log.e(TAG, "Failed to retrieve failed URIs") }
+            .getOrNull()
 
     /** Attempts to retrieve the path for the specified [uri]. */
     private fun getPath(uri: Uri): CompletableFuture<String?> =
@@ -265,6 +294,45 @@ constructor(
             }
         }
 
+    /** Represents an entry sent to the file operation service. */
+    private data class FileOperationEntry(val uri: Uri, val future: CompletableFuture<Uri?>) {
+        constructor(pair: Pair<Uri, CompletableFuture<Uri?>>) : this(pair.first, pair.second)
+    }
+
+    /** Represents the result for an entry sent to the file operation service. */
+    private sealed class FileOperationResult(open val uri: Uri) {
+
+        /** Indicates the file operation service failed to process the entry for [uri]. */
+        data class Failed(override val uri: Uri) : FileOperationResult(uri)
+
+        /** Indicates the file operation service succeeded in processing the entry for [uri]. */
+        data class Created(override val uri: Uri, val createdUri: Uri?) : FileOperationResult(uri) {
+            constructor(pair: Pair<Uri, Uri?>) : this(pair.first, pair.second)
+        }
+    }
+
+    /** Returns a parcelable [ArrayList] of [Uri]s. */
+    private fun Bundle.getParcelableUriArrayList(key: String): ArrayList<Uri>? =
+        BundleCompat.getParcelableArrayList(this, key, Uri::class.java)
+
+    /** Removes and returns the first entry in the list matching the specified [uri]. */
+    private fun MutableList<FileOperationEntry>.removeFirstOrNull(uri: Uri): FileOperationEntry? =
+        removeFirstOrNull { entry ->
+            entry.uri == uri
+        }
+
+    /** Removes and returns the first element in the list for which [predicate] returns true. */
+    private fun <T> MutableList<T>.removeFirstOrNull(predicate: (T) -> Boolean): T? {
+        for (i in 0 until size) {
+            val entry = get(i)
+            if (predicate.invoke(entry)) {
+                removeAt(i)
+                return entry
+            }
+        }
+        return null
+    }
+
     companion object {
         private const val TAG = "FileOperationServiceProxy"
 
@@ -274,7 +342,8 @@ constructor(
         @VisibleForTesting const val ARG_CALLBACK = "callback"
         @VisibleForTesting const val ARG_URIS = "uris"
         @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
-        @VisibleForTesting const val CB_ARG_CREATED_URIS = "createdUris"
+        @VisibleForTesting const val CB_ARG_CREATED_URIS_DST_LIST = "createdUris"
+        @VisibleForTesting const val CB_ARG_CREATED_URIS_SRC_LIST = "createdSourceUris"
         @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
         @VisibleForTesting const val CB_MSG_FINISH = 2
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
