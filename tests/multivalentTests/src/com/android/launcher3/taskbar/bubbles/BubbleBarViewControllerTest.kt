@@ -29,6 +29,9 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -200,5 +203,15 @@ class BubbleBarViewControllerTest {
         // THEN it remains hidden because of sysui
         assertThat(controller.isBubbleBarVisible).isFalse()
         assertThat(controller.isBubbleBarContainerVisible).isFalse()
+    }
+
+    @Test
+    fun moveBubbleToFullscreen_notifiesSysuiProxy() {
+        val fakeBubble = mock<BubbleBarBubble> { on { key } doReturn "key" }
+        val bubbleView = mock<BubbleView> { on { bubble } doReturn fakeBubble }
+
+        runOnTaskbarUiThreadSync { controller.moveBubbleToFullscreen(bubbleView) }
+
+        verify(context.systemUiProxy).moveBubbleToFullscreen("key")
     }
 }

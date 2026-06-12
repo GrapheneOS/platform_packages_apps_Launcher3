@@ -798,6 +798,13 @@ constructor(
         }
     }
 
+    /** Tells SysUI to move the bubble to full screen. */
+    fun moveBubbleToFullscreen(key: String) {
+        executeWithErrorLog({ "Failed to call moveBubbleToFullscreen" }) {
+            bubbles?.moveBubbleToFullscreen(key)
+        }
+    }
+
     /** Start multiple tasks in split-screen simultaneously. */
     fun startTasks(
         taskId1: Int,

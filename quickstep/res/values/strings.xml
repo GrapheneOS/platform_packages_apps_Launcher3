@@ -390,6 +390,8 @@
     <string name="bubble_bar_action_move_right">Move right</string>
     <!-- Action in accessibility menu to dismiss all bubbles. [CHAR_LIMIT=30] -->
     <string name="bubble_bar_action_dismiss_all">Dismiss all</string>
+    <!-- Action in accessibility menu to move a bubble to fullscreen. [CHAR_LIMIT=30] -->
+    <string name="bubble_bar_action_move_to_fullscreen">Move to fullscreen</string>
 
     <!-- Name of Google's new feature to circle to search anything on your phone screen, without
      switching apps. [CHAR_LIMIT=60] -->
