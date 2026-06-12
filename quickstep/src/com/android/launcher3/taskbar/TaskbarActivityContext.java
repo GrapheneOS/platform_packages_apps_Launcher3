@@ -1998,8 +1998,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             if (!info.isDisabled() || !ItemClickHandler.handleDisabledItemClicked(info, this)) {
                 if (recents != null && recents.isSplitSelectionActive()) {
                     // If we are selecting a second app for split, launch the split tasks
-                    taskbarUIController.triggerSecondAppForSplit(info, info.intent, view,
-                            EMPTY_FILTER);
+                    taskbarUIController.triggerSecondAppForSplit(info, view, null /* task */);
                 } else {
                     // Else launch the selected task
                     Intent intent = new Intent(info.getIntent())
@@ -2064,8 +2063,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             Log.d(TAG, "onTaskbarIconClicked, launching AppInfo=" + info);
             if (recents != null && recents.isSplitSelectionActive()) {
                 // If we are selecting a second app for split, launch the split tasks
-                taskbarUIController.triggerSecondAppForSplit(info, info.intent, view,
-                        EMPTY_FILTER);
+                taskbarUIController.triggerSecondAppForSplit(info, view, null /* task */);
             } else {
                 launchFromTaskbar(recents, view, Collections.singletonList(info));
             }
@@ -2153,8 +2151,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 final ItemInfo itemInfo = startingView.getTag() instanceof ItemInfo info
                         ? info : singleTask.makeWorkspaceItem(this);
                 return Pair.create(getTaskbarUiThread(),
-                        () -> taskbarUIController.moveRunningTaskToSplitSelection(
-                                singleTask.getTask(), itemInfo, startingView));
+                        () -> taskbarUIController.triggerSecondAppForSplit(
+                                itemInfo, startingView, singleTask.getTask()));
             }
 
             if (onDesktop) {
