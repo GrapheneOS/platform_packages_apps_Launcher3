@@ -33,7 +33,6 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.popup.PinToTaskbarShortcut
 import com.android.launcher3.popup.PinToTaskbarShortcut.PopupType
-import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.SandboxApplication
@@ -98,7 +97,7 @@ class PinToTaskbarShortcutTest {
         val newItemInfo = createItemInfoToPin()
         val shortcut = createShortcut(newItemInfo)!!
 
-        shortcut.onClick(null)
+        TestUtil.runOnExecutorSync(activity.uiExecutor) { shortcut.onClick(null) }
         TestUtil.runOnExecutorSync(MODEL_EXECUTOR) {}
 
         assertThat(pinnedInfoList.size).isEqualTo(4)
@@ -115,10 +114,8 @@ class PinToTaskbarShortcutTest {
         val newItemInfo = createItemInfoToPin()
         val shortcut = createShortcut(newItemInfo)!!
 
-        shortcut.onClick(null)
+        TestUtil.runOnExecutorSync(activity.uiExecutor) { shortcut.onClick(null) }
         TestUtil.runOnExecutorSync(MODEL_EXECUTOR) {}
-
-        runOnTaskbarUiThreadSync { shortcut.onClick(null) }
 
         assertThat(pinnedInfoList.size).isEqualTo(4)
         assertThat(pinnedInfoList[3].targetComponent).isEqualTo(newItemInfo.componentName)
