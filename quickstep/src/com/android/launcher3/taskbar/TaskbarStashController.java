@@ -1007,13 +1007,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             createTransientAnimToIsStashed(mAnimator, isStashed, duration,
                     shouldDelayBackground, animationType);
         } else if (shouldAllowTaskbarToAutoStash()) {
-            if (!mActivity.isPrimaryDisplay()) {
-                // Use stash to handle animation on connected displays.
-                createAnimToIsStashedForCD(mAnimator, isStashed, duration, stashTranslation,
-                        animationType);
-            } else {
                 createAnimToIsStashedPinnedTaskbar(mAnimator, isStashed, duration);
-            }
         } else {
             createAnimToIsStashedForCD(mAnimator, isStashed, duration, stashTranslation,
                     animationType);
@@ -1153,6 +1147,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         as.setDuration(duration);
     }
 
+    // TODO(b/523161561): This needs to be cleaned up and is not needed. Stash animation for CD
+    //  should be same as the one for primary display.
     private void createAnimToIsStashedForCD(AnimatorSet as, boolean isStashed, long duration,
             float stashTranslation, @StashAnimation int animationType) {
         AnimatorSet fullLengthAnimatorSet = new AnimatorSet();
