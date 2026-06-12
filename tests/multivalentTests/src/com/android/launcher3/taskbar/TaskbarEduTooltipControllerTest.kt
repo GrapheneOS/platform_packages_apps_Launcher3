@@ -16,11 +16,9 @@
 
 package com.android.launcher3.taskbar
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
@@ -116,19 +114,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowSwipeEdu_whenUserHasNotSeen_doesShowSwipeEdu() {
-        tooltipStep = TOOLTIP_STEP_SWIPE
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSwipeEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_FEATURES)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isTrue()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowSwipeEdu_whenUserHasNotSeen_doesShowSwipeEdu_eduCombinator() {
         tooltipStep = TOOLTIP_STEP_SWIPE
         assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSwipeEdu() }
@@ -138,20 +124,6 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowSwipeEdu_whenSysuiLocked_doesNotShowSwipeEdu_eduCombinator() {
-        setKeyguardShowingSysuiFlag()
-
-        tooltipStep = TOOLTIP_STEP_SWIPE
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSwipeEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowSwipeEdu_whenSysuiLocked_doesNotShowSwipeEdu() {
         setKeyguardShowingSysuiFlag()
 
@@ -175,20 +147,6 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowSwipeEdu_whenNotAwake_doesNotShowSwipeEdu_eduCombinator() {
-        clearAwakeSysuiFlag()
-
-        tooltipStep = TOOLTIP_STEP_SWIPE
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSwipeEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_SWIPE)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowSwipeEdu_whenNotAwake_doesNotShowSwipeEdu() {
         clearAwakeSysuiFlag()
 
@@ -201,19 +159,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowFeaturesEdu_whenFeatureEduAlreadyShown_doesNotShowFeatureEdu() {
-        tooltipStep = TOOLTIP_STEP_NONE
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_NONE)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_NONE)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowFeaturesEdu_whenFeatureEduAlreadyShown_doesNotShowFeatureEdu_eduCombinator() {
         tooltipEduCombinator.setFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)
@@ -224,19 +170,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowFeaturesEdu_whenUserHasNotSeen_doesShowFeatureEdu() {
-        tooltipStep = TOOLTIP_STEP_FEATURES
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_FEATURES)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_NONE)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isTrue()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowFeaturesEdu_whenUserHasNotSeen_doesShowFeatureEdu_eduCombinator() {
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SWIPE_EDU_SEEN_FLAG)).isTrue()
         assertThat(tooltipEduCombinator.getFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)).isTrue()
@@ -248,19 +182,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(THREE_BUTTONS)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowPinningEdu_whenTaskbarIsInThreeButtonMode_doesNotShowPinningEdu() {
-        tooltipStep = TOOLTIP_STEP_PINNING
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_PINNING)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_PINNING)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @TaskbarMode(THREE_BUTTONS)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowPinningEdu_whenTaskbarIsInThreeButtonMode_doesNotShowPinningEdu_eduCombinator() {
         tooltipEduCombinator.setFlag(TASKBAR_SPLIT_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_BUBBLES_EDU_SEEN_FLAG)
         tooltipEduCombinator.setFlag(TASKBAR_RECENTS_EDU_SEEN_FLAG)
@@ -271,20 +193,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowPinningEdu_whenUserHasNotSeen_doesShowPinningEdu() {
-        // Test standalone pinning edu, where user has seen taskbar edu before, but not pinning edu.
-        tooltipStep = TOOLTIP_STEP_PINNING
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_PINNING)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_NONE)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isTrue()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowPinningEdu_whenUserHasNotSeen_doesShowPinningEdu_eduCombinator() {
         // Test standalone pinning edu, where user has seen taskbar edu before, but not pinning edu.
         tooltipEduCombinator.setFlag(TASKBAR_PINNING_EDU_SEEN_FLAG)
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
@@ -308,21 +217,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     fun testMaybeShowFeaturesEdu_sysuiLocked_doesNotShowFeatureEdu() {
-        setKeyguardShowingSysuiFlag()
-
-        tooltipStep = TOOLTIP_STEP_FEATURES
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_FEATURES)
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
-        assertThat(taskbarEduTooltipController.tooltipStep).isEqualTo(TOOLTIP_STEP_FEATURES)
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowFeaturesEdu_sysuiLocked_doesNotShowFeatureEdu_eduCombinator() {
         setKeyguardShowingSysuiFlag()
 
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
@@ -345,8 +240,7 @@ class TaskbarEduTooltipControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    fun testMaybeShowFeaturesEdu_notAwake_doesNotShow_eduCombinator() {
+    fun testMaybeShowFeaturesEdu_notAwake_doesNotShow() {
         clearAwakeSysuiFlag()
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowFeaturesEdu() }
         assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
@@ -385,33 +279,8 @@ class TaskbarEduTooltipControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     @TaskbarMode(PINNED)
     fun testMaybeShowSearchEdu_whenTaskbarIsPinned_shouldShowSearchEdu() {
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
-
-        runOnTaskbarUiThreadSync {
-            // The EDU tooltip should show only if all apps button is visible, otherwise it gets
-            // positioned incorrectly.
-            assertThat(taskbarEduTooltipController.isTooltipOpen)
-                .isEqualTo(taskbarView.allAppsButtonContainer.isAttachedToWindow)
-        }
-
-        // Updating items will ensure that all apps button gets shown - in response toolltip should
-        // show as well.
-        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarView.allAppsButtonContainer.isAttachedToWindow).isTrue()
-            assertThat(taskbarEduTooltipController.isTooltipOpen).isTrue()
-        }
-
-        assertThat(taskbarEduTooltipController.userHasSeenSearchEdu).isTrue()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenTaskbarIsPinned_shouldShowSearchEdu_eduCombinator() {
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
         runOnTaskbarUiThreadSync {
             // The EDU tooltip should show only if all apps button is visible, otherwise it gets
@@ -432,7 +301,6 @@ class TaskbarEduTooltipControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     @TaskbarMode(PINNED)
     fun testMaybeShowSearchEdu_whenSysuiIsLocked_shouldNotShowSearchEdu() {
         setKeyguardShowingSysuiFlag()
@@ -450,43 +318,6 @@ class TaskbarEduTooltipControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenSysuiIsLocked_shouldNotShowSearchEdu_eduCombinator() {
-        setKeyguardShowingSysuiFlag()
-        searchEduSeen = false
-
-        // Updating items will ensure that all apps button gets shown - in response toolltip should
-        // show as well.
-        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarView.allAppsButtonContainer.isAttachedToWindow).isTrue()
-        }
-
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenNotAwake_shouldNotShowSearchEdu() {
-        clearAwakeSysuiFlag()
-        searchEduSeen = false
-
-        // Updating items will ensure that all apps button gets shown - in response toolltip should
-        // show as well.
-        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarView.allAppsButtonContainer.isAttachedToWindow).isTrue()
-        }
-
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     @TaskbarMode(PINNED)
     fun testMaybeShowSearchEdu_whenUserIsLocked_shouldNotShowSearchEdu() {
         searchEduSeen = false
@@ -501,7 +332,6 @@ class TaskbarEduTooltipControllerTest {
                 QuickStepContract.SYSUI_STATE_AWAKE
             )
         }
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
 
         runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
         runOnTaskbarUiThreadSync {
@@ -513,35 +343,8 @@ class TaskbarEduTooltipControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenUserIsLocked_shouldNotShowSearchEdu_eduCombinator() {
-        searchEduSeen = false
-
-        runOnTaskbarUiThreadSync {
-            taskbarEduTooltipController.init(
-                taskbarContext.controllers,
-                TaskbarUiState(),
-                userUnlocked = false,
-            )
-            taskbarEduTooltipController.updateStateForSysuiFlags(
-                QuickStepContract.SYSUI_STATE_AWAKE
-            )
-        }
-
-        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarView.allAppsButtonContainer.isAttachedToWindow).isTrue()
-        }
-
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
-        assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenNotAwake_shouldNotShowSearchEdu_eduCombinator() {
+    fun testMaybeShowSearchEdu_whenNotAwake_shouldNotShowSearchEdu() {
         clearAwakeSysuiFlag()
         searchEduSeen = false
 
@@ -574,24 +377,8 @@ class TaskbarEduTooltipControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
     @TaskbarMode(PINNED)
     fun testMaybeShowSearchEdu_whenTaskbarIsPinnedUserSeenSearch_noEduShown() {
-        searchEduSeen = true
-        runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
-        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), emptyList(), emptyList()) }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarView.allAppsButtonContainer.isAttachedToWindow).isTrue()
-            assertThat(taskbarEduTooltipController.isTooltipOpen).isFalse()
-        }
-
-        assertThat(taskbarEduTooltipController.userHasSeenSearchEdu).isTrue()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_TOOLTIP_EDU_COMBINATOR)
-    @TaskbarMode(PINNED)
-    fun testMaybeShowSearchEdu_whenTaskbarIsPinnedUserSeenSearch_noEduShown_eduCombinator() {
         tooltipEduCombinator.setFlag(TASKBAR_SEARCH_EDU_SEEN_FLAG)
         runOnTaskbarUiThreadSync { taskbarEduTooltipController.maybeShowSearchEdu() }
 
