@@ -320,8 +320,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         mAccessibilityManager = mActivity.getSystemService(AccessibilityManager.class);
         mStatePropertyHolder = new StatePropertyHolder(flags -> {
             if (!mActivity.isPrimaryDisplay()
-                    && (hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD) || hasAnyFlag(
-                    FLAG_IN_SECONDARY_LAUNCHER_ON_CD))) {
+                    && !hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)
+                    && (hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD)
+                    || hasAnyFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD))) {
                 return false;
             }
 
@@ -1835,6 +1836,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         appendFlag(sj, flags, FLAG_IN_DESKTOP_MODE_ON_CD, "FLAG_IN_DESKTOP_MODE");
         appendFlag(sj, flags, FLAG_IN_SECONDARY_LAUNCHER_ON_CD, "FLAG_IN_SECONDARY_LAUNCHER_ON_CD");
         return sj.toString();
+    }
+
+    /** Returns whether the stash animator is currently running. */
+    public boolean isStashAnimating() {
+        return mAnimator != null && mAnimator.isStarted();
     }
 
     private class StatePropertyHolder {

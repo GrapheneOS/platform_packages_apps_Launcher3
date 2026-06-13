@@ -30,10 +30,10 @@ import com.android.launcher3.R
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
-import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.CUEBAR_IN_WINDOW
-import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.DEFAULT_TOUCH_REGION
-import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.FULLSCREEN_TASKBAR_WINDOW
-import com.android.launcher3.taskbar.TaskbarInsetsController.DebugTouchableRegion.Companion.ICONS_INVISIBLE
+import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.CUEBAR_IN_WINDOW
+import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.DEFAULT_TOUCH_REGION
+import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.FULLSCREEN_TASKBAR_WINDOW
+import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.ICONS_INVISIBLE
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.bubbles.BubbleBarBubble
 import com.android.launcher3.taskbar.bubbles.BubbleView
@@ -99,11 +99,11 @@ class TaskbarInsetsControllerTest {
             taskbarContext.updateSysuiStateFlags(SYSUI_STATE_IME_VISIBLE, false)
         }
         runOnTaskbarUiThreadSync {
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(ICONS_INVISIBLE)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
                 .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.isEmpty)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
                 .isTrue()
         }
     }
@@ -117,11 +117,11 @@ class TaskbarInsetsControllerTest {
             animatorTestRule.advanceTimeBy(taskbarStashController.stashDuration)
         }
         runOnTaskbarUiThreadSync {
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(DEFAULT_TOUCH_REGION)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
                 .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.isEmpty)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
                 .isFalse()
         }
     }
@@ -133,11 +133,11 @@ class TaskbarInsetsControllerTest {
             taskbarContext.updateSysuiStateFlags(SYSUI_STATE_IME_VISIBLE, true)
         }
         runOnTaskbarUiThreadSync {
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(ICONS_INVISIBLE)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
                 .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.isEmpty)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
                 .isTrue()
         }
     }
@@ -147,9 +147,9 @@ class TaskbarInsetsControllerTest {
     fun windowFullscreen_entireTaskbarWindowTouchable() {
         runOnTaskbarUiThreadSync { taskbarContext.setTaskbarWindowFullscreen(true, 1) }
         runOnTaskbarUiThreadSync {
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
                 .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME)
         }
     }
@@ -161,9 +161,9 @@ class TaskbarInsetsControllerTest {
             taskbarContext.updateSysuiStateFlags(SYSUI_STATE_IME_VISIBLE, false)
         }
         runOnTaskbarUiThreadSync {
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
                 .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME)
         }
     }
@@ -190,7 +190,7 @@ class TaskbarInsetsControllerTest {
             assertThat(bubbleBarViewController.isBubbleBarVisible).isTrue()
             assertThat(bubbleBarViewController.isExpanded).isTrue()
             // When shade is expanded there shouldn't be any insets
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.isEmpty)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
                 .isTrue()
         }
     }
@@ -217,7 +217,7 @@ class TaskbarInsetsControllerTest {
             assertThat(bubbleBarViewController.isBubbleBarVisible).isTrue()
             assertThat(bubbleBarViewController.isExpanded).isTrue()
             // When shade is expanded there shouldn't be any insets
-            assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.isEmpty)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
                 .isTrue()
         }
     }
@@ -243,7 +243,7 @@ class TaskbarInsetsControllerTest {
             assertThat(bubbleBarViewController.isExpanded).isTrue()
             assertThat(bubbleStashController.isBubbleBarVisible()).isTrue()
             assertThat(
-                    taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.contains(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
                         bubbleBarViewController.bubbleBarBounds
                     )
                 )
@@ -265,7 +265,7 @@ class TaskbarInsetsControllerTest {
             assertThat(bubbleBarViewController.isExpanded).isFalse()
             assertThat(bubbleBarViewController.isAnimatingNewBubble).isFalse()
             assertThat(
-                    taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.contains(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
                         bubbleBarViewController.bubbleBarBounds
                     )
                 )
@@ -289,7 +289,7 @@ class TaskbarInsetsControllerTest {
         assertThat(bubbleBarViewController.isAnimatingNewBubble).isTrue()
         runOnTaskbarUiThreadSync {
             assertThat(
-                    taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.contains(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
                         bubbleBarViewController.bubbleBarBounds
                     )
                 )
@@ -312,7 +312,7 @@ class TaskbarInsetsControllerTest {
         assertThat(bubbleBarViewController.isAnimatingNewBubble).isFalse()
         runOnTaskbarUiThreadSync {
             assertThat(
-                    taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.contains(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
                         bubbleBarViewController.bubbleBarBounds
                     )
                 )
@@ -338,7 +338,7 @@ class TaskbarInsetsControllerTest {
         assertThat(bubbleStashController.isBubblesShowingOnHome).isTrue()
         runOnTaskbarUiThreadSync {
             assertThat(
-                    taskbarInsetsController.debugTouchableRegion.lastSetTouchableBounds.contains(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
                         bubbleBarViewController.bubbleBarBounds
                     )
                 )
@@ -356,9 +356,9 @@ class TaskbarInsetsControllerTest {
 
         taskbarInsetsController.updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo())
 
-        assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableReason)
+        assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
             .isEqualTo(CUEBAR_IN_WINDOW)
-        assertThat(taskbarInsetsController.debugTouchableRegion.lastSetTouchableInsets)
+        assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
             .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
     }
 

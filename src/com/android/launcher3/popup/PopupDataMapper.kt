@@ -20,6 +20,8 @@ import android.view.View
 import com.android.launcher3.logging.StatsLogManager.EventEnum
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.popup.ui.StringContainer
+import com.android.launcher3.popup.ui.StringContainer.ResourceString
 import com.android.launcher3.views.ActivityContext
 
 /**
@@ -35,13 +37,33 @@ enum class PopupCategory {
 data class PopupData
 @JvmOverloads
 constructor(
+    val id: Int,
     val iconResId: Int,
-    val labelResId: Int,
+    val label: StringContainer,
     val category: PopupCategory,
     val eventId: EventEnum = IGNORE,
     val type: String = "",
     val popupAction: (context: ActivityContext, itemInfo: ItemInfo, view: View) -> Unit,
-)
+) {
+
+    @JvmOverloads
+    constructor(
+        iconResId: Int,
+        labelResId: Int,
+        category: PopupCategory,
+        eventId: EventEnum = IGNORE,
+        type: String = "",
+        popupAction: (context: ActivityContext, itemInfo: ItemInfo, view: View) -> Unit,
+    ) : this(
+        id = labelResId,
+        iconResId = iconResId,
+        label = ResourceString(labelResId),
+        category = category,
+        eventId = eventId,
+        type = type,
+        popupAction = popupAction,
+    )
+}
 
 /** Mapper to get all the popup data needed for the long press menu. */
 interface PopupDataMapper {

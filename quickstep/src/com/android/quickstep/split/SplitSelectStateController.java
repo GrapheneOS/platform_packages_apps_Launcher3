@@ -39,7 +39,6 @@ import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_SINGLE_TAS
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_PENDINGINTENT;
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_SHORTCUT;
 import static com.android.quickstep.split.SplitSelectDataHolder.SPLIT_TASK_TASK;
-import static com.android.window.flags.Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix;
 import static com.android.wm.shell.shared.split.SplitLaunchRequest.Builder.ORIENTATION_HORIZONTAL;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.KEY_EXTRA_WIDGET_INTENT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
@@ -511,10 +510,8 @@ public class SplitSelectStateController {
         for (SplitSelectionListener listener : mSplitSelectionListeners) {
             listener.onSplitSelectionActive();
         }
-        if (enableDesktopFirstPolicySourceAwareLaunchRootBugfix()) {
-            if (mContainer != null) {
-                mSystemUiProxy.onSplitSelectionActive(mContainer.asContext().getDisplayId());
-            }
+        if (mContainer != null) {
+            mSystemUiProxy.onSplitSelectionActive(mContainer.asContext().getDisplayId());
         }
     }
 

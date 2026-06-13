@@ -497,6 +497,7 @@ public class TaskbarManagerImpl {
                 displayId,
                 navButtonController,
                 isExternalDisplay,
+                mSystemUiProxy,
                 this::onDisplayConfigurationChanged);
 
         debugTaskbarManager("initPerDisplayResource: addRecreationListener!", displayId);

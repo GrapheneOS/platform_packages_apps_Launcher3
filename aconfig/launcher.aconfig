@@ -256,13 +256,6 @@ flag {
 }
 
 flag {
-  name: "enable_alt_tab_kqs_flatenning"
-  namespace: "lse_desktop_experience"
-  description: "Enable Alt + Tab KQS view to show apps in flattened structure"
-  bug: "382769617"
-}
-
-flag {
   name: "enable_taskbar_behind_shade"
   namespace: "lse_desktop_experience"
   description: "Keeps taskbar behind notification shade when its pulled down"
@@ -407,13 +400,6 @@ flag {
   namespace: "launcher"
   description: "Enables new workspace paging animation"
   bug: "449196548"
-}
-
-flag {
-  name: "tooltip_edu_combinator"
-  namespace: "launcher"
-  description: "Separate logic of education tooltip combination from presentation"
-  bug: "444693509"
 }
 
 flag {
@@ -773,6 +759,16 @@ flag {
   namespace: "launcher"
   description: "Uses a common, injectable popup controller implementation"
   bug: "510028415"
+}
+
+flag {
+  name: "enable_close_all_apps_panel_on_status_bar_tap"
+  namespace: "launcher"
+  description: "Dismisses the All Apps panel when tapping the status bar area in Desktop Mode."
+  bug: "507974479"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }
 
 flag {

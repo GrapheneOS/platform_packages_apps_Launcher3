@@ -520,6 +520,11 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         return LINEAR;
     }
 
+    /** Returns whether the open/close animation is currently running. */
+    public boolean isAnimating() {
+        return mOpenCloseAnimation != null && mOpenCloseAnimation.getAnimationPlayer().isRunning();
+    }
+
     protected void onCloseComplete() {
         mIsOpen = false;
         getPopupContainer().removeView(this);

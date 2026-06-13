@@ -31,6 +31,7 @@ import com.android.launcher3.DropTarget;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.celllayout.CellInfo;
 import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.folder.Folder;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
@@ -49,7 +50,7 @@ public class ItemLongClickListener {
     public static final OnLongClickListener INSTANCE_WORKSPACE =
             ItemLongClickListener::onWorkspaceItemLongClick;
 
-    public static final OnLongClickListener INSTANCE_ALL_APPS =
+    public static final DragOnLongClickListener INSTANCE_ALL_APPS =
             ItemLongClickListener::onAllAppsItemLongClick;
 
     private static boolean onWorkspaceItemLongClick(View v) {
@@ -91,7 +92,7 @@ public class ItemLongClickListener {
         launcher.getWorkspace().startDrag(longClickCellInfo, dragOptions);
     }
 
-    private static boolean onAllAppsItemLongClick(View view) {
+    private static boolean onAllAppsItemLongClick(View view, DragOptions options) {
         TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onAllAppsItemLongClick");
         view.cancelLongPress();
         View v = (view instanceof BubbleTextHolder)
@@ -124,7 +125,7 @@ public class ItemLongClickListener {
             }
         });
 
-        launcher.getWorkspace().beginDragShared(v, launcher.getAppsView(), new DragOptions());
+        launcher.getWorkspace().beginDragShared(v, launcher.getAppsView(), options);
         return false;
     }
 

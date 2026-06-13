@@ -228,6 +228,8 @@ public class PredictionRowView<T extends Context & ActivityContext>
                 icon.setOnLongClickListener(mActivityContext.getAllAppsItemLongClickListener());
                 icon.setLongPressTimeoutFactor(1f);
                 icon.setOnFocusChangeListener(mFocusHelper);
+                icon.setCustomActionsListener(
+                        mActivityContext.getAllAppsItemCustomActionsListener());
 
                 LayoutParams lp = (LayoutParams) icon.getLayoutParams();
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;

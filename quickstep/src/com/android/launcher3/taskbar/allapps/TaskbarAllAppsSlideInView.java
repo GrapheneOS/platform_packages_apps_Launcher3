@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatorListeners;
@@ -66,6 +67,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     private TaskbarAllAppsContainerView mAppsView;
     private float mShiftRange;
     private int mBlurRadius;
+    private float mTargetWallpaperZoom;
     private @Nullable Runnable mShowOnFullyAttachedToWindowRunnable;
 
     // Initialized in init.
@@ -206,6 +208,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
         DeviceProfile dp = mActivityContext.getDeviceProfile();
         setShiftRange(dp.getAllAppsProfile().getShiftRange());
+        mTargetWallpaperZoom = dp.getBottomSheetProfile().getBottomSheetDepth();
     }
 
     @Override
@@ -253,6 +256,10 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     protected void setTranslationShift(float shift) {
         super.setTranslationShift(shift);
         mBlurRadius = (int) (mMaxBlurRadius * (1 - shift));
+        if (Flags.allAppsSurface()) {
+            float zoom = mTargetWallpaperZoom * (1 - shift);
+            mActivityContext.getOverlayController().setWallpaperZoom(zoom);
+        }
         setScrimAlpha(1 - shift);
     }
 
@@ -289,8 +296,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
         setShiftRange(dp.getAllAppsProfile().getShiftRange());
+        mTargetWallpaperZoom = dp.getBottomSheetProfile().getBottomSheetDepth();
         setTranslationShift(TRANSLATION_SHIFT_OPENED);
-        mBlurRadius = mMaxBlurRadius;
     }
 
     private void setShiftRange(float shiftRange) {
@@ -338,5 +345,10 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         } else {
             super.onBackInvoked();
         }
+    }
+
+    @Override
+    public boolean isAnimating() {
+        return super.isAnimating() || mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
     }
 }

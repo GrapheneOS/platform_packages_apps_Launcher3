@@ -164,7 +164,7 @@ class PopupDataRepositoryUnitTest {
         assert(popupData?.size == 1)
         assert(popupData?.get(0)?.category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
         assert(popupData?.get(0)?.iconResId == R.drawable.ic_remove_no_shadow)
-        assert(popupData?.get(0)?.labelResId == R.string.remove_system_shortcut_label)
+        assert(popupData?.get(0)?.id == R.string.remove_system_shortcut_label)
         assert(popupData?.get(0)?.popupAction != null)
     }
 
@@ -335,7 +335,7 @@ class PopupDataRepositoryUnitTest {
         with(popupData[popupDataIndex++]) {
             assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
             assert(iconResId == R.drawable.ic_home_screen_files_context_menu_open_in_app)
-            assert(labelResId == R.string.home_screen_files_context_menu_open_in_app_label)
+            assert(id == R.string.home_screen_files_context_menu_open_in_app_label)
             assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_OPEN_VIA_CONTEXT_MENU)
 
             val activityContext = mock<ActivityContext>()
@@ -350,7 +350,7 @@ class PopupDataRepositoryUnitTest {
                     else R.drawable.ic_home_screen_files_context_menu_copy_file,
                     iconResId,
                 )
-                assert(labelResId == R.string.home_screen_files_context_menu_copy_label)
+                assert(id == R.string.home_screen_files_context_menu_copy_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_VIA_CONTEXT_MENU)
 
                 popupAction.invoke(ctx, item, view)
@@ -369,7 +369,7 @@ class PopupDataRepositoryUnitTest {
                 with(popupData[popupDataIndex++]) {
                     assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
                     assert(iconResId == R.drawable.ic_home_screen_files_context_menu_paste)
-                    assert(labelResId == R.string.home_screen_files_context_menu_paste_label)
+                    assert(id == R.string.home_screen_files_context_menu_paste_label)
                     assert(
                         eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
                     )
@@ -397,7 +397,7 @@ class PopupDataRepositoryUnitTest {
             with(popupData[popupDataIndex++]) {
                 assert(category == PopupCategory.SYSTEM_SHORTCUT_FIXED)
                 assert(iconResId == R.drawable.ic_home_screen_files_context_menu_rename)
-                assert(labelResId == R.string.home_screen_files_context_menu_rename_label)
+                assert(id == R.string.home_screen_files_context_menu_rename_label)
                 assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_RENAME_VIA_CONTEXT_MENU)
 
                 val homeScreenFilesRenameDialog = mock<HomeScreenFilesRenameDialog>()
@@ -421,7 +421,7 @@ class PopupDataRepositoryUnitTest {
             assertEquals(
                 if (supportsTrashing) R.string.home_screen_files_context_menu_move_to_trash_label
                 else R.string.home_screen_files_context_menu_delete_permanently_label,
-                labelResId,
+                id,
             )
             assert(eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_CONTEXT_MENU)
 

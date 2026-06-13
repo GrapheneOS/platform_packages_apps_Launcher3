@@ -245,8 +245,9 @@ fun SystemShortcutMenuItem(
     shortcut: PopupItem,
     onClick: (PopupClickEvent) -> Unit,
     isIconOnly: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
-    val title = stringResource(id = shortcut.labelResId)
+    val title = shortcut.label.getText()
     val painter: Painter = painterResource(id = shortcut.iconResId)
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -256,14 +257,16 @@ fun SystemShortcutMenuItem(
         Surface(
             onClick = { onClick(SystemShortcutClickEvent(shortcut)) },
             modifier =
-                Modifier.size(iconOnlyButtonSize).clearAndSetSemantics {
-                    contentDescription = title
-                    role = Role.Button
-                    onClick {
-                        onClick(SystemShortcutClickEvent(shortcut))
-                        true
+                Modifier.size(iconOnlyButtonSize)
+                    .clearAndSetSemantics {
+                        contentDescription = title
+                        role = Role.Button
+                        onClick {
+                            onClick(SystemShortcutClickEvent(shortcut))
+                            true
+                        }
                     }
-                },
+                    .then(modifier),
             shape = CircleShape,
             color =
                 colorResource(
@@ -302,7 +305,7 @@ fun SystemShortcutMenuItem(
         }
 
         PopupMenuItem(
-            modifier = Modifier.testTag(title),
+            modifier = modifier.testTag(title),
             icon = iconComposable,
             title = title,
             itemContentDescription = title,
@@ -333,6 +336,7 @@ fun DeepShortcutMenuItem(
     onClick: (PopupClickEvent) -> Unit,
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
     onLongClick: (ItemInfoWithIcon, DeepShortcutPressEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val iconComposable: @Composable () -> Unit
     val itemTitle: String
@@ -425,6 +429,7 @@ fun DeepShortcutMenuItem(
     }
 
     PopupMenuItem(
+        modifier = modifier,
         icon = iconComposable,
         title = itemTitle,
         itemContentDescription = itemContentDescription,

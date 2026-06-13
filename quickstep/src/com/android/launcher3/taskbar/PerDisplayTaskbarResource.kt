@@ -39,7 +39,9 @@ import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.SimpleBroadcastReceiver
 import com.android.launcher3.util.SimpleBroadcastReceiver.Companion.actionsFilter
 import com.android.quickstep.DisplayModel
+import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.SystemActionConstants
+import com.android.quickstep.util.SystemUiFlagUtils.KEYGUARD_SYSUI_FLAGS
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
 import java.io.PrintWriter
 import java.util.function.IntConsumer
@@ -55,6 +57,7 @@ class PerDisplayTaskbarResource(
     val displayId: Int,
     val navButtonController: TaskbarNavButtonController,
     val isExternalDisplay: Boolean,
+    private val systemUiProxy: SystemUiProxy,
     private val configChangeCallback: (PerDisplayTaskbarResource, configDiff: Int) -> Unit,
 ) : DisplayModel.DisplayResource {
 
@@ -111,6 +114,8 @@ class PerDisplayTaskbarResource(
                         .setPackage(windowContext.packageName),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
+            val keyguardFlags = systemUiProxy.lastSystemUiStateFlags and KEYGUARD_SYSUI_FLAGS
+            sysuiStateFlags = sysuiStateFlags or keyguardFlags
         }
 
     val isTaskbarEnabled: Boolean

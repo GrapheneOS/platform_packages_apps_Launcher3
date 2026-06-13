@@ -46,9 +46,7 @@ class PopupControllerForAppIcon : PopupController {
                 icon.clearFocus()
                 return null
             }
-            if (!ShortcutUtil.supportsShortcuts(item)) {
-                return null
-            }
+            if (!ShortcutUtil.isActive(item)) return null
             val popupDataProvider = activityContext.activityComponent.popupDataProvider
             val deepShortcutCount = popupDataProvider.getShortcutCountForItem(item)
             val systemShortcuts =
@@ -59,6 +57,7 @@ class PopupControllerForAppIcon : PopupController {
                     }
                     .filter { it != null }
                     .collect(Collectors.toList())
+            if (systemShortcuts.isEmpty() && deepShortcutCount == 0) return null
 
             container =
                 PopupContainerWithArrow.create(
@@ -74,7 +73,7 @@ class PopupControllerForAppIcon : PopupController {
                     systemShortcuts.map { shortcut ->
                         PopupItem(
                             iconResId = shortcut.iconResId,
-                            labelResId = shortcut.labelResId,
+                            label = shortcut.label,
                             popupAction = { shortcut.onClick(view) },
                             category =
                                 if (shortcut.mIsCollapsible) PopupCategory.SYSTEM_SHORTCUT

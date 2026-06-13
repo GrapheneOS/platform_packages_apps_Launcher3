@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.platform.test.annotations.EnableFlags
 import android.view.LayoutInflater
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.graphics.drawable.toBitmap
@@ -31,6 +32,7 @@ import com.android.launcher3.R
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.taskbar.bubbles.model.BubbleIcon
 import com.android.users.UserType
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleInfo
 import com.google.common.truth.Truth.assertThat
@@ -173,6 +175,16 @@ class BubbleViewTest {
         assertThat(actions.any { it.id == R.id.action_move_right }).isFalse()
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun onInitializeAccessibilityNodeInfo_forBubbleOnLeft_hasMoveToFullscreenAction() {
+        val info = AccessibilityNodeInfo()
+        bubbleView.onInitializeAccessibilityNodeInfo(info)
+        val actions = info.actionList
+
+        assertThat(actions.any { it.id == R.id.action_move_to_fullscreen }).isTrue()
+    }
+
     @Test
     fun performAccessibilityAction_moveLeft_callsControllerAndReturnsTrue() {
         // Perform the move left action
@@ -200,6 +212,15 @@ class BubbleViewTest {
                 BubbleBarLocation.UpdateSource.A11Y_ACTION_BUBBLE,
             )
         // Verify that the action is marked as handled
+        assertThat(handled).isTrue()
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun performAccessibilityAction_moveToFullscreen_callsControllerAndReturnsTrue() {
+        val handled = bubbleView.performAccessibilityAction(R.id.action_move_to_fullscreen, null)
+
+        verify(mockController).moveToFullscreen(bubbleView)
         assertThat(handled).isTrue()
     }
 

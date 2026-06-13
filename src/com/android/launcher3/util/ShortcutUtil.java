@@ -52,9 +52,9 @@ public class ShortcutUtil {
                 ? ((WorkspaceItemInfo) info).getPersonKeys() : Utilities.EMPTY_STRING_ARRAY;
     }
 
-    private static boolean isActive(ItemInfo info) {
-        boolean isLoading = info instanceof WorkspaceItemInfo
-                && ((WorkspaceItemInfo) info).hasPromiseIconUi();
+    /** Returns true if the item is not showing a disabled or loading UI */
+    public static boolean isActive(ItemInfo info) {
+        boolean isLoading = (info instanceof WorkspaceItemInfo ws) && ws.hasPromiseIconUi();
         return !isLoading && !info.isDisabled();
     }
 

@@ -26,7 +26,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING
+import com.android.launcher3.desktop.DesktopAppLaunchTransition
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnMainSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
@@ -55,6 +55,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,12 +93,19 @@ class KeyboardQuickSwitchControllerTest {
     private val keyboardQuickSwitchController by
         taskbarUnitTestRule.delegate { it.keyboardQuickSwitchController }
     private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
+    private val taskbarRecentAppsController by
+        taskbarUnitTestRule.delegate { it.taskbarRecentAppsController }
 
     private val isKqsShown: Boolean
         get() = getOnTaskbarUiThread { keyboardQuickSwitchController.isShown }
 
     private val shownTaskIds: List<Int>
         get() = getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() }
+
+    @After
+    fun tearDown() {
+        taskbarRecentAppsController.canShowRunningApps = false
+    }
 
     @Test
     fun noRecentTasks_noShownTaskIds() {
@@ -131,25 +139,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun singleAndDesktopTasksPresent_onDesktopWithFlatenningOff_onlyShowDesktopTaskIds() {
-        updateRecentsModel(
-            listOf(
-                createDesktopTask(listOf(RUNNING_TASK_ID, OLDEST_TASK_ID)),
-                createSingleTask(PREVIOUS_TASK_ID),
-            )
-        )
-        enableDesktopMode()
-
-        triggerAltTab()
-
-        assertThat(isKqsShown).isTrue()
-        assertThat(shownTaskIds).containsExactly(RUNNING_TASK_ID, OLDEST_TASK_ID).inOrder()
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun singleAndDesktopTasksPresent_onDesktopWithFlatenningOn_showAllTaskIds() {
+    fun singleAndDesktopTasksPresent_onDesktop_showAllTaskIds() {
         updateRecentsModel(
             listOf(
                 createDesktopTask(listOf(RUNNING_TASK_ID, OLDEST_TASK_ID)),
@@ -167,8 +157,8 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING, FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
-    fun singleAndDesktopTasksPresent_onDesktopWithFlatenningOn_sortByLastFocusedTime() {
+    @EnableFlags(FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    fun singleAndDesktopTasksPresent_onDesktop_sortByLastFocusedTime() {
         val desktopTask = createDesktopTask(listOf(RUNNING_TASK_ID, PREVIOUS_TASK_ID))
         val singleTask = createSingleTask(OLDEST_TASK_ID)
 
@@ -190,8 +180,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun singleAndDesktopTasksPresent_notOnDesktopWithFlatenningOn_showAllTaskIds() {
+    fun singleAndDesktopTasksPresent_notOnDesktop_showAllTaskIds() {
         updateRecentsModel(
             listOf(
                 createDesktopTask(listOf(PREVIOUS_TASK_ID, OLDEST_TASK_ID)),
@@ -208,25 +197,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun multipleDesktopTasksPresent_onDesktop_showAllDesktopTasks() {
-        updateRecentsModel(
-            listOf(
-                createDesktopTask(listOf(RUNNING_TASK_ID)),
-                createDesktopTask(listOf(PREVIOUS_TASK_ID)),
-            )
-        )
-        enableDesktopMode()
-
-        triggerAltTab()
-
-        assertThat(isKqsShown).isTrue()
-        assertThat(shownTaskIds).containsExactly(RUNNING_TASK_ID, PREVIOUS_TASK_ID).inOrder()
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun splitAndSingleTaskPresent_withFlatenningOn_shouldSortTaskIds() {
+    fun splitAndSingleTaskPresent_shouldSortTaskIds() {
         updateRecentsModel(
             listOf(
                 createSplitTask(OLDEST_TASK_ID to RUNNING_TASK_ID),
@@ -244,7 +215,6 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun launchDesktopApp_notOnDesktop_shouldCallSysUIProxyToStartSpecificAppWithTransition() {
         val deskId = 1
@@ -266,10 +236,57 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-        FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
-    )
+    @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun launchDesktopApp_onSameDesktopWithMinimizedTask_shouldUseUnMinimizeTransition() {
+        val deskId = 1
+        val desktopTask =
+            createDesktopTask(listOf(PREVIOUS_TASK_ID), deskId).apply {
+                tasks.first().isMinimized = true
+            }
+        updateRecentsModel(listOf(desktopTask))
+        enableDesktopMode(deskId)
+
+        triggerAltTabAndLaunchFocusedTask()
+
+        verify(systemUiProxySpy)
+            ?.activateDesk(
+                eq(deskId),
+                transitionCaptor.capture(),
+                taskIdToReorderToFront = eq(PREVIOUS_TASK_ID),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+            )
+        assertThat(transitionCaptor.firstValue.remoteTransition)
+            .isInstanceOf(DesktopAppLaunchTransition::class.java)
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun launchDesktopApp_onDifferentDesktopWithMinimizedTask_shouldUseSlideInTransition() {
+        val currentlyEnabledDeskId = 1
+        enableDesktopMode(currentlyEnabledDeskId)
+
+        val differentDeskId = 2
+        val desktopTask =
+            createDesktopTask(listOf(PREVIOUS_TASK_ID), differentDeskId).apply {
+                tasks.first().isMinimized = true
+            }
+        updateRecentsModel(listOf(desktopTask))
+
+        triggerAltTabAndLaunchFocusedTask()
+
+        verify(systemUiProxySpy)
+            ?.activateDesk(
+                eq(differentDeskId),
+                transitionCaptor.capture(),
+                taskIdToReorderToFront = eq(PREVIOUS_TASK_ID),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+            )
+        assertThat(transitionCaptor.firstValue.remoteTransition)
+            .isInstanceOf(SlideInRemoteTransition::class.java)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun launchDesktopApp_notOnDesktop_shouldCallSysUIProxyToStartSpecificApp() {
         val deskId = 1
         updateRecentsModel(listOf(createDesktopTask(listOf(PREVIOUS_TASK_ID), deskId)))
@@ -289,7 +306,6 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun launchSingleApp_onDesktop_shouldCallSysUIProxyToMoveToFullscreenWithTransition() {
         updateRecentsModel(listOf(createSingleTask(PREVIOUS_TASK_ID)))
@@ -309,10 +325,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-        FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
-    )
+    @EnableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun launchSingleApp_onDesktop_shouldCallSysUIProxyToMoveToFullscreen() {
         updateRecentsModel(listOf(createSingleTask(PREVIOUS_TASK_ID)))
         enableDesktopMode()
@@ -427,9 +440,12 @@ class KeyboardQuickSwitchControllerTest {
     private fun createDesktopTask(taskIds: List<Int>, deskId: Int = 0) =
         DesktopTask(deskId, DEFAULT_DISPLAY, taskIds.map { createTask(it) })
 
-    private fun enableDesktopMode() {
-        whenever(DesktopVisibilityController.INSTANCE[context].isInDesktopMode(any()))
-            .thenReturn(true)
+    private fun enableDesktopMode(deskId: Int = 0) {
+        val dvc = DesktopVisibilityController.INSTANCE[context]
+        whenever(dvc.isInDesktopMode(any())).thenReturn(true)
+        whenever(dvc.getActiveDeskId(any())).thenReturn(deskId)
+
+        taskbarRecentAppsController.canShowRunningApps = true
     }
 
     /*
@@ -457,7 +473,7 @@ class KeyboardQuickSwitchControllerTest {
     }
 
     private fun triggerAltTab() = runOnTaskbarUiThreadSync {
-        runOnTaskbarUiThreadSync { keyboardQuickSwitchController.openQuickSwitchView() }
+        keyboardQuickSwitchController.openQuickSwitchView()
         mockRecentsModelHelper.resolvePendingTaskRequests()
     }
 

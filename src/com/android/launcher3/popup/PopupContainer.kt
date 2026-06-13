@@ -138,7 +138,7 @@ open class PopupContainer<T : ActivityContext>(
                     inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
 
                 view.iconView.setBackgroundResource(systemShortcut.iconResId)
-                view.bubbleText.setText(systemShortcut.labelResId)
+                view.bubbleText.text = systemShortcut.label.getText(context)
 
                 view.tag = systemShortcut
                 view.setOnClickListener {
@@ -184,6 +184,11 @@ open class PopupContainer<T : ActivityContext>(
 
         val composePopup =
             ComposeView(context).apply {
+                // Ignore the ComposeView wrapper container itself so that TalkBack focus
+                // bypasses the container and lands directly on the first actionable item
+                // inside the Compose layout semantics tree.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+
                 setContent {
                     ComposePopup(
                         viewModel = viewModel,
@@ -381,7 +386,7 @@ open class PopupContainer<T : ActivityContext>(
     private fun PopupData.toPopupItem() =
         PopupItem(
             iconResId = iconResId,
-            labelResId = labelResId,
+            label = label,
             category = category,
             popupAction = {
                 popupAction.invoke(mActivityContext, itemInfo, originalView)

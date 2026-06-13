@@ -535,7 +535,7 @@ public class SystemShortcutTest {
         final SystemShortcut spyShortcut = result.mSpyShortcut;
 
         assertNotNull(spyShortcut);
-        assertEquals(R.string.enable_app_lock, spyShortcut.mLabelResId);
+        assertEquals(R.string.enable_app_lock, spyShortcut.mAccessibilityActionId);
 
         TestUtil.runOnExecutorSync(ORDERED_BG_EXECUTOR, () -> spyShortcut.onClick(mView));
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -560,7 +560,7 @@ public class SystemShortcutTest {
         final SystemShortcut spyShortcut = result.mSpyShortcut;
 
         assertNotNull(spyShortcut);
-        assertEquals(R.string.disable_app_lock, spyShortcut.mLabelResId);
+        assertEquals(R.string.disable_app_lock, spyShortcut.mAccessibilityActionId);
 
         TestUtil.runOnExecutorSync(ORDERED_BG_EXECUTOR, () -> spyShortcut.onClick(mView));
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();

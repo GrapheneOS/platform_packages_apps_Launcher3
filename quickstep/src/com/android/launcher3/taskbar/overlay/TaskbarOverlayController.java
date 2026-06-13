@@ -30,11 +30,13 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
 
 import android.annotation.SuppressLint;
+import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.gui.EarlyWakeupInfo;
 import android.os.Binder;
+import android.os.IBinder;
 import android.os.Trace;
 import android.util.Log;
 import android.view.AttachedSurfaceControl;
@@ -58,6 +60,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarBootAppContext;
 import com.android.launcher3.taskbar.TaskbarControllers;
+import com.android.launcher3.taskbar.allapps.TaskbarAllAppsSlideInView;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter.Listener;
 import com.android.systemui.shared.system.BlurUtils;
@@ -87,6 +90,7 @@ public final class TaskbarOverlayController
     private final LayoutParams mLayoutParams;
     private final int mMaxBlurRadius;
     private final BubbleActivityStarter mBubbleBarActivityStarter;
+    private final WallpaperManager mWallpaperManager;
     private String mDebugTouchableReason = "";
     private final Rect mDebugTouchableBounds = new Rect();
 
@@ -165,6 +169,7 @@ public final class TaskbarOverlayController
         mEarlyWakeupInfo.token = new Binder();
         mEarlyWakeupInfo.trace = TaskbarOverlayController.class.getName();
         mBubbleBarActivityStarter = BubbleActivityStarter.INSTANCE.get(taskbarContext);
+        mWallpaperManager = taskbarContext.getSystemService(WallpaperManager.class);
     }
 
     /** Initialize the controller. */
@@ -326,6 +331,17 @@ public final class TaskbarOverlayController
     }
 
     /**
+     * Sets the wallpaper zoom for the overlay window.
+     */
+    public void setWallpaperZoom(float zoom) {
+        if (mOverlayContext == null) return;
+        IBinder token = mOverlayContext.getRootView().getWindowToken();
+        if (token != null) {
+            mWallpaperManager.setWallpaperZoomOut(token, zoom);
+        }
+    }
+
+    /**
      * Sets the blur radius for the overlay window.
      *
      * @param radius the blur radius in pixels. This will automatically change to {@code 0} if blurs
@@ -471,6 +487,17 @@ public final class TaskbarOverlayController
         public boolean onControllerInterceptTouchEvent(MotionEvent ev) {
             return false;
         }
+    }
+
+    /** Returns whether the overlay window or its views are currently animating. */
+    public boolean isOverlayAnimating() {
+        if (mOverlayContext == null) {
+            return false;
+        }
+        View appsView = mOverlayContext.getDragLayer().findViewById(R.id.apps_view);
+        return appsView != null
+                && appsView.getParent() instanceof TaskbarAllAppsSlideInView slideInView
+                && slideInView.isAnimating();
     }
 
     public void updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo insetsInfo) {

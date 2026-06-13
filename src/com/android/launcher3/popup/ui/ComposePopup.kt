@@ -51,6 +51,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -440,7 +445,13 @@ private fun SystemShortcutsSection(
     standardShortcuts: List<PopupItem>,
     onClick: (PopupClickEvent) -> Unit,
 ) {
-    Column(modifier = Modifier.testTag(SYSTEM_SHORTCUTS_CONTAINER)) {
+    val totalRows = (if (compactShortcuts.isNotEmpty()) 1 else 0) + standardShortcuts.size
+    Column(
+        modifier =
+            Modifier.testTag(SYSTEM_SHORTCUTS_CONTAINER).semantics {
+                collectionInfo = CollectionInfo(rowCount = totalRows, columnCount = 1)
+            }
+    ) {
         if (compactShortcuts.isNotEmpty()) {
             Row(
                 modifier =
@@ -449,11 +460,21 @@ private fun SystemShortcutsSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                compactShortcuts.forEach { shortcut ->
+                compactShortcuts.forEachIndexed { index, shortcut ->
                     SystemShortcutMenuItem(
                         shortcut = shortcut,
                         onClick = onClick,
                         isIconOnly = true,
+                        modifier =
+                            Modifier.semantics {
+                                collectionItemInfo =
+                                    CollectionItemInfo(
+                                        rowIndex = 0,
+                                        rowSpan = 1,
+                                        columnIndex = index,
+                                        columnSpan = 1,
+                                    )
+                            },
                     )
                 }
             }
@@ -480,8 +501,22 @@ private fun SystemShortcutsSection(
         }
 
         if (standardShortcuts.isNotEmpty()) {
-            standardShortcuts.forEach { shortcut ->
-                SystemShortcutMenuItem(shortcut = shortcut, onClick = onClick)
+            standardShortcuts.forEachIndexed { index, shortcut ->
+                val rowIndex = (if (compactShortcuts.isNotEmpty()) 1 else 0) + index
+                SystemShortcutMenuItem(
+                    shortcut = shortcut,
+                    onClick = onClick,
+                    modifier =
+                        Modifier.semantics {
+                            collectionItemInfo =
+                                CollectionItemInfo(
+                                    rowIndex = rowIndex,
+                                    rowSpan = 1,
+                                    columnIndex = 0,
+                                    columnSpan = 1,
+                                )
+                        },
+                )
             }
         }
     }
@@ -505,13 +540,28 @@ private fun DeepShortcutsContent(
     onAddButtonClick: ((ItemInfoWithIcon) -> Unit)?,
     onDeepShortcutLongPress: (ItemInfoWithIcon, DeepShortcutPressEvent) -> Unit,
 ) {
-    Column(modifier = Modifier.testTag(DEEP_SHORTCUTS_CONTAINER)) {
-        deepShortcuts.forEach { shortcut ->
+    Column(
+        modifier =
+            Modifier.testTag(DEEP_SHORTCUTS_CONTAINER).semantics {
+                collectionInfo = CollectionInfo(rowCount = deepShortcuts.size, columnCount = 1)
+            }
+    ) {
+        deepShortcuts.forEachIndexed { index, shortcut ->
             DeepShortcutMenuItem(
                 shortcut = shortcut,
                 onClick = onClick,
                 onAddButtonClick = onAddButtonClick,
                 onLongClick = { item, event -> onDeepShortcutLongPress(item, event) },
+                modifier =
+                    Modifier.semantics {
+                        collectionItemInfo =
+                            CollectionItemInfo(
+                                rowIndex = index,
+                                rowSpan = 1,
+                                columnIndex = 0,
+                                columnSpan = 1,
+                            )
+                    },
             )
         }
     }

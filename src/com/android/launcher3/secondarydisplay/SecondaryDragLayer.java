@@ -34,6 +34,7 @@ import com.android.launcher3.DropTarget;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.config.FeatureFlags;
+import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.model.data.ItemInfo;
@@ -98,8 +99,8 @@ public class SecondaryDragLayer extends BaseDragLayer<SecondaryDisplayLauncher> 
         mAppsView = findViewById(R.id.apps_view);
         // Setup workspace
         mWorkspace = findViewById(R.id.workspace_grid);
-        mPinnedAppsAdapter = new PinnedAppsAdapter(mContainer, mAppsView.getAppsStore(),
-                this::onIconLongClicked);
+        DragOnLongClickListener listener = this::onIconLongClicked;
+        mPinnedAppsAdapter = new PinnedAppsAdapter(mContainer, mAppsView.getAppsStore(), listener);
         mWorkspace.setAdapter(mPinnedAppsAdapter);
         mWorkspace.setNumColumns(mContainer.getDeviceProfile().inv.numColumns);
     }
@@ -241,7 +242,7 @@ public class SecondaryDragLayer extends BaseDragLayer<SecondaryDisplayLauncher> 
         return mPinnedAppsAdapter;
     }
 
-    boolean onIconLongClicked(View v) {
+    boolean onIconLongClicked(View v, DragOptions options) {
         if (!(v instanceof BubbleTextView)) {
             return false;
         }
@@ -280,7 +281,6 @@ public class SecondaryDragLayer extends BaseDragLayer<SecondaryDisplayLauncher> 
             return true;
         }
 
-        DragOptions options = new DragOptions();
         DeviceProfile grid = mContainer.getDeviceProfile();
         options.intrinsicIconScaleFactor = (float) grid.getAllAppsProfile().getIconSizePx()
                 / grid.getWorkspaceProfile().getIconSizePx();

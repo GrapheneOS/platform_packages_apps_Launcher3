@@ -365,15 +365,6 @@
     <!-- Content description for the quick switch view, which lists apps opened by the user, ordered by how recently the app was opened. -->
     <string name="quick_switch_content_description">Recent app list</string>
 
-    <!-- Label for quick switch tile showing how many more apps are available. The number will be displayed above this text. [CHAR LIMIT=NONE] -->
-    <string name="quick_switch_overflow">{count, plural,
-            =1{more app}
-            other{more apps}
-        }</string>
-
-    <!-- Label for quick switch tile to launch desktop mode [CHAR LIMIT=NONE] -->
-    <string name="quick_switch_desktop">Desktop</string>
-
     <!-- Accessibility label for quick switch tiles showing split tasks [CHAR LIMIT=NONE] -->
     <string name="quick_switch_split_task"><xliff:g id="app_name_1" example="Chrome">%1$s</xliff:g> and <xliff:g id="app_name_2" example="Gmail">%2$s</xliff:g></string>
     <!-- Accessibility label for quick switch tiles that include information about the tile's position in the parent list [CHAR LIMIT=NONE] -->
@@ -399,6 +390,8 @@
     <string name="bubble_bar_action_move_right">Move right</string>
     <!-- Action in accessibility menu to dismiss all bubbles. [CHAR_LIMIT=30] -->
     <string name="bubble_bar_action_dismiss_all">Dismiss all</string>
+    <!-- Action in accessibility menu to move a bubble to fullscreen. [CHAR_LIMIT=30] -->
+    <string name="bubble_bar_action_move_to_fullscreen">Move to fullscreen</string>
 
     <!-- Name of Google's new feature to circle to search anything on your phone screen, without
      switching apps. [CHAR_LIMIT=60] -->

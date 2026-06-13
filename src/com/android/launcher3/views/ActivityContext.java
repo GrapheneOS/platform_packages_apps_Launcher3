@@ -71,6 +71,7 @@ import com.android.launcher3.celllayout.CellPosMapper;
 import com.android.launcher3.dagger.ActivityContextComponent;
 import com.android.launcher3.dot.DotInfo;
 import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.logging.InstanceId;
@@ -348,8 +349,8 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     }
 
     /** Long-click callback used for All Apps items. */
-    default View.OnLongClickListener getAllAppsItemLongClickListener() {
-        return v -> false;
+    default DragOnLongClickListener getAllAppsItemLongClickListener() {
+        return (v, o) -> false;
     }
 
     /** Custom actions listener used for All Apps items. */

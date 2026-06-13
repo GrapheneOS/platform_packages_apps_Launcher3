@@ -99,10 +99,15 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 DesktopTask(
                     desktopTask.deskId,
                     desktopTask.displayId,
-                    desktopTask.tasks.map {
-                        Task(it).apply {
-                            if (key.id == taskIdReorderToFront) {
-                                isMinimized = false
+                    desktopTask.tasks.mapNotNull { task ->
+                        // Only include tasks that still have a TaskContainer
+                        if (getTaskContainerById(task.key.id) == null) {
+                            null
+                        } else {
+                            Task(task).apply {
+                                if (key.id == taskIdReorderToFront) {
+                                    isMinimized = false
+                                }
                             }
                         }
                     },

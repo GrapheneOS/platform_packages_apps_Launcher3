@@ -337,6 +337,11 @@ public class BubbleBarViewController {
                     @BubbleBarLocation.UpdateSource int source) {
                 mBubbleBarController.updateBubbleBarLocation(location, source);
             }
+
+            @Override
+            public void moveToFullscreen(BubbleView bubble) {
+                BubbleBarViewController.this.moveBubbleToFullscreen(bubble);
+            }
         };
 
         if (!Flags.enableOptionalBubbleOverflow()) {
@@ -1588,6 +1593,15 @@ public class BubbleBarViewController {
         String key = bubbleView.getBubble().getKey();
         mSystemUiProxy.moveDraggedBubbleToFullscreen(key, dropLocation);
         onBubbleDismissed(bubbleView);
+    }
+
+    /** Notifies sysui that the given bubble should move to fullscreen. */
+    public void moveBubbleToFullscreen(BubbleView bubbleView) {
+        if (bubbleView.getBubble() == null) {
+            return;
+        }
+        String key = bubbleView.getBubble().getKey();
+        mSystemUiProxy.moveBubbleToFullscreen(key);
     }
 
     /**

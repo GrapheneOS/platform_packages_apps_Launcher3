@@ -364,9 +364,7 @@ class WorkspaceLongPressOptionsTest {
     }
 
     private fun findOption(launcher: Launcher, label: String): PopupData? =
-        WorkspaceLongPressOptions.getAll(launcher).find {
-            launcher.getString(it.labelResId) == label
-        }
+        WorkspaceLongPressOptions.getAll(launcher).find { it.label.getText(launcher) == label }
 
     private val Launcher.currentScreenId
         get() = workspace.run { getScreenIdForPageIndex(currentPage) }

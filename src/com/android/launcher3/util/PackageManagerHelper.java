@@ -66,9 +66,6 @@ public class PackageManagerHelper {
             new DaggerSingletonObject<>(LauncherBaseAppComponent::getPackageManagerHelper);
 
     @NonNull
-    private final Context mContext;
-
-    @NonNull
     private final PackageManager mPm;
 
     @NonNull
@@ -76,7 +73,6 @@ public class PackageManagerHelper {
 
     @Inject
     public PackageManagerHelper(@ApplicationContext final Context context) {
-        mContext = context;
         mPm = context.getPackageManager();
         mLauncherApps = Objects.requireNonNull(context.getSystemService(LauncherApps.class));
     }
@@ -123,16 +119,7 @@ public class PackageManagerHelper {
                     appInfo.getTargetComponent().getPackageName(), Process.myUserHandle()), opts);
             return;
         }
-        ComponentName componentName = null;
-        if (info instanceof AppInfo) {
-            componentName = ((AppInfo) info).componentName;
-        } else if (info instanceof WorkspaceItemInfo) {
-            componentName = info.getTargetComponent();
-        } else if (info instanceof PendingAddItemInfo) {
-            componentName = ((PendingAddItemInfo) info).componentName;
-        } else if (info instanceof LauncherAppWidgetInfo) {
-            componentName = ((LauncherAppWidgetInfo) info).providerName;
-        }
+        ComponentName componentName = parseTargetForAppInfo(info);
         if (componentName != null) {
             try {
                 context.getSystemService(LauncherApps.class).startAppDetailsActivity(componentName,
@@ -193,5 +180,18 @@ public class PackageManagerHelper {
             @NonNull ItemInfo app2) {
         return app1.getTargetPackage().equals(app2.getTargetPackage())
                 && app1.user.equals(app2.user);
+    }
+
+
+    /** Extracts the component name to be used for launching AppInfo screen */
+    @Nullable
+    public static ComponentName parseTargetForAppInfo(ItemInfo info) {
+        return switch (info) {
+            case AppInfo ai -> ai.componentName;
+            case WorkspaceItemInfo wi -> wi.getTargetComponent();
+            case PendingAddItemInfo paii -> paii.componentName;
+            case LauncherAppWidgetInfo lawi -> lawi.providerName;
+            case null, default -> null;
+        };
     }
 }

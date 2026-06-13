@@ -39,7 +39,8 @@ import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
-import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_DST_LIST
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_SRC_LIST
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_FAILED_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_MSG_FINISH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_EXTRA_PREFIX
@@ -276,11 +277,13 @@ class FileOperationServiceProxyTest {
             handler.allValues.firstOrNull()?.run {
                 dispatchMessageImpl(
                     Message.obtain().apply {
-                        val createdUriOrNull = createdUri.takeIf { isOperationSuccessful }
+                        val createdUriDstOrNull = createdUri.takeIf { isOperationSuccessful }
+                        val createdUriSrcOrNull = documentUri.takeIf { isOperationSuccessful }
                         val failedUriOrNull = documentUri.takeIf { !isOperationSuccessful }
                         data =
                             bundleOf(
-                                CB_ARG_CREATED_URIS to arrayListOf(createdUriOrNull),
+                                CB_ARG_CREATED_URIS_DST_LIST to arrayListOf(createdUriDstOrNull),
+                                CB_ARG_CREATED_URIS_SRC_LIST to arrayListOf(createdUriSrcOrNull),
                                 CB_ARG_FAILED_URIS to arrayListOf(failedUriOrNull),
                             )
                     }
@@ -378,7 +381,8 @@ class FileOperationServiceProxyTest {
         val futures = proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath)
 
         // Mock file operation result.
-        val createdUris = ArrayList<Uri>()
+        val createdUrisDstList = ArrayList<Uri>()
+        val createdUrisSrcList = ArrayList<Uri>()
         val failedUris = ArrayList<Uri>()
         val notifyFileOperationResult = { what: Int ->
             handler.allValues.firstOrNull()?.run {
@@ -387,7 +391,8 @@ class FileOperationServiceProxyTest {
                         setWhat(what)
                         data =
                             bundleOf(
-                                CB_ARG_CREATED_URIS to createdUris,
+                                CB_ARG_CREATED_URIS_DST_LIST to createdUrisDstList,
+                                CB_ARG_CREATED_URIS_SRC_LIST to createdUrisSrcList,
                                 CB_ARG_FAILED_URIS to failedUris,
                             )
                     }
@@ -402,7 +407,10 @@ class FileOperationServiceProxyTest {
             val testCase = testCases[index]
             if (!testCase.isDropped) {
                 when {
-                    testCase.expectSuccess -> createdUris.add(testCase.expectedUri!!)
+                    testCase.expectSuccess -> {
+                        createdUrisDstList.add(testCase.expectedUri!!)
+                        createdUrisSrcList.add(testCase.documentUri)
+                    }
                     else -> failedUris.add(testCase.documentUri)
                 }
                 notifyFileOperationResult(0)

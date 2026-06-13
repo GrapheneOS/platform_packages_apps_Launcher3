@@ -1043,9 +1043,24 @@ class AmbientCueRepositoryTest {
         verify(mockTaskbarContext, never()).getDrawable(R.drawable.ic_paste_spark)
     }
 
+    @Test
+    fun mapContextInsightToAction_mapsContentDescription() {
+        val renderHint = createBundleHint(true)
+        val insight = mockDisplayInsight()
+        val contentDescSequence = mock(CharSequence::class.java)
+        `when`(contentDescSequence.toString()).thenReturn(CONTENT_DESCRIPTION)
+        `when`(insight.details.contentDescription).thenReturn(contentDescSequence)
+
+        val result = repository.mapContextInsightToAction(dummyLoggingContext, insight, renderHint)
+        val actionModel = result.first()
+
+        assertThat(actionModel.contentDescription).isEqualTo(CONTENT_DESCRIPTION)
+    }
+
     private companion object {
         const val TITLE = "title"
         const val SUBTITLE = "subtitle"
+        const val CONTENT_DESCRIPTION = "test content description"
         const val DEFAULT_DRAWABLE_SIZE = 20
     }
 }
