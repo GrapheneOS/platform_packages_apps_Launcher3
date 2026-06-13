@@ -683,15 +683,16 @@ public class TaskbarDragController extends DragController implements
         // Update from InternalDragDriver to SystemDragDriver here after startDragAndDrop is called
         // because the "pre-drag" phase requires raw MotionEvents (which SystemDragDriver ignores).
         // Once the system drag starts, update to SystemDragDriver to track OS DragEvents.
-        if (mOptions != null && shouldStartDragToWMShell()) {
+        if (enableSystemDrag() && enableTaskbarDragAndDrop()
+                && mOptions != null && shouldStartDragToWMShell()) {
             mOptions.simulatedDndStartPoint = new Point(mLastTouch);
             mDragDriver = DragDriver.create(
                     this, mOptions, false, this.getSecondaryEventConsumer());
-        }
-        // Disconnect the DragView from the view tree so it does not render locally
-        // and cause overlapping with system drag view.
-        if (mDragObject != null && mDragObject.dragView != null) {
-            mDragObject.dragView.remove();
+            // Disconnect the DragView from the view tree so it does not render locally
+            // and cause overlapping with system drag view.
+            if (mDragObject != null && mDragObject.dragView != null) {
+                mDragObject.dragView.remove();
+            }
         }
 
         if (enableSystemDrag()) {
