@@ -525,7 +525,10 @@ class LauncherAccessibilityDelegateTest {
 
         // Cache expected extras.
         val extras =
-            HomeScreenFilesUpdate.Extras.builder().findSpaceStartingFrom(currentScreen).build()
+            HomeScreenFilesUpdate.Extras.builder()
+                .createPlaceholder(itemInfo == null)
+                .findSpaceStartingFrom(currentScreen)
+                .build()
 
         // Verify home screen provider interactions.
         verify(homeScreenFilesProvider)

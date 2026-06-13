@@ -3409,8 +3409,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 List<Uri> uriList = requireNonNull(payload.getUriList());
                 List<HomeScreenFilesUpdate.Extras> extrasList = new ArrayList<>(uriList.size());
 
+                // NOTE: A placeholder has already been created for the [firstItemInfo].
                 for (int i = 0; i < uriList.size(); ++i) {
                     extrasList.add(HomeScreenFilesUpdate.Extras.builder()
+                            .createPlaceholder(i != 0)
                             .findSpaceStartingFrom(firstItemInfo)
                             .placeholderItemId(i == 0 ? firstItemInfo.id : ItemInfo.NO_ID)
                             .build());

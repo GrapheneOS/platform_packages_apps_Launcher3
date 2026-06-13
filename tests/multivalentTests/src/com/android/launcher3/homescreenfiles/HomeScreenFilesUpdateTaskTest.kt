@@ -170,10 +170,10 @@ class HomeScreenFilesUpdateTaskTest {
         val fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
         val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
-        val itemToAdd = createItem(fileToAdd, /* isInitialized= */ false)
-        val itemToDelete = createItem(fileToDelete, /* isInitialized= */ false)
-        val itemToIgnore = createItem(fileToIgnore, /* isInitialized= */ true)
-        val itemToUpdate = createItem(fileToUpdate, /* isInitialized= */ false)
+        val itemToAdd = createItem(fileToAdd, isInitialized = false)
+        val itemToDelete = createItem(fileToDelete, isInitialized = false)
+        val itemToIgnore = createItem(fileToIgnore, isInitialized = true)
+        val itemToUpdate = createItem(fileToUpdate, isInitialized = false)
 
         // Mock space finding for [itemToAdd].
         whenever(
@@ -522,7 +522,7 @@ class HomeScreenFilesUpdateTaskTest {
     fun testExecutePlaceholderUpdateWhichAddsAnItem() {
         // Create file system backed items.
         var fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
-        val itemToAdd = createItem(fileToAdd)
+        val itemToAdd = createItem(fileToAdd, id = ItemInfo.NO_ID)
         var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         val itemToIgnore = createItem(fileToIgnore)
 
@@ -548,13 +548,14 @@ class HomeScreenFilesUpdateTaskTest {
         items.add(itemToIgnore)
 
         // Execute update.
+        val itemToAddId = nextId.getAndIncrement()
         val update =
             createPlaceholderUpdate(
                 fileToAdd.uri,
                 file = fileToAdd,
                 HomeScreenFilesUpdate.Extras.builder()
                     .findSpaceStartingFrom(itemToAdd)
-                    .placeholderItemId(itemToAdd.id)
+                    .placeholderItemId(itemToAddId)
                     .build(),
             )
         createTask(update).execute()
@@ -568,6 +569,7 @@ class HomeScreenFilesUpdateTaskTest {
                 assertThat(cellX).isEqualTo(itemToAdd.cellX)
                 assertThat(cellY).isEqualTo(itemToAdd.cellY)
                 assertThat(container).isEqualTo(itemToAdd.container)
+                assertThat(id).isEqualTo(itemToAddId)
                 assertThat(isFileSystemItemReady()).isTrue()
                 assertThat(isFileSystemItemPlaceholder()).isTrue()
                 assertThat(intent?.data).isEqualTo(itemToAdd.intent?.data)
@@ -589,9 +591,9 @@ class HomeScreenFilesUpdateTaskTest {
     @Test
     fun testExecutePlaceholderUpdateWhichDeletesAnItem() {
         // Create file system backed items.
-        var fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
+        val fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
         val itemToDelete = createItem(fileToDelete, isPlaceholder = true)
-        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         val itemToIgnore = createItem(fileToIgnore)
 
         // Mock data model.
@@ -615,7 +617,7 @@ class HomeScreenFilesUpdateTaskTest {
     @Test
     fun testExecutePlaceholderUpdateWhichIgnoresAnItem() {
         // Create file system backed item.
-        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         val itemToIgnore = createItem(fileToIgnore, isPlaceholder = false)
 
         // Mock data model.
@@ -641,7 +643,7 @@ class HomeScreenFilesUpdateTaskTest {
     @Test
     fun testExecutePlaceholderUpdateWhichUpdatesAnItem() {
         // Create file system backed items.
-        var fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
         val itemToIgnore = createItem(fileToIgnore)
         var fileToUpdate = HomeScreenFile(mock(), "update.txt", "text/plain", false, user)
         val itemToUpdate = createItem(fileToUpdate, isPlaceholder = true)
@@ -736,21 +738,22 @@ class HomeScreenFilesUpdateTaskTest {
 
     private fun createItem(
         file: HomeScreenFile,
+        id: Int = nextId.getAndIncrement(),
         isInitialized: Boolean = true,
         isPlaceholder: Boolean = false,
     ) =
         WorkspaceItemInfo().apply {
-            bitmap = BitmapInfo.LOW_RES_INFO
-            cellX = nextCellX.getAndIncrement()
-            cellY = nextCellY.getAndIncrement()
-            container = CONTAINER_DESKTOP
-            id = nextId.getAndIncrement()
-            intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
-            itemType = HomeScreenFilesUtils.buildItemType(file)
-            screenId = FIRST_SCREEN_ID
-            spanX = 1
-            spanY = 1
-            title = file.displayName
+            this.bitmap = BitmapInfo.LOW_RES_INFO
+            this.cellX = nextCellX.getAndIncrement()
+            this.cellY = nextCellY.getAndIncrement()
+            this.container = CONTAINER_DESKTOP
+            this.id = id
+            this.intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
+            this.itemType = HomeScreenFilesUtils.buildItemType(file)
+            this.screenId = FIRST_SCREEN_ID
+            this.spanX = 1
+            this.spanY = 1
+            this.title = file.displayName
             user = file.user
             setFileSystemItemReady(isInitialized)
             setFileSystemItemPlaceholder(isPlaceholder)

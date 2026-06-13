@@ -29,6 +29,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Environment
 import android.os.Process
+import android.os.UserHandle
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.provider.DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID
@@ -57,6 +58,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
+import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
@@ -82,6 +84,7 @@ constructor(
     private val fileOperationServiceProxy: FileOperationServiceProxy,
     override val iconProvider: HomeScreenFilesIconProvider,
     lifecycle: DaggerSingletonTracker,
+    private val modelDbController: ModelDbController,
     @Background private val orderedExecutorService: ExecutorService,
 ) : HomeScreenFilesProvider {
     // Future that completes when the provider is ready to service requests.
@@ -366,6 +369,7 @@ constructor(
                     val uri: Uri,
                     val extras: HomeScreenFilesUpdate.Extras,
                     val future: CompletableFuture<Boolean>,
+                    val user: UserHandle = Process.myUserHandle(),
                 )
 
                 // Cache supported URIs and immediately reject unsupported URIs.
@@ -403,6 +407,45 @@ constructor(
                                 executorService,
                             )
 
+                        // Create/update placeholders as needed.
+                        val supportedSubList =
+                            supportedSubList.map { entry ->
+                                when {
+                                    !entry.extras.createPlaceholder -> entry
+                                    else -> {
+                                        // NOTE: This code block only reserves a new item ID for the
+                                        // placeholder to be created. Actual placeholder creation is
+                                        // triggered by the code block below.
+                                        val itemId = modelDbController.generateNewItemId()
+                                        entry.copy(
+                                            extras =
+                                                entry.extras.copy(
+                                                    createPlaceholder = false,
+                                                    placeholderItemId = itemId,
+                                                )
+                                        )
+                                    }
+                                }.also { entry ->
+                                    // NOTE: This code block will result in the creation of a new
+                                    // placeholder if necessary. If a placeholder already exists,
+                                    // the existing placeholder will be updated instead.
+                                    if (entry.extras.placeholderItemId != ItemInfo.NO_ID) {
+                                        updates.dispatchValue(
+                                            HomeScreenFilesUpdate.createPlaceholderUpdate(
+                                                uri = entry.uri,
+                                                file =
+                                                    supplyAsync(
+                                                        { query(entry.uri, null, null) },
+                                                        executorService,
+                                                    ),
+                                                extras = entry.extras,
+                                                user = entry.user,
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
                         // Delegate operation fulfillment to the file operation service.
                         fileOperationServiceProxy
                             .copyOrMoveToHomeScreen(
@@ -415,6 +458,7 @@ constructor(
                                 val uri = entry.uri
                                 val extras = entry.extras
                                 val future = entry.future
+                                val user = entry.user
                                 it.thenApplyAsync(
                                         { tempUri ->
                                             when {
@@ -448,7 +492,7 @@ constructor(
                                                     uri = uri,
                                                     file = CompletableFuture.completedFuture(null),
                                                     extras = extras,
-                                                    user = Process.myUserHandle(),
+                                                    user = user,
                                                 )
                                             )
                                         },
@@ -677,29 +721,22 @@ constructor(
                             null,
                         )
                         ?.use {
-                            val idColumnIndex = it.getColumnIndex(_ID)
-                            val displayNameColumnIndex = it.getColumnIndex(DISPLAY_NAME)
-                            val mimeTypeColumnIndex = it.getColumnIndex(MIME_TYPE)
-                            val dataColumnIndex = it.getColumnIndex(DATA)
+                            val idCol = it.getColumnIndex(_ID)
+                            val displayNameCol = it.getColumnIndex(DISPLAY_NAME)
+                            val mimeTypeCol = it.getColumnIndex(MIME_TYPE)
+                            val dataCol = it.getColumnIndex(DATA)
                             val user = Process.myUserHandle()
 
                             while (it.moveToNext()) {
-                                val id = it.getLong(idColumnIndex)
+                                val id = it.getLong(idCol)
                                 val uri = getContentUri(VOLUME_EXTERNAL_PRIMARY, id)
-                                val mimeType = it.getStringOrNull(mimeTypeColumnIndex)
+                                val mimeType = it.getStringOrNull(mimeTypeCol)
                                 result[uri] =
                                     HomeScreenFile(
                                         uri = uri,
-                                        displayName = it.getString(displayNameColumnIndex),
+                                        displayName = it.getString(displayNameCol),
                                         mimeType = mimeType,
-                                        isDirectory =
-                                            fileFactory.create(it.getString(dataColumnIndex)).let {
-                                                file ->
-                                                // Defer to [mimeType] when the file does not yet
-                                                // exist.
-                                                (file.exists() && file.isDirectory) ||
-                                                    (mimeType == MIME_TYPE_DIR)
-                                            },
+                                        isDirectory = isDirectory(it.getString(dataCol), mimeType),
                                         user = user,
                                     )
                             }
@@ -713,7 +750,7 @@ constructor(
         )
     }
 
-    /** Queries a single file from MediaStore by its URI. */
+    /** Queries a single file by its URI. */
     @WorkerThread
     private fun query(
         uri: Uri,
@@ -722,32 +759,36 @@ constructor(
     ): HomeScreenFile? {
         Log.d(TAG, "Attempting to query single file by its URI")
         if (!isExternalPrimaryMediaStoreUri(uri)) {
-            return null
+            return runCatching {
+                    val mimeType = context.contentResolver.getType(uri)
+                    HomeScreenFile(
+                        uri = uri,
+                        displayName =
+                            context.contentResolver
+                                .query(uri, arrayOf(DISPLAY_NAME), null, null)
+                                ?.useAndMoveToFirst { it.getStringOrThrow(DISPLAY_NAME) } ?: "",
+                        isDirectory = mimeType == MIME_TYPE_DIR,
+                        mimeType = mimeType,
+                        user = Process.myUserHandle(),
+                    )
+                }
+                .getOrElse {
+                    Log.e(TAG, "Unable to query a single file by its URI", it)
+                    null
+                }
         }
         return runCatching {
                 context.contentResolver
                     .query(uri, QUERY_DEFAULT_PROJECTION, selection, selectionArgs, null, null)
-                    ?.use {
-                        if (it.count == 1) {
-                            it.moveToFirst()
-                            val displayNameColumnIndex = it.getColumnIndex(DISPLAY_NAME)
-                            val dataColumnIndex = it.getColumnIndex(DATA)
-                            val mimeTypeColumnIndex = it.getColumnIndex(MIME_TYPE)
-                            val mimeType = it.getStringOrNull(mimeTypeColumnIndex)
-                            HomeScreenFile(
-                                uri = uri,
-                                displayName = it.getString(displayNameColumnIndex),
-                                mimeType = mimeType,
-                                isDirectory =
-                                    fileFactory.create(it.getString(dataColumnIndex)).let { f ->
-                                        // Defer to [mimeType] when the file does not yet exist.
-                                        (f.exists() && f.isDirectory) || (mimeType == MIME_TYPE_DIR)
-                                    },
-                                user = Process.myUserHandle(),
-                            )
-                        } else {
-                            null
-                        }
+                    ?.useAndMoveToFirst {
+                        val mimeType = it.getStringOrNull(MIME_TYPE)
+                        HomeScreenFile(
+                            uri = uri,
+                            displayName = it.getStringOrThrow(DISPLAY_NAME),
+                            mimeType = mimeType,
+                            isDirectory = isDirectory(it.getStringOrThrow(DATA), mimeType),
+                            user = Process.myUserHandle(),
+                        )
                     }
             }
             .getOrElse {
@@ -756,7 +797,7 @@ constructor(
             }
     }
 
-    /** Queries a single file from MediaStore by its path.. */
+    /** Queries a single file from MediaStore by its path. */
     private fun query(filePath: String): Uri? {
         try {
             Log.d(TAG, "Attempting to query single file by its path")
@@ -838,6 +879,12 @@ constructor(
             executorService,
         )
 
+    /** Returns whether a file is a directory based on [absolutePath] and [mimeType]. */
+    private fun isDirectory(absolutePath: String, mimeType: String?): Boolean =
+        fileFactory.create(absolutePath).let { file ->
+            (file.exists() && file.isDirectory) || mimeType == MIME_TYPE_DIR
+        }
+
     companion object {
         private const val TAG = "HomeScreenFilesMediaStoreProvider"
         private const val MEDIA_STORE_VALUE_FALSE = "0"
@@ -916,6 +963,16 @@ constructor(
             runnable: () -> Unit,
             executorService: ExecutorService,
         ) = if (condition) thenRunAsync(runnable, executorService) else thenRun {}
+
+        private fun Cursor.getStringOrNull(columnName: String) =
+            getStringOrNull(getColumnIndex(columnName))
+
+        private fun Cursor.getStringOrThrow(columnName: String) =
+            getString(getColumnIndexOrThrow(columnName))
+
+        private fun <T> Cursor.useAndMoveToFirst(block: (Cursor) -> T?): T? = use {
+            if (it.moveToFirst()) block.invoke(it) else null
+        }
 
         private fun Uri.hasIdSegment(): Boolean =
             runCatching { ContentUris.parseId(this) != -1L }.getOrDefault(false)

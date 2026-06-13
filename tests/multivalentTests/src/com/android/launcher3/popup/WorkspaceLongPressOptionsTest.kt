@@ -288,6 +288,7 @@ class WorkspaceLongPressOptionsTest {
 
             val extras =
                 HomeScreenFilesUpdate.Extras.builder()
+                    .createPlaceholder(true)
                     .findSpaceStartingFrom(WorkspaceItemCoordinates(launcher.currentScreenId))
                     .build()
 
