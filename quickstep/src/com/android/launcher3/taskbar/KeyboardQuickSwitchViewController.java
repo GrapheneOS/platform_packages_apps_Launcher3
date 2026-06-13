@@ -202,6 +202,9 @@ public class KeyboardQuickSwitchViewController {
     protected void closeQuickSwitchView(boolean animate) {
         if (isCloseAnimationRunning()) {
             if (!animate) {
+                // Intentionally call end() instead of cancel() to immediately fast-forward the
+                // animation to its final state. onCloseComplete(boolean) will receive the success
+                // status to determine whether the CUJ should be marked as ended or cancelled.
                 mCloseAnimation.end();
             }
             // Let currently-running animation finish.
@@ -210,7 +213,7 @@ public class KeyboardQuickSwitchViewController {
         mControllerCallbacks.onCloseStarted();
         if (!animate) {
             InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_OPEN);
-            onCloseComplete();
+            onCloseComplete(/* success= */ false);
             return;
         }
         mCloseAnimation = mKeyboardQuickSwitchView.getCloseAnimation();
@@ -221,18 +224,6 @@ public class KeyboardQuickSwitchViewController {
                 super.onAnimationStart(animation);
                 InteractionJankMonitorWrapper.begin(
                         mKeyboardQuickSwitchView, Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-                super.onAnimationCancel(animation);
-                InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                super.onAnimationEnd(animation);
-                InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
             }
         });
         mCloseAnimation.addListener(AnimatorListeners.forEndCallback(this::onCloseComplete));
@@ -363,8 +354,15 @@ public class KeyboardQuickSwitchViewController {
                 "DesktopKeyboardQuickSwitchUnminimize");
     }
 
-    private void onCloseComplete() {
+    private void onCloseComplete(boolean success) {
         mCloseAnimation = null;
+
+        if (success) {
+            InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+        } else {
+            InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
+        }
+
         // Reset the view callbacks to prevent `onDetachedFromWindow` getting called in response to
         // the `removeView(mKeyboardQuickSwitchView)` call.
         mKeyboardQuickSwitchView.resetViewCallbacks();
