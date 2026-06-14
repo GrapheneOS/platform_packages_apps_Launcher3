@@ -31,7 +31,6 @@ import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_ARCHIVED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_AUTOMATED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -78,8 +77,6 @@ import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
 import com.android.launcher3.util.TestUtil;
-import com.android.launcher3.util.rule.TestStabilityRule;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.views.BaseDragLayer;
 
 import org.junit.Before;
@@ -102,8 +99,6 @@ public class BubbleTextViewTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule =
             new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
-
-    @Rule public final TestStabilityRule mTestStabilityRule = new TestStabilityRule();
 
     private static final StringMatcherUtility.StringMatcher
             MATCHER = StringMatcherUtility.StringMatcher.getInstance();
@@ -139,6 +134,7 @@ public class BubbleTextViewTest {
     private BubbleTextView mBubbleTextView;
     private ItemInfoWithIcon mItemInfoWithIcon;
     private int mLimitedWidth;
+    private int mLineHeight;
     private AppInfo mGmailAppInfo;
 
     @Before
@@ -156,6 +152,7 @@ public class BubbleTextViewTest {
         // character * CHAR_CNT
         mLimitedWidth =
                 (int) (testView.getPaint().measureText(testView.getText().toString()) * CHAR_CNT);
+        mLineHeight = testView.getLineHeight();
         // needed otherwise there is a NPE during setText() on checkForRelayout()
         mBubbleTextView.setLayoutParams(
                 new ViewGroup.LayoutParams(mLimitedWidth,
@@ -313,13 +310,13 @@ public class BubbleTextViewTest {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 511576750)
     public void modifyTitleToSupportMultiLine_whenLimitedHeight_shouldBeOneLine() {
         // test string: "LEGO®Builder"
         mItemInfoWithIcon.title = TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT;
+        mBubbleTextView.setDisplay(DISPLAY_ALL_APPS);
         mBubbleTextView.applyLabel(mItemInfoWithIcon);
         mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, LIMITED_HEIGHT);
+        mBubbleTextView.measure(mLimitedWidth, 2 * mLineHeight - 1);
 
         mBubbleTextView.onPreDraw();
 
