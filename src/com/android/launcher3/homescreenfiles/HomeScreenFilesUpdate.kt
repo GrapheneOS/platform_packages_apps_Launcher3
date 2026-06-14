@@ -122,11 +122,12 @@ private constructor(
     /**
      * Used to apply special behaviors/properties when updating the launcher model.
      *
+     * @param createPlaceholder Whether to create a placeholder during copy/move operations.
      * @param findSpaceStartingFrom Coords passed to [WorkspaceItemSpaceFinder] when adding items.
      * @param placeholderItemId Identifier for a placeholder item to update when updating items.
      */
-    data class Extras
-    private constructor(
+    data class Extras(
+        val createPlaceholder: Boolean,
         val findSpaceStartingFrom: WorkspaceItemCoordinates,
         val placeholderItemId: Int,
     ) {
@@ -134,21 +135,17 @@ private constructor(
             @JvmStatic fun builder() = Builder()
         }
 
-        private constructor(
-            builder: Builder
-        ) : this(builder.findSpaceStartingFrom, builder.placeholderItemId)
-
-        // NOTE: We use the builder pattern because [Extras] are predominantly created from Java
+        // NOTE: We support the builder pattern because [Extras] are predominantly created from Java
         // which does not benefit from kotlin's support for default arguments. Using @JvmOverloads
         // would be onerous as the number of possible extras continues to grow.
         class Builder {
-            var findSpaceStartingFrom = WorkspaceItemCoordinates(Workspace.FIRST_SCREEN_ID)
-                private set
+            private var createPlaceholder = false
+            private var findSpaceStartingFrom = WorkspaceItemCoordinates(Workspace.FIRST_SCREEN_ID)
+            private var placeholderItemId = ItemInfo.NO_ID
 
-            var placeholderItemId = ItemInfo.NO_ID
-                private set
+            fun build() = Extras(createPlaceholder, findSpaceStartingFrom, placeholderItemId)
 
-            fun build() = Extras(this)
+            fun createPlaceholder(value: Boolean) = apply { createPlaceholder = value }
 
             fun findSpaceStartingFrom(value: ItemInfo) =
                 findSpaceStartingFrom(

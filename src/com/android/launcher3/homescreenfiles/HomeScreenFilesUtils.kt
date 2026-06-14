@@ -180,8 +180,10 @@ class HomeScreenFilesUtils {
             // provided that no further touch interaction occurs during the async operation.
             launcher?.resetLastTouchUpTime()
 
+            // NOTE: Placeholders are only created when pasting to the top-level directory.
             val extras =
                 HomeScreenFilesUpdate.Extras.builder()
+                    .createPlaceholder(item == null)
                     .findSpaceStartingFrom(WorkspaceItemCoordinates(currentScreenId))
                     .build()
 
