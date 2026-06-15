@@ -89,6 +89,10 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
                 "app_list_pref_screen_title", "string", launcherPackage);
         String appListText = launcherRes.getString(appListTextId);
 
+        int keyboardShowTextId = launcherRes.getIdentifier(
+                "keyboard_show", "string", launcherPackage);
+        String keyboardShowText = launcherRes.getString(keyboardShowTextId);
+
         UiScrollable settingsList = new UiScrollable(new UiSelector().scrollable(true));
         UiObject appListOption = settingsList.getChildByText(
                 new UiSelector().className(android.widget.TextView.class.getName()),
@@ -98,8 +102,13 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
                 .isNotNull();
         appListOption.click();
 
-        // Wait for sub-screen SettingsActivity to be visible and show back button
-        UiObject2 backButton = findBackButtonWithTimeout();
+        // Wait until the sub-screen is shown, looking for its preference title
+        assertWithMessage("Sub-screen preference title visible")
+                .that(mDevice.wait(Until.hasObject(By.text(keyboardShowText)), DEFAULT_UI_TIMEOUT))
+                .isTrue();
+
+        // Assert (without timeout) that the back button is showing
+        UiObject2 backButton = findBackButton();
         assertWithMessage("Back button on sub-screen settings")
                 .that(backButton)
                 .isNotNull();
@@ -163,6 +172,10 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
     }
 
     private UiObject2 findBackButtonWithTimeout() {
-        return mDevice.wait(Until.findObject(findBackButtonSelector()), DEFAULT_UI_TIMEOUT);
+        return findBackButtonWithTimeout(DEFAULT_UI_TIMEOUT);
+    }
+
+    private UiObject2 findBackButtonWithTimeout(long timeout) {
+        return mDevice.wait(Until.findObject(findBackButtonSelector()), timeout);
     }
 }
