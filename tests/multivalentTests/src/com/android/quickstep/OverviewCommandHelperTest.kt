@@ -107,6 +107,7 @@ class OverviewCommandHelperTest {
     private val systemUiProxy: SystemUiProxy = mock()
     private val overviewComponentObserver = mock<OverviewComponentObserver>()
     private val latencyTracker: LatencyTracker = mock()
+    private val taskUtils: TaskUtils = mock()
 
     private fun setupDefaultDisplay() {
         whenever(displayRepository.displayIds).thenReturn(MutableStateFlow(setOf(DEFAULT_DISPLAY)))
@@ -147,6 +148,7 @@ class OverviewCommandHelperTest {
                     elapsedRealtime = ::elapsedRealtime,
                     systemUiProxy = systemUiProxy,
                     latencyTracker = latencyTracker,
+                    taskUtils = taskUtils,
                 )
             )
     }
