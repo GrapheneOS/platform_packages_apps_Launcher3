@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InsettableFrameLayout.LayoutParams;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.popup.PopupDataProvider;
@@ -109,6 +110,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     public void setSearchSessionController(
             @Nullable TaskbarSearchSessionController searchSessionController) {
         mSearchSessionController = searchSessionController;
+    }
+
+    /** Returns {@code true} if All Apps should use a floating sheet layout. */
+    public boolean shouldAllAppsUseFloatingSheet() {
+        return getDeviceProfile().inv.deviceType == InvariantDeviceProfile.TYPE_DESKTOP;
     }
 
     int getStashedTaskbarHeight() {
