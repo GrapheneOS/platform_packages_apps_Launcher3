@@ -1635,7 +1635,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
 
         if (hasAnyFlag(changedFlags,
-                FLAG_IN_OVERVIEW | FLAG_IN_APP | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP)) {
+                FLAG_IN_OVERVIEW | FLAG_IN_APP | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
+                | FLAG_IN_DESKTOP_MODE_ON_CD)) {
             mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
                     .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
         }

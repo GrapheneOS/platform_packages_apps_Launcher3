@@ -43,6 +43,7 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IGNORE_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_DESKTOP_MODE_ON_CD
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_DEVICE_LOCKED
@@ -129,6 +130,7 @@ class TaskbarStashControllerTest {
         taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
     private val bubbleStashController by
         taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleStashController }
+    private val insetsController by taskbarUnitTestRule.delegate { it.taskbarInsetsController }
 
     private val desktopVisibilityController: DesktopVisibilityController
         get() = DesktopVisibilityController.INSTANCE[context]
@@ -1204,6 +1206,39 @@ class TaskbarStashControllerTest {
         }
 
         verify(windowManagerSpy, never()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    fun testStateChange_desktopModeOnCdChanged_windowInsetsChangedCalled() {
+        insetsController.convertToSpy()
+        runOnTaskbarUiThreadSync { stashController.applyState(0) }
+        clearInvocations(insetsController)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, true)
+            stashController.applyState(0)
+        }
+
+        verify(insetsController).onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    fun testStateChange_desktopModeOnCdCleared_windowInsetsChangedCalled() {
+        insetsController.convertToSpy()
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, true)
+            stashController.applyState(0)
+        }
+        clearInvocations(insetsController)
+
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, false)
+            stashController.applyState(0)
+        }
+
+        verify(insetsController).onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
     }
 
     @Test
