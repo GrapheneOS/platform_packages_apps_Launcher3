@@ -63,6 +63,7 @@ import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags
@@ -950,5 +951,19 @@ class TaskbarActivityContextTest {
             assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
                 .isEqualTo(0)
         }
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_FOR_QUICK_ACTIONS)
+    fun updateSysuiStateFlags_withQuickActionsShowing_setsQuickActionsOverlayShowing() {
+        runOnTaskbarUiThreadSync {
+            activityContext.updateSysuiStateFlags(
+                SYSUI_STATE_QUICK_ACTIONS_SHOWING,
+                /* fromInit= */ false,
+            )
+        }
+
+        assertThat(activityContext.isQuickActionsOverlayShowing).isTrue()
     }
 }
