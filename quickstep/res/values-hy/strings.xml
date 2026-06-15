@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Սահեցրեք վերև"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Հպեք գլխավոր էկրանի կոճակին"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"պլանշետ"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"սարք"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"հեռախոս"</string>
     <string name="action_share" msgid="2648470652637092375">"Կիսվել"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Սքրինշոթ անել"</string>
@@ -119,13 +118,15 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Շարժանկար, որը ցույց է տալիս, թե ինչպես փոխանջատիչի միջոցով ամրացնել ձեր հավելվածների վահանակը, որպեսզի այն միշտ տեսանելի մնա էկրանի ներքևում"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Շարժանկար, որը ցույց է տալիս, թե ինչպես հավելվածների վահանակից ստեղծել ամպիկ՝ օգտագործելով քաշելու ժեստը"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Շարժանկար, որը ցույց է տալիս, թե ինչպես ստեղծել տրոհված էկրան՝ հավելվածների վահանակից քաշելով և թողնելով հավելվածը բացված հավելվածի վրա"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Շարժանկար, որը ցույց է տալիս, թե ինչպես բացել առաջարկվող հավելվածները ձեր սարքում"</string>
+    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
+    <skip />
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Շարժանկար, որը ցույց է տալիս, թե ինչպես որոնել որևէ բան ձեր էկրանին՝ հպելով ու պահելով գործողության ստեղնը և ընտրելով տարրի ընդգրկույթը"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Խնդրագոտու «Կրթություն» պատուհան"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Միաժամանակ օգտագործեք երկու հավելված՝ մեկը մի կողմ քաշելով"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Քաշեք դեպի ներքևի անկյուններ, որպեսզի պատուհանը լողա"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Հավելվածների վահանակը բացելու համար դանդաղ թերթեք վերև"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Ստացեք առաջարկներ ձեր գործողությունների հիման վրա"</string>
+    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
+    <skip />
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Հավելվածների վահանակն ամրացնելու համար երկար սեղմեք բաժանարարի վրա"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Օգտվեք հավելվածների վահանակի բոլոր հնարավորություններից"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Ամրացրեք հավելվածների վահանակը"</string>
@@ -161,8 +162,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Տեղափոխել տարրն աջ"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Վերջերս բացված հավելվածներ"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Վերջերս բացված հավելվածների ցանկ"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{լրացուցիչ հավելված}one{լրացուցիչ հավելված}other{լրացուցիչ հավելված}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Համակարգիչ"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> և <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, տարր <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g>՝ <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>-ից, ընտրելու համար բաց թողեք ստեղների համադրությունը"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Թերթել ձախ"</string>
@@ -174,9 +173,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Տեղափոխել ձախ"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Տեղափոխել աջ"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Փակել բոլորը"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Շրջագծել որոնելու համար"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Շրջագծել որոնելու համար"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը դադարեցվել է"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Հավելվածի պատկերակ"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Հավելվածի անվանում"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Փակել"</string>

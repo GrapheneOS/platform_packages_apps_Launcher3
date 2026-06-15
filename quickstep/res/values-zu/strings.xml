@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Swayiphela phezulu"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Thepha inkinobho yasekhaya"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"ithebhulethi"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"idivayisi"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"ifoni"</string>
     <string name="action_share" msgid="2648470652637092375">"Yabelana"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Isithombe-skrini"</string>
@@ -119,13 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Upopayi obonisa indlela yokuphina i-taskbar yakho usebenzisa ukuguqula, ukuze i-taskbar ihlale ibonakala unomphela phansi esikrinini."</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Upopayi obonisa indlela yokusungula ibhamuza ku-taskbar usebenzisa uphawu lokuhudula"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Upopayi obonisa ukuthi ungasakha kanjani isikrini esihlukanisayo, ngokuhudula nokudedela i-app ku-taskbar phezu kwe-app evuliwe."</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Upopayi obonisa indlela yokufinyelela ama-app aphakanyisiwe kudivayisi yakho"</string>
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Upopayi obonisa indlela yokufinyelela ama-app akamuva kudivayisi yakho"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Upopayi obonisa indlela yokusesha into esikrinini, ngokuthinta uphinde ubambe inkinobho yokufinyelela nokukhetha indawo into ekuyo."</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Imfundo ye-taskbar"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Hudula i-app ukusebenzisa ama-app ama-2 ngesikhathi esisodwa"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Yidonsele emakhoneni aphansi ukuze uyenze intante"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Swayipha uye phezulu ngokunensa ukuze uveze iTaskbar"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Thola iziphakamiso ze-app ngokusekelwe kumjikelezo wakho"</string>
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Vula ngokushesha ama-app asanda kusetshenziswa"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Cindezela isikhathi eside kusihlukanisi ukuze uphine i-Taskbar"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Yenza okwengeziwe nge-Taskbar"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Bonisa njalo i-Taskbar"</string>
@@ -161,8 +160,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Hambisa into kwesokudla"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Ama-app wakamuva"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Uhlu lwe-app lwakamuva"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{i-app eyengeziwe}one{ama-app engeziwe}other{ama-app engeziwe}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Ideskithophu"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"I-<xliff:g id="APP_NAME_1">%1$s</xliff:g> ne-<xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"I-<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, into engu-<xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> kwezingu-<xliff:g id="TOTAL_TASKS">%3$d</xliff:g>, khulula ukubopha ukhiye ukuze ukhethe"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Skrolela ngakwesokunxele"</string>
@@ -174,9 +171,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Iya kwesokunxele"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Iya kwesokudla"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Chitha konke"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Khethela Ukusesha"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Khethela Ukusesha"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"I-app ye-<xliff:g id="APP_NAME">%1$s</xliff:g> imisiwe"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Isithonjana se-app"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Isihloko se-app"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Vala"</string>

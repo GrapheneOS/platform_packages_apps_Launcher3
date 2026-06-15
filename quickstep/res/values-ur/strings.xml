@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"اوپر کی طرف سوائپ کریں"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"ہوم بٹن پر تھپتھپائیں"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"ٹیبلیٹ"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"آلہ"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"فون"</string>
     <string name="action_share" msgid="2648470652637092375">"اشتراک کریں"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"اسکرین شاٹ"</string>
@@ -119,13 +118,15 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"اینیمیشن یہ دکھاتی ہے کہ ٹوگل کا استعمال کرتے ہوئے آپ کے ٹاسک بار کو کیسے پن کرنا ہے، تاکہ ٹاسک بار اسکرین کے نیچے مستقل طور پر نظر آئے"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"کام کے ٹاسک بار سے ببل بنانے کے لیے ڈریگ اشارے کی وضاحت دکھانے والی اینیمیشن"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"ایک کھلی ایپ کے اوپر ٹاسک بار سے کسی ایپ کو کھینچ کر ڈال کر، ایک اسپلٹ اسکرین بنانے کا طریقہ دکھانے والی اینیمیشن"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"اینیمیشن دکھاتی ہے کہ آپ کے آلے پر تجویز کردہ ایپس تک کیسے رسائی حاصل کی جائے"</string>
+    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
+    <skip />
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"اینیمیشن دکھاتی ہے کہ ایکشن کلید کو ٹچ کر کے اور دبائے رکھ کر اور آئٹم جس ایریا میں ہے اسے منتخب کر کے اسکرین پر کسی آئٹم کو کس طرح تلاش کرنا ہے"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"ٹاسک بار کی تعلیم"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"ایک وقت میں 2 ایپس استعمال کرنے کیلئے ایپ سائیڈ پر گھسیٹیں"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"اسے نیچے کے کونوں تک گھسیٹیں تاکہ یہ فلوٹ کرے"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"ٹاسک بار دکھانے کے لیے آہستہ سے اوپر سوائپ کریں"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"اپنی روٹین پر مبنی ایپس کی تجاویز حاصل کریں"</string>
+    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
+    <skip />
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"ٹاسک بار کو پن کرنے کے لیے ڈیوائیڈر پر لانگ پریس کریں"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"ٹاسک بار سے بہت کچھ کریں"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"ہمیشہ ٹاسک بار دکھائیں"</string>
@@ -161,8 +162,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"آئٹم کو دائیں طرف منتقل کریں"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"حالیہ ایپس"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"حالیہ ایپ کی فہرست"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{مزید ایپ}other{مزید ایپس}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"ڈیسک ٹاپ"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> اور <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"‫<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>، <xliff:g id="TOTAL_TASKS">%3$d</xliff:g> میں سے <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> آئٹم، منتخب کرنے کے لیے کلید کی پابندیاں ریلیز کریں"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"بائیں طرف اسکرول کریں"</string>
@@ -174,9 +173,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"بائیں منتقل کریں"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"دائیں منتقل کریں"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"سبھی کو برخاست کریں"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"تلاش کرنے کیلئے دائرہ بنائیں"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"تلاش کرنے کیلئے دائرہ بنائیں"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ایپ کو موقوف کر دیا گیا ہے"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ایپ آئیکن"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"ایپ کا عنوان"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"بند کریں"</string>

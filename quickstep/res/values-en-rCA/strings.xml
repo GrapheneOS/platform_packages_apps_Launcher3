@@ -118,13 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animation showing how to pin your taskbar using a toggle, so the taskbar remains permanently visible at the bottom of the screen"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animation showing how to create a bubble from the taskbar using a drag gesture"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animation showing how to create a split screen, by dragging and dropping an app from the taskbar above an open app"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Animation showing how to access suggested apps on your device"</string>
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animation showing how to access recent apps on your device"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animation showing how to search for an item on screen, by touching and holding the action key and selecting the area the item is in"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Taskbar education"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Drag an app to the side to use 2 apps at once"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Drag to the bottom corners to make it float"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Swipe up slowly to show the Taskbar"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Get app suggestions based on your routine"</string>
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Quickly open recently used apps"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Long press on the divider to pin the Taskbar"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Do more with the Taskbar"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Always show the Taskbar"</string>
@@ -160,8 +160,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Move item to the right"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Recent apps"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Recent app list"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{more app}other{more apps}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Desktop"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> and <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, item <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> of <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>, release key bindings to select"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Scroll left"</string>
@@ -173,6 +171,8 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Move left"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Move right"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Dismiss all"</string>
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
+    <skip />
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circle to Search"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> app has been paused"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"App icon"</string>

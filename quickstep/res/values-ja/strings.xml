@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"上にスワイプ"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"ホームボタンをタップ"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"タブレット"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"デバイス"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"スマートフォン"</string>
     <string name="action_share" msgid="2648470652637092375">"共有"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"スクリーンショット"</string>
@@ -119,13 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"切り替えを使用してタスクバーを固定し、画面下部に表示したままにする方法を紹介するアニメーション"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"ドラッグ操作でタスクバーからふきだしを作成する方法を示すアニメーション"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"タスクバーにあるアプリをドラッグし、開いているアプリの上にドロップして分割画面を作成する方法を紹介するアニメーション"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"デバイスでおすすめのアプリにアクセスする方法を紹介するアニメーション"</string>
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"デバイスで最近使用したアプリにアクセスする方法を紹介するアニメーション"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"アクションキーを長押しして、アイテムがある領域を選択し、画面上のアイテムを検索する方法を紹介するアニメーション"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"タスクバーの説明"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"アプリを横にドラッグすると 2 個のアプリを同時に使用できます"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"下隅にドラッグすると、フローティング表示になります"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"タスクバーを表示するには、上にゆっくりとスワイプします"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"毎日の使用状況に基づいてアプリの候補が表示されます"</string>
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"最近使用したアプリをすばやく開く"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"分割線を長押ししてタスクバーを固定します"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"タスクバーの各種機能"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"タスクバーを常に表示"</string>
@@ -161,8 +160,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"アイテムを右に移動"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"最近使ったアプリ"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"最近使ったアプリの一覧"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{個の他のアプリ}other{個の他のアプリ}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"デスクトップ"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> と <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>、アイテム <xliff:g id="TOTAL_TASKS">%3$d</xliff:g> 個のうちの <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g>、リリースキー バインディングから選択できます"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"左へスクロール"</string>
@@ -174,9 +171,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"左に移動"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"右に移動"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"すべて解除"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"かこって検索"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"かこって検索"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> アプリは一時停止されています"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"アプリのアイコン"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"アプリのタイトル"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"閉じる"</string>

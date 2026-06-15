@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"向上滑动"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"点按主屏幕按钮"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"平板电脑"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"设备"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"手机"</string>
     <string name="action_share" msgid="2648470652637092375">"分享"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"屏幕截图"</string>
@@ -119,13 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"该动画展示了如何使用切换开关固定任务栏，让任务栏始终显示在屏幕底部"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"通过拖动手势从任务栏创建气泡的动画演示"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"该动画展示了如何通过将应用从任务栏拖放到打开的应用的上方，来创建分屏"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"该动画展示了如何在设备上访问推荐的应用"</string>
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"该动画展示了如何在设备上访问近期应用"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"该动画展示了如何通过轻触并按住快捷操作按键并选择相应内容所在的区域，在界面中搜索相应内容"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"任务栏教程"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"将一个应用拖到一侧，即可同时使用两个应用"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"拖到下方角落即可使其悬浮"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"缓慢向上滑动即可显示任务栏"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"根据您的日常使用习惯获得应用建议"</string>
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"快速打开最近使用过的应用"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"长按分隔线即可固定任务栏"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"体验任务栏的更多功能"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"始终显示任务栏"</string>
@@ -161,8 +160,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"向右移动项目"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"最近打开过的应用"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"“最近打开过的应用”列表"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{多个应用}other{多个应用}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"桌面模式"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g>和<xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>，第 <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> 项，共 <xliff:g id="TOTAL_TASKS">%3$d</xliff:g> 项，松开按键即可选择"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"向左滚动"</string>
@@ -174,9 +171,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"左移"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"右移"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"全部关闭"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"圈定即搜"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"圈定即搜"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”应用已暂停"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"应用图标"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"应用名称"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"关闭"</string>
