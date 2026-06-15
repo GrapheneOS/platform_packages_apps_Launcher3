@@ -112,8 +112,10 @@ constructor(
     init {
         val recentTasksListener =
             object : IRecentTasksListener.Stub() {
-                override fun onRecentTasksChanged() {
-                    mainThreadExecutor.execute { this@RecentTasksList.onRecentTasksChanged() }
+                override fun onRecentTasksChanged(updatedFlags: Int) {
+                    mainThreadExecutor.execute {
+                        this@RecentTasksList.onRecentTasksChanged(updatedFlags)
+                    }
                 }
 
                 override fun onRunningTaskAppeared(taskInfo: RunningTaskInfo) {
@@ -234,9 +236,15 @@ constructor(
     /** @return Whether the provided [changeId] is the latest recent tasks list id. */
     @Synchronized fun isTaskListValid(changeId: Int): Boolean = this.changeId == changeId
 
-    fun onRecentTasksChanged() {
+    /**
+     * Called when recent tasks update, invalidating cached entries.
+     *
+     * @param updatedFlags Additive bitwise flags (combinable via bitwise OR) representing exactly
+     *   which aspects of recent tasks changed.
+     */
+    fun onRecentTasksChanged(updatedFlags: Int) {
         invalidateLoadedTasks()
-        recentTasksChangedListener?.onRecentTasksChanged()
+        recentTasksChangedListener?.onRecentTasksChanged(updatedFlags)
     }
 
     @Synchronized

@@ -24,6 +24,7 @@ import com.android.quickstep.RecentsModel.RecentTasksChangedListener
 import com.android.quickstep.TaskIconCache
 import com.android.quickstep.TaskThumbnailCache
 import com.android.quickstep.util.GroupTask
+import com.android.wm.shell.recents.IRecentTasksListener
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.Predicate
@@ -39,9 +40,9 @@ import org.mockito.kotlin.mock
 class MockedRecentsModelHelper {
     private val mockIconCache: TaskIconCache = mock()
     private val mockThumbnailCache: TaskThumbnailCache = mock()
-    private val argumentCaptor = argumentCaptor<(Void?) -> Unit>()
+    private val argumentCaptor = argumentCaptor<(Int) -> Unit>()
     private val safeClosable: SafeCloseable = mock()
-    private val mockTaskChangeListenable: ListenableStream<Void?> = mock {
+    private val mockTaskChangeListenable: ListenableStream<Int> = mock {
         on { forEach(any(), argumentCaptor.capture()) } doAnswer
             {
                 onTaskChangeCallback = argumentCaptor.lastValue
@@ -52,7 +53,7 @@ class MockedRecentsModelHelper {
     var taskListId = 0
     var recentTasksChangedListener: RecentTasksChangedListener? = null
 
-    var onTaskChangeCallback: ((Void?) -> Unit)? = null
+    var onTaskChangeCallback: ((Int) -> Unit)? = null
 
     var taskRequests: MutableList<(List<GroupTask>) -> Unit> = mutableListOf()
 
@@ -118,9 +119,9 @@ class MockedRecentsModelHelper {
         ++taskListId
         recentTasks = tasks
         if (enableTaskbarUiThread()) {
-            onTaskChangeCallback?.invoke(null)
+            onTaskChangeCallback?.invoke(IRecentTasksListener.FLAG_TASK_ORDER)
         } else {
-            recentTasksChangedListener?.onRecentTasksChanged()
+            recentTasksChangedListener?.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER)
         }
     }
 
