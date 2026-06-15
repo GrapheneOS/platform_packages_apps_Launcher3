@@ -23,6 +23,7 @@ import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
+import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.quickstep.window.RecentsWindowTracker
 import dagger.BindsInstance
@@ -46,6 +47,7 @@ interface PerDisplayComponent {
     val taskAnimationManager: TaskAnimationManager
     val rotationTouchHelper: RotationTouchHelper
     val recentsWindowTracker: RecentsWindowTracker
+    val widgetPickerTracker: WidgetPickerTracker
     val fallbackWindowInterface: FallbackWindowInterface
 
     @WindowContext fun getWindowContext(): Context
