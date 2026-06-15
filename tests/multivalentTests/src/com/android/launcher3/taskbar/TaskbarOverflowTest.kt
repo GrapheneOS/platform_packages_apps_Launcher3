@@ -75,10 +75,12 @@ import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SingleTask.Companion.createTaskItemInfo
 import com.android.quickstep.util.SlideInRemoteTransition
+import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
@@ -489,7 +491,9 @@ class TaskbarOverflowTest {
 
         val targetOverflowSize = 5
         val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
-        createDesktopTask(createdTasks)
+        createDesktopTaskWithTasksFromPackages(
+            List(createdTasks) { "fake" }.mapIndexed { index, it -> it + (index + 1) }
+        )
 
         assertThat(taskbarOverflowIconIndex).isEqualTo(initialIconCount)
         verifyOverflowIconTooltip("Other recent apps")
@@ -532,7 +536,9 @@ class TaskbarOverflowTest {
 
         val targetOverflowSize = 5
         val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
-        createDesktopTask(createdTasks)
+        createDesktopTaskWithTasksFromPackages(
+            List(createdTasks) { "fake" }.mapIndexed { index, it -> it + (index + 1) }
+        )
 
         assertThat(taskbarOverflowIconIndex).isEqualTo(initialIconCount)
 
@@ -583,7 +589,9 @@ class TaskbarOverflowTest {
 
         val targetOverflowSize = 5
         val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
-        createDesktopTask(createdTasks)
+        createDesktopTaskWithTasksFromPackages(
+            List(createdTasks) { "fake" }.mapIndexed { index, it -> it + (index + 1) }
+        )
 
         assertThat(taskbarOverflowIconIndex).isEqualTo(initialIconCount)
 
@@ -636,7 +644,7 @@ class TaskbarOverflowTest {
         createDesktopTaskWithTasksFromPackages(
             listOf("fake") +
                 listOf(hotseatItems[0]?.targetPackage ?: "") +
-                List(createdTasks - 2) { "fake" }
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) }
         )
 
         runOnTaskbarUiThreadSync {
@@ -670,7 +678,7 @@ class TaskbarOverflowTest {
         createDesktopTaskWithTasksFromPackages(
             listOf("fake") +
                 listOf(hotseatItems[0]?.targetPackage ?: "") +
-                List(createdTasks - 2) { "fake" }
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) }
         )
 
         runOnTaskbarUiThreadSync {
@@ -713,7 +721,8 @@ class TaskbarOverflowTest {
 
     @Test
     @TaskbarMode(PINNED)
-    fun testFullscreenTasksNotShownInKQS() {
+    @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testFullscreenTasksNotShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
         // apps are added, even if not present initially.
@@ -726,7 +735,7 @@ class TaskbarOverflowTest {
             listOf("fakeFullscreen"),
             listOf("fake") +
                 listOf(hotseatItems[0]?.targetPackage ?: "") +
-                List(createdTasks - 2) { "fake" },
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) },
         )
 
         runOnTaskbarUiThreadSync {
@@ -751,6 +760,180 @@ class TaskbarOverflowTest {
         // icon. Task IDs for running desktop apps start at 1 - 0 is used for fullscreen task.
         assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
             .containsExactlyElementsIn(listOf(1) + (3..targetOverflowSize + 2).toList())
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testSplitTasksNotShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        // Assume there are at least all apps and divider icon, as they would appear once running
+        // apps are added, even if not present initially.
+        val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
+        val hotseatItems = createHotseatItems(1)
+
+        val targetOverflowSize = 5
+        val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
+        val splitTask = createSplitTask("fakeSplit1", "fakeSplit2")
+        createGroupTasksAndDesktopTasksForPackages(
+            listOf(splitTask),
+            listOf("fake") +
+                listOf(hotseatItems[0]?.targetPackage ?: "") +
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) },
+            2,
+        )
+
+        runOnTaskbarUiThreadSync {
+            val taskbarView: TaskbarView =
+                taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
+            taskbarView.updateItems(
+                recentAppsController.updateHotseatItemInfos(hotseatItems as Array<ItemInfo?>),
+                recentAppsController.shownTasks,
+                emptyList(),
+            )
+        }
+
+        tapOverflowIcon()
+        // Keyboard quick switch view is shown only after list of recent task is asynchronously
+        // retrieved from the recents model.
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.isShownFromTaskbar })
+            .isTrue()
+        // Taskbar is in overflow by `targetOverflowSize`, so overflow UI should have
+        // `targetOverflowSize + 1` items, to account for a spot in taskbar taken by the overflow
+        // icon. Task IDs for running desktop apps start at 2 - 0 and 1 are used for split tasks.
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
+            .containsExactlyElementsIn(listOf(2) + (4..targetOverflowSize + 3).toList())
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testDuplicateSplitTasksNotShownInKQS_desktopTaskbarInFullscreenModeEnabled() {
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        // Assume there are at least all apps and divider icon, as they would appear once running
+        // apps are added, even if not present initially.
+        val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
+        val hotseatItems = createHotseatItems(1)
+
+        val targetOverflowSize = 5
+        val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
+        val hotseatItemPackage = hotseatItems[0]?.targetPackage ?: ""
+        val splitTask = createSplitTask(hotseatItemPackage, hotseatItemPackage)
+        createGroupTasksAndDesktopTasksForPackages(
+            listOf(splitTask),
+            List(createdTasks) { "fake" }.mapIndexed { index, it -> it + index },
+            2,
+        )
+
+        runOnTaskbarUiThreadSync {
+            val taskbarView: TaskbarView =
+                taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
+            taskbarView.updateItems(
+                recentAppsController.updateHotseatItemInfos(hotseatItems as Array<ItemInfo?>),
+                recentAppsController.shownTasks,
+                emptyList(),
+            )
+        }
+
+        tapOverflowIcon()
+        // Keyboard quick switch view is shown only after list of recent task is asynchronously
+        // retrieved from the recents model.
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.isShownFromTaskbar })
+            .isTrue()
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
+            .containsExactlyElementsIn((2..targetOverflowSize + 3).toList())
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testSplitTasksShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        // Assume there are at least all apps and divider icon, as they would appear once running
+        // apps are added, even if not present initially.
+        val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
+        val hotseatItems = createHotseatItems(1)
+
+        val targetOverflowSize = 5
+        val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
+        val splitTask = createSplitTask("fakeSplit1", "fake")
+        createGroupTasksAndDesktopTasksForPackages(
+            listOf(splitTask),
+            listOf("fake") +
+                listOf(hotseatItems[0]?.targetPackage ?: "") +
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) },
+            2,
+        )
+
+        runOnTaskbarUiThreadSync {
+            val taskbarView: TaskbarView =
+                taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
+            taskbarView.updateItems(
+                recentAppsController.updateHotseatItemInfos(hotseatItems as Array<ItemInfo?>),
+                recentAppsController.shownTasks,
+                emptyList(),
+            )
+        }
+
+        tapOverflowIcon()
+        // Keyboard quick switch view is shown only after list of recent task is asynchronously
+        // retrieved from the recents model.
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.isShownFromTaskbar })
+            .isTrue()
+        // Taskbar is in overflow by `targetOverflowSize`, so overflow UI should have
+        // `targetOverflowSize + 1` items, to account for a spot in taskbar taken by the overflow
+        // icon. Task IDs for running desktop apps start at 2 - 0 and 1 are used for split tasks.
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
+            .containsExactlyElementsIn(listOf(0, 1, 2) + (4..targetOverflowSize + 3).toList())
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testFullscreenTasksShownInKQS_desktopTaskbarInFullscreenModeEnabled() {
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        // Assume there are at least all apps and divider icon, as they would appear once running
+        // apps are added, even if not present initially.
+        val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
+        val hotseatItems = createHotseatItems(1)
+
+        val targetOverflowSize = 5
+        val createdTasks = maxNumIconViews - initialIconCount + targetOverflowSize
+        createFullscreenAndDesktopTasksFromPackages(
+            listOf("fakeFullscreen"),
+            listOf("fake") +
+                listOf(hotseatItems[0]?.targetPackage ?: "") +
+                List(createdTasks - 2) { "fake" }.mapIndexed { index, it -> it + (index + 1) },
+        )
+
+        runOnTaskbarUiThreadSync {
+            val taskbarView: TaskbarView =
+                taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
+            taskbarView.updateItems(
+                recentAppsController.updateHotseatItemInfos(hotseatItems as Array<ItemInfo?>),
+                recentAppsController.shownTasks,
+                emptyList(),
+            )
+        }
+
+        tapOverflowIcon()
+        // Keyboard quick switch view is shown only after list of recent task is asynchronously
+        // retrieved from the recents model.
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.isShownFromTaskbar })
+            .isTrue()
+        // Taskbar is in overflow by `targetOverflowSize`, so overflow UI should have
+        // `targetOverflowSize + 1` items, to account for a spot in taskbar taken by the overflow
+        // icon. Task IDs for running desktop apps start at 1 - 0 is used for fullscreen task.
+        assertThat(getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() })
+            .containsExactlyElementsIn(listOf(0, 1) + (3..targetOverflowSize + 2).toList())
     }
 
     @Test
@@ -1039,11 +1222,35 @@ class TaskbarOverflowTest {
         createFullscreenAndDesktopTasksFromPackages(emptyList(), packages)
     }
 
+    private fun createSplitTask(firstSplitTask: String, secondSplitTask: String) =
+        SplitTask(
+            Task(
+                TaskKeyUtil.createTaskKey(
+                    taskId = 0,
+                    windowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
+                    intent = Intent().apply { `package` = firstSplitTask },
+                    sourceComponent = ComponentName(firstSplitTask, ""),
+                    userId = Process.myUserHandle().identifier,
+                    lastActiveTime = 2000,
+                )
+            ),
+            Task(
+                TaskKeyUtil.createTaskKey(
+                    taskId = 1,
+                    windowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
+                    intent = Intent().apply { `package` = secondSplitTask },
+                    sourceComponent = ComponentName(secondSplitTask, ""),
+                    userId = Process.myUserHandle().identifier,
+                    lastActiveTime = 2000,
+                )
+            ),
+            null,
+        )
+
     private fun createFullscreenAndDesktopTasksFromPackages(
         fullscreenPackages: List<String>,
         desktopPackages: List<String>,
     ) {
-        val defaultDisplayId = context.displayId
         val tasks: List<GroupTask> =
             fullscreenPackages.mapIndexed({ index, p ->
                 SingleTask(
@@ -1059,12 +1266,20 @@ class TaskbarOverflowTest {
                     )
                 )
             })
+        createGroupTasksAndDesktopTasksForPackages(tasks, desktopPackages, tasks.size)
+    }
 
+    private fun createGroupTasksAndDesktopTasksForPackages(
+        groupTasks: List<GroupTask>,
+        desktopPackages: List<String>,
+        startingDesktopTaskIndex: Int,
+    ) {
+        val defaultDisplayId = context.displayId
         val desktopTasks =
             desktopPackages.mapIndexed({ index, p ->
                 Task(
                     TaskKeyUtil.createTaskKey(
-                        taskId = index + fullscreenPackages.size,
+                        taskId = index + startingDesktopTaskIndex,
                         windowingMode = WindowConfiguration.WINDOWING_MODE_FREEFORM,
                         intent = Intent().apply { `package` = p },
                         sourceComponent = ComponentName(p, ""),
@@ -1075,7 +1290,7 @@ class TaskbarOverflowTest {
             })
 
         mockRecentsModelHelper.updateRecentTasks(
-            tasks + listOf(DesktopTask(deskId = 0, defaultDisplayId, desktopTasks))
+            groupTasks + listOf(DesktopTask(deskId = 0, defaultDisplayId, desktopTasks))
         )
         for (task in 1..desktopTasks.size) {
             systemUiProxySpy?.desktopTaskListeners?.listeners?.forEach {
