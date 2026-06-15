@@ -211,7 +211,8 @@
     <string name="dialog_remove" msgid="6510806469849709407">"हटाउनुहोस्"</string>
     <string name="widgets_list" msgid="796804551140113767">"विजेटहरूको सूची"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"विजेटहरूको सूची बन्द गरियो"</string>
-    <string name="action_add_to_workspace" msgid="215894119683164916">"होम स्क्रिनमा राख्नुहोस्"</string>
+    <!-- no translation found for action_add_to_workspace (6877168258618952166) -->
+    <skip />
     <string name="action_move_here" msgid="2170188780612570250">"वस्तु यहाँ सार्नुहोस्"</string>
     <string name="item_removed" msgid="851119963877842327">"वस्तु हटाइयो"</string>
     <string name="undo" msgid="4151576204245173321">"अन्डू गर्नुहोस्"</string>
@@ -285,6 +286,10 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"आर्क"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"नयाँ फोल्डर"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"नयाँ फोल्डर"</string>
+    <!-- no translation found for home_screen_files_file_not_available (434129743995582740) -->
+    <skip />
+    <!-- no translation found for home_screen_files_folder_not_available (9076160756039529397) -->
+    <skip />
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"हटाउनुहोस्"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"रद्द गर्नुहोस्"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"नाम बदल्नुहोस्"</string>

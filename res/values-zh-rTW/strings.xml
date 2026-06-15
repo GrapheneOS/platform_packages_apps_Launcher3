@@ -211,7 +211,8 @@
     <string name="dialog_remove" msgid="6510806469849709407">"移除"</string>
     <string name="widgets_list" msgid="796804551140113767">"小工具清單"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"已關閉小工具清單"</string>
-    <string name="action_add_to_workspace" msgid="215894119683164916">"新增至主畫面"</string>
+    <!-- no translation found for action_add_to_workspace (6877168258618952166) -->
+    <skip />
     <string name="action_move_here" msgid="2170188780612570250">"將項目移至這裡"</string>
     <string name="item_removed" msgid="851119963877842327">"已移除項目"</string>
     <string name="undo" msgid="4151576204245173321">"復原"</string>
@@ -285,6 +286,10 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"拱形"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"新增資料夾"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"新資料夾"</string>
+    <!-- no translation found for home_screen_files_file_not_available (434129743995582740) -->
+    <skip />
+    <!-- no translation found for home_screen_files_folder_not_available (9076160756039529397) -->
+    <skip />
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"清除"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"取消"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"重新命名"</string>
