@@ -211,7 +211,7 @@
     <string name="dialog_remove" msgid="6510806469849709407">"काढून टाका"</string>
     <string name="widgets_list" msgid="796804551140113767">"विजेट सूची"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"विजेट सूची बंद केली"</string>
-    <string name="action_add_to_workspace" msgid="215894119683164916">"होम स्क्रीनवर जोडा"</string>
+    <string name="action_add_to_workspace" msgid="6877168258618952166">"होम स्क्रीनवर <xliff:g id="NAME">%1$s</xliff:g> जोडा"</string>
     <string name="action_move_here" msgid="2170188780612570250">"आयटम येथे हलवा"</string>
     <string name="item_removed" msgid="851119963877842327">"आयटम काढून टाकला"</string>
     <string name="undo" msgid="4151576204245173321">"पहिल्यासारखे करा"</string>
@@ -285,6 +285,8 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"कमान"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"नवीन फोल्डर"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"नवीन फोल्डर"</string>
+    <string name="home_screen_files_file_not_available" msgid="434129743995582740">"फाइल उपलब्ध नाही"</string>
+    <string name="home_screen_files_folder_not_available" msgid="9076160756039529397">"फोल्डर उपलब्ध नाही"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"साफ करा"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"रद्द करा"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"नाव बदला"</string>
