@@ -184,6 +184,7 @@ class PopupDataRepositoryUnitTest {
 
     @Test
     @EnableFlags(
+        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
         FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
@@ -197,6 +198,7 @@ class PopupDataRepositoryUnitTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
     @DisableFlags(
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
         Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,

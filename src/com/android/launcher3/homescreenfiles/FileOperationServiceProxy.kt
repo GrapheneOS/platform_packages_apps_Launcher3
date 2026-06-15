@@ -32,7 +32,7 @@ import android.provider.MediaStore.Files.FileColumns.DATA
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.BundleCompat
-import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
+import com.android.launcher3.Flags.enableHomeScreenFilesFileOperationServiceProxy
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
 import com.android.launcher3.dagger.ApplicationContext
@@ -68,7 +68,7 @@ constructor(
 
     /** Returns whether the file operation service proxy is enabled. */
     val isEnabled: Boolean by lazy {
-        if (!enableHomeScreenFilesCopyPaste()) {
+        if (!enableHomeScreenFilesFileOperationServiceProxy()) {
             return@lazy false
         }
 

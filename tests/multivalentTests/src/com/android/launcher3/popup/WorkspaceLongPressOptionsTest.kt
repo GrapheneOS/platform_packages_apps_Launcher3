@@ -24,11 +24,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.android.launcher3.Workspace
@@ -46,6 +48,7 @@ import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
+import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertWithMessage
@@ -88,6 +91,7 @@ class WorkspaceLongPressOptionsTest {
     }
 
     @get:Rule val limitDevicesRule = LimitDevicesRule()
+    @get:Rule val flags = SetFlagsRule()
     @get:Rule val mockito = MockitoJUnit.rule()
     @get:Rule val app = SandboxApplication().withModelDependency()
     @get:Rule val appOverride = overrideApplicationInActivity(app, mockito)
@@ -181,11 +185,13 @@ class WorkspaceLongPressOptionsTest {
     @Test
     fun testLongPressPasteOptionWhenClipboardContainsContentUri() {
         testLongPressPasteOption(
+            featureFlagIsEnabled = true,
             clipboardContainsContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectPasteOption = true,
         )
         testLongPressPasteOption(
+            featureFlagIsEnabled = true,
             clipboardContainsContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectPasteOption = false,
@@ -195,23 +201,38 @@ class WorkspaceLongPressOptionsTest {
     @Test
     fun testLongPressPasteOptionWhenClipboardDoesNotContainContentUri() {
         testLongPressPasteOption(
+            featureFlagIsEnabled = true,
             clipboardContainsContentUri = false,
             providerCanCopyToHomeScreen = true,
             expectPasteOption = false,
         )
         testLongPressPasteOption(
+            featureFlagIsEnabled = true,
             clipboardContainsContentUri = false,
             providerCanCopyToHomeScreen = false,
             expectPasteOption = false,
         )
     }
 
+    @Test
+    fun testLongPressPasteOptionWhenFeatureFlagIsDisabled() {
+        testLongPressPasteOption(
+            featureFlagIsEnabled = false,
+            clipboardContainsContentUri = true,
+            providerCanCopyToHomeScreen = true,
+            expectPasteOption = false,
+        )
+    }
+
     // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testLongPressPasteOption(
+        featureFlagIsEnabled: Boolean,
         clipboardContainsContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
         expectPasteOption: Boolean,
     ) {
+        flags.setFlags(featureFlagIsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+
         // Mock API wrapper.
         stubbing(apiWrapper) {
             on { containsContentUri(any()) } doReturn clipboardContainsContentUri

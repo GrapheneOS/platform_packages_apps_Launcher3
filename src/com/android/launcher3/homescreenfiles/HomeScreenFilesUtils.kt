@@ -25,6 +25,7 @@ import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
+import com.android.launcher3.Flags.enableHomeScreenFilesCopyPaste
 import com.android.launcher3.Flags.enableHomeScreenFilesTrashing
 import com.android.launcher3.Flags.showFilesOnHomeScreen
 import com.android.launcher3.Launcher
@@ -111,6 +112,10 @@ class HomeScreenFilesUtils {
         @JvmOverloads
         fun canPasteFromClipboard(context: Context, itemInfo: ItemInfo? = null): Boolean =
             when {
+                !enableHomeScreenFilesCopyPaste() -> {
+                    Log.i(TAG, "Paste not supported by feature flag")
+                    false
+                }
                 itemInfo?.isFileSystemFolderItem() == false -> {
                     Log.i(TAG, "Paste not supported by item info")
                     false
