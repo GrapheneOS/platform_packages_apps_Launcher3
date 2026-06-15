@@ -848,3 +848,10 @@ flag {
   }
 }
 
+flag {
+  name: "enable_home_screen_files_file_operation_service_proxy"
+  namespace: "launcher"
+  description: "Enables the file operation service proxy that powers home screen files CUJs like copy/paste."
+  bug: "482073141"
+}
+
