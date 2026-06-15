@@ -17,6 +17,10 @@ package com.android.launcher3
 
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.os.UserHandle
 import android.util.Log
@@ -43,6 +47,13 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
     private var isBlurEnabled = false
     private var isWallpaperZoomEnabled = false
     private var blurRadius: Int = 0
+    private val closeSystemDialogsReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                Log.d(TAG, "Received close system dialogs broadcast, finishing")
+                finish()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         wallpaperManager = getSystemService(WallpaperManager::class.java)
@@ -59,6 +70,13 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
                 ?.decorView
                 ?.windowInsetsController
                 ?.hide(WindowInsets.Type.navigationBars() + WindowInsets.Type.statusBars())
+        }
+        if (Flags.enableDismissWidgetPickerAsSystemDialog()) {
+            registerReceiver(
+                closeSystemDialogsReceiver,
+                IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
+                RECEIVER_EXPORTED,
+            )
         }
     }
 
@@ -170,6 +188,9 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
     override fun onDestroy() {
         super.onDestroy()
         updateServiceState(false)
+        if (Flags.enableDismissWidgetPickerAsSystemDialog()) {
+            unregisterReceiver(closeSystemDialogsReceiver)
+        }
     }
 
     /** Animation callback for different predictive back animation states for the widget picker. */
