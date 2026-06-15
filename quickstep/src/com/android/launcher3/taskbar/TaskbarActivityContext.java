@@ -847,6 +847,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return mImeDockedOverrideForTest;
         }
         final var windowInsets = mWindowManager.getCurrentWindowMetrics().getWindowInsets();
+        return isImeDocked(windowInsets);
+    }
+
+    /**
+     * @see #isImeDocked()
+     */
+    public boolean isImeDocked(WindowInsets windowInsets) {
+        if (mImeDockedOverrideForTest != null) {
+            return mImeDockedOverrideForTest;
+        }
         // IME insets implicitly include navigation bar and display cutout bottom insets.
         final var systemBarDisplayCutoutInsets = windowInsets
                 .getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());

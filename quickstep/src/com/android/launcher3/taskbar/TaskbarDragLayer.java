@@ -125,7 +125,7 @@ public class TaskbarDragLayer extends BaseDragLayer<TaskbarActivityContext> {
             WindowInsetsCompat insetsCompat = WindowInsetsCompat.toWindowInsetsCompat(insets, this);
             Insets imeInsets = insetsCompat.getInsets(WindowInsetsCompat.Type.ime());
             if (imeInsets != null) {
-                mControllerCallbacks.onImeInsetChanged();
+                mControllerCallbacks.onImeInsetChanged(insets);
             }
         }
         return insets;

@@ -29,6 +29,7 @@ import android.graphics.Rect;
 import android.os.SystemProperties;
 import android.view.MotionEvent;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 
 import androidx.annotation.AnyThread;
 
@@ -344,8 +345,9 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
         /**
          * Called when an IME inset is changed.
          */
-        public void onImeInsetChanged() {
+        public void onImeInsetChanged(WindowInsets insets) {
             mControllers.taskbarStashController.onImeInsetChanged();
+            mControllers.navbarButtonsViewController.onImeInsetChanged(insets);
         }
 
         /**
