@@ -40,6 +40,7 @@ import com.android.systemui.animation.ViewRootSync.synchronizeNextDraw
 import com.android.systemui.unfold.UnfoldTransitionProgressProvider
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import java.util.concurrent.Executor
+import java.util.function.Consumer
 import javax.annotation.concurrent.ThreadSafe
 
 /** Expose [QuickstepLauncher] APIs to taskbar rendered on per-window UI thread. */
@@ -214,4 +215,11 @@ class LauncherInteractor(private val launcher: QuickstepLauncher) : ActivityInte
     }
 
     @AnyThread fun isSplitSelectActive() = launcher.isSplitSelectionActive
+
+    @AnyThread
+    fun addToWorkspace(item: ItemInfo, accessibility: Boolean, finishCallback: Consumer<Boolean>?) {
+        executor.execute {
+            launcher.accessibilityDelegate.addToWorkspace(item, accessibility, finishCallback)
+        }
+    }
 }

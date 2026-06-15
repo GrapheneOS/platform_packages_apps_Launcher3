@@ -42,6 +42,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.PackageItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.popup.SystemShortcut.AddToHomeScreen
 import com.android.launcher3.popup.SystemShortcut.BubbleShortcut
 import com.android.launcher3.popup.SystemShortcut.Widgets
 import com.android.launcher3.statehandlers.DesktopVisibilityController
@@ -451,5 +452,22 @@ class TaskbarPopupControllerTest {
                 .toList()
         val hasWidgetsShortcut = systemShortcuts.any { it is Widgets }
         assertThat(hasWidgetsShortcut).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ALL_APPS_SURFACE)
+    fun getAllAppsItemShortcuts_hasAddToHomeScreenShortcut() {
+        val itemInfo =
+            (hotseatIcon.tag as WorkspaceItemInfo).clone().apply {
+                container = LauncherSettings.Favorites.CONTAINER_ALL_APPS
+            }
+
+        val systemShortcuts =
+            popupController
+                .getSystemShortcuts()
+                .map { it.getShortcut(taskbarContext, itemInfo, hotseatIcon) }
+                .toList()
+        val hasAddToHomeScreenShortcut = systemShortcuts.any { it is AddToHomeScreen }
+        assertThat(hasAddToHomeScreenShortcut).isTrue()
     }
 }

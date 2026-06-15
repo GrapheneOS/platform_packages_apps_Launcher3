@@ -76,7 +76,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.R;
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.logging.StatsLogManager;
@@ -141,7 +140,6 @@ public class SystemShortcutTest {
     @Mock Intent mIntent;
     @Mock StatsLogManager mStatsLogManager;
     @Mock(answer = Answers.RETURNS_SELF) StatsLogger mStatsLogger;
-    @Mock LauncherAccessibilityDelegate mLauncherAccessibilityDelegate;
     @Mock PackageManager mPackageManager;
     @Mock PendingIntent mPendingIntent;
 
@@ -150,7 +148,6 @@ public class SystemShortcutTest {
         mSandboxContext = lazyInitRule.get(SandboxApplication.class);
         mTestContext = spy(lazyInitRule.get(TestActivityContext.class));
         mMockUsers = lazyInitRule.get(MockUsersRule.class);
-        doReturn(mLauncherAccessibilityDelegate).when(mTestContext).getAccessibilityDelegate();
 
         doReturn(mStatsLogManager).when(mTestContext).getStatsLogManager();
 
@@ -471,12 +468,12 @@ public class SystemShortcutTest {
 
         // Mock the addToWorkspace method to execute the callback immediately
         doAnswer(invocation -> {
-            // The callback is the third argument to the method
-            Consumer<Boolean> callback = invocation.getArgument(2);
+            // The callback is the second argument to the method
+            Consumer<Boolean> callback = invocation.getArgument(1);
             // Execute the callback with a 'success' value of true
             callback.accept(true);
             return null; // The method returns void
-        }).when(mLauncherAccessibilityDelegate).addToWorkspace(any(), eq(false), any());
+        }).when(mTestContext).addToWorkspace(any(), any());
 
         systemShortcut.onClick(mView);
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();

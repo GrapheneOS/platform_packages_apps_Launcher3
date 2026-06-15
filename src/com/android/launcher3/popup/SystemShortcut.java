@@ -37,7 +37,6 @@ import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
 import com.android.launcher3.SecondaryDropTarget;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate;
 import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.ItemDeleteHandler;
@@ -326,23 +325,21 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     public static class AddToHomeScreen<T extends ActivityContext> extends SystemShortcut<T> {
 
         public AddToHomeScreen(T target, ItemInfo itemInfo, @NonNull View originalView) {
-            super(R.drawable.ic_plus, R.string.action_add_to_workspace, target,
+            super(R.drawable.ic_plus, R.string.add_to_home_screen, target,
                     itemInfo, originalView, false);
         }
 
         @Override
         public void onClick(View view) {
             AbstractFloatingView.closeAllOpenViews(mTarget);
-            LauncherAccessibilityDelegate launcherAccessibilityDelegate =
-                    (LauncherAccessibilityDelegate) mTarget.getAccessibilityDelegate();
-            launcherAccessibilityDelegate.addToWorkspace(mItemInfo,
-                    /*accessibility=*/ false,
-                    /*finishCallback=*/ (success) -> {
-                        mTarget.getStatsLogManager().logger()
-                                .withItemInfo(mItemInfo)
-                                .log(StatsLogManager.LauncherEvent
-                                        .LAUNCHER_TAP_TO_ADD_TO_HOME_SCREEN_FROM_ALL_APPS);
-                    });
+            mTarget.addToWorkspace(mItemInfo, (success) -> {
+                if (success) {
+                    mTarget.getStatsLogManager().logger()
+                            .withItemInfo(mItemInfo)
+                            .log(StatsLogManager.LauncherEvent
+                                    .LAUNCHER_TAP_TO_ADD_TO_HOME_SCREEN_FROM_ALL_APPS);
+                }
+            });
         }
     }
 

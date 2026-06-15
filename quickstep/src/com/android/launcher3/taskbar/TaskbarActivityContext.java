@@ -232,6 +232,7 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.WeakHashMap;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -2974,6 +2975,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     @AnyThread
     public TaskbarControllers getControllers() {
         return mControllers;
+    }
+
+    @Override
+    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
+        if (mControllers.uiController instanceof LauncherTaskbarUIController launcherUiController) {
+            launcherUiController.addToHomeScreen(item, callback);
+        }
     }
 
 }

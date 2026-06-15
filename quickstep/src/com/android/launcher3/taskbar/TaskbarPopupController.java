@@ -99,6 +99,18 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 return WIDGETS_FACTORY.getShortcut(context, itemInfo, originalView);
             };
 
+    private static final SystemShortcut.Factory<BaseTaskbarContext> ADD_TO_HOME_SCREEN =
+            (context, itemInfo, originalView) -> {
+                if (!allAppsSurface()) {
+                    return null;
+                }
+                if (itemInfo.container != CONTAINER_ALL_APPS
+                        && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION) {
+                    return null;
+                }
+                return new SystemShortcut.AddToHomeScreen<>(context, itemInfo, originalView);
+            };
+
     private final TaskbarActivityContext mContext;
 
     // Initialized in init.
@@ -140,6 +152,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         shortcuts.add(mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory());
         shortcuts.add(APP_INFO);
         shortcuts.add(WIDGETS);
+        shortcuts.add(ADD_TO_HOME_SCREEN);
         if (Flags.enableDesktopAllAppsUninstall()) {
             shortcuts.add((context, itemInfo, originalView) -> {
                 if (itemInfo.container != CONTAINER_ALL_APPS) {
