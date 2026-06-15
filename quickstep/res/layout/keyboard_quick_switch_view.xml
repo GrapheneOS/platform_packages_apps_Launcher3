@@ -34,6 +34,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/keyboard_quick_switch_taskview_height"
         android:paddingVertical="@dimen/keyboard_quick_switch_view_spacing"
+        android:paddingHorizontal="@dimen/keyboard_quick_switch_view_empty_view_horizontal_spacing"
         android:alpha="0"
         android:visibility="gone">
 
@@ -42,7 +43,7 @@
             android:layout_width="@dimen/keyboard_quick_switch_no_recent_items_icon_size"
             android:layout_height="@dimen/keyboard_quick_switch_no_recent_items_icon_size"
             android:layout_marginBottom="@dimen/keyboard_quick_switch_no_recent_items_icon_margin"
-            android:src="@drawable/view_carousel"
+            android:src="@drawable/overview_empty_recents_icon"
             android:tint="@color/materialColorOnSurface"
             android:importantForAccessibility="no"
 
