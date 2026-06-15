@@ -16,6 +16,7 @@
 
 package com.android.quickstep.recents;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
@@ -132,7 +133,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
     @Test
     public void testOpenOverviewFromExcludeFromRecentsApps() {
-        startExcludeFromRecentsTestActivity(DEFAULT_DISPLAY, /* forceFullScreen= */ true);
+        startExcludeFromRecentsTestActivity(DEFAULT_DISPLAY, WINDOWING_MODE_FULLSCREEN);
         mLauncher.getLaunchedAppState().switchToOverview();
         mLauncher.getOverview().getVisibleTaskByName(EXCLUDED_ACTIVITY_NAME);
 

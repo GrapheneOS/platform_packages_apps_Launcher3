@@ -16,6 +16,7 @@
 
 package com.android.quickstep.util
 
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.uiautomator.By
 import com.android.launcher3.tapl.LauncherInstrumentation
@@ -29,8 +30,8 @@ object SplitScreenTestUtils {
     /** Creates 2 tasks and makes a split mode pair. Also asserts the accessibility labels. */
     @JvmStatic
     fun createAndLaunchASplitPairInOverview(launcher: LauncherInstrumentation): Overview {
-        startTestActivity(2, DEFAULT_DISPLAY, /* forceFullScreen= */ true)
-        startTestActivity(3, DEFAULT_DISPLAY, /* forceFullScreen= */ true)
+        startTestActivity(2, DEFAULT_DISPLAY, WINDOWING_MODE_FULLSCREEN)
+        startTestActivity(3, DEFAULT_DISPLAY, WINDOWING_MODE_FULLSCREEN)
 
         launcher
             .goHome()

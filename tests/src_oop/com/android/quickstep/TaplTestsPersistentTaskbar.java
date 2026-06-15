@@ -16,7 +16,6 @@
 package com.android.quickstep;
 
 import static com.android.launcher3.util.ui.ActivityStartUtils.startImeTestActivity;
-import static com.android.launcher3.util.ui.ActivityStartUtils.startTestActivity;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 
 import android.graphics.Rect;

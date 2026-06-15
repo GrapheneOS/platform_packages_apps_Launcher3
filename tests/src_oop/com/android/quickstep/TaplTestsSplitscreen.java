@@ -16,7 +16,8 @@
 package com.android.quickstep;
 
 
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
 import static org.junit.Assert.assertFalse;
@@ -33,7 +34,6 @@ import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.SplitScreenSelect;
 import com.android.launcher3.tapl.Taskbar;
 import com.android.launcher3.tapl.TaskbarAppIcon;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.util.SplitScreenTestUtils;
 
 import org.junit.After;
@@ -76,7 +76,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
 
-        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+        startAppFast(CALCULATOR_APP_PACKAGE, WINDOWING_MODE_FULLSCREEN);
 
         mLauncher.goHome()
                 .switchToAllApps()
@@ -104,7 +104,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
 
     @Test
     public void testSaveAppPairMenuItemDoesNotExistOnSingleTask() {
-        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+        startAppFast(CALCULATOR_APP_PACKAGE, WINDOWING_MODE_FULLSCREEN);
 
 
         assertFalse("Save app pair menu item is erroneously appearing on single task",
@@ -119,7 +119,7 @@ public class TaplTestsSplitscreen extends AbstractQuickStepTest {
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
 
         clearAllRecentTasks();
-        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+        startAppFast(CALCULATOR_APP_PACKAGE, WINDOWING_MODE_FULLSCREEN);
 
         SplitScreenSelect overview =
                 mLauncher.getLaunchedAppState()

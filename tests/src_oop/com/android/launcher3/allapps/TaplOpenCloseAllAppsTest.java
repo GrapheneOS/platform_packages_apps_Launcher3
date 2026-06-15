@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.allapps;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
 import static org.junit.Assert.assertEquals;
@@ -203,7 +205,7 @@ public class TaplOpenCloseAllAppsTest extends AbstractLauncherUiTest<Launcher, V
                 .switchToAllApps()
                 .pressBackToWorkspace();
         waitForState("Launcher internal state didn't switch to Home", () -> LauncherState.NORMAL);
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), WINDOWING_MODE_FULLSCREEN);
         mLauncher.getLaunchedAppState().pressBackToWorkspace();
         waitForState("Launcher internal state didn't switch to Home", () -> LauncherState.NORMAL);
     }

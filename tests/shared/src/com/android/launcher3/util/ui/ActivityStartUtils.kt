@@ -17,7 +17,8 @@
 package com.android.launcher3.util.ui
 
 import android.app.ActivityOptions
-import android.app.WindowConfiguration
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.app.WindowConfiguration.WindowingMode
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,7 +41,7 @@ object ActivityStartUtils {
     fun startAppFast(
         packageName: String,
         displayId: Int = DEFAULT_DISPLAY,
-        forceFullScreen: Boolean = false,
+        @WindowingMode windowingMode: Int = WINDOWING_MODE_UNDEFINED,
     ) {
         startIntent(
             displayId = displayId,
@@ -51,7 +52,7 @@ object ActivityStartUtils {
                     .getLaunchIntentForPackage(packageName)!!,
             selector = By.pkg(packageName).displayId(displayId).depth(0),
             newTask = true,
-            forceFullScreen,
+            windowingMode,
         )
     }
 
@@ -60,13 +61,13 @@ object ActivityStartUtils {
     fun startTestActivity(
         activityNumber: Int,
         displayId: Int = DEFAULT_DISPLAY,
-        forceFullScreen: Boolean = false,
+        @WindowingMode windowingMode: Int = WINDOWING_MODE_UNDEFINED,
     ) {
         startTestActivity(
             "Activity$activityNumber",
             "TestActivity$activityNumber",
             displayId,
-            forceFullScreen,
+            windowingMode,
         )
     }
 
@@ -76,24 +77,27 @@ object ActivityStartUtils {
         activityName: String,
         activityLabel: String,
         displayId: Int = DEFAULT_DISPLAY,
-        forceFullScreen: Boolean = false,
+        @WindowingMode windowingMode: Int = WINDOWING_MODE_UNDEFINED,
     ) {
         startTestComponent(
             displayId,
             "com.android.launcher3.tests.$activityName",
             activityLabel,
-            forceFullScreen,
+            windowingMode,
         )
     }
 
     @JvmStatic
     @JvmOverloads
-    fun startImeTestActivity(displayId: Int = DEFAULT_DISPLAY, forceFullScreen: Boolean = false) {
+    fun startImeTestActivity(
+        displayId: Int = DEFAULT_DISPLAY,
+        @WindowingMode windowingMode: Int = WINDOWING_MODE_UNDEFINED,
+    ) {
         startTestComponent(
             displayId,
             "com.android.launcher3.testcomponent.ImeTestActivity",
             "ImeTestActivity",
-            forceFullScreen,
+            windowingMode,
         )
     }
 
@@ -101,13 +105,13 @@ object ActivityStartUtils {
     @JvmOverloads
     fun startExcludeFromRecentsTestActivity(
         displayId: Int = DEFAULT_DISPLAY,
-        forceFullScreen: Boolean = false,
+        @WindowingMode windowingMode: Int = WINDOWING_MODE_UNDEFINED,
     ) {
         startTestComponent(
             displayId,
             "com.android.launcher3.testcomponent.ExcludeFromRecentsTestActivity",
             "ExcludeFromRecentsTestActivity",
-            forceFullScreen,
+            windowingMode,
         )
     }
 
@@ -115,7 +119,7 @@ object ActivityStartUtils {
         displayId: Int,
         componentClassName: String,
         label: String,
-        forceFullScreen: Boolean,
+        @WindowingMode windowingMode: Int,
     ) {
         val packageName = getAppPackageName()
         val intent =
@@ -129,7 +133,7 @@ object ActivityStartUtils {
             intent = intent,
             selector = By.pkg(packageName).text(label).displayId(displayId),
             newTask = false,
-            forceFullScreen = forceFullScreen,
+            windowingMode = windowingMode,
         )
     }
 
@@ -139,7 +143,7 @@ object ActivityStartUtils {
         intent: Intent,
         selector: BySelector,
         newTask: Boolean,
-        forceFullScreen: Boolean,
+        @WindowingMode windowingMode: Int,
     ) {
         intent.apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -155,9 +159,7 @@ object ActivityStartUtils {
                     if (displayId != DEFAULT_DISPLAY) {
                         setLaunchDisplayId(displayId)
                     }
-                    if (forceFullScreen) {
-                        launchWindowingMode = WindowConfiguration.WINDOWING_MODE_FULLSCREEN
-                    }
+                    launchWindowingMode = windowingMode
                 }
                 .toBundle()
 
