@@ -638,7 +638,7 @@ constructor(
     fun reset() {
         setText(null)
         setDrawable(null)
-        setIsExpandArrowVisible(false)
+        setIsExpandArrowVisible(true)
     }
 
     fun setIsExpandArrowVisible(visible: Boolean) {
