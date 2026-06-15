@@ -53,6 +53,7 @@ import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
 import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 import static com.android.window.flags.Flags.enableShellSlideInForRunningTaskFromTaskbar;
@@ -278,6 +279,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     // taskbar window is currently fullscreen.
     private int mTaskbarFullscreenFlags = 0;
     private boolean mIsNotificationShadeExpanded = false;
+    private boolean mIsQuickActionsOverlayShowing = false;
     // The size we should return to when we call setTaskbarWindowFullscreen(false)
     private int mLastRequestedNonFullscreenSize;
     /**
@@ -1378,6 +1380,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.voiceInteractionWindowController.setIsVoiceInteractionWindowVisible(
                 (systemUiStateFlags & SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING) != 0, fromInit);
         mControllers.uiController.updateStateForSysuiFlags(systemUiStateFlags);
+        mIsQuickActionsOverlayShowing =
+                (systemUiStateFlags & SYSUI_STATE_QUICK_ACTIONS_SHOWING) != 0;
         mControllers.bubbleControllers.ifPresent(controllers -> {
             controllers.bubbleBarController.updateStateForSysuiFlags(systemUiStateFlags);
             controllers.bubbleStashedHandleViewController.ifPresent(controller ->
@@ -1391,6 +1395,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return mIsNotificationShadeExpanded;
     }
 
+    /** Whether the quick actions overlay is currently showing */
+    @VisibleForTesting
+    public boolean isQuickActionsOverlayShowing() {
+        return mIsQuickActionsOverlayShowing;
+    }
+
     /**
      * Returns whether the taskbar should remain touchable when the notification shade is expanded.
      */
@@ -1402,12 +1412,22 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * Collapses the Quick Settings and Notification panels.
      */
     public void collapseSysUiPanels() {
-        if (Flags.enableCollapseSysuiPanelsOnTaskbarClick() && isNotificationShadeExpanded()) {
+        if (shouldCollapseSysUiPanelsOnTaskbarClick()) {
             StatusBarManager statusBarManager = getSystemService(StatusBarManager.class);
             if (statusBarManager != null) {
                 statusBarManager.collapsePanels();
             }
         }
+    }
+
+    private boolean shouldCollapseSysUiPanelsOnTaskbarClick() {
+        if (!Flags.enableCollapseSysuiPanelsOnTaskbarClick()) {
+            return false;
+        }
+
+        return isNotificationShadeExpanded()
+                || (Flags.enableCollapseSysuiPanelsForQuickActions()
+                        && isQuickActionsOverlayShowing());
     }
 
     /**
