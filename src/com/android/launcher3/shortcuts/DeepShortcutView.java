@@ -198,6 +198,8 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
 
     private void setupAddButton() {
         mAddButton.setVisibility(VISIBLE);
+        mAddButton.setContentDescription(getContext().getString(
+                R.string.action_add_shortcut_to_workspace, mInfo.title));
         mBubbleText.setPadding(
                 mBubbleText.getPaddingStart(),
                 mBubbleText.getPaddingTop(),

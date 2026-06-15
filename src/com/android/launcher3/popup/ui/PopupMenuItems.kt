@@ -380,7 +380,7 @@ fun DeepShortcutMenuItem(
                     val isAddHovered by addInteractionSource.collectIsHoveredAsState()
                     val isAddFocused by addInteractionSource.collectIsFocusedAsState()
                     val addButtonContentDesc = stringResource(
-                        R.string.action_add_to_workspace,
+                        R.string.action_add_shortcut_to_workspace,
                         shortcut.title.toString()
                     )
                     Surface(

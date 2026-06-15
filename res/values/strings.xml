@@ -515,8 +515,10 @@
     <string name="widgets_list_closed">Widgets list closed</string>
 
     <!-- Strings for accessibility actions -->
-    <!-- Accessibility label for the button to add a specific shortcut to the home screen [CHAR_LIMIT=none] -->
-    <string name="action_add_to_workspace">Add <xliff:g id="name" example="Subscriptions">%1$s</xliff:g> to home screen</string>
+    <!-- Accessibility label for the button to add a shortcut to the home screen [CHAR_LIMIT=none] -->
+    <string name="action_add_to_workspace">Add to home screen</string>
+    <!-- Accessibility label for the button to add a specific deep shortcut to the home screen [CHAR_LIMIT=none] -->
+    <string name="action_add_shortcut_to_workspace">Add <xliff:g id="name" example="Subscriptions">%1$s</xliff:g> to home screen</string>
 
     <!-- Accessibility action to move item to the current location. [CHAR_LIMIT=30] -->
     <string name="action_move_here">Move item here</string>
