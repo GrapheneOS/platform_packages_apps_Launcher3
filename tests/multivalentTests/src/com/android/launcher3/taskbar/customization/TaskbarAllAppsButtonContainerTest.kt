@@ -27,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.R
+import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode
@@ -298,6 +299,58 @@ class TaskbarAllAppsButtonContainerTest {
             .isEqualTo((expected.right - paddingOffsetX).coerceAtLeast(0))
         assertThat(container.paddingBottom)
             .isEqualTo((expected.bottom - paddingOffsetY).coerceAtLeast(0))
+    }
+
+    /**
+     * Asserts that the [TaskbarAllAppsButtonContainer]'s padding and icon bounds match the expected
+     * values derived from [TaskbarSpecsEvaluator] and scaled to pixels.
+     */
+    private fun assertContainerSpecsMatchEvaluator(
+        container: TaskbarAllAppsButtonContainer,
+        evaluator: TaskbarSpecsEvaluator,
+    ) {
+        val buttonWidth = evaluator.taskbarAllAppsButtonWidth
+        val buttonHeight = evaluator.taskbarAllAppsButtonHeight
+        val iconWidth = evaluator.taskbarAllAppsButtonIconViewWidth
+        val iconHeight = evaluator.taskbarAllAppsButtonIconViewHeight
+
+        // Verify Padding (centering formula: (buttonSize - iconSize) / 2)
+        val expectedLeftRight = dpToPx(((buttonWidth - iconWidth) / 2f), testContext)
+        val expectedTopDown = dpToPx(((buttonHeight - iconHeight) / 2f), testContext)
+        val padding = container.taskbarIconViewPadding
+        assertThat(padding.left).isEqualTo(expectedLeftRight)
+        assertThat(padding.right).isEqualTo(expectedLeftRight)
+        assertThat(padding.top).isEqualTo(expectedTopDown)
+        assertThat(padding.bottom).isEqualTo(expectedTopDown)
+
+        // Verify Icon Bounds (scaled icon dimensions)
+        val expectedIconWidth = dpToPx(iconWidth, testContext)
+        val expectedIconHeight = dpToPx(iconHeight, testContext)
+        val icon = container.icon
+        assertThat(icon.bounds.width()).isEqualTo(expectedIconWidth)
+        assertThat(icon.bounds.height()).isEqualTo(expectedIconHeight)
+    }
+
+    /** Verifies padding and icon bounds in Transient navigation mode. */
+    @Test
+    @TaskbarMode(Mode.TRANSIENT)
+    fun testContainerSpecs_transientMode() {
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+        assertContainerSpecsMatchEvaluator(
+            container,
+            taskbarUnitTestRule.activityContext.taskbarSpecsEvaluator,
+        )
+    }
+
+    /** Verifies padding and icon bounds in 3-Button navigation mode. */
+    @Test
+    @TaskbarMode(Mode.THREE_BUTTONS)
+    fun testContainerSpecs_threeButtonsMode() {
+        val container = getOnTaskbarUiThread { TaskbarAllAppsButtonContainer(testContext) }
+        assertContainerSpecsMatchEvaluator(
+            container,
+            taskbarUnitTestRule.activityContext.taskbarSpecsEvaluator,
+        )
     }
 
     private companion object {

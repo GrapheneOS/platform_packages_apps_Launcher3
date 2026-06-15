@@ -651,15 +651,21 @@
     <!-- Gesture exclusion region max height in dp. -->
     <integer name="overlay_max_gesture_block_height_dp">400</integer>
 
-    <!-- Taskbar All Apps Button -->
+    <!-- Taskbar All Apps Button.
+         These values are equivalent to the ones used in TaskbarIconSpecs, and
+         TaskbarSpecsEvaluator. -->
+    <!-- taskbar_all_apps_button_[height,width]* values are from
+         TaskbarSpecsEvaluator#taskbarIconTouchSize -->
     <dimen name="taskbar_all_apps_button_width_persistent">48dp</dimen>
     <dimen name="taskbar_all_apps_button_height_persistent">48dp</dimen>
-    <dimen name="taskbar_all_apps_button_width_transient">52dp</dimen>
-    <dimen name="taskbar_all_apps_button_height_transient">52dp</dimen>
+    <dimen name="taskbar_all_apps_button_width_transient">57dp</dimen>
+    <dimen name="taskbar_all_apps_button_height_transient">57dp</dimen>
+    <!-- taskbar_all_apps_button_icon_view_[height,width]_* is the same as
+         TaskbarIconSpecs#defaultIconSize -->
     <dimen name="taskbar_all_apps_button_icon_view_width_persistent">44dp</dimen>
     <dimen name="taskbar_all_apps_button_icon_view_height_persistent">44dp</dimen>
-    <dimen name="taskbar_all_apps_button_icon_view_width_transient">52dp</dimen>
-    <dimen name="taskbar_all_apps_button_icon_view_height_transient">52dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_width_transient">57dp</dimen>
+    <dimen name="taskbar_all_apps_button_icon_view_height_transient">57dp</dimen>
 
     <!-- The inner corner radius for split screen tasks adjacent to the divider -->
     <dimen name="split_divider_inner_corner_radius">12dp</dimen>
