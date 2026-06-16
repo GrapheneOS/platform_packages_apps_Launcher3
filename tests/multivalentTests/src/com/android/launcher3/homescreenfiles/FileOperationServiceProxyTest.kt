@@ -35,7 +35,7 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
-import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
@@ -112,34 +112,41 @@ class FileOperationServiceProxyTest {
         // Case: Content provider is absent.
         testIsEnabled(
             contentProviderVerified = null,
-            copyPasteEnabled = true,
+            featureFlagEnabled = true,
             expectEnabled = false,
         )
 
         // Case: Content provider is unverified.
         testIsEnabled(
             contentProviderVerified = false,
-            copyPasteEnabled = true,
+            featureFlagEnabled = true,
             expectEnabled = false,
         )
 
         // Case: Content provider is verified but feature flag is disabled.
         testIsEnabled(
             contentProviderVerified = true,
-            copyPasteEnabled = false,
+            featureFlagEnabled = false,
             expectEnabled = false,
         )
 
         // Case: Content provider is verified and feature flag is enabled.
-        testIsEnabled(contentProviderVerified = true, copyPasteEnabled = true, expectEnabled = true)
+        testIsEnabled(
+            contentProviderVerified = true,
+            featureFlagEnabled = true,
+            expectEnabled = true,
+        )
     }
 
     private fun testIsEnabled(
         contentProviderVerified: Boolean?,
-        copyPasteEnabled: Boolean,
+        featureFlagEnabled: Boolean,
         expectEnabled: Boolean,
     ) {
-        flags.setFlags(copyPasteEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+        flags.setFlags(
+            featureFlagEnabled,
+            FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY,
+        )
 
         whenever(packageManager.resolveContentProvider(AUTH, 0))
             .thenReturn(
@@ -157,13 +164,13 @@ class FileOperationServiceProxyTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY)
     fun testCopyToHomeScreen() {
         testCopyOrMoveToHomeScreen(method = COPY)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY)
     fun testCopyOrMoveToHomeScreen() {
         testCopyOrMoveToHomeScreen(method = COPY_OR_MOVE)
     }
@@ -296,14 +303,14 @@ class FileOperationServiceProxyTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY)
     fun testCopyBatchToHomeScreen() {
         testCopyOrMoveBatchToHomeScreen(method = COPY, isMediaScanSuccessful = false)
         testCopyOrMoveBatchToHomeScreen(method = COPY, isMediaScanSuccessful = true)
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY)
     fun testCopyOrMoveBatchToHomeScreen() {
         testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE, isMediaScanSuccessful = false)
         testCopyOrMoveBatchToHomeScreen(method = COPY_OR_MOVE, isMediaScanSuccessful = true)

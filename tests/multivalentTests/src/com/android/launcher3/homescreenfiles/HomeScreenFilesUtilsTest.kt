@@ -21,9 +21,11 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
@@ -35,6 +37,7 @@ import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYST
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
@@ -57,8 +60,9 @@ import org.mockito.kotlin.whenever
 @MutatedComponent(target = LauncherAppComponent::class)
 class HomeScreenFilesUtilsTest {
 
-    @get:Rule(order = 1) val mockito = MockitoJUnit.rule()
-    @get:Rule(order = 2) val app = SandboxApplication()
+    @get:Rule(order = 1) val flags = SetFlagsRule()
+    @get:Rule(order = 2) val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 3) val app = SandboxApplication()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
     @BindValue @Mock lateinit var fileOperationServiceProxy: FileOperationServiceProxy
@@ -73,6 +77,9 @@ class HomeScreenFilesUtilsTest {
     fun testCanPasteFromClipboard() {
         // Case: Not supported by item info.
         testCanPasteFromClipboard(itemType = ITEM_TYPE_APPLICATION, expectCanPaste = false)
+
+        // Case: Not supported by feature flag.
+        testCanPasteFromClipboard(isSupportedByFeatureFlag = false, expectCanPaste = false)
 
         // Case: Not supported by file operation service proxy.
         testCanPasteFromClipboard(
@@ -98,11 +105,14 @@ class HomeScreenFilesUtilsTest {
 
     private fun testCanPasteFromClipboard(
         itemType: Int? = null,
+        isSupportedByFeatureFlag: Boolean = true,
         isSupportedByFileOperationServiceProxy: Boolean = true,
         isSupportedByHomeScreenFilesProvider: Boolean = true,
         isSupportedForClipboardContents: Boolean = true,
         expectCanPaste: Boolean,
     ) {
+        flags.setFlags(isSupportedByFeatureFlag, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
+
         val item = itemType?.let { mock<WorkspaceItemInfo>().apply { this.itemType = itemType } }
         val clipDescription = mock<ClipDescription>()
         val clipData = mock<ClipData>()
