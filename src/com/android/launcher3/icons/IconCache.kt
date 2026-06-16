@@ -423,9 +423,11 @@ constructor(
 
     /** Load and fill icons requested in iconRequestInfos using a single bulk sql query. */
     @Synchronized
-    fun <T : ItemInfoWithIcon> getTitlesAndIconsInBulk(iconRequestInfos: List<IconRequestInfo<T>>) {
-        Trace.beginSection("loadIconsInBulk")
-
+    fun <T : ItemInfoWithIcon> getTitlesAndIconsInBulk(
+        iconRequestInfos: List<IconRequestInfo<T>>,
+        traceTag: String,
+    ) {
+        Trace.beginSection(traceTag)
         iconRequestInfos
             .filter {
                 if (it.itemInfo.targetComponent == null) {
@@ -448,6 +450,16 @@ constructor(
                 loadIconSubsection(bulkLookupKey, sectionRequestInfos)
                 Trace.endSection()
             }
+
+        iconRequestInfos.forEach {
+            if (isDefaultIcon(it.itemInfo.bitmap, it.itemInfo.user)) {
+                Log.d(
+                    TAG,
+                    "getTitlesAndIconsInBulk, loading blob fallback for ${it.itemInfo.targetComponent}",
+                )
+                it.loadIconFromDbBlob(context)
+            }
+        }
         Trace.endSection()
     }
 
