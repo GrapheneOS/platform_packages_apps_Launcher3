@@ -159,13 +159,18 @@ class DesktopAppLaunchAnimatorHelper(
             )
         val clipRect = Rect(change.endAbsBounds).apply { offsetTo(0, 0) }
         transaction.setCrop(change.leash, clipRect)
-        val displayContext = displayController.getInfoForDisplay(change.endDisplayId)?.context
-        val animatorContext = displayContext ?: context
-        val taskCornerRadiusInPx =
-            animatorContext.resources.getDimension(
-                R.dimen.desktop_windowing_freeform_task_rounded_corner_radius
-            )
-        transaction.setCornerRadius(change.leash, taskCornerRadiusInPx)
+        // Launcher3 doesn't have enough information to correctly set the corner radii of task
+        // layers after we enable rectangular maximized windows on task launches. Window decorations
+        // in WM shell are responsible for setting it for freeform task launches.
+        if (!Flags.enableRectMaximizedWindows()) {
+            val displayContext = displayController.getInfoForDisplay(change.endDisplayId)?.context
+            val animatorContext = displayContext ?: context
+            val taskCornerRadiusInPx =
+                animatorContext.resources.getDimension(
+                    R.dimen.desktop_windowing_freeform_task_rounded_corner_radius
+                )
+            transaction.setCornerRadius(change.leash, taskCornerRadiusInPx)
+        }
         return AnimatorSet().apply {
             interactionJankMonitor.begin(
                 change.leash,
