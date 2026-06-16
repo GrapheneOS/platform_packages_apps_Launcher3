@@ -128,6 +128,7 @@ abstract class TaskbarBaseTestCase {
                 taskbarHandoffController,
                 taskbarViewDragDropController,
                 Optional.of(taskbarRemoteAppsController),
+                TaskbarInteractionPolicyController(),
             )
     }
 

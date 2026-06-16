@@ -51,6 +51,8 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
         // Capture registered state listener to send events to in our tests
         val captor = argumentCaptor<StateManager.StateListener<RecentsState>>()
         fallbackTaskbarUIController.init(taskbarControllers)
+        taskbarControllers.taskbarInteractionPolicyController.init(taskbarControllers)
+
         verify(stateManager).addStateListener(captor.capture())
         stateListener = captor.lastValue
     }

@@ -122,8 +122,18 @@ public final class TaskbarAllAppsController {
         mDisallowGlobalDrag = disableDragForOverviewState;
     }
 
+    @VisibleForTesting
+    public boolean isDisallowGlobalDrag() {
+        return mDisallowGlobalDrag;
+    }
+
     public void setDisallowLongClick(boolean disallowLongClick) {
         mDisallowLongClick = disallowLongClick;
+    }
+
+    @VisibleForTesting
+    public boolean isDisallowLongClick() {
+        return mDisallowLongClick;
     }
 
     /** Updates the current predictions. */
