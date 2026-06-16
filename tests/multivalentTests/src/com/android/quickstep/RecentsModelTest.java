@@ -52,6 +52,7 @@ import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SplitTask;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
+import com.android.wm.shell.recents.IRecentTasksListener;
 import com.android.wm.shell.shared.split.SplitBounds;
 import com.android.wm.shell.shared.split.SplitScreenConstants;
 
@@ -112,10 +113,11 @@ public class RecentsModelTest {
         }).when(mTasksList).clearRecentTasksChangedListener();
         doAnswer(invocation -> {
             if (mRegisteredTaskListListener != null) {
-                mRegisteredTaskListListener.onRecentTasksChanged();
+                int updatedFlags = invocation.getArgument(0);
+                mRegisteredTaskListListener.onRecentTasksChanged(updatedFlags);
             }
             return null;
-        }).when(mTasksList).onRecentTasksChanged();
+        }).when(mTasksList).onRecentTasksChanged(anyInt());
 
         doReturn(new MutableListenableStream<PackageUserKey>())
                 .when(mIconChangeTracker).getChanges();
@@ -137,21 +139,26 @@ public class RecentsModelTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_UI_THREAD)
     public void recentTaskListChangesNotiftListeners_enableFlag_taskbarUiThread() {
-        List<Void> changes = new ArrayList<>();
+        List<Integer> changes = new ArrayList<>();
         SafeCloseable closeable = mRecentsModel.getTasksChanges().forEach(
                 IMMEDIATE_EXECUTOR,
-                (unused) -> {
-                    changes.add(unused);
+                (flags) -> {
+                    changes.add(flags);
                     return null;
                 });
-        assertThat(changes).hasSize(0);
+        assertThat(changes).isEmpty();
 
-        mTasksList.onRecentTasksChanged();
-        assertThat(changes).hasSize(1);
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
+        assertThat(changes).containsExactly(IRecentTasksListener.FLAG_TASK_ORDER).inOrder();
+
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
+        assertThat(changes).containsExactly(IRecentTasksListener.FLAG_TASK_ORDER,
+                IRecentTasksListener.FLAG_FOCUS).inOrder();
 
         closeable.close();
-        mTasksList.onRecentTasksChanged();
-        assertThat(changes).hasSize(1);
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
+        assertThat(changes).containsExactly(IRecentTasksListener.FLAG_TASK_ORDER,
+                IRecentTasksListener.FLAG_FOCUS).inOrder();
     }
 
     @Test
@@ -164,27 +171,27 @@ public class RecentsModelTest {
 
         mRecentsModel.registerRecentTasksChangedListener(listener1);
 
-        mTasksList.onRecentTasksChanged();
-        verify(listener1, times(1)).onRecentTasksChanged();
-        verify(listener2, times(0)).onRecentTasksChanged();
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
+        verify(listener1, times(1)).onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
+        verify(listener2, times(0)).onRecentTasksChanged(anyInt());
 
         mRecentsModel.registerRecentTasksChangedListener(listener2);
 
-        mTasksList.onRecentTasksChanged();
-        verify(listener1, times(2)).onRecentTasksChanged();
-        verify(listener2, times(1)).onRecentTasksChanged();
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
+        verify(listener1, times(1)).onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
+        verify(listener2, times(1)).onRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
 
         mRecentsModel.unregisterRecentTasksChangedListener(listener1);
 
-        mTasksList.onRecentTasksChanged();
-        verify(listener1, times(2)).onRecentTasksChanged();
-        verify(listener2, times(2)).onRecentTasksChanged();
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
+        verify(listener1, times(0)).onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
+        verify(listener2, times(1)).onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
 
         mRecentsModel.unregisterRecentTasksChangedListener(listener2);
 
-        mTasksList.onRecentTasksChanged();
-        verify(listener1, times(2)).onRecentTasksChanged();
-        verify(listener2, times(2)).onRecentTasksChanged();
+        mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
+        verify(listener1, times(2)).onRecentTasksChanged(anyInt());
+        verify(listener2, times(2)).onRecentTasksChanged(anyInt());
     }
 
     private RecentTasksList.TaskLoadResult getTaskResult() {

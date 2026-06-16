@@ -39,6 +39,7 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
+import com.android.wm.shell.recents.IRecentTasksListener
 import java.io.PrintWriter
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.function.BiConsumer
@@ -67,14 +68,14 @@ constructor(
 
     private val thumbnailChangeListeners = ConcurrentLinkedQueue<TaskVisualsChangeListener>()
     private val recentTasksChangedListeners = ConcurrentLinkedQueue<RecentTasksChangedListener>()
-    private val tasksChangedListenable = MutableListenableStream<Void?>()
+    private val tasksChangedListenable = MutableListenableStream<Int>()
 
     init {
-        val recentTasksListObserver = RecentTasksChangedListener {
+        val recentTasksListObserver = RecentTasksChangedListener { updatedFlags ->
             if (enableTaskbarUiThread()) {
-                tasksChangedListenable.dispatchValue(null)
+                tasksChangedListenable.dispatchValue(updatedFlags)
             } else {
-                recentTasksChangedListeners.forEach { it.onRecentTasksChanged() }
+                recentTasksChangedListeners.forEach { it.onRecentTasksChanged(updatedFlags) }
             }
         }
 
@@ -95,7 +96,7 @@ constructor(
         }
     }
 
-    val tasksChanges: ListenableStream<Void?>
+    val tasksChanges: ListenableStream<Int>
         get() = tasksChangedListenable
 
     /**
@@ -145,7 +146,7 @@ constructor(
     fun isTaskRemoved(taskId: Int, callback: Consumer<Boolean>, filter: Predicate<GroupTask>) {
         // Invalidate the existing list before checking to ensure this reflects the current state in
         // the system
-        taskList.onRecentTasksChanged()
+        taskList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER)
         taskList.getTasks(
             loadKeysOnly = true,
             callback@{ taskGroups ->
@@ -242,7 +243,7 @@ constructor(
     /** Listener for receiving recent tasks changes */
     fun interface RecentTasksChangedListener {
         /** Called when there's a change to recent tasks */
-        fun onRecentTasksChanged()
+        fun onRecentTasksChanged(updatedFlags: Int)
     }
 
     companion object {

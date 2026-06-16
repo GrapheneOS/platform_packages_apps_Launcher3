@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.customization
 
+import android.util.TypedValue
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarPopupController
@@ -45,53 +46,79 @@ class TaskbarSpecsEvaluator(
                 taskbarIconSize.size.toFloat(),
             )
 
+    /**
+     * The width of the taskbar All Apps button, including touch targets. The values match
+     * [taskbarIconTouchSize].
+     */
     val taskbarAllAppsButtonWidth: Float
-        get() =
-            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
-                taskbarActivityContext.resources.getDimension(
+        get() {
+            val resId =
+                if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
                     R.dimen.taskbar_all_apps_button_width_transient
-                )
-            } else {
-                taskbarActivityContext.resources.getDimension(
+                } else {
                     R.dimen.taskbar_all_apps_button_width_persistent
-                )
-            }
+                }
+            return TypedValue()
+                .apply { taskbarActivityContext.resources.getValue(resId, this, true) }
+                .let { TypedValue.complexToFloat(it.data) }
+        }
 
+    /**
+     * The width of the taskbar All Apps button, including touch targets. The values match
+     * [taskbarIconTouchSize].
+     */
     val taskbarAllAppsButtonHeight: Float
-        get() =
-            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
-                taskbarActivityContext.resources.getDimension(
+        get() {
+            val resId =
+                if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
                     R.dimen.taskbar_all_apps_button_height_transient
-                )
-            } else {
-                taskbarActivityContext.resources.getDimension(
+                } else {
                     R.dimen.taskbar_all_apps_button_height_persistent
-                )
-            }
+                }
+            return TypedValue()
+                .apply { taskbarActivityContext.resources.getValue(resId, this, true) }
+                .let { TypedValue.complexToFloat(it.data) }
+        }
 
+    /**
+     * The width of the icon within the taskbar All Apps button. The values and decision to use
+     * transient or persistent dimensions matches [defaultIconSize].
+     */
     val taskbarAllAppsButtonIconViewWidth: Float
-        get() =
-            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
-                taskbarActivityContext.resources.getDimension(
-                    R.dimen.taskbar_all_apps_button_icon_view_width_transient
-                )
-            } else {
-                taskbarActivityContext.resources.getDimension(
+        get() {
+            val resId =
+                if (
+                    taskbarActivityContext.isPinnedTaskbar ||
+                        taskbarActivityContext.isThreeButtonNav
+                ) {
                     R.dimen.taskbar_all_apps_button_icon_view_width_persistent
-                )
-            }
+                } else {
+                    R.dimen.taskbar_all_apps_button_icon_view_width_transient
+                }
+            return TypedValue()
+                .apply { taskbarActivityContext.resources.getValue(resId, this, true) }
+                .let { TypedValue.complexToFloat(it.data) }
+        }
 
+    /**
+     * The height of the icon within the taskbar All Apps button. The values and decision to use
+     * transient or persistent dimensions matches [defaultIconSize].
+     */
     val taskbarAllAppsButtonIconViewHeight: Float
-        get() =
-            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
-                taskbarActivityContext.resources.getDimension(
-                    R.dimen.taskbar_all_apps_button_icon_view_height_transient
-                )
-            } else {
-                taskbarActivityContext.resources.getDimension(
+        get() {
+            val resId =
+                if (
+                    taskbarActivityContext.isPinnedTaskbar ||
+                        taskbarActivityContext.isThreeButtonNav
+                ) {
                     R.dimen.taskbar_all_apps_button_icon_view_height_persistent
-                )
-            }
+                } else {
+                    R.dimen.taskbar_all_apps_button_icon_view_height_transient
+                }
+            return TypedValue()
+                .apply { taskbarActivityContext.resources.getValue(resId, this, true) }
+                .let { TypedValue.complexToFloat(it.data) }
+        }
 
     val numShownHotseatIcons
         get() =
@@ -110,6 +137,8 @@ class TaskbarSpecsEvaluator(
     // TODO(b/341146605) : initialize it to taskbar container in later cl.
     private var taskbarContainer: List<TaskbarContainer> = emptyList()
 
+    // Pinned taskbar and 3-button navigation both use the persistent taskbar visual style,
+    // whereas gesture navigation with an unpinned taskbar uses the transient style.
     private val defaultIconSize: TaskbarIconSize =
         if (taskbarActivityContext.isPinnedTaskbar || taskbarActivityContext.isThreeButtonNav) {
             TaskbarIconSpecs.defaultPersistentIconSize

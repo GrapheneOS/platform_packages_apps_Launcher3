@@ -120,15 +120,14 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
      */
     open fun onBackInvoked(container: RecentsViewContainer) {
         val recentsView = container.getOverviewPanel<RecentsView<*, *>>()
-        val runningTaskView = recentsView.runningTaskView
+        val entryTaskView = recentsView.entryTaskView
         when {
             recentsView.stateManager.isInTransition -> {} // NO-OP.
-            runningTaskView == null || runningTaskView.isBeingDismissed -> recentsView.startHome()
-            recentsView.isTaskViewFullyVisible(runningTaskView) ->
-                runningTaskView.launchWithAnimation()
+            entryTaskView == null || entryTaskView.isBeingDismissed -> recentsView.startHome()
+            recentsView.isTaskViewFullyVisible(entryTaskView) -> entryTaskView.launchWithAnimation()
             else -> {
                 backAnimationController?.reverse()
-                recentsView.snapToPage(recentsView.indexOfChild(runningTaskView))
+                recentsView.snapToPage(recentsView.indexOfChild(entryTaskView))
             }
         }
     }
