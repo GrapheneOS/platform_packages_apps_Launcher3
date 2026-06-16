@@ -878,3 +878,13 @@ flag {
   description: "Enable Android large screen papercut hit context menu changes."
   bug: "514553939"
 }
+
+flag {
+    name: "fix_notification_shade_integration"
+    namespace: "launcher"
+    description: "Dismiss notification shade when launching All Apps."
+    bug: "519299846"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

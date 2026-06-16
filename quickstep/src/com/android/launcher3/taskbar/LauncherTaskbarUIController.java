@@ -661,6 +661,9 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 && !mTaskbarLauncherStateController.isInOverviewUi()
                 && isLauncherTopResumedActivity();
         if (canToggleHomeAllApps) {
+            if (Flags.fixNotificationShadeIntegration()) {
+                mControllers.taskbarActivityContext.collapseSysUiPanels();
+            }
             mLauncher.toggleAllApps(focusSearch);
             return;
         }
