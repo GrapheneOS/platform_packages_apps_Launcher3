@@ -203,6 +203,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     override fun onBackInvoked() {
         dismissPopupMenu()
         close(/* animate= */ true)
+        widgetView.requestFocus()
     }
 
     override fun onKey(v: View, keyCode: Int, event: KeyEvent): Boolean {
