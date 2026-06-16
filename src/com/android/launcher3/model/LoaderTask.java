@@ -711,7 +711,7 @@ public class LoaderTask implements Runnable {
             boolean isRestoreFromBackup
     ) {
         var request = new IconRequestInfo<>(appInfo, activityInfo,
-                DEFAULT_LOOKUP_FLAG.withUseLowRes(false));
+                DEFAULT_LOOKUP_FLAG.withUseLowRes(Flags.deferLoadingAllAppsIcons()));
         return (isRestoreFromBackup && activityInfo.getApplicationInfo().isArchived)
             ? request.dedupeIconBlob(workspaceRequestInfos)
             : request;

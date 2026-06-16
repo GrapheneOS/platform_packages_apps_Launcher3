@@ -865,3 +865,9 @@ flag {
   bug: "482073141"
 }
 
+flag {
+  name: "defer_loading_all_apps_icons"
+  namespace: "launcher"
+  description: "Defer's loading all apps icons until all apps is opened"
+  bug: "491535158"
+}
