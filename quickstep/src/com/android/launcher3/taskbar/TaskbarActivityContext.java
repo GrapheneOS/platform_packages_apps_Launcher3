@@ -502,7 +502,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 new NudgeViewController(this, nudgeView),
                 new TaskbarHandoffController(this),
                 new TaskbarViewDragDropController(this, taskbarView),
-                taskbarRemoteAppsControllerOptional);
+                taskbarRemoteAppsControllerOptional,
+                new TaskbarInteractionPolicyController());
         mLauncherPrefs = LauncherPrefs.get(this);
         onViewCreated();
     }

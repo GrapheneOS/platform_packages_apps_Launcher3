@@ -1,0 +1,114 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.taskbar
+
+import com.android.launcher3.LauncherState
+import com.android.launcher3.taskbar.TaskbarControllers.LoggableTaskbarController
+import com.android.quickstep.SplitSelectionListener
+import com.android.quickstep.fallback.RecentsState
+import com.android.window.flags.Flags
+import java.io.PrintWriter
+
+/**
+ * Controller responsible for determining and distributing disallow flags for various Taskbar
+ * gestures and actions (such as long click, global drag, right click, and split selection).
+ *
+ * This acts as the single source of truth that combines signals from Launcher/Recents state
+ * transitions and active split selection state.
+ */
+class TaskbarInteractionPolicyController : LoggableTaskbarController {
+
+    private lateinit var controllers: TaskbarControllers
+
+    // Signals from Launcher / Recents state
+    private var launcherIsSplitSelectActive = false
+    private var launcherIsAnimatingToLauncher = false
+    private var launcherState: LauncherState? = null
+    private var recentsState: RecentsState? = null
+
+    /** Initializes the controller. */
+    fun init(controllers: TaskbarControllers) {
+        this.controllers = controllers
+    }
+
+    /** Called when the controller is destroyed. */
+    fun onDestroy() {
+        // No-op.
+    }
+
+    /** Called when the UI controller is changed. */
+    fun onUiControllerChanged() {
+        // No-op.
+    }
+
+    /** Called when the Launcher state is changed. */
+    fun onLauncherStateChanged(
+        launcherState: LauncherState,
+        launcherIsSplitSelectActive: Boolean,
+        launcherIsAnimatingToLauncher: Boolean,
+    ) {
+        if (!Flags.disableTaskbarIconMenuInSplitSelect()) return
+
+        this.launcherState = launcherState
+        this.launcherIsSplitSelectActive = launcherIsSplitSelectActive
+        this.launcherIsAnimatingToLauncher = launcherIsAnimatingToLauncher
+        updateState()
+    }
+
+    /** Called when the Recents state is changed. */
+    fun onRecentsStateChanged(recentsState: RecentsState) {
+        if (!Flags.disableTaskbarIconMenuInSplitSelect()) return
+
+        this.recentsState = recentsState
+        updateState()
+    }
+
+    private fun updateState() {
+        val disallowGlobalDrag = calculateDisallowGlobalDrag()
+        val disallowLongClick = calculateDisallowLongClick()
+        val disallowInitialSplitSelection = calculateDisallowInitialSplitSelection()
+
+        controllers.taskbarDragController.setDisallowGlobalDrag(disallowGlobalDrag)
+        controllers.taskbarDragController.setDisallowLongClick(disallowLongClick)
+        controllers.taskbarAllAppsController.setDisallowGlobalDrag(disallowGlobalDrag)
+        controllers.taskbarAllAppsController.setDisallowLongClick(disallowLongClick)
+        controllers.uiController.setAllowInitialSplitSelection(!disallowInitialSplitSelection)
+    }
+
+    private fun calculateDisallowGlobalDrag(): Boolean {
+        return launcherState?.disallowTaskbarGlobalDrag() ?: (recentsState == RecentsState.DEFAULT)
+    }
+
+    private fun calculateDisallowLongClick(): Boolean {
+        return if (launcherState != null) {
+            launcherIsSplitSelectActive || launcherIsAnimatingToLauncher
+        } else if (recentsState != null) {
+            recentsState == RecentsState.OVERVIEW_SPLIT_SELECT
+        } else {
+            false
+        }
+    }
+
+    private fun calculateDisallowInitialSplitSelection(): Boolean {
+        return launcherState?.let { !it.allowTaskbarInitialSplitSelection() }
+            ?: (recentsState != RecentsState.DEFAULT)
+    }
+
+    override fun dumpLogs(prefix: String, pw: PrintWriter) {
+      // No-op.
+    }
+}

@@ -76,6 +76,7 @@ public class TaskbarControllers {
     public final NudgeViewController nudgeViewController;
     public final TaskbarViewDragDropController taskbarViewDragDropController;
     public final Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController;
+    public final TaskbarInteractionPolicyController taskbarInteractionPolicyController;
 
     @Nullable private LoggableTaskbarController[] mControllersToLog = null;
     @Nullable private BackgroundRendererController[] mBackgroundRendererControllers = null;
@@ -130,7 +131,8 @@ public class TaskbarControllers {
             NudgeViewController nudgeViewController,
             TaskbarHandoffController taskbarHandoffController,
             TaskbarViewDragDropController taskbarViewDragDropController,
-            Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController) {
+            Optional<TaskbarRemoteAppsController> taskbarRemoteAppsController,
+            TaskbarInteractionPolicyController taskbarInteractionPolicyController) {
         this.taskbarActivityContext = taskbarActivityContext;
         this.taskbarDragController = taskbarDragController;
         this.navButtonController = navButtonController;
@@ -164,6 +166,7 @@ public class TaskbarControllers {
         this.taskbarHandoffController = taskbarHandoffController;
         this.taskbarViewDragDropController = taskbarViewDragDropController;
         this.taskbarRemoteAppsController = taskbarRemoteAppsController;
+        this.taskbarInteractionPolicyController = taskbarInteractionPolicyController;
     }
 
     /**
@@ -206,6 +209,7 @@ public class TaskbarControllers {
         taskbarHandoffController.init(this);
         cueBarController.init(this);
         taskbarRemoteAppsController.ifPresent(c -> c.init(this));
+        taskbarInteractionPolicyController.init(this);
 
         mControllersToLog = new LoggableTaskbarController[] {
                 taskbarDragController, navButtonController, navbarButtonsViewController,
@@ -216,7 +220,7 @@ public class TaskbarControllers {
                 voiceInteractionWindowController, taskbarRecentAppsController,
                 taskbarTranslationController, taskbarEduTooltipController,
                 keyboardQuickSwitchController, taskbarPinningController,
-                nudgeController, cueBarController
+                nudgeController, cueBarController, taskbarInteractionPolicyController
         };
         mBackgroundRendererControllers = new BackgroundRendererController[] {
                 taskbarDragLayerController, taskbarScrimViewController,
@@ -269,6 +273,7 @@ public class TaskbarControllers {
         navbarButtonsViewController.onUiControllerChanged();
         taskbarViewController.onUiControllerChanged();
         taskbarEduTooltipController.updateShouldShowEduOnAppLaunch();
+        taskbarInteractionPolicyController.onUiControllerChanged();
     }
 
     @Nullable
@@ -316,6 +321,7 @@ public class TaskbarControllers {
         bubbleControllers.ifPresent(controllers -> controllers.onDestroy());
         taskbarDesktopModeController.onDestroy();
         taskbarRemoteAppsController.ifPresent(TaskbarRemoteAppsController::onDestroy);
+        taskbarInteractionPolicyController.onDestroy();
         mControllersToLog = null;
         mBackgroundRendererControllers = null;
         mSharedState = null;

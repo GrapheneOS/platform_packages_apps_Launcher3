@@ -40,6 +40,7 @@ import static com.android.quickstep.fallback.RecentsStateUtilsKt.toLauncherState
 import static com.android.quickstep.util.SystemUiFlagUtils.isTaskbarHidden;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -549,10 +550,15 @@ public class TaskbarLauncherStateController {
      * @param launcherState The current state launcher is in
      */
     private void updateOverviewDragState(LauncherState launcherState) {
-        boolean disallowLongClick = mLauncher.isSplitSelectActive() || mIsAnimatingToLauncher;
-        com.android.launcher3.taskbar.Utilities.setOverviewDragState(
-                mControllers, launcherState.disallowTaskbarGlobalDrag(),
-                disallowLongClick, launcherState.allowTaskbarInitialSplitSelection());
+        if (disableTaskbarIconMenuInSplitSelect()) {
+            mControllers.taskbarInteractionPolicyController.onLauncherStateChanged(
+                    launcherState, mLauncher.isSplitSelectActive(), mIsAnimatingToLauncher);
+        } else {
+            boolean disallowLongClick = mLauncher.isSplitSelectActive() || mIsAnimatingToLauncher;
+            com.android.launcher3.taskbar.Utilities.setOverviewDragState(
+                    mControllers, launcherState.disallowTaskbarGlobalDrag(),
+                    disallowLongClick, launcherState.allowTaskbarInitialSplitSelection());
+        }
     }
 
     /**

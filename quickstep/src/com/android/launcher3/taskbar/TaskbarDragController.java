@@ -192,8 +192,18 @@ public class TaskbarDragController extends DragController implements
         mDisallowGlobalDrag = disallowGlobalDrag;
     }
 
+    @VisibleForTesting
+    public boolean isDisallowGlobalDrag() {
+        return mDisallowGlobalDrag;
+    }
+
     public void setDisallowLongClick(boolean disallowLongClick) {
         mDisallowLongClick = disallowLongClick;
+    }
+
+    @VisibleForTesting
+    public boolean isDisallowLongClick() {
+        return mDisallowLongClick;
     }
 
     /**
