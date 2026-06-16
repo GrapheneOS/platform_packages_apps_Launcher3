@@ -164,6 +164,7 @@ constructor(
         val info = WorkspaceItemInfo()
         info.user = user
         info.intent = intent
+        info.itemType = itemType
         info.title = ""
 
         // the fallback icon
@@ -172,7 +173,7 @@ constructor(
             iconCache.getTitleAndIcon(info, CacheLookupFlag.DEFAULT_LOOKUP_FLAG)
 
             if (info.bitmap.isLowRes) {
-                KnownIssuesLogger.logBlankIconRegression(info)
+                KnownIssuesLogger.logBlankIconRegression(info, restoreEventLogger)
             }
         }
 
@@ -190,7 +191,6 @@ constructor(
         }
 
         info.contentDescription = iconCache.getUserBadgedLabel(info.title!!, info.user)
-        info.itemType = itemType
         info.status = restoreFlag
         if (isArchived)
             info.runtimeStatusFlags = info.runtimeStatusFlags or ItemInfoWithIcon.FLAG_ARCHIVED

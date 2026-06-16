@@ -20,6 +20,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.util.SandboxApplication
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -112,6 +113,24 @@ class LauncherRestoreEventLoggerImplTest {
         assertThat(actualResult.dataType).isEqualTo(expectedDataType)
         assertThat(actualResult.successCount).isEqualTo(0)
         assertThat(actualResult.failCount).isEqualTo(1)
+        assertThat(actualResult.errors.keys).containsExactly(expectedError)
+    }
+
+    @Test
+    fun `logSingleFavoritesItemRestoreFailed logs Blank Icon Regression`() {
+        // Given
+        val expectedDataType = "application"
+        val expectedError = RestoreError.BLANK_ICON_REGRESSION
+
+        // When
+        loggerUnderTest.logSingleFavoritesItemRestoreFailed(
+            favoritesId = Favorites.ITEM_TYPE_APPLICATION,
+            error = expectedError,
+        )
+
+        // Then
+        val actualResult = loggerUnderTest.restoreEventLogger.loggingResults.first()
+        assertThat(actualResult.dataType).isEqualTo(expectedDataType)
         assertThat(actualResult.errors.keys).containsExactly(expectedError)
     }
 
