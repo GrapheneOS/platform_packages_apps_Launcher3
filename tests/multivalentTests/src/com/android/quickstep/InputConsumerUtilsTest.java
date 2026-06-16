@@ -16,6 +16,7 @@
 
 package com.android.quickstep;
 
+import static com.android.launcher3.Flags.FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG;
 import static com.android.launcher3.Flags.FLAG_ENABLE_MOUSE_INTERACTION_CHANGES;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
@@ -38,6 +39,7 @@ import android.content.res.Resources;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Choreographer;
 import android.view.Display;
 import android.view.InputDevice;
@@ -156,6 +158,9 @@ public class InputConsumerUtilsTest {
 
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule public TestStabilityRule mTestStabilityRule = new TestStabilityRule();
 
@@ -355,6 +360,18 @@ public class InputConsumerUtilsTest {
         when(mContainerInterface.isResumed()).thenReturn(true);
         when(mRunningTask.isRootChooseActivity()).thenReturn(true);
         when(mRunningTask.isHomeTask()).thenReturn(true);
+
+        assertCorrectInputConsumer(
+                this::createBaseInputConsumer,
+                LauncherInputConsumer.class,
+                InputConsumer.TYPE_LAUNCHER);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    public void testNewBaseConsumer_widgetPickerIsOpen_returnsLauncherInputConsumer() {
+        when(mContainerInterface.isStarted()).thenReturn(true);
+        when(mWidgetPickerTracker.isWidgetPickerOpen()).thenReturn(true);
 
         assertCorrectInputConsumer(
                 this::createBaseInputConsumer,
