@@ -73,6 +73,7 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.PrivateSpaceInstallAppButtonInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.LooperExecutor;
 import com.android.launcher3.util.Preconditions;
@@ -239,6 +240,11 @@ public class PrivateProfileManager extends UserProfileManager {
                 .hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED);
         int updatedState = isEnabled ? STATE_ENABLED : STATE_DISABLED;
         setCurrentState(updatedState);
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "reset: previousState=" + previousState
+                    + ", updatedState=" + updatedState + ", isEnabled=" + isEnabled
+                    + ", isRunningInTestHarness=" + Utilities.isRunningInTestHarness());
+        }
         mFloatingMaskView = null;
         // It's possible that previousState is 0 when reset is first called.
         mIsStateTransitioning = previousState != STATE_UNKNOWN && previousState != updatedState;
@@ -658,6 +664,10 @@ public class PrivateProfileManager extends UserProfileManager {
      * here.
      */
     private void updatePrivateStateAnimator(boolean expand) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                    "updatePrivateStateAnimator: expand=" + expand);
+        }
         if (!Flags.enablePrivateSpace()) {
             return;
         }
@@ -676,6 +686,10 @@ public class PrivateProfileManager extends UserProfileManager {
         mAnimatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                            "updatePrivateStateAnimator: onAnimationStart: expand=" + expand);
+                }
                 Log.d(TAG, "updatePrivateStateAnimator: Private space animation expanding: "
                         + expand);
                 mStatsLogManager.logger().sendToInteractionJankMonitor(
@@ -688,10 +702,19 @@ public class PrivateProfileManager extends UserProfileManager {
 
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                            "updatePrivateStateAnimator: onAnimationEnd: expand=" + expand);
+                }
                 detachFloatingMaskView();
             }
         });
         mAnimatorSet.addListener(forEndCallback(() -> {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                        "updatePrivateStateAnimator: forEndCallback: expand=" + expand
+                        + ", isPrivateSpaceHidden=" + isPrivateSpaceHidden());
+            }
             mIsStateTransitioning = false;
             setAnimationRunning(false);
             getMainRecyclerView().setChildAttachedConsumer(child -> child.setAlpha(1));
