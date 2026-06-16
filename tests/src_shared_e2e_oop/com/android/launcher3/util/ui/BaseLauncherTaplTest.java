@@ -16,6 +16,9 @@
 
 package com.android.launcher3.util.ui;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
+import static android.app.WindowConfiguration.WindowingMode;
 import static android.os.Process.myUserHandle;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -440,19 +443,19 @@ public abstract class BaseLauncherTaplTest {
     }
 
     protected void startAppFast(String pkg) {
-        startAppFast(pkg, /* forceFullScreen= */ false);
+        startAppFast(pkg, WINDOWING_MODE_UNDEFINED);
     }
 
-    protected void startAppFast(String pkg, boolean forceFullScreen) {
-        ActivityStartUtils.startAppFast(pkg, mDisplayId, forceFullScreen);
+    protected void startAppFast(String pkg, @WindowingMode int windowingMode) {
+        ActivityStartUtils.startAppFast(pkg, mDisplayId, windowingMode);
     }
 
     protected void startTestActivity(int activityNumber) {
-        startTestActivity(activityNumber, /* forceFullScreen= */ false);
+        startTestActivity(activityNumber, WINDOWING_MODE_UNDEFINED);
     }
 
-    protected void startTestActivity(int activityNumber, boolean forceFullScreen) {
-        ActivityStartUtils.startTestActivity(activityNumber, mDisplayId, forceFullScreen);
+    protected void startTestActivity(int activityNumber, @WindowingMode int windowingMode) {
+        ActivityStartUtils.startTestActivity(activityNumber, mDisplayId, windowingMode);
     }
 
     protected void startTestApps() {
@@ -462,8 +465,8 @@ public abstract class BaseLauncherTaplTest {
     }
 
     protected void startFullScreenTestApps() {
-        startTestActivity(2, /* forceFullScreen= */ true);
-        startTestActivity(3, /* forceFullScreen= */ true);
-        startTestActivity(4, /* forceFullScreen= */ true);
+        startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(3, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(4, WINDOWING_MODE_FULLSCREEN);
     }
 }

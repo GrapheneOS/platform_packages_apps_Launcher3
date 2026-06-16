@@ -15,6 +15,7 @@
  */
 package com.android.quickstep.recents
 
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Intent
 import android.platform.test.rule.AllowedDevices
 import android.platform.test.rule.DeviceProduct
@@ -120,7 +121,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
         // Launch static DesktopTaskView with live tile in Overview
         mLauncher.goHome()
-        startTestActivity(TEST_ACTIVITY_EXTRA, /* forceFullScreen= */ true)
+        startTestActivity(TEST_ACTIVITY_EXTRA, WINDOWING_MODE_FULLSCREEN)
         mLauncher.launchedAppState
             .switchToOverview()
             .apply { flingBackward() }
@@ -314,7 +315,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     @PortraitLandscape
     fun dismissTasks_whenDesktopTask_IsInTheCenter() {
         // Create extra activity to be DesktopTaskView
-        startTestActivity(TEST_ACTIVITY_EXTRA, /* forceFullScreen= */ true)
+        startTestActivity(TEST_ACTIVITY_EXTRA, WINDOWING_MODE_FULLSCREEN)
 
         // Open first fullscreen task and go back to Overview to validate whether it has adjacent
         // tasks in its both sides (grid task on left and desktop tasks at its right side)
@@ -385,7 +386,7 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     }
 
     private fun startTestActivities() {
-        TEST_ACTIVITIES.forEach { startTestActivity(it, /* forceFullScreen= */ true) }
+        TEST_ACTIVITIES.forEach { startTestActivity(it, WINDOWING_MODE_FULLSCREEN) }
     }
 
     private fun assertTestAppLaunched(index: Int) {

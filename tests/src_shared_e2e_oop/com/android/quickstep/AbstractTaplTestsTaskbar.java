@@ -15,6 +15,8 @@
  */
 package com.android.quickstep;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static androidx.test.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
@@ -66,7 +68,7 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
         performInitialization();
         clearAllRecentTasks();
         if (startCalculatorAppDuringSetup()) {
-            startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+            startAppFast(CALCULATOR_APP_PACKAGE, WINDOWING_MODE_FULLSCREEN);
             // Let app open animation to settle
             UiDeviceExt.waitForAppToBeVisible(mDevice, CALCULATOR_APP_PACKAGE);
         }

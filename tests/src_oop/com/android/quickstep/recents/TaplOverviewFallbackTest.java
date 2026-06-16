@@ -15,6 +15,8 @@
  */
 package com.android.quickstep.recents;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
@@ -75,7 +77,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     @Test
     @Ignore("b/505402461 - Re-enable once the test is fixed.")
     public void goToOverviewFromHome() {
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), WINDOWING_MODE_FULLSCREEN);
         LaunchedAppState home3p = mLauncher.goHomeFor3PLauncher();
         assertTrue("3P Launcher not visible", mDevice.wait(Until.hasObject(
                 By.pkg(FAKE_3P_LAUNCHER_PACKAGE_NAME).text(FAKE_LAUNCHER_TITLE)),
@@ -87,7 +89,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     //@NavigationModeSwitch
     @Test
     public void goToOverviewFromApp() {
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), WINDOWING_MODE_FULLSCREEN);
 
         mLauncher.getLaunchedAppState().switchToOverview();
     }
@@ -95,9 +97,9 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     @Test
     @ScreenRecordRule.ScreenRecord // b/506940384
     public void testOverview() throws Exception {
-        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
-        startTestActivity(9, /* forceFullScreen= */ true);
-        startTestActivity(2, /* forceFullScreen= */ true);
+        startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(9, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
 
         BaseOverview overview = mLauncher.goHomeFor3PLauncher().switchToOverview();
 

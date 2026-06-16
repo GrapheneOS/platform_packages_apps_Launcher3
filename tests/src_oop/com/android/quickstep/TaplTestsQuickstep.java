@@ -16,6 +16,8 @@
 
 package com.android.quickstep;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 import static com.android.launcher3.util.ui.ActivityStartUtils.startImeTestActivity;
@@ -77,9 +79,9 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     @NavigationModeSwitch
     @PortraitLandscape
     public void testQuickSwitchFromApp() {
-        startTestActivity(2, true /* forceFullScreen */);
-        startTestActivity(3, true /* forceFullScreen */);
-        startTestActivity(4, true /* forceFullScreen */);
+        startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(3, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(4, WINDOWING_MODE_FULLSCREEN);
 
         quickSwitchToPreviousAppAndAssert(true /* toRight */);
         assertTestActivityIsRunning(3,
@@ -108,8 +110,8 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
     public void testQuickSwitchToPreviousAppForLargeScreen() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
-        startTestActivity(2, true /* forceFullScreen */);
-        startImeTestActivity(mDisplayId, true /* forceFullScreen */);
+        startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
+        startImeTestActivity(mDisplayId, WINDOWING_MODE_FULLSCREEN);
 
         // Set ignoreTaskbarVisibility to true to verify the task bar visibility explicitly.
         mLauncher.setIgnoreTaskbarVisibility(true);
@@ -166,7 +168,7 @@ public class TaplTestsQuickstep extends AbstractQuickStepTest {
         waitForLauncherCondition("Launcher internal state didn't switch to Home", launcher ->
                 launcher.getStateManager().getCurrentStableState() == LauncherState.NORMAL);
 
-        startAppFast(CALCULATOR_APP_PACKAGE, /* forceFullScreen= */ true);
+        startAppFast(CALCULATOR_APP_PACKAGE, WINDOWING_MODE_FULLSCREEN);
         mLauncher.getLaunchedAppState().pressBackToWorkspace();
         waitForLauncherCondition("Launcher internal state didn't switch to Home", launcher ->
                 launcher.getStateManager().getCurrentStableState() == LauncherState.NORMAL);
