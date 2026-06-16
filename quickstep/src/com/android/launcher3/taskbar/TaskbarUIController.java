@@ -22,6 +22,7 @@ import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
 import static com.android.launcher3.util.SplitConfigurationOptions.getLogEventForPosition;
 import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
+import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect;
 
 import android.content.Intent;
 import android.content.pm.LauncherApps;
@@ -197,7 +198,10 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     }
 
     public boolean getAllowInitialSplitSelection() {
-        return mAllowInitialSplitSelection;
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            return mAllowInitialSplitSelection;
+        }
+        return mControllers.taskbarInteractionPolicyController.getAllowInitialSplitSelection();
     }
 
     /**
@@ -336,7 +340,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         target.onSplitScreenMenuButtonClicked();
         AbstractFloatingView.closeAllOpenViews(target);
 
-        if (mAllowInitialSplitSelection) {
+        if (getAllowInitialSplitSelection()) {
             startInitialSplitSelection(splitSelectSource);
             return;
         }

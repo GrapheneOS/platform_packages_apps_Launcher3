@@ -30,7 +30,7 @@ import static com.android.launcher3.logger.LauncherAtom.ContainerInfo.ContainerC
 import static com.android.launcher3.logger.LauncherAtomExtensions.ExtendedContainers.ContainerCase.DEVICE_SEARCH_RESULT_CONTAINER;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_APP_LAUNCH_DRAGDROP;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
-
+import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -194,7 +194,10 @@ public class TaskbarDragController extends DragController implements
 
     @VisibleForTesting
     public boolean isDisallowGlobalDrag() {
-        return mDisallowGlobalDrag;
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            return mDisallowGlobalDrag;
+        }
+        return mControllers.taskbarInteractionPolicyController.getDisallowGlobalDrag();
     }
 
     public void setDisallowLongClick(boolean disallowLongClick) {
@@ -203,9 +206,11 @@ public class TaskbarDragController extends DragController implements
 
     @VisibleForTesting
     public boolean isDisallowLongClick() {
-        return mDisallowLongClick;
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            return mDisallowLongClick;
+        }
+        return mControllers.taskbarInteractionPolicyController.getDisallowLongClick();
     }
-
     /**
      * Returns a listener which attempts to start a system drag and drop operation for the given
      * View, using its tag to generate the ClipDescription and Intent.
@@ -262,7 +267,7 @@ public class TaskbarDragController extends DragController implements
         if (view instanceof BubbleTextHolder) {
             view = ((BubbleTextHolder) view).getBubbleText();
         }
-        if (!(view instanceof BubbleTextView) || mDisallowLongClick) {
+        if (!(view instanceof BubbleTextView) || isDisallowLongClick()) {
             return false;
         }
         if (!view.isInTouchMode()) {
@@ -560,7 +565,7 @@ public class TaskbarDragController extends DragController implements
     }
 
     private boolean shouldStartDragToWMShell() {
-        return !mDisallowGlobalDrag
+        return !isDisallowGlobalDrag()
                 // TODO(297921594) clean it up when taskbar to desktop drag is implemented.
                 && !mControllers.taskbarDesktopModeController.isInDesktopModeAndNotInOverview(
                         mActivity.getDisplayId())
@@ -833,7 +838,7 @@ public class TaskbarDragController extends DragController implements
 
     @Override
     protected void endDrag() {
-        if (mDisallowGlobalDrag && !mIsDropHandledByDropTarget
+        if (isDisallowGlobalDrag() && !mIsDropHandledByDropTarget
                 && mDragObject.originalView instanceof View originalView) {
             // We need to explicitly set deferDragViewCleanupPostAnimation to true here so the
             // super call doesn't remove it from the drag layer before the animation completes.
@@ -953,7 +958,7 @@ public class TaskbarDragController extends DragController implements
         if (tag instanceof ItemInfo) {
             ItemInfo item = (ItemInfo) tag;
             if (isItemFromAllApps(item)) {
-                if (mDisallowGlobalDrag) {
+                if (isDisallowGlobalDrag()) {
                     // We're dragging in taskbarAllApps, we don't have folders or shortcuts
                     return iconView;
                 }
@@ -1052,7 +1057,7 @@ public class TaskbarDragController extends DragController implements
     @Override
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     public void exitDrag() {
-        if (mDragObject != null && !mDisallowGlobalDrag) {
+        if (mDragObject != null && !isDisallowGlobalDrag()) {
             mActivity.getDragLayer().removeView(mDragObject.dragView);
         }
     }
@@ -1204,7 +1209,7 @@ public class TaskbarDragController extends DragController implements
         pw.println(prefix + "\tmRegistrationY=" + mRegistrationY);
         pw.println(prefix + "\tmIsSystemDragInProgress=" + mIsSystemDragInProgress);
         pw.println(prefix + "\tisInternalDragInProgess=" + super.isDragging());
-        pw.println(prefix + "\tmDisallowGlobalDrag=" + mDisallowGlobalDrag);
-        pw.println(prefix + "\tmDisallowLongClick=" + mDisallowLongClick);
+        pw.println(prefix + "\tdisallowGlobalDrag=" + isDisallowGlobalDrag());
+        pw.println(prefix + "\tdisallowLongClick=" + isDisallowLongClick());
     }
 }
