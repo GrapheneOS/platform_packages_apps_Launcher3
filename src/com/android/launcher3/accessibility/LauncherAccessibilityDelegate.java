@@ -178,12 +178,14 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             out.add(mActions.get(ADD_TO_WORKSPACE));
         }
 
-        if (HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
-            if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
-                out.add(mActions.get(COPY));
-            }
-            if (HomeScreenFilesUtils.canPasteFromClipboard(mContext, item)) {
-                out.add(mActions.get(PASTE));
+        if (!item.isDisabled()) {
+            if (HomeScreenFilesProvider.INSTANCE.get(mContext).canCopyToHomeScreen()) {
+                if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
+                    out.add(mActions.get(COPY));
+                }
+                if (HomeScreenFilesUtils.canPasteFromClipboard(mContext, item)) {
+                    out.add(mActions.get(PASTE));
+                }
             }
         }
     }

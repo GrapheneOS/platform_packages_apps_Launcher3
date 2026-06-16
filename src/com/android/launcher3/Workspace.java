@@ -43,6 +43,7 @@ import static com.android.launcher3.LauncherState.SPRING_LOADED;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
+import static com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
@@ -1871,8 +1872,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 new DragPreviewProvider(child), options);
     }
 
-    // Gets ClipData to used for system drag if dragging the item is expected to start a system
-    // drag. Returns null otherwise.
+    /**
+     * Returns ClipData to be used for system drag if dragging the item is expected to start a
+     * system drag. Returns null otherwise.
+     */
     @Nullable
     private ClipData getClipDataForSystemDrag(ItemInfo item) {
         if (!enableSystemDragToOtherApps()) {
@@ -1894,6 +1897,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (!enableTaskbarDragAndDrop()) {
             return null;
         }
+
         String internalMimeType = BaseItemDragListener.getInternalMimeTypeForItem(item);
         if (internalMimeType == null) {
             return null;
@@ -1902,11 +1906,21 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         ClipDescription clipDescription = new ClipDescription("", new String[]{internalMimeType});
         Intent intent = new Intent();
         Bundle wrappedItem = new Bundle();
-        wrappedItem.putBinder(BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO,
-                ObjectWrapper.wrap(item));
-        intent.putExtra(BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO, wrappedItem);
+        wrappedItem.putBinder(EXTRA_WRAPPED_ITEM_INFO, ObjectWrapper.wrap(item));
+        intent.putExtra(EXTRA_WRAPPED_ITEM_INFO, wrappedItem);
 
         return new ClipData(clipDescription, new ClipData.Item(intent));
+    }
+
+    /** Returns extra drag flags to be used for system drag. */
+    private int getExtraDragFlagsForSystemDrag(ItemInfo item) {
+        if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
+            final int uriFlags = DRAG_FLAG_GLOBAL_URI_READ | DRAG_FLAG_GLOBAL_URI_WRITE;
+            return item.isDisabled()
+                    ? DRAG_FLAG_GLOBAL_SAME_APPLICATION | uriFlags
+                    : DRAG_FLAG_GLOBAL | uriFlags;
+        }
+        return DRAG_FLAG_GLOBAL_SAME_APPLICATION;
     }
 
     /**
@@ -1998,10 +2012,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             dv = mLauncher.getActivityComponent().getSystemDragController().startDrag(
                     new SystemDragParams(
                             systemDragClipData,
-                            HomeScreenFilesUtilsKt.isFileSystemItem(dragObject)
-                                    ? DRAG_FLAG_GLOBAL | DRAG_FLAG_GLOBAL_URI_READ
-                                            | DRAG_FLAG_GLOBAL_URI_WRITE
-                                    : DRAG_FLAG_GLOBAL_SAME_APPLICATION,
+                            getExtraDragFlagsForSystemDrag(dragObject),
                             /*closeAllOpenViews=*/ false,
                             requireNonNull(drawable),
                             dragObject,
@@ -2255,6 +2266,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         if (enableFileSystemFoldersAsDropTargets()
+                && !dragInfo.isDisabled()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
@@ -2360,6 +2372,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         if (enableFileSystemFoldersAsDropTargets()
+                && !d.dragInfo.isDisabled()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
