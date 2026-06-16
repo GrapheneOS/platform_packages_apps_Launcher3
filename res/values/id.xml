@@ -46,6 +46,10 @@
     <item type="id" name="action_desktop_top_left" />
     <item type="id" name="action_desktop_bottom_right" />
 
+    <!-- Task menu options -->
+    <item type="id" name="menu_option_split" />
+    <item type="id" name="menu_option_app_info" />
+
     <!-- QSB IDs. DO not change -->
     <item type="id" name="search_container_workspace" />
     <item type="id" name="search_container_all_apps" />

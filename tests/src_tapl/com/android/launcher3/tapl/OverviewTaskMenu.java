@@ -18,6 +18,7 @@ package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.LauncherInstrumentation.eventListToString;
+import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_MODAL_TASK_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_SPLIT_SELECT_ORDINAL;
 
@@ -54,9 +55,9 @@ public final class OverviewTaskMenu {
             boolean[] isDismissEnded = new boolean[]{false};
             final List<Integer> actualEvents = new ArrayList<>();
             mLauncher.executeAndWaitForLauncherEvent(
-                    () ->
-                        mLauncher.waitForObjectInContainer(
-                                mMenu, By.textStartsWith("Split")).click(),
+                    () -> mLauncher.waitForObjectInContainer(mMenu,
+                                    By.res(getOverviewPackageName(), "menu_option_split"))
+                            .click(),
                     event -> {
                         // Wait for state changed to Split Select.
                         if (!isSplitState[0] && mLauncher.isSwitchToStateEvent(event,
@@ -107,7 +108,9 @@ public final class OverviewTaskMenu {
                      mLauncher.getContextTracker().addContextLayer(
                              "before tapping the app info menu item")) {
             mLauncher.executeAndWaitForOverviewExit(
-                    () -> mLauncher.findObjectInContainer(mMenu, By.text("App info")).click(),
+                    () -> mLauncher.findObjectInContainer(mMenu,
+                                    By.res(getOverviewPackageName(), "menu_option_app_info"))
+                            .click(),
                     "tapped app info menu item",
                     mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()
                             ? ToState.DESK : ToState.APP);

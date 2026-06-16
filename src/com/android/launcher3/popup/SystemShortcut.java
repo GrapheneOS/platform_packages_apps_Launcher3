@@ -143,6 +143,12 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     public StringContainer getLabel() {
         return mLabel;
     }
+
+    /** @return the view id to associate with this shortcut in the task menu **/
+    public int getMenuOptionViewId() {
+        return View.NO_ID;
+    }
+
     public void setIconAndLabelFor(View iconView, TextView labelView) {
         iconView.setBackgroundResource(mIconResId);
         labelView.setText(mLabel.getText(iconView.getContext()));
@@ -231,6 +237,11 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         public AppInfo(T target, ItemInfo itemInfo, @NonNull View originalView) {
             super(getDrawableId(), R.string.app_info_drop_target_label, target,
                     itemInfo, originalView);
+        }
+
+        @Override
+        public int getMenuOptionViewId() {
+            return R.id.menu_option_app_info;
         }
 
         /**

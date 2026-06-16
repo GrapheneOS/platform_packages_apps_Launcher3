@@ -136,6 +136,11 @@ public interface TaskShortcutFactory {
         }
 
         @Override
+        public int getMenuOptionViewId() {
+            return R.id.menu_option_split;
+        }
+
+        @Override
         public void onClick(View view) {
             RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
             if (recentsView != null) {
