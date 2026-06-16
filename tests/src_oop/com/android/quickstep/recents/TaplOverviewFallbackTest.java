@@ -16,7 +16,6 @@
 package com.android.quickstep.recents;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
 
@@ -37,6 +36,7 @@ import com.android.launcher3.tapl.BaseOverview;
 import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.util.TestConstants;
+import com.android.launcher3.util.rule.ScreenRecordRule;
 import com.android.quickstep.AbstractQuickStepTest;
 
 import org.junit.Before;
@@ -93,6 +93,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
     }
 
     @Test
+    @ScreenRecordRule.ScreenRecord // b/506940384
     public void testOverview() throws Exception {
         startAppFast(resolveSystemApp(Intent.CATEGORY_APP_CALCULATOR), /* forceFullScreen= */ true);
         startTestActivity(9, /* forceFullScreen= */ true);
