@@ -16,6 +16,7 @@
 
 package com.android.quickstep.recents
 
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.platform.test.annotations.LargeTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
@@ -36,8 +37,8 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
     override fun setUp() {
         super.setUp()
         clearAllRecentTasks()
-        startTestActivity(2)
-        startTestActivity(3)
+        startTestActivity(2, WINDOWING_MODE_FREEFORM)
+        startTestActivity(3, WINDOWING_MODE_FREEFORM)
     }
 
     @Test
