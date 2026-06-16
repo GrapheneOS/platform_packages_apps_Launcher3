@@ -543,7 +543,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      *                 1 => use in-app layout
      */
     public void onTaskbarInAppDisplayProgressUpdate(float progress, int progressIndex) {
-        if (isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
+        if (mControllers != null && isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
             mControllers.bubbleControllers.ifPresent(
                     c ->
                             c.bubbleStashController.setInAppDisplayOverrideProgress(
