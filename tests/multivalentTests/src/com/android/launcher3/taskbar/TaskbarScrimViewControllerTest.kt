@@ -36,6 +36,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXPANDED_SCRIM_ALPHA
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +87,42 @@ class TaskbarScrimViewControllerTest {
     @TaskbarMode(PINNED)
     fun testOnTaskbarVisibilityChanged_pinnedTaskbarVisibleWithBubblesExpanded_showsScrim() {
         runOnTaskbarUiThreadSync {
+            scrimViewController.updateStateForSysuiFlags(SYSUI_STATE_BUBBLES_EXPANDED, true)
+            scrimViewController.onTaskbarVisibilityChanged(VISIBLE)
+            animatorTestRule.advanceTimeBy(animationDuration)
+        }
+
+        assertThat(scrimViewController.scrimAlpha).isEqualTo(BUBBLE_BAR_EXPANDED_SCRIM_ALPHA)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @TaskbarMode(PINNED)
+    fun testOnTaskbarVisibilityChanged_pinnedTaskbarVisibleWithBubblesExpandedAndScrimDisabled_noScrim() {
+        runOnTaskbarUiThreadSync {
+            val bubbleFeatureConfig = FakeBubbleFeatureConfig()
+            bubbleFeatureConfig.isScrimEnabled = false
+            taskbarUnitTestRule.activityContext.overrideBubbleFeatureConfigForTests(
+                bubbleFeatureConfig
+            )
+            scrimViewController.updateStateForSysuiFlags(SYSUI_STATE_BUBBLES_EXPANDED, true)
+            scrimViewController.onTaskbarVisibilityChanged(VISIBLE)
+            animatorTestRule.advanceTimeBy(animationDuration)
+        }
+
+        assertThat(scrimViewController.scrimAlpha).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @TaskbarMode(PINNED)
+    fun testOnTaskbarVisibilityChanged_pinnedTaskbarVisibleWithBubblesExpandedAndScrimEnabled_showsScrim() {
+        runOnTaskbarUiThreadSync {
+            val bubbleFeatureConfig = FakeBubbleFeatureConfig()
+            bubbleFeatureConfig.isScrimEnabled = true
+            taskbarUnitTestRule.activityContext.overrideBubbleFeatureConfigForTests(
+                bubbleFeatureConfig
+            )
             scrimViewController.updateStateForSysuiFlags(SYSUI_STATE_BUBBLES_EXPANDED, true)
             scrimViewController.onTaskbarVisibilityChanged(VISIBLE)
             animatorTestRule.advanceTimeBy(animationDuration)
