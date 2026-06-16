@@ -61,14 +61,10 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
     fun stateTransitionComplete_stateDefault() {
         stateListener.onStateTransitionComplete(RecentsState.DEFAULT)
         runOnTaskbarUiThreadSync {
-            // verify dragging disabled
-            verify(taskbarDragController, times(1)).setDisallowGlobalDrag(true)
-            verify(taskbarAllAppsController, times(1)).setDisallowGlobalDrag(true)
-            // verify long click enabled
-            verify(taskbarDragController, times(1)).setDisallowLongClick(false)
-            verify(taskbarAllAppsController, times(1)).setDisallowLongClick(false)
-            // verify split selection enabled
-            assertThat(fallbackTaskbarUIController.allowInitialSplitSelection).isTrue()
+            val interactionPolicyController = taskbarControllers.taskbarInteractionPolicyController
+            assertThat(interactionPolicyController.disallowGlobalDrag).isTrue()
+            assertThat(interactionPolicyController.disallowLongClick).isFalse()
+            assertThat(interactionPolicyController.allowInitialSplitSelection).isTrue()
         }
     }
 
@@ -76,14 +72,10 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
     fun stateTransitionComplete_stateSplitSelect() {
         stateListener.onStateTransitionComplete(RecentsState.OVERVIEW_SPLIT_SELECT)
         runOnTaskbarUiThreadSync {
-            // verify dragging disabled
-            verify(taskbarDragController, times(1)).setDisallowGlobalDrag(false)
-            verify(taskbarAllAppsController, times(1)).setDisallowGlobalDrag(false)
-            // verify long click enabled
-            verify(taskbarDragController, times(1)).setDisallowLongClick(true)
-            verify(taskbarAllAppsController, times(1)).setDisallowLongClick(true)
-            // verify split selection enabled
-            assertThat(fallbackTaskbarUIController.allowInitialSplitSelection).isFalse()
+            val interactionPolicyController = taskbarControllers.taskbarInteractionPolicyController
+            assertThat(interactionPolicyController.disallowGlobalDrag).isFalse()
+            assertThat(interactionPolicyController.disallowLongClick).isTrue()
+            assertThat(interactionPolicyController.allowInitialSplitSelection).isFalse()
         }
     }
 }

@@ -40,6 +40,18 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     private var launcherState: LauncherState? = null
     private var recentsState: RecentsState? = null
 
+    /** Whether global drag is disallowed. */
+    public var disallowGlobalDrag: Boolean = false
+        private set
+
+    /** Whether long click is disallowed. */
+    public var disallowLongClick: Boolean = false
+        private set
+
+    /** Whether initial split selection is allowed. */
+    public var allowInitialSplitSelection: Boolean = false
+        private set
+
     /** Initializes the controller. */
     fun init(controllers: TaskbarControllers) {
         this.controllers = controllers
@@ -78,15 +90,9 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     }
 
     private fun updateState() {
-        val disallowGlobalDrag = calculateDisallowGlobalDrag()
-        val disallowLongClick = calculateDisallowLongClick()
-        val disallowInitialSplitSelection = calculateDisallowInitialSplitSelection()
-
-        controllers.taskbarDragController.setDisallowGlobalDrag(disallowGlobalDrag)
-        controllers.taskbarDragController.setDisallowLongClick(disallowLongClick)
-        controllers.taskbarAllAppsController.setDisallowGlobalDrag(disallowGlobalDrag)
-        controllers.taskbarAllAppsController.setDisallowLongClick(disallowLongClick)
-        controllers.uiController.setAllowInitialSplitSelection(!disallowInitialSplitSelection)
+        disallowGlobalDrag = calculateDisallowGlobalDrag()
+        disallowLongClick = calculateDisallowLongClick()
+        allowInitialSplitSelection = !calculateDisallowInitialSplitSelection()
     }
 
     private fun calculateDisallowGlobalDrag(): Boolean {
@@ -109,6 +115,9 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     }
 
     override fun dumpLogs(prefix: String, pw: PrintWriter) {
-      // No-op.
+        pw.println("${prefix}TaskbarInteractionPolicyController:")
+        pw.println("$prefix\tdisallowGlobalDrag=$disallowGlobalDrag")
+        pw.println("$prefix\tdisallowLongClick=$disallowLongClick")
+        pw.println("$prefix\tallowInitialSplitSelection=$allowInitialSplitSelection")
     }
 }
