@@ -21,6 +21,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -44,7 +45,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.times
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.launcher3.R
+import com.android.launcher3.util.compose.testTag
+import com.android.launcher3.util.compose.testTagContainer
 import com.android.quickstep.task.thumbnail.TaskHeaderUiState
 
 /**
@@ -66,14 +68,16 @@ import com.android.quickstep.task.thumbnail.TaskHeaderUiState
 fun TaskHeader(state: TaskHeaderUiState, modifier: Modifier = Modifier) {
     when (state) {
         is TaskHeaderUiState.ThumbnailHeader -> {
-            TaskHeaderContent(
-                title = state.title,
-                description = state.contentDescription,
-                icon = state.icon,
-                onClickClose = state.onClickClose,
-                // required for TAPL, see [OverviewTask.getDesktopThumbnailViewHeader]
-                modifier = modifier.testTag("task_header_view"),
-            )
+            Box(modifier.testTagContainer()) {
+                TaskHeaderContent(
+                    title = state.title,
+                    description = state.contentDescription,
+                    icon = state.icon,
+                    onClickClose = state.onClickClose,
+                    // required for TAPL, see [OverviewTask.getDesktopThumbnailViewHeader]
+                    modifier = Modifier.testTag("task_header_view"),
+                )
+            }
         }
         is TaskHeaderUiState.HideHeader -> {
             // Renders nothing

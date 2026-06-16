@@ -26,10 +26,10 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import com.android.compose.theme.PlatformTheme
 import com.android.launcher3.imagecomparison.ComposableBasedImageTest
+import com.android.launcher3.imagecomparison.onNodeWithTag
 import com.android.quickstep.task.thumbnail.SplashHelper.createSplash
 import com.android.quickstep.views.composable.TaskHeader
 import org.junit.Test
@@ -74,7 +74,7 @@ class TaskHeaderScreenshotTest(emulationSpec: DeviceEmulationSpec) :
     }
 
     @Test
-    fun focusedState() {
+    fun closeButtonFocusedState() {
         screenshotRule.screenshotTest(
             "focusedState",
             beforeScreenshot = {
