@@ -1476,7 +1476,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (hasAnyFlag(FLAG_STASHED_IME) != shouldStashForIme) {
             updateStateForFlag(FLAG_STASHED_IME, shouldStashForIme);
             applyState(TASKBAR_STASH_DURATION_FOR_IME, getTaskbarStashStartDelayForIme());
-        } else {
+        } else if (!hasAnyFlag(FLAG_IGNORE_IN_APP)) {
             applyState(mControllers.taskbarOverlayController.getCloseDuration());
         }
     }
