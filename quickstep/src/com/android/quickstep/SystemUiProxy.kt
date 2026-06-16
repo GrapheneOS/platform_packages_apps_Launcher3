@@ -84,6 +84,7 @@ import com.android.systemui.unfold.config.ResourceUnfoldTransitionConfig
 import com.android.systemui.unfold.progress.IUnfoldAnimation
 import com.android.systemui.unfold.progress.IUnfoldTransitionListener
 import com.android.wm.shell.back.IBackAnimation
+import com.android.wm.shell.bubbles.IBubbleRootTaskProvider
 import com.android.wm.shell.bubbles.IBubbles
 import com.android.wm.shell.bubbles.IBubblesListener
 import com.android.wm.shell.common.pip.IPip
@@ -161,6 +162,13 @@ constructor(
             mapper = IBubblesListener.Stub::asInterface,
             onFirstRegister = { bubbles?.registerBubbleListener(it) },
             onLastUnregister = { bubbles?.unregisterBubbleListener(it) },
+        )
+
+    val bubbleRootTaskProviderListener =
+        OneWayBinderList(
+            mapper = IBubbleRootTaskProvider.Stub::asInterface,
+            onFirstRegister = { bubbles?.registerBubbleRootTaskProvider(it) },
+            onLastUnregister = { bubbles?.unregisterBubbleRootTaskProvider(it) },
         )
 
     val splitScreenListeners =
@@ -347,6 +355,7 @@ constructor(
         // re-attach the listeners once missing due to setProxy has not been initialized yet.
         pipAnimationListeners.triggerRegisterEvent()
         bubblesListeners.triggerRegisterEvent()
+        bubbleRootTaskProviderListener.triggerRegisterEvent()
         splitScreenListeners.triggerRegisterEvent()
         splitSelectListeners.triggerRegisterEvent()
         startingWindowListeners.triggerRegisterEvent()
