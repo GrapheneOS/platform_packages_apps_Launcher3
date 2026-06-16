@@ -1473,6 +1473,38 @@ class TaskbarStashControllerTest {
         // Taskbar should still remain unstashed after transition ends
         assertThat(stashController.isStashed).isFalse()
     }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    fun testOnImeInsetChanged_duringAppLaunchWithIgnoreInApp_remainsUnstashed() {
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.applyState(0)
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        // Simulate app launch starting where FLAG_IN_APP is false but
+        // FLAG_STASHED_IN_APP_AUTO is set.
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_IGNORE_IN_APP, true)
+            stashController.updateStateForFlag(FLAG_IN_APP, false)
+            stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, true)
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        // Simulate window layout traversal invoking onImeInsetChanged
+        runOnTaskbarUiThreadSync {
+            stashController.onImeInsetChanged()
+            animatorTestRule.advanceTimeBy(0)
+        }
+
+        // Taskbar should not be stashed when the IME inset change is called.
+        assertThat(stashController.isStashed).isFalse()
+    }
 }
 
 private fun TaskbarStashController.updateStateForFlag(flag: Int, value: Boolean) {
