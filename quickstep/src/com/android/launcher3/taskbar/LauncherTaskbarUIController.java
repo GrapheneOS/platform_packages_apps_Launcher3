@@ -73,6 +73,7 @@ import kotlin.Unit;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * A data source which integrates with a Launcher instance
@@ -819,5 +820,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         if (isInMinusOneUi()) {
             mIgnoreOverlayUpdateOnHomePress = true;
         }
+    }
+
+    /** Adds the given item to the home screen workspace. */
+    public void addToHomeScreen(ItemInfo item, Consumer<Boolean> callback) {
+        mLauncher.addToWorkspace(item, /* accessibility= */ false, callback);
     }
 }

@@ -26,6 +26,7 @@ import android.util.Log
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Flags.allAppsSurface
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -34,7 +35,6 @@ import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDIC
 import com.android.launcher3.R
 import com.android.launcher3.SecondaryDropTarget
 import com.android.launcher3.Utilities
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
@@ -116,7 +116,8 @@ constructor(
 
     @VisibleForTesting
     fun getWidgetsTarget(itemInfo: ItemInfo): PopupData? {
-        if (!activity.content.isContainerSupported(CONTAINER_DESKTOP)) return null
+        if (!activity.content.isContainerSupported(CONTAINER_DESKTOP) && !allAppsSurface())
+            return null
         val key = PackageUserKey.fromItemInfo(itemInfo) ?: return null
         if (homeRepo.allWidgets.value.findAllWidgetsForPackageUser(key).isEmpty()) return null
         return PopupData(
@@ -323,19 +324,17 @@ constructor(
         if (itemInfo !is ItemInfoWithIcon) return null
         if (itemInfo.runtimeStatusFlags.and(FLAG_NOT_PINNABLE) != 0) return null
         if (!itemInfo.isInAllApps) return null
-        if (!activity.content.isContainerSupported(CONTAINER_DESKTOP)) return null
-
-        val accessibilityDelegate = activity.accessibilityDelegate
-        if (accessibilityDelegate !is LauncherAccessibilityDelegate) return null
+        if (!activity.content.isContainerSupported(CONTAINER_DESKTOP) && !allAppsSurface())
+            return null
 
         return PopupData(
             iconResId = R.drawable.ic_plus,
-            labelResId = R.string.action_add_to_workspace,
+            labelResId = R.string.add_to_home_screen,
             category = PopupCategory.SYSTEM_SHORTCUT,
             eventId = LauncherEvent.LAUNCHER_TAP_TO_ADD_TO_HOME_SCREEN_FROM_ALL_APPS,
             type = "add_to_home",
-        ) { _, item, _ ->
-            accessibilityDelegate.addToWorkspace(item, false) {}
+        ) { activityContext, item, _ ->
+            activityContext.addToWorkspace(item) {}
         }
     }
 }

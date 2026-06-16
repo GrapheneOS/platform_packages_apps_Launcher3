@@ -106,6 +106,7 @@ import com.android.launcher3.widget.LauncherWidgetHolder;
 import com.android.launcher3.widget.picker.model.WidgetPickerDataProvider;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -639,4 +640,9 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             return null;
         }
     }
+
+    /**
+     * Adds the given item to the home screen workspace.
+     */
+    default void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {}
 }
