@@ -42,7 +42,6 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
 import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
 import com.android.launcher3.AbstractFloatingViewHelper
-import com.android.launcher3.Flags.hideAutomatedTasksInOverview
 import com.android.launcher3.PagedView.INVALID_PAGE
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.debugLog
@@ -116,12 +115,10 @@ constructor(
     var launchingTaskView: TaskView? = null
 
     init {
-        if (hideAutomatedTasksInOverview()) {
-            automationChangesClosable =
-                automationRepository.automatedPackages.changes.forEach(uiExecutor) {
-                    dismissAutomatedTasks(it)
-                }
-        }
+        automationChangesClosable =
+            automationRepository.automatedPackages.changes.forEach(uiExecutor) {
+                dismissAutomatedTasks(it)
+            }
     }
 
     private fun dismissAutomatedTasks(change: AutomationChange) {

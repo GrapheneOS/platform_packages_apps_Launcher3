@@ -20,7 +20,6 @@ import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.Flags.FLAG_ENABLE_LATER_IS_LOCKED_CHECK;
-import static com.android.launcher3.Flags.FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
@@ -532,7 +531,6 @@ public class RecentTasksListTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW)
     public void loadTasksInBackground_desktopTask_filterOutAutomatedTasks() throws Exception {
         List<TaskInfo> tasksInDefaultDesk1 = Arrays.asList(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
@@ -572,7 +570,6 @@ public class RecentTasksListTest {
 
 
     @Test
-    @EnableFlags(FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW)
     public void loadTasksInBackground_splitTask_filterOutAutomatedTasks() throws Exception {
         GroupedTaskInfo recentTaskInfo1 = GroupedTaskInfo.forSplitTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
@@ -648,7 +645,6 @@ public class RecentTasksListTest {
 
 
     @Test
-    @EnableFlags(FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW)
     public void loadTasksInBackground_singleTask_filterOutOnlyAutomatedTasks() throws Exception {
         GroupedTaskInfo recentTaskInfo1 = GroupedTaskInfo.forFullscreenTasks(
                 createRecentTaskInfo(/* taskId = */ 1, DEFAULT_DISPLAY,
@@ -737,7 +733,6 @@ public class RecentTasksListTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW)
     public void loadTasksInBackground_launchExcludedTaskFromHome_ExcludedTaskLaunchesAutomatedTask()
             throws Exception {
         // Task 1: NOT visible (from home), NOT Automated -> this should be SHOWN
@@ -773,7 +768,6 @@ public class RecentTasksListTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HIDE_AUTOMATED_TASKS_IN_OVERVIEW)
     public void loadTasksInBackground_launchExcludedTaskFromAutomatedTask_excludedTaskIsShown()
             throws Exception {
         // Task 1: NOT visible, NOT Automated -> should be SHOWN
