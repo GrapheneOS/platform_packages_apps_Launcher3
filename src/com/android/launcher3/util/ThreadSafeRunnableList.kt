@@ -41,6 +41,9 @@ class ThreadSafeRunnableList {
     @AnyThread
     fun removeTask(task: Runnable) = synchronized(lock) { tasks?.removeIf { it.second == task } }
 
+    /** Discards all tasks that have not yet been executed. */
+    @AnyThread fun removeAll() = synchronized(lock) { tasks?.clear() }
+
     /**
      * Completes the queue, executing all previously added tasks, and causing any future addition to
      * immediately get executed

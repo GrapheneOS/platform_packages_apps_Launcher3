@@ -306,6 +306,7 @@ class WorkspaceLongPressOptionsTest {
         // Mock launcher.
         val launcher =
             mock<Launcher> {
+                on { it.asContext() } doAnswer { it.mock as Context }
                 on { it.applicationContext } doReturn app
                 on { it.workspace } doReturn workspace
                 on { it.resources } doReturn app.resources
