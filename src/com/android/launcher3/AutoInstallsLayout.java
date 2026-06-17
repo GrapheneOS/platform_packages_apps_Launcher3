@@ -45,8 +45,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.XmlRes;
 
-import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.LauncherPrefs;
+import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
@@ -54,6 +54,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.qsb.OseCustomWidget;
 import com.android.launcher3.shortcuts.ShortcutKey;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.Partner;
@@ -305,6 +306,16 @@ public class AutoInstallsLayout {
     protected int parseAndAddNode(
             XmlElement element, ArrayMap<String, TagParser> tagParserMap)
             throws XmlPullParserException, IOException {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                    "parseAndAddNode: name=" + element.getName()
+                    + ", package=" + element.get("packageName")
+                    + ", class=" + element.get("className")
+                    + ", container=" + element.get("container")
+                    + ", screen=" + element.get("screen")
+                    + ", x=" + element.get("x")
+                    + ", y=" + element.get("y"));
+        }
 
         if (TAG_INCLUDE.equals(element.getName())) {
             final int resId = element.getResource(ATTR_WORKSPACE, 0);
@@ -520,6 +531,10 @@ public class AutoInstallsLayout {
         public int parseAndAdd(XmlElement element)
                 throws XmlPullParserException, IOException {
             ComponentName cn = getComponentName(element);
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                        "PendingWidgetParser.parseAndAdd: cn=" + cn);
+            }
             if (cn == null) {
                 if (LOGD) Log.d(TAG, "Skipping invalid <appwidget> with no component");
                 return -1;
@@ -544,6 +559,11 @@ public class AutoInstallsLayout {
         }
 
         protected int verifyAndInsert(ComponentName cn, Bundle extras) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                        "PendingWidgetParser.verifyAndInsert: cn=" + cn
+                        + ", values=" + mValues);
+            }
             mValues.put(Favorites.APPWIDGET_PROVIDER, cn.flattenToString());
             mValues.put(Favorites.RESTORED,
                     LauncherAppWidgetInfo.FLAG_ID_NOT_VALID
