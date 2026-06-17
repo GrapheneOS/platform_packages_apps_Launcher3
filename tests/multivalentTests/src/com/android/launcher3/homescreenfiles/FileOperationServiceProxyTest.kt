@@ -388,9 +388,10 @@ class FileOperationServiceProxyTest {
         val futures = proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath)
 
         // Mock file operation result.
-        val createdUrisDstList = ArrayList<Uri>()
-        val createdUrisSrcList = ArrayList<Uri>()
-        val failedUris = ArrayList<Uri>()
+        // NOTE: Lists are pre-populated to verify unexpected results are ignored.
+        val createdUrisDstList = ArrayList<Uri>().apply { add(mock()) }
+        val createdUrisSrcList = ArrayList<Uri>().apply { add(mock()) }
+        val failedUris = ArrayList<Uri>().apply { add(mock()) }
         val notifyFileOperationResult = { what: Int ->
             handler.allValues.firstOrNull()?.run {
                 dispatchMessageImpl(
@@ -411,6 +412,12 @@ class FileOperationServiceProxyTest {
         // NOTE: Futures do not complete until file operation results are received.
         futures.forEachIndexed { index, future ->
             assertThat(future.isDone).isFalse()
+
+            // Append some unexpected results to verify they are ignored.
+            createdUrisDstList.add(mock())
+            createdUrisSrcList.add(mock())
+            failedUris.add(mock())
+
             val testCase = testCases[index]
             if (!testCase.isDropped) {
                 when {
