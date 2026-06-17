@@ -23,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 
+import com.android.launcher3.testing.shared.TestProtocol;
 import org.junit.runner.Description;
 import org.junit.runner.notification.RunListener;
 import org.mockito.Mockito;
@@ -33,7 +34,15 @@ import java.util.concurrent.ExecutorService;
 public class GlobalTestRunListener extends RunListener {
     private static final String TAG = "GlobalTestRunListener";
 
-    /**
+    @Override
+    public void testRunStarted(Description description) throws Exception {
+        // Enable debug tracing in the Launcher code for all unit tests.
+        TestProtocol.sDebugTracing = true;
+
+        super.testRunStarted(description);
+    }
+
+  /**
      * See {@link RunListener#testFinished} which executes per atomic test.
      * {@link RunListener#testSuiteFinished} which executes per test suite. Test suite = test class
      * in this context.
