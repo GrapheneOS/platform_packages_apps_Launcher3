@@ -178,9 +178,10 @@ constructor(
     }
 
     override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
-        if (itemInfo.isFileSystemItem()) {
+        if (itemInfo.isFileSystemItem() && !itemInfo.isDisabled) {
             buildList {
                 add(openHomeScreenFile)
+
                 if (HomeScreenFilesProvider.INSTANCE[context].canCopyToHomeScreen()) {
                     if (itemInfo.isFileSystemFolderItem()) {
                         add(
@@ -199,6 +200,7 @@ constructor(
                         add(pasteFileSystemItem)
                     }
                 }
+
                 if (enableHomeScreenFilesRenaming()) {
                     add(renameFileSystemItem)
                 }
