@@ -67,6 +67,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_AC
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -925,6 +926,22 @@ class TaskbarActivityContextTest {
             .isEqualTo(0)
         assertThat(lp.flags and android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
             .isEqualTo(0)
+    }
+
+    @Test
+    fun isBubbleScrimEnabled_flagEnabled() {
+        val bubbleFeatureConfig = FakeBubbleFeatureConfig()
+        bubbleFeatureConfig.isScrimEnabled = true
+        activityContext.overrideBubbleFeatureConfigForTests(bubbleFeatureConfig)
+        assertThat(activityContext.isBubbleScrimEnabled()).isTrue()
+    }
+
+    @Test
+    fun isBubbleScrimEnabled_flagDisabled() {
+        val bubbleFeatureConfig = FakeBubbleFeatureConfig()
+        bubbleFeatureConfig.isScrimEnabled = false
+        activityContext.overrideBubbleFeatureConfigForTests(bubbleFeatureConfig)
+        assertThat(activityContext.isBubbleScrimEnabled()).isFalse()
     }
 
     @Test
