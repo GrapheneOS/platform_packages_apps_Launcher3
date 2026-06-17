@@ -18,6 +18,7 @@ package com.android.quickstep;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.app.animation.Interpolators.LINEAR;
+import static com.android.launcher3.Flags.enableDismissWidgetPickerAsSystemDialog;
 import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.LauncherState.BACKGROUND_APP;
 import static com.android.launcher3.LauncherState.NORMAL;
@@ -231,6 +232,10 @@ public final class LauncherActivityInterface extends
             return launcher;
         }
         if (isInMinusOne()) {
+            return launcher;
+        }
+        if (enableDismissWidgetPickerAsSystemDialog()
+                && launcher.getActivityComponent().getWidgetPickerTracker().isWidgetPickerOpen()) {
             return launcher;
         }
 
