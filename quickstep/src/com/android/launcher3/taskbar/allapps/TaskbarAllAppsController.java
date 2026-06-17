@@ -172,6 +172,9 @@ public final class TaskbarAllAppsController {
         } else {
             mControllers.taskbarEduTooltipController.hide();
             mControllers.taskbarPopupController.maybeCloseMultiInstanceMenu();
+            if (Flags.fixNotificationShadeIntegration()) {
+                mControllers.taskbarActivityContext.collapseSysUiPanels();
+            }
             show(true, showKeyboard);
         }
     }

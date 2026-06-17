@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar
 
 import android.app.ActivityOptions
+import android.app.StatusBarManager
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
@@ -34,6 +35,7 @@ import android.view.View
 import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Flags.FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_ON_TASKBAR_CLICK
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.TaskItemInfo
@@ -63,6 +65,7 @@ import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.Task.TaskKey
 import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
@@ -982,5 +985,33 @@ class TaskbarActivityContextTest {
         }
 
         assertThat(activityContext.isQuickActionsOverlayShowing).isTrue()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_ON_TASKBAR_CLICK)
+    fun collapseSysUiPanels_flagDisabled_doesNotCollapsePanels() {
+        val mockStatusBarManager = mock<StatusBarManager>()
+        context.base.spyServiceForChildren(StatusBarManager::class.java) { mockStatusBarManager }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.updateSysuiStateFlags(SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE, false)
+            activityContext.collapseSysUiPanels()
+        }
+
+        verify(mockStatusBarManager, never()).collapsePanels()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_ON_TASKBAR_CLICK)
+    fun collapseSysUiPanels_flagEnabled_collapsesPanels() {
+        val mockStatusBarManager = mock<StatusBarManager>()
+        context.base.spyServiceForChildren(StatusBarManager::class.java) { mockStatusBarManager }
+
+        runOnTaskbarUiThreadSync {
+            activityContext.updateSysuiStateFlags(SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE, false)
+            activityContext.collapseSysUiPanels()
+        }
+
+        verify(mockStatusBarManager).collapsePanels()
     }
 }
