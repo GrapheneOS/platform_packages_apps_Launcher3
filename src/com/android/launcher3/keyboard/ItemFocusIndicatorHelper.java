@@ -28,6 +28,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.FloatProperty;
 import android.view.View;
+import android.view.ViewTreeObserver;
 
 import com.android.launcher3.R;
 
@@ -95,6 +96,9 @@ public abstract class ItemFocusIndicatorHelper<T> implements AnimatorUpdateListe
     private float mRadius;
     private float mInnerRadius;
 
+    private final ViewTreeObserver.OnWindowFocusChangeListener mWindowFocusListener =
+            this::onWindowFocusChanged;
+
     public ItemFocusIndicatorHelper(View container, int... colors) {
         mContainer = container;
 
@@ -121,6 +125,25 @@ public abstract class ItemFocusIndicatorHelper<T> implements AnimatorUpdateListe
 
         setAlpha(0);
         mShift = 0;
+
+        mContainer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnWindowFocusChangeListener(mWindowFocusListener);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnWindowFocusChangeListener(mWindowFocusListener);
+            }
+        });
+        if (mContainer.isAttachedToWindow()) {
+            mContainer.getViewTreeObserver().addOnWindowFocusChangeListener(mWindowFocusListener);
+        }
+    }
+
+    private void onWindowFocusChanged(boolean hasWindowFocus) {
+        invalidateDirty();
     }
 
     protected void setAlpha(float alpha) {
