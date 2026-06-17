@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.quickstep;
+package com.android.quickstep.views;
 
 import static com.android.quickstep.TaskViewTestDIHelpers.mockRecentsModel;
 
@@ -35,9 +35,9 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.launcher3.util.SandboxContext;
+import com.android.quickstep.DaggerTaskViewTestComponent;
 import com.android.quickstep.task.thumbnail.TaskContentView;
 import com.android.quickstep.util.BorderAnimator;
-import com.android.quickstep.views.TaskView;
 
 import org.junit.Before;
 import org.junit.Rule;
