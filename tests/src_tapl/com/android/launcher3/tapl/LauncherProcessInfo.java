@@ -565,6 +565,11 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_STOP_EVENT_LOGGING);
     }
 
+    /** Stops the live tile. */
+    public void finishRecentsAnimation() {
+        getTestInfo(TestProtocol.REQUEST_FINISH_RECENTS_ANIMATION);
+    }
+
     int getCellLayoutBoarderHeight() {
         return getTestInfoInt(TestProtocol.REQUEST_CELL_LAYOUT_BOARDER_HEIGHT);
     }

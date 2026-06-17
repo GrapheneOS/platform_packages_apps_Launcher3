@@ -118,7 +118,7 @@ public final class LauncherInstrumentation {
     static final Pattern EVENT_START = Pattern.compile("start:");
     private static final Pattern EVENT_KEY_BACK_UP =
             getKeyEventPattern("ACTION_UP", "KEYCODE_BACK");
-    private static final Pattern EVENT_ON_BACK_INVOKED = Pattern.compile("onBackInvoked");
+    static final Pattern EVENT_ON_BACK_INVOKED = Pattern.compile("onBackInvoked");
 
     private Boolean mIsLauncher3;
     private long mTestStartTime = -1;

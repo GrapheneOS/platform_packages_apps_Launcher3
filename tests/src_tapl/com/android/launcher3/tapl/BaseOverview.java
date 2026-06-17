@@ -19,6 +19,7 @@ package com.android.launcher3.tapl;
 import static android.view.KeyEvent.KEYCODE_ESCAPE;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
+import static com.android.launcher3.tapl.LauncherInstrumentation.EVENT_ON_BACK_INVOKED;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.eventListToString;
@@ -746,6 +747,35 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         }
     }
 
+    /**
+     * Presses back to dismiss Overview and go back to Workspace.
+     */
+    public Workspace pressBackToWorkspace() {
+        try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
+             LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                     "pressing back to workspace")) {
+            if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+            }
+            mLauncher.executeAndWaitForOverviewExit(
+                    () -> mLauncher.pressBackImpl(),
+                    "pressing back",
+                    ToState.HOME);
+            return new Workspace(mLauncher);
+        }
+    }
+
+    /**
+     * Presses back to dismiss Overview and go back to the launched app.
+     */
+    public LaunchedAppState pressBackToLaunchedApp() {
+        // Check EVENT_ON_BACK_INVOKED post events because the signal is expected after launch
+        return getCurrentTask().launch(
+                () -> mLauncher.pressBackImpl(/* expectBackEvent= */ false), "pressing back",
+                /* additionalPreEvents= */ List.of(),
+                /* additionalPostEvents= */ List.of(EVENT_ON_BACK_INVOKED));
+    }
+
     private void verifyActionsViewVisibility() {
         // If no running tasks, no need to verify actions view visibility.
         if (getTasks().isEmpty()) {
@@ -807,6 +837,17 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             }
         }
         return null;
+    }
+
+    /**
+     * Invalidates the live tile task, indicating that the live tile is no longer active.
+     */
+    public BaseOverview stopLiveTile() {
+        mLauncher.getLauncherProcessInfo().finishRecentsAnimation();
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "stopping live tile")) {
+            return new BaseOverview(mLauncher, /*launchedFromApp=*/ false);
+        }
     }
 
     protected boolean isLiveTile(UiObject2 task) {

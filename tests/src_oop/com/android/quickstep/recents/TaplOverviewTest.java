@@ -33,12 +33,14 @@ import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Until;
 
+import com.android.launcher3.tapl.BaseOverview;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewActions;
 import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
+import com.android.quickstep.NavigationModeSwitchRule;
 import com.android.quickstep.NavigationModeSwitchRule.NavigationModeSwitch;
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch;
 
@@ -129,6 +131,36 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         } finally {
             mLauncher.setIgnoreTaskbarVisibility(false);
         }
+    }
+
+    @Test
+    @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.THREE_BUTTON)
+    @PortraitLandscape
+    public void testPressBackFromHomeOverviewReturnsToHome() {
+        startTestActivity(3);
+        mLauncher.goHome().switchToOverview().pressBackToWorkspace();
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @PortraitLandscape
+    public void testPressBackFromAppOverviewReturnsToApp() {
+        startTestActivity(3);
+        mLauncher.getLaunchedAppState().switchToOverview().pressBackToLaunchedApp();
+        assertTestActivityIsRunning(3,
+                "TestActivity3 should be running after pressing back from Overview");
+    }
+
+    @Test
+    @NavigationModeSwitch
+    @PortraitLandscape
+    public void testPressBackFromAppOverviewRecentsAnimationFinishedReturnsToApp() {
+        startTestActivity(3);
+        BaseOverview overview = mLauncher.getLaunchedAppState().switchToOverview();
+
+        overview.stopLiveTile().pressBackToLaunchedApp();
+        assertTestActivityIsRunning(3,
+                "TestActivity3 should be running after pressing back from Overview");
     }
 
     @Test
