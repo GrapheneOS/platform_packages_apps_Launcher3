@@ -107,7 +107,7 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
     @Override
     protected Unit onTaskLaunchAnimationEnd(boolean success) {
         if (success) {
-            getStateManager().moveToRestState();
+            getStateManager().moveToRestState(/* isAnimated= */ false);
         } else {
             LauncherState state = getStateManager().getState();
             mContainer.getAllAppsController().setState(state);
