@@ -839,16 +839,6 @@ flag {
 }
 
 flag {
-  name: "enable_dismiss_widget_picker_as_system_dialog"
-  namespace: "launcher"
-  description: "Dismiss widget picker on close system dialog broadcast"
-  bug: "500144124"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "enable_home_screen_files_file_operation_service_proxy"
   namespace: "launcher"
   description: "Enables the file operation service proxy that powers home screen files CUJs like copy/paste."
