@@ -24,7 +24,11 @@ import com.android.launcher3.util.CellAndSpan
 
 /** Generate templates using a preset set of rules. */
 class PresetTemplateGenerator : TemplateGenerator {
-    override suspend fun generateTemplates(n: Int, gridSize: Point): List<Template> {
+    override suspend fun generateTemplates(
+        params: TemplateGenerationParams
+    ): List<Template> {
+        val gridSize = params.gridSize
+        val n = params.n
         if (gridSize.x <= 0 || gridSize.y <= 0) return emptyList()
 
         val strategies =

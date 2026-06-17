@@ -100,8 +100,13 @@ constructor(
         val templateGenerator = PresetTemplateGenerator()
         val templates =
             templateGenerator.generateTemplates(
-                NUM_PAGES_TO_GENERATE,
-                Point(idp.numColumns, idp.numRows),
+                TemplateGenerationParams(
+                    n = NUM_PAGES_TO_GENERATE,
+                    gridSize = Point(idp.numColumns, idp.numRows),
+                    availableWidgetSpans = emptyList(),
+                    availableAppCount = 0,
+                    topicId = ""
+                )
             )
         val placer = HeuristicScreenPlacer(context)
         val selectedTopicSet = selectedTopics.toSet()
