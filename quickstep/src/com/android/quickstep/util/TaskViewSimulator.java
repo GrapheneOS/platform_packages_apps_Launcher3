@@ -18,6 +18,7 @@ package com.android.quickstep.util;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 
+import static com.android.launcher3.Flags.splitTighterInnerCornerRadius;
 import static com.android.launcher3.states.RotationHelper.deltaRotation;
 import static com.android.launcher3.touch.PagedOrientationHandler.MATRIX_POST_TRANSLATE;
 import static com.android.quickstep.util.RecentsOrientedState.postDisplayRotation;
@@ -565,7 +566,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         builder.setMatrix(mMatrix).setWindowCrop(mTmpCropRect);
 
         float windowRadius = getCurrentCornerRadius();
-        if (mSplitBounds != null) {
+        if (splitTighterInnerCornerRadius() && mSplitBounds != null) {
             float dividerRadius = getCurrentDividerInnerCornerRadius();
             boolean isTopLeft = mSplitPosition == SPLIT_POSITION_TOP_OR_LEFT;
             float[] radii = SplitCornerRadiusUtil.INSTANCE.getSplitCornerRadii(

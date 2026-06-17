@@ -20,6 +20,7 @@ import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
+import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect;
 
 import android.animation.Animator;
 
@@ -74,15 +75,20 @@ public class FallbackTaskbarUIController
                 @Override
                 public void onStateTransitionComplete(RecentsState finalState) {
                     getTaskbarUiThread().execute(() -> {
-                        boolean finalStateDefault = finalState == RecentsState.DEFAULT;
                         // TODO(b/268120202) Taskbar shows up on 3P home, currently we don't go to
                         //  overview from 3P home. Either implement that or it'll change w/
                         //  contextual?
-                        boolean disallowLongClick =
-                                finalState == RecentsState.OVERVIEW_SPLIT_SELECT;
-                        Utilities.setOverviewDragState(mControllers,
-                                finalStateDefault /*disallowGlobalDrag*/, disallowLongClick,
-                                finalStateDefault /*allowInitialSplitSelection*/);
+                        if (disableTaskbarIconMenuInSplitSelect()) {
+                            mControllers.taskbarInteractionPolicyController
+                                    .onRecentsStateChanged(finalState);
+                        } else {
+                            boolean finalStateDefault = finalState == RecentsState.DEFAULT;
+                            boolean disallowLongClick =
+                                    finalState == RecentsState.OVERVIEW_SPLIT_SELECT;
+                            Utilities.setOverviewDragState(mControllers,
+                                    finalStateDefault /*disallowGlobalDrag*/, disallowLongClick,
+                                    finalStateDefault /*allowInitialSplitSelection*/);
+                        }
                     });
                 }
             };

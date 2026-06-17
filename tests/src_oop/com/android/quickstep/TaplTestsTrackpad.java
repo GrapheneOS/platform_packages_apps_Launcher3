@@ -16,6 +16,8 @@
 
 package com.android.quickstep;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.quickstep.NavigationModeSwitchRule.Mode.ZERO_BUTTON;
 
@@ -97,7 +99,7 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
                     READ_DEVICE_CONFIG_PERMISSION);
             mLauncher.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER);
 
-            startTestActivity(2, /* forceFullScreen= */ true);
+            startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
             mLauncher.getLaunchedAppState().pressBackToWorkspace();
         } finally {
             instrumentation.getUiAutomation().dropShellPermissionIdentity();
@@ -135,8 +137,8 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
 
-        startTestActivity(2, true /* forceFullScreen */);
-        startTestActivity(3, true /* forceFullScreen */);
+        startTestActivity(2, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(3, WINDOWING_MODE_FULLSCREEN);
         mLauncher.setTrackpadGestureType(TrackpadGestureType.FOUR_FINGER);
         mLauncher.getLaunchedAppState().quickSwitchToPreviousApp();
         assertTestActivityIsRunning(2,

@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"ഹോം ബട്ടൺ ടാപ്പ് ചെയ്യുക"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"ടാബ്‌ലെറ്റ്"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"ഉപകരണം"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"ഫോൺ"</string>
     <string name="action_share" msgid="2648470652637092375">"പങ്കിടുക"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"സ്ക്രീൻഷോട്ട്"</string>
@@ -119,13 +118,15 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"ടാസ്‌ക്ബാർ ശാശ്വതമായി സ്‌ക്രീനിന്റെ താഴെ ദൃശ്യമാകുന്ന തരത്തിൽ, ടോഗിൾ ഉപയോഗിച്ച് ടാസ്‌ക്‌ബാർ എങ്ങനെ പിൻ ചെയ്യാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"വലിച്ചിടൽ ജെസ്‌ച്ചർ ഉപയോഗിച്ച് ടാസ്‌ക്‌ബാറിൽ നിന്ന് എങ്ങനെ ബബിൾ സൃഷ്‌ടിക്കാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"തുറന്ന ആപ്പിന് മുകളിലുള്ള ടാസ്‌ക്‌ബാറിൽ നിന്ന് ഒരു ആപ്പ് വലിച്ചിടുന്നതിലൂടെ സ്‌പ്ലിറ്റ് സ്‌ക്രീൻ എങ്ങനെ സൃഷ്‌ടിക്കാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"നിർദ്ദേശിച്ചിരിക്കുന്ന ആപ്പുകൾ നിങ്ങളുടെ ഉപകരണത്തിൽ എങ്ങനെ ആക്സസ് ചെയ്യാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
+    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
+    <skip />
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"ഇനം സ്ഥിതി ചെയ്യുന്ന ഏരിയ തിരഞ്ഞെടുത്ത് ആക്ഷൻ കീ സ്‌പർശിച്ചുപിടിക്കുന്നതിലൂടെ, സ്ക്രീനിൽ ഇനം എങ്ങനെ തിരയാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"ടാസ്‌ക്ബാർ മാർഗ്ഗനിർദ്ദേശ വിൻഡോ"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"ഒരേ സമയം 2 ആപ്പുകൾ ഉപയോഗിക്കാൻ ഒരു ആപ്പ് വശത്തേക്ക് വലിച്ചിടൂ"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"ഇതിനെ ഫ്ലോട്ട് ചെയ്യിക്കാൻ ചുവട്ടിലെ കോണിലേക്ക് വലിച്ചിടുക"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"ടാസ്‌ക്ബാർ കാണിക്കാൻ പതുക്കെ മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"നിങ്ങളുടെ ദിനചര്യ അനുസരിച്ച് ആപ്പ് നിർദ്ദേശങ്ങൾ നേടുക"</string>
+    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
+    <skip />
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"ടാസ്‌ക്ബാർ പിൻ ചെയ്യാൻ ഡിവൈഡറിൽ ദീർഘനേരം അമർത്തുക"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"ടാസ്‌ക്‌ബാർ ഉപയോഗിച്ച് കൂടുതൽ ചെയ്യുക"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"എല്ലായ്‌പ്പോഴും ടാസ്‌ക്‌ബാർ കാണിക്കുക"</string>
@@ -161,8 +162,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"ഇനം വലത്തേക്ക് നീക്കുക"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"അടുത്തിടെ തുറന്ന ആപ്പുകൾ"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"അടുത്തിടെ തുറന്ന ആപ്പ് ലിസ്റ്റ്"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{കൂടുതൽ ആപ്പ്}other{കൂടുതൽ ആപ്പുകൾ}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"ഡെസ്‌ക്ടോപ്പ്"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g>, <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>-ൽ <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g>-ാമത്തെ ഇനം, തിരഞ്ഞെടുക്കാൻ കീ ബൈൻഡിംഗുകൾ റിലീസ് ചെയ്യുക"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"ഇടത്തേക്ക് സ്‌ക്രോൾ ചെയ്യുക"</string>
@@ -174,9 +173,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"ഇടത്തേക്ക് നീക്കുക"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"വലത്തേക്ക് നീക്കുക"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"എല്ലാം ഡിസ്മിസ് ചെയ്യുക"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"തിരയാൻ വട്ടം വരയ്ക്കൽ"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"തിരയാൻ വട്ടം വരയ്ക്കൽ"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പ് താൽക്കാലികമായി നിർത്തി"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ആപ്പ് ഐക്കൺ"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"ആപ്പിന്റെ പേര്"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"അടയ്ക്കുക"</string>

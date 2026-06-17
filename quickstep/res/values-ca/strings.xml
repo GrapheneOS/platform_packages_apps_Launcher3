@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Llisca cap amunt"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Toca el botó d\'inici"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tauleta"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"dispositiu"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"telèfon"</string>
     <string name="action_share" msgid="2648470652637092375">"Comparteix"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Captura de pantalla"</string>
@@ -119,13 +118,15 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animació que mostra com es pot fixar la barra de tasques mitjançant un commutador perquè es mantingui visible permanentment a la part inferior de la pantalla"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animació que mostra com es pot crear una bombolla des de la barra de tasques mitjançant un gest d\'arrossegar"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animació que mostra com es pot crear una pantalla dividida arrossegant i deixant anar una aplicació des de la barra de tasques sobre una aplicació oberta"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Animació que mostra com es pot accedir a les aplicacions suggerides al dispositiu"</string>
+    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
+    <skip />
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animació que mostra com es pot cercar un element a la pantalla mantenint premuda la tecla d\'acció i seleccionant l\'àrea on es troba l\'element"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Informació sobre Barra de tasques"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Arrossega una app cap al costat per utilitzar-ne dues alhora"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Arrossega fins als extrems inferiors perquè sigui flotant"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Llisca lentament cap amunt per mostrar la Barra de tasques"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Obtén suggeriments d\'aplicacions basats en la teva rutina"</string>
+    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
+    <skip />
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Mantén premut el separador per fixar la Barra de tasques"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Treu més partit de la Barra de tasques"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Mostra sempre la Barra de tasques"</string>
@@ -161,8 +162,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Mou l\'element cap a la dreta"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Aplicacions recents"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Llista d\'aplicacions recents"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{aplicació més}other{aplicacions més}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Escriptori"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> i <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, element <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> de <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>, allibera vinculacions de tecles per seleccionar"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Desplaça a l\'esquerra"</string>
@@ -174,9 +173,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Mou cap a l\'esquerra"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Mou cap a la dreta"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Ignora-ho tot"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Encercla per cercar"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Encercla per cercar"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"L\'aplicació <xliff:g id="APP_NAME">%1$s</xliff:g> s\'ha posat en pausa"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Icona de l\'aplicació"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Títol de l\'aplicació"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Tanca"</string>

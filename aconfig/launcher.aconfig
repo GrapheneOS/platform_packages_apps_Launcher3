@@ -235,6 +235,16 @@ flag {
 }
 
 flag {
+    name: "use_multisensory_manager_feedback"
+    namespace: "launcher"
+    description: "Use the multisensory manager service for launcher multisensory feedback"
+    bug: "522377817"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "enable_launcher_icon_shapes"
   namespace: "launcher"
   description: "Enable launcher icon shape customizations"
@@ -855,3 +865,9 @@ flag {
   bug: "482073141"
 }
 
+flag {
+  name: "defer_loading_all_apps_icons"
+  namespace: "launcher"
+  description: "Defer's loading all apps icons until all apps is opened"
+  bug: "491535158"
+}

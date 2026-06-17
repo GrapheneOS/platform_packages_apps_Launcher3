@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Vuốt lên"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Nhấn vào nút màn hình chính"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"máy tính bảng"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"thiết bị"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"điện thoại"</string>
     <string name="action_share" msgid="2648470652637092375">"Chia sẻ"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Chụp ảnh màn hình"</string>
@@ -119,13 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Ảnh động minh hoạ cách ghim thanh tác vụ bằng nút bật/tắt để thanh tác vụ luôn hiển thị ở cuối màn hình"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Ảnh động minh hoạ cách tạo một bong bóng từ thanh tác vụ bằng cử chỉ kéo"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Ảnh động minh hoạ cách tạo chế độ chia đôi màn hình bằng cách kéo và thả một ứng dụng từ thanh tác vụ lên trên một ứng dụng đang mở"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Ảnh động minh hoạ cách truy cập vào các ứng dụng được đề xuất trên thiết bị của bạn"</string>
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Ảnh động minh hoạ cách truy cập vào các ứng dụng gần đây trên thiết bị của bạn"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Ảnh động minh hoạ cách tìm một mục trên màn hình bằng cách chạm và giữ phím hành động rồi chọn khu vực có mục đó"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Cách sử dụng thanh tác vụ"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Kéo một ứng dụng sang bên để dùng 2 ứng dụng cùng lúc"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Kéo xuống các góc dưới cùng để làm cho ứng dụng nổi"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Từ từ vuốt lên để làm hiện Thanh tác vụ"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Nhận ứng dụng đề xuất dựa trên thói quen của bạn"</string>
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Mở nhanh các ứng dụng đã dùng gần đây"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Nhấn và giữ trên đường phân chia để ghim Thanh tác vụ"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Tăng năng suất qua Thanh tác vụ"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Luôn hiện Taskbar"</string>
@@ -161,8 +160,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Di chuyển mục sang phải"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Các ứng dụng gần đây"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Danh sách ứng dụng gần đây"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{ứng dụng khác}other{ứng dụng khác}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Máy tính"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> và <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, mục <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> trong số <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>, thả các liên kết phím để chọn"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Cuộn sang trái"</string>
@@ -174,9 +171,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Di chuyển sang trái"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Di chuyển sang phải"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Đóng tất cả"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Khoanh tròn để tìm kiếm"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Khoanh tròn để tìm kiếm"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Đã tạm dừng ứng dụng <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Biểu tượng ứng dụng"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Tên ứng dụng"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Đóng"</string>

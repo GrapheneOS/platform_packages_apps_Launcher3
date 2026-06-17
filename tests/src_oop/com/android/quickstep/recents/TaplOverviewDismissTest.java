@@ -16,6 +16,8 @@
 
 package com.android.quickstep.recents;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
@@ -78,7 +80,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 4 fullscreen tasks.
         startTestAppsWithCheck();
-        startTestActivity(3, /* forceFullScreen= */ true);
+        startTestActivity(3, WINDOWING_MODE_FULLSCREEN);
 
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
@@ -104,8 +106,8 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
         // Start 5 fullscreen tasks.
         startTestAppsWithCheck();
-        startTestActivity(3, /* forceFullScreen= */ true);
-        startTestActivity(4, /* forceFullScreen= */ true);
+        startTestActivity(3, WINDOWING_MODE_FULLSCREEN);
+        startTestActivity(4, WINDOWING_MODE_FULLSCREEN);
         Overview overview = mLauncher.goHome().switchToOverview();
         assertIsInState("Launcher internal state didn't switch to Overview",
                 LauncherState.OVERVIEW);
@@ -141,7 +143,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         // Start 11 fullscreen tasks.
         // Launch enough apps so some are offscreen.
         for (int i = 2; i <= 12; i++) {
-            startTestActivity(i, /* forceFullScreen= */ true);
+            startTestActivity(i, WINDOWING_MODE_FULLSCREEN);
         }
         Overview overview = mLauncher.goHome().switchToOverview();
 
@@ -176,7 +178,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
         // Launch 6 apps so 3 are in each row.
         int appsInBothRowsCount = 6;
         for (int i = 2; i <= appsInBothRowsCount + 1; i++) {
-            startTestActivity(i, /* forceFullScreen= */ true);
+            startTestActivity(i, WINDOWING_MODE_FULLSCREEN);
         }
         Overview overview = mLauncher.goHome().switchToOverview();
 

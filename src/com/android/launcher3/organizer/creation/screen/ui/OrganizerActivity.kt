@@ -19,7 +19,6 @@ package com.android.launcher3.organizer.creation.screen.ui
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -28,6 +27,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -91,96 +93,90 @@ class OrganizerActivity : ComponentActivity() {
 
         setContent {
             val navController = rememberNavController()
-            val activity = LocalActivity.current as ComponentActivity
+            val activity = this@OrganizerActivity
 
             OrganizerTheme {
-                NavHost(navController = navController, startDestination = startMode) {
-                    composable(
-                        route = MODE_WORKSPACE,
-                        exitTransition = { ParallaxExitLeft },
-                        popEnterTransition = { ParallaxEnterLeft },
-                    ) {
-                        val workspaceViewModel: WorkspaceOrganizerViewModel =
-                            viewModel(activity) {
-                                organizerComponent.getWorkspaceOrganizerViewModel()
-                            }
-                        WorkspaceOrganizer(
-                            uiState = workspaceViewModel.uiState,
-                            onArrowBack = { finish() },
-                            onNavigateToSpaceCreator = {
-                                navController.navigate(MODE_LOADING_CLASSIFICATION)
-                            },
-                            onLoadPageBitmap = workspaceViewModel::loadPageBitmap,
-                            onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
-                            onSelectPage = workspaceViewModel::selectPage,
-                            onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
-                            onMoveSelectedWorkspacePage =
-                                workspaceViewModel::moveSelectedWorkspacePage,
-                            onRemoveSelectedWorkspacePage =
-                                workspaceViewModel::removeSelectedWorkspacePage,
-                        )
-                    }
-
-                    composable(
-                        route = MODE_LOADING_CLASSIFICATION,
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = startMode,
+                        modifier = Modifier.fillMaxSize(),
                         enterTransition = { ParallaxEnterRight },
                         exitTransition = { ParallaxExitLeft },
                         popEnterTransition = { ParallaxEnterLeft },
                         popExitTransition = { ParallaxExitRight },
                     ) {
-                        val spaceViewModel: SpaceCreatorViewModel =
-                            viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
-                        LoadingClassification(
-                            viewModel = spaceViewModel,
-                            onArrowBack = { navController.navigate(MODE_WORKSPACE) },
-                            onLoadingFinished = {
-                                navController.navigate(MODE_SPACE) {
-                                    // This makes sure that on back button press
-                                    // the loading screen is not part of the back stack.
-                                    popUpTo(MODE_LOADING_CLASSIFICATION) { inclusive = true }
+                        composable(route = MODE_WORKSPACE) {
+                            val workspaceViewModel: WorkspaceOrganizerViewModel =
+                                viewModel(activity) {
+                                    organizerComponent.getWorkspaceOrganizerViewModel()
                                 }
-                            },
-                        )
-                    }
+                            WorkspaceOrganizer(
+                                uiState = workspaceViewModel.uiState,
+                                onArrowBack = { activity.finish() },
+                                onNavigateToSpaceCreator = {
+                                    navController.navigate(MODE_LOADING_CLASSIFICATION)
+                                },
+                                onLoadPageBitmap = workspaceViewModel::loadPageBitmap,
+                                onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
+                                onSelectPage = workspaceViewModel::selectPage,
+                                onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
+                                onMoveSelectedWorkspacePage =
+                                    workspaceViewModel::moveSelectedWorkspacePage,
+                                onRemoveSelectedWorkspacePage =
+                                    workspaceViewModel::removeSelectedWorkspacePage,
+                            )
+                        }
 
-                    composable(
-                        route = MODE_SPACE,
-                        enterTransition = { ParallaxEnterRight },
-                        exitTransition = { ParallaxExitLeft },
-                        popEnterTransition = { ParallaxEnterLeft },
-                        popExitTransition = { ParallaxExitRight },
-                    ) {
-                        val spaceViewModel: SpaceCreatorViewModel =
-                            viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
-                        CreateScreen(
-                            onArrowBack = { if (!navController.popBackStack()) finish() },
-                            viewModel = spaceViewModel,
-                            onNavigateToChooser = { topic ->
-                                spaceViewModel.prepareLayoutsForTopic(topic)
-                                navController.navigate(MODE_SPACE_CHOOSER)
-                            },
-                        )
-                    }
+                        composable(route = MODE_LOADING_CLASSIFICATION) {
+                            val spaceViewModel: SpaceCreatorViewModel =
+                                viewModel(activity) {
+                                    organizerComponent.getSpaceCreatorViewModel()
+                                }
+                            LoadingClassification(
+                                viewModel = spaceViewModel,
+                                onArrowBack = { navController.navigate(MODE_WORKSPACE) },
+                                onLoadingFinished = {
+                                    navController.navigate(MODE_SPACE) {
+                                        popUpTo(MODE_LOADING_CLASSIFICATION) { inclusive = true }
+                                    }
+                                },
+                            )
+                        }
 
-                    composable(
-                        route = MODE_SPACE_CHOOSER,
-                        enterTransition = { ParallaxEnterRight },
-                        exitTransition = { ParallaxExitLeft },
-                        popEnterTransition = { ParallaxEnterLeft },
-                        popExitTransition = { ParallaxExitRight },
-                    ) {
-                        val spaceViewModel: SpaceCreatorViewModel =
-                            viewModel(activity) { organizerComponent.getSpaceCreatorViewModel() }
-                        ChooseLayout(
-                            state = spaceViewModel.chooseLayoutState,
-                            onLayoutSelected = spaceViewModel::setSelectedLayout,
-                            getWidgetPreviewInfo = spaceViewModel::getWidgetPreviewInfo,
-                            onAdd = {
-                                spaceViewModel.addSelectedLayoutToWorkspace()
-                                finish()
-                            },
-                            onBack = { navController.popBackStack() },
-                        )
+                        composable(route = MODE_SPACE) {
+                            val spaceViewModel: SpaceCreatorViewModel =
+                                viewModel(activity) {
+                                    organizerComponent.getSpaceCreatorViewModel()
+                                }
+                            CreateScreen(
+                                onArrowBack = {
+                                    if (!navController.popBackStack()) activity.finish()
+                                },
+                                viewModel = spaceViewModel,
+                                onNavigateToChooser = { topic ->
+                                    spaceViewModel.prepareLayoutsForTopic(topic)
+                                    navController.navigate(MODE_SPACE_CHOOSER)
+                                },
+                            )
+                        }
+
+                        composable(route = MODE_SPACE_CHOOSER) {
+                            val spaceViewModel: SpaceCreatorViewModel =
+                                viewModel(activity) {
+                                    organizerComponent.getSpaceCreatorViewModel()
+                                }
+                            ChooseLayout(
+                                state = spaceViewModel.chooseLayoutState,
+                                onLayoutSelected = spaceViewModel::setSelectedLayout,
+                                getWidgetPreviewInfo = spaceViewModel::getWidgetPreviewInfo,
+                                onAdd = {
+                                    spaceViewModel.addSelectedLayoutToWorkspace()
+                                    activity.finish()
+                                },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
                     }
                 }
             }

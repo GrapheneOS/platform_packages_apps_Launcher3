@@ -98,8 +98,7 @@
     <string name="allset_hint_expressive" msgid="756856423510976261">"Deslize rapidamente para cima"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Toque no botão do ecrã principal"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablet"</string>
-    <!-- no translation found for allset_device_type_other (4056566500902646563) -->
-    <skip />
+    <string name="allset_device_type_other" msgid="4056566500902646563">"dispositivo"</string>
     <string name="allset_device_type_phone" msgid="6842334562074507337">"telemóvel"</string>
     <string name="action_share" msgid="2648470652637092375">"Partilhar"</string>
     <string name="action_screenshot" msgid="8171125848358142917">"Captura de ecrã"</string>
@@ -119,13 +118,15 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animação que mostra como afixar a Barra de tarefas através de um botão, para que a Barra de tarefas fique permanentemente visível na parte inferior do ecrã"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animação que mostra como criar um balão a partir da Barra de tarefas com um gesto de arrastar"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animação que mostra como criar um ecrã dividido arrastando e largando uma app da Barra de tarefas sobre uma app aberta"</string>
-    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Animação que mostra como aceder às apps sugeridas no seu dispositivo"</string>
+    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
+    <skip />
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animação que mostra como pesquisar um item no ecrã tocando sem soltar na tecla de ação e selecionando a área onde o item se encontra"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Educação da Barra de tarefas"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Arraste uma app para o lado para usar 2 apps em simultâneo"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Arraste para os cantos inferiores para fazer com que flutue"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Deslize lentamente para cima para ver a Barra de tarefas"</string>
-    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Receba sugestões de apps baseadas na sua rotina"</string>
+    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
+    <skip />
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Mantenha o divisor pressionado para fixar a Barra de tarefas"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Faça mais com a Barra de tarefas"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Mostre sempre a Barra de tarefas"</string>
@@ -161,8 +162,6 @@
     <string name="action_move_item_right" msgid="682950193875586183">"Mover item para a direita"</string>
     <string name="quick_switch_pane_title" msgid="4677158207760585812">"Apps recentes"</string>
     <string name="quick_switch_content_description" msgid="2851244536728720005">"Lista de apps recentes"</string>
-    <string name="quick_switch_overflow" msgid="3679780650881041632">"{count,plural, =1{outra app}other{outras apps}}"</string>
-    <string name="quick_switch_desktop" msgid="8393802056024499749">"Computador"</string>
     <string name="quick_switch_split_task" msgid="5598194724255333896">"<xliff:g id="APP_NAME_1">%1$s</xliff:g> e <xliff:g id="APP_NAME_2">%2$s</xliff:g>"</string>
     <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, item <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g> de <xliff:g id="TOTAL_TASKS">%3$d</xliff:g>, soltar as associações de teclas para selecionar"</string>
     <string name="quick_switch_scroll_arrow_left" msgid="6527033155534184309">"Deslocar para a esquerda"</string>
@@ -174,9 +173,10 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Mover para a esquerda"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Mover para a direita"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Ignorar tudo"</string>
-    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circundar para Pesquisar"</string>
-    <!-- no translation found for ose_pkg_suspended_toast_hint (4025972702179287797) -->
+    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
     <skip />
+    <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circundar para Pesquisar"</string>
+    <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi pausada"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Ícone da app"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Título da app"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Fechar"</string>

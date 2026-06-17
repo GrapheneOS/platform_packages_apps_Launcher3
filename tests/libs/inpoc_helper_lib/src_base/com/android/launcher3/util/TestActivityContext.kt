@@ -21,7 +21,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Point
 import android.view.View
-import android.view.View.AccessibilityDelegate
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.CellLayout
 import com.android.launcher3.CellLayoutContainer
@@ -36,6 +35,7 @@ import com.android.launcher3.taskbar.TaskbarInteractor
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.widget.picker.model.WidgetPickerDataProvider
+import java.util.function.Consumer
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -82,10 +82,6 @@ constructor(
 
     /** Override required to allow spying */
     override fun getStatsLogManager() = super.getStatsLogManager()
-
-    var myAccessibilityDelegate: AccessibilityDelegate? = null
-
-    override fun getAccessibilityDelegate() = myAccessibilityDelegate
 
     private val myDragController: DragController by lazy { DragController(this) }
 
@@ -161,5 +157,9 @@ constructor(
         item: ItemInfo?,
     ): RunnableList? {
         return super.sendPendingIntentWithAnimation(v, intent, item)
+    }
+
+    override fun addToWorkspace(item: ItemInfo, callback: Consumer<Boolean>) {
+        super.addToWorkspace(item, callback)
     }
 }

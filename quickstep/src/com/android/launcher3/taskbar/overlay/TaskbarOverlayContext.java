@@ -28,8 +28,10 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InsettableFrameLayout.LayoutParams;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.dragndrop.DragOnLongClickListener;
+import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.popup.PopupDataProvider;
 import com.android.launcher3.taskbar.BaseTaskbarContext;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
@@ -49,6 +51,7 @@ import com.android.launcher3.util.WindowBlurState;
 import com.android.systemui.shared.system.BlurUtils;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Window context for the taskbar overlays such as All Apps and EDU.
@@ -109,6 +112,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     public void setSearchSessionController(
             @Nullable TaskbarSearchSessionController searchSessionController) {
         mSearchSessionController = searchSessionController;
+    }
+
+    /** Returns {@code true} if All Apps should use a floating sheet layout. */
+    public boolean shouldAllAppsUseFloatingSheet() {
+        return getDeviceProfile().inv.deviceType == InvariantDeviceProfile.TYPE_DESKTOP;
     }
 
     int getStashedTaskbarHeight() {
@@ -267,5 +275,10 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         LayoutParams lp = new LayoutParams(MATCH_PARENT, MATCH_PARENT);
         lp.ignoreInsets = true;
         mBubbleBarDropViewContainer.setLayoutParams(lp);
+    }
+
+    @Override
+    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
+        mTaskbarContext.addToWorkspace(item, callback);
     }
 }

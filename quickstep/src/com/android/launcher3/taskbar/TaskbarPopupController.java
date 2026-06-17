@@ -99,6 +99,18 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 return WIDGETS_FACTORY.getShortcut(context, itemInfo, originalView);
             };
 
+    private static final SystemShortcut.Factory<BaseTaskbarContext> ADD_TO_HOME_SCREEN =
+            (context, itemInfo, originalView) -> {
+                if (!allAppsSurface()) {
+                    return null;
+                }
+                if (itemInfo.container != CONTAINER_ALL_APPS
+                        && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION) {
+                    return null;
+                }
+                return new SystemShortcut.AddToHomeScreen<>(context, itemInfo, originalView);
+            };
+
     private final TaskbarActivityContext mContext;
 
     // Initialized in init.
@@ -140,6 +152,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         shortcuts.add(mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory());
         shortcuts.add(APP_INFO);
         shortcuts.add(WIDGETS);
+        shortcuts.add(ADD_TO_HOME_SCREEN);
         if (Flags.enableDesktopAllAppsUninstall()) {
             shortcuts.add((context, itemInfo, originalView) -> {
                 if (itemInfo.container != CONTAINER_ALL_APPS) {
@@ -362,12 +375,12 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
      */
     public SystemShortcut.Factory<BaseTaskbarContext> createManageWindowsShortcutFactory() {
         return (context, itemInfo, originalView) -> {
-            if (shouldShowMultiInstanceOptions(itemInfo)) {
-                mManageWindowsTaskbarShortcut = new ManageWindowsTaskbarShortcut<>(
-                        context, itemInfo, originalView, mControllers);
-                return mManageWindowsTaskbarShortcut;
+            if (!isAppRunning(itemInfo) || !shouldShowMultiInstanceOptions(itemInfo)) {
+                return null;
             }
-            return null;
+            mManageWindowsTaskbarShortcut = new ManageWindowsTaskbarShortcut<>(
+                    context, itemInfo, originalView, mControllers);
+            return mManageWindowsTaskbarShortcut;
         };
     }
 
@@ -415,8 +428,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     @VisibleForTesting
     SystemShortcut.Factory<BaseTaskbarContext> createCloseAppTaskbarShortcutFactory() {
         return (context, itemInfo, originalView) -> {
-            if (mControllers.taskbarRecentAppsController.getTaskbarItemState(
-                    itemInfo).getRunningAppState() == BubbleTextView.RunningAppState.NOT_RUNNING) {
+            if (!isAppRunning(itemInfo)) {
                 return null;
             }
             return new CloseAppTaskbarShortcut<>(context, itemInfo, originalView, mControllers);
@@ -437,6 +449,17 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     }
 
     /**
+     * Determines whether the app is running or not.
+     *
+     * @return true if the app is running, false otherwise.
+     */
+    private boolean isAppRunning(ItemInfo itemInfo) {
+        return mControllers.taskbarRecentAppsController
+                .getTaskbarItemState(itemInfo)
+                .getRunningAppState() != BubbleTextView.RunningAppState.NOT_RUNNING;
+    }
+
+    /**
      * @return whether the taskbar can have the overflow icon to accommodate pinned apps that
      * can't fit in taskbar.
      */
@@ -446,4 +469,3 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     }
 
 }
-

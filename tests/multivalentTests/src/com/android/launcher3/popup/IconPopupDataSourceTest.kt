@@ -28,7 +28,6 @@ import com.android.launcher3.Flags.FLAG_ENABLE_APP_LOCK_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppsListData
@@ -286,26 +285,17 @@ class IconPopupDataSourceTest {
     @Test
     fun test_add_to_workspace_shown() {
         activity.myContent = DesktopContent
-        activity.myAccessibilityDelegate = mock<LauncherAccessibilityDelegate>()
         assertThat(dataSource.getWorkspacePinningData(createTestInfo())).isNotNull()
     }
 
     @Test
     fun test_add_to_workspace_not_shown_content_not_supported() {
-        activity.myAccessibilityDelegate = mock<LauncherAccessibilityDelegate>()
-        assertThat(dataSource.getWorkspacePinningData(createTestInfo())).isNull()
-    }
-
-    @Test
-    fun test_add_to_workspace_not_shown_target_not_supported() {
-        activity.myContent = DesktopContent
         assertThat(dataSource.getWorkspacePinningData(createTestInfo())).isNull()
     }
 
     @Test
     fun test_add_to_workspace_not_shown_item_not_pinnable() {
         activity.myContent = DesktopContent
-        activity.myAccessibilityDelegate = mock<LauncherAccessibilityDelegate>()
         assertThat(
                 dataSource.getWorkspacePinningData(
                     createTestInfo().apply {

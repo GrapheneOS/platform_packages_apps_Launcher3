@@ -42,6 +42,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.PackageItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.popup.SystemShortcut.AddToHomeScreen
 import com.android.launcher3.popup.SystemShortcut.BubbleShortcut
 import com.android.launcher3.popup.SystemShortcut.Widgets
 import com.android.launcher3.statehandlers.DesktopVisibilityController
@@ -49,19 +50,27 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatFolderItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecents
+import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
+import com.android.quickstep.util.DesktopTask
+import com.android.quickstep.util.GroupTask
 import com.android.launcher3.widget.model.WidgetsListContentEntry
 import com.android.quickstep.util.SingleTask
+import com.android.quickstep.RecentsModel
 import com.android.systemui.shared.recents.model.Task
+import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
+import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -70,6 +79,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
 class TaskbarPopupControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
 
@@ -84,7 +94,8 @@ class TaskbarPopupControllerTest {
 
     private val desktopVisibilityController: DesktopVisibilityController
         get() = DesktopVisibilityController.INSTANCE[context]
-
+    private val mockRecentsModelHelper: MockedRecentsModelHelper = MockedRecentsModelHelper()
+    @BindValue val recentsModel: RecentsModel by mockRecentsModelHelper
     private lateinit var taskbarView: TaskbarView
     private lateinit var hotseatIcon: BubbleTextView
     private lateinit var recentTaskIcon: BubbleTextView
@@ -129,6 +140,17 @@ class TaskbarPopupControllerTest {
                 }
             folderIcon = taskbarView.iconViews.filterIsInstance<FolderIcon>().first()
         }
+    }
+
+    private fun updateRecentsModel(tasks: List<GroupTask>) {
+        runOnTaskbarUiThreadSync {
+            taskbarContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(tasks)
+        }
+        runOnTaskbarUiThreadSync {
+            mockRecentsModelHelper.resolvePendingTaskRequests() }
+        // Wait for any pending tasks posted to Taskbar UI thread
+        runOnTaskbarUiThreadSync {}
     }
 
     @Test
@@ -370,30 +392,55 @@ class TaskbarPopupControllerTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR)
-    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
-    fun getShortcuts_recentTask_multiInstanceSupported_showsMultiInstanceOptions() {
+    fun createNewWindowShortcutFactory_appDoesNotSupportMultiInstance_returnsNull() {
         val originalTask = (recentTaskIcon.tag as SingleTask).task
         val componentKey =
             ComponentKey(originalTask.key.component, UserHandle.of(originalTask.key.userId))
+        // Disable multi-instance
+        val appInfo = popupController.getApp(componentKey)
+        assertThat(appInfo).isNotNull()
+        appInfo!!.runtimeStatusFlags =
+            appInfo.runtimeStatusFlags and ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE.inv()
+        val shortcuts =
+            popupController.multiInstanceMenuOptions
+                .map {
+                    it.getShortcut(
+                        taskbarContext,
+                        appInfo.makeWorkspaceItem(context),
+                        recentTaskIcon,
+                    )
+                }
+                .toList()
+                .filterNotNull()
+        assertThat(shortcuts).isEmpty()
+    }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR)
+    @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun createManageWindowsShortcutFactory_noAppInstanceRunning_returnsNull() {
+
+        val originalTask = (recentTaskIcon.tag as SingleTask).task
+        val componentKey =
+            ComponentKey(originalTask.key.component, UserHandle.of(originalTask.key.userId))
         // Enable multi-instance
         val appInfo = popupController.getApp(componentKey)
         assertThat(appInfo).isNotNull()
         appInfo!!.runtimeStatusFlags =
             appInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
-
         val workspaceItemInfo = appInfo.makeWorkspaceItem(context)
-        val taskItemInfo =
-            SingleTask.createTaskItemInfo(recentTaskIcon.tag as SingleTask, workspaceItemInfo)
-
-        val shortcuts =
-            popupController.multiInstanceMenuOptions
-                .map { it.getShortcut(taskbarContext, taskItemInfo, recentTaskIcon) }
-                .toList()
-
-        assertThat(shortcuts).hasSize(2)
-        assertThat(shortcuts[0]).isInstanceOf(NewWindowTaskbarShortcut::class.java)
-        assertThat(shortcuts[1]).isInstanceOf(ManageWindowsTaskbarShortcut::class.java)
+        // Make the app not running (taskbarRunningTasks is empty by default)
+        updateRecentsModel(emptyList<GroupTask>())
+        runOnTaskbarUiThreadSync {
+            val shortcuts =
+                popupController
+                    .multiInstanceMenuOptions
+                    .map { it.getShortcut(taskbarContext, workspaceItemInfo, recentTaskIcon) }
+                    .toList()
+            assertThat(shortcuts).hasSize(2)
+            assertThat(shortcuts[0]).isInstanceOf(NewWindowTaskbarShortcut::class.java)
+            assertThat(shortcuts[1]).isNull()
+        }
     }
 
     @Test
@@ -451,5 +498,22 @@ class TaskbarPopupControllerTest {
                 .toList()
         val hasWidgetsShortcut = systemShortcuts.any { it is Widgets }
         assertThat(hasWidgetsShortcut).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ALL_APPS_SURFACE)
+    fun getAllAppsItemShortcuts_hasAddToHomeScreenShortcut() {
+        val itemInfo =
+            (hotseatIcon.tag as WorkspaceItemInfo).clone().apply {
+                container = LauncherSettings.Favorites.CONTAINER_ALL_APPS
+            }
+
+        val systemShortcuts =
+            popupController
+                .getSystemShortcuts()
+                .map { it.getShortcut(taskbarContext, itemInfo, hotseatIcon) }
+                .toList()
+        val hasAddToHomeScreenShortcut = systemShortcuts.any { it is AddToHomeScreen }
+        assertThat(hasAddToHomeScreenShortcut).isTrue()
     }
 }

@@ -36,6 +36,7 @@ import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DU
 import static com.android.launcher3.QuickstepTransitionManager.SPLIT_DIVIDER_ANIM_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.SPLIT_LAUNCH_DURATION;
 import static com.android.launcher3.Utilities.getDescendantCoordRelativeToAncestor;
+import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.quickstep.BaseContainerInterface.getTaskDimension;
 import static com.android.quickstep.util.AnimUtils.clampToDuration;
@@ -740,7 +741,7 @@ public final class TaskViewUtils {
                 // interfere with a rapid swipe up to home in the live tile + running task case.
                 @Override
                 public void onAnimationSuccess(Animator animation) {
-                    recentsView.finishRecentsAnimation(false /* toHome */, () -> {
+                    recentsView.finishRecentsAnimation(shouldReturnToHome(taskView), () -> {
                         recentsView.post(() -> {
                             stateManager.moveToRestState(false /* isAnimated */);
                             stateManager.reapplyState();
@@ -791,7 +792,7 @@ public final class TaskViewUtils {
             windowAnimEndListener = new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
-                    recentsView.finishRecentsAnimation(false /* toHome */,
+                    recentsView.finishRecentsAnimation(shouldReturnToHome(taskView),
                             () -> launcherStateManager.goToState(NORMAL, false));
                 }
             };
@@ -901,5 +902,12 @@ public final class TaskViewUtils {
                         1, clampToProgress(LINEAR, 0, 0.2f));
             }
         }
+    }
+
+    private static boolean shouldReturnToHome(TaskView taskView) {
+        return taskView instanceof DesktopTaskView desktopTaskView
+                && desktopTaskView.areAllTasksMinimized()
+                && getDesktopState(taskView.getContext())
+                        .shouldShowHomeBehindDesktop(taskView.getDisplayId());
     }
 }

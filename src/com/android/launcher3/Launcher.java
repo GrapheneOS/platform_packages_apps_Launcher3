@@ -258,6 +258,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -2828,4 +2829,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         return false;
     }
     // End of Getters and Setters
+
+    @Override
+    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
+        getAccessibilityDelegate().addToWorkspace(item, /* accessibility= */ false, callback);
+    }
 }

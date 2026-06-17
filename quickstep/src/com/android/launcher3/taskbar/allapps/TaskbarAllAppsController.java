@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar.allapps;
 
 import static com.android.launcher3.model.data.AppInfo.EMPTY_ARRAY;
+import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect;
 
 import android.content.res.Resources;
 import android.graphics.Rect;
@@ -122,8 +123,24 @@ public final class TaskbarAllAppsController {
         mDisallowGlobalDrag = disableDragForOverviewState;
     }
 
+    @VisibleForTesting
+    public boolean isDisallowGlobalDrag() {
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            return mDisallowGlobalDrag;
+        }
+        return mControllers.taskbarInteractionPolicyController.getDisallowGlobalDrag();
+    }
+
     public void setDisallowLongClick(boolean disallowLongClick) {
         mDisallowLongClick = disallowLongClick;
+    }
+
+    @VisibleForTesting
+    public boolean isDisallowLongClick() {
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            return mDisallowLongClick;
+        }
+        return mControllers.taskbarInteractionPolicyController.getDisallowLongClick();
     }
 
     /** Updates the current predictions. */
@@ -256,8 +273,10 @@ public final class TaskbarAllAppsController {
         // Create a shared drag layer between taskbar and taskbarAllApps so that when dragging
         // starts and taskbarAllApps can close, but the drag layer that the view is being dragged in
         // doesn't also close
-        mOverlayContext.getDragController().setDisallowGlobalDrag(mDisallowGlobalDrag);
-        mOverlayContext.getDragController().setDisallowLongClick(mDisallowLongClick);
+        if (!disableTaskbarIconMenuInSplitSelect()) {
+            mOverlayContext.getDragController().setDisallowGlobalDrag(mDisallowGlobalDrag);
+            mOverlayContext.getDragController().setDisallowLongClick(mDisallowLongClick);
+        }
     }
 
     private void cleanUpOverlay() {

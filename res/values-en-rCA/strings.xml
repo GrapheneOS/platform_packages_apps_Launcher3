@@ -105,9 +105,9 @@
     <string name="enable_app_lock" msgid="5606772593969266718">"App lock"</string>
     <string name="disable_app_lock" msgid="2252606435270354961">"Remove app lock"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Settings"</string>
-    <string name="add_to_taskbar" msgid="1442306985857150792">"Add to Taskbar"</string>
-    <string name="remove_from_taskbar" msgid="5817026706030273018">"Remove from Taskbar"</string>
-    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the Taskbar"</string>
+    <string name="add_to_taskbar" msgid="1442306985857150792">"Add to taskbar"</string>
+    <string name="remove_from_taskbar" msgid="5817026706030273018">"Remove from taskbar"</string>
+    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the taskbar"</string>
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"App added to Taskbar"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"App removed from Taskbar"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Remove"</string>
@@ -211,7 +211,7 @@
     <string name="dialog_remove" msgid="6510806469849709407">"Remove"</string>
     <string name="widgets_list" msgid="796804551140113767">"Widgets list"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"Widgets list closed"</string>
-    <string name="action_add_to_workspace" msgid="215894119683164916">"Add to home screen"</string>
+    <string name="action_add_to_workspace" msgid="6877168258618952166">"Add <xliff:g id="NAME">%1$s</xliff:g> to home screen"</string>
     <string name="action_move_here" msgid="2170188780612570250">"Move item here"</string>
     <string name="item_removed" msgid="851119963877842327">"Item removed"</string>
     <string name="undo" msgid="4151576204245173321">"Undo"</string>
@@ -285,6 +285,8 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"Arch"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"New folder"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"New folder"</string>
+    <string name="home_screen_files_file_not_available" msgid="434129743995582740">"File isn\'t available"</string>
+    <string name="home_screen_files_folder_not_available" msgid="9076160756039529397">"Folder isn\'t available"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"Clear"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"Cancel"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Rename"</string>
