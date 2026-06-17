@@ -274,6 +274,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     // Initialized in init.
     private TaskbarControllers mControllers;
+
+    /** Returns the Animator that is currently playing the stash transition. */
     // Taskbar background properties.
     private AnimatedFloat mTaskbarBackgroundOffset;
     private AnimatedFloat mTaskbarImeBgAlpha;
@@ -437,6 +439,14 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 tryStartTaskbarTimeout(false);
             }
         });
+    }
+
+    /** Returns the Animator that is currently playing the stash transition. */
+    public @Nullable Animator getRunningAnimator() {
+        if (mAnimator != null && mAnimator.isStarted()) {
+            return mAnimator;
+        }
+        return null;
     }
 
     void updateFlagForDesktopModeOnCD(boolean fromInit) {
@@ -1833,11 +1843,6 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         appendFlag(sj, flags, FLAG_IN_DESKTOP_MODE_ON_CD, "FLAG_IN_DESKTOP_MODE");
         appendFlag(sj, flags, FLAG_IN_SECONDARY_LAUNCHER_ON_CD, "FLAG_IN_SECONDARY_LAUNCHER_ON_CD");
         return sj.toString();
-    }
-
-    /** Returns whether the stash animator is currently running. */
-    public boolean isStashAnimating() {
-        return mAnimator != null && mAnimator.isStarted();
     }
 
     private class StatePropertyHolder {
