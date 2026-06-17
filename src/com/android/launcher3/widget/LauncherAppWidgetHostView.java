@@ -49,6 +49,7 @@ import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.touch.WorkspaceWidgetCustomActionsListener;
 import com.android.launcher3.util.Themes;
+import com.android.launcher3.util.TouchUtil;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener;
@@ -244,9 +245,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         }
         if (Flags.enableCursorDrivenWorkflows()) {
             onDelegateTouchEvent(ev);
-            // Allow widget to keep handling touches, the CustomEventsTouchHandler will monitor
-            // for gestures and intercept at the drag level where needed.
-            return false;
+            // Intercept right clicks to prevent them from reaching child views and triggering
+            // click actions. Drag gestures are handled at the DragLayer level once drag starts.
+            return TouchUtil.isMouseRightClickDownOrMove(ev);
         }
         mLongPressHelper.onTouchEvent(ev);
         return mLongPressHelper.hasPerformedLongPress();
