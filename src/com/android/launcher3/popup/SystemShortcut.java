@@ -327,6 +327,9 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
     public static final Factory<ActivityContext> ADD_TO_HOME_SCREEN =
             (activity, itemInfo, originalView) -> {
+                if (!activity.canAddWorkspaceShortcut()) {
+                    return null;
+                }
                 if (itemInfo.container != CONTAINER_ALL_APPS
                         && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION) {
                     return null;

@@ -53,24 +53,22 @@ import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecents
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
-import com.android.quickstep.util.DesktopTask
-import com.android.quickstep.util.GroupTask
 import com.android.launcher3.widget.model.WidgetsListContentEntry
-import com.android.quickstep.util.SingleTask
 import com.android.quickstep.RecentsModel
+import com.android.quickstep.util.GroupTask
+import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.recents.model.Task
-import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
-import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
+import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
-import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +92,7 @@ class TaskbarPopupControllerTest {
 
     private val desktopVisibilityController: DesktopVisibilityController
         get() = DesktopVisibilityController.INSTANCE[context]
+
     private val mockRecentsModelHelper: MockedRecentsModelHelper = MockedRecentsModelHelper()
     @BindValue val recentsModel: RecentsModel by mockRecentsModelHelper
     private lateinit var taskbarView: TaskbarView
@@ -147,8 +146,7 @@ class TaskbarPopupControllerTest {
             taskbarContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
             mockRecentsModelHelper.updateRecentTasks(tasks)
         }
-        runOnTaskbarUiThreadSync {
-            mockRecentsModelHelper.resolvePendingTaskRequests() }
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
         // Wait for any pending tasks posted to Taskbar UI thread
         runOnTaskbarUiThreadSync {}
     }
@@ -433,8 +431,7 @@ class TaskbarPopupControllerTest {
         updateRecentsModel(emptyList<GroupTask>())
         runOnTaskbarUiThreadSync {
             val shortcuts =
-                popupController
-                    .multiInstanceMenuOptions
+                popupController.multiInstanceMenuOptions
                     .map { it.getShortcut(taskbarContext, workspaceItemInfo, recentTaskIcon) }
                     .toList()
             assertThat(shortcuts).hasSize(2)
@@ -503,6 +500,12 @@ class TaskbarPopupControllerTest {
     @Test
     @EnableFlags(FLAG_ALL_APPS_SURFACE)
     fun getAllAppsItemShortcuts_hasAddToHomeScreenShortcut() {
+        taskbarContext.setUIController(
+            object : TaskbarUIController() {
+                override fun canAddWorkspaceShortcut(): Boolean = true
+            }
+        )
+
         val itemInfo =
             (hotseatIcon.tag as WorkspaceItemInfo).clone().apply {
                 container = LauncherSettings.Favorites.CONTAINER_ALL_APPS

@@ -16,6 +16,7 @@
 package com.android.launcher3.taskbar;
 
 import static android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK;
+
 import static com.android.launcher3.accessibility.LauncherAccessibilityDelegate.DEEP_SHORTCUTS;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
@@ -33,6 +34,7 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 import com.android.internal.logging.InstanceId;
+import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
@@ -74,6 +76,7 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     public static final int MOVE_ITEM_TO_LEFT = R.id.action_move_item_left;
     /** Accessibility action for moving the app icon to the right within the taskbar. */
     public static final int MOVE_ITEM_TO_RIGHT = R.id.action_move_item_right;
+    public static final int ADD_TO_WORKSPACE = R.id.action_add_to_workspace;
 
     private final LauncherApps mLauncherApps;
     private final StatsLogManager mStatsLogManager;
@@ -98,6 +101,8 @@ public class TaskbarShortcutMenuAccessibilityDelegate
                 R.string.action_move_item_left, KeyEvent.KEYCODE_L));
         mActions.put(MOVE_ITEM_TO_RIGHT, new LauncherAction(MOVE_ITEM_TO_RIGHT,
                 R.string.action_move_item_right, KeyEvent.KEYCODE_R));
+        mActions.put(ADD_TO_WORKSPACE, new LauncherAction(ADD_TO_WORKSPACE,
+                R.string.action_add_to_workspace, KeyEvent.KEYCODE_P));
     }
 
     @Override
@@ -149,6 +154,12 @@ public class TaskbarShortcutMenuAccessibilityDelegate
                 out.add(mActions.get(isRtl ? MOVE_ITEM_TO_LEFT : MOVE_ITEM_TO_RIGHT));
             }
         }
+
+        if (mContext.canAddWorkspaceShortcut()
+                && item instanceof WorkspaceItemInfo
+                && item.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
+            out.add(mActions.get(ADD_TO_WORKSPACE));
+        }
     }
 
     @Override
@@ -174,6 +185,10 @@ public class TaskbarShortcutMenuAccessibilityDelegate
             return performLongClick(host);
         } else if (action == DEEP_SHORTCUTS) {
             mContext.showPopupMenuForIcon((BubbleTextView) host);
+            return true;
+        } else if (action == ADD_TO_WORKSPACE) {
+            mContext.addToWorkspace(item, true /*accessibility*/, null /*callback*/);
+            AbstractFloatingView.closeAllOpenViews(mContext);
             return true;
         } else if (action == CREATE_APPLICATION_BUBBLE) {
             EntryPoint entryPoint = EntryPoint.TASKBAR_ICON_MENU;

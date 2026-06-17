@@ -218,9 +218,7 @@ class LauncherInteractor(private val launcher: QuickstepLauncher) : ActivityInte
 
     @AnyThread
     fun addToWorkspace(item: ItemInfo, accessibility: Boolean, finishCallback: Consumer<Boolean>?) {
-        executor.execute {
-            launcher.accessibilityDelegate.addToWorkspace(item, accessibility, finishCallback)
-        }
+        executor.execute { launcher.addToWorkspace(item, accessibility, finishCallback) }
     }
 
     @AnyThread
