@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.launcher3.ui;
+package com.android.launcher3.allapps;
 
 import static com.android.launcher3.model.data.AppInfo.EMPTY_ARRAY;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
@@ -37,10 +37,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.Flags;
-import com.android.launcher3.allapps.ActivityAllAppsContainerView;
-import com.android.launcher3.allapps.AlphabeticalAppsList;
-import com.android.launcher3.allapps.SearchRecyclerView;
-import com.android.launcher3.allapps.WorkProfileManager;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.AppInfo;
@@ -202,6 +199,34 @@ public class ActivityAllAppsContainerViewTest {
         verify(appsContainerViewSpy.getSearchRecyclerView(), times(2)).scrollToTop();
     }
 
+    @Test
+    @UiThreadTest
+    public void testOnClearSearchResult_whenNotDesktop_clearsHighlightAndAnimatesToSearchState() {
+        mContext.getDeviceProfile().inv.deviceType = InvariantDeviceProfile.TYPE_PHONE;
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+        doNothing().when(appsContainerViewSpy).rebindAdapters();
+
+        appsContainerViewSpy.onClearSearchResult();
+
+        verify(appsContainerViewSpy.getMainAdapterProvider()).clearHighlightedItem();
+        verify(appsContainerViewSpy).animateToSearchState(false);
+        verify(appsContainerViewSpy).rebindAdapters();
+    }
+
+    @Test
+    @UiThreadTest
+    public void testOnClearSearchResult_whenDesktop_clearsHighlightAndAnimatesWithZeroDuration() {
+        mContext.getDeviceProfile().inv.deviceType = InvariantDeviceProfile.TYPE_DESKTOP;
+        ActivityAllAppsContainerView<?> appsContainerViewSpy = setupMocksForSearchTest();
+        doNothing().when(appsContainerViewSpy).rebindAdapters();
+
+        appsContainerViewSpy.onClearSearchResult();
+
+        verify(appsContainerViewSpy.getMainAdapterProvider()).clearHighlightedItem();
+        verify(appsContainerViewSpy).animateToSearchState(false, 0);
+        verify(appsContainerViewSpy).rebindAdapters();
+    }
+
     private static void awaitTasksCompleted() throws Exception {
         UI_HELPER_EXECUTOR.submit(() -> null).get();
     }
@@ -221,6 +246,7 @@ public class ActivityAllAppsContainerViewTest {
         doReturn(searchResultListMock).when(appsContainerViewSpy).getSearchResultList();
         doReturn(true).when(searchResultListMock).setSearchResults(any());
         doNothing().when(appsContainerViewSpy).animateToSearchState(anyBoolean());
+        doNothing().when(appsContainerViewSpy).animateToSearchState(anyBoolean(), anyLong());
 
         return appsContainerViewSpy;
     }
