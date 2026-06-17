@@ -52,4 +52,17 @@ object KnownIssuesLogger {
             RestoreError.BLANK_ICON_REGRESSION,
         )
     }
+
+    /**
+     * Logs when the widget ID mapping broadcast arrives but the Launcher restore process is no
+     * longer pending.
+     */
+    fun logWidgetIdMapLate(restoreEventLogger: LauncherRestoreEventLogger?) {
+        FileLog.w(
+            TAG,
+            "Restored App Widget Ids received but Launcher restore is not pending. " +
+                "New widget Ids might have already been processed or might be lost.",
+        )
+        restoreEventLogger?.logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
+    }
 }
