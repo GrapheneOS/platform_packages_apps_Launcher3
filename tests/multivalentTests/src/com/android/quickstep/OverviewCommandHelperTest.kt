@@ -33,9 +33,7 @@ import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.statemanager.StatefulActivity
 import com.android.launcher3.taskbar.TaskbarInteractor
 import com.android.launcher3.taskbar.TaskbarManager
-import com.android.launcher3.taskbar.TaskbarUIController
 import com.android.launcher3.uioverrides.QuickstepLauncher
-import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.TestDispatcherProvider
@@ -100,8 +98,7 @@ class OverviewCommandHelperTest {
     private val taskAnimationManager: TaskAnimationManager = mock()
     private val mTouchInteractionHandler: TouchInteractionHandler = mock()
     private val taskbarManager: TaskbarManager = mock()
-    private val taskbarUIController: TaskbarUIController = mock()
-    private val taskbarInteractor: TaskbarInteractor = TaskbarInteractor(taskbarUIController)
+    private val taskbarInteractor: TaskbarInteractor = mock()
     private val launcher: QuickstepLauncher = mock()
     private var elapsedRealtime = 100L
     private val systemUiProxy: SystemUiProxy = mock()
@@ -130,8 +127,7 @@ class OverviewCommandHelperTest {
         whenever(launcher.getOverviewPanel<RecentsView<*, *>>()).thenReturn(recentView)
         whenever(containerInterface.createdContainer).thenReturn(launcher)
         whenever(containerInterface.taskbarInteractor).thenReturn(taskbarInteractor)
-        whenever(taskbarManager.getTaskbarInteractor(any()))
-            .thenReturn(TaskbarInteractor(taskbarUIController))
+        whenever(taskbarManager.getTaskbarInteractor(any())).thenReturn(taskbarInteractor)
         whenever(stateManager.state).thenReturn(OVERVIEW)
 
         sut =
@@ -652,7 +648,7 @@ class OverviewCommandHelperTest {
             val command = sut.addCommand(CommandType.HIDE_ALT_TAB)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
-            verify(taskbarUIController, never()).launchFocusedTask()
+            verify(taskbarInteractor, never()).launchFocusedTask()
         }
 
     @Test
@@ -662,7 +658,7 @@ class OverviewCommandHelperTest {
             val command = sut.addCommand(CommandType.HIDE_ALT_TAB, EXTERNAL_DISPLAY_ID)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
-            verify(taskbarUIController).launchFocusedTask()
+            verify(taskbarInteractor).launchFocusedTask()
         }
 
     @Test
@@ -672,7 +668,7 @@ class OverviewCommandHelperTest {
             val command = sut.addCommand(CommandType.SHOW_ALT_TAB)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.PROCESSING)
-            verify(taskbarUIController, never()).openQuickSwitchView()
+            verify(taskbarInteractor, never()).openQuickSwitchView()
             verify(recentView).setKeyboardFocusTask(KeyboardFocusTask.CurrentPageTaskView)
         }
 
@@ -683,8 +679,7 @@ class OverviewCommandHelperTest {
             val command = sut.addCommand(CommandType.SHOW_ALT_TAB, EXTERNAL_DISPLAY_ID)!!
             runCurrent()
             assertThat(command.status).isEqualTo(CommandStatus.COMPLETED)
-            getTaskbarUiThread().submit {}.get()
-            verify(taskbarUIController).openQuickSwitchView()
+            verify(taskbarInteractor).openQuickSwitchView()
             verify(recentView, never()).setKeyboardFocusTask(any())
         }
 
