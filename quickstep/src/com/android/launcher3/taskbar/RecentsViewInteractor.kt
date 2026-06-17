@@ -34,6 +34,7 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.quickstep.SplitSelectionListener
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SplitTask
@@ -62,6 +63,47 @@ class RecentsViewInteractor(private val recentsView: RecentsView<*, *>) {
     @get:UiThread
     val initialTaskId: Int
         get() = recentsView.splitSelectController?.getInitialTaskId() ?: -1
+
+    private var splitSelectionListener: SplitSelectionListener? = null
+
+    /**
+     * Registers a [SplitSelectionListener] to the [RecentsView] split selection controller.
+     */
+    @AnyThread
+    fun setSplitSelectionListener(listener: SplitSelectionListener) {
+        val currentListener = splitSelectionListener
+        val wrapperListener = object : SplitSelectionListener {
+            override fun onSplitSelectionConfirmed() {
+                getTaskbarUiThread().execute { listener.onSplitSelectionConfirmed() }
+            }
+            override fun onSplitSelectionActive() {
+                getTaskbarUiThread().execute { listener.onSplitSelectionActive() }
+            }
+            override fun onSplitSelectionExit(launchedSplit: Boolean) {
+                getTaskbarUiThread().execute { listener.onSplitSelectionExit(launchedSplit) }
+            }
+        }
+        splitSelectionListener = wrapperListener
+        mainExecutor.execute {
+            if (currentListener != null) {
+                recentsView.splitSelectController?.unregisterSplitListener(currentListener)
+            }
+            recentsView.splitSelectController?.registerSplitListener(wrapperListener)
+        }
+    }
+
+    /**
+     * Unregisters the [SplitSelectionListener] from the [RecentsView] split selection controller.
+     */
+    @AnyThread
+    fun clearSplitSelectionListener() {
+        val currentListener = splitSelectionListener
+        if (currentListener == null) return
+        mainExecutor.execute {
+            recentsView.splitSelectController?.unregisterSplitListener(currentListener)
+        }
+        splitSelectionListener = null
+    }
 
     @AnyThread
     fun hasSameRecentsView(recentsView: RecentsView<*, *>) = this.recentsView === recentsView

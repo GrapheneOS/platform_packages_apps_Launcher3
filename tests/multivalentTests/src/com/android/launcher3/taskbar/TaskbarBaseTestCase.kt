@@ -93,6 +93,7 @@ abstract class TaskbarBaseTestCase {
          * If you want to mock one of those methods, you need to make a parent interface that
          * includes that method to allow mocking it.
          */
+        val taskbarInteractionPolicyController = TaskbarInteractionPolicyController()
         taskbarControllers =
             TaskbarControllers(
                 taskbarActivityContext,
@@ -128,8 +129,9 @@ abstract class TaskbarBaseTestCase {
                 taskbarHandoffController,
                 taskbarViewDragDropController,
                 Optional.of(taskbarRemoteAppsController),
-                TaskbarInteractionPolicyController(),
+                taskbarInteractionPolicyController,
             )
+        taskbarInteractionPolicyController.init(taskbarControllers)
     }
 
     @After

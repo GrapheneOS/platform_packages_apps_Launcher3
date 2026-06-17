@@ -89,6 +89,7 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         if (recentsView != null) {
             recentsView.setTaskLaunchListener(null);
             recentsView.setTaskLaunchCancelledRunnable(null);
+            recentsView.clearSplitSelectionListener();
         }
     }
 
