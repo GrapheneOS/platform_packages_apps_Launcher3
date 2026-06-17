@@ -606,6 +606,9 @@ constructor(
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
             recentsView?.viewRootImpl?.touchModeChanged(true)
             windowRootView.visibility = View.GONE
+            if (!useInputReportedFocusForAccessibility()) {
+                surfaceControlViewHost?.requestInputFocus(/* focused= */ false)
+            }
             AccessibilityManagerCompat.sendTestProtocolEventToTest(
                 this,
                 LAUNCHER_ACTIVITY_LOST_WINDOW_FOCUS_MESSAGE,
