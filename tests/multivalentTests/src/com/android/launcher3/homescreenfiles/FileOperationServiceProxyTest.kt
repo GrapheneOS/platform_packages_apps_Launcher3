@@ -37,6 +37,7 @@ import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_FINAL_DESTINATION
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_DST_LIST
@@ -228,6 +229,7 @@ class FileOperationServiceProxyTest {
         val createdUri = mock<Uri>()
         val documentUri = if (isDocumentUri) uri else mock()
         val relativeFolderPath = "relativeFolderPath"
+        val finalDestination = "finalDestination"
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -242,7 +244,9 @@ class FileOperationServiceProxyTest {
                     eq(relativeFolderPath),
                     argThat {
                         getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
-                            getParcelableArrayList(ARG_URIS, Uri::class.java) == listOf(documentUri)
+                            getParcelableArrayList(ARG_URIS, Uri::class.java) ==
+                                listOf(documentUri) &&
+                            getString(ARG_FINAL_DESTINATION) == finalDestination
                     },
                 )
             )
@@ -270,7 +274,10 @@ class FileOperationServiceProxyTest {
             }
 
         // Attempt to copy or move to home screen.
-        val future = proxy.copyOrMoveToHomeScreen(method, listOf(uri), relativeFolderPath).first()
+        val future =
+            proxy
+                .copyOrMoveToHomeScreen(method, listOf(uri), relativeFolderPath, finalDestination)
+                .first()
 
         // Mock file operation result.
         if (isEnqueueSuccessful) {
@@ -344,6 +351,7 @@ class FileOperationServiceProxyTest {
         // Cache document URIs and relative folder path.
         val documentUris = testCases.map(TestCase::documentUri)
         val relativeFolderPath = "relativeFolderPath"
+        val finalDestination = "finalDestination"
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -358,7 +366,8 @@ class FileOperationServiceProxyTest {
                     eq(relativeFolderPath),
                     argThat {
                         getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
-                            getParcelableArrayList(ARG_URIS, Uri::class.java) == documentUris
+                            getParcelableArrayList(ARG_URIS, Uri::class.java) == documentUris &&
+                            getString(ARG_FINAL_DESTINATION) == finalDestination
                     },
                 )
             )
@@ -378,7 +387,8 @@ class FileOperationServiceProxyTest {
         }
 
         // Attempt to copy or move batch to home screen.
-        val futures = proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath)
+        val futures =
+            proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath, finalDestination)
 
         // Mock file operation result.
         val createdUrisDstList = ArrayList<Uri>()

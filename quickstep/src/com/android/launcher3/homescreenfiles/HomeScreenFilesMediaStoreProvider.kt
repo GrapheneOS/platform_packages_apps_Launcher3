@@ -452,6 +452,7 @@ constructor(
                                 method,
                                 supportedSubList.map(Entry::uri),
                                 relativeFolderPath = tempDir.name,
+                                finalDestination = relativeFolderPath ?: "",
                             )
                             .forEachIndexed { index, it ->
                                 val entry = supportedSubList[index]
