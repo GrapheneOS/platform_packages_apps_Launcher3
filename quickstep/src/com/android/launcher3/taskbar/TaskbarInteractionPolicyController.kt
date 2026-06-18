@@ -69,6 +69,10 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     public var allowInitialSplitSelection: Boolean = false
         private set
 
+    /** Whether right click is disallowed. */
+    public var disallowRightClick: Boolean = false
+        private set
+
     /** Initializes the controller. */
     fun init(controllers: TaskbarControllers) {
         this.controllers = controllers
@@ -123,6 +127,7 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
         disallowGlobalDrag = calculateDisallowGlobalDrag()
         disallowLongClick = calculateDisallowLongClick()
         allowInitialSplitSelection = !calculateDisallowInitialSplitSelection()
+        disallowRightClick = calculateDisallowRightClick()
     }
 
     private fun calculateDisallowGlobalDrag(): Boolean {
@@ -156,6 +161,10 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
             ?: (recentsState != RecentsState.DEFAULT)
     }
 
+    private fun calculateDisallowRightClick(): Boolean {
+        return Flags.disableTaskbarIconMenuInSplitSelect() && splitSelectionActive
+    }
+
     private fun getRecentsViewInteractor(): RecentsViewInteractor? {
         return controllers.uiController?.getRecentsViewInteractor()
     }
@@ -164,6 +173,7 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
         pw.println("${prefix}TaskbarInteractionPolicyController:")
         pw.println("$prefix\tdisallowGlobalDrag=$disallowGlobalDrag")
         pw.println("$prefix\tdisallowLongClick=$disallowLongClick")
+        pw.println("$prefix\tdisallowRightClick=$disallowRightClick")
         pw.println("$prefix\tallowInitialSplitSelection=$allowInitialSplitSelection")
         pw.println("$prefix\tsplitSelectionActive=$splitSelectionActive")
     }

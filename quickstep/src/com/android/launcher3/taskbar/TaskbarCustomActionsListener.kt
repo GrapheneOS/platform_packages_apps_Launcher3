@@ -36,6 +36,11 @@ import com.android.launcher3.testing.shared.TestProtocol
  */
 class TaskbarCustomActionsListener(private val taskbarContext: BaseTaskbarContext) :
     BaseItemCustomActionsListener() {
+
+    override fun isDisallowRightClick(): Boolean {
+        return taskbarContext.interactionPolicyController.disallowRightClick
+    }
+
     override fun onOpenPopupMenu(target: View, btv: BubbleTextView?, actionTrigger: ActionTrigger) {
         // Allow the view to handle its own popup menu if it has a custom implementation.
         if (btv?.showPopup() != null) return

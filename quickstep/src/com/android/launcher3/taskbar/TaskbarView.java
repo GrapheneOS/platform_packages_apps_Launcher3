@@ -1650,7 +1650,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             icon.setOnTouchListener((v, event) -> {
                 if (event.isFromSource(InputDevice.SOURCE_MOUSE)
                         && (event.getButtonState() & BUTTON_SECONDARY) != 0
-                        && (v instanceof BubbleTextView || v instanceof FolderIcon)) {
+                        && (v instanceof BubbleTextView || v instanceof FolderIcon)
+                        && !mActivityContext.getInteractionPolicyController()
+                                .getDisallowRightClick()) {
                     mActivityContext.showPopupMenuForIcon(v);
                     return true;
                 }

@@ -36,6 +36,7 @@ import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.TaskbarCustomActionsListener;
 import com.android.launcher3.taskbar.TaskbarDragController;
+import com.android.launcher3.taskbar.TaskbarInteractionPolicyController;
 import com.android.launcher3.taskbar.TaskbarPopupController;
 import com.android.launcher3.taskbar.TaskbarUIController;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsContainerView;
@@ -65,6 +66,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     private FrameLayout mBubbleBarDropViewContainer;
     private final Optional<DragToBubbleController> mDragToBubbleController;
     private final TaskbarPopupController mPopupController;
+    private final TaskbarInteractionPolicyController mInteractionPolicyController;
 
     private final int mStashedTaskbarHeight;
     private final TaskbarUIController mUiController;
@@ -80,6 +82,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         mOverlayController = controllers.taskbarOverlayController;
         mDragToBubbleController = controllers.bubbleControllers.map(c -> c.dragToBubbleController);
         mPopupController = controllers.taskbarPopupController;
+        mInteractionPolicyController = controllers.taskbarInteractionPolicyController;
         mDragController = new TaskbarDragController(this);
         // We don't query isDragging from DragController attached to TaskbarOverlayContext. Instead
         // we only query it from DragController attached to TaskbarControllers. Thus we don't pass
@@ -142,6 +145,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     @Override
     public TaskbarOverlayDragLayer getDragLayer() {
         return mDragLayer;
+    }
+
+    @Override
+    public TaskbarInteractionPolicyController getInteractionPolicyController() {
+        return mInteractionPolicyController;
     }
 
     @Override
