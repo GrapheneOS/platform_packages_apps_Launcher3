@@ -43,6 +43,8 @@ import com.android.launcher3.R
 import com.android.launcher3.Utilities.allowBGLaunch
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.display.DisplayController
+import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.qsb.OSEManager.OSEInfo
@@ -66,6 +68,7 @@ constructor(
     private val widgetHost: QsbAppWidgetHost,
     private val sizeHandler: WidgetSizeHandler,
     private val idp: InvariantDeviceProfile,
+    private val displayController: DisplayController,
     tracker: DaggerSingletonTracker,
     themePreference: ThemePreference,
     prefs: LauncherPrefs,
@@ -76,31 +79,86 @@ constructor(
     val providerInfo = mutableState.providerInfo.asListenable()
     val views = mutableState.views.asListenable()
 
-    private var oseWidgetHidden = false
+    private var oseWidgetHiddenFlags = 0
+    private val oseWidgetHidden
+        get() = oseWidgetHiddenFlags != 0
 
     private val executor = OSE_LOOPER
 
     init {
         if (Flags.enableFixedQsbAtBottom()) {
             // Update it before handleOseInfoUpdate
-            oseWidgetHidden = !prefs.get(SHOW_QSB_ON_HOMESCREEN)
+            setWidgetHiddenFlag(REASON_TO_HIDE_PREF, !prefs.get(SHOW_QSB_ON_HOMESCREEN))
             val prefListener = LauncherPrefChangeListener {
                 if (KEY_SHOW_QSB_ON_HOMESCREEN == it) {
-                    oseWidgetHidden = !prefs.get(SHOW_QSB_ON_HOMESCREEN)
-                    handleOseInfoUpdate(oseManager.oseInfo.value)
+                    if (
+                        setWidgetHiddenFlag(REASON_TO_HIDE_PREF, !prefs.get(SHOW_QSB_ON_HOMESCREEN))
+                    ) {
+                        handleOseInfoUpdate(oseManager.oseInfo.value)
+                    }
                 }
             }
             prefs.addListener(prefListener, SHOW_QSB_ON_HOMESCREEN)
             tracker.addCloseable { prefs.removeListener(prefListener, SHOW_QSB_ON_HOMESCREEN) }
         }
 
+        setWidgetHiddenFlag(
+            REASON_TO_HIDE_DESKTOP_FIRST_TASKBAR,
+            isQsbHiddenByDesktopFirstTaskbar(),
+        )
+
+        val displayListenerClosable =
+            displayController.listenable?.forEachChange(executor) {
+                displayInfo: LauncherDisplayInfo,
+                flags: Int ->
+                if (
+                    displayInfo == displayController.info &&
+                        setWidgetHiddenFlag(
+                            REASON_TO_HIDE_DESKTOP_FIRST_TASKBAR,
+                            isQsbHiddenByDesktopFirstTaskbar(),
+                        )
+                ) {
+                    handleOseInfoUpdate(oseManager.oseInfo.value)
+                }
+            }
+        if (displayListenerClosable != null) {
+            tracker.addCloseable(displayListenerClosable)
+        }
+
         tracker.addCloseable(widgetHost.addCallbacks(mutableState))
         tracker.addCloseable(oseManager.oseInfo.forEach(executor, this::handleOseInfoUpdate))
 
-        val idpListener = OnIDPChangeListener { updateWidgetSizeAsync() }
+        val idpListener = OnIDPChangeListener {
+            if (
+                setWidgetHiddenFlag(
+                    REASON_TO_HIDE_DESKTOP_FIRST_TASKBAR,
+                    isQsbHiddenByDesktopFirstTaskbar(),
+                )
+            ) {
+                handleOseInfoUpdate(oseManager.oseInfo.value)
+            }
+            updateWidgetSizeAsync()
+        }
         idp.addOnChangeListener(idpListener)
         tracker.addCloseable(themePreference.forEach(executor) { updateWidgetSizeAsync() })
         tracker.addCloseable { idp.removeOnChangeListener(idpListener) }
+    }
+
+    private fun setWidgetHiddenFlag(flag: Int, value: Boolean): Boolean {
+        val wasHidden = oseWidgetHidden
+        oseWidgetHiddenFlags =
+            if (value) oseWidgetHiddenFlags or flag else oseWidgetHiddenFlags and flag.inv()
+        return oseWidgetHidden != wasHidden
+    }
+
+    private fun isQsbHiddenByDesktopFirstTaskbar(): Boolean {
+        val displayInfo = displayController.info
+        if (!displayInfo.showDesktopTaskbarForFreeformDisplay) {
+            return false
+        }
+        val profile = idp.getDeviceProfile(displayInfo.context)
+        return profile.deviceProperties.taskbarConfiguration.isTaskbarPresent &&
+            profile.hotseatProfile.isQsbInline
     }
 
     private fun handleOseInfoUpdate(info: OSEInfo) {
@@ -204,6 +262,9 @@ constructor(
 
     companion object {
         private const val TAG = "OseWidgetManager"
+
+        private const val REASON_TO_HIDE_PREF = 1
+        private const val REASON_TO_HIDE_DESKTOP_FIRST_TASKBAR = 1 shl 1
 
         @VisibleForTesting
         fun findSearchWidgetForPackage(context: Context, pkg: String): AppWidgetProviderInfo? {
