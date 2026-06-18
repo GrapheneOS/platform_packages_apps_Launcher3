@@ -54,6 +54,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.MultiTranslateDelegate
+import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
@@ -1013,5 +1014,16 @@ class TaskbarActivityContextTest {
         }
 
         verify(mockStatusBarManager).collapsePanels()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_3BUTTON_NAV_ON_EXTERNAL_DISPLAY)
+    fun getNavigationMode_flagDisabled_onExternalDisplay_returnsThreeButtons() {
+        val externalDisplayId = context.virtualDisplayRule.add()
+        val navMode = getOnTaskbarUiThread {
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(externalDisplayId))
+                .navigationMode
+        }
+        assertThat(navMode).isEqualTo(NavigationMode.THREE_BUTTONS)
     }
 }
