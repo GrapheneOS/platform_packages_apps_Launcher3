@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +30,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -46,7 +49,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,12 +67,14 @@ fun CreateScreen(
     onArrowBack: () -> Unit,
     viewModel: SpaceCreatorViewModel,
     onNavigateToChooser: (topic: Topic) -> Unit,
+    onGoToAppStore: () -> Unit = {},
 ) {
     val state by viewModel.createScreenState.collectAsStateWithLifecycle()
     CreateScreenUi(
         state = state,
         onArrowBack = onArrowBack,
         onNavigateToChooser = onNavigateToChooser,
+        onGoToAppStore = onGoToAppStore,
     )
 }
 
@@ -76,6 +83,7 @@ fun CreateScreenUi(
     state: CreateScreenState,
     onArrowBack: () -> Unit,
     onNavigateToChooser: (topic: Topic) -> Unit,
+    onGoToAppStore: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = Color.Transparent,
@@ -85,9 +93,70 @@ fun CreateScreenUi(
                 topics = state.topics,
                 onTopicClick = { topic -> onNavigateToChooser.invoke(topic) },
                 onArrowBack = onArrowBack,
+                onGoToAppStore = onGoToAppStore,
             )
         },
     )
+}
+
+@Composable
+private fun EmptyStateActionButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .height(CreateScreenDimens.actionButtonHeight)
+                .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = CreateScreenDimens.actionButtonPaddingHorizontal),
+    ) {
+        Text(
+            text = stringResource(R.string.organizer_create_empty_button),
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@Composable
+fun ColumnScope.CreateScreenEmptyState(onGoToAppStore: () -> Unit) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth(0.9f)
+                    .wrapContentHeight()
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(CreateScreenDimens.cardRadius),
+                    )
+                    .padding(
+                        horizontal = CreateScreenDimens.cardPaddingHorizontal,
+                        vertical = CreateScreenDimens.cardPaddingVertical,
+                    ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement =
+                Arrangement.spacedBy(CreateScreenDimens.cardSpacing, Alignment.CenterVertically),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_error_icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(CreateScreenDimens.errorIconSize),
+            )
+            Text(
+                text = stringResource(R.string.organizer_create_empty_title),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+            Text(
+                text = stringResource(R.string.organizer_create_empty_description),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+            )
+            EmptyStateActionButton(onGoToAppStore)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -97,18 +166,8 @@ fun CreateScreenContent(
     topics: List<TopicData>,
     onTopicClick: (topic: Topic) -> Unit,
     onArrowBack: () -> Unit,
+    onGoToAppStore: () -> Unit = {},
 ) {
-    if (topics.isEmpty()) return
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val columns =
-        ((screenWidth + CreateScreenDimens.gap - CreateScreenDimens.minPadding * 2) /
-                (CreateScreenDimens.bubbleWidth + CreateScreenDimens.gap))
-            .toInt()
-            .coerceAtLeast(1)
-    val gridWidth =
-        CreateScreenDimens.bubbleWidth * columns + CreateScreenDimens.gap * (columns - 1)
-    val horizontalPadding = ((screenWidth - gridWidth) / 2).coerceAtLeast(0.dp)
-
     Column(
         modifier = Modifier.padding(padding).fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,6 +189,23 @@ fun CreateScreenContent(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
+        if (topics.isEmpty()) {
+            CreateScreenEmptyState(onGoToAppStore)
+        } else {
+            CreateScreenTopicsGrid(topics, onTopicClick)
+        }
+    }
+}
+
+@Composable
+fun ColumnScope.CreateScreenTopicsGrid(
+    topics: List<TopicData>,
+    onTopicClick: (topic: Topic) -> Unit,
+) {
+    Column(
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             modifier =
                 Modifier.padding(
@@ -141,6 +217,16 @@ fun CreateScreenContent(
             color = Color.White,
             style = MaterialTheme.typography.bodyMedium,
         )
+        val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+        val columns =
+            ((screenWidth + CreateScreenDimens.gap - CreateScreenDimens.minPadding * 2) /
+                    (CreateScreenDimens.bubbleWidth + CreateScreenDimens.gap))
+                .toInt()
+                .coerceAtLeast(1)
+        val gridWidth =
+            CreateScreenDimens.bubbleWidth * columns + CreateScreenDimens.gap * (columns - 1)
+        val horizontalPadding = ((screenWidth - gridWidth) / 2).coerceAtLeast(0.dp)
+
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             horizontalArrangement = Arrangement.spacedBy(CreateScreenDimens.gap),
@@ -227,6 +313,13 @@ object CreateScreenDimens {
     val gridVerticalSpacing = 24.dp
     val titleBarHeight = 64.dp
     val titleBarTopPadding = 8.dp
+    val cardRadius = 56.dp
+    val cardPaddingHorizontal = 24.dp
+    val cardPaddingVertical = 32.dp
+    val cardSpacing = 16.dp
+    val errorIconSize = 24.dp
+    val actionButtonHeight = 40.dp
+    val actionButtonPaddingHorizontal = 16.dp
 }
 
 @Preview(name = "CreateScreen UI", showBackground = true)
@@ -279,6 +372,7 @@ private fun CreateScreenPreview() {
             state = CreateScreenState(topics = sampleTopics),
             onArrowBack = {},
             onNavigateToChooser = {},
+            onGoToAppStore = {},
         )
     }
 }
