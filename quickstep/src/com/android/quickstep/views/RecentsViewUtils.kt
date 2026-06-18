@@ -1024,7 +1024,8 @@ constructor(
                     false
                 }
 
-                !isInteractive -> {
+                // Allow swipe down mid-gesture.
+                !stateManager.state.isTaskViewInteractive -> {
                     debugLog(TAG, "Not swiping down, Recents not interactive.")
                     false
                 }
