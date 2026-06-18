@@ -222,4 +222,13 @@ class LauncherInteractor(private val launcher: QuickstepLauncher) : ActivityInte
             launcher.accessibilityDelegate.addToWorkspace(item, accessibility, finishCallback)
         }
     }
+
+    @AnyThread
+    fun closeAllApps() {
+        executor.execute {
+            if (launcher.stateManager.state == LauncherState.ALL_APPS) {
+                launcher.stateManager.goToState(LauncherState.NORMAL)
+            }
+        }
+    }
 }

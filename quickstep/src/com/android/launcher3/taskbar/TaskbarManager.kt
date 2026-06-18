@@ -72,6 +72,8 @@ interface TaskbarManager {
 
     fun toggleTaskbarStash()
 
+    fun closeSystemDialogs(displayId: Int)
+
     fun getStashedHandleViewController(): StashedHandleViewControllerProxy?
 
     fun getPrimaryDisplayUiControllerStream(): ListenableStream<TaskbarUIController>
