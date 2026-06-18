@@ -27,6 +27,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+import android.util.Log
 import android.util.Size
 import android.view.View
 import androidx.core.net.toUri
@@ -93,11 +94,11 @@ import org.mockito.Mock
 import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -105,6 +106,10 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @MutatedComponent(target = LauncherAppComponent::class)
 class WorkspaceTest {
+
+    companion object {
+        private const val TAG = "WorkspaceTest"
+    }
 
     @get:Rule(order = 1) val flags = SetFlagsRule()
     @get:Rule(order = 2) val app = SandboxApplication().withModelDependency()
@@ -257,119 +262,153 @@ class WorkspaceTest {
             val displayName = "Folder"
             val dragController = launcher.dragController
             val dropOverView = createDropOverView(createFolder(displayName))
-            val dropOverInfo = dropOverView.tag as ItemInfo
+            val dropOverInfo = dropOverView.tag as ItemInfoWithIcon
             val expected = enableFileSystemFoldersAsDropTargets()
-            val times = if (expected) times(1) else times(0)
             val workspace = launcher.workspace
 
-            // Case: Dropping internal file system file on file system folder.
-            var uri = createUniqueMediaStoreUri()
-            var dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE, uri)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertEquals(
-                expected,
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false),
+            data class TestCase(
+                val label: String,
+                val itemType: Int,
+                val isExistingFileSystemFolderPlaceholder: Boolean = false,
+                val isExistingFileSystemFolderReady: Boolean = true,
+                val isFileSystemItemPlaceholder: Boolean = false,
+                val isFileSystemItemReady: Boolean = true,
+                val expectAddToExistingFileSystemFolder: Boolean,
             )
-            verify(homeScreenFilesProvider, times)
-                .copyOrMoveToHomeScreen(
-                    listOf(
-                        uri to
-                            HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(dropOverInfo)
-                                .build()
+
+            // Define test cases.
+            val testCases =
+                listOf(
+                    TestCase(
+                        label = "Dropping internal file on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+                        expectAddToExistingFileSystemFolder = expected,
                     ),
-                    displayName,
+                    TestCase(
+                        label = "Dropping internal file on folder (placeholder).",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file on folder (unready).",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+                        isExistingFileSystemFolderReady = false,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file (placeholder) on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+                        isFileSystemItemPlaceholder = true,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file (unready) on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+                        isFileSystemItemReady = false,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                        expectAddToExistingFileSystemFolder = expected,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder (placeholder).",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder (unready).",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                        isExistingFileSystemFolderReady = false,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder (placeholder) on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                        isFileSystemItemPlaceholder = true,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder (unready) on folder.",
+                        itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+                        isFileSystemItemReady = false,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder on folder.",
+                        itemType = ITEM_TYPE_SYSTEM_DRAG,
+                        expectAddToExistingFileSystemFolder = expected,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder on folder (placeholder).",
+                        itemType = ITEM_TYPE_SYSTEM_DRAG,
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder on folder (unready).",
+                        itemType = ITEM_TYPE_SYSTEM_DRAG,
+                        isExistingFileSystemFolderReady = false,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping application on folder.",
+                        itemType = ITEM_TYPE_APPLICATION,
+                        expectAddToExistingFileSystemFolder = false,
+                    ),
                 )
 
-            // Case: Dropping internal file system file (placeholder) on file system folder.
-            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE)
-            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemPlaceholder(true)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertFalse(
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
-            )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+            // Execute test cases.
+            testCases.forEachIndexed { index, testCase ->
+                Log.i(TAG, "[$index]: $testCase")
 
-            // Case: Dropping internal file system file (unready) on file system folder.
-            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE)
-            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemReady(false)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertFalse(
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
-            )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+                // Configure existing folder.
+                with(dropOverInfo) {
+                    setFileSystemItemPlaceholder(testCase.isExistingFileSystemFolderPlaceholder)
+                    setFileSystemItemReady(testCase.isExistingFileSystemFolderReady)
+                }
 
-            // Case: Dropping internal file system folder on file system folder.
-            uri = createUniqueMediaStoreUri()
-            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER, uri)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertEquals(
-                expected,
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false),
-            )
-            verify(homeScreenFilesProvider, times)
-                .copyOrMoveToHomeScreen(
-                    listOf(
-                        uri to
-                            HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(dropOverInfo)
-                                .build()
+                // Configure drag object.
+                val uri = createUniqueMediaStoreUri()
+                val dragObject = createDragObject(launcher, testCase.itemType, uri)
+                with(dragObject.dragInfo as ItemInfoWithIcon) {
+                    setFileSystemItemReady(testCase.isFileSystemItemReady)
+                    setFileSystemItemPlaceholder(testCase.isFileSystemItemPlaceholder)
+                }
+                dragController.mDragObject = dragObject
+
+                // Attempt to add to existing folder.
+                clearInvocations(homeScreenFilesProvider)
+                assertEquals(
+                    testCase.expectAddToExistingFileSystemFolder,
+                    workspace.addToExistingFolder(
+                        dropOverView,
+                        dragObject.dragView,
+                        dragObject,
+                        false,
                     ),
-                    displayName,
                 )
 
-            // Case: Dropping internal file system folder (placeholder) on file system folder.
-            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER)
-            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemPlaceholder(true)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertFalse(
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
-            )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
-
-            // Case: Dropping internal file system folder (unready) on file system folder.
-            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER)
-            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemReady(false)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertFalse(
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
-            )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
-
-            // Case: Dropping external file system file/folder on file system folder.
-            uri = createUniqueMediaStoreUri()
-            dragObject = createDragObject(launcher, ITEM_TYPE_SYSTEM_DRAG, uri)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertEquals(
-                expected,
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, true),
-            )
-            verify(homeScreenFilesProvider, times)
-                .copyOrMoveToHomeScreen(
-                    listOf(
-                        uri to
-                            HomeScreenFilesUpdate.Extras.builder()
-                                .findSpaceStartingFrom(dropOverInfo)
-                                .build()
-                    ),
-                    displayName,
-                )
-
-            // Case: Dropping application on file system folder.
-            dragObject = createDragObject(launcher, ITEM_TYPE_APPLICATION)
-            dragController.mDragObject = dragObject
-            clearInvocations(homeScreenFilesProvider)
-            assertFalse(
-                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
-            )
-            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+                // Verify expected provider interactions.
+                if (testCase.expectAddToExistingFileSystemFolder) {
+                    verify(homeScreenFilesProvider)
+                        .copyOrMoveToHomeScreen(
+                            listOf(
+                                uri to
+                                    HomeScreenFilesUpdate.Extras.builder()
+                                        .findSpaceStartingFrom(dropOverInfo)
+                                        .build()
+                            ),
+                            displayName,
+                        )
+                } else {
+                    verify(homeScreenFilesProvider, never())
+                        .copyOrMoveToHomeScreen(any(), anyOrNull())
+                }
+            }
         }
     }
 
@@ -388,112 +427,132 @@ class WorkspaceTest {
     private fun testWillAddToExistingFileSystemFolder() {
         launcherActivity.executeOnLauncher { launcher ->
             val dropOverView = createDropOverView(createFolder("Folder"))
+            val dropOverInfo = dropOverView.tag as ItemInfoWithIcon
             val expected = enableFileSystemFoldersAsDropTargets()
 
-            // Case: Dropping internal file system file on file system folder.
-            assertEquals(
-                expected,
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE),
-                    dropOverView,
-                ),
+            data class TestCase(
+                val label: String,
+                val itemInfo: () -> ItemInfo,
+                val isExistingFileSystemFolderPlaceholder: Boolean = false,
+                val isExistingFileSystemFolderReady: Boolean = true,
+                val expectWillAddToExistingFileSystemFolder: Boolean,
             )
 
-            // Case: Dropping internal file system file (placeholder) on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE).apply {
-                        setFileSystemItemPlaceholder(true)
-                    },
-                    dropOverView,
-                )
-            )
-
-            // Case: Dropping internal file system file (unready) on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE).apply {
-                        setFileSystemItemReady(false)
-                    },
-                    dropOverView,
-                )
-            )
-
-            // Case: Dropping internal file system folder on file system folder.
-            assertEquals(
-                expected,
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER),
-                    dropOverView,
-                ),
-            )
-
-            // Case: Dropping internal file system folder (placeholder) on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER).apply {
-                        setFileSystemItemPlaceholder(true)
-                    },
-                    dropOverView,
-                )
-            )
-
-            // Case: Dropping internal file system folder (unready) on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER).apply {
-                        setFileSystemItemReady(false)
-                    },
-                    dropOverView,
-                )
-            )
-
-            // Case: Dropping external content URI list payload on file system folder.
-            // NOTE: Files are represented as content URIs.
-            assertEquals(
-                expected,
-                launcher.workspace.willAddToExistingUserFolder(
-                    createSystemDragItemInfo(
-                        UriListPayload(
-                            permissions = mock(),
-                            uriList = listOf(createUniqueMediaStoreUri()),
-                        )
+            // Define test cases.
+            val testCases =
+                listOf(
+                    TestCase(
+                        label = "Dropping internal file on folder",
+                        itemInfo = { createFileSystemFileItem() },
+                        expectWillAddToExistingFileSystemFolder = expected,
                     ),
-                    dropOverView,
-                ),
-            )
-
-            // Case: Dropping external URI list payload on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createSystemDragItemInfo(mock<UriListPayload>()),
-                    dropOverView,
+                    TestCase(
+                        label = "Dropping internal file on folder (placeholder)",
+                        itemInfo = { createFileSystemFileItem() },
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file on folder (unready)",
+                        itemInfo = { createFileSystemFileItem() },
+                        isExistingFileSystemFolderReady = false,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file (placeholder) on folder.",
+                        itemInfo = { createFileSystemFileItem(isPlaceholder = true) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal file (unready) on folder.",
+                        itemInfo = { createFileSystemFileItem(isReady = false) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder.",
+                        itemInfo = { createFileSystemFolderItem() },
+                        expectWillAddToExistingFileSystemFolder = expected,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder (placeholder).",
+                        itemInfo = { createFileSystemFolderItem() },
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder on folder (unready).",
+                        itemInfo = { createFileSystemFolderItem() },
+                        isExistingFileSystemFolderReady = false,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder (placeholder) on folder.",
+                        itemInfo = { createFileSystemFolderItem(isPlaceholder = true) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping internal folder (unready) on folder.",
+                        itemInfo = { createFileSystemFolderItem(isReady = false) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder payload on folder.",
+                        itemInfo = { createSystemDragFileItemInfo() },
+                        expectWillAddToExistingFileSystemFolder = expected,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder payload on folder (placeholder).",
+                        itemInfo = { createSystemDragFileItemInfo() },
+                        isExistingFileSystemFolderPlaceholder = true,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external file/folder payload on folder (unready).",
+                        itemInfo = { createSystemDragFileItemInfo() },
+                        isExistingFileSystemFolderReady = false,
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external URI list payload on folder.",
+                        itemInfo = { createSystemDragItemInfo(mock<UriListPayload>()) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external empty payload on folder.",
+                        itemInfo = { createSystemDragItemInfo(mock<EmptyPayload>()) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping external item info payload on folder",
+                        itemInfo = { createSystemDragItemInfo(mock<ItemInfoPayload>()) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
+                    TestCase(
+                        label = "Dropping application on folder.",
+                        itemInfo = { createWorkspaceItemInfo(ITEM_TYPE_APPLICATION) },
+                        expectWillAddToExistingFileSystemFolder = false,
+                    ),
                 )
-            )
 
-            // Case: Dropping external empty payload on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createSystemDragItemInfo(mock<EmptyPayload>()),
-                    dropOverView,
-                )
-            )
+            // Execute test cases.
+            testCases.forEachIndexed { index, testCase ->
+                Log.i(TAG, "[$index]: $testCase")
 
-            // Case: Dropping external item info payload on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createSystemDragItemInfo(mock<ItemInfoPayload>()),
-                    dropOverView,
-                )
-            )
+                // Configure existing folder.
+                with(dropOverInfo) {
+                    setFileSystemItemPlaceholder(testCase.isExistingFileSystemFolderPlaceholder)
+                    setFileSystemItemReady(testCase.isExistingFileSystemFolderReady)
+                }
 
-            // Case: Dropping application on file system folder.
-            assertFalse(
-                launcher.workspace.willAddToExistingUserFolder(
-                    createWorkspaceItemInfo(ITEM_TYPE_APPLICATION),
-                    dropOverView,
+                // Verify will add to existing folder.
+                assertEquals(
+                    testCase.expectWillAddToExistingFileSystemFolder,
+                    launcher.workspace.willAddToExistingUserFolder(
+                        testCase.itemInfo.invoke(),
+                        dropOverView,
+                    ),
                 )
-            )
+            }
         }
     }
 
@@ -921,6 +980,38 @@ class WorkspaceTest {
     private fun createDropOverView(itemType: Int) =
         createDropOverView(createWorkspaceItemInfo(itemType))
 
+    private fun createFileSystemFileItem(isPlaceholder: Boolean = false, isReady: Boolean = true) =
+        createFileSystemItem(
+            itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+            isPlaceholder = isPlaceholder,
+            isReady = isReady,
+        )
+
+    private fun createFileSystemFolderItem(
+        isPlaceholder: Boolean = false,
+        isReady: Boolean = true,
+    ) =
+        createFileSystemItem(
+            itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+            isPlaceholder = isPlaceholder,
+            isReady = isReady,
+        )
+
+    private fun createFileSystemItem(
+        itemType: Int,
+        isPlaceholder: Boolean = false,
+        isReady: Boolean = true,
+    ) =
+        when (itemType) {
+            ITEM_TYPE_FILE_SYSTEM_FILE,
+            ITEM_TYPE_FILE_SYSTEM_FOLDER ->
+                createWorkspaceItemInfo(itemType).apply {
+                    setFileSystemItemPlaceholder(isPlaceholder)
+                    setFileSystemItemReady(isReady)
+                }
+            else -> throw IllegalArgumentException()
+        }
+
     private fun createFolder(displayName: String) =
         HomeScreenFile(
             displayName = displayName,
@@ -929,6 +1020,10 @@ class WorkspaceTest {
             uri = createUniqueMediaStoreUri(),
             user = Process.myUserHandle(),
         )
+
+    // NOTE: Files are represented as content URIs.
+    private fun createSystemDragFileItemInfo() =
+        createWorkspaceItemInfo(itemType = ITEM_TYPE_SYSTEM_DRAG, uri = createUniqueMediaStoreUri())
 
     private fun createSystemDragItemInfo(payload: Payload) =
         SystemDragItemInfo().apply {
