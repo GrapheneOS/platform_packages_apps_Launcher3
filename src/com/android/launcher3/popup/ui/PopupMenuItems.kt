@@ -152,24 +152,13 @@ fun PopupMenuItem(
                             interactionSource = rowInteractionSource,
                             indication = null,
                             onClick = onClick,
-                            onLongClick =
-                                if (!Flags.enableCursorDrivenWorkflows()) {
-                                    onLongClick?.let {
-                                        {
-                                            val position =
-                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                            onLongClick.invoke(
-                                                DeepShortcutPressEvent(
-                                                    position + lastTouchOffset,
-                                                    lastPointerType == PointerType.Mouse,
-                                                )
-                                            )
-                                        }
-                                    }
-                                } else null,
+                            onLongClick = null,
                         )
+                        .semantics {
+                            role = Role.Button
+                        }
                         .then(
-                            if (Flags.enableCursorDrivenWorkflows() && onLongClick != null) {
+                            if (onLongClick != null) {
                                 Modifier.pointerInput(Unit) {
                                     detectDragGesturesByPointerType(
                                         onDragStart = { offset, isMouseDrag ->
@@ -177,7 +166,8 @@ fun PopupMenuItem(
                                                 HapticFeedbackType.LongPress
                                             )
                                             val position =
-                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
+                                                layoutCoordinates?.positionInWindow()
+                                                    ?: Offset.Zero
                                             onLongClick.invoke(
                                                 DeepShortcutPressEvent(
                                                     position + offset,
