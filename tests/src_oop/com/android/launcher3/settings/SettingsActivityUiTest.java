@@ -27,10 +27,8 @@ import android.view.View;
 
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
-import androidx.test.uiautomator.UiObject;
+import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
-import androidx.test.uiautomator.UiScrollable;
-import androidx.test.uiautomator.UiSelector;
 import androidx.test.uiautomator.Until;
 
 import com.android.launcher3.Flags;
@@ -93,14 +91,25 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
                 "keyboard_show", "string", launcherPackage);
         String keyboardShowText = launcherRes.getString(keyboardShowTextId);
 
-        UiScrollable settingsList = new UiScrollable(new UiSelector().scrollable(true));
-        UiObject appListOption = settingsList.getChildByText(
-                new UiSelector().className(android.widget.TextView.class.getName()),
-                appListText);
-        assertWithMessage("Apps list settings option in main menu")
-                .that(appListOption)
-                .isNotNull();
-        appListOption.click();
+        UiObject2 settingsList = mDevice.wait(
+                Until.findObject(By.res("android", "list")), DEFAULT_UI_TIMEOUT);
+        if (settingsList == null) {
+            settingsList = mDevice.wait(Until.findObject(By.scrollable(true)), DEFAULT_UI_TIMEOUT);
+        }
+        assertWithMessage("Settings list").that(settingsList).isNotNull();
+
+        UiObject2 appListTextNode = settingsList.scrollUntil(
+                Direction.DOWN,
+                Until.findObject(By.text(appListText)));
+        assertWithMessage("Apps list settings option").that(appListTextNode).isNotNull();
+
+        UiObject2 clickTarget = appListTextNode;
+        while (clickTarget != null && !clickTarget.isClickable()) {
+            clickTarget = clickTarget.getParent();
+        }
+        assertWithMessage("Clickable preference item").that(clickTarget).isNotNull();
+        mDevice.waitForIdle();
+        clickTarget.click();
 
         // Wait until the sub-screen is shown, looking for its preference title
         assertWithMessage("Sub-screen preference title visible")
@@ -158,6 +167,7 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
                 .that(mDevice.wait(Until.hasObject(By.res(launcherPackage, "content_frame")),
                         DEFAULT_UI_TIMEOUT))
                 .isTrue();
+        mDevice.waitForIdle();
     }
 
     private BySelector findBackButtonSelector() {
