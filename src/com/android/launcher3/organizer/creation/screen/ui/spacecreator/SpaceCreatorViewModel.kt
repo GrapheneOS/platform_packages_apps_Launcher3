@@ -92,6 +92,9 @@ constructor(
     var loadingClassification by mutableStateOf(true)
         private set
 
+    var loadingGeneration by mutableStateOf(false)
+        private set
+
     init {
         statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
@@ -168,10 +171,12 @@ constructor(
     fun prepareLayoutsForTopic(topic: Topic) {
         statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
+            loadingGeneration = true
             val result = screenCreationSession.startGeneration(classifiedItems, listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
                 updateLayouts(result.pages)
             }
+            loadingGeneration = false
         }
     }
 

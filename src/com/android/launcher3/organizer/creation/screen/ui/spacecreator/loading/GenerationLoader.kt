@@ -25,6 +25,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -36,26 +37,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
 import com.android.launcher3.R
 import com.android.launcher3.organizer.creation.screen.ui.components.OrganizerBackButton
-import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 
 // This OptIn annotation is for the LoadingIndicator composable.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoadingClassification(
-    viewModel: SpaceCreatorViewModel,
+fun GenerationLoader(
+    isLoading: Boolean,
+    @StringRes titleRes: Int,
     onArrowBack: () -> Unit,
     onLoadingFinished: () -> Unit,
 ) {
-    LaunchedEffect(viewModel.loadingClassification) {
-        if (!viewModel.loadingClassification) onLoadingFinished()
+    LaunchedEffect(isLoading) {
+        if (!isLoading) onLoadingFinished()
     }
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             CenterAlignedTopAppBar(
-                modifier = Modifier.padding(LoadingClassificationDimens.contentSidePadding),
+                modifier = Modifier.padding(GenerationLoaderDimens.contentSidePadding),
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -63,8 +65,9 @@ fun LoadingClassification(
                     ),
                 title = {
                     Text(
-                        text = stringResource(R.string.organizer_create_screen_loading_title),
-                        color = colorResource(R.color.materialColorOnSurface),
+                        text = stringResource(titleRes),
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
                     )
                 },
                 navigationIcon = { OrganizerBackButton(onArrowBack) },
@@ -75,8 +78,8 @@ fun LoadingClassification(
                 LoadingIndicator(
                     modifier =
                         Modifier.padding(padding)
-                            .height(LoadingClassificationDimens.loadingIndicatorHeight)
-                            .width(LoadingClassificationDimens.loadingIndicatorWidth),
+                            .height(GenerationLoaderDimens.loadingIndicatorHeight)
+                            .width(GenerationLoaderDimens.loadingIndicatorWidth),
                     color = colorResource(R.color.materialColorOnPrimary),
                 )
             }
@@ -84,7 +87,7 @@ fun LoadingClassification(
     )
 }
 
-object LoadingClassificationDimens {
+object GenerationLoaderDimens {
     val contentSidePadding = 24.dp
     val loadingIndicatorHeight = 254.dp
     val loadingIndicatorWidth = 254.dp
