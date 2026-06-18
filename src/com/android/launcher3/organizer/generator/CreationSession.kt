@@ -34,10 +34,14 @@ interface CreationSession {
     /**
      * Starts generation of screens or folders.
      *
+     * @param classifiedItems A list of [TopicClassifiedItem] generated during classification.
      * @param selectedTopics A list of topics that were selected for generation.
      * @return a [GenerationResult] containing screens or folders.
      */
-    suspend fun startGeneration(selectedTopics: List<Topic>): GenerationResult
+    suspend fun startGeneration(
+        classifiedItems: List<TopicClassifiedItem>,
+        selectedTopics: List<Topic>
+    ): GenerationResult
 
     /** Result of the generation process. */
     sealed class GenerationResult {

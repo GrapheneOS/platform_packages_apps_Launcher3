@@ -17,8 +17,12 @@
 package com.android.launcher3.organizer.dagger
 
 import com.android.launcher3.organizer.generator.DefaultTopicProvider
+import com.android.launcher3.organizer.generator.HeuristicScreenPlacer
 import com.android.launcher3.organizer.generator.ItemInfoClassifier
 import com.android.launcher3.organizer.generator.PackageManagerItemInfoClassifier
+import com.android.launcher3.organizer.generator.Placer
+import com.android.launcher3.organizer.generator.PresetTemplateGenerator
+import com.android.launcher3.organizer.generator.TemplateGenerator
 import com.android.launcher3.organizer.generator.TopicProvider
 import dagger.Binds
 import dagger.Module
@@ -31,6 +35,18 @@ abstract class GeneratorModule {
     @LauncherGenerator
     @OrganizerScope
     abstract fun bindLauncherTopicProvider(impl: DefaultTopicProvider): TopicProvider
+
+    @Binds
+    @LauncherGenerator
+    @OrganizerScope
+    abstract fun bindLauncherTemplateGenerator(
+        impl: PresetTemplateGenerator
+    ): TemplateGenerator
+
+    @Binds
+    @LauncherGenerator
+    @OrganizerScope
+    abstract fun bindLauncherPlacer(impl: HeuristicScreenPlacer): Placer
 
     companion object {
         @Provides

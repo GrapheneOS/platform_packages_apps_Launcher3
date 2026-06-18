@@ -21,9 +21,10 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.util.CellAndSpan
+import javax.inject.Inject
 
 /** Generate templates using a preset set of rules. */
-class PresetTemplateGenerator : TemplateGenerator {
+class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
     override suspend fun generateTemplates(
         params: TemplateGenerationParams
     ): List<Template> {

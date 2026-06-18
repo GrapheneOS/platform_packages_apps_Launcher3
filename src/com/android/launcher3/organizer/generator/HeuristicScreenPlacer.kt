@@ -22,7 +22,9 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import javax.inject.Inject
 
 /**
  * A [Placer] that arranges items based on predefined templates.
@@ -33,7 +35,9 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
  *
  * @param context The application context used to resolve localized strings.
  */
-class HeuristicScreenPlacer(private val context: Context) : Placer {
+class HeuristicScreenPlacer @Inject constructor(
+    @ApplicationContext private val context: Context
+) : Placer {
     /**
      * Orchestrates the placement of [classifiedItems] into containers defined by [templates].
      *

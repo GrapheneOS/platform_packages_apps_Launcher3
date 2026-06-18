@@ -48,6 +48,7 @@ import com.android.launcher3.organizer.dagger.OrganizerScope
 import com.android.launcher3.organizer.generator.CreationSession
 import com.android.launcher3.organizer.generator.Topic
 import com.android.launcher3.organizer.generator.TopicProvider
+import com.android.launcher3.organizer.generator.TopicClassifiedItem
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
@@ -86,6 +87,8 @@ constructor(
     private val screenCreationSession =
         creationSessionFactory.createSession(CreationSession.SessionType.SCREEN)
 
+    private var classifiedItems: List<TopicClassifiedItem> = emptyList()
+
     var loadingClassification by mutableStateOf(true)
         private set
 
@@ -95,14 +98,14 @@ constructor(
             updateGridSize(ChooseLayoutGridSize(idp.numColumns, idp.numRows))
             loadingClassification = true
             val availableTopics = topicProvider.getTopics()
-            val allClassifiedItems = screenCreationSession.startClassification()
+            classifiedItems = screenCreationSession.startClassification()
             val topicIcons =
-                allClassifiedItems
+                classifiedItems
                     .filter { it.itemInfo is AppInfo }
                     .groupBy({ it.topic }, { (it.itemInfo as AppInfo).bitmap.icon })
 
             val appsCountByTopic =
-                allClassifiedItems
+                classifiedItems
                     .filter { it.itemInfo is AppInfo }
                     .groupingBy { it.topic }
                     .eachCount()
@@ -165,7 +168,7 @@ constructor(
     fun prepareLayoutsForTopic(topic: Topic) {
         statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
-            val result = screenCreationSession.startGeneration(listOf(topic))
+            val result = screenCreationSession.startGeneration(classifiedItems, listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
                 updateLayouts(result.pages)
             }

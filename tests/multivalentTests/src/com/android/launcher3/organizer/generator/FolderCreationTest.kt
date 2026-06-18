@@ -119,7 +119,7 @@ class FolderCreationTest {
 
         // 2. Generation
         // FolderCreationSession filters items by selected topics and ensures size >= 3
-        val result = session.startGeneration(listOf(gamesTopic))
+        val result = session.startGeneration(classifiedItems, listOf(gamesTopic))
         val folders = (result as CreationSession.GenerationResult.Folders).folders
 
         assertEquals(1, folders.size)
@@ -161,10 +161,10 @@ class FolderCreationTest {
         val session = FolderCreationSession(context, appsListRepository, classifier, topicProvider)
 
         // 1. Classification
-        session.startClassification()
+        val classifiedItems = session.startClassification()
 
         // 2. Generation for multiple topics
-        val result = session.startGeneration(listOf(gamesTopic, socialTopic))
+        val result = session.startGeneration(classifiedItems, listOf(gamesTopic, socialTopic))
         val folders = (result as CreationSession.GenerationResult.Folders).folders
 
         assertEquals(2, folders.size)
