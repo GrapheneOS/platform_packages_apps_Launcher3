@@ -127,6 +127,8 @@ class ScreenCreationTest {
 
         // Create session
         val classifier = PackageManagerItemInfoClassifier(context)
+        val templateGenerator = PresetTemplateGenerator()
+        val placer = HeuristicScreenPlacer(context)
         val session =
             ScreenCreationSession(
                 context,
@@ -135,6 +137,8 @@ class ScreenCreationTest {
                 idp,
                 classifier,
                 topicProvider,
+                templateGenerator,
+                placer,
             )
 
         // 1. Classification
@@ -142,7 +146,7 @@ class ScreenCreationTest {
         assertEquals(2, classifiedItems.size)
 
         // 2. Generation
-        val result = session.startGeneration(listOf(gamesTopic))
+        val result = session.startGeneration(classifiedItems, listOf(gamesTopic))
         val screens = (result as CreationSession.GenerationResult.Screens).pages
 
         // PresetTemplateGenerator generates 3 templates.

@@ -782,6 +782,7 @@
     <!-- Title for the screen where the users chooses a layout of apps and widgets to add to their
      home screen. [CHAR_LIMIT=300]-->
     <string name="organizer_choose_layout_title">Choose layout</string>
+    <string name="organizer_choose_layout_loading_title">Creating...</string>
 
     <!-- Button to add the chosen layout of apps and widgets to the home screen. [CHAR_LIMIT=40] -->
     <string name="organizer_add_layout_button_text">Add layout</string>
@@ -793,6 +794,7 @@
 
     <!-- Folder Creator -->
     <string name="folder_creator_title">Select app groups</string>
+    <string name="folder_creator_loading_title">Creating app groups…</string>
     <string name="folder_creator_add" translatable="false">Add to home screen</string>
     <string name="folder_creator_remove_duplicates">Remove duplicates on home screen</string>
     <string name="folder_creator_cancel" translatable="false">Cancel</string>

@@ -35,13 +35,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.android.launcher3.R
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScreen
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.chooselayout.ChooseLayout
-import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.LoadingClassification
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.loading.GenerationLoader
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizer
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.dagger.OrganizerComponent
@@ -134,14 +135,15 @@ class OrganizerActivity : ComponentActivity() {
                                 viewModel(activity) {
                                     organizerComponent.getSpaceCreatorViewModel()
                                 }
-                            LoadingClassification(
-                                viewModel = spaceViewModel,
+                            GenerationLoader(
+                                isLoading = spaceViewModel.loadingClassification,
+                                titleRes = R.string.organizer_create_screen_loading_title,
                                 onArrowBack = { navController.navigate(MODE_WORKSPACE) },
                                 onLoadingFinished = {
                                     navController.navigate(MODE_SPACE) {
                                         popUpTo(MODE_LOADING_CLASSIFICATION) { inclusive = true }
                                     }
-                                },
+                                }
                             )
                         }
 
@@ -157,7 +159,24 @@ class OrganizerActivity : ComponentActivity() {
                                 viewModel = spaceViewModel,
                                 onNavigateToChooser = { topic ->
                                     spaceViewModel.prepareLayoutsForTopic(topic)
-                                    navController.navigate(MODE_SPACE_CHOOSER)
+                                    navController.navigate(MODE_LOADING_GENERATION)
+                                },
+                            )
+                        }
+
+                        composable(route = MODE_LOADING_GENERATION) {
+                            val spaceViewModel: SpaceCreatorViewModel =
+                                viewModel(activity) {
+                                    organizerComponent.getSpaceCreatorViewModel()
+                                }
+                            GenerationLoader(
+                                isLoading = spaceViewModel.loadingGeneration,
+                                titleRes = R.string.organizer_choose_layout_loading_title,
+                                onArrowBack = { navController.popBackStack() },
+                                onLoadingFinished = {
+                                    navController.navigate(MODE_SPACE_CHOOSER) {
+                                        popUpTo(MODE_LOADING_GENERATION) { inclusive = true }
+                                    }
                                 },
                             )
                         }
@@ -199,6 +218,7 @@ class OrganizerActivity : ComponentActivity() {
         const val MODE_WORKSPACE = "workspace"
         const val MODE_SPACE = "space"
         const val MODE_LOADING_CLASSIFICATION = "loading_classification"
+        const val MODE_LOADING_GENERATION = "loading_generation"
         private const val MODE_SPACE_CHOOSER = "space_chooser"
     }
 }

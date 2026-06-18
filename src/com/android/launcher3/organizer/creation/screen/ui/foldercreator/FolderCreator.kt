@@ -170,7 +170,7 @@ fun FolderCreatorContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BottomSheetDefaults.DragHandle(color = colorResource(R.color.materialColorOutline))
-            TitleSection()
+            TitleSection(isLoading = state.isLoading)
             if (state.isLoading) {
                 FolderLoadingRow()
             } else {
@@ -252,10 +252,15 @@ private fun DuplicatesOption(state: FolderCreatorState, onToggleRemoveDuplicates
 }
 
 @Composable
-private fun TitleSection() {
+private fun TitleSection(isLoading: Boolean) {
+    val title = if (isLoading) {
+        stringResource(R.string.folder_creator_loading_title)
+    } else {
+        stringResource(R.string.folder_creator_title)
+    }
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = stringResource(R.string.folder_creator_title),
+            text = title,
             color = colorResource(R.color.materialColorOnSurface),
             style = MaterialTheme.typography.headlineSmall,
             maxLines = 1,
