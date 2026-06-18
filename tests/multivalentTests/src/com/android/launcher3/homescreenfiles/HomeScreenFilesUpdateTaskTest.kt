@@ -734,7 +734,7 @@ class HomeScreenFilesUpdateTaskTest {
         uri: Uri,
         file: HomeScreenFile?,
         extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
-    ) = HomeScreenFilesUpdate.createPlaceholderUpdate(uri, supplyAsync { file }, user, extras)
+    ) = HomeScreenFilesUpdate.createPlaceholderUpdate(uri, file, user, extras)
 
     private fun createItem(
         file: HomeScreenFile,
