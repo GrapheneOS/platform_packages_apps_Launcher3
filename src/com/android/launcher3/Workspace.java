@@ -2269,6 +2269,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 && !dragInfo.isDisabled()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
+                && !dropOverInfo.isDisabled()
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final boolean hasMoved = mDragInfo == null || dropOverView != mDragInfo.cell;
             if (hasMoved) {
@@ -2375,6 +2376,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 && !d.dragInfo.isDisabled()
                 && dropOverView != null
                 && dropOverView.getTag() instanceof ItemInfo dropOverInfo
+                && !dropOverInfo.isDisabled()
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final List<Uri> uriList;
 
@@ -3250,6 +3252,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 ? CONTAINER_HOTSEAT
                 : CONTAINER_DESKTOP;
 
+        boolean markFileSystemItemPlaceholderIfAddingToWorkspace = false;
         Optional<UriListPayload> systemDragUriListPayload = Optional.empty();
 
         if (d.dragInfo instanceof PendingAddShortcutInfo) {
@@ -3270,8 +3273,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 final WorkspaceItemInfo info = new WorkspaceItemInfo();
                 info.itemType = Objects.requireNonNull(dragInfo.getItemTypeHint());
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
-                HomeScreenFilesUtilsKt.setFileSystemItemPlaceholder(info, true);
                 d.dragInfo = info;
+
+                // NOTE: The file system item is a placeholder if and only if it is being added to
+                // the workspace and not to an existing file system folder.
+                markFileSystemItemPlaceholderIfAddingToWorkspace = true;
                 systemDragUriListPayload = Optional.of(payload);
             }
         }
@@ -3398,6 +3404,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             } else {
                 cellLayout.findCellForSpan(mTargetCell, 1, 1);
             }
+
+            // NOTE: After determining that a file system item is being added to the workspace and
+            // not to an existing file system folder, it must be marked as a placeholder prior to
+            // updating the model and being added to the view hierarchy.
+            if (markFileSystemItemPlaceholderIfAddingToWorkspace
+                    && info instanceof ItemInfoWithIcon infoWithIcon) {
+                HomeScreenFilesUtilsKt.setFileSystemItemPlaceholder(infoWithIcon, true);
+            }
+
             // Add the item to DB before adding to screen ensures that the container and other
             // values of the info is properly updated.
             mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
