@@ -24,12 +24,18 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.quickstep.SplitSelectionListener
 import com.android.quickstep.fallback.RecentsState
 import com.android.window.flags.Flags.FLAG_DISABLE_TASKBAR_ICON_MENU_IN_SPLIT_SELECT
 import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarInteractionPolicyControllerTest {
@@ -40,9 +46,17 @@ class TaskbarInteractionPolicyControllerTest {
 
     private val policyController
         by taskbarUnitTestRule.delegate { it.taskbarInteractionPolicyController }
-    private val dragController by taskbarUnitTestRule.delegate { it.taskbarDragController }
-    private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
-    private val uiController by taskbarUnitTestRule.delegate { it.uiController }
+
+    private val recentsViewInteractor: RecentsViewInteractor = mock()
+    private val customUiController: TaskbarUIController = mock()
+
+    @Before
+    fun setUp() {
+        whenever(customUiController.getRecentsViewInteractor()).thenReturn(recentsViewInteractor)
+        runOnTaskbarUiThreadSync {
+            taskbarUnitTestRule.activityContext.setUIController(customUiController)
+        }
+    }
 
     @Test
     @EnableFlags(FLAG_DISABLE_TASKBAR_ICON_MENU_IN_SPLIT_SELECT)
@@ -50,11 +64,9 @@ class TaskbarInteractionPolicyControllerTest {
         runOnTaskbarUiThreadSync {
             policyController.onRecentsStateChanged(RecentsState.DEFAULT)
         }
-        assertThat(dragController.isDisallowGlobalDrag).isTrue()
-        assertThat(allAppsController.isDisallowGlobalDrag).isTrue()
-        assertThat(dragController.isDisallowLongClick).isFalse()
-        assertThat(allAppsController.isDisallowLongClick).isFalse()
-        assertThat(uiController.allowInitialSplitSelection).isTrue()
+        assertThat(policyController.disallowGlobalDrag).isTrue()
+        assertThat(policyController.disallowLongClick).isFalse()
+        assertThat(policyController.allowInitialSplitSelection).isTrue()
     }
 
     @Test
@@ -63,11 +75,9 @@ class TaskbarInteractionPolicyControllerTest {
         runOnTaskbarUiThreadSync {
             policyController.onRecentsStateChanged(RecentsState.OVERVIEW_SPLIT_SELECT)
         }
-        assertThat(dragController.isDisallowGlobalDrag).isFalse()
-        assertThat(allAppsController.isDisallowGlobalDrag).isFalse()
-        assertThat(dragController.isDisallowLongClick).isTrue()
-        assertThat(allAppsController.isDisallowLongClick).isTrue()
-        assertThat(uiController.allowInitialSplitSelection).isFalse()
+        assertThat(policyController.disallowGlobalDrag).isFalse()
+        assertThat(policyController.disallowLongClick).isFalse()
+        assertThat(policyController.allowInitialSplitSelection).isFalse()
     }
 
     @Test
@@ -80,11 +90,9 @@ class TaskbarInteractionPolicyControllerTest {
                 launcherIsAnimatingToLauncher = false,
             )
         }
-        assertThat(dragController.isDisallowGlobalDrag).isFalse()
-        assertThat(allAppsController.isDisallowGlobalDrag).isFalse()
-        assertThat(dragController.isDisallowLongClick).isFalse()
-        assertThat(allAppsController.isDisallowLongClick).isFalse()
-        assertThat(uiController.allowInitialSplitSelection).isFalse()
+        assertThat(policyController.disallowGlobalDrag).isFalse()
+        assertThat(policyController.disallowLongClick).isFalse()
+        assertThat(policyController.allowInitialSplitSelection).isFalse()
     }
 
     @Test
@@ -97,31 +105,60 @@ class TaskbarInteractionPolicyControllerTest {
                 launcherIsAnimatingToLauncher = false,
             )
         }
-        assertThat(dragController.isDisallowGlobalDrag).isTrue()
-        assertThat(allAppsController.isDisallowGlobalDrag).isTrue()
-        assertThat(dragController.isDisallowLongClick).isTrue()
-        assertThat(allAppsController.isDisallowLongClick).isTrue()
-        assertThat(uiController.allowInitialSplitSelection).isTrue()
+        assertThat(policyController.disallowGlobalDrag).isTrue()
+        assertThat(policyController.disallowLongClick).isFalse()
+        assertThat(policyController.allowInitialSplitSelection).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DISABLE_TASKBAR_ICON_MENU_IN_SPLIT_SELECT)
+    fun testSplitSelectionActive_disallowsGlobalDragAndLongClick() {
+        val captor = argumentCaptor<SplitSelectionListener>()
+        verify(recentsViewInteractor).setSplitSelectionListener(captor.capture())
+        val splitListener = captor.lastValue
+
+        runOnTaskbarUiThreadSync {
+            policyController.onLauncherStateChanged(
+                launcherState = LauncherState.NORMAL,
+                launcherIsSplitSelectActive = false,
+                launcherIsAnimatingToLauncher = false,
+            )
+            splitListener.onSplitSelectionActive()
+        }
+
+        assertThat(policyController.disallowGlobalDrag).isTrue()
+        assertThat(policyController.disallowLongClick).isTrue()
+
+        runOnTaskbarUiThreadSync {
+            splitListener.onSplitSelectionExit(launchedSplit = false)
+        }
+
+        assertThat(policyController.disallowGlobalDrag).isFalse()
+        assertThat(policyController.disallowLongClick).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DISABLE_TASKBAR_ICON_MENU_IN_SPLIT_SELECT)
+    fun testLauncherIsAnimatingToLauncher_disallowsLongClick() {
+        runOnTaskbarUiThreadSync {
+            policyController.onLauncherStateChanged(
+                launcherState = LauncherState.NORMAL,
+                launcherIsSplitSelectActive = false,
+                launcherIsAnimatingToLauncher = true,
+            )
+        }
+        assertThat(policyController.disallowLongClick).isTrue()
     }
 
     @Test
     @DisableFlags(FLAG_DISABLE_TASKBAR_ICON_MENU_IN_SPLIT_SELECT)
     fun testFlagDisabled_doesNotUpdateState() {
         runOnTaskbarUiThreadSync {
-            // Set initial known state
-            dragController.setDisallowGlobalDrag(false)
-            allAppsController.setDisallowGlobalDrag(false)
-            dragController.setDisallowLongClick(false)
-            allAppsController.setDisallowLongClick(false)
-            uiController.allowInitialSplitSelection = false
-
-            policyController.onRecentsStateChanged(RecentsState.DEFAULT)
+            policyController.onRecentsStateChanged(RecentsState.OVERVIEW_SPLIT_SELECT)
         }
         // Should not change anything because flag is disabled
-        assertThat(dragController.isDisallowGlobalDrag).isFalse()
-        assertThat(allAppsController.isDisallowGlobalDrag).isFalse()
-        assertThat(dragController.isDisallowLongClick).isFalse()
-        assertThat(allAppsController.isDisallowLongClick).isFalse()
-        assertThat(uiController.allowInitialSplitSelection).isFalse()
+        assertThat(policyController.disallowGlobalDrag).isFalse()
+        assertThat(policyController.disallowLongClick).isFalse()
+        assertThat(policyController.allowInitialSplitSelection).isFalse()
     }
 }

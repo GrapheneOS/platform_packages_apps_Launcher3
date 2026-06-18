@@ -40,6 +40,23 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     private var launcherState: LauncherState? = null
     private var recentsState: RecentsState? = null
 
+    private var splitSelectionActive: Boolean = false
+
+    private val splitSelectionListener: SplitSelectionListener =
+        object : SplitSelectionListener {
+            override fun onSplitSelectionConfirmed() {}
+
+            override fun onSplitSelectionActive() {
+                splitSelectionActive = true
+                updateState()
+            }
+
+            override fun onSplitSelectionExit(launchedSplit: Boolean) {
+                splitSelectionActive = false
+                updateState()
+            }
+        }
+
     /** Whether global drag is disallowed. */
     public var disallowGlobalDrag: Boolean = false
         private set
@@ -55,16 +72,29 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     /** Initializes the controller. */
     fun init(controllers: TaskbarControllers) {
         this.controllers = controllers
+        if (Flags.disableTaskbarIconMenuInSplitSelect()) {
+            getRecentsViewInteractor()?.setSplitSelectionListener(splitSelectionListener)
+            splitSelectionActive = getRecentsViewInteractor()?.isSplitSelectionActive() ?: false
+            updateState()
+        }
     }
 
     /** Called when the controller is destroyed. */
     fun onDestroy() {
-        // No-op.
+        if (Flags.disableTaskbarIconMenuInSplitSelect()) {
+            getRecentsViewInteractor()?.clearSplitSelectionListener()
+        }
     }
 
     /** Called when the UI controller is changed. */
     fun onUiControllerChanged() {
-        // No-op.
+        if (!Flags.disableTaskbarIconMenuInSplitSelect()) {
+            return
+        }
+        getRecentsViewInteractor()?.setSplitSelectionListener(splitSelectionListener)
+        splitSelectionActive = getRecentsViewInteractor()?.isSplitSelectionActive() ?: false
+        updateState()
+
     }
 
     /** Called when the Launcher state is changed. */
@@ -96,17 +126,29 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
     }
 
     private fun calculateDisallowGlobalDrag(): Boolean {
+        if (Flags.disableTaskbarIconMenuInSplitSelect() && splitSelectionActive) {
+            return true
+        }
         return launcherState?.disallowTaskbarGlobalDrag() ?: (recentsState == RecentsState.DEFAULT)
     }
 
     private fun calculateDisallowLongClick(): Boolean {
-        return if (launcherState != null) {
-            launcherIsSplitSelectActive || launcherIsAnimatingToLauncher
-        } else if (recentsState != null) {
-            recentsState == RecentsState.OVERVIEW_SPLIT_SELECT
-        } else {
-            false
+        if (!Flags.disableTaskbarIconMenuInSplitSelect()) {
+            return if (launcherState != null) {
+                launcherIsSplitSelectActive || launcherIsAnimatingToLauncher
+            } else if (recentsState != null) {
+                recentsState == RecentsState.OVERVIEW_SPLIT_SELECT
+            } else {
+                false
+            }
         }
+        if (Flags.disableTaskbarIconMenuInSplitSelect() && splitSelectionActive) {
+            return true
+        }
+        if (launcherIsAnimatingToLauncher) {
+            return true
+        }
+        return false
     }
 
     private fun calculateDisallowInitialSplitSelection(): Boolean {
@@ -114,10 +156,15 @@ class TaskbarInteractionPolicyController : LoggableTaskbarController {
             ?: (recentsState != RecentsState.DEFAULT)
     }
 
+    private fun getRecentsViewInteractor(): RecentsViewInteractor? {
+        return controllers.uiController?.getRecentsViewInteractor()
+    }
+
     override fun dumpLogs(prefix: String, pw: PrintWriter) {
         pw.println("${prefix}TaskbarInteractionPolicyController:")
         pw.println("$prefix\tdisallowGlobalDrag=$disallowGlobalDrag")
         pw.println("$prefix\tdisallowLongClick=$disallowLongClick")
         pw.println("$prefix\tallowInitialSplitSelection=$allowInitialSplitSelection")
+        pw.println("$prefix\tsplitSelectionActive=$splitSelectionActive")
     }
 }
