@@ -127,3 +127,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "finish_synthetic_transition_in_overview"
+    namespace: "launcher_overview"
+    description: "Finish synthetic transition when reaching Overview."
+    bug: "520407478"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

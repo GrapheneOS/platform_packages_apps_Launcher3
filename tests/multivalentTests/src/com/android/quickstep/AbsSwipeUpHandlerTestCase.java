@@ -747,7 +747,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         runOnMainSync(() -> {
             onContainerDestroyed();
 
-            verify(recentsView).onGestureAnimationEnd(any(), any());
+            verify(recentsView).onGestureAnimationEnd(any(), any(), anyBoolean());
             verify(recentsView).removeOnScrollChangedListener(any());
         });
     }
@@ -842,7 +842,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
     @Test
     @EnableFlags(Flags.FLAG_DELAY_HANDOFF_RECENTS_TARGETS)
-    public void testGestureEnd_withFlagEnabled_passesRecentsAnimationTargetsToRecentsView() {
+    public void testGestureEnd_realTransition_passesRecentsAnimationTargetsToRecentsView() {
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(false);
         boolean isQuickSwitch = false;
         SWIPE_HANDLER swipeHandler = createSwipeHandler(isQuickSwitch);
         swipeHandler.onActivityInit(false);
@@ -851,8 +852,24 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
         swipeHandler.mStateCallback.setState(STATE_HANDLER_INVALIDATED | STATE_LAUNCHER_PRESENT);
 
-        verify(getRecentsView()).onGestureAnimationEnd(
-                eq(mRecentsAnimationController), eq(mRecentsAnimationTargets));
+        verify(getRecentsView()).onGestureAnimationEnd(mRecentsAnimationController,
+                mRecentsAnimationTargets, /* isSyntheticTransition=*/false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELAY_HANDOFF_RECENTS_TARGETS)
+    public void testGestureEnd_syntheticTransition_passesRecentsAnimationTargetsToRecentsView() {
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(true);
+        boolean isQuickSwitch = false;
+        SWIPE_HANDLER swipeHandler = createSwipeHandler(isQuickSwitch);
+        swipeHandler.onActivityInit(false);
+        swipeHandler.onGestureStarted(isQuickSwitch);
+        onRecentsAnimationStart(swipeHandler);
+
+        swipeHandler.mStateCallback.setState(STATE_HANDLER_INVALIDATED | STATE_LAUNCHER_PRESENT);
+
+        verify(getRecentsView()).onGestureAnimationEnd(mRecentsAnimationController,
+                mRecentsAnimationTargets, /* isSyntheticTransition=*/true);
     }
 
     @Test
