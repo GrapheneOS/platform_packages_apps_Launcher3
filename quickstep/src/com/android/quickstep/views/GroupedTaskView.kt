@@ -32,13 +32,16 @@ import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_UNDEFINED
+import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.recents.ui.viewmodel.GroupedTaskViewModel
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.RecentsOrientedState
 import com.android.quickstep.util.SplitCornerRadiusUtil.getGroupedTaskCornerRadii
+import com.android.quickstep.util.SplitCornerRadiusUtil.getSplitCornerRadii
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.window.flags.Flags.enableRectMaximizedWindows
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition
 import javax.inject.Inject
@@ -130,6 +133,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     R.id.digital_wellbeing_toast,
                     STAGE_POSITION_TOP_OR_LEFT,
                     taskOverlayFactory,
+                    FullscreenDrawParams(context),
                 ),
                 createTaskContainer(
                     splitTask.bottomRightTask,
@@ -139,6 +143,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     R.id.bottomRight_digital_wellbeing_toast,
                     STAGE_POSITION_BOTTOM_OR_RIGHT,
                     taskOverlayFactory,
+                    FullscreenDrawParams(context),
                 ),
             )
         this.splitBoundsConfig = splitTask.splitBounds
@@ -344,14 +349,48 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
         val splitBounds = splitBoundsConfig ?: return
         val recentsViewScale = recentsView?.scaleX ?: 1f
-        val taskRadius = thumbnailFullscreenParams.taskCornerRadius / recentsViewScale / scaleX
-        val dividerRadius = thumbnailFullscreenParams.currentDividerInnerCornerRadius
 
-        val (topLeftRadii, bottomRightRadii) =
-            getGroupedTaskCornerRadii(!splitBounds.appsStackedVertically, taskRadius, dividerRadius)
+        if (enableRectMaximizedWindows()) {
+            updateTaskContentViewCornerRadii(
+                isLeftRightSplit = !splitBounds.appsStackedVertically,
+                isTopLeft = true,
+                recentsViewScale = recentsViewScale,
+            )
+            updateTaskContentViewCornerRadii(
+                isLeftRightSplit = !splitBounds.appsStackedVertically,
+                isTopLeft = false,
+                recentsViewScale = recentsViewScale,
+            )
+        } else {
+            val taskRadius = thumbnailFullscreenParams.taskCornerRadius / recentsViewScale / scaleX
+            val dividerRadius = thumbnailFullscreenParams.currentDividerInnerCornerRadius
 
-        leftTopTaskContainer.taskContentView.cornerRadii = topLeftRadii
-        rightBottomTaskContainer.taskContentView.cornerRadii = bottomRightRadii
+            val (topLeftRadii, bottomRightRadii) =
+                getGroupedTaskCornerRadii(
+                    !splitBounds.appsStackedVertically,
+                    taskRadius,
+                    dividerRadius,
+                )
+
+            leftTopTaskContainer.taskContentView.cornerRadii = topLeftRadii
+            rightBottomTaskContainer.taskContentView.cornerRadii = bottomRightRadii
+        }
+    }
+
+    private fun updateTaskContentViewCornerRadii(
+        isLeftRightSplit: Boolean,
+        isTopLeft: Boolean,
+        recentsViewScale: Float,
+    ) {
+        val taskContainer = if (isTopLeft) leftTopTaskContainer else rightBottomTaskContainer
+        val fullscreenDrawParams = taskContainer.fullscreenDrawParams
+        val taskContentView = taskContainer.taskContentView
+
+        val taskRadius = fullscreenDrawParams.taskCornerRadius / recentsViewScale / scaleX
+        val dividerRadius = fullscreenDrawParams.currentDividerInnerCornerRadius
+
+        taskContentView.cornerRadii =
+            getSplitCornerRadii(isLeftRightSplit, isTopLeft, taskRadius, dividerRadius)
     }
 
     companion object {

@@ -70,6 +70,7 @@ import com.android.quickstep.util.RecentsOrientedState
 import com.android.quickstep.util.getRemoteTargetHandle
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.window.flags.Flags.enableRectMaximizedWindows
 import kotlin.math.roundToInt
 
 /** TaskView that contains all tasks that are part of the desktop. */
@@ -419,6 +420,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
                     digitalWellBeingToast = null,
                     taskOverlayFactory,
+                    createFullscreenDrawParams(context, task),
                 )
             }
         onBind(orientedState, taskOverlayFactory)
@@ -699,5 +701,18 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         private val TEMP_TO_RECTF = RectF()
         private val TASK_REMOVE_PROGRESS: FloatProperty<DesktopTaskView> =
             KFloatProperty(DesktopTaskView::taskRemoveProgress)
+
+        private fun createFullscreenDrawParams(
+            context: Context,
+            task: Task,
+        ): DesktopFullscreenDrawParams =
+            if (enableRectMaximizedWindows()) {
+                DesktopFullscreenDrawParams(
+                    context,
+                    windowCornerRadiusProvider = { task.cornerRadius },
+                )
+            } else {
+                DesktopFullscreenDrawParams(context)
+            }
     }
 }
