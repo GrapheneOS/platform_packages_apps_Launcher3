@@ -107,13 +107,13 @@ private constructor(
         @JvmStatic
         fun createPlaceholderUpdate(
             uri: Uri,
-            file: CompletableFuture<HomeScreenFile?>,
+            file: HomeScreenFile?,
             user: UserHandle,
             extras: Extras,
         ) =
             HomeScreenFilesUpdate(
                 extras = extras,
-                filesByUri = file.thenApply { mapOf(uri to it) },
+                filesByUri = CompletableFuture.completedFuture(mapOf(uri to file)),
                 type = Type.PLACEHOLDER_UPDATE,
                 user = user,
             )
