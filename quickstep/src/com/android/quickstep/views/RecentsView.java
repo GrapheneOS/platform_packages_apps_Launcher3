@@ -887,10 +887,6 @@ public abstract class RecentsView<
                 R.dimen.transient_taskbar_clamped_offset_bound);
 
         mTaskOverlayFactory = LauncherComponentProvider.get(context).getTaskOverlayFactory();
-
-        // Initialize quickstep specific cache params here, as this is constructed only once
-        mContainer.getViewCache().setCacheSize(R.layout.digital_wellbeing_toast, 5);
-
     }
 
     @Override

@@ -251,7 +251,6 @@ class DesktopShortcutTest {
             mock<IconAppChipView>(),
             mock<TransformingTouchDelegate>(),
             stagePosition,
-            digitalWellBeingToast = null,
             overlayFactory,
             mock<FullscreenDrawParams>(),
         )

@@ -20,7 +20,6 @@ import android.content.ComponentName
 import android.graphics.Color
 import android.graphics.drawable.ShapeDrawable
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
@@ -76,7 +75,6 @@ class GetTaskUseCaseTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
     fun taskNotSeeded_returnsNull() =
         testScope.runTest {
             val result = sut.invoke(NOT_FOUND_TASK_ID).firstOrNull()
@@ -87,7 +85,6 @@ class GetTaskUseCaseTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
     fun taskNotVisible_returnsNull() =
         testScope.runTest {
             val result = sut.invoke(TASK_1_ID).firstOrNull()
@@ -96,7 +93,6 @@ class GetTaskUseCaseTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
     fun taskVisible_returnsData() =
         testScope.runTest {
             tasksRepository.setVisibleTasks(DEFAULT_DISPLAY, setOf(TASK_1_ID))
@@ -122,7 +118,6 @@ class GetTaskUseCaseTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
     fun taskVisible_noAppTimer_returnsDataWithoutTimer() =
         testScope.runTest {
             tasksRepository.setVisibleTasks(DEFAULT_DISPLAY, setOf(TASK_1_ID))
@@ -147,34 +142,6 @@ class GetTaskUseCaseTest {
                     )
                 )
             verify(getRemainingAppTimerDurationUseCase, times(1))
-                .invoke(anyString(), any<UserHandle>())
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
-    fun taskVisible_dwbFlagOff_doesNotFetchTimer() =
-        testScope.runTest {
-            tasksRepository.setVisibleTasks(DEFAULT_DISPLAY, setOf(TASK_1_ID))
-
-            val result = sut.invoke(TASK_1_ID).firstOrNull()
-
-            assertThat(result)
-                .isEqualTo(
-                    TaskModel(
-                        id = TASK_1_ID,
-                        packageName = PACKAGE_1,
-                        title = "Title $TASK_1_ID",
-                        titleDescription = "Content Description $TASK_1_ID",
-                        icon = TASK_1_ICON,
-                        thumbnail = null,
-                        backgroundColor = Color.BLACK,
-                        isLocked = false,
-                        isMinimized = false,
-                        remainingAppDuration = null,
-                        isAppLocked = false,
-                    )
-                )
-            verify(getRemainingAppTimerDurationUseCase, times(0))
                 .invoke(anyString(), any<UserHandle>())
         }
 
