@@ -28,6 +28,7 @@ import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.ui.DeepShortcutPressEvent
 import com.android.launcher3.shortcuts.ShortcutDragPreviewProvider
 import com.android.launcher3.touch.ItemLongClickListener
+import com.android.launcher3.util.DefaultsValueProvider
 
 /** Handles dragging deep shortcuts from the launcher. */
 class LauncherDeepShortcutDragHandler(
@@ -39,6 +40,9 @@ class LauncherDeepShortcutDragHandler(
         itemInfo: ItemInfoWithIcon,
         event: DeepShortcutPressEvent,
     ) {
+        if (DefaultsValueProvider.get(launcher).isOnDesktop) {
+            return
+        }
         if (!ItemLongClickListener.canStartDrag(launcher)) {
             return
         }

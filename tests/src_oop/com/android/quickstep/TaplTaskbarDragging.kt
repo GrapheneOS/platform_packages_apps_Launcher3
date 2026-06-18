@@ -16,6 +16,7 @@
 
 package com.android.quickstep
 
+import android.platform.test.rule.SkipOnDesktop
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.launcher3.util.TestConstants
@@ -57,12 +58,14 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
+    @SkipOnDesktop // Drag and drop from deep shortcuts is disabled on desktop.
     fun testLaunchShortcutInSplitscreen_fromTaskbarAllApps_transient() {
         testLaunchShortcutInSplitscreen_fromTaskbarAllApps()
     }
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.PERSISTENT)
+    @SkipOnDesktop // Drag and drop from deep shortcuts is disabled on desktop.
     fun testLaunchShortcutInSplitscreen_fromTaskbarAllApps_persistent() {
         testLaunchShortcutInSplitscreen_fromTaskbarAllApps()
     }
@@ -77,12 +80,14 @@ class TaplTaskbarDragging : AbstractTaplTestsTaskbar() {
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
+    @SkipOnDesktop // Drag and drop from deep shortcuts is disabled on desktop.
     fun testLaunchShortcutInSplitscreen_transient() {
         testLaunchShortcutInSplitscreen()
     }
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.PERSISTENT)
+    @SkipOnDesktop // Drag and drop from deep shortcuts is disabled on desktop.
     fun testLaunchShortcutInSplitscreen_persistent() {
         testLaunchShortcutInSplitscreen()
     }
