@@ -953,8 +953,13 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     private void addTaskIdFromTag(Object tag, Set<Integer> outSet) {
         if (tag instanceof TaskItemInfo taskItem) {
             outSet.add(taskItem.getTaskId());
+            outSet.addAll(mControllers.taskbarRecentAppsController.getAssociatedTaskIds(taskItem));
         } else if (tag instanceof SingleTask task) {
-            outSet.add(task.getTask().key.id);
+            outSet.addAll(
+                    mControllers.taskbarRecentAppsController.getRunningTasksForPackage(
+                                    task.getTask().key.getPackageName(),
+                                    task.getTask().key.userId)
+                            .stream().map(it -> it.key.id).toList());
         }
     }
 

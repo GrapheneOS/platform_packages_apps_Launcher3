@@ -116,8 +116,12 @@ class HomeScreenFilesUtils {
                     Log.i(TAG, "Paste not supported by feature flag")
                     false
                 }
+                itemInfo?.isDisabled == true -> {
+                    Log.e(TAG, "Paste not supported for disabled items")
+                    false
+                }
                 itemInfo?.isFileSystemFolderItem() == false -> {
-                    Log.i(TAG, "Paste not supported by item info")
+                    Log.i(TAG, "Paste not supported for non-file system folder items")
                     false
                 }
                 !FileOperationServiceProxy.INSTANCE[context].isSupportedUntrusted(

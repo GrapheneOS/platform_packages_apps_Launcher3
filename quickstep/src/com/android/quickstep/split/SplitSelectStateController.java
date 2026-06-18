@@ -246,6 +246,7 @@ public class SplitSelectStateController {
     }
 
     public void onDestroy() {
+        Log.d(TAG, "onDestroy: mContainer=" + mContainer + ", mIsDestroyed=" + mIsDestroyed);
         if (mIsDestroyed) {
             return;
         }
@@ -900,6 +901,12 @@ public class SplitSelectStateController {
             };
 
             MAIN_EXECUTOR.execute(() -> {
+                if (mIsDestroyed || mContainer == null) {
+                    Log.w(TAG, "startAnimation: Activity destroyed before starting animation");
+                    finishAdapter.run();
+                    cleanup(false /*success*/);
+                    return;
+                }
                 // Only animate from taskView if it's already visible
                 boolean shouldLaunchFromTaskView = mLaunchingTaskView != null
                         && mLaunchingTaskView.getRecentsView() != null

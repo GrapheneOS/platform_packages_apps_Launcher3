@@ -53,6 +53,8 @@ public final class TestProtocol {
     public static final String SEQUENCE_PILFER = "Pilfer";
 
     // Tags for temporary debug tracing.
+    public static final String LAYOUT_EXPORT_WIDGET_FAIL = "b/484032936";
+    public static final String TAG_PS_LOCK_FLAKY = "b/505883467";
 
     public static String stateOrdinalToString(int ordinal) {
         switch (ordinal) {

@@ -24,6 +24,7 @@ import android.app.WindowConfiguration
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.SurfaceControl
 import android.view.WindowManager
@@ -41,6 +42,7 @@ import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.window.WindowManagerProxy
+import com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -273,6 +275,7 @@ class DesktopAppLaunchAnimatorHelperTest {
         }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun createLaunchAnimator_usesDisplayContextResources() = runOnUiThread {
         whenever(displayController.getInfoForDisplay(OPEN_CHANGE.endDisplayId))
             .thenReturn(displayInfo)
@@ -290,6 +293,7 @@ class DesktopAppLaunchAnimatorHelperTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun createLaunchAnimator_displayInfoNull_usesFallbackContextResources() = runOnUiThread {
         whenever(displayController.getInfoForDisplay(OPEN_CHANGE.endDisplayId)).thenReturn(null)
         val transitionInfo = createTransitionInfo(listOf(OPEN_CHANGE))

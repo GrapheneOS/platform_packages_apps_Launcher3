@@ -68,8 +68,11 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
+import com.android.launcher3.homescreenfiles.setFileSystemItemPlaceholder
+import com.android.launcher3.homescreenfiles.setFileSystemItemReady
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
 import com.android.launcher3.util.ReflectionHelpers
@@ -279,6 +282,26 @@ class WorkspaceTest {
                     displayName,
                 )
 
+            // Case: Dropping internal file system file (placeholder) on file system folder.
+            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE)
+            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemPlaceholder(true)
+            dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
+            assertFalse(
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
+            )
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+
+            // Case: Dropping internal file system file (unready) on file system folder.
+            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FILE)
+            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemReady(false)
+            dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
+            assertFalse(
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
+            )
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+
             // Case: Dropping internal file system folder on file system folder.
             uri = createUniqueMediaStoreUri()
             dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER, uri)
@@ -298,6 +321,26 @@ class WorkspaceTest {
                     ),
                     displayName,
                 )
+
+            // Case: Dropping internal file system folder (placeholder) on file system folder.
+            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER)
+            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemPlaceholder(true)
+            dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
+            assertFalse(
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
+            )
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
+
+            // Case: Dropping internal file system folder (unready) on file system folder.
+            dragObject = createDragObject(launcher, ITEM_TYPE_FILE_SYSTEM_FOLDER)
+            (dragObject.dragInfo as ItemInfoWithIcon).setFileSystemItemReady(false)
+            dragController.mDragObject = dragObject
+            clearInvocations(homeScreenFilesProvider)
+            assertFalse(
+                workspace.addToExistingFolder(dropOverView, dragObject.dragView, dragObject, false)
+            )
+            verify(homeScreenFilesProvider, never()).copyOrMoveToHomeScreen(any(), any())
 
             // Case: Dropping external file system file/folder on file system folder.
             uri = createUniqueMediaStoreUri()
@@ -356,6 +399,26 @@ class WorkspaceTest {
                 ),
             )
 
+            // Case: Dropping internal file system file (placeholder) on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE).apply {
+                        setFileSystemItemPlaceholder(true)
+                    },
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping internal file system file (unready) on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FILE).apply {
+                        setFileSystemItemReady(false)
+                    },
+                    dropOverView,
+                )
+            )
+
             // Case: Dropping internal file system folder on file system folder.
             assertEquals(
                 expected,
@@ -363,6 +426,26 @@ class WorkspaceTest {
                     createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER),
                     dropOverView,
                 ),
+            )
+
+            // Case: Dropping internal file system folder (placeholder) on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER).apply {
+                        setFileSystemItemPlaceholder(true)
+                    },
+                    dropOverView,
+                )
+            )
+
+            // Case: Dropping internal file system folder (unready) on file system folder.
+            assertFalse(
+                launcher.workspace.willAddToExistingUserFolder(
+                    createWorkspaceItemInfo(ITEM_TYPE_FILE_SYSTEM_FOLDER).apply {
+                        setFileSystemItemReady(false)
+                    },
+                    dropOverView,
+                )
             )
 
             // Case: Dropping external content URI list payload on file system folder.

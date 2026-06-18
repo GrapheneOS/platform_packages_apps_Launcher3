@@ -77,6 +77,7 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
                 IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
                 RECEIVER_EXPORTED,
             )
+            activityComponent.getWidgetPickerTracker().handleCreate(this)
         }
     }
 
@@ -190,6 +191,7 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
         updateServiceState(false)
         if (Flags.enableDismissWidgetPickerAsSystemDialog()) {
             unregisterReceiver(closeSystemDialogsReceiver)
+            activityComponent.getWidgetPickerTracker().onContextDestroyed(this)
         }
     }
 

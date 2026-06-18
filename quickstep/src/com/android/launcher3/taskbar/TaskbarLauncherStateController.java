@@ -68,6 +68,7 @@ import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.BubbleLauncherState;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.Preconditions;
+import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.OverviewComponentObserver;
@@ -198,6 +199,12 @@ public class TaskbarLauncherStateController {
     private int mState;
     private LauncherState mLauncherState = LauncherState.NORMAL;
     private boolean mSkipNextRecentsAnimEnd;
+    private @Nullable RunnableList mTransitionEndList;
+
+    /** Returns the RunnableList that executes when the state transition finishes. */
+    public @Nullable RunnableList getTransitionEndList() {
+        return mTransitionEndList;
+    }
 
     // Time when FLAG_TASKBAR_HIDDEN was last cleared, SystemClock.elapsedRealtime (milliseconds).
     private long mLastRemoveTaskbarHiddenTimeMs = 0;
@@ -242,12 +249,17 @@ public class TaskbarLauncherStateController {
             };
     private @Nullable SafeCloseable mOnDeviceProfileChangeListenerCloseable;
 
+
+
     private final StateManager.StateListener<LauncherState> mStateListener =
             new StateManager.StateListener<>() {
 
                 @Override
                 public void onStateTransitionStart(LauncherState toState) {
                     Preconditions.assertTaskbarUiThread();
+                    if (mTransitionEndList == null) {
+                        mTransitionEndList = new RunnableList();
+                    }
                     if (Flags.allAppsSurface() && toState == LauncherState.ALL_APPS) {
                         mControllers.taskbarAllAppsController.show(
                                 /* animate = */ false, /* showKeyboard = */ true);
@@ -281,6 +293,14 @@ public class TaskbarLauncherStateController {
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, false);
                     applyState();
                     updateOverviewDragState(finalState);
+                    if (mTransitionEndList != null) {
+                        mTransitionEndList.executeAllAndDestroy();
+                        mTransitionEndList = null;
+                    }
+                    // Ensure we run a final layout pass to unfreeze and update the
+                    // taskbar insets even if the transition completed synchronously
+                    // without running animations.
+                    mControllers.taskbarActivityContext.getDragLayer().requestLayout();
 
                     // Ensure the All Apps slide-in view is fully closed if we complete the
                     // transition to a non-AllApps state.
@@ -1358,10 +1378,6 @@ public class TaskbarLauncherStateController {
 
     public boolean isStateTransitionToAllAppsInProgress() {
         return hasAnyFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION) && mLauncherState == ALL_APPS;
-    }
-
-    public boolean isStateTransitionRunning() {
-        return hasAnyFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION);
     }
 
     private final class TaskBarRecentsAnimationListener implements

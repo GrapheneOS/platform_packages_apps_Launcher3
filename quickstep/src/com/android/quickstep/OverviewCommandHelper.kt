@@ -35,6 +35,7 @@ import com.android.app.tracing.traceSection
 import com.android.internal.jank.Cuj
 import com.android.internal.util.LatencyTracker
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.Flags.enableDismissWidgetPickerAsSystemDialog
 import com.android.launcher3.anim.AnimatorListeners
 import com.android.launcher3.logger.LauncherAtom
 import com.android.launcher3.logging.StatsLogManager
@@ -66,6 +67,7 @@ import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.TaskView
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.ThumbnailData
+import com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
 import com.android.wm.shell.Flags.enableShellTopTaskTracking
 import java.io.PrintWriter
@@ -95,6 +97,7 @@ constructor(
     @ElapsedRealtimeLong private val elapsedRealtime: () -> Long,
     private val systemUiProxy: SystemUiProxy,
     private val latencyTracker: LatencyTracker,
+    private val taskUtils: TaskUtils,
 ) {
     private val coroutineScope =
         CoroutineScope(SupervisorJob() + dispatcherProvider.lightweightBackground)
@@ -498,15 +501,23 @@ constructor(
                 }
             }
 
-            TOGGLE_WITH_FOCUS ->
+            TOGGLE_WITH_FOCUS -> {
                 // When Recents is not currently visible, the command's type is SHOW
                 // when overview is triggered via the keyboard overview button or Action+Tab
                 // keys (Not Alt+Tab which is KQS). The overview button on-screen in 3-button
                 // nav is TYPE_TOGGLE.
                 keyboardFocusTask = KeyboardFocusTask.ExpectedCurrentTask
+                if (enableDismissWidgetPickerAsSystemDialog()) {
+                    taskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS)
+                }
+            }
 
             TOGGLE,
-            TOGGLE_OVERVIEW_PREVIOUS -> {}
+            TOGGLE_OVERVIEW_PREVIOUS -> {
+                if (enableDismissWidgetPickerAsSystemDialog()) {
+                    taskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS)
+                }
+            }
         }
 
         recentsView?.setKeyboardFocusTask(keyboardFocusTask)

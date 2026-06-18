@@ -332,10 +332,10 @@ constructor(
                         HomeScreenFilesCachingLogic,
                         lookupFlag,
                     )
-                if (isDefaultIcon(entry.bitmap, info.user)) {
-                    entry.bitmap = BitmapInfo.LOW_RES_INFO
-                }
                 applyCacheEntry(entry, info)
+                if (isDefaultIcon(info.bitmap, info.user)) {
+                    info.bitmap = BitmapInfo.LOW_RES_INFO
+                }
             }
         } else if (info.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
             val sk = ShortcutKey.fromItemInfo(info)

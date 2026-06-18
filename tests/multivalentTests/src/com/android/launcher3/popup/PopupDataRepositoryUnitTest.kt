@@ -45,6 +45,8 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.homescreenfiles.homeScreenFile
+import com.android.launcher3.homescreenfiles.setFileSystemItemPlaceholder
+import com.android.launcher3.homescreenfiles.setFileSystemItemReady
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -55,6 +57,7 @@ import com.android.launcher3.views.ActivityContext
 import com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -240,7 +243,31 @@ class PopupDataRepositoryUnitTest {
         )
     }
 
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE,
+        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_RENAMING,
+        Flags.FLAG_ENABLE_HOME_SCREEN_FILES_TRASHING,
+        FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
+    )
+    fun getPopupDataForFileSystemItemsWhenItemDisabled() {
+        testPopupDataForFileSystemItems(
+            isItemPlaceholder = true,
+            supportsCopyPaste = true,
+            supportsRenaming = true,
+            supportsTrashing = true,
+        )
+        testPopupDataForFileSystemItems(
+            isItemReady = false,
+            supportsCopyPaste = true,
+            supportsRenaming = true,
+            supportsTrashing = true,
+        )
+    }
+
     private fun testPopupDataForFileSystemItems(
+        isItemPlaceholder: Boolean = false,
+        isItemReady: Boolean = true,
         supportsCopyPaste: Boolean,
         supportsRenaming: Boolean,
         supportsTrashing: Boolean,
@@ -253,6 +280,8 @@ class PopupDataRepositoryUnitTest {
                 isDirectory = false,
                 user = Process.myUserHandle(),
             ),
+            isItemPlaceholder,
+            isItemReady,
             supportsCopyPaste,
             supportsRenaming,
             supportsTrashing,
@@ -265,6 +294,8 @@ class PopupDataRepositoryUnitTest {
                 isDirectory = true,
                 user = Process.myUserHandle(),
             ),
+            isItemPlaceholder,
+            isItemReady,
             supportsCopyPaste,
             supportsRenaming,
             supportsTrashing,
@@ -274,6 +305,8 @@ class PopupDataRepositoryUnitTest {
     // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testPopupDataForFileSystemItem(
         file: HomeScreenFile,
+        isItemPlaceholder: Boolean,
+        isItemReady: Boolean,
         supportsCopyPaste: Boolean,
         supportsRenaming: Boolean,
         supportsTrashing: Boolean,
@@ -286,6 +319,8 @@ class PopupDataRepositoryUnitTest {
                 itemType = HomeScreenFilesUtils.buildItemType(file)
                 intent = HomeScreenFilesUtils.buildLaunchIntent(file.uri, file)
                 title = file.displayName
+                setFileSystemItemPlaceholder(isItemPlaceholder)
+                setFileSystemItemReady(isItemReady)
             }
 
         whenever(apiWrapper.containsContentUri(any())).thenReturn(true)
@@ -325,6 +360,12 @@ class PopupDataRepositoryUnitTest {
         }
 
         val popupData = popupDataMapper.getAllSupportedPopupActions(item)
+
+        if (isItemPlaceholder || !isItemReady) {
+            assertThat(popupData).isNull()
+            return
+        }
+
         var popupDataIndex = 0
         val popupDataSize = run {
             var size = 2

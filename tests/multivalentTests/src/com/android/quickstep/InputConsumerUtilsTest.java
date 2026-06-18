@@ -93,6 +93,7 @@ import com.android.quickstep.inputconsumers.SysUiOverlayInputConsumer;
 import com.android.quickstep.inputconsumers.TrackpadStatusBarInputConsumer;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.NavBarPosition;
+import com.android.quickstep.util.WidgetPickerTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.systemui.shared.system.InputChannelCompat;
 import com.android.systemui.shared.system.InputMonitorCompat;
@@ -151,6 +152,7 @@ public class InputConsumerUtilsTest {
     @NonNull @Mock private DeviceProperties mDeviceProperties;
     @NonNull @Mock private TaskbarConfiguration mTaskbarConfiguration;
     @NonNull @Mock private TaskAnimationManager mTaskAnimationManager;
+    @NonNull @Mock private WidgetPickerTracker mWidgetPickerTracker;
 
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -431,7 +433,8 @@ public class InputConsumerUtilsTest {
                                 mRotationTouchHelper,
                                 mDesktopState,
                                 mIsInDesktopMode,
-                                mIsInDesktopModeAndNotInOverview));
+                                mIsInDesktopModeAndNotInOverview,
+                                mWidgetPickerTracker));
 
         mouseEvent.recycle();
     }
@@ -464,7 +467,8 @@ public class InputConsumerUtilsTest {
                                 mRotationTouchHelper,
                                 mDesktopState,
                                 mIsInDesktopMode,
-                                mIsInDesktopModeAndNotInOverview),
+                                mIsInDesktopModeAndNotInOverview,
+                                mWidgetPickerTracker),
                 OtherActivityInputConsumer.class,
                 InputConsumer.TYPE_OTHER_ACTIVITY);
 
@@ -767,7 +771,8 @@ public class InputConsumerUtilsTest {
                 mRotationTouchHelper,
                 mDesktopState,
                 mIsInDesktopMode,
-                mIsInDesktopModeAndNotInOverview);
+                mIsInDesktopModeAndNotInOverview,
+                mWidgetPickerTracker);
 
         event.recycle();
 
@@ -794,7 +799,8 @@ public class InputConsumerUtilsTest {
                 mRotationTouchHelper,
                 mDesktopState,
                 mIsInDesktopMode,
-                mIsInDesktopModeAndNotInOverview);
+                mIsInDesktopModeAndNotInOverview,
+                mWidgetPickerTracker);
 
         event.recycle();
 

@@ -560,4 +560,12 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
          */
         void onSlideInViewClosed();
     }
+
+    /** Returns the Animator that is currently playing open/close animation. */
+    public @Nullable Animator getRunningAnimator() {
+        if (isAnimating()) {
+            return mOpenCloseAnimation.getAnimationPlayer();
+        }
+        return null;
+    }
 }

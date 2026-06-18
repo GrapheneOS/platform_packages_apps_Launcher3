@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.logging
 
+import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
+import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.model.data.ItemInfoWithIcon
 
 /**
@@ -35,12 +37,19 @@ object KnownIssuesLogger {
      *
      * See b/506195905 for context.
      */
-    fun logBlankIconRegression(info: ItemInfoWithIcon) {
+    fun logBlankIconRegression(
+        info: ItemInfoWithIcon,
+        restoreEventLogger: LauncherRestoreEventLogger?,
+    ) {
         val identifier = info.targetPackage ?: "unknown"
         FileLog.e(
             TAG,
             "REGRESSION (b/506195905): High-res icon requested for $identifier " +
                 "but received a low-res blank pixel!",
+        )
+        restoreEventLogger?.logSingleFavoritesItemRestoreFailed(
+            info.itemType,
+            RestoreError.BLANK_ICON_REGRESSION,
         )
     }
 }

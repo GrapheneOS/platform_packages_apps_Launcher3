@@ -16,15 +16,20 @@
 
 package com.android.launcher3.taskbar.allapps
 
+import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Process
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
+import com.android.launcher3.Flags.FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.appprediction.PredictionRowView
@@ -40,19 +45,24 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ModelTestExtensions.preloadAppList
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.TestUtil
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarAllAppsControllerTest {
 
     @get:Rule(order = 0) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-    @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
-    @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
-    @get:Rule(order = 3) val animatorTestRule = TaskbarAnimatorTestRule(this)
+    @get:Rule(order = 1) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 2) val context = TaskbarWindowSandboxContext.create()
+    @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 4) val animatorTestRule = TaskbarAnimatorTestRule(this)
 
     private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
     private val overlayController by taskbarUnitTestRule.delegate { it.taskbarOverlayController }
@@ -70,6 +80,40 @@ class TaskbarAllAppsControllerTest {
             allAppsController.toggle()
         }
         assertThat(allAppsController.isOpen).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION)
+    fun testToggle_flagEnabled_collapsesPanels() {
+        val mockStatusBarManager = mock<StatusBarManager>()
+        context.base.spyServiceForChildren(StatusBarManager::class.java) { mockStatusBarManager }
+
+        runOnTaskbarUiThreadSync {
+            taskbarUnitTestRule.activityContext.updateSysuiStateFlags(
+                SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
+                false,
+            )
+            allAppsController.toggle()
+        }
+
+        verify(mockStatusBarManager).collapsePanels()
+    }
+
+    @Test
+    @DisableFlags(FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION)
+    fun testToggle_flagDisabled_doesNotCollapsePanels() {
+        val mockStatusBarManager = mock<StatusBarManager>()
+        context.base.spyServiceForChildren(StatusBarManager::class.java) { mockStatusBarManager }
+
+        runOnTaskbarUiThreadSync {
+            taskbarUnitTestRule.activityContext.updateSysuiStateFlags(
+                SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
+                false,
+            )
+            allAppsController.toggle()
+        }
+
+        verify(mockStatusBarManager, never()).collapsePanels()
     }
 
     @Test

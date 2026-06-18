@@ -20,6 +20,7 @@ import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
+import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.app.ActivityManager;
 import android.content.ComponentName;
@@ -233,7 +234,7 @@ public final class KeyboardQuickSwitchController implements
 
     private boolean shouldIncludeTask(GroupTask task, Set<Integer> taskIdsToExclude) {
         return !ENABLE_TASKBAR_OVERFLOW.isTrue()
-                || task.getTasks().stream().noneMatch(t -> taskIdsToExclude.contains(t.key.id));
+                || task.getTasks().stream().anyMatch(t -> !taskIdsToExclude.contains(t.key.id));
     }
 
     private void processLoadedTasks(boolean openedFromTaskbar,
@@ -251,8 +252,10 @@ public final class KeyboardQuickSwitchController implements
 
                     return Stream.of(task);
                 })
-                // When triggered from taskbar, only desktop tasks are shown.
-                .filter(task -> !openedFromTaskbar || task instanceof DesktopTask)
+                // When triggered from taskbar, non desktop tasks are shown only with
+                // enable_desktop_taskbar_in_fullscreen_mode feature.
+                .filter(task -> !openedFromTaskbar || enableDesktopTaskbarInFullscreenMode()
+                        || task instanceof DesktopTask)
                 .filter(task -> shouldIncludeTask(task, taskIdsToExclude))
                 .filter(this::shouldIncludeTaskBasedOnProjectedMode)
                 .sorted(TASKS_COMPARATOR)

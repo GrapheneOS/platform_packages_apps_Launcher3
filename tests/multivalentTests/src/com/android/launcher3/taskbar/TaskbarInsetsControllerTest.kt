@@ -49,6 +49,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.PhoneMode
 import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
@@ -402,5 +403,37 @@ class TaskbarInsetsControllerTest {
             bubbleView.setBubble(bubble)
         }
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
+
+    @Test
+    fun stateTransitionAnimation_freezesTouchableRegion_andUnfreezesOnEnd() {
+        val testTransitionEndList = RunnableList()
+        val customUiController =
+            object : TaskbarUIController() {
+                override fun getStateTransitionEndList(): RunnableList? {
+                    return testTransitionEndList
+                }
+            }
+
+        runOnTaskbarUiThreadSync {
+            // Set our custom UI controller
+            taskbarContext.setUIController(customUiController)
+
+            // 1. Initially, touchable region is not frozen.
+            taskbarInsetsController.updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo())
+            assertThat(taskbarContext.dragLayer.isLayoutRequested).isFalse()
+
+            // 2. Call updateInsetsTouchability. Since getStateTransitionEndList() returns
+            // our non-null testTransitionEndList, it should freeze the insets and register
+            // a callback on the list.
+            val insetsInfo = ViewTreeObserver.InternalInsetsInfo()
+            taskbarInsetsController.updateInsetsTouchability(insetsInfo)
+
+            // 3. Execute the transition end list.
+            testTransitionEndList.executeAllAndClear()
+
+            // Since the list executed, it should have triggered requestLayout() on dragLayer.
+            assertThat(taskbarContext.dragLayer.isLayoutRequested).isTrue()
+        }
     }
 }

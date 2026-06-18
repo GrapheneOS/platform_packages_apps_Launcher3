@@ -62,10 +62,9 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -258,13 +257,9 @@ fun SystemShortcutMenuItem(
             onClick = { onClick(SystemShortcutClickEvent(shortcut)) },
             modifier =
                 Modifier.size(iconOnlyButtonSize)
-                    .clearAndSetSemantics {
+                    .semantics {
                         contentDescription = title
                         role = Role.Button
-                        onClick {
-                            onClick(SystemShortcutClickEvent(shortcut))
-                            true
-                        }
                     }
                     .then(modifier),
             shape = CircleShape,
@@ -386,13 +381,9 @@ fun DeepShortcutMenuItem(
                     Surface(
                         onClick = { onAddButtonClick(shortcut) },
                         modifier =
-                            Modifier.size(deepShortcutAddButtonSize).clearAndSetSemantics {
+                            Modifier.size(deepShortcutAddButtonSize).semantics {
                                 contentDescription = addButtonContentDesc
                                 role = Role.Button
-                                onClick {
-                                    onAddButtonClick(shortcut)
-                                    true
-                                }
                             },
                         shape = CircleShape,
                         color =

@@ -144,10 +144,10 @@ constructor(
                                     // NOTE: The file operation service continues to propagate
                                     // already created URIs with each progress update, so we need to
                                     // filter them out.
-                                    var alreadyCreatedUrisCount = 0
+                                    val alreadyCreatedUris = mutableMapOf<Created, Int>()
                                     val onUrisCreated: (List<Created>) -> Unit = { results ->
-                                        results.drop(alreadyCreatedUrisCount).forEach { result ->
-                                            alreadyCreatedUrisCount += 1
+                                        results.drop(alreadyCreatedUris).forEach { result ->
+                                            alreadyCreatedUris.merge(result, 1, Integer::sum)
                                             incompleteEntries.removeFirstOrNull(result.uri)?.run {
 
                                                 // NOTE: The [createdUri] may be null if the file
@@ -174,10 +174,10 @@ constructor(
                                     // NOTE: The file operation service continues to propagate
                                     // already failed URIs with each progress update, so we need to
                                     // filter them out.
-                                    var alreadyFailedUrisCount = 0
+                                    val alreadyFailedUris = mutableMapOf<Failed, Int>()
                                     val onUrisFailed: (List<Failed>) -> Unit = { results ->
-                                        results.drop(alreadyFailedUrisCount).forEach { result ->
-                                            alreadyFailedUrisCount += 1
+                                        results.drop(alreadyFailedUris).forEach { result ->
+                                            alreadyFailedUris.merge(result, 1, Integer::sum)
                                             incompleteEntries
                                                 .removeFirstOrNull(result.uri)
                                                 ?.future
@@ -314,6 +314,16 @@ constructor(
     /** Returns a parcelable [ArrayList] of [Uri]s. */
     private fun Bundle.getParcelableUriArrayList(key: String): ArrayList<Uri>? =
         BundleCompat.getParcelableArrayList(this, key, Uri::class.java)
+
+    /** Returns a new list having dropped the specified [elements]. */
+    private fun <T> List<T>.drop(elements: Map<T, Int>): List<T> {
+        val counts = mutableMapOf<T, Int>()
+        return filter shouldKeep@{
+            val count = counts.merge(it, 1, Integer::sum) ?: return@shouldKeep true
+            val dropCount = elements[it] ?: return@shouldKeep true
+            return@shouldKeep count > dropCount
+        }
+    }
 
     /** Removes and returns the first entry in the list matching the specified [uri]. */
     private fun MutableList<FileOperationEntry>.removeFirstOrNull(uri: Uri): FileOperationEntry? =

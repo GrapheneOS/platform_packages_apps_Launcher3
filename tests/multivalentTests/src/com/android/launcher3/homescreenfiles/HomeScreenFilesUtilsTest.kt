@@ -75,11 +75,25 @@ class HomeScreenFilesUtilsTest {
 
     @Test
     fun testCanPasteFromClipboard() {
-        // Case: Not supported by item info.
-        testCanPasteFromClipboard(itemType = ITEM_TYPE_APPLICATION, expectCanPaste = false)
-
         // Case: Not supported by feature flag.
         testCanPasteFromClipboard(isSupportedByFeatureFlag = false, expectCanPaste = false)
+
+        // Case: Not supported due to file item disablement.
+        testCanPasteFromClipboard(
+            itemType = ITEM_TYPE_FILE_SYSTEM_FILE,
+            isItemDisabled = true,
+            expectCanPaste = false,
+        )
+
+        // Case: Not supported due to folder item disablement.
+        testCanPasteFromClipboard(
+            itemType = ITEM_TYPE_FILE_SYSTEM_FOLDER,
+            isItemDisabled = true,
+            expectCanPaste = false,
+        )
+
+        // Case: Not supported due to item type.
+        testCanPasteFromClipboard(itemType = ITEM_TYPE_APPLICATION, expectCanPaste = false)
 
         // Case: Not supported by file operation service proxy.
         testCanPasteFromClipboard(
@@ -105,6 +119,7 @@ class HomeScreenFilesUtilsTest {
 
     private fun testCanPasteFromClipboard(
         itemType: Int? = null,
+        isItemDisabled: Boolean = false,
         isSupportedByFeatureFlag: Boolean = true,
         isSupportedByFileOperationServiceProxy: Boolean = true,
         isSupportedByHomeScreenFilesProvider: Boolean = true,
@@ -113,7 +128,14 @@ class HomeScreenFilesUtilsTest {
     ) {
         flags.setFlags(isSupportedByFeatureFlag, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
 
-        val item = itemType?.let { mock<WorkspaceItemInfo>().apply { this.itemType = itemType } }
+        val item =
+            itemType?.let {
+                mock<WorkspaceItemInfo>().apply {
+                    this.itemType = itemType
+                    whenever(isDisabled).thenReturn(isItemDisabled)
+                }
+            }
+
         val clipDescription = mock<ClipDescription>()
         val clipData = mock<ClipData>()
 

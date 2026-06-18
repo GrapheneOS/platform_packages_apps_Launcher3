@@ -871,3 +871,20 @@ flag {
   description: "Defer's loading all apps icons until all apps is opened"
   bug: "491535158"
 }
+
+flag {
+  name: "enable_papercut_hit_context_menu_changes"
+  namespace: "launcher"
+  description: "Enable Android large screen papercut hit context menu changes."
+  bug: "514553939"
+}
+
+flag {
+    name: "fix_notification_shade_integration"
+    namespace: "launcher"
+    description: "Dismiss notification shade when launching All Apps."
+    bug: "519299846"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -126,7 +126,8 @@ public class TaskbarScrimViewController implements TaskbarControllers.LoggableTa
             // bubbles not expanded - scrim should not be applied
             return false;
         }
-        if (mActivity.isBubblePinningEnabled()) {
+        if (!mActivity.isBubbleScrimEnabled()) {
+            // Hide the scrim on displays that support desktop windowing.
             return false;
         }
         if ((mSysUiStateFlags & SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) != 0) {

@@ -29,6 +29,7 @@ import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
 
+import android.animation.Animator;
 import android.annotation.SuppressLint;
 import android.app.WallpaperManager;
 import android.content.Context;
@@ -149,6 +150,7 @@ public final class TaskbarOverlayController
     private DeviceProfile mLauncherDeviceProfile;
     private @Nullable TaskbarOverlayContext mOverlayContext;
     private TaskbarControllers mControllers; // Initialized in init.
+
     // True if we have alerted surface flinger of an expensive call for blur.
     private boolean mInEarlyWakeUp;
     private boolean mBubbleShowRequested;
@@ -170,6 +172,19 @@ public final class TaskbarOverlayController
         mEarlyWakeupInfo.trace = TaskbarOverlayController.class.getName();
         mBubbleBarActivityStarter = BubbleActivityStarter.INSTANCE.get(taskbarContext);
         mWallpaperManager = taskbarContext.getSystemService(WallpaperManager.class);
+    }
+
+    /** Returns the Animator that is currently playing the overlay transition. */
+    public @Nullable Animator getRunningAnimator() {
+        if (mOverlayContext == null) {
+            return null;
+        }
+        View appsView = mOverlayContext.getDragLayer().findViewById(R.id.apps_view);
+        if (appsView != null
+                && appsView.getParent() instanceof TaskbarAllAppsSlideInView slideInView) {
+            return slideInView.getRunningAnimator();
+        }
+        return null;
     }
 
     /** Initialize the controller. */
