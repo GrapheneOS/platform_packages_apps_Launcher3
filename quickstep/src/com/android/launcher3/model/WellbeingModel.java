@@ -38,6 +38,7 @@ import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.MainThread;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
@@ -177,8 +178,8 @@ public final class WellbeingModel implements SafeCloseable {
     }
 
     @MainThread
-    private SystemShortcut getShortcutForApp(String packageName, int userId,
-            Context context, ItemInfo info, View originalView) {
+    private <T extends ActivityContext> SystemShortcut<T> getShortcutForApp(String packageName,
+            int userId, T context, ItemInfo info, View originalView) {
         Preconditions.assertUIThread();
         final RemoteAction action = getActionForApp(packageName, userId);
         if (action == null) {
@@ -190,7 +191,7 @@ public final class WellbeingModel implements SafeCloseable {
                     "getShortcutForApp [" + packageName + "]: action: '" + action.getTitle()
                             + "'");
         }
-        return new RemoteActionShortcut(action, context, info, originalView);
+        return new RemoteActionShortcut<>(action, context, info, originalView);
     }
 
     private Uri.Builder apiBuilder() {
@@ -321,16 +322,26 @@ public final class WellbeingModel implements SafeCloseable {
 
     /**
      * Shortcut factory for generating wellbeing action
+     *
+     * @param <T> type of ActivityContext
      */
-    public static final SystemShortcut.Factory<ActivityContext> SHORTCUT_FACTORY =
-            (context, info, originalView) -> (info.getTargetComponent() == null)
+    public static class WellbeingShortcutFactory<T extends ActivityContext>
+            implements SystemShortcut.Factory<T> {
+        @Override
+        public SystemShortcut<T> getShortcut(T context, ItemInfo info, @NonNull View originalView) {
+            return (info.getTargetComponent() == null)
                     ? null
                     : INSTANCE.get(originalView.getContext()).getShortcutForApp(
                             info.getTargetComponent().getPackageName(),
                             info.user.getIdentifier(),
-                            ActivityContext.lookupContext(originalView.getContext()),
+                            context,
                             info,
                             originalView);
+        }
+    }
+
+    public static final SystemShortcut.Factory<ActivityContext> SHORTCUT_FACTORY =
+            new WellbeingShortcutFactory<>();
 
     /** Returns the content-provider authority for the wellbeing API */
     public static String getApiAuthority(String wellbeingPkg) {
