@@ -17,7 +17,7 @@
 package com.android.launcher3.taskbar
 
 import android.content.Context
-import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -27,6 +27,7 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_MULTI_INSTANCE_MENU_OPEN
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
@@ -46,6 +47,7 @@ import com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer
+import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer.ManageWindowsInstanceData
 
 /**
  * A single menu item shortcut to execute displaying open instances of an app. Default interaction
@@ -111,29 +113,48 @@ class ManageWindowsTaskbarShortcut<T>(
      * thumbnails and positions it appropriately.
      */
     private fun createAndShowTaskShortcutView(tasks: List<Task>, pendingTaskIds: MutableSet<Int>) {
-        val taskMap = mutableMapOf<Int, Bitmap>()
+        val taskMap = mutableMapOf<Int, ManageWindowsInstanceData>()
         tasks.forEach { task ->
             recentsModel.thumbnailCache.getThumbnailInBackground(task) {
                 thumbnailData: ThumbnailData ->
                 pendingTaskIds.remove(task.key.id)
                 // Add the current pair of task id and ThumbnailData to the list of all tasks
-                thumbnailData.thumbnail?.let { thumbnail -> taskMap[task.key.id] = thumbnail }
+                // Only load the icon if the thumbnail is missing - icon is used only as a fallback
+                // when thumbnail is not available.
+                var iconDrawable: Drawable? = null
+                if (thumbnailData.thumbnail == null) {
+                    iconDrawable =
+                        task.icon
+                            ?.constantState
+                            ?.newDrawable(
+                                controllers.taskbarActivityContext.resources,
+                                controllers.taskbarActivityContext.theme,
+                            )
+                            ?: (itemInfo as? ItemInfoWithIcon)
+                                ?.bitmap
+                                ?.newIcon(controllers.taskbarActivityContext)
+                }
+
+                taskMap[task.key.id] =
+                    ManageWindowsInstanceData(
+                        taskId = task.key.id,
+                        snapshot = thumbnailData.thumbnail,
+                        icon = iconDrawable,
+                        backgroundColor = task.colorBackground,
+                    )
                 // If the set is empty, all thumbnails have been fetched
                 if (pendingTaskIds.isEmpty()) {
                     val taskList =
-                        ArrayList<Pair<Int, Bitmap?>>(
-                            tasks
-                                .sortedByDescending {
-                                    if (Flags.enableDesktopAlttabLastfocusedtime()) {
-                                        it.key.lastFocusedTime
-                                    } else {
-                                        it.key.lastActiveTime
-                                    }
+                        tasks
+                            .sortedByDescending {
+                                if (Flags.enableDesktopAlttabLastfocusedtime()) {
+                                    it.key.lastFocusedTime
+                                } else {
+                                    it.key.lastActiveTime
                                 }
-                                .mapNotNull { t ->
-                                    taskMap[t.key.id]?.let { bitmap -> Pair(t.key.id, bitmap) }
-                                }
-                        )
+                            }
+                            .mapNotNull { t -> taskMap[t.key.id] }
+
                     if (taskList.isNotEmpty()) {
                         getTaskbarUiThread().execute { createAndPositionTaskbarShortcut(taskList) }
                     }
@@ -145,7 +166,7 @@ class ManageWindowsTaskbarShortcut<T>(
     /**
      * Creates and positions the [TaskbarShortcutManageWindowsView] with the provided thumbnails.
      */
-    private fun createAndPositionTaskbarShortcut(taskList: ArrayList<Pair<Int, Bitmap?>>) {
+    private fun createAndPositionTaskbarShortcut(taskList: List<ManageWindowsInstanceData>) {
         val onIconClickListener = { taskId: Int ->
             taskbarShortcutAllWindowsView.animateClose()
 
@@ -228,7 +249,7 @@ class ManageWindowsTaskbarShortcut<T>(
     class TaskbarShortcutManageWindowsView(
         private val originalView: View,
         private val taskbarOverlayContext: TaskbarOverlayContext,
-        snapshotList: ArrayList<Pair<Int, Bitmap?>>,
+        snapshotList: List<ManageWindowsInstanceData>,
         onIconClickListener: (Int) -> Unit,
         onCloseContainerRequested: () -> Unit,
         onCloseInstanceClickListener: (Int) -> Unit,
