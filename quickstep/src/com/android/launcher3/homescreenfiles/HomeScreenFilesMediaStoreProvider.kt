@@ -618,10 +618,12 @@ constructor(
     private fun deleteTempDirIfEmpty(tempDir: File) =
         runCatching {
                 Log.d(TAG, "Attempting to delete temp dir (if empty)")
+
                 if (!tempDir.isDirectory) return@runCatching false
                 if (!tempDir.name.startsWith(".tmp")) return@runCatching false
-                if (!tempDir.list().isNullOrEmpty()) return@runCatching true
-                fileFactory.deleteRecursively(tempDir)
+
+                // NOTE: Deletion will fail if [tempDir] is not empty.
+                tempDir.delete()
             }
             .onFailure { Log.e(TAG, "Failed to delete temp dir", it) }
             .onSuccess { result -> if (!result) Log.e(TAG, "Failed to delete temp dir") }
