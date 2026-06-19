@@ -280,10 +280,17 @@ class HomeScreenFilesProviderTest {
         }
 
         // Verify deletion of temporary directories.
+        // NOTE: Deletion will fail if the temporary directory is not empty.
         if (expectReady) {
             files.allList
-                .map { file -> file to times(files.emptyTempDirList.count { it == file }) }
-                .forEach { (file, times) -> verify(fileFactory, times).deleteRecursively(file) }
+                .associateWith { file ->
+                    when {
+                        files.emptyTempDirList.contains(file) -> 1
+                        files.populatedTempDirList.contains(file) -> 1
+                        else -> 0
+                    }
+                }
+                .forEach { (file, count) -> verify(file, times(count)).delete() }
         }
     }
 
@@ -910,7 +917,7 @@ class HomeScreenFilesProviderTest {
         // Verify delete attempts.
         if (expectedDeleteTempDirAttempts > 0) {
             assertThat(tempDirs.size).isEqualTo(1)
-            verify(fileFactory).deleteRecursively(tempDirs.first())
+            verify(tempDirs.first()).delete()
         }
     }
 
@@ -1357,7 +1364,7 @@ class HomeScreenFilesProviderTest {
         // Verify delete attempts.
         if (expectedDeleteTempDirAttempts > 0) {
             assertThat(tempDirs.size).isEqualTo(1)
-            verify(fileFactory).deleteRecursively(tempDirs.first())
+            verify(tempDirs.first()).delete()
         }
     }
 
@@ -2016,6 +2023,7 @@ class HomeScreenFilesProviderTest {
             val fileList =
                 List(fileCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn true
                         on { isDirectory } doReturn false
                         on { name } doReturn "file$index"
                     }
@@ -2024,6 +2032,7 @@ class HomeScreenFilesProviderTest {
             val tempFileList =
                 List(tempFileCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn true
                         on { isDirectory } doReturn false
                         on { name } doReturn ".tmpfile$index"
                     }
@@ -2032,6 +2041,7 @@ class HomeScreenFilesProviderTest {
             val emptyDirList =
                 List(emptyDirCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn true
                         on { isDirectory } doReturn true
                         on { name } doReturn "folder$index"
                     }
@@ -2040,6 +2050,7 @@ class HomeScreenFilesProviderTest {
             val emptyTempDirList =
                 List(emptyTempDirCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn true
                         on { isDirectory } doReturn true
                         on { name } doReturn ".tmpfolder$index"
                     }
@@ -2048,6 +2059,7 @@ class HomeScreenFilesProviderTest {
             val populatedDirList =
                 List(populatedDirCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn false
                         on { isDirectory } doReturn true
                         on { list() } doReturn arrayOf("child")
                         on { name } doReturn "folder$index"
@@ -2057,6 +2069,7 @@ class HomeScreenFilesProviderTest {
             val populatedTempDirList =
                 List(populatedTempDirCount) { index ->
                     mock<File> {
+                        on { delete() } doReturn false
                         on { isDirectory } doReturn true
                         on { list() } doReturn arrayOf("child")
                         on { name } doReturn ".tmpfolder$index"

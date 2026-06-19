@@ -19,9 +19,7 @@ package com.android.launcher3.homescreenfiles
 import java.io.File
 import javax.inject.Inject
 
-/** Factory used to create/delete [File] instances. */
+/** Factory used to create [File] instances. */
 class FileFactory @Inject constructor() {
     fun create(path: String) = File(path)
-
-    fun deleteRecursively(file: File) = file.deleteRecursively()
 }
