@@ -211,7 +211,8 @@
     <string name="dialog_remove" msgid="6510806469849709407">"Κατάργηση"</string>
     <string name="widgets_list" msgid="796804551140113767">"Λίστα γραφικών στοιχείων"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"Η λίστα γραφικών στοιχείων έκλεισε"</string>
-    <!-- no translation found for action_add_to_workspace (6877168258618952166) -->
+    <string name="action_add_to_workspace" msgid="215894119683164916">"Προσθήκη στην αρχική οθόνη"</string>
+    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
     <skip />
     <string name="action_move_here" msgid="2170188780612570250">"Μετακίνηση στοιχείου εδώ"</string>
     <string name="item_removed" msgid="851119963877842327">"Το στοιχείο καταργήθηκε"</string>
@@ -286,10 +287,8 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"Αψίδα"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"Νέος φάκελος"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"Νέος φάκελος"</string>
-    <!-- no translation found for home_screen_files_file_not_available (434129743995582740) -->
-    <skip />
-    <!-- no translation found for home_screen_files_folder_not_available (9076160756039529397) -->
-    <skip />
+    <string name="home_screen_files_file_not_available" msgid="434129743995582740">"Το αρχείο δεν είναι διαθέσιμο"</string>
+    <string name="home_screen_files_folder_not_available" msgid="9076160756039529397">"Ο φάκελος δεν είναι διαθέσιμος"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"Διαγραφή"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"Ακύρωση"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"Μετονομασία"</string>

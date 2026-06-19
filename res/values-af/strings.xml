@@ -211,7 +211,8 @@
     <string name="dialog_remove" msgid="6510806469849709407">"Verwyder"</string>
     <string name="widgets_list" msgid="796804551140113767">"Legstukkelys"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"Legstukkelys is toegemaak"</string>
-    <!-- no translation found for action_add_to_workspace (6877168258618952166) -->
+    <string name="action_add_to_workspace" msgid="215894119683164916">"Voeg by tuisskerm"</string>
+    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
     <skip />
     <string name="action_move_here" msgid="2170188780612570250">"Skuif item hierheen"</string>
     <string name="item_removed" msgid="851119963877842327">"Item is verwyder"</string>
