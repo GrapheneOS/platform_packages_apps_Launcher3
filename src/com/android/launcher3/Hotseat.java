@@ -19,6 +19,10 @@ package com.android.launcher3;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
 import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_BUBBLE_ADJUSTMENT_ANIM;
 
 import android.animation.AnimatorSet;
@@ -56,6 +60,7 @@ import com.android.launcher3.widget.PendingAddWidgetInfo;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 
 /**
  * View class that represents the bottom row of the home screen.
@@ -425,6 +430,19 @@ public class Hotseat extends CellLayout implements Insettable {
         );
     }
 
+    /**
+     * Determines whether hotseat can be a drop target for the provided system drag info based on
+     * the item type hint infered from the system drag events.
+     */
+    private static boolean willAcceptSystemDrag(SystemDragItemInfo systemDragInfo) {
+        int itemType = Objects.requireNonNullElse(
+                systemDragInfo.getItemTypeHint(), systemDragInfo.itemType);
+        return itemType == ITEM_TYPE_APPLICATION
+                || itemType == ITEM_TYPE_DEEP_SHORTCUT
+                || itemType == ITEM_TYPE_APP_GROUP
+                || itemType == ITEM_TYPE_FOLDER;
+    }
+
     // TODO(b/479881252): Determine whether it still makes sense to disallow all instances of
     //  `SystemDragItemInfo` once `SystemDragController` is supported in all `ActivityContext`s. The
     //  current assumption is that `SystemDragItemInfo` indicates files dragged from another app.
@@ -432,7 +450,8 @@ public class Hotseat extends CellLayout implements Insettable {
         return !(HomeScreenFilesUtilsKt.isFileSystemItem(d.dragInfo)
                 || d.dragInfo instanceof LauncherAppWidgetInfo
                 || d.dragInfo instanceof PendingAddWidgetInfo
-                || d.dragInfo instanceof SystemDragItemInfo);
+                || (d.dragInfo instanceof SystemDragItemInfo systemDragInfo
+                        && !willAcceptSystemDrag(systemDragInfo)));
     }
 
 }
