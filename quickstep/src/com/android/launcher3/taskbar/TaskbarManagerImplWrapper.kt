@@ -143,6 +143,10 @@ class TaskbarManagerImplWrapper @Inject constructor(implProvider: Provider<Taskb
         getTaskbarUiThread().execute { impl.currentActivityContext?.toggleTaskbarStash() }
     }
 
+    override fun closeSystemDialogs(displayId: Int) {
+        getTaskbarUiThread().execute { impl.closeSystemDialogs(displayId) }
+    }
+
     override fun getStashedHandleViewController(): StashedHandleViewControllerProxy? {
         Preconditions.assertTaskbarUiThread()
         return impl.currentActivityContext?.controllers?.stashedHandleViewController?.let {

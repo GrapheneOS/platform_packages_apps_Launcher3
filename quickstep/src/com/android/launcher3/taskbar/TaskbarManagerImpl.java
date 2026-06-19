@@ -65,7 +65,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.cuebar.data.AmbientCueRepository;
 import com.android.internal.util.ToBooleanFunction;
+import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.ActivityInteractor;
 import com.android.launcher3.AsyncAnimatorPlaybackController;
 import com.android.launcher3.DeviceProfile;
@@ -98,7 +100,6 @@ import com.android.quickstep.DisplayModel;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsActivity;
 import com.android.quickstep.SystemUiProxy;
-import com.android.cuebar.data.AmbientCueRepository;
 import com.android.quickstep.dagger.SysUIConnectionSingleton;
 import com.android.quickstep.util.ContextualSearchInvoker;
 import com.android.quickstep.util.SystemUiFlagUtils;
@@ -1245,6 +1246,21 @@ public class TaskbarManagerImpl {
     public void debugTaskbarManager(String debugReason, int displayId) {
         Log.d(TAG, debugReason + " displayId=" + displayId
                 + " mPrimaryDisplayId=" + mPrimaryDisplayId);
+    }
+
+    /** Closes all open system dialogs and panels. */
+    public void closeSystemDialogs(int displayId) {
+        TaskbarActivityContext taskbarContext = getTaskbarForDisplay(displayId);
+        if (taskbarContext != null) {
+            AbstractFloatingView.closeAllOpenViews(taskbarContext);
+            var allAppsController = taskbarContext.getControllers().taskbarAllAppsController;
+            allAppsController.close(true);
+        }
+        if (displayId == mPrimaryDisplayId
+                && mActivityInteractor instanceof LauncherInteractor interactor) {
+            interactor.closeOpenViews();
+            interactor.closeAllApps();
+        }
     }
 
     private @Nullable SafeCloseable mDebugActivityDeviceProfileChangedSafeCloseable;
