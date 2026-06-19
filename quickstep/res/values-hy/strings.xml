@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Շարժանկար, որը ցույց է տալիս, թե ինչպես փոխանջատիչի միջոցով ամրացնել ձեր հավելվածների վահանակը, որպեսզի այն միշտ տեսանելի մնա էկրանի ներքևում"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Շարժանկար, որը ցույց է տալիս, թե ինչպես հավելվածների վահանակից ստեղծել ամպիկ՝ օգտագործելով քաշելու ժեստը"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Շարժանկար, որը ցույց է տալիս, թե ինչպես ստեղծել տրոհված էկրան՝ հավելվածների վահանակից քաշելով և թողնելով հավելվածը բացված հավելվածի վրա"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Շարժանկար, որը ցույց է տալիս, թե ինչպես բացել վերջին հավելվածները ձեր սարքում"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Շարժանկար, որը ցույց է տալիս, թե ինչպես որոնել որևէ բան ձեր էկրանին՝ հպելով ու պահելով գործողության ստեղնը և ընտրելով տարրի ընդգրկույթը"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Խնդրագոտու «Կրթություն» պատուհան"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Միաժամանակ օգտագործեք երկու հավելված՝ մեկը մի կողմ քաշելով"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Քաշեք դեպի ներքևի անկյուններ, որպեսզի պատուհանը լողա"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Հավելվածների վահանակը բացելու համար դանդաղ թերթեք վերև"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Արագ բացեք վերջերս օգտագործված հավելվածները"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Հավելվածների վահանակն ամրացնելու համար երկար սեղմեք բաժանարարի վրա"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Օգտվեք հավելվածների վահանակի բոլոր հնարավորություններից"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Ամրացրեք հավելվածների վահանակը"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Տեղափոխել ձախ"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Տեղափոխել աջ"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Փակել բոլորը"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Տեղափոխվել լիաէկրան ռեժիմ"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Շրջագծել որոնելու համար"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը դադարեցվել է"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Հավելվածի պատկերակ"</string>

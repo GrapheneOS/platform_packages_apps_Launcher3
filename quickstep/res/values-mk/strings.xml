@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Анимација што прикажува како да ја закачите „Лентата со задачи“ со прекинувач за да може „Лентата со задачи“ да остане трајно видлива на дното на екранот"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Анимација што прикажува како да се создаде балонче од лентата со задачи со движење со повлекување"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Анимација што прикажува како да создадете поделен екран, со влечење и спуштање апликација од „Лентата со задачи“ над отворена апликација"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Анимација што прикажува како да пристапите до неодамнешните апликации на вашиот уред"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Анимација што прикажува како да пребарате ставка на екранот, со допирање и задржување на копчето за дејство и избирање на областа во која се наоѓа ставката"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Обука за лентата со задачи"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Повлечете апликација настрана за да користите 2 апликации одеднаш"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Повлечете до долните агли за да направите да лебди"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Полека повлечете нагоре за да се прикаже „Лентата со задачи“"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Брзо отворајте ги неодамна користените апликации"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Притиснете долго на разделникот за да ја закачите „Лентата со задачи“"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Правете сешто со „Лентата со задачи“"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Како секогаш да се прикажува „Лентата со задачи“"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Премести налево"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Премести надесно"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Отфрли ги сите"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Префрли на цел екран"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Пребарување со заокружување"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Апликацијата <xliff:g id="APP_NAME">%1$s</xliff:g> е паузирана"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Икона за апликацијата"</string>

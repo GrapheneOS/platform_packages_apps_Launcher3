@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animacja pokazująca, jak za pomocą przełącznika przypiąć pasek aplikacji, aby był on stale widoczny u dołu ekranu"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animacja pokazująca, jak utworzyć dymek z poziomu paska aplikacji za pomocą gestu przeciągania"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animacja pokazująca, jak utworzyć podzielony ekran, przeciągając i upuszczając aplikację z paska aplikacji nad aktualnie otwartą"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animacja pokazująca, jak uzyskać dostęp do ostatnich aplikacji na urządzeniu"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animacja pokazująca, jak wyszukać element na ekranie, naciskając i przytrzymując klawisz działania oraz wybierając obszar, w którym jest dany element"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Informacje o pasku aplikacji"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Przeciągnij aplikację na bok, aby używać 2 aplikacji naraz"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Przeciągnij ikonę do dolnych rogów, aby pływała"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Powoli przesuń palcem w górę, aby wyświetlić pasek aplikacji"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Szybko otwieraj ostatnio używane aplikacje"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Przytrzymaj separator, aby przypiąć pasek aplikacji"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Wykorzystaj potencjał paska aplikacji"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Zawsze wyświetlaj pasek aplikacji"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Przenieś w lewo"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Przenieś w prawo"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Zamknij wszystkie"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Zmień tryb na pełnoekranowy"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Zaznacz, aby wyszukać"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> została wstrzymana"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Ikona aplikacji"</string>

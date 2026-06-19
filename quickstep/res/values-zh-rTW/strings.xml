@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"這個動畫說明如何使用切換鈕固定工作列，讓工作列永久顯示在螢幕底部"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"透過動畫說明如何使用拖曳手勢，從工作列建立泡泡"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"這個動畫說明如何建立分割畫面，方法是從工作列拖曳應用程式，並放在已開啟應用程式的上方"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"這個動畫說明如何在裝置上存取最近使用的應用程式"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"這個動畫說明如何在畫面上搜尋項目，方法是按住快捷操作鍵，並選取項目所在區域"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"工作列教學課程"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"將應用程式拖曳到一邊即可同時使用 2 個應用程式"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"拖曳至底部角落即可變成浮動泡泡"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"緩緩向上滑動即可顯示工作列"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"快速開啟最近使用的應用程式"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"長按分隔線即可固定工作列"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"充分發揮工作列的功用"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"一律顯示工作列"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"向左移"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"向右移"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"全部關閉"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"切換成全螢幕"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"畫圈搜尋"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」應用程式已暫停"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"應用程式圖示"</string>

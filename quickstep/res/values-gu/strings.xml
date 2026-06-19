@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"ઍનિમેશન બતાવે છે કે કેવી રીતે ટૉગલ કરો બટનનો ઉપયોગ કરીને તમારા ટાસ્કબારને પિન કરવું, જેથી કરીને સ્ક્રીનના તળિયે ટાસ્કબાર કાયમી રીતે દેખાતું રહે"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"ખેંચવા માટેના સંકેત વડે ટાસ્કબારમાંથી બબલ બનાવવાની રીત બતાવતું ઍનિમેશન"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"ઍનિમેશન બતાવે છે કે કેવી રીતે કોઈ ખુલ્લી ઍપની ઉપર ટાસ્કબારમાંથી ઍપને ખેંચી અને છોડીને વિભાજીત સ્ક્રીન બનાવવી"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"તમારા ડિવાઇસ પર તાજેતરની ઍપને ઍક્સેસ કરવાની રીત દર્શાવતું ઍનિમેશન"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"ઍનિમેશન બતાવે છે કે ઍક્શન કીને ટચ કરીને થોડીવાર દબાવી રાખીને અને આઇટમ જે ક્ષેત્રમાં છે તેને પસંદ કરીને, સ્ક્રીન પરની કોઈ આઇટમ માટે કેવી રીતે શોધ કરવી"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"ટાસ્કબાર વિશે શિક્ષણ"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"એક સાથે 2 ઍપનો ઉપયોગ કરવા માટે, ઍપને ખેંચીને બાજુ પર લઈ જાઓ"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"તે ફ્લોટ કરે એ માટે તેને નીચેના ખૂણાઓ સુધી ખેંચો"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"ટાસ્કબાર બતાવવા માટે, ધીમેથી ઉપરની તરફ સ્વાઇપ કરો"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"તાજેતરમાં ઉપયોગમાં લીધેલી ઍપ ઝડપથી ખોલો"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"ટાસ્કબારને પિન કરવા માટે, વિભાજકને થોડીવાર દબાવી રાખો"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"ટાસ્કબાર વડે બીજું ઘણું કરો"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"ટાસ્કબાર હંમેશાં બતાવો"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"ડાબે ખસેડો"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"જમણે ખસેડો"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"તમામ છોડી દો"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"પૂર્ણસ્ક્રીન પર ખસેડો"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"શોધવા માટે વર્તુળ દોરો"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ઍપ થોભાવવામાં આવી છે"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ઍપનું આઇકન"</string>
