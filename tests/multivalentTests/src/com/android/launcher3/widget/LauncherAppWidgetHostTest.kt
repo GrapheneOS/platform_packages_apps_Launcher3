@@ -23,6 +23,7 @@ import com.android.launcher3.util.Executors
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.TestUtil
 import java.util.function.IntConsumer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -31,12 +32,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
+import android.platform.test.flag.junit.SetFlagsRule
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import com.android.launcher3.Flags
+import com.android.launcher3.testutil.Wait
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class LauncherAppWidgetHostTest {
 
     @get:Rule val context = TestActivityContext()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private var underTest = LauncherAppWidgetHost(context, HOST_ID)
 
@@ -76,6 +83,45 @@ class LauncherAppWidgetHostTest {
         getInstrumentation().waitForIdleSync()
 
         verify(holder.mAppWidgetRemovedCallback!!).accept(WIDGET_ID)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_UPDATES)
+    fun `onProvidersChanged notifies registered listeners immediately when flag is disabled`() {
+        val holder = LauncherWidgetHolder(context, underTest)
+        var callCount = 0
+        holder.addProviderChangeListener {
+            callCount++
+        }
+        getInstrumentation().waitForIdleSync()
+
+        underTest.onProvidersChanged()
+        underTest.onProvidersChanged()
+        getInstrumentation().waitForIdleSync()
+
+        assertEquals(2, callCount)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_UPDATES)
+    fun `onProvidersChanged debounces notifications when flag is enabled`() {
+        val holder = LauncherWidgetHolder(context, underTest)
+        var callCount = 0
+        holder.addProviderChangeListener {
+            callCount++
+        }
+        getInstrumentation().waitForIdleSync()
+
+        repeat(10) {
+            underTest.onProvidersChanged()
+        }
+
+        Wait.atMost("Listener callback should be triggered after delay", 3000) {
+            callCount > 0
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertEquals(1, callCount)
     }
 
     companion object {
