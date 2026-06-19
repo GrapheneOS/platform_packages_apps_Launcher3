@@ -62,7 +62,7 @@
     <string name="widgets_count" msgid="6467746476364652096">"{count,plural, =1{# ୱିଜେଟ}other{# ୱିଜେଟ}}"</string>
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{#ଟି ସର୍ଟକଟ୍}other{#ଟି ସର୍ଟକଟ୍}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
-    <string name="widget_button_text" msgid="2880537293434387943">"ୱିଜେଟ୍‌"</string>
+    <string name="widget_button_text" msgid="2880537293434387943">"ୱିଜେଟ"</string>
     <string name="no_widgets_available" msgid="4337693382501046170">"ୱିଜେଟ୍ ଏବଂ ସର୍ଟକଟଗୁଡ଼ିକ ଉପଲବ୍ଧ ନାହିଁ"</string>
     <string name="no_search_results" msgid="3787956167293097509">"କୌଣସି ୱିଜେଟ କିମ୍ବା ସର୍ଟକଟ ମିଳିଲା ନାହିଁ"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"ବ୍ୟକ୍ତିଗତ"</string>
@@ -89,7 +89,7 @@
     <string name="long_accessible_way_to_add_shortcut" msgid="2199537273817090740">"ଏକ ସର୍ଟକଟକୁ ମୁଭ୍ କରିବା ପାଇଁ ଦୁଇଥର-ଟାପ୍ କରି ଧରି ରଖନ୍ତୁ କିମ୍ବା କଷ୍ଟମ୍ କାର୍ଯ୍ୟଗୁଡ଼ିକୁ ବ୍ୟବହାର କରନ୍ତୁ।"</string>
     <string name="out_of_space" msgid="6455557115204099579">"ଏହି ହୋମ ସ୍କ୍ରିନରେ ଆଉ ଜାଗା ନାହିଁ"</string>
     <string name="hotseat_out_of_space" msgid="7448809638125333693">"ମନପସନ୍ଦ ଟ୍ରେରେ ଆଉ କୋଠରୀ ନାହିଁ"</string>
-    <string name="all_apps_button_label" msgid="8130441508702294465">"ଆପ୍‌ ତାଲିକା"</string>
+    <string name="all_apps_button_label" msgid="8130441508702294465">"ଆପ୍ସ ତାଲିକା"</string>
     <string name="all_apps_search_results" msgid="5889367432531296759">"ସନ୍ଧାନ ଫଳାଫଳ"</string>
     <string name="all_apps_button_personal_label" msgid="1315764287305224468">"ବ୍ୟକ୍ତିଗତ ଆପ୍ ତାଲିକା"</string>
     <string name="all_apps_button_work_label" msgid="7270707118948892488">"କାର୍ଯ୍ୟକାରୀ ଆପ୍‌ ତାଲିକା"</string>
@@ -211,7 +211,8 @@
     <string name="dialog_remove" msgid="6510806469849709407">"କାଢ଼ି ଦିଅନ୍ତୁ"</string>
     <string name="widgets_list" msgid="796804551140113767">"ୱିଜେଟ୍ ତାଲିକା"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"ୱିଜେଟ୍ ତାଲିକା ବନ୍ଦ ହୋଇଛି"</string>
-    <!-- no translation found for action_add_to_workspace (6877168258618952166) -->
+    <string name="action_add_to_workspace" msgid="215894119683164916">"ହୋମ ସ୍କ୍ରିନରେ ଯୋଗ କରନ୍ତୁ"</string>
+    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
     <skip />
     <string name="action_move_here" msgid="2170188780612570250">"ଆଇଟମ୍‌କୁ ଏଠାକୁ ଘୁଞ୍ଚାନ୍ତୁ"</string>
     <string name="item_removed" msgid="851119963877842327">"ଆଇଟମକୁ କାଢ଼ି ଦିଆଯାଇଛି"</string>
@@ -286,10 +287,8 @@
     <string name="arch_shape_title" msgid="2213843822192871318">"ଆର୍କ"</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"ନୂଆ ଫୋଲ୍ଡର"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"ନୂଆ ଫୋଲ୍ଡର"</string>
-    <!-- no translation found for home_screen_files_file_not_available (434129743995582740) -->
-    <skip />
-    <!-- no translation found for home_screen_files_folder_not_available (9076160756039529397) -->
-    <skip />
+    <string name="home_screen_files_file_not_available" msgid="434129743995582740">"ଫାଇଲ ଉପଲବ୍ଧ ନାହିଁ"</string>
+    <string name="home_screen_files_folder_not_available" msgid="9076160756039529397">"ଫୋଲ୍ଡର ଉପଲବ୍ଧ ନାହିଁ"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"ଖାଲି କରନ୍ତୁ"</string>
     <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"ବାତିଲ କରନ୍ତୁ"</string>
     <string name="home_screen_files_rename_dialog_positive_button" msgid="6506701192246379747">"ରିନେମ କରନ୍ତୁ"</string>
