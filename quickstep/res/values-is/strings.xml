@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Hreyfimynd sem sýnir hvernig hægt er að nota rofa til að festa forritastikuna og gera hana þannig varanlega sýnilega neðst á skjánum"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Hreyfimynd sem sýnir hvernig hægt er að búa til blöðru úr forritastikunni með því að nota dragbendingu"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Hreyfimynd sem sýnir hvernig hægt er að skipta skjánum með því að draga forrit af forritastikunni og sleppa því yfir opnu forriti"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Hreyfimynd sem sýnir hvernig hægt er að nálgast tillögð forrit í tæki"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Hreyfimynd sem sýnir hvernig hægt er að leita að atriði á skjánum með því að halda aðgerðalyklinum inni og velja svæðið sem atriðið er á"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Leiðsögn verkefnastiku"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Dragðu forrit til hliðar til að nota 2 forrit í einu"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Dragðu í hornin niðri til að láta það svífa"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Strjúktu hægt upp til að birta forritastikuna"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Opnaðu nýlega notuð forrit í hvelli"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Haltu skiptingu forritastikunnar inni til að festa hana"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Nýttu forritastikuna betur"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Halda forritastikunni sýnilegri"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Færa til vinstri"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Færa til hægri"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Hunsa allt"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Færa í allan skjáinn"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Draga hring til að leita"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Hlé var gert á <xliff:g id="APP_NAME">%1$s</xliff:g>-forriti"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Forritstákn"</string>

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"ਟੌਗਲ ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਤੁਹਾਡੇ ਟਾਸਕਬਾਰ ਨੂੰ ਪਿੰਨ ਕਰਨ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਣ ਵਾਲਾ ਐਨੀਮੇਸ਼ਨ, ਤਾਂ ਜੋ ਟਾਸਕਬਾਰ ਪੱਕੇ ਤੌਰ \'ਤੇ ਸਕ੍ਰੀਨ ਦੇ ਹੇਠਾਂ ਦਿਖਣਯੋਗ ਰਹੇ"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"ਐਨੀਮੇਸ਼ਨ ਦਿਖਾ ਰਿਹਾ ਹੈ ਕਿ ਘਸੀਟੋ ਇਸ਼ਾਰੇ ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਟਾਸਕਬਾਰ ਤੋਂ ਇੱਕ ਬਬਲ ਕਿਵੇਂ ਬਣਾਇਆ ਜਾਵੇ"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"ਕਿਸੇ ਖੁੱਲ੍ਹੀ ਐਪ ਉੱਪਰ ਟਾਸਕਬਾਰ ਤੋਂ ਘਸੀਟ ਅਤੇ ਛੱਡ ਕੇ, ਸਪਲਿਟ ਸਕ੍ਰੀਨ ਬਣਾਉਣ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਣ ਵਾਲਾ ਐਨੀਮੇਸ਼ਨ"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"ਤੁਹਾਡੇ ਡੀਵਾਈਸ \'ਤੇ ਹਾਲੀਆ ਐਪਾਂ ਤੱਕ ਪਹੁੰਚ ਕਰਨ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਣ ਵਾਲਾ ਐਨੀਮੇਸ਼ਨ"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"ਕਾਰਵਾਈ ਕੁੰਜੀ ਨੂੰ ਸਪਰਸ਼ ਕਰ ਕੇ ਰੱਖਦੇ ਹੋਏ ਅਤੇ ਆਈਟਮ ਜਿਸ ਖੇਤਰ ਵਿੱਚ ਹੈ ਉਸਨੂੰ ਚੁਣਦੇ ਹੋਏ, ਸਕ੍ਰੀਨ \'ਤੇ ਦਿੱਤੀ ਆਈਟਮ ਨੂੰ ਖੋਜਣ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਣ ਵਾਲਾ ਐਨੀਮੇਸ਼ਨ"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"ਟਾਸਕਬਾਰ ਸਿੱਖਿਆ"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"ਇੱਕੋ ਵੇਲੇ 2 ਐਪਾਂ ਵਰਤਣ ਲਈ, ਕਿਸੇ ਐਪ ਨੂੰ ਸਾਈਡ \'ਤੇ ਘਸੀਟੋ"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"ਫਲੋਟ ਕਰਵਾਉਣ ਲਈ ਹੇਠਲੇ ਕੋਨਿਆਂ \'ਤੇ ਘਸੀਟੋ"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"ਟਾਸਕਬਾਰ ਦਿਖਾਉਣ ਲਈ ਹੌਲੀ-ਹੌਲੀ ਉੱਪਰ ਵੱਲ ਸਵਾਈਪ ਕਰੋ"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"ਹਾਲ ਹੀ ਵਿੱਚ ਵਰਤੀਆਂ ਗਈਆਂ ਐਪਾਂ ਨੂੰ ਤੇਜ਼ੀ ਨਾਲ ਖੋਲ੍ਹੋ"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"ਟਾਸਕਬਾਰ \'ਤੇ ਪਿੰਨ ਕਰਨ ਲਈ ਵਿਭਾਜਕ \'ਤੇ ਦਬਾਈ ਰੱਖੋ"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"ਟਾਸਕਬਾਰ ਦਾ ਹੋਰ ਲਾਹਾ ਲਓ"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"ਹਮੇਸ਼ਾਂ ਟਾਸਕਬਾਰ ਦਿਖਾਉਣਾ"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"ਖੱਬੇ ਲਿਜਾਓ"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"ਸੱਜੇ ਲਿਜਾਓ"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"ਸਭ ਖਾਰਜ ਕਰੋ"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"ਪੂਰੀ-ਸਕ੍ਰੀਨ ਵਿੱਚ ਦੇਖੋ"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"ਖੋਜਣ ਲਈ ਚੱਕਰ ਬਣਾਓ"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ਐਪ ਨੂੰ ਰੋਕ ਦਿੱਤਾ ਗਿਆ ਹੈ"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ਐਪ ਪ੍ਰਤੀਕ"</string>

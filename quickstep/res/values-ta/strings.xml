@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"நிலைமாற்றியைப் பயன்படுத்தி உங்கள் செயல் பட்டியை எப்படி பின் செய்வது என்பதைக் காட்டும் அனிமேஷன், இதனால் திரையின் அடிப்பகுதியில் செயல் பட்டி நிரந்தரமாகக் காட்டப்படும்"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"இழுத்தல் சைகையைப் பயன்படுத்தி செயல் பட்டியிலிருந்து எப்படிக் குமிழை உருவாக்குவது என்பதைக் காட்டும் அனிமேஷன்"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"திறந்திருக்கும் ஆப்ஸின் மேலேயுள்ள செயல் பட்டியிலிருந்து ஒரு ஆப்ஸை இழுத்து விடுவதன் மூலம், திரைப் பிரிப்பை எப்படி உருவாக்குவது என்பதைக் காட்டும் அனிமேஷன்"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"உங்கள் சாதனத்தில் சமீபத்திய ஆப்ஸை அணுகுவதற்கான வழிமுறையைக் காட்டும் அனிமேஷன்"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"ஆக்‌ஷன் பட்டனைத் தொட்டுப் பிடித்து, ஆவணம் இருக்கும் பகுதியைத் தேர்ந்தெடுப்பதன் மூலம் திரையில் ஒன்றைத் தேடுவது எப்படி என்பதைக் காட்டும் அனிமேஷன்"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"செயல் பட்டியைப் பயன்படுத்தும் விதம்"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"ஆப்ஸை பக்கவாட்டில் இழுத்து ஒரே நேரத்தில் 2 ஆப்ஸைப் பயன்படுத்தலாம்"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"கீழ்ப்பக்க மூலைகளுக்கு இழுத்து அதை மிதக்க வைக்கலாம்"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"செயல் பட்டியைப் பார்க்க மெதுவாக மேலே ஸ்வைப் செய்யவும்"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"சமீபத்தில் பயன்படுத்திய ஆப்ஸை விரைவாகத் திறக்கலாம்"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"பிரிப்பானை நீண்ட நேரம் அழுத்தி, செயல் பட்டியைப் பின் செய்யலாம்"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"செயல் பட்டி மூலம் மேலும் பலவற்றைச் செய்யுங்கள்"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"செயல் பட்டியை எப்போதும் காட்டுதல்"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"இடதுபுறம் நகர்த்தும்"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"வலதுபுறம் நகர்த்தும்"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"அனைத்தையும் மூடும்"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"முழுத்திரைக்கு மாற்று"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"வட்டமிட்டுத் தேடல்"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸ் இடைநிறுத்தப்பட்டுள்ளது"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ஆப்ஸ் ஐகான்"</string>

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animacioni që tregon se si të gozhdosh shiritin e detyrave duke përdorur një çelës, në mënyrë që shiriti i detyrave të qëndrojë përgjithmonë i dukshëm në fund të ekranit"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animacioni që tregon se si të krijosh një flluskë nga shiriti i detyrave duke përdorur një gjest zvarritjeje"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animacioni që tregon si të krijosh një ekran të ndarë duke zvarritur dhe lëshuar një aplikacion nga shiriti i detyrave mbi një aplikacion të hapur"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animacioni që tregon se si të qasesh në aplikacionet e fundit në pajisjen tënde"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animacioni që tregon se si të kërkosh për një artikull në ekran, duke prekur dhe mbajtur shtypur tastin e veprimit dhe duke zgjedhur zonën ku është artikulli"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Edukimi për shiritin e detyrave"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Zvarrit një aplikacion në anë për të përdorur 2 aplikacione njëherësh"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Zvarrit në këndet e poshtme për ta bërë të pluskojë"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Rrëshqit ngadalë lart për të shfaqur \"Shiritin e detyrave\""</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Hap me shpejtësi aplikacionet e përdorura së fundi"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Kryej një shtypje të gjatë te ndarësi për të gozhduar \"Shiritin e detyrave\""</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Bëj më shumë me \"Shiritin e detyrave\""</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Shfaq gjithmonë \"Shiritin e detyrave\""</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Lëviz majtas"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Lëviz djathtas"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Hiqi të gjitha"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Kalo në ekran të plotë"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Qarko për të kërkuar"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Aplikacioni <xliff:g id="APP_NAME">%1$s</xliff:g> është vendosur në pauzë"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Ikona e aplikacionit"</string>

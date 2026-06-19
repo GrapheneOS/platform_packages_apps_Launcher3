@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Tapşırıq panelinin ekranın aşağı hissəsində daimi olaraq görünməsi üçün keçirici vasitəsilə tapşırıq panelini bərkitməyi göstərən animasiya"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Sürüşdürmə jestindən istifadə edərək tapşırıqlar panelindən balon yaratmağı göstərən animasiya"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Tətbiqi tapşırıqlar panelindən açıq tətbiqin üzərinə sürükləyib buraxmaqla bölünmüş ekran yaratmağı göstərən animasiya"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Cihazdakı son tətbiqlərə daxil olmaq qaydasını göstərən animasiya"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Fəaliyyət düyməsini basıb saxlamaqla və elementin yerləşdiyi sahəni seçməklə ekranda müəyyən elementi axtarmağı göstərən animasiya"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Tapşırıq panelində təhsil"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Eyni anda 2 tətbiqi istifadə etmək üçün bir tətbiqi yan tərəfə çəkin"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Aşağı künclərə sürüşdürərək üzdürün"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Tapşırıq panelini göstərmək üçün yavaşca yuxarı çəkin"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Son istifadə edilən tətbiqləri sürətlə açın"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Ayırıcı üzərinə basıb saxlayaraq İşləmə panelini bərkidin"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Tapşırıq paneli ilə daha çox şey edin"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"İşləmə panelini həmişə göstərin"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Sola köçürün"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Sağa köçürün"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Hamısını kənarlaşdırın"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Tam ekrana keçin"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Dairəyə alaraq axtarın"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> tətbiqi durdurulub"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Tətbiq ikonası"</string>

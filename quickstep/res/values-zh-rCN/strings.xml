@@ -171,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"左移"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"右移"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"全部关闭"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"切换到全屏"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"圈定即搜"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”应用已暂停"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"应用图标"</string>

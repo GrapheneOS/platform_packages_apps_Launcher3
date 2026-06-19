@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Κινούμενη εικόνα που δείχνει πώς να καρφιτσώσετε τη γραμμή εργαλείων χρησιμοποιώντας έναν διακόπτη, ώστε η γραμμή εργαλείων να παραμένει μόνιμα ορατή στο κάτω μέρος της οθόνης"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Κινούμενη εικόνα που δείχνει πώς μπορείτε να δημιουργήσετε ένα συννεφάκι από τη γραμμή εργαλείων χρησιμοποιώντας μια κίνηση μεταφοράς"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Κινούμενη εικόνα που δείχνει πώς να δημιουργήσετε μια διαχωρισμένη οθόνη, μεταφέροντας και αποθέτοντας μια εφαρμογή από τη γραμμή εργαλείων πάνω από μια ανοιχτή εφαρμογή"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Κινούμενη εικόνα που δείχνει πώς μπορείτε να αποκτήσετε πρόσβαση στις πρόσφατες εφαρμογές στη συσκευή σας"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Κινούμενη εικόνα που δείχνει τον τρόπο αναζήτησης ενός στοιχείου στην οθόνη, αγγίζοντας παρατεταμένα το πλήκτρο ενέργειας και επιλέγοντας την περιοχή στην οποία βρίσκεται το στοιχείο"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Πληροφορίες χρήσης της Γραμμής εργαλείων"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Σύρετε μια εφαρμ. στην άκρη για χρήση δύο εφαρμ. ταυτόχρονα"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Σύρετε προς τις κάτω γωνίες, για να εμφανίζεται ως κινούμενη"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Σύρετε αργά προς τα πάνω για εμφάνιση της Γραμμής εργαλείων"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Γρήγορο άνοιγμα εφαρμογών που χρησιμοποιήθηκαν πρόσφατα"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Παρατετ. πάτημα στο διαχωρ. για καρφ. της Γραμμής εργαλείων"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Κάντε περισσότερα με τη Γραμμή εργαλείων"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Να εμφανίζεται πάντα η Γραμμή εργαλείων"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Μετακίνηση αριστερά"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Μετακίνηση δεξιά"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Παράβλεψη όλων"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Μετακίνηση σε πλήρη οθόνη"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Κυκλώστε για αναζήτηση"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Η εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g> τέθηκε σε παύση"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Εικονίδιο εφαρμογής"</string>

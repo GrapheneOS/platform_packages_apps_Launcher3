@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animazione che mostra come fissare la barra delle app utilizzando un\'opzione di attivazione/disattivazione, in modo che rimanga visibile in modo permanente nella parte inferiore dello schermo"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animazione che mostra come creare una bolla dalla barra delle app utilizzando un gesto di trascinamento"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animazione che mostra come creare uno schermo diviso trascinando un\'app dalla barra delle app sopra un\'app aperta"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animazione che mostra come accedere alle app recenti sul dispositivo"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animazione che mostra come cercare un elemento sullo schermo toccando e tenendo premuto il tasto azione e selezionando l\'area in cui si trova l\'elemento"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Informazioni sulla barra delle applicazioni"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Trascina un\'app di lato per usare due app contemporaneamente"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Trascina verso gli angoli inferiori per farlo fluttuare"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Scorri lentamente in alto per mostrare la barra delle app"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Apri rapidamente le app usate di recente"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Premi a lungo sul divisore per fissare la barra delle app"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Fai di più con la barra delle app"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Mostra sempre la barra delle app"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Sposta a sinistra"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Sposta a destra"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Ignora tutte"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Passa a schermo intero"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Cerchia e Cerca"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"L\'app <xliff:g id="APP_NAME">%1$s</xliff:g> è stata messa in pausa"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Icona dell\'app"</string>

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animação mostrando como fixar a barra de tarefas usando um botão de ativar/desativar para que ela fique sempre visível na parte de baixo da tela"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animação mostrando como criar um balão na barra de tarefas usando um gesto de arrastar"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animação mostrando como criar uma tela dividida arrastando e soltando um app da barra de tarefas sobre outro aberto"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animação mostrando como acessar os apps recentes no dispositivo"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animação mostrando como pesquisar um item na tela tocando na tecla de ação, pressionando e selecionando a área em que o item está"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Informações sobre a barra de tarefas"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Arraste um app para o lado e use dois apps ao mesmo tempo"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Arraste para os cantos de baixo para fazer flutuar"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Deslize para cima devagar para mostrar a Barra de Tarefas"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Abra rapidamente os apps usados recentemente"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Toque e pressione o separador para fixar a Barra de tarefas"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Aproveite ainda mais a Barra de tarefas"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Sempre mostrar a Barra de tarefas"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Mover para esquerda"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Mover para direita"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Dispensar todos"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Mudar para tela cheia"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circule para Pesquisar"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"O app <xliff:g id="APP_NAME">%1$s</xliff:g> foi pausado"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Ícone do app"</string>

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animace ukazující, jak pomocí přepínače připnout panel aplikací, aby byl trvale viditelný v dolní části obrazovky"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animace ukazující, jak z panelu aplikací gestem přetažení vytvořit bublinu"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animace ukazující, jak přetažením aplikace z panelu aplikací nad otevřenou aplikaci vytvořit rozdělenou obrazovku"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animace ukazující, jak na zařízení získat přístup k nedávným aplikacím"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animace ukazující, jak vyhledat položku na obrazovce podržením akční klávesy a výběrem oblasti, ve které se daná položka nachází"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Informace o panelu aplikací"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Přetáhněte aplikaci na stranu a používejte tak dvě najednou"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Přetáhněte ho do spodních rohů, aby plaval nad obsahem"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Pomalým přejetím prstem nahoru zobrazíte panel aplikací"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Rychle otevřete nedávno použité aplikace"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Dlouhým stisknutím oddělovače panel aplikací připnete"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Více možností s panelem aplikací"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Stálé zobrazení panelu aplikací"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Přesunout doleva"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Přesunout doprava"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Zavřít vše"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Přejít na celou obrazovku"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Zakroužkuj a hledej"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> byla pozastavena"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Ikona aplikace"</string>

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animation na nagpapakita kung paano i-pin ang iyong taskbar gamit ang isang toggle, para mananatiling permanenteng nakikita sa ibaba ng screen ang taskbar"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animation na nagpapakita kung paano gumawa ng bubble mula sa taskbar sa pamamagitan ng pag-drag"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animation na nagpapakita kung paano gumawa ng split screen, sa pamamagitan ng pag-drag at pag-drop ng app mula sa taskbar sa itaas ng nakabukas na app"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animation na nagpapakita kung paano i-access ang mga kamakailang app sa iyong device"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animation na nagpapakita kung paano maghanap ng isang item sa screen, sa pamamagitan ng pagpindot nang matagal sa action key at pagpili sa lugar kung saan naroroon ang item."</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Impormasyon sa taskbar"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Mag-drag ng app sa gilid para makagamit ng 2 app nang sabay"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Mag-drag sa mga sulok sa ibaba para palutangin ito"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Dahan-dahang mag-swipe pataas para ipakita ang Taskbar"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Mabilis na buksan ang mga app na ginamit kamakailan"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Pumindot nang matagal sa divider para i-pin ang Taskbar"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Mas maraming magawa gamit ang Taskbar"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Palaging ipakita ang Taskbar"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Ilipat pakaliwa"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Ilipat pakanan"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"I-dismiss lahat"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Lumipat sa fullscreen"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circle to Search"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Na-pause ang <xliff:g id="APP_NAME">%1$s</xliff:g> app"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Icon ng app"</string>
