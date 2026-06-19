@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ import com.android.launcher3.views.DialogScope
 /** Composable which renders the content view for the home screen files rename dialog. */
 @Composable
 fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRenameDialogViewModel) {
+    val view = LocalView.current
     val textFieldFocusRequester = remember { FocusRequester() }
     val textFieldValue by viewModel.name.collectAsStateWithLifecycle()
 
@@ -78,7 +80,7 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
             KeyboardActions(
                 onDone = {
                     if (viewModel.onPositiveButtonClick?.invoke(viewModel) == true) {
-                        dismiss()
+                        view.post(::dismiss)
                     }
                 }
             ),
