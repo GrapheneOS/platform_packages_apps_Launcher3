@@ -1156,9 +1156,16 @@ public final class LauncherInstrumentation {
                     && !(getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
                         && hasSystemLauncherObject(OVERVIEW_RES_ID))
                     && !enableTaskbarUiThread();
+            boolean isHomeBehindDesktopAndOverviewActive =
+                    getLauncherProcessInfo().isInDesktopFirstMode()
+                    && getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                    && hasSystemLauncherObject(OVERVIEW_RES_ID);
             if (onHomeFor1PLauncher || onHomeFor3PLauncher) {
                 // The workspace is visible on the accessibility hierarchy under the recents window
                 log(action = "already at home");
+            } else if (isHomeBehindDesktopAndOverviewActive) {
+                action = "touching outside tasks to go home";
+                new Overview(this).touchOutsideFirstTask();
             } else {
                 action = "swiping up to home";
 
