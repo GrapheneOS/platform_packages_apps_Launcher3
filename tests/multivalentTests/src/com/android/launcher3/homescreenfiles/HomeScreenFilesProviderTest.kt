@@ -609,6 +609,7 @@ class HomeScreenFilesProviderTest {
                     eq(COPY_OR_MOVE),
                     any(),
                     argThat(tempDirNames::contains),
+                    eq(relativeFolderPath ?: ""),
                 )
             )
             .thenAnswer {
@@ -1093,6 +1094,7 @@ class HomeScreenFilesProviderTest {
                     eq(COPY),
                     any(),
                     argThat(tempDirNames::contains),
+                    eq(relativeFolderPath ?: ""),
                 )
             )
             .thenAnswer {
