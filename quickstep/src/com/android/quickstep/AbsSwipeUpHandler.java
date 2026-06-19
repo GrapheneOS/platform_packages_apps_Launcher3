@@ -1176,7 +1176,7 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     public void onGestureStarted(boolean isLikelyToStartNewTask) {
         mContainerInterface.closeOverlay();
-        TaskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS);
+        TaskUtils.INSTANCE.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS);
 
         if (mRecentsView != null) {
             final View rv = mRecentsView;

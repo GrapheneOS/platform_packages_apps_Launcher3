@@ -19,6 +19,8 @@ package com.android.quickstep
 import android.animation.Animator
 import android.animation.AnimatorSet
 import android.content.Intent
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.annotation.UiThreadTest
@@ -26,6 +28,7 @@ import androidx.test.filters.SmallTest
 import com.android.app.displaylib.DisplayRepository
 import com.android.app.displaylib.fakes.FakePerDisplayRepository
 import com.android.internal.util.LatencyTracker
+import com.android.launcher3.Flags.FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.OVERVIEW
 import com.android.launcher3.LauncherState.OVERVIEW_MODAL_TASK
@@ -47,6 +50,7 @@ import com.android.quickstep.views.KeyboardFocusTask
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewUtils
 import com.android.quickstep.views.TaskView
+import com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -315,12 +319,35 @@ class OverviewCommandHelperTest {
         }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    fun recentViewNotVisible_toggleOverviewPrev_goToOverview_legacy() =
+        testScope.runTest {
+            whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
+            sut.addCommand(CommandType.TOGGLE_OVERVIEW_PREVIOUS)!!
+            runCurrent()
+            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
     fun recentViewNotVisible_toggleOverviewPrev_goToOverview() =
         testScope.runTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             sut.addCommand(CommandType.TOGGLE_OVERVIEW_PREVIOUS)!!
             runCurrent()
             verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
+            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    fun recentViewNotVisible_toggle_goToOverview() =
+        testScope.runTest {
+            whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
+            sut.addCommand(CommandType.TOGGLE)!!
+            runCurrent()
+            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
+            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
         }
 
     @Test
@@ -462,12 +489,24 @@ class OverviewCommandHelperTest {
         }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    fun toggleWithFocus_recentViewNotVisible_goToOverview_legacy() =
+        testScope.runTest {
+            whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
+            sut.addCommand(CommandType.TOGGLE_WITH_FOCUS)!!
+            runCurrent()
+            verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
     fun toggleWithFocus_recentViewNotVisible_goToOverview() =
         testScope.runTest {
             whenever(containerInterface.getVisibleRecentsView<RecentsView<*, *>>()).thenReturn(null)
             sut.addCommand(CommandType.TOGGLE_WITH_FOCUS)!!
             runCurrent()
             verify(containerInterface).switchToRecentsIfLauncherIsVisible(any())
+            verify(taskUtils).closeSystemWindowsAsync(eq(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS))
         }
 
     @Test
