@@ -51,4 +51,13 @@ class KnownIssuesLoggerTest {
 
         verify(restoreEventLogger).logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
     }
+
+    @Test
+    fun logRestoreDbFallback_callsRestoreEventLogger() {
+        val restoreEventLogger = mock<LauncherRestoreEventLogger>()
+
+        KnownIssuesLogger.logRestoreDbFallback(restoreEventLogger)
+
+        verify(restoreEventLogger).logGenericRestoreError(RestoreError.RESTORE_DB_ERROR)
+    }
 }
