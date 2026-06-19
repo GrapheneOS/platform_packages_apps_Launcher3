@@ -213,6 +213,11 @@ public abstract class BaseTaskbarContext extends BaseContext
     @Override
     public abstract TaskbarDragController getDragController();
 
+    /**
+     * Returns the interaction policy controller for the taskbar.
+     */
+    public abstract TaskbarInteractionPolicyController getInteractionPolicyController();
+
     @Override
     public void configurePopupContainer(PopupContainer<?> popup, ItemInfo itemInfo) {
         if (popup instanceof PopupContainerWithArrow<?> arrowPopup) {

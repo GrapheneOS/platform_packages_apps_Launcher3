@@ -27,6 +27,7 @@ import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
+import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.TaskOverlayFactory.TaskOverlay
 import com.android.quickstep.task.thumbnail.TaskContentView
@@ -194,6 +195,7 @@ class TaskViewItemInfoTest {
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
             digitalWellBeingToast = null,
             overlayFactory,
+            mock<FullscreenDrawParams>(),
         )
     }
 

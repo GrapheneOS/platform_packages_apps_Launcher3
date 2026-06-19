@@ -39,6 +39,7 @@ import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.folder.FolderIcon;
+import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.TaskItemInfo;
@@ -87,6 +88,9 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     private static final SystemShortcut.Factory<BaseTaskbarContext> WIDGETS_FACTORY =
             new SystemShortcut.WidgetsFactory<>();
 
+    private static final SystemShortcut.Factory<BaseTaskbarContext> PAUSE_APP_FACTORY =
+            new WellbeingModel.WellbeingShortcutFactory<>();
+
     private static final SystemShortcut.Factory<BaseTaskbarContext> WIDGETS =
             (context, itemInfo, originalView) -> {
                 if (!allAppsSurface()) {
@@ -109,6 +113,18 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                     return null;
                 }
                 return new SystemShortcut.AddToHomeScreen<>(context, itemInfo, originalView);
+            };
+
+    private static final SystemShortcut.Factory<BaseTaskbarContext> PAUSE_APP =
+            (context, itemInfo, originalView) -> {
+                if (!allAppsSurface()) {
+                    return null;
+                }
+                if (itemInfo.container != CONTAINER_ALL_APPS
+                        && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION) {
+                    return null;
+                }
+                return PAUSE_APP_FACTORY.getShortcut(context, itemInfo, originalView);
             };
 
     private final TaskbarActivityContext mContext;
@@ -151,6 +167,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         ArrayList<SystemShortcut.Factory<BaseTaskbarContext>> shortcuts = new ArrayList<>();
         shortcuts.add(mContext.getActivityComponent().getPinToTaskbarShortcut().castFactory());
         shortcuts.add(APP_INFO);
+        shortcuts.add(PAUSE_APP);
         shortcuts.add(WIDGETS);
         shortcuts.add(ADD_TO_HOME_SCREEN);
         if (Flags.enableDesktopAllAppsUninstall()) {

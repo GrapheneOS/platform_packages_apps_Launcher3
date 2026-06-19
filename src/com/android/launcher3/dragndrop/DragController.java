@@ -354,8 +354,7 @@ public class DragController implements DragDriver.EventListener, TouchController
 
         mDragObject.dragSource = source;
         mDragObject.dragInfo = dragInfo;
-        mDragObject.originalDragInfo =
-                mDragObject.dragInfo != null ? mDragObject.dragInfo.makeShallowCopy() : null;
+        mDragObject.originalDragInfo = dragInfo;
 
         if (mOptions.preDragCondition != null) {
             dragView.setHasDragOffset(mOptions.preDragCondition.getDragOffset().x != 0

@@ -609,6 +609,7 @@ class HomeScreenFilesProviderTest {
                     eq(COPY_OR_MOVE),
                     any(),
                     argThat(tempDirNames::contains),
+                    eq(relativeFolderPath ?: ""),
                 )
             )
             .thenAnswer {
@@ -779,6 +780,17 @@ class HomeScreenFilesProviderTest {
         // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
         val expectedDeleteTempDirAttempts = if (expectedCopyOrMoveAttempts > 0) 1 else 0
 
+        // NOTE: Placeholder creation is triggered by extras.
+        val expectedPlaceholderCreations =
+            if (expectedCopyOrMoveAttempts > 0) {
+                expectSuccessByUri
+                    .map(TestCase::uri)
+                    .map(extrasByUri::getValue)
+                    .count(HomeScreenFilesUpdate.Extras::createPlaceholder)
+            } else {
+                0
+            }
+
         // NOTE: Placeholder updates are triggered by extras.
         val expectedPlaceholderUpdates =
             if (expectedCopyOrMoveAttempts > 0) {
@@ -804,16 +816,32 @@ class HomeScreenFilesProviderTest {
         verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
 
+        // Verify placeholder creation.
+        if (expectedPlaceholderCreations > 0) {
+            expectSuccessByUri
+                .filter { testCase ->
+                    var extras = extrasByUri.getValue(testCase.uri)
+                    if (!extras.createPlaceholder) return@filter false
+
+                    val itemId = generatedItemIds.removeFirst()
+                    extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
+                    extrasByUri[testCase.uri] = extras
+
+                    return@filter true
+                }
+                .forEach { testCase ->
+                    with(updates.removeFirst()) {
+                        assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
+                    }
+                }
+        }
+
         // Verify placeholder updates.
         if (expectedPlaceholderUpdates > 0) {
             expectSuccessByUri
                 .filter { testCase ->
-                    var extras = extrasByUri.getValue(testCase.uri)
-                    if (extras.createPlaceholder) {
-                        val itemId = generatedItemIds.removeFirst()
-                        extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
-                        extrasByUri[testCase.uri] = extras
-                    }
+                    val extras = extrasByUri.getValue(testCase.uri)
                     extras.placeholderItemId != ItemInfo.NO_ID
                 }
                 .forEach { testCase ->
@@ -1066,6 +1094,7 @@ class HomeScreenFilesProviderTest {
                     eq(COPY),
                     any(),
                     argThat(tempDirNames::contains),
+                    eq(relativeFolderPath ?: ""),
                 )
             )
             .thenAnswer {
@@ -1208,6 +1237,14 @@ class HomeScreenFilesProviderTest {
         // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
         val expectedDeleteTempDirAttempts = if (expectedCopyAttempts > 0) 1 else 0
 
+        // NOTE: Placeholder creation is triggered by extras.
+        val expectedPlaceholderCreations =
+            expectSuccessByUri
+                .filter(TestCase::expectAttempt)
+                .map(TestCase::uri)
+                .map(extrasByUri::getValue)
+                .count(HomeScreenFilesUpdate.Extras::createPlaceholder)
+
         // NOTE: Placeholder updates are triggered by extras.
         val expectedPlaceholderUpdates =
             expectSuccessByUri
@@ -1227,17 +1264,34 @@ class HomeScreenFilesProviderTest {
         verify(executorService, times(expectedInvocations)).execute(any())
         verifyNoMoreInteractions(executorService)
 
+        // Verify placeholder creation.
+        if (expectedPlaceholderCreations > 0) {
+            expectSuccessByUri
+                .filter { testCase ->
+                    if (!testCase.expectAttempt) return@filter false
+                    var extras = extrasByUri.getValue(testCase.uri)
+                    if (!extras.createPlaceholder) return@filter false
+
+                    val itemId = generatedItemIds.removeFirst()
+                    extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
+                    extrasByUri[testCase.uri] = extras
+
+                    return@filter true
+                }
+                .forEach { testCase ->
+                    with(updates.removeFirst()) {
+                        assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
+                    }
+                }
+        }
+
         // Verify placeholder updates.
         if (expectedPlaceholderUpdates > 0) {
             expectSuccessByUri
                 .filter { testCase ->
                     if (!testCase.expectAttempt) return@filter false
-                    var extras = extrasByUri.getValue(testCase.uri)
-                    if (extras.createPlaceholder) {
-                        val itemId = generatedItemIds.removeFirst()
-                        extras = extras.copy(createPlaceholder = false, placeholderItemId = itemId)
-                        extrasByUri[testCase.uri] = extras
-                    }
+                    val extras = extrasByUri.getValue(testCase.uri)
                     extras.placeholderItemId != ItemInfo.NO_ID
                 }
                 .forEach { testCase ->

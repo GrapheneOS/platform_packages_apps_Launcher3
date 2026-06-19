@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Point
 import androidx.annotation.RequiresPermission
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.repository.AppsListRepository
@@ -48,8 +49,9 @@ constructor(
     private val idp: InvariantDeviceProfile,
     private val classifier: ItemInfoClassifier,
     private val topicProvider: TopicProvider,
+    private val templateGenerator: TemplateGenerator,
+    private val placer: Placer,
 ) : CreationSession {
-    private lateinit var topicClassifiedItems: List<TopicClassifiedItem>
 
     /**
      * Categorizes apps using both usage statistics and system categories.
@@ -82,8 +84,7 @@ constructor(
                 }
             }
 
-        topicClassifiedItems = classifiedApps + widgets
-        return topicClassifiedItems
+        return classifiedApps + widgets
     }
 
     /**
@@ -95,21 +96,32 @@ constructor(
      * @param selectedTopics The list of topic objects selected by the user for generation.
      */
     override suspend fun startGeneration(
+        classifiedItems: List<TopicClassifiedItem>,
         selectedTopics: List<Topic>
     ): CreationSession.GenerationResult {
-        val templateGenerator = PresetTemplateGenerator()
+        val selectedTopicSet = selectedTopics.toSet()
+        val filteredItems = classifiedItems.filter { it.topic in selectedTopicSet }
+
+        val availableWidgetSpans = filteredItems
+            .filter { it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET }
+            .map { it.itemInfo.spanX to it.itemInfo.spanY }
+            .distinct()
+
+        val availableAppCount = filteredItems
+            .count { it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION }
+
+        val topicId = selectedTopics.firstOrNull()?.id ?: ""
         val templates =
             templateGenerator.generateTemplates(
-                NUM_PAGES_TO_GENERATE,
-                Point(idp.numColumns, idp.numRows),
+                TemplateGenerationParams(
+                    n = NUM_PAGES_TO_GENERATE,
+                    gridSize = Point(idp.numColumns, idp.numRows),
+                    availableWidgetSpans = availableWidgetSpans,
+                    availableAppCount = availableAppCount,
+                    topicId = topicId,
+                )
             )
-        val placer = HeuristicScreenPlacer(context)
-        val selectedTopicSet = selectedTopics.toSet()
-        val pages =
-            placer.place(
-                topicClassifiedItems.filter { selectedTopicSet.contains(it.topic) },
-                templates,
-            )
+        val pages = placer.place(filteredItems, templates)
         return CreationSession.GenerationResult.Screens(pages)
     }
 

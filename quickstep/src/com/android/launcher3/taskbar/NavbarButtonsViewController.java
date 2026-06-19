@@ -365,7 +365,12 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         } else {
             mPropertyHolders.add(new StatePropertyHolder(
                     mControllers.taskbarDragLayerController.getImeBgTaskbar(),
-                    flags -> (flags & FLAG_IME_VISIBLE) == 0 || !mContext.isImeDocked()));
+                    flags -> {
+                        // Transient Taskbar should never hide its background over IME.
+                        if (mContext.isTransientTaskbar()) return true;
+                        // Hide Taskbar background if Taskbar is persistent and IME is docked.
+                        return (flags & FLAG_IME_VISIBLE) == 0 || !mContext.isImeDocked();
+                    }));
         }
 
         mPropertyHolders.add(new StatePropertyHolder(

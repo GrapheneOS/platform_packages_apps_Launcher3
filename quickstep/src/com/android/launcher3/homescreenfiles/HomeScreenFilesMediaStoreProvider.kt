@@ -410,40 +410,22 @@ constructor(
                         // Create/update placeholders as needed.
                         val supportedSubList =
                             supportedSubList.map { entry ->
-                                when {
-                                    !entry.extras.createPlaceholder -> entry
-                                    else -> {
-                                        // NOTE: This code block only reserves a new item ID for the
-                                        // placeholder to be created. Actual placeholder creation is
-                                        // triggered by the code block below.
-                                        val itemId = modelDbController.generateNewItemId()
-                                        entry.copy(
-                                            extras =
-                                                entry.extras.copy(
-                                                    createPlaceholder = false,
-                                                    placeholderItemId = itemId,
-                                                )
-                                        )
-                                    }
-                                }.also { entry ->
-                                    // NOTE: This code block will result in the creation of a new
-                                    // placeholder if necessary. If a placeholder already exists,
-                                    // the existing placeholder will be updated instead.
-                                    if (entry.extras.placeholderItemId != ItemInfo.NO_ID) {
-                                        updates.dispatchValue(
-                                            HomeScreenFilesUpdate.createPlaceholderUpdate(
-                                                uri = entry.uri,
-                                                file =
-                                                    supplyAsync(
-                                                        { query(entry.uri, null, null) },
-                                                        executorService,
-                                                    ),
-                                                extras = entry.extras,
-                                                user = entry.user,
+                                entry
+                                    .copy(
+                                        extras =
+                                            createPlaceholderIfNecessary(
+                                                entry.uri,
+                                                entry.extras,
+                                                entry.user,
                                             )
+                                    )
+                                    .also { entry ->
+                                        updatePlaceholderIfNecessary(
+                                            entry.uri,
+                                            entry.extras,
+                                            entry.user,
                                         )
                                     }
-                                }
                             }
 
                         // Delegate operation fulfillment to the file operation service.
@@ -452,6 +434,7 @@ constructor(
                                 method,
                                 supportedSubList.map(Entry::uri),
                                 relativeFolderPath = tempDir.name,
+                                finalDestination = relativeFolderPath ?: "",
                             )
                             .forEachIndexed { index, it ->
                                 val entry = supportedSubList[index]
@@ -487,13 +470,10 @@ constructor(
                                             // during the copy/move operation. This can happen if
                                             // the timing of file operation service events and media
                                             // store events differs from what is expected.
-                                            updates.dispatchValue(
-                                                HomeScreenFilesUpdate.createPlaceholderUpdate(
-                                                    uri = uri,
-                                                    file = CompletableFuture.completedFuture(null),
-                                                    extras = extras,
-                                                    user = user,
-                                                )
+                                            deletePlaceholderIfNecessary(
+                                                uri = uri,
+                                                extras = extras,
+                                                user = user,
                                             )
                                         },
                                         // NOTE: We use the ordered executor service when removing
@@ -524,6 +504,77 @@ constructor(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> = copyOrMoveToHomeScreen(COPY, uriList, relativeFolderPath)
+
+    @WorkerThread
+    private fun createPlaceholderIfNecessary(
+        uri: Uri,
+        extras: HomeScreenFilesUpdate.Extras,
+        user: UserHandle,
+    ): HomeScreenFilesUpdate.Extras =
+        if (extras.createPlaceholder) {
+            extras
+                .copy(
+                    createPlaceholder = false,
+                    placeholderItemId = modelDbController.generateNewItemId(),
+                )
+                .also { extras ->
+                    updates.dispatchValue(
+                        HomeScreenFilesUpdate.createPlaceholderUpdate(
+                            uri = uri,
+                            file =
+                                HomeScreenFile(
+                                    uri = uri,
+                                    displayName = "",
+                                    isDirectory = false,
+                                    mimeType = null,
+                                    user = user,
+                                ),
+                            extras = extras,
+                            user = user,
+                        )
+                    )
+                }
+        } else {
+            extras
+        }
+
+    private fun deletePlaceholderIfNecessary(
+        uri: Uri,
+        extras: HomeScreenFilesUpdate.Extras,
+        user: UserHandle,
+    ) {
+        if (extras.placeholderItemId != ItemInfo.NO_ID) {
+            updates.dispatchValue(
+                HomeScreenFilesUpdate.createPlaceholderUpdate(
+                    uri = uri,
+                    file = null,
+                    extras = extras,
+                    user = user,
+                )
+            )
+        }
+    }
+
+    private fun updatePlaceholderIfNecessary(
+        uri: Uri,
+        extras: HomeScreenFilesUpdate.Extras,
+        user: UserHandle,
+    ) {
+        if (extras.placeholderItemId != ItemInfo.NO_ID) {
+            supplyAsync({ query(uri, null, null) }, executorService).thenAccept { file ->
+                if (file != null) {
+                    updates.dispatchValue(
+                        HomeScreenFilesUpdate.createPlaceholderUpdate(
+                            uri = uri,
+                            file = file,
+                            extras = extras,
+                            user = user,
+                        )
+                    )
+                }
+            }
+        }
+    }
 
     @WorkerThread
     private fun createTempDir() =

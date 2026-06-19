@@ -221,5 +221,6 @@ class AspectRatioSystemShortcutTest {
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
             digitalWellBeingToast = null,
             taskOverlayFactory,
+            mock<FullscreenDrawParams>(),
         )
 }

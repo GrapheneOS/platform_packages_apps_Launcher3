@@ -110,6 +110,7 @@ import com.android.quickstep.views.RecentsView.UNBOUND_TASK_VIEW_ID
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
+import com.android.window.flags.Flags.enableRectMaximizedWindows
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -130,7 +131,7 @@ constructor(
     focusBorderAnimator: BorderAnimator? = null,
     hoverBorderAnimator: BorderAnimator? = null,
     val type: TaskViewType = TaskViewType.SINGLE,
-    protected val thumbnailFullscreenParams: FullscreenDrawParams = FullscreenDrawParams(context),
+    thumbnailFullscreenParams: FullscreenDrawParams = FullscreenDrawParams(context),
 ) : FrameLayout(context, attrs), TaskViewLifecycle, ViewPool.Reusable {
     protected var boundGroupTask: GroupTask? = null
     /** Returns the current state of Task representing this [TaskView]. */
@@ -185,6 +186,15 @@ constructor(
 
     val isOnGridBottomRow: Boolean
         get() = recentsView?.isOnGridBottomRow(this) == true
+
+    private val _thumbnailFullscreenParams = thumbnailFullscreenParams
+    protected val thumbnailFullscreenParams: FullscreenDrawParams
+        get() {
+            check(!enableRectMaximizedWindows()) {
+                "thumbnailFullscreenParams shouldn't be used with enableRectMaximizedWindows on."
+            }
+            return _thumbnailFullscreenParams
+        }
 
     /**
      * A [TaskViewItemInfo] of this TaskView. The [firstTaskContainer] will be used to get some
@@ -598,7 +608,11 @@ constructor(
 
     override fun onConfigurationChanged(p0: Configuration?) {
         super.onConfigurationChanged(p0)
-        thumbnailFullscreenParams.updateCornerRadius(context)
+        if (enableRectMaximizedWindows()) {
+            taskContainers.forEach { it.fullscreenDrawParams.updateCornerRadius(context) }
+        } else {
+            thumbnailFullscreenParams.updateCornerRadius(context)
+        }
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
@@ -1055,6 +1069,7 @@ constructor(
                     R.id.digital_wellbeing_toast,
                     STAGE_POSITION_UNDEFINED,
                     taskOverlayFactory,
+                    FullscreenDrawParams(context),
                 )
             )
         onBind(orientedState, taskOverlayFactory)
@@ -1076,8 +1091,10 @@ constructor(
             taskContainers.forEach { container ->
                 container.onBind()
                 container.taskContentView.apply {
-                    cornerRadius = thumbnailFullscreenParams.currentCornerRadius
-                    taskCornerRadius = thumbnailFullscreenParams.taskCornerRadius
+                    if (!enableRectMaximizedWindows()) {
+                        cornerRadius = thumbnailFullscreenParams.currentCornerRadius
+                        taskCornerRadius = thumbnailFullscreenParams.taskCornerRadius
+                    }
                     doOnSizeChange { width, height ->
                         updateThumbnailValidity(container)
                         val thumbnailPosition = updateThumbnailMatrix(container, width, height)
@@ -1133,6 +1150,7 @@ constructor(
         @IdRes digitalWellbeingBannerId: Int,
         @StagePosition stagePosition: Int,
         taskOverlayFactory: TaskOverlayFactory,
+        fullscreenDrawParams: FullscreenDrawParams,
     ): TaskContainer =
         traceSection("TaskView.createTaskContainer") {
             val iconView = findViewById<IconAppChipView>(iconViewId)
@@ -1155,6 +1173,7 @@ constructor(
                 stagePosition,
                 digitalWellBeingToast,
                 taskOverlayFactory,
+                fullscreenDrawParams,
             )
         }
 
@@ -1816,10 +1835,18 @@ constructor(
     }
 
     protected open fun updateFullscreenParams() {
-        updateFullscreenParams(thumbnailFullscreenParams)
+        if (!enableRectMaximizedWindows()) {
+            updateFullscreenParams(thumbnailFullscreenParams)
+        }
         taskContainers.forEach {
-            it.taskContentView.cornerRadius = thumbnailFullscreenParams.currentCornerRadius
-            it.overlay.setFullscreenParams(thumbnailFullscreenParams)
+            if (enableRectMaximizedWindows()) {
+                updateFullscreenParams(it.fullscreenDrawParams)
+                it.taskContentView.cornerRadius = it.fullscreenDrawParams.currentCornerRadius
+                it.overlay.setFullscreenParams(it.fullscreenDrawParams)
+            } else {
+                it.taskContentView.cornerRadius = thumbnailFullscreenParams.currentCornerRadius
+                it.overlay.setFullscreenParams(thumbnailFullscreenParams)
+            }
         }
     }
 

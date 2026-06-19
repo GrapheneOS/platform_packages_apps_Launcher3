@@ -38,6 +38,7 @@ import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.generator.CreationSession
 import com.android.launcher3.organizer.generator.Topic
 import com.android.launcher3.organizer.generator.TopicProvider
+import com.android.launcher3.organizer.generator.TopicClassifiedItem
 import com.android.launcher3.util.SimpleBlurHelper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -69,12 +70,14 @@ constructor(
     private val folderCreationSession =
         creationSessionFactory.createSession(CreationSession.SessionType.FOLDER)
 
+    private var classifiedItems: List<TopicClassifiedItem> = emptyList()
+
     init {
         statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
             _state.value = _state.value.copy(isLoading = true)
             val availableTopics = topicProvider.getTopics()
-            val classifiedItems = folderCreationSession.startClassification()
+            classifiedItems = folderCreationSession.startClassification()
             val topicIcons =
                 classifiedItems
                     .filter { it.itemInfo is AppInfo }
@@ -140,7 +143,7 @@ constructor(
             .log(LAUNCHER_FOLDER_CREATOR_COMPLETED)
 
         viewModelScope.launch(lightweightBackgroundContext) {
-            val result = folderCreationSession.startGeneration(selectedTopics)
+            val result = folderCreationSession.startGeneration(classifiedItems, selectedTopics)
 
             if (result is CreationSession.GenerationResult.Folders) {
                 persistAndBindFolders(result.folders)

@@ -113,12 +113,15 @@ class CustomEventsTouchHandler(
         downY = event.y
         if (TouchUtil.isMouseRightClickDownOrMove(event)) {
             isRightClickActive = true
-            // Send a CANCEL action so that additional gestures aren't triggered (i.e. long-press).
-            val cancelEvent =
-                MotionEvent.obtain(event).apply { this.action = MotionEvent.ACTION_CANCEL }
-            gestureDetector.onTouchEvent(cancelEvent)
-            cancelEvent.recycle()
-            performActions(ACTION_POPUP_MENU, ActionTrigger.RIGHT_CLICK_EVENT)
+            if (customActionsListener?.isDisallowRightClick() != true) {
+                // Send a CANCEL action so that additional gestures aren't triggered
+                // (i.e. long-press).
+                val cancelEvent =
+                    MotionEvent.obtain(event).apply { this.action = MotionEvent.ACTION_CANCEL }
+                gestureDetector.onTouchEvent(cancelEvent)
+                cancelEvent.recycle()
+                performActions(ACTION_POPUP_MENU, ActionTrigger.RIGHT_CLICK_EVENT)
+            }
         }
         return true
     }

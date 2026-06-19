@@ -16,7 +16,6 @@
 
 package com.android.launcher3.taskbar
 
-import android.graphics.Bitmap
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.R
@@ -25,6 +24,7 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule.ForceRtl
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer.ManageWindowsInstanceData
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -70,7 +70,7 @@ class ManageWindowsTaskbarShortcutTest {
             .whenever(originalView)
             .getLocationOnScreen(any())
 
-        val snapshotList = ArrayList<Pair<Int, Bitmap?>>()
+        val snapshotList = ArrayList<ManageWindowsInstanceData>()
         var shortcutView: TaskbarShortcutManageWindowsView? = null
 
         runOnTaskbarUiThreadSync {

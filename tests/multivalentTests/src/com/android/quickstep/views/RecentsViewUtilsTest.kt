@@ -41,6 +41,7 @@ import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager
@@ -447,6 +448,7 @@ class RecentsViewUtilsTest {
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
             digitalWellBeingToast = null,
             taskOverlayFactory,
+            mock<FullscreenDrawParams>(),
         )
 
     private companion object {

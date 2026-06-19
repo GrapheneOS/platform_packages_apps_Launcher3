@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 private val GsfHeadlineSmall = FontFamily(
     Font(DeviceFontFamilyName("variable-headline-small"), FontWeight.Normal)
 )
+private val GsfHeadlineMediumEmphasized = FontFamily(
+    Font(DeviceFontFamilyName("variable-headline-medium-emphasized"), FontWeight.Medium)
+)
 private val GsfHeadlineLargeEmphasized = FontFamily(
     Font(DeviceFontFamilyName("variable-headline-large-emphasized"), FontWeight.Medium)
 )
@@ -58,6 +61,7 @@ fun OrganizerTheme(content: @Composable () -> Unit) {
     val defaultTypography = MaterialTheme.typography
     val customTypography = defaultTypography.copy(
         headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = GsfHeadlineSmall),
+        headlineMediumEmphasized = defaultTypography.headlineMediumEmphasized.copy(fontFamily = GsfHeadlineMediumEmphasized),
         headlineLargeEmphasized = defaultTypography.headlineLargeEmphasized.copy(fontFamily = GsfHeadlineLargeEmphasized),
         bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = GsfBodyMedium),
         titleMedium = defaultTypography.titleMedium.copy(fontFamily = GsfTitleMedium),

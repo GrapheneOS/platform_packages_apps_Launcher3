@@ -27,6 +27,7 @@ import static com.android.launcher3.AbstractFloatingView.TYPE_ALL;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
 import static com.android.launcher3.LauncherState.ALL_APPS;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
+import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
 
 import android.animation.Animator;
@@ -350,6 +351,7 @@ public final class TaskbarOverlayController
      */
     public void setWallpaperZoom(float zoom) {
         if (mOverlayContext == null) return;
+        if (shouldReduceWorkspaceBlurUsage(mOverlayContext)) return;  // applies to zoom as well
         IBinder token = mOverlayContext.getRootView().getWindowToken();
         if (token != null) {
             mWallpaperManager.setWallpaperZoomOut(token, zoom);

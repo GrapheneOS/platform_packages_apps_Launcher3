@@ -113,6 +113,7 @@ constructor(
         method: Method,
         uriList: List<Uri>,
         relativeFolderPath: String,
+        finalDestination: String,
     ): List<CompletableFuture<Uri?>> =
         List(uriList.size) { CompletableFuture<Uri?>() }
             .also { futures ->
@@ -206,6 +207,7 @@ constructor(
                                         Bundle().apply {
                                             putParcelable(ARG_CALLBACK, createCallback(onMessage))
                                             putParcelableArrayList(ARG_URIS, ArrayList(docUriList))
+                                            putString(ARG_FINAL_DESTINATION, finalDestination)
                                         },
                                     )
                                 }
@@ -351,6 +353,7 @@ constructor(
 
         @VisibleForTesting const val ARG_CALLBACK = "callback"
         @VisibleForTesting const val ARG_URIS = "uris"
+        @VisibleForTesting const val ARG_FINAL_DESTINATION = "finalDestination"
         @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
         @VisibleForTesting const val CB_ARG_CREATED_URIS_DST_LIST = "createdUris"
         @VisibleForTesting const val CB_ARG_CREATED_URIS_SRC_LIST = "createdSourceUris"

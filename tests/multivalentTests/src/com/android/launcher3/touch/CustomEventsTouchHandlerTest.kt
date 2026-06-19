@@ -150,6 +150,7 @@ class CustomEventsTouchHandlerTest {
     fun onTouchEvent_mouseRightClickDown_triggersPopupMenu() {
         val downEvent = obtainMouseEvent(MotionEvent.ACTION_DOWN, MotionEvent.BUTTON_SECONDARY)
         touchHandler.onDelegateTouchEvent(downEvent)
+        verify(mockListener).isDisallowRightClick()
         verify(mockListener)
             .performActions(view, ACTION_POPUP_MENU, ActionTrigger.RIGHT_CLICK_EVENT)
 

@@ -56,6 +56,9 @@ interface CustomActionsListener {
         actionTrigger: ActionTrigger = ActionTrigger.UNSPECIFIED,
     )
 
+    /** Returns whether right click is disallowed for this listener. */
+    fun isDisallowRightClick(): Boolean = false
+
     /** Companion object containing action flags. */
     companion object {
         const val ACTION_POPUP_MENU = 1 shl 0

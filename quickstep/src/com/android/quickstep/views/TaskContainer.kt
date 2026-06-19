@@ -25,6 +25,7 @@ import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.ViewUtils.addAccessibleChildToList
 import com.android.quickstep.recents.domain.usecase.ThumbnailPosition
@@ -34,6 +35,7 @@ import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
+import com.android.window.flags.Flags.enableRectMaximizedWindows
 
 /** Holder for all Task dependent information. */
 class TaskContainer(
@@ -53,6 +55,7 @@ class TaskContainer(
     @SplitConfigurationOptions.StagePosition val stagePosition: Int,
     val digitalWellBeingToast: DigitalWellBeingToast?,
     taskOverlayFactory: TaskOverlayFactory,
+    val fullscreenDrawParams: FullscreenDrawParams,
 ) {
     val overlay: TaskOverlayFactory.TaskOverlay<*> = taskOverlayFactory.createOverlay(this)
     var thumbnailPosition: ThumbnailPosition? = null
@@ -78,6 +81,10 @@ class TaskContainer(
     fun onBind() =
         traceSection("TaskContainer.onBind") {
             digitalWellBeingToast?.onBind(task, taskView, snapshotView, stagePosition)
+            if (enableRectMaximizedWindows()) {
+                taskContentView.cornerRadius = fullscreenDrawParams.currentCornerRadius
+                taskContentView.taskCornerRadius = fullscreenDrawParams.taskCornerRadius
+            }
         }
 
     fun onUnbind() =
@@ -85,6 +92,10 @@ class TaskContainer(
             digitalWellBeingToast?.onUnbind()
             taskContentView.scaleX = 1f
             taskContentView.scaleY = 1f
+            if (enableRectMaximizedWindows()) {
+                taskContentView.cornerRadius = 0f
+                taskContentView.taskCornerRadius = 0f
+            }
             overlay.reset()
             isThumbnailValid = false
             thumbnailData = null

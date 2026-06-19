@@ -19,6 +19,8 @@ package com.android.launcher3.dagger
 import com.android.launcher3.organizer.dagger.LauncherGenerator
 import com.android.launcher3.organizer.dagger.OrganizerScope
 import com.android.launcher3.organizer.generator.ItemInfoClassifier
+import com.android.launcher3.organizer.generator.Placer
+import com.android.launcher3.organizer.generator.TemplateGenerator
 import com.android.launcher3.organizer.generator.TopicProvider
 import dagger.Binds
 import dagger.Module
@@ -33,4 +35,12 @@ interface BuildGeneratorModule {
     @Binds
     @OrganizerScope
     fun bindTopicProvider(@LauncherGenerator impl: TopicProvider): TopicProvider
+
+    @Binds
+    @OrganizerScope
+    fun bindTemplateGenerator(@LauncherGenerator impl: TemplateGenerator): TemplateGenerator
+
+    @Binds
+    @OrganizerScope
+    fun bindPlacer(@LauncherGenerator impl: Placer): Placer
 }

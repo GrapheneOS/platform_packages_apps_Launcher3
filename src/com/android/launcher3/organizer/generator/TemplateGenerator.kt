@@ -17,6 +17,7 @@
 package com.android.launcher3.organizer.generator
 
 import android.graphics.Point
+import androidx.annotation.WorkerThread
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.util.CellAndSpan
 
@@ -26,8 +27,9 @@ import com.android.launcher3.util.CellAndSpan
  * @property cellAndSpan The grid position and size of the slot.
  * @property itemTypeId The required item type for this slot (e.g.,
  *   [LauncherSettings.Favorites.ITEM_TYPE_APPLICATION]).
+ * @property rank The visual importance rank of this slot (1 is highest priority/prime spot).
  */
-data class TemplateItem(val cellAndSpan: CellAndSpan, val itemTypeId: Int)
+data class TemplateItem(val cellAndSpan: CellAndSpan, val itemTypeId: Int, val rank: Int? = null)
 
 /**
  * Defines a layout specification for a single container (like a home screen page).
@@ -38,6 +40,15 @@ data class TemplateItem(val cellAndSpan: CellAndSpan, val itemTypeId: Int)
  */
 data class Template(val items: List<TemplateItem>)
 
+/** Parameters required by [TemplateGenerator] to generate layout templates. */
+data class TemplateGenerationParams(
+    val n: Int,
+    val gridSize: Point,
+    val availableWidgetSpans: List<Pair<Int, Int>>,
+    val availableAppCount: Int,
+    val topicId: String
+)
+
 /** Generates templates for screens */
 interface TemplateGenerator {
     /**
@@ -46,9 +57,11 @@ interface TemplateGenerator {
      * It specifies the overall grid dimensions and a collection of [TemplateItem]s that act as
      * prioritized slots to be filled by a [Placer].
      *
-     * @param n The number of templates to generate
-     * @param gridSize The dimensions (columns x rows) of the container's grid.
+     * @param params The generation parameters container.
      * @return A list of templates.
      */
-    suspend fun generateTemplates(n: Int, gridSize: Point): List<Template>
+    @WorkerThread
+    suspend fun generateTemplates(
+        params: TemplateGenerationParams
+    ): List<Template>
 }

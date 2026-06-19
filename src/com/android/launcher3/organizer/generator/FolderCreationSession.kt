@@ -44,22 +44,21 @@ constructor(
     private val classifier: ItemInfoClassifier,
     private val topicProvider: TopicProvider,
 ) : CreationSession {
-    private lateinit var topicClassifiedItems: List<TopicClassifiedItem>
 
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     override suspend fun startClassification(): List<TopicClassifiedItem> {
         val apps = appsListRepository.appsListStateRef.value.apps.toList()
         val availableTopics = topicProvider.getTopics()
-        topicClassifiedItems = classifier.classify(apps, availableTopics)
-        return topicClassifiedItems
+        return classifier.classify(apps, availableTopics)
     }
 
     override suspend fun startGeneration(
+        classifiedItems: List<TopicClassifiedItem>,
         selectedTopics: List<Topic>
     ): CreationSession.GenerationResult {
         val selectedTopicSet = selectedTopics.toSet()
         val folders =
-            topicClassifiedItems
+            classifiedItems
                 .asSequence()
                 .filter { selectedTopicSet.contains(it.topic) }
                 .groupBy { it.topic }

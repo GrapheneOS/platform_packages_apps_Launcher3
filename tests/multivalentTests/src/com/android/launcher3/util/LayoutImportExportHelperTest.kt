@@ -51,7 +51,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,11 +66,6 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LayoutImportExportHelperTest {
     @get:Rule val context = SandboxApplication().withModelDependency()
-
-    @Before
-    fun setUp() {
-        TestProtocol.sDebugTracing = true
-    }
 
     private val workspaceItems: List<ItemInfo>
         get() =

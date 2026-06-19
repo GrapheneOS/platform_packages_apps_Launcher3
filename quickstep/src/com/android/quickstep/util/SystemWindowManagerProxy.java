@@ -18,6 +18,8 @@ package com.android.quickstep.util;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
+
 import android.content.Context;
 import android.graphics.Rect;
 import android.util.ArrayMap;
@@ -28,6 +30,7 @@ import android.view.WindowMetrics;
 
 import com.android.internal.policy.SystemBarUtils;
 import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.window.CachedDisplayInfo;
 import com.android.launcher3.util.window.WindowManagerProxy;
@@ -46,11 +49,13 @@ import javax.inject.Inject;
 public class SystemWindowManagerProxy extends WindowManagerProxy {
 
     private final DesktopState mDesktopState;
+    private final ActiveTrackpadList mActiveTrackPadList;
 
     @Inject
-    public SystemWindowManagerProxy(DesktopState desktopState) {
+    public SystemWindowManagerProxy(DesktopState desktopState, ActiveTrackpadList trackpadList) {
         super(true);
         mDesktopState = desktopState;
+        mActiveTrackPadList = trackpadList;
     }
 
     @Override
@@ -113,5 +118,19 @@ public class SystemWindowManagerProxy extends WindowManagerProxy {
     protected DisplayCutout rotateCutout(DisplayCutout original, int startWidth, int startHeight,
             int fromRotation, int toRotation) {
         return original.getRotated(startWidth, startHeight, fromRotation, toRotation);
+    }
+
+    @Override
+    public NavigationMode getNavigationMode(Context displayInfoContext) {
+        if (!hide3buttonNavOnExternalDisplay()
+                || getDisplayId(displayInfoContext) == DEFAULT_DISPLAY) {
+            return super.getNavigationMode(displayInfoContext);
+        }
+
+        // TODO(b/515378779): Need to add a listener for future changes to dispatch the navigation
+        // mode changes.
+        return mActiveTrackPadList.getConnected().getValue()
+                ? NavigationMode.NO_BUTTON
+                : NavigationMode.THREE_BUTTONS;
     }
 }
