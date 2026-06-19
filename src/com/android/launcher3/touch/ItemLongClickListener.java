@@ -27,20 +27,27 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import android.view.View;
 import android.view.View.OnLongClickListener;
 
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DropTarget;
 import com.android.launcher3.Launcher;
+import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.celllayout.CellInfo;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.folder.Folder;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.PrivateSpaceInstallAppButtonInfo;
+import com.android.launcher3.popup.Popup;
+import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
+import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.NavigableAppWidgetHostView;
 
 /**
  * Class to handle long-clicks on workspace items and start drag as a result.
@@ -69,6 +76,10 @@ public class ItemLongClickListener {
         if (!(v.getTag() instanceof ItemInfo)) return false;
 
         launcher.setWaitingForResult(null);
+        if (!v.isInTouchMode()) {
+            // Keyboard-initiated long click. Do not start a drag.
+            return showPopupItemContextMenu(launcher, v, (ItemInfo) v.getTag());
+        }
         beginDrag(v, launcher, (ItemInfo) v.getTag(), new DragOptions());
         return true;
     }
@@ -152,5 +163,34 @@ public class ItemLongClickListener {
         }
 
         return true;
+    }
+
+    /**
+     * Shows the context menu for the given item, if possible.
+     *
+     * @return true if the popup was successfully shown and a pre-drag condition
+     *         was created, false otherwise.
+     */
+    public static boolean showPopupItemContextMenu(Launcher launcher, View host, ItemInfo item) {
+        PopupController popupController = null;
+        // Long press should be consumed for workspace items, and it should invoke the
+        // Shortcuts / Notifications / Actions pop-up menu, and not start a drag as the
+        // standard long press path does.
+        if (host instanceof BubbleTextView || (host instanceof BubbleTextHolder
+                && ((BubbleTextHolder) host).getBubbleText() != null)) {
+            popupController = ShortcutUtil.supportsShortcuts(item)
+                    ? launcher.getPopupControllerForAppIcons()
+                    : launcher.getPopupControllerForHomeScreenItems();
+        } else if (host instanceof FolderIcon || host instanceof AppPairIcon
+                || host instanceof NavigableAppWidgetHostView) {
+            popupController = launcher.getPopupControllerForHomeScreenItems();
+        }
+
+        if (popupController == null) {
+            return false;
+        }
+
+        Popup popup = popupController.show(host);
+        return popup != null && popup.createPreDragCondition() != null;
     }
 }
