@@ -1098,6 +1098,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     @Override
+    public TaskbarInteractionPolicyController getInteractionPolicyController() {
+        return mControllers.taskbarInteractionPolicyController;
+    }
+
+    @Override
     public IModelWriter getModelWriter() {
         return mControllers.taskbarViewController.getModelWriter();
     }
