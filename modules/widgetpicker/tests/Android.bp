@@ -40,6 +40,7 @@ android_app {
 
 android_test {
     name: "WidgetPickerScreenshotTests",
+    enable_ksp: true,
     manifest: "AndroidManifest.xml",
     srcs: [
         "multivalentScreenshotTests/src/com/android/launcher3/widgetpicker/**/*.kt",
@@ -90,6 +91,7 @@ filegroup {
 
 android_test {
     name: "WidgetPickerDeviceTests",
+    enable_ksp: true,
     manifest: "AndroidManifest.xml",
     srcs: [":widget-picker-multivalent-tests-src"],
     platform_apis: true,
@@ -138,6 +140,7 @@ android_test {
 android_robolectric_test {
     enabled: true,
     name: "WidgetPickerRoboTests",
+    enable_ksp: true,
     srcs: [":widget-picker-multivalent-tests-src"],
     java_resource_dirs: ["config"],
     static_libs: [
