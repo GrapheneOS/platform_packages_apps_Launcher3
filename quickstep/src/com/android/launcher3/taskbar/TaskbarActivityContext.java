@@ -1466,6 +1466,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         // the notification shade.
         if (isExpanded && isExpandedUpdated) {
             AbstractFloatingView.closeAllOpenViewsExcept(this, TYPE_TASKBAR_OVERLAY_PROXY);
+            if (Flags.fixNotificationShadeIntegration()) {
+                mControllers.taskbarAllAppsController.close(!skipAnim);
+            }
         }
 
         // Avoid hiding the taskbar when shade is shown with dual shade enabled on desktop form

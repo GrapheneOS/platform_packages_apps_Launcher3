@@ -46,9 +46,11 @@ public class TestStabilityRule implements TestRule {
                     + "([0-9]+|[A-Z])-eng\\.[a-z]+\\.[0-9]+\\.[0-9]+))|"
                     + "(?<platform>([A-Z][a-z]*[0-9]*|[0-9]+)*)"
                     + ")$");
+    // Some local developer builds (e.g. on physical devices) have ro.build.version.incremental
+    // set to just "eng", so the suffix is optional.
     private static final Pattern PLATFORM_BUILD =
             Pattern.compile("^("
-                    + "(?<commandLine>eng\\..+)|"
+                    + "(?<commandLine>eng(\\..+)?)|"
                     + "(?<presubmit>P[0-9]+)|"
                     + "(?<postsubmit>[0-9]+)"
                     + ")$");

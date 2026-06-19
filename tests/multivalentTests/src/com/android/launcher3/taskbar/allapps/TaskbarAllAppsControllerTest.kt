@@ -47,6 +47,7 @@ import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.TestUtil
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,6 +115,44 @@ class TaskbarAllAppsControllerTest {
         }
 
         verify(mockStatusBarManager, never()).collapsePanels()
+    }
+
+    @Test
+    @EnableFlags(FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION)
+    fun testNotificationShadeExpanded_flagEnabled_closesAllApps() {
+        runOnTaskbarUiThreadSync { allAppsController.toggle() }
+        assertWithMessage("all apps controller after toggling on")
+            .that(allAppsController.isOpen)
+            .isTrue()
+
+        runOnTaskbarUiThreadSync {
+            taskbarUnitTestRule.activityContext.updateSysuiStateFlags(
+                SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
+                false,
+            )
+        }
+        assertWithMessage("all apps controller after shade expands")
+            .that(allAppsController.isOpen)
+            .isFalse()
+    }
+
+    @Test
+    @DisableFlags(FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION)
+    fun testNotificationShadeExpanded_flagDisabled_doesNotCloseAllApps() {
+        runOnTaskbarUiThreadSync { allAppsController.toggle() }
+        assertWithMessage("all apps controller after toggling on")
+            .that(allAppsController.isOpen)
+            .isTrue()
+
+        runOnTaskbarUiThreadSync {
+            taskbarUnitTestRule.activityContext.updateSysuiStateFlags(
+                SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
+                false,
+            )
+        }
+        assertWithMessage("all apps controller after shade expands")
+            .that(allAppsController.isOpen)
+            .isTrue()
     }
 
     @Test

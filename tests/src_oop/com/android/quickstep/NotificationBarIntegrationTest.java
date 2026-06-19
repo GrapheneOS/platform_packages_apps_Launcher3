@@ -100,10 +100,29 @@ public final class NotificationBarIntegrationTest extends AbstractQuickStepTest 
         assertAllAppsShowing();
     }
 
+    @Test
+    public void testAllAppsShadeDismissal() throws Exception {
+        launchAllAppsUsingKeyboardShortcut();
+
+        launchNotificationShade();
+
+        assertAllAppsNotShowing();
+        // It's possible that the it's not showing because the notification share is covering it,
+        // so we need to collapse to make sure
+        closeNotificationShade();
+        assertAllAppsNotShowing();
+    }
+
     private void launchNotificationShade() throws Exception {
         mDevice.executeShellCommand("cmd statusbar expand-notifications");
 
-        assertShowing(SYSUI_PKG, "notification_stack_scroller");
+        assertNotificationShadeShowing();
+    }
+
+    private void closeNotificationShade() throws Exception {
+        mDevice.executeShellCommand("cmd statusbar collapse");
+
+        assertNotificationShadeNotShowing();
     }
 
     private void collapseNotificationShade() throws Exception {
@@ -166,6 +185,14 @@ public final class NotificationBarIntegrationTest extends AbstractQuickStepTest 
 
     private void assertAllAppsShowing() {
         assertShowing(mLauncherPackage, "apps_view");
+    }
+
+    private void assertAllAppsNotShowing() {
+        assertNotShowing(mLauncherPackage, "apps_view");
+    }
+
+    private void assertNotificationShadeShowing() {
+        assertShowing(SYSUI_PKG, "notification_stack_scroller");
     }
 
     private void assertNotificationShadeNotShowing() {
