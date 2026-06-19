@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -83,10 +84,8 @@ fun ExpandPopupMenuButton(text: String, contentDescription: String, onClick: () 
             },
         shape = RoundedCornerShape(popupCornerRadius),
         color =
-            colorResource(
-                if (isHovered) R.color.materialColorSurfaceVariant
-                else R.color.materialColorSurfaceContainer
-            ),
+            if (!isHovered) Color.Transparent
+            else colorResource(R.color.materialColorSurfaceContainer),
         border =
             if (isFocused) {
                 BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))
