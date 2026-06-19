@@ -36,6 +36,7 @@ java_library {
     min_sdk_version: min_launcher3_sdk_version,
     target_sdk_version: "current",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     static_libs: [
         "androidx.annotation_annotation",
         "dagger2",
