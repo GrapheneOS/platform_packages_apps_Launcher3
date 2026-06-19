@@ -137,12 +137,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
         mLauncher.getLaunchedAppState().switchToOverview();
         mLauncher.getOverview().getVisibleTaskByName(EXCLUDED_ACTIVITY_NAME);
 
-        if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
-            assertTrue(
-                    mLauncher.getOverview().touchOutsideFirstTask().switchToOverview().isEmpty());
-        } else {
-            assertTrue(mLauncher.goHome().switchToOverview().isEmpty());
-        }
+        // Going home should clear out the excludeFromRecents task.
+        assertTrue(mLauncher.goHome().switchToOverview().isEmpty());
     }
 
     @Test
