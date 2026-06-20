@@ -62,6 +62,7 @@ import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.setFlags
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.io.FileFilter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.ScheduledExecutorService
@@ -87,6 +88,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
@@ -220,6 +222,30 @@ class HomeScreenFilesProviderTest {
     ) {
         val uri = Uri.parse("content://media/external_primary/file")
 
+        // Mock files.
+        val files =
+            createFiles(
+                fileCount = 2,
+                tempFileCount = 2,
+                emptyDirCount = 2,
+                emptyTempDirCount = 2,
+                populatedDirCount = 2,
+                populatedTempDirCount = 2,
+            )
+
+        // Mock home screen directory.
+        val path = externalStorageDirectory.resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH).absolutePath
+        whenever(fileFactory.create(path)).thenAnswer {
+            mock<File> {
+                on { isDirectory } doReturn true
+                on { listFiles(any<FileFilter>()) } doAnswer
+                    {
+                        val filter = it.getArgument<FileFilter>(0)
+                        files.allList.filter(filter::accept).toTypedArray()
+                    }
+            }
+        }
+
         // Mock ping responses.
         whenever(
                 contentResolver.query(
@@ -254,13 +280,17 @@ class HomeScreenFilesProviderTest {
         }
 
         // Verify deletion of temporary directories.
+        // NOTE: Deletion will fail if the temporary directory is not empty.
         if (expectReady) {
-            verify(contentResolver)
-                .delete(
-                    MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
-                    "$RELATIVE_PATH = ? AND $DISPLAY_NAME LIKE ?",
-                    arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, ".tmp%"),
-                )
+            files.allList
+                .associateWith { file ->
+                    when {
+                        files.emptyTempDirList.contains(file) -> 1
+                        files.populatedTempDirList.contains(file) -> 1
+                        else -> 0
+                    }
+                }
+                .forEach { (file, count) -> verify(file, times(count)).delete() }
         }
     }
 
@@ -593,6 +623,7 @@ class HomeScreenFilesProviderTest {
         val tempDirNames = mutableSetOf<String>()
         whenever(fileFactory.create(isTempDir())).thenAnswer { invocation ->
             mock<File> {
+                    on { isDirectory } doReturn true
                     on { mkdirs() } doReturn isTempDirCreationSuccessful
                     on { name } doReturn File(invocation.getArgument<String>(0)).name
                 }
@@ -886,7 +917,7 @@ class HomeScreenFilesProviderTest {
         // Verify delete attempts.
         if (expectedDeleteTempDirAttempts > 0) {
             assertThat(tempDirs.size).isEqualTo(1)
-            verify(tempDirs.first()).deleteRecursively()
+            verify(tempDirs.first()).delete()
         }
     }
 
@@ -1078,6 +1109,7 @@ class HomeScreenFilesProviderTest {
         val tempDirNames = mutableSetOf<String>()
         whenever(fileFactory.create(isTempDir())).thenAnswer { invocation ->
             mock<File> {
+                    on { isDirectory } doReturn true
                     on { mkdirs() } doReturn isTempDirCreationSuccessful
                     on { name } doReturn File(invocation.getArgument<String>(0)).name
                 }
@@ -1332,7 +1364,7 @@ class HomeScreenFilesProviderTest {
         // Verify delete attempts.
         if (expectedDeleteTempDirAttempts > 0) {
             assertThat(tempDirs.size).isEqualTo(1)
-            verify(tempDirs.first()).deleteRecursively()
+            verify(tempDirs.first()).delete()
         }
     }
 
@@ -1978,6 +2010,80 @@ class HomeScreenFilesProviderTest {
             /*authority=*/ EXTERNAL_STORAGE_PROVIDER_AUTHORITY,
             /*documentId=*/ "$rootId:$relativePath%3F$displayName",
         )
+
+    private fun createFiles(
+        fileCount: Int = 0,
+        tempFileCount: Int = 0,
+        emptyDirCount: Int = 0,
+        emptyTempDirCount: Int = 0,
+        populatedDirCount: Int = 0,
+        populatedTempDirCount: Int = 0,
+    ) =
+        object {
+            val fileList =
+                List(fileCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn true
+                        on { isDirectory } doReturn false
+                        on { name } doReturn "file$index"
+                    }
+                }
+
+            val tempFileList =
+                List(tempFileCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn true
+                        on { isDirectory } doReturn false
+                        on { name } doReturn ".tmpfile$index"
+                    }
+                }
+
+            val emptyDirList =
+                List(emptyDirCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn true
+                        on { isDirectory } doReturn true
+                        on { name } doReturn "folder$index"
+                    }
+                }
+
+            val emptyTempDirList =
+                List(emptyTempDirCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn true
+                        on { isDirectory } doReturn true
+                        on { name } doReturn ".tmpfolder$index"
+                    }
+                }
+
+            val populatedDirList =
+                List(populatedDirCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn false
+                        on { isDirectory } doReturn true
+                        on { list() } doReturn arrayOf("child")
+                        on { name } doReturn "folder$index"
+                    }
+                }
+
+            val populatedTempDirList =
+                List(populatedTempDirCount) { index ->
+                    mock<File> {
+                        on { delete() } doReturn false
+                        on { isDirectory } doReturn true
+                        on { list() } doReturn arrayOf("child")
+                        on { name } doReturn ".tmpfolder$index"
+                    }
+                }
+
+            val allList =
+                fileList +
+                    tempFileList +
+                    emptyDirList +
+                    emptyTempDirList +
+                    populatedDirList +
+                    populatedTempDirList
+        }
 
     private fun createProvider() =
         HomeScreenFilesMediaStoreProvider(

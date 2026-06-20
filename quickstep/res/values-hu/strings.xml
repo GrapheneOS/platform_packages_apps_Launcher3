@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animáció, amely bemutatja, hogyan lehet kitűzni a feladatsávot egy kapcsolóval, hogy állandóan látható legyen a képernyő alján."</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animáció, amely bemutatja, hogyan lehet létrehozni buborékot a feladatsávról húzással"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animáció, amely bemutatja, hogyan lehet létrehozni osztott képernyőt úgy, hogy egy alkalmazást a feladatsávról egy megnyitott alkalmazás fölé húz."</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animáció, amely bemutatja, hogyan lehet hozzáférni a legutóbbi alkalmazásokhoz az eszközén."</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animáció, amely bemutatja, hogyan lehet megkeresni egy elemet a képernyőn úgy, hogy lenyomva tartja a műveletbillentyűt, majd kiválasztja az elemet tartalmazó területet."</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Tálca használatának ismertetése"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Húzzon egy appot oldalra, ha kettőt használna egyidejűleg"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Húzza az alsó sarkokba, hogy lebegő legyen"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"A Feladatsáv megjelenítéséhez csúsztasson lassan felfelé"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Gyorsan megnyithatja a legutóbb használt alkalmazásokat"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"A Feladatsáv kitűzéséhez nyomja meg hosszan az elválasztót"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Jobban kihasználhatja a Feladatsávot"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Mindig jelenjen meg a Feladatsáv"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Mozgatás balra"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Mozgatás jobbra"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Az összes elvetése"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Áthelyezés teljes képernyőre"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Bekarikázással keresés"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> alkalmazás szüneteltetve lett"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Alkalmazásikon"</string>

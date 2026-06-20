@@ -160,9 +160,8 @@ constructor(
 
         // NOTE: If launcher crashes or otherwise shuts down while delegating copies/moves to the
         // file operation service, temporary directories may have been created but not cleaned up.
-        // To prevent these orphaned directories from continuing to use up disk space, explicitly
-        // delete them when the file system has been marked ready.
-        onReady().whenComplete { result, throwable -> deleteAllTempDirs() }
+        // To prevent irrecoverable data loss, only empty directories are deleted.
+        onReady().whenComplete { result, throwable -> deleteAllTempDirsIfEmpty() }
     }
 
     private fun isReady() =
@@ -400,10 +399,11 @@ constructor(
                             return@runAsync
                         }
 
-                        // Clean up the temporary directory once all copy/move attempts resolve.
+                        // Clean up the temporary directory once all copy/move attempts resolve. To
+                        // prevent irrecoverable data loss, only empty directories are deleted.
                         CompletableFuture.allOf(*futures.toTypedArray())
                             .whenCompleteAsync(
-                                { result, throwable -> deleteTempDir(tempDir) },
+                                { result, throwable -> deleteTempDirIfEmpty(tempDir) },
                                 executorService,
                             )
 
@@ -591,17 +591,22 @@ constructor(
             .onSuccess { result -> if (result == null) Log.e(TAG, "Failed to create temp dir") }
             .getOrNull()
 
-    private fun deleteAllTempDirs() =
+    private fun deleteAllTempDirsIfEmpty() =
         supplyAsync(
             {
+                Log.d(TAG, "Attempting to delete all temp dirs (if empty)")
+
+                val path =
+                    Environment.getExternalStorageDirectory()
+                        .resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
+                        .absolutePath
+
                 runCatching {
-                        Log.d(TAG, "Attempting to delete all temp dirs")
-                        context.contentResolver.delete(
-                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
-                            "$RELATIVE_PATH = ? AND $DISPLAY_NAME LIKE ?",
-                            arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH, ".tmp%"),
-                        )
-                        true
+                        fileFactory
+                            .create(path)
+                            .listFiles { it.name.startsWith(".tmp") }
+                            ?.filter(File::isDirectory)
+                            ?.forEach(::deleteTempDirIfEmpty)
                     }
                     .onFailure { Log.e(TAG, "Failed to delete all temp dirs", it) }
                     .getOrDefault(false)
@@ -610,10 +615,15 @@ constructor(
         )
 
     @WorkerThread
-    private fun deleteTempDir(tempDir: File) =
+    private fun deleteTempDirIfEmpty(tempDir: File) =
         runCatching {
-                Log.d(TAG, "Attempting to delete temp dir")
-                tempDir.deleteRecursively()
+                Log.d(TAG, "Attempting to delete temp dir (if empty)")
+
+                if (!tempDir.isDirectory) return@runCatching false
+                if (!tempDir.name.startsWith(".tmp")) return@runCatching false
+
+                // NOTE: Deletion will fail if [tempDir] is not empty.
+                tempDir.delete()
             }
             .onFailure { Log.e(TAG, "Failed to delete temp dir", it) }
             .onSuccess { result -> if (!result) Log.e(TAG, "Failed to delete temp dir") }

@@ -20,7 +20,6 @@ import android.os.Process
 import android.text.TextUtils
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
-import com.android.launcher3.R
 import com.android.launcher3.allapps.AllAppsStore
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.model.data.AppInfo
@@ -39,7 +38,6 @@ open class BaseFragmentOverlayManager(
 
     protected val oseInfo: OSEInfo
     private val oseListener: SafeCloseable
-    private var lastToast: Toast? = null
 
     init {
         overlayHost.activityComponent.appsStore.addUpdateListener(this)
@@ -78,7 +76,6 @@ open class BaseFragmentOverlayManager(
     override fun onActivityDestroyed() {
         oseListener.close()
         overlayHost.activityComponent.appsStore.removeUpdateListener(this)
-        overlayHost.onActivityDestroyed()
         eventLog.addLog("OverlayDestroyed", hashCode())
     }
 
@@ -90,61 +87,9 @@ open class BaseFragmentOverlayManager(
         }
     }
 
-    /** Show toast that minus one app has been suspended when user cannot swipe to it. */
-    override fun onDisallowSwipeToMinusOnePage() {
-        if (!isOseAppSuspended) {
-            return
-        }
-        val pm = overlayHost.asContext().packageManager
-        val appLabel = try {
-            oseInfo.overlayTarget?.applicationInfo?.let { pm.getApplicationLabel(it).toString() }
-        } catch (e: Exception) {
-            null
-        }
-        val appName = appLabel?.takeIf { it.isNotEmpty() } ?: ""
-        val context = overlayHost.asContext()
-        val toastText = context.getString(R.string.ose_pkg_suspended_toast_hint, appName)
-
-        lastToast?.cancel()
-        lastToast =
-            Toast.makeText(
-                context,
-                toastText,
-                Toast.LENGTH_SHORT,
-            )
-        lastToast?.show()
-        eventLog.addLog("Swipe to -1 is disallowed because $appName is suspended.")
-    }
-
     companion object {
 
-        fun getOverlay(
-            overlayHost: OverlayHost,
-            eventLog: EventLogArray,
-        ): BaseFragmentOverlayManager {
-            val oseInfo = OSEManager.get(overlayHost.asContext()).oseInfo.value
-            val target = oseInfo.overlayTarget
-            val isOseAppSuspended =
-                isOseAppSuspended(overlayHost.activityComponent.appsStore.apps, oseInfo.overlayPackage)
-            val minusOneAllowed = overlayHost.isOverlayAllowed()
-
-            return if (
-                    !isOseAppSuspended &&
-                    target != null &&
-                    minusOneAllowed
-            ) {
-                TaskFragmentOverlayManager(overlayHost, target, eventLog)
-            } else {
-                BaseFragmentOverlayManager(
-                    overlayHost = overlayHost,
-                    isOseAppSuspended = isOseAppSuspended,
-                    eventLog = eventLog
-                )
-            }
-        }
-
-        @JvmStatic
-        fun isOseAppSuspended(apps: Array<AppInfo>?, osePkgName: String?): Boolean {
+        private fun isOseAppSuspended(apps: Array<AppInfo>?, osePkgName: String?): Boolean {
             if (apps == null || osePkgName == null) {
                 return false
             }

@@ -609,6 +609,10 @@
 
     <!-- Accessibility name for the app widget resize frame. -->
     <string name="widget_frame_name">Widget Resize Frame for <xliff:g id="string" example="Clock">%1$s</xliff:g></string>
+    <!-- Accessibility instruction for using keyboard to resize widget. [CHAR_LIMIT=NONE] -->
+    <string name="widget_resize_frame_keyboard_instruction">Widget Resize Frame for <xliff:g id="string" example="Clock">%1$s</xliff:g>. Use arrow keys to resize, or tab to move focus to the options menu.</string>
+    <!-- Accessibility state description representing the current span dimensions of a widget being resized. [CHAR_LIMIT=NONE] -->
+    <string name="widget_resize_state">Width <xliff:g id="width" example="3">%1$d</xliff:g>, height <xliff:g id="height" example="2">%2$d</xliff:g></string>
 
     <!-- Accessibility action to close the widget resize frame. [CHAR_LIMIT=30] -->
     <string name="action_close">Close</string>

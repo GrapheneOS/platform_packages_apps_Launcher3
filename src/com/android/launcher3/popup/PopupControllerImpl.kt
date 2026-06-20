@@ -19,6 +19,7 @@ package com.android.launcher3.popup
 import android.os.Trace
 import android.view.View
 import androidx.annotation.VisibleForTesting
+import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
@@ -29,6 +30,7 @@ import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA
 import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
 import com.android.launcher3.util.ShortcutUtil
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.widget.resize.AppWidgetResizeFrameCompose
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -87,12 +89,22 @@ constructor(
 
         if (deepShortcutCount == 0 && systemShortcuts.isEmpty()) return null
 
+        val resizeFrame =
+            AbstractFloatingView.getOpenView<AppWidgetResizeFrameCompose>(
+                activityContext,
+                AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME,
+            )
+        val isResizeFrameActive = resizeFrame?.getViewForAccessibility() == icon
+
+        // If the widget resize frame for this icon is open, do not steal focus from it when showing
+        // the options menu.
         val container: PopupContainerWithArrow<ActivityContext> =
             PopupContainerWithArrow.create(
                 context = activityContext.asContext(),
                 originalView = icon,
                 itemInfo = itemInfo,
                 updateIconUi = activityContext is Launcher, // Fix needed
+                requestFocusOnOpened = !isResizeFrameActive,
             )
         container.configureAndShow(itemInfo, systemShortcuts, deepShortcutCount)
         return container

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"စခရင်အောက်ခြေတွင် Taskbar အမြဲမြင်ရရန်အတွက် ခလုတ်ဖြင့် သင့် Taskbar ပင်ထိုးနည်းကို ပြသော လှုပ်ရှားသက်ဝင်ပုံ"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"ဖိဆွဲသည့် လက်ဟန်ဖြင့် Taskbar မှတစ်ဆင့် ပူဖောင်းကွက်ပြုလုပ်နည်းကို ပြထားသည့် လှုပ်ရှားသက်ဝင်ပုံ"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"အက်ပ်တစ်ခုကို Taskbar မှ ဖွင့်ထားသည့် အက်ပ်ပေါ်သို့ ဆွဲထည့်ခြင်းဖြင့် မျက်နှာပြင် ခွဲ၍ပြသခြင်း ပြုလုပ်နည်းကို ပြသော လှုပ်ရှားသက်ဝင်ပုံ"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"သင့်စက်တွင် လတ်တလောအက်ပ်များသုံးနည်းကို ပြသော လှုပ်ရှားသက်ဝင်ပုံ"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"လုပ်ဆောင်ချက်ကီးကို ထိပြီးဖိထားကာ ဖိုင်ရှိသောနေရာကို ရွေးခြင်းဖြင့် စခရင်ပေါ်ရှိဖိုင်ရှာနည်းကို ပြသော လှုပ်ရှားသက်ဝင်ပုံ"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"လုပ်ဆောင်စရာဘား ပညာပေး"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"အက်ပ် ၂ ခု တစ်ပြိုင်တည်းသုံးရန် အက်ပ်တစ်ခုကို ဘေးသို့ဖိဆွဲပါ"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"၎င်းလွင့်မျောနေစေရန် အောက်ခြေထောင့်များသို့ ဖိဆွဲပါ"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Taskbar ပြရန် အပေါ်သို့ ဖြည်းဖြည်းပွတ်ဆွဲပါ"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"လတ်တလောသုံးထားသော အက်ပ်များကို အမြန်ဖွင့်နိုင်သည်"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Taskbar ပင်ထိုးရန် ခွဲခြားမျဉ်းကို နှိပ်ထားပါ"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Taskbar ဖြင့် ပိုမိုလုပ်ဆောင်နိုင်ခြင်း"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Taskbar ကို အမြဲပြပါ"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"ဘယ်သို့ရွှေ့ရန်"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"ညာသို့ရွှေ့ရန်"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"အားလုံးကို ပယ်ရန်"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"ဖန်သားပြင်အပြည့်သို့ ရွှေ့ရန်"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"ရှာရန် ကွက်၍ဝိုင်းလိုက်ပါ"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> အက်ပ်ကို ခဏရပ်လိုက်သည်"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"အက်ပ်သင်္ကေတ"</string>

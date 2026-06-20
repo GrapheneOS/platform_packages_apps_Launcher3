@@ -89,6 +89,7 @@ import android.view.View;
 import android.view.View.OnAttachStateChangeListener;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -283,6 +284,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     private @Nullable SafeCloseable mSettingCacheSafeCloseable;
 
     private final boolean mIsUserUnlocked;
+    private boolean mWasImeDocked = false;
 
     public NavbarButtonsViewController(TaskbarActivityContext context,
             @Nullable Context navigationBarPanelContext, NearestTouchFrame navButtonsView,
@@ -328,6 +330,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      */
     public void init(TaskbarControllers controllers) {
         mControllers = controllers;
+        mWasImeDocked = mContext.isImeDocked();
         setupController();
     }
 
@@ -365,11 +368,12 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         } else {
             mPropertyHolders.add(new StatePropertyHolder(
                     mControllers.taskbarDragLayerController.getImeBgTaskbar(),
+
                     flags -> {
                         // Transient Taskbar should never hide its background over IME.
                         if (mContext.isTransientTaskbar()) return true;
                         // Hide Taskbar background if Taskbar is persistent and IME is docked.
-                        return (flags & FLAG_IME_VISIBLE) == 0 || !mContext.isImeDocked();
+                        return (flags & FLAG_IME_VISIBLE) == 0 || !mWasImeDocked;
                     }));
         }
 
@@ -1371,6 +1375,17 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     public void onUiControllerChanged() {
         updateNavButtonInAppDisplayProgressForSysui();
         updateNavButtonTranslationY();
+    }
+
+    /**
+     * Called when Ime insets change.
+     */
+    public void onImeInsetChanged(WindowInsets insets) {
+        boolean isImeDocked = mContext.isImeDocked(insets);
+        if (isImeDocked != mWasImeDocked) {
+            mWasImeDocked = isImeDocked;
+            applyState();
+        }
     }
 
     @Override

@@ -25,6 +25,9 @@ import android.util.Log
 import android.view.Display
 import androidx.annotation.BinderThread
 import com.android.app.displaylib.PerDisplayRepository
+import com.android.launcher3.Flags
+import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherState
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.taskbar.TaskbarManager
@@ -55,6 +58,7 @@ import com.android.quickstep.util.ContextualSearchInvoker
 import com.android.systemui.shared.recents.ILauncherProxy.Stub
 import com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode
 import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -211,6 +215,22 @@ internal constructor(
                     // they ever will, they should be taken care of.
                     sysUIProxy.lastSystemUiStateFlags = stateFlags
                     overviewComponentObserver?.setHomeDisabled(deviceState.isHomeDisabled)
+
+                    if (Flags.fixNotificationShadeIntegration()) {
+                        val panelBecameVisible =
+                            (stateFlags and SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) != 0L &&
+                                (lastFlags and SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE) == 0L
+                        if (panelBecameVisible) {
+                            val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()
+                            if (
+                                launcher != null &&
+                                    launcher.stateManager.state == LauncherState.ALL_APPS &&
+                                    !Flags.allAppsSurface()
+                            ) {
+                                launcher.stateManager.goToState(LauncherState.NORMAL)
+                            }
+                        }
+                    }
                 }
                 if (lockedUserState.isUserUnlocked) {
                     taskAnimationManagerRepository[displayId]?.onSystemUiFlagsChanged(

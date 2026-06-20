@@ -218,6 +218,7 @@ class NavbarButtonsViewControllerTest {
     fun transientTaskbar_imeVisibleAndDocked_imeBgTaskbarNotHidden() {
         runOnTaskbarUiThreadSync {
             taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.onImeInsetChanged(null)
             navbarButtonsViewController.updateStateForSysuiFlags(
                 SYSUI_STATE_IME_VISIBLE.toLong(),
                 false,
@@ -234,6 +235,7 @@ class NavbarButtonsViewControllerTest {
     fun persistentTaskbar_imeVisibleAndDocked_imeBgTaskbarHidden() {
         runOnTaskbarUiThreadSync {
             taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.onImeInsetChanged(null)
             navbarButtonsViewController.updateStateForSysuiFlags(
                 SYSUI_STATE_IME_VISIBLE.toLong(),
                 false,
@@ -250,6 +252,7 @@ class NavbarButtonsViewControllerTest {
     fun persistentTaskbar_imeNotVisible_imeBgTaskbarNotHidden() {
         runOnTaskbarUiThreadSync {
             taskbarActivityContext.setImeDockedOverrideForTest(true)
+            navbarButtonsViewController.onImeInsetChanged(null)
             navbarButtonsViewController.updateStateForSysuiFlags(0L, false)
             animatorTestRule.advanceTimeBy(ANIMATION_DURATION)
         }
@@ -263,6 +266,7 @@ class NavbarButtonsViewControllerTest {
     fun persistentTaskbar_imeVisibleAndNotDocked_imeBgTaskbarNotHidden() {
         runOnTaskbarUiThreadSync {
             taskbarActivityContext.setImeDockedOverrideForTest(false)
+            navbarButtonsViewController.onImeInsetChanged(null)
             navbarButtonsViewController.updateStateForSysuiFlags(
                 SYSUI_STATE_IME_VISIBLE.toLong(),
                 false,

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Animation som visar hur du fäster aktivitetsfältet med ett reglage så att det alltid är synligt längst ned på skärmen"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Animation som visar hur du skapar en bubbla från aktivitetsfältet genom att dra"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Animation som visar hur du skapar en delad skärm genom att dra och släppa en app från aktivitetsfältet ovanför en öppen app"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"Animation som visar hur du kommer åt dina senaste appar på enheten"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"Animation som visar hur du söker efter ett objekt på skärmen genom att trycka länge på åtgärdstangenten och välja området där objektet finns"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"Aktivitetsfältsutbildning"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Dra en app till sidan om du vill använda två appar samtidigt"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Dra den till ett av de nedre hörnen för att få den att flyta"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"Svep långsamt uppåt för att visa aktivitetsfältet"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"Öppna nyligen använda appar snabbt"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Tryck länge på avskiljaren om du vill fästa aktivitetsfältet"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"Gör mer med aktivitetsfältet"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Visa alltid aktivitetsfältet"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"Flytta åt vänster"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"Flytta åt höger"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"Stäng alla"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Flytta till helskärm"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circle to Search"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"Appen <xliff:g id="APP_NAME">%1$s</xliff:g> har pausats"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Appikon"</string>

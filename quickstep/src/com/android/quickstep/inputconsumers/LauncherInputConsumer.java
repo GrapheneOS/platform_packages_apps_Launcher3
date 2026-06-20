@@ -125,7 +125,7 @@ public class LauncherInputConsumer<S extends BaseState<S>,
             mTargetHandledTouch = true;
             if (!mStartingInActivityBounds) {
                 mContainerInterface.closeOverlay();
-                TaskUtils.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS);
+                TaskUtils.INSTANCE.closeSystemWindowsAsync(CLOSE_SYSTEM_WINDOWS_REASON_RECENTS);
             }
             if (mInputMonitor != null) {
                 TestLogging.recordEvent(TestProtocol.SEQUENCE_PILFER, "pilferPointers");

@@ -118,15 +118,13 @@
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"ടാസ്‌ക്ബാർ ശാശ്വതമായി സ്‌ക്രീനിന്റെ താഴെ ദൃശ്യമാകുന്ന തരത്തിൽ, ടോഗിൾ ഉപയോഗിച്ച് ടാസ്‌ക്‌ബാർ എങ്ങനെ പിൻ ചെയ്യാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"വലിച്ചിടൽ ജെസ്‌ച്ചർ ഉപയോഗിച്ച് ടാസ്‌ക്‌ബാറിൽ നിന്ന് എങ്ങനെ ബബിൾ സൃഷ്‌ടിക്കാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"തുറന്ന ആപ്പിന് മുകളിലുള്ള ടാസ്‌ക്‌ബാറിൽ നിന്ന് ഒരു ആപ്പ് വലിച്ചിടുന്നതിലൂടെ സ്‌പ്ലിറ്റ് സ്‌ക്രീൻ എങ്ങനെ സൃഷ്‌ടിക്കാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
-    <!-- no translation found for taskbar_edu_recent_apps_animation_description (2013985270979564024) -->
-    <skip />
+    <string name="taskbar_edu_recent_apps_animation_description" msgid="2013985270979564024">"അടുത്തിടെ ഉപയോഗിച്ച ആപ്പുകൾ നിങ്ങളുടെ ഉപകരണത്തിൽ എങ്ങനെ ആക്സസ് ചെയ്യാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_suggested_search_animation_description" msgid="1874284242557104818">"ഇനം സ്ഥിതി ചെയ്യുന്ന ഏരിയ തിരഞ്ഞെടുത്ത് ആക്ഷൻ കീ സ്‌പർശിച്ചുപിടിക്കുന്നതിലൂടെ, സ്ക്രീനിൽ ഇനം എങ്ങനെ തിരയാമെന്ന് കാണിക്കുന്ന ആനിമേഷൻ"</string>
     <string name="taskbar_edu_a11y_title" msgid="5417986057866415355">"ടാസ്‌ക്ബാർ മാർഗ്ഗനിർദ്ദേശ വിൻഡോ"</string>
     <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"ഒരേ സമയം 2 ആപ്പുകൾ ഉപയോഗിക്കാൻ ഒരു ആപ്പ് വശത്തേക്ക് വലിച്ചിടൂ"</string>
     <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"ഇതിനെ ഫ്ലോട്ട് ചെയ്യിക്കാൻ ചുവട്ടിലെ കോണിലേക്ക് വലിച്ചിടുക"</string>
     <string name="taskbar_edu_stashing" msgid="911857479758694381">"ടാസ്‌ക്ബാർ കാണിക്കാൻ പതുക്കെ മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക"</string>
-    <!-- no translation found for taskbar_edu_recents (273999183482480932) -->
-    <skip />
+    <string name="taskbar_edu_recents" msgid="273999183482480932">"അടുത്തിടെ ഉപയോഗിച്ച ആപ്പുകൾ അതിവേഗം തുറക്കുക"</string>
     <string name="taskbar_edu_pinning" msgid="6708550858580071558">"ടാസ്‌ക്ബാർ പിൻ ചെയ്യാൻ ഡിവൈഡറിൽ ദീർഘനേരം അമർത്തുക"</string>
     <string name="taskbar_edu_features" msgid="3320337287472848162">"ടാസ്‌ക്‌ബാർ ഉപയോഗിച്ച് കൂടുതൽ ചെയ്യുക"</string>
     <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"എല്ലായ്‌പ്പോഴും ടാസ്‌ക്‌ബാർ കാണിക്കുക"</string>
@@ -173,8 +171,7 @@
     <string name="bubble_bar_action_move_left" msgid="3306922475737714758">"ഇടത്തേക്ക് നീക്കുക"</string>
     <string name="bubble_bar_action_move_right" msgid="3455099638571411251">"വലത്തേക്ക് നീക്കുക"</string>
     <string name="bubble_bar_action_dismiss_all" msgid="3290722022983403060">"എല്ലാം ഡിസ്മിസ് ചെയ്യുക"</string>
-    <!-- no translation found for bubble_bar_action_move_to_fullscreen (8399608430372421663) -->
-    <skip />
+    <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"ഫുൾസ്‌ക്രീനിലേക്ക് പോകുക"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"തിരയാൻ വട്ടം വരയ്ക്കൽ"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പ് താൽക്കാലികമായി നിർത്തി"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ആപ്പ് ഐക്കൺ"</string>
