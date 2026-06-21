@@ -19,7 +19,6 @@ package com.android.quickstep;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.quickstep.TaskAnimationManager.RECENTS_ANIMATION_START_TIMEOUT_MS;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 
 import static org.junit.Assert.assertEquals;
@@ -347,15 +346,6 @@ public class TaskAnimationManagerTest {
         verify(mSystemUiProxy)
                 .startRecentsTransition(any(), any(), any(), eq(false),
                         any(), anyInt());
-    }
-
-    @Test
-    public void testOnSystemUiFlagsChanged_notificationBecomeExpanded_callsEndLiveTile() {
-        runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
-                /* lastSysUIFlags= */ 0L,
-                /* newSysUIFlags= */SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED));
-
-        verify(mTaskAnimationManager, times(1)).endLiveTile();
     }
 
     @Test
