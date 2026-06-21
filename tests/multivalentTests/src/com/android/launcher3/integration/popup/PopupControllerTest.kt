@@ -144,7 +144,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppPair_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA, TEST_POPUP_DATA2)
         var popup: PopupContainer<ActivityContext>? = null
@@ -165,7 +164,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForFolder_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
         var popup: PopupContainer<Launcher>? = null
@@ -186,7 +184,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForWidget_showsWithCorrectNumberOfSystemShortcuts() {
         val popupData: List<PopupData> = listOf(TEST_POPUP_DATA)
         var popup: PopupContainer<Launcher>? = null
@@ -205,7 +202,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun popupForAppIcon_shows_flagEnabled() {
         var popup: Popup? = null
         launcherActivity.executeOnLauncher { l: Launcher ->
@@ -221,7 +217,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun shouldShowWidgetResizeFrame_shouldReturnTrue() {
         launcherActivity.executeOnLauncher { l: Launcher ->
             val widgetView = app.appComponent.widgetViewFactory.createView(l)
@@ -240,7 +235,6 @@ class PopupControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun shouldShowWidgetResizeFrame_shouldReturnFalse() {
         launcherActivity.executeOnLauncher { l: Launcher ->
             val appPairIconView = spy(AppPairIcon(l))

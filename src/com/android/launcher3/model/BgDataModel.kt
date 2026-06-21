@@ -23,7 +23,6 @@ import android.os.UserHandle
 import android.util.Log
 import android.util.SparseArray
 import androidx.annotation.AnyThread
-import com.android.launcher3.Flags
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -131,14 +130,12 @@ constructor(
     fun removeItems(context: Context, items: List<ItemInfo>, owner: ModificationSource) {
         mutableWorkspaceData.modifyItems { items.forEach { remove(it.id) } }
 
-        if (Flags.modelRepository()) {
-            repo
-                .get()
-                .dispatchWorkspaceDataChange(
-                    mutableWorkspaceData.copy(),
-                    RemoveEvent(ItemInfoMatcher.ofItems(items), owner),
-                )
-        }
+        repo
+            .get()
+            .dispatchWorkspaceDataChange(
+                mutableWorkspaceData.copy(),
+                RemoveEvent(ItemInfoMatcher.ofItems(items), owner),
+            )
 
         val hasShortcuts = items.any { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
         if (hasShortcuts && owner is ModificationSource.UISurface) {
@@ -154,11 +151,9 @@ constructor(
     fun addItems(context: Context, items: List<ItemInfo>, owner: ModificationSource) {
         mutableWorkspaceData.modifyItems { items.forEach { put(it.id, it) } }
 
-        if (Flags.modelRepository()) {
-            repo
-                .get()
-                .dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), AddEvent(items, owner))
-        }
+        repo
+            .get()
+            .dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), AddEvent(items, owner))
         items
             .filter { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
             .map { it.user }
@@ -169,27 +164,23 @@ constructor(
     @Synchronized
     fun updateAndDispatchItem(item: ItemInfo, owner: ModificationSource) {
         mutableWorkspaceData.modifyItems { put(item.id, item) }
-        if (Flags.modelRepository()) {
-            repo
-                .get()
-                .dispatchWorkspaceDataChange(
-                    mutableWorkspaceData.copy(),
-                    UpdateEvent(setOf(item), owner),
-                )
-        }
+        repo
+            .get()
+            .dispatchWorkspaceDataChange(
+                mutableWorkspaceData.copy(),
+                UpdateEvent(setOf(item), owner),
+            )
     }
 
     @Synchronized
     fun updateItems(items: List<ItemInfo>, owner: ModificationSource) {
         mutableWorkspaceData.modifyItems {}
-        if (Flags.modelRepository()) {
-            repo
-                .get()
-                .dispatchWorkspaceDataChange(
-                    mutableWorkspaceData.copy(),
-                    UpdateEvent(items.toSet(), owner),
-                )
-        }
+        repo
+            .get()
+            .dispatchWorkspaceDataChange(
+                mutableWorkspaceData.copy(),
+                UpdateEvent(items.toSet(), owner),
+            )
     }
 
     @Synchronized
@@ -200,9 +191,7 @@ constructor(
 
     @Synchronized
     fun dispatchRebind(reason: String) {
-        if (Flags.modelRepository()) {
-            repo.get().dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), FullRefresh(reason))
-        }
+        repo.get().dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), FullRefresh(reason))
     }
 
     /**
@@ -221,7 +210,7 @@ constructor(
     }
 
     fun notifyWidgetsUpdate(allWidgets: List<WidgetsListBaseEntry>) {
-        if (Flags.modelRepository()) repo.get().dispatchWidgetsChange(allWidgets)
+        repo.get().dispatchWidgetsChange(allWidgets)
     }
 
     /**
