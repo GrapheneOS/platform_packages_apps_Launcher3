@@ -47,6 +47,7 @@ import static com.android.launcher3.compat.AccessibilityManagerCompat.sendCustom
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_ACTIVE_SCREEN;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_NAVIGATION_MODE;
+import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_SHOW_DESKTOP_FIRST_TASKBAR;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_APP_LAUNCH_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED;
@@ -118,6 +119,7 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.GestureNavContract;
+import com.android.launcher3.Hotseat;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherSettings.Favorites;
@@ -402,6 +404,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     }
                     return Unit.INSTANCE;
                 }));
+
+        updateHotseatVisibilityForDesktopFirstMode();
     }
 
     @Override
@@ -608,6 +612,24 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         SystemUiProxy.INSTANCE.get(this)
                 .setLauncherKeepClearAreaHeight(visible,
                         profile.getHotseatProfile().getBarSizePx());
+    }
+
+    private void updateHotseatVisibilityForDesktopFirstMode() {
+        boolean expectTaskbarToBeShown =
+                DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay() &&
+                mDeviceProfile.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
+
+        // We expect taskbar to be shown and hotseat to be hidden on desktop first display. This
+        // preemptively updates hotseat visibility to prevent it from flashing in the time it takes
+        // for taskbar to update launcher state.
+        getHotseat().setIconsAlpha(expectTaskbarToBeShown ? 0f : 1f,
+                                   Hotseat.ALPHA_CHANNEL_DESKTOP_FIRST_MODE);
+
+        // Adjust alpha of QSB if it's inline
+        boolean shouldHideQsb =
+            expectTaskbarToBeShown && mDeviceProfile.getHotseatProfile().isQsbInline();
+        getHotseat().setQsbAlpha(shouldHideQsb ? 0f : 1f,
+                                 Hotseat.ALPHA_CHANNEL_DESKTOP_FIRST_MODE);
     }
 
     @Override
@@ -1403,6 +1425,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 mActionsView.updateVerticalMargin(info.getNavigationMode());
             }
         }
+
+        if ((flags & CHANGE_SHOW_DESKTOP_FIRST_TASKBAR) != 0) {
+            updateHotseatVisibilityForDesktopFirstMode();
+        }
     }
 
     @Override
@@ -1479,6 +1505,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 getDeviceProfile().toSmallString());
         SystemUiProxy.INSTANCE.get(this).setLauncherAppIconSize(
                 mDeviceProfile.getWorkspaceProfile().getIconSizePx());
+        updateHotseatVisibilityForDesktopFirstMode();
     }
 
     /**
