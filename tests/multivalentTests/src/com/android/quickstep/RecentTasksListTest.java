@@ -53,6 +53,7 @@ import android.view.Display;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+
 import com.android.launcher3.automation.AutomationRepository;
 import com.android.launcher3.util.DaggerSingletonTracker;
 import com.android.quickstep.util.DesktopTask;
@@ -858,6 +859,39 @@ public class RecentTasksListTest {
         assertThat(taskList.getFirst()).isInstanceOf(DesktopTask.class);
         DesktopTask desktopTask = (DesktopTask) taskList.getFirst();
         assertThat(desktopTask.getLastActiveTime()).isEqualTo(0L);
+    }
+
+    @Test
+    public void getTaskById_taskExists_returnsTask() throws Exception {
+        GroupedTaskInfo taskInfo1 = GroupedTaskInfo.forFullscreenTasks(
+                createRecentTaskInfo(/* taskId= */ 1), /* taskExtras= */ null);
+        setupRecentTasks(List.of(taskInfo1));
+
+        Task task = mRecentTasksList.getTaskById(1);
+
+        assertThat(task).isNotNull();
+        assertThat(task.key.id).isEqualTo(1);
+    }
+
+    @Test
+    public void getTaskById_taskNotFound_returnsNull() throws Exception {
+        setupRecentTasks(Collections.emptyList());
+
+        Task task = mRecentTasksList.getTaskById(1);
+
+        assertThat(task).isNull();
+    }
+
+    @Test
+    public void getTaskById_cachedListValid_doesNotFetchTasks() throws Exception {
+        GroupedTaskInfo taskInfo1 = GroupedTaskInfo.forFullscreenTasks(
+                createRecentTaskInfo(/* taskId= */ 1), /* taskExtras= */ null);
+        setupRecentTasks(Collections.singletonList(taskInfo1));
+
+        mRecentTasksList.getTaskById(1);
+        mRecentTasksList.getTaskById(1);
+
+        verify(mSystemUiProxy, times(1)).getRecentTasks(anyInt(), anyInt());
     }
 
     private void setupRecentTasks(List<GroupedTaskInfo> list)

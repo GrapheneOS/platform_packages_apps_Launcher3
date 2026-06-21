@@ -110,6 +110,8 @@ constructor(
     override fun getTasks(callback: Consumer<List<GroupTask>>?) =
         taskList.getTasks(loadKeysOnly = false, callback, EMPTY_FILTER)
 
+    override fun getTaskById(taskId: Int) = taskList.getTaskById(taskId)
+
     /**
      * Fetches the list of recent tasks, based on a filter
      *
