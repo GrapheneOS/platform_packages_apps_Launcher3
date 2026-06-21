@@ -29,6 +29,7 @@ import android.view.View
 import android.view.View.LAYER_TYPE_HARDWARE
 import android.view.View.LAYER_TYPE_NONE
 import androidx.annotation.VisibleForTesting
+import androidx.core.graphics.toRect
 import androidx.core.view.allViews
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.Flags.enableBlurForComposeMenus
@@ -235,7 +236,7 @@ constructor(
 
         d.setVisible(true, false)
         if (pathWrapper != null) {
-            pathWrapper.bounds.roundOut(d.bounds)
+            d.bounds.set(pathWrapper.bounds.toRect())
             d.setCornerRadius(pathWrapper.cornerRadius)
         } else {
             d.setBounds(0, 0, view.width, view.height)
