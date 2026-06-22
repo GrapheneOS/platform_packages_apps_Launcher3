@@ -30,15 +30,23 @@ import android.platform.test.rule.SkipOnDeviceless
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.DeviceProfile
 import com.android.launcher3.Flags
 import com.android.launcher3.InMemoryLauncherPrefs
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.SHOW_QSB_ON_HOMESCREEN
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.deviceprofile.DeviceProperties
+import com.android.launcher3.deviceprofile.HotseatProfile
+import com.android.launcher3.deviceprofile.TaskbarConfiguration
+import com.android.launcher3.display.DisplayController
+import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.MutableDiffAwareRef
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.SafeCloseable
@@ -57,9 +65,11 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -79,6 +89,21 @@ class OseWidgetManagerTest {
     @BindValue @Mock lateinit var widgetHost: QsbAppWidgetHost
     @BindValue @Mock lateinit var sizeHandler: WidgetSizeHandler
     @BindValue val prefs: LauncherPrefs = InMemoryLauncherPrefs(context)
+
+    private val mockDisplayInfo: LauncherDisplayInfo = mock {
+        on { showDesktopTaskbarForFreeformDisplay } doReturn false
+    }
+    private val mockDisplayInfoStream =
+        MutableDiffAwareRef<LauncherDisplayInfo, Int>(mockDisplayInfo)
+
+    @BindValue
+    val displayController: DisplayController = mock {
+        on { info } doReturn mockDisplayInfo
+        on { listenable } doReturn mockDisplayInfoStream.asListenable()
+    }
+
+    @BindValue val idp: InvariantDeviceProfile = mock()
+
     private lateinit var widgetManager: AppWidgetManager
 
     private val mockOseInfo = MutableListenableRef(OSEInfo(TEST_PKG))
@@ -363,6 +388,47 @@ class OseWidgetManagerTest {
         doReturn(newWidgetId).whenever(widgetHost).allocateAppWidgetId()
 
         prefs.putSync(SHOW_QSB_ON_HOMESCREEN to true)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        TestUtil.runOnExecutorSync(executor) {}
+
+        verify(widgetHost).setActiveWidget(eq(newWidgetId), any())
+    }
+
+    @Test
+    fun set_to_invalid_when_taskbar_shown_on_home() {
+        val mockDeviceProperties: DeviceProperties = mock {
+            on { taskbarConfiguration } doReturn TaskbarConfiguration(true)
+        }
+        val mockHotseatProfile: HotseatProfile = mock { on { isQsbInline } doReturn true }
+        val mockDeviceProfile: DeviceProfile = mock {
+            on { deviceProperties } doReturn mockDeviceProperties
+            on { hotseatProfile } doReturn mockHotseatProfile
+        }
+        whenever(idp.getDeviceProfile(anyOrNull())).doReturn(mockDeviceProfile)
+
+        whenever(mockDisplayInfo.showDesktopTaskbarForFreeformDisplay).thenReturn(true)
+
+        val widgetInfo = WidgetUtils.findWidgetProvider(false)
+        doReturn(listOf(widgetInfo))
+            .whenever(widgetManager)
+            .getInstalledProvidersForPackage(eq(TEST_PKG), any())
+        doReturn(widgetInfo).whenever(widgetManager).getAppWidgetInfo(any())
+
+        createOseWidgetManager()
+        TestUtil.runOnExecutorSync(executor) {}
+
+        verify(widgetHost).setActiveWidget(eq(INVALID_APPWIDGET_ID), isNull())
+
+        // Disabling taskbar on home causes rebind
+        val newWidgetId = 2
+        doReturn(newWidgetId).whenever(widgetHost).allocateAppWidgetId()
+
+        whenever(mockDisplayInfo.showDesktopTaskbarForFreeformDisplay).thenReturn(false)
+        mockDisplayInfoStream.dispatchValue(
+            mockDisplayInfo,
+            LauncherDisplayInfo.CHANGE_SHOW_DESKTOP_FIRST_TASKBAR,
+        )
+
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
         TestUtil.runOnExecutorSync(executor) {}
 
