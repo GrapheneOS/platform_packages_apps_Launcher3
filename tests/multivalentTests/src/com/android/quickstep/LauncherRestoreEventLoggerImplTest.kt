@@ -169,4 +169,22 @@ class LauncherRestoreEventLoggerImplTest {
         assertThat(actualResult.failCount).isEqualTo(5)
         assertThat(actualResult.errors.keys).containsExactly(expectedError)
     }
+
+    @Test
+    fun `logSingleFavoritesItemRestoreFailed logs Zombie Widget`() {
+        // Given
+        val expectedDataType = "widget"
+        val expectedError = RestoreError.ZOMBIE_WIDGET
+
+        // When
+        loggerUnderTest.logSingleFavoritesItemRestoreFailed(
+            favoritesId = Favorites.ITEM_TYPE_APPWIDGET,
+            error = expectedError,
+        )
+
+        // Then
+        val actualResult = loggerUnderTest.restoreEventLogger.loggingResults.first()
+        assertThat(actualResult.dataType).isEqualTo(expectedDataType)
+        assertThat(actualResult.errors.keys).containsExactly(expectedError)
+    }
 }

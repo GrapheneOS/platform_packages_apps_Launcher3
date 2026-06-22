@@ -60,6 +60,7 @@ constructor(@ApplicationContext protected val context: Context) {
         RestoreError.BLANK_ICON_REGRESSION,
         RestoreError.WIDGET_ID_MAP_LATE,
         RestoreError.RESTORE_DB_ERROR,
+        RestoreError.ZOMBIE_WIDGET,
     )
     annotation class RestoreError {
         companion object {
@@ -88,6 +89,7 @@ constructor(@ApplicationContext protected val context: Context) {
             const val BLANK_ICON_REGRESSION = "blank_icon_regression"
             const val WIDGET_ID_MAP_LATE = "widget_id_map_late"
             const val RESTORE_DB_ERROR = "restore_db_error"
+            const val ZOMBIE_WIDGET = "zombie_widget"
             const val FILE_SYSTEM_ITEM_FROM_BACKUP = "file_system_item_from_backup"
             const val FILE_SYSTEM_ITEM_FROM_PLACEHOLDER = "file_system_item_from_placeholder"
             const val FILE_SYSTEM_ITEM_NO_LONGER_EXISTS = "file_system_item_no_longer_exists"
