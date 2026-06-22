@@ -47,4 +47,7 @@ object OverviewFlags {
     @JvmStatic fun refactorEmptyDeskLaunch() = Flags.refactorEmptyDeskLaunch()
 
     @JvmStatic fun rejectOverviewToHomeGesture() = Flags.rejectOverviewToHomeGesture()
+
+    @JvmStatic
+    fun enableDismissWidgetPickerAsSystemDialog() = Flags.dismissWidgetPickerAsSystemDialog()
 }

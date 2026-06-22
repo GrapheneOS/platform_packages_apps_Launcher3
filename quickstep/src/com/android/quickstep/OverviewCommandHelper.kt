@@ -35,7 +35,7 @@ import com.android.app.tracing.traceSection
 import com.android.internal.jank.Cuj
 import com.android.internal.util.LatencyTracker
 import com.android.launcher3.DeviceProfile
-import com.android.launcher3.Flags.enableDismissWidgetPickerAsSystemDialog
+import com.android.launcher3.OverviewFlags.enableDismissWidgetPickerAsSystemDialog
 import com.android.launcher3.anim.AnimatorListeners
 import com.android.launcher3.logger.LauncherAtom
 import com.android.launcher3.logging.StatsLogManager

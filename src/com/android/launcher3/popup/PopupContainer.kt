@@ -183,6 +183,9 @@ open class PopupContainer<T : ActivityContext>(
             LauncherPrefs.get(context),
         )
 
+        val blurBackgroundHelper = mActivityContext.activityComponent.getBlurBackgroundHelper()
+        blurBackgroundHelper.prepareToOpenContextualMenu()
+
         val composePopup =
             ComposeView(context).apply {
                 // Ignore the ComposeView wrapper container itself so that TalkBack focus
@@ -240,6 +243,9 @@ open class PopupContainer<T : ActivityContext>(
                             )
                         },
                         onMaxHeightMeasured = { maxHeightPx -> positionAndShow(maxHeightPx) },
+                        // TODO(b/501271377): explore using CompositionLocal instead of passing
+                        //  blurBackgroundHelper along.
+                        blurBackgroundHelper = blurBackgroundHelper,
                     )
                 }
             }

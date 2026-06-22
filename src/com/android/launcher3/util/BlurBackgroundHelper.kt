@@ -19,6 +19,7 @@ package com.android.launcher3.util
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.core.graphics.ColorUtils
@@ -50,7 +51,16 @@ open class BlurBackgroundHelper @Inject constructor() {
 
     open fun prepareToOpenFolder(folder: Folder) {}
 
+    open fun prepareToOpenContextualMenu() {}
+
     open fun drawFolderBlur(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {}
+
+    open fun drawBlurForContextualMenu(
+        drawable: Drawable?,
+        canvas: Canvas,
+        bounds: Rect,
+        cornerRadius: Float,
+    ) {}
 
     open fun folderCloseComplete() {}
 

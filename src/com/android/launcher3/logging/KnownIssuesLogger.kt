@@ -52,4 +52,26 @@ object KnownIssuesLogger {
             RestoreError.BLANK_ICON_REGRESSION,
         )
     }
+
+    /**
+     * Logs when the widget ID mapping broadcast arrives but the Launcher restore process is no
+     * longer pending.
+     */
+    fun logWidgetIdMapLate(restoreEventLogger: LauncherRestoreEventLogger?) {
+        FileLog.w(
+            TAG,
+            "Restored App Widget Ids received but Launcher restore is not pending. " +
+                "New widget Ids might have already been processed or might be lost.",
+        )
+        restoreEventLogger?.logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
+    }
+
+    /** Logs when Launcher fails to restore the database and falls back to a default layout. */
+    fun logRestoreDbFallback(restoreEventLogger: LauncherRestoreEventLogger?) {
+        FileLog.e(
+            TAG,
+            "Failed to verify or sanitize restored database. Falling back to default layout.",
+        )
+        restoreEventLogger?.logGenericRestoreError(RestoreError.RESTORE_DB_ERROR)
+    }
 }

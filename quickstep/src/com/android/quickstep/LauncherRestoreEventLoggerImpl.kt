@@ -31,6 +31,7 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
         @BackupRestoreDataType private const val DATA_TYPE_CUSTOM_APPWIDGET = "custom_widget"
         @BackupRestoreDataType private const val DATA_TYPE_DEEP_SHORTCUT = "deep_shortcut"
         @BackupRestoreDataType private const val DATA_TYPE_APP_PAIR = "app_pair"
+        @BackupRestoreDataType private const val DATA_TYPE_GENERIC_ERROR = "generic_error"
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
@@ -132,6 +133,12 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
                 "${Favorites.itemTypeToString(favoritesId)}: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), count, error)
+    }
+
+    /** {@inheritDoc} */
+    override fun logGenericRestoreError(@BackupRestoreError error: String?) {
+        FileLog.e(TAG, "${getMetadataPrefix()}Generic restore error: $error")
+        restoreEventLogger.logItemsRestoreFailed(DATA_TYPE_GENERIC_ERROR, 1, error)
     }
 
     /**
