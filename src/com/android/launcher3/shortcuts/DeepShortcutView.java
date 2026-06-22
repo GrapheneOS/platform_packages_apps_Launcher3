@@ -47,6 +47,7 @@ import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.util.BlurBackgroundHelper;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BubbleTextHolder;
@@ -177,8 +178,10 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
 
         // TODO: Add the click handler to this view directly and not the child view.
         mBubbleText.setOnClickListener(container.getItemClickListener());
-        mBubbleText.setOnLongClickListener(container.getItemDragHandler());
-        mBubbleText.setOnTouchListener(container.getItemDragHandler());
+        if (!DefaultsValueProvider.get(getContext()).isOnDesktop()) {
+            mBubbleText.setOnLongClickListener(container.getItemDragHandler());
+            mBubbleText.setOnTouchListener(container.getItemDragHandler());
+        }
         if (ac instanceof Launcher launcher && isPinnable(container)) {
             setupAddButton();
             setAddButtonClickListener(launcher, info, container);

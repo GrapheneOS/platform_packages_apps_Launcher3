@@ -25,6 +25,7 @@ import com.android.launcher3.popup.DeepShortcutDragHandler
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.popup.ui.DeepShortcutPressEvent
 import com.android.launcher3.shortcuts.DeepShortcutView
+import com.android.launcher3.util.DefaultsValueProvider
 import com.android.launcher3.views.BaseDragLayer
 
 /** Handles dragging deep shortcuts from the taskbar. */
@@ -34,6 +35,9 @@ class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
         itemInfo: ItemInfoWithIcon,
         event: DeepShortcutPressEvent,
     ) {
+        if (DefaultsValueProvider.get(context).isOnDesktop) {
+            return
+        }
         if (context.dragController.isDragging) {
             return
         }
