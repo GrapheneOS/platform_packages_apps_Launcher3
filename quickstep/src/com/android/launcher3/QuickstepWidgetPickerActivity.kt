@@ -30,6 +30,7 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedDispatcher
 import com.android.app.animation.Interpolators
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.launcher3.OverviewFlags.enableDismissWidgetPickerAsSystemDialog
 import com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -71,7 +72,7 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
                 ?.windowInsetsController
                 ?.hide(WindowInsets.Type.navigationBars() + WindowInsets.Type.statusBars())
         }
-        if (Flags.enableDismissWidgetPickerAsSystemDialog()) {
+        if (enableDismissWidgetPickerAsSystemDialog()) {
             registerReceiver(
                 closeSystemDialogsReceiver,
                 IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
@@ -189,7 +190,7 @@ open class QuickstepWidgetPickerActivity : WidgetPickerActivity(), WidgetPickerP
     override fun onDestroy() {
         super.onDestroy()
         updateServiceState(false)
-        if (Flags.enableDismissWidgetPickerAsSystemDialog()) {
+        if (enableDismissWidgetPickerAsSystemDialog()) {
             unregisterReceiver(closeSystemDialogsReceiver)
             activityComponent.getWidgetPickerTracker().onContextDestroyed(this)
         }
