@@ -29,6 +29,7 @@ import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -97,6 +98,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     private boolean mTrackingWidgetUpdate = false;
 
     private int mFocusRectOutsets = 0;
+    private boolean mIsLastTouchFromMouse;
 
     protected LauncherAppWidgetHostView(Context context) {
         super(context);
@@ -104,7 +106,6 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         mLongPressHelper = new CheckLongPressHelper(this, this);
         mCustomEventsTouchHandler = new CustomEventsTouchHandler(this, (event) -> true,
                 (event) -> false);
-        mCustomEventsTouchHandler.setEnableMouseLongPressForDrag(true);
         if (Flags.enableCursorDrivenWorkflows()) {
             setCustomActionsListener(WorkspaceWidgetCustomActionsListener.INSTANCE);
         }
@@ -236,6 +237,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (Flags.enableCursorDrivenWorkflows()) {
+            mIsLastTouchFromMouse = ev.isFromSource(InputDevice.SOURCE_MOUSE);
+        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             BaseDragLayer<?> dragLayer = mActivityContext.getDragLayer();
             if (mIsScrollable) {
@@ -251,6 +255,16 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         }
         mLongPressHelper.onTouchEvent(ev);
         return mLongPressHelper.hasPerformedLongPress();
+    }
+
+    @Override
+    public void requestDisallowInterceptTouchEvent(boolean disallow) {
+        // Prevent interactive child views from locking touch interception during mouse
+        // interactions, allowing parent layers to monitor and intercept mouse gestures for drag.
+        if (Flags.enableCursorDrivenWorkflows() && mIsLastTouchFromMouse && disallow) {
+            return;
+        }
+        super.requestDisallowInterceptTouchEvent(disallow);
     }
 
     /**
@@ -319,6 +333,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         mIsScrollable = isTaggedAsScrollable() || checkScrollableRecursively(this);
+        mCustomEventsTouchHandler.setScrollable(mIsScrollable);
     }
 
     /**
