@@ -927,11 +927,14 @@ public abstract class RecentsView<
         // Draw overscroll
         if (mAllowOverScroll && (!mEdgeGlowRight.isFinished() || !mEdgeGlowLeft.isFinished())) {
             final int restoreCount = canvas.save();
-
             int primarySize = getPagedOrientationHandler().getPrimaryValue(getWidth(), getHeight());
-            int scroll = gesturePapercutsPart1() && isGestureActive()
-                    ? Math.round(getUndampedOverScrollShift())
-                    : OverScroll.dampedScroll(getUndampedOverScrollShift(), primarySize);
+            int scroll = gesturePapercutsPart1()
+                    // Only damp the scroll if we have an ongoing quick switch gesture animation
+                    && isGestureAnimationOngoing()
+                    && !(mCurrentGestureEndTarget != null
+                    && mCurrentGestureEndTarget.isForQuickSwitch)
+                            ? Math.round(getUndampedOverScrollShift())
+                            : OverScroll.dampedScroll(getUndampedOverScrollShift(), primarySize);
             getPagedOrientationHandler().setPrimary(canvas, CANVAS_TRANSLATE, scroll);
 
             if (mOverScrollShift != scroll) {
@@ -1970,7 +1973,8 @@ public abstract class RecentsView<
         // This handles an edge case where applyLoadPlan happens during a gesture when the only
         // Task is one with excludeFromRecents, in which case we should not remove it.
         CollectionsKt
-                .filter(getTaskViews(), taskView -> !isGestureActive() || !taskView.isRunningTask())
+                .filter(getTaskViews(),
+                        taskView -> !isGestureAnimationOngoing() || !taskView.isRunningTask())
                 .forEach(this::removeView);
         if (!hasTaskViews()) {
             removeView(mAddDesktopButton);
@@ -2643,9 +2647,9 @@ public abstract class RecentsView<
     }
 
     /**
-     * Returns if a gesture is currently active.
+     * Returns if a gesture animation is currently ongoing.
      */
-    public boolean isGestureActive() {
+    public boolean isGestureAnimationOngoing() {
         return mActiveGestureGroupedTaskInfo != null;
     }
 
@@ -5180,7 +5184,7 @@ public abstract class RecentsView<
             return 0;
         }
         int overScrollShift;
-        if (gesturePapercutsPart1() && isGestureActive()) {
+        if (gesturePapercutsPart1() && isGestureAnimationOngoing()) {
             overScrollShift = Math.round(getUndampedOverScrollShift());
         } else if (mAdjacentPageHorizontalOffset > 0) {
             // Don't dampen the scroll (due to overscroll) if the adjacent tasks are offscreen, so

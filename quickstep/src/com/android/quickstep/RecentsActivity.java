@@ -476,7 +476,7 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         }
 
         if (mIsInRecentsViewVisibleState && !state.isRecentsViewVisible() && !isFinishing()
-                && !mFallbackRecentsView.isGestureActive()) {
+                && !mFallbackRecentsView.isGestureAnimationOngoing()) {
             Log.d(TAG, "onStateSetEnd - moveTaskToBack as Recents should no longer be visible");
             moveTaskToBack(/*nonRoot=*/true);
         }

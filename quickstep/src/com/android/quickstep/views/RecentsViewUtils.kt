@@ -297,7 +297,8 @@ constructor(
 
     /** Returns true if RecentsView is interactive. */
     fun isInteractive() =
-        recentsView.stateManager.state.isTaskViewInteractive && !recentsView.isGestureActive
+        recentsView.stateManager.state.isTaskViewInteractive &&
+            !recentsView.isGestureAnimationOngoing
 
     /**
      * Returns the [TaskView] that should be the current page during task binding, in the following
