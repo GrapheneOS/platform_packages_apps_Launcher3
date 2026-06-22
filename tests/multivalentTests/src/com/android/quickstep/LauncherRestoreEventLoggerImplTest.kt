@@ -135,6 +135,23 @@ class LauncherRestoreEventLoggerImplTest {
     }
 
     @Test
+    fun `logGenericRestoreError logs a generic error`() {
+        // Given
+        val expectedDataType = "generic_error"
+        val expectedError = RestoreError.WIDGET_ID_MAP_LATE
+
+        // When
+        loggerUnderTest.logGenericRestoreError(error = expectedError)
+
+        // Then
+        val actualResult = loggerUnderTest.restoreEventLogger.loggingResults.first()
+        assertThat(actualResult.dataType).isEqualTo(expectedDataType)
+        assertThat(actualResult.successCount).isEqualTo(0)
+        assertThat(actualResult.failCount).isEqualTo(1)
+        assertThat(actualResult.errors.keys).containsExactly(expectedError)
+    }
+
+    @Test
     fun `logFavoritesItemsRestoreFailed logs multiple Favorites Items as failing restore`() {
         // Given
         val expectedDataType = "deep_shortcut"

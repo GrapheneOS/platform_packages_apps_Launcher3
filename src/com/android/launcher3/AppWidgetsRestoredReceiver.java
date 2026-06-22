@@ -9,7 +9,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
+import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.logging.FileLog;
+import com.android.launcher3.logging.KnownIssuesLogger;
 import com.android.launcher3.provider.RestoreStateManager;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.widget.LauncherWidgetHolder;
@@ -42,8 +45,9 @@ public class AppWidgetsRestoredReceiver extends BroadcastReceiver {
                         + " old IDs=" + Arrays.toString(oldIds)
                         + ", new IDs=" + Arrays.toString(newIds));
                 if (!RestoreStateManager.isPending(context)) {
-                    FileLog.w(TAG, "onReceive: Restored App Widget Ids received but Launcher"
-                            + " restore is not pending. New widget Ids might not get restored.");
+                    final LauncherRestoreEventLogger restoreEventLogger =
+                            LauncherComponentProvider.get(context).getRestoreEventLogger();
+                    KnownIssuesLogger.INSTANCE.logWidgetIdMapLate(restoreEventLogger);
                 }
             } else {
                 Log.e(TAG, "onReceive: Invalid widget ids received for Launcher"

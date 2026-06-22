@@ -42,4 +42,13 @@ class KnownIssuesLoggerTest {
                 RestoreError.BLANK_ICON_REGRESSION,
             )
     }
+
+    @Test
+    fun logWidgetIdMapLate_callsRestoreEventLogger() {
+        val restoreEventLogger = mock<LauncherRestoreEventLogger>()
+
+        KnownIssuesLogger.logWidgetIdMapLate(restoreEventLogger)
+
+        verify(restoreEventLogger).logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
+    }
 }
