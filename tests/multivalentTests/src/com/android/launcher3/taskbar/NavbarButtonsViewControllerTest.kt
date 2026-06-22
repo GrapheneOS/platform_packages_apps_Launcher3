@@ -21,6 +21,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.Flags.FLAG_IME_SWITCHER_MENU_POSITION
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags.FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE
 import com.android.launcher3.R
@@ -37,6 +38,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.users.UserType
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
@@ -44,6 +46,9 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.verify
 
 private const val ANIMATION_DURATION = 300L // Default from ValueAnimator.
 private const val NAV_BUTTON_LEFT = 100
@@ -348,5 +353,24 @@ class NavbarButtonsViewControllerTest {
                 navbarButtonsViewController.getImeSwitcherTranslationX(BubbleBarLocation.RIGHT)
             assertThat(translationX).isEqualTo(0f)
         }
+    }
+
+    @Test
+    @EnableFlags(FLAG_IME_SWITCHER_MENU_POSITION)
+    @TaskbarMode(THREE_BUTTONS)
+    fun imeSwitcherButtonLayout_notifiesSystemUiProxy() {
+        runOnTaskbarUiThreadSync {
+            taskbarActivityContext.updateSysuiStateFlags(
+                SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE.toLong(),
+                true,
+            )
+            val imeSwitcherButton =
+                requireNotNull(
+                    taskbarActivityContext.dragLayer.findViewById<View>(R.id.ime_switcher)
+                )
+            imeSwitcherButton!!.layout(1, 2, 100, 100)
+            imeSwitcherButton.layout(0, 0, 100, 100)
+        }
+        verify(context.systemUiProxy, atLeastOnce()).notifyImeSwitcherButtonPositionChanged(any())
     }
 }
