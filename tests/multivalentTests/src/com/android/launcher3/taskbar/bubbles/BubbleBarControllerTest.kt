@@ -159,6 +159,18 @@ class BubbleBarControllerTest {
         assertThat(bubbleBarViewController.isHiddenForSysui).isFalse()
     }
 
+    @Test
+    @EnableFlags(FLAG_FIX_BUBBLE_BAR_STASHING_WITH_HARDWARE_KEYBOARD)
+    fun testOnImeInsetChanged_imeDockedThenUndocked_restoresVisibility() {
+        activityContext.setImeDockedOverrideForTest(true)
+        runOnTaskbarUiThreadSync { bubbleBarController.onImeInsetChanged() }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
+
+        activityContext.setImeDockedOverrideForTest(false)
+        runOnTaskbarUiThreadSync { bubbleBarController.onImeInsetChanged() }
+        assertThat(bubbleBarViewController.isHiddenForSysui).isFalse()
+    }
+
     @TaskbarMode(TRANSIENT)
     @Test
     fun testUpdateStateForSysuiFlags_bouncerShowing() {
