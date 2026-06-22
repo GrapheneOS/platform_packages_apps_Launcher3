@@ -56,13 +56,17 @@ const val TAG = "ScalingWorkspaceRevealAnim"
 /**
  * Creates an animation where the workspace and hotseat fade in while revealing from the center of
  * the screen outwards radially. This is used in conjunction with the swipe up to home animation.
+ * `startImminent` should be set if the calling code will immininently call `start()`, and update
+ * the current launcher state animation, thus replacing state animation potentially canceled while
+ * creating this `ScalingWorkspaceRevealAnimation` instance.
  */
 class ScalingWorkspaceRevealAnim(
     private val launcher: QuickstepLauncher,
     siblingAnimation: RectFSpringAnim?,
     windowTargetRect: RectF?,
-    playAlphaReveal: Boolean = true,
-    playBlur: Boolean = true,
+    startImminent: Boolean,
+    playAlphaReveal: Boolean,
+    playBlur: Boolean,
 ) {
     companion object {
         private const val FADE_DURATION_MS = 200L
@@ -95,8 +99,16 @@ class ScalingWorkspaceRevealAnim(
         SurfaceTransactionApplier(launcher.dragLayer)
 
     init {
-        // Interrupt the current animations, if any.
-        cancelAnimations()
+        // Interrupt the current animations, if any. If the scaling reveal animation is not expected
+        // to be started calling `start`, reapply the current launcher state to ensure any launcher
+        // state set when starting the current animation gets reset. If call to `start()` is
+        // imminent, the launcher state will be updated once this animation completes (the launcher
+        // will track this animation as the current state animation).
+        if (startImminent) {
+            launcher.stateManager.cancelAnimation()
+        } else {
+            launcher.stateManager.reapplyState(true)
+        }
 
         val workspace = launcher.workspace
         val hotseat = launcher.hotseat
@@ -300,16 +312,8 @@ class ScalingWorkspaceRevealAnim(
         // Make sure to cache the current animation, so it can be properly interrupted.
         // TODO(b/367591368): ideally these animations would be refactored to be controlled
         //  centrally so each instances doesn't need to care about this coordination.
-        Animations.setOngoingAnimation(launcher.workspace, animators)
-        Animations.setOngoingAnimation(launcher.hotseat, animators)
         launcher.stateManager.setCurrentAnimation(animators, LauncherState.NORMAL)
         animators.start()
-    }
-
-    /** Interrupt the currently running animation, if any. */
-    fun cancelAnimations() {
-        Animations.cancelOngoingAnimation(launcher.workspace)
-        Animations.cancelOngoingAnimation(launcher.hotseat)
     }
 
     private fun addBlurLayer() {
