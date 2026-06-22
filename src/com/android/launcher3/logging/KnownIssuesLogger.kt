@@ -65,4 +65,13 @@ object KnownIssuesLogger {
         )
         restoreEventLogger?.logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
     }
+
+    /** Logs when Launcher fails to restore the database and falls back to a default layout. */
+    fun logRestoreDbFallback(restoreEventLogger: LauncherRestoreEventLogger?) {
+        FileLog.e(
+            TAG,
+            "Failed to verify or sanitize restored database. Falling back to default layout.",
+        )
+        restoreEventLogger?.logGenericRestoreError(RestoreError.RESTORE_DB_ERROR)
+    }
 }

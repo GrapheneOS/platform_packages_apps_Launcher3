@@ -20,10 +20,12 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.RestoreAppWidgetIds
 import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.logging.KnownIssuesLogger
 import com.android.launcher3.model.BgDataModel.ModificationSource.ModelTask
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ModelDbController
@@ -47,6 +49,7 @@ constructor(
     private val restoreStateManager: RestoreStateManager,
     private val modelWriterFactory: ModelWriterFactory,
     private val restoreAppWidgetIds: RestoreAppWidgetIds,
+    private val restoreEventLogger: LauncherRestoreEventLogger,
     private val factory: RestoreDbTask.Factory,
 ) {
 
@@ -63,6 +66,7 @@ constructor(
 
         return Consumer { dbController: ModelDbController ->
             if (!performRestore(dbController)) {
+                KnownIssuesLogger.logRestoreDbFallback(restoreEventLogger)
                 dbController.createEmptyDB()
             }
             // Set is pending to false irrespective of the result, so that it doesn't get
