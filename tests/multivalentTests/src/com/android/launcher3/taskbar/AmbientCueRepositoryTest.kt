@@ -63,6 +63,7 @@ import com.android.personalcontext.ace.client.prototype.clientaction.params.text
 import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
+import com.android.quickstep.cuebar.data.CueBarInsightProvider
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
@@ -132,6 +133,7 @@ class AmbientCueRepositoryTest {
                 ambientCueAceLogger,
                 IMMEDIATE_EXECUTOR,
                 IMMEDIATE_EXECUTOR,
+                CueBarInsightProvider(),
             )
         `when`(mockDrawable.mutate()).thenReturn(mockMutatedDrawable)
         `when`(mockTaskbarContext.getDrawable(anyInt())).thenReturn(mockDrawable)

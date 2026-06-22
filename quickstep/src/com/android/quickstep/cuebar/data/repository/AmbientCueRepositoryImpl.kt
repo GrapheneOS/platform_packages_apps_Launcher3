@@ -59,16 +59,14 @@ import android.view.autofill.AutofillManager
 import androidx.annotation.VisibleForTesting
 import com.android.cuebar.data.ActionModel
 import com.android.cuebar.data.AmbientCueActions
-import com.android.cuebar.data.IconModel
-import com.android.cuebar.data.InsightListener
-import com.android.cuebar.logger.AceLoggingContext
 import com.android.cuebar.data.AmbientCueRepository
+import com.android.cuebar.data.IconModel
+import com.android.cuebar.logger.AceLoggingContext
 import com.android.cuebar.logger.AmbientCueAceLogger
 import com.android.cuebar.logger.AmbientCueLogger
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.Ui
-import com.android.launcher3.taskbar.CueBarInsightRendererService
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
@@ -84,6 +82,7 @@ import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.cuebar.data.CueBarInsightProvider
 import com.android.systemui.shared.Flags.enableSage
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
@@ -108,7 +107,8 @@ constructor(
     private val ambientCueAceLogger: AmbientCueAceLogger,
     @Background private val bgExecutor: Executor,
     @Ui private val uiExecutor: Executor,
-) : AmbientCueRepository, InsightListener {
+    private val cueBarInsightProvider: CueBarInsightProvider,
+) : AmbientCueRepository {
 
     // Repository should not hold strong ref to TaskbarActivityContext to avoid leak.
     private val appContext = taskbarActivityContext.applicationContext
@@ -167,10 +167,12 @@ constructor(
 
     private val focusListener = AmbientCueFocusListener(WeakReference(this), bgExecutor)
 
+    private var cueBarInsightListenerCleanup: AutoCloseable? = null
+
     init {
         isDeactivated.forEach(uiExecutor) { deactivated ->
             if (deactivated) {
-                CueBarInsightRendererService.clearCache()
+                cueBarInsightProvider.clearCache()
             }
         }
     }
@@ -262,56 +264,55 @@ constructor(
         }
     }
 
-    override fun onInsightReceived(insight: PublishedContextInsight, token: RenderToken) {
-        uiExecutor.execute {
-            if (!insightEligibleForCueBar(insight.getInsight())) {
-                return@execute
-            }
-
-            val loggingContext = AceLoggingContext(insight, token)
-            val actions = mapInsightToActions(loggingContext, insight.getInsight())
-
-            val eligibleHint =
-                insight
-                    .getInsight()
-                    .originHints
-                    .map { it.contextHint }
-                    .firstOrNull { hintEligibleForCueBar(it) }
-
-            eligibleHint?.let { hint ->
-                currentHintGenerationTimestamp =
-                    when (hint) {
-                        is ContentCaptureConversationHint ->
-                            hint.conversationEvent
-                                .also { event ->
-                                    if (event is ConversationUpdateEvent) {
-                                        currentActivityId = event.conversationData?.activityId
-                                        currentAutofillId =
-                                            event.conversationData?.inputBoxAutofillId
-                                    } else if (event is ConversationExitEvent) {
-                                        currentActivityId = null
-                                        currentAutofillId = null
-                                        isDeactivated.dispatchValue(true)
-                                    }
-                                }
-                                .clientEventTimestamp
-                        is BundleHint ->
-                            hint.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
-                                Instant.ofEpochMilli(it)
-                            }
-                        else -> null
-                    }
-            }
-
-            if (actions.isNotEmpty()) {
-                // Update the current hint ID if the action is non-empty.
-                eligibleHint?.let { currentHintId = it.hintId }
-                isDeactivated.dispatchValue(false)
-            } else {
-                Log.i(TAG, "No actions, clear cuebar")
-            }
-            updateActions(AmbientCueActions(actions, loggingContext))
+    @VisibleForTesting
+    fun onInsightReceived(insight: PublishedContextInsight, token: RenderToken) {
+        if (!insightEligibleForCueBar(insight.getInsight())) {
+            return
         }
+
+        val loggingContext = AceLoggingContext(insight, token)
+        val actions = mapInsightToActions(loggingContext, insight.getInsight())
+
+        val eligibleHint =
+            insight
+                .getInsight()
+                .originHints
+                .map { it.contextHint }
+                .firstOrNull { hintEligibleForCueBar(it) }
+
+        eligibleHint?.let { hint ->
+            currentHintGenerationTimestamp =
+                when (hint) {
+                    is ContentCaptureConversationHint ->
+                        hint.conversationEvent
+                            .also { event ->
+                                if (event is ConversationUpdateEvent) {
+                                    currentActivityId = event.conversationData?.activityId
+                                    currentAutofillId =
+                                        event.conversationData?.inputBoxAutofillId
+                                } else if (event is ConversationExitEvent) {
+                                    currentActivityId = null
+                                    currentAutofillId = null
+                                    isDeactivated.dispatchValue(true)
+                                }
+                            }
+                            .clientEventTimestamp
+                    is BundleHint ->
+                        hint.dataBundle.getLong(TIMESTAMP_MILLIS_KEY).let {
+                            Instant.ofEpochMilli(it)
+                        }
+                    else -> null
+                }
+        }
+
+        if (actions.isNotEmpty()) {
+            // Update the current hint ID if the action is non-empty.
+            eligibleHint?.let { currentHintId = it.hintId }
+            isDeactivated.dispatchValue(false)
+        } else {
+            Log.i(TAG, "No actions, clear cuebar")
+        }
+        updateActions(AmbientCueActions(actions, loggingContext))
     }
 
     private fun hintEligibleForCueBar(contextHint: ContextHint): Boolean {
@@ -666,8 +667,14 @@ constructor(
             Log.d(TAG, "Ace listener register skipped: Ambient Cue setting is disabled.")
             return
         }
-        Log.d(TAG, "connectToAce: " + "connecting TO ACE and registering")
-        CueBarInsightRendererService.registerListener(this)
+        Log.d(TAG, "connectToAce: connecting TO ACE and registering")
+        cueBarInsightListenerCleanup?.close()
+        cueBarInsightListenerCleanup =
+            cueBarInsightProvider.state.forEach(uiExecutor) { insight ->
+                if (insight != null) {
+                    onInsightReceived(insight.contextInsight, insight.token)
+                }
+            }
         SystemUiProxy.INSTANCE[appContext].focusState.addListener(focusListener)
     }
 
@@ -685,15 +692,14 @@ constructor(
     }
 
     override fun disconnectFromAce() {
-        CueBarInsightRendererService.unregisterListener(this)
+        cueBarInsightListenerCleanup?.close()
+        cueBarInsightListenerCleanup = null
         backgroundScope.cancel()
         SystemUiProxy.INSTANCE[appContext].focusState.removeListener(focusListener)
     }
 
-    @VisibleForTesting
-    override fun injectTestInsightForCueBar() {
+    fun injectTestInsightForCueBar() {
         // In test, the listeners are not registered upon start up.
-        CueBarInsightRendererService.registerListener(this)
         SystemUiProxy.INSTANCE[appContext].focusState.addListener(focusListener)
         val testTitle = "Test Title"
         val testSubtitle = "Test Subtitle"
@@ -714,9 +720,7 @@ constructor(
         val mockInsight = mockInsightBuilder.addOriginHint(signedHint).build()
         val publishedInsight = PublishedContextInsight(mockInsight, UUID.randomUUID())
         val token = RenderToken(UUID.randomUUID(), "test_tag")
-        CueBarInsightRendererService.cachedInsight = publishedInsight
-        CueBarInsightRendererService.cachedToken = token
-        onInsightReceived(publishedInsight, token)
+        cueBarInsightProvider.onInsightReceived(publishedInsight, token)
     }
 
     private fun applyGradientToDrawable(
