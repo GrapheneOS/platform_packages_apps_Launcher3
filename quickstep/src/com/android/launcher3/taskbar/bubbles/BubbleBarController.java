@@ -140,6 +140,9 @@ public class BubbleBarController {
 
     private boolean mIsImeVisible = false;
     private boolean mIsImeDocked = true;
+    private boolean mBarHiddenForSysui = false;
+    private boolean mHandleHiddenForSysui = false;
+
     /**
      * Similar to {@link BubbleBarUpdate} but rather than {@link BubbleInfo}s it uses
      * {@link BubbleBarBubble}s so that it can be used to update the views.
@@ -286,13 +289,19 @@ public class BubbleBarController {
     public void updateStateForSysuiFlags(@SystemUiStateFlags long flags) {
         mIsImeVisible = (flags & SYSUI_STATE_IME_VISIBLE) != 0 && mIsImeDocked;
 
-        boolean hideBubbleBar = (flags & MASK_HIDE_BUBBLE_BAR) != 0 || mIsImeVisible;
-        boolean hideHandleView = (flags & MASK_HIDE_HANDLE_VIEW) != 0 || mIsImeVisible;
-        updateHiddenState(hideBubbleBar, hideHandleView);
+        mBarHiddenForSysui = (flags & MASK_HIDE_BUBBLE_BAR) != 0;
+        mHandleHiddenForSysui = (flags & MASK_HIDE_HANDLE_VIEW) != 0;
+        applyHiddenState();
 
         boolean sysuiLocked = (flags & MASK_SYSUI_LOCKED) != 0;
         mBubbleStashController.setSysuiLocked(sysuiLocked);
         mBubbleBarViewController.setSysuiLocked(sysuiLocked);
+    }
+
+    private void applyHiddenState() {
+        boolean hideBubbleBar = mBarHiddenForSysui || mIsImeVisible;
+        boolean hideHandleView = mHandleHiddenForSysui || mIsImeVisible;
+        updateHiddenState(hideBubbleBar, hideHandleView);
     }
 
     private void updateHiddenState(boolean hideBubbleBar, boolean hideHandleView) {
@@ -326,7 +335,14 @@ public class BubbleBarController {
         mIsImeDocked = isImeDocked();
         if (mIsImeDocked && !mIsImeVisible) {
             mIsImeVisible = true;
-            updateHiddenState(true, true);
+            applyHiddenState();
+        } else if (!mIsImeDocked && mIsImeVisible) {
+            // Window Manager can temporarily dispatch stale IME insets even though the IME is
+            // logically hidden. This transient state falsely triggers the docked check above. We
+            // handle the recovery here once the correct inset is dispatched a few frames later,
+            // restoring the bubble bar visibility.
+            mIsImeVisible = false;
+            applyHiddenState();
         }
     }
 
