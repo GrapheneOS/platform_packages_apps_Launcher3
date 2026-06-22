@@ -291,8 +291,6 @@ constructor(
 
     private var recentTasksChangedListenerClosable: SafeCloseable? = null
 
-    // TODO(b/343291428): add TaskVisualsChangListener as well (for calendar/clock?)
-
     // Used to keep track of the last requested task list ID, so that we do not request to load the
     // tasks again if we have already requested it and the task list has not changed
     private var taskListChangeId = -1
