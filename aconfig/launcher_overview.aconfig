@@ -119,7 +119,7 @@ flag {
 }
 
 flag {
-    name: "enable_dismiss_widget_picker_as_system_dialog"
+    name: "dismiss_widget_picker_as_system_dialog"
     namespace: "launcher_overview"
     description: "Dismiss widget picker on close system dialog broadcast"
     bug: "500144124"

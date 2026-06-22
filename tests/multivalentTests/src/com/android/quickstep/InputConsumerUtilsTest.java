@@ -16,7 +16,7 @@
 
 package com.android.quickstep;
 
-import static com.android.launcher3.Flags.FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG;
+import static com.android.launcher3.Flags.FLAG_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG;
 import static com.android.launcher3.Flags.FLAG_ENABLE_MOUSE_INTERACTION_CHANGES;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
@@ -368,7 +368,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    @EnableFlags(FLAG_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
     public void testNewBaseConsumer_widgetPickerIsOpen_returnsLauncherInputConsumer() {
         when(mContainerInterface.isStarted()).thenReturn(true);
         when(mWidgetPickerTracker.isWidgetPickerOpen()).thenReturn(true);
