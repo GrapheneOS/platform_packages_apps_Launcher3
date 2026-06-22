@@ -22,8 +22,13 @@ import android.view.View.VISIBLE
 import android.view.View.Visibility
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.dragndrop.SystemDragItemInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -91,10 +96,84 @@ class HotseatTest {
     }
 
     @Test
-    fun testIsValidDropTargetWithSystemDrag() {
+    fun testIsValidDropTargetForDragWithSystemDragItemInfo() {
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_APPLICATION },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = true,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_APP_GROUP },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = true,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FOLDER },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = true,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_DEEP_SHORTCUT },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = true,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_SYSTEM_DRAG },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = false,
+        )
+
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FOLDER },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = false,
+        )
+    }
+
+    @Test
+    fun testIsValidDropTargetForDragWithEmptySystemDragItemInfo() {
         testIsValidDropTarget(
             dragInfo = SystemDragItemInfo(),
             shortcutAndWidgetContainer = createShortcutAndWidgetContainer(VISIBLE),
+            expected = false,
+        )
+    }
+
+    @Test
+    fun testIsValidDropTargetForDragWithSystemDragItemInfo_hiddenHotseat() {
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_APPLICATION },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_APP_GROUP },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FOLDER },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_DEEP_SHORTCUT },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FOLDER },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
+            expected = false,
+        )
+        testIsValidDropTarget(
+            dragInfo = SystemDragItemInfo().apply { itemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE },
+            shortcutAndWidgetContainer = createShortcutAndWidgetContainer(INVISIBLE),
             expected = false,
         )
     }
