@@ -878,3 +878,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+  name: "enable_smooth_taskbar_transition_on_unlock"
+  namespace: "launcher"
+  description: "Enables a smooth transition for the taskbar when transitioning from the lock screen to the home screen."
+  bug: "525082045"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
