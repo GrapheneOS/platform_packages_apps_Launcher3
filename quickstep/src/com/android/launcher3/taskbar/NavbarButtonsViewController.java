@@ -98,6 +98,7 @@ import android.widget.LinearLayout;
 import android.widget.Space;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.LauncherAnimUtils;
@@ -1552,7 +1553,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         return (int) navBarTargetStartX - mNavButtonContainer.getLeft();
     }
 
-    private float getImeSwitcherTranslationX(BubbleBarLocation location) {
+    @VisibleForTesting
+    float getImeSwitcherTranslationX(BubbleBarLocation location) {
         if (!mContext.isUserSetupComplete()) {
             // Skip additional translations on the nav bar container while in SUW layout
             return 0;

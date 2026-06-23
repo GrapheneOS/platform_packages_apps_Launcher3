@@ -178,6 +178,30 @@ class NavbarButtonsViewControllerTest {
 
     @Test
     @TaskbarMode(THREE_BUTTONS)
+    @EnableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
+    fun bubbleBarLocationUpdated_bubbleOnLeft_rtl_translatesImeSwitcherToEnd() {
+        runOnTaskbarUiThreadSync {
+            val startContextualContainer = setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            navbarButtonsViewController.onBubbleBarLocationUpdated(BubbleBarLocation.LEFT)
+            assertThat(startContextualContainer.translationX).isEqualTo(EXPECTED_TRANSLATION_X)
+        }
+    }
+
+    @Test
+    @TaskbarMode(THREE_BUTTONS)
+    @EnableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
+    fun bubbleBarLocationUpdated_bubbleOnRight_rtl_doesNotTranslateImeSwitcher() {
+        runOnTaskbarUiThreadSync {
+            val startContextualContainer = setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            navbarButtonsViewController.onBubbleBarLocationUpdated(BubbleBarLocation.RIGHT)
+            assertThat(startContextualContainer.translationX).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    @TaskbarMode(THREE_BUTTONS)
     @DisableFlags(FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBBLE)
     fun bubbleBarLocationUpdated_flagDisabled_doesNotTranslateImeSwitcher() {
         runOnTaskbarUiThreadSync {
@@ -276,5 +300,53 @@ class NavbarButtonsViewControllerTest {
         val imeBgAlpha =
             taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
         assertThat(imeBgAlpha).isEqualTo(1f)
+    }
+
+    @Test
+    fun getImeSwitcherTranslationX_ltr_bubbleOnRight_returnsOffset() {
+        runOnTaskbarUiThreadSync {
+            setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_LTR
+
+            val translationX =
+                navbarButtonsViewController.getImeSwitcherTranslationX(BubbleBarLocation.RIGHT)
+            assertThat(translationX).isEqualTo(EXPECTED_TRANSLATION_X)
+        }
+    }
+
+    @Test
+    fun getImeSwitcherTranslationX_ltr_bubbleOnLeft_returnsZero() {
+        runOnTaskbarUiThreadSync {
+            setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_LTR
+
+            val translationX =
+                navbarButtonsViewController.getImeSwitcherTranslationX(BubbleBarLocation.LEFT)
+            assertThat(translationX).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    fun getImeSwitcherTranslationX_rtl_bubbleOnLeft_returnsOffset() {
+        runOnTaskbarUiThreadSync {
+            setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_RTL
+
+            val translationX =
+                navbarButtonsViewController.getImeSwitcherTranslationX(BubbleBarLocation.LEFT)
+            assertThat(translationX).isEqualTo(EXPECTED_TRANSLATION_X)
+        }
+    }
+
+    @Test
+    fun getImeSwitcherTranslationX_rtl_bubbleOnRight_returnsZero() {
+        runOnTaskbarUiThreadSync {
+            setupContainerBoundsAndGetStartContextualContainer()
+            taskbarActivityContext.dragLayer.layoutDirection = View.LAYOUT_DIRECTION_RTL
+
+            val translationX =
+                navbarButtonsViewController.getImeSwitcherTranslationX(BubbleBarLocation.RIGHT)
+            assertThat(translationX).isEqualTo(0f)
+        }
     }
 }
