@@ -18,6 +18,7 @@ package com.android.quickstep.fallback;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
 import static com.android.launcher3.Flags.enableRecentsWindowLivetileFix;
+import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.fallback.RecentsState.DEFAULT;
 import static com.android.quickstep.fallback.RecentsState.MODAL_TASK;
@@ -143,7 +144,8 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
                         return Unit.INSTANCE;
                     });
                     mDismissUtils.play(animatorSet, dismissSpringSet);
-                    if (enableRecentsWindowLivetileFix()) {
+                    if (enableRecentsWindowLivetileFix()
+                            && !finishSyntheticTransitionInOverview()) {
                         animatorSet.addListener(AnimatorListeners.forEndCallback(
                                 () -> finishRecentsAnimation(/* toHome= */ false, () -> {})));
                     }
@@ -154,12 +156,13 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
 
     @Override
     public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
-            RecentsAnimationTargets recentsAnimationTargets) {
+            RecentsAnimationTargets recentsAnimationTargets, boolean isSyntheticTransition) {
         if (mCurrentGestureEndTarget == GestureState.GestureEndTarget.HOME) {
             // Clean-up logic that occurs when recents is no longer in use/visible.
             reset();
         }
-        super.onGestureAnimationEnd(recentsAnimationController, recentsAnimationTargets);
+        super.onGestureAnimationEnd(recentsAnimationController, recentsAnimationTargets,
+                isSyntheticTransition);
     }
 
     @Override

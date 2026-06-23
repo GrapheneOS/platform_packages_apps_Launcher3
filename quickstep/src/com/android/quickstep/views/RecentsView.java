@@ -39,6 +39,7 @@ import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRES
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableOverviewPagination;
+import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION;
 import static com.android.launcher3.Utilities.EDGE_NAV_BAR;
 import static com.android.launcher3.Utilities.debugLog;
@@ -57,6 +58,7 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
 import static com.android.quickstep.BaseContainerInterface.getTaskDimension;
+import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.TaskUtils.checkCurrentOrManagedUserId;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.toRecentsState;
 import static com.android.quickstep.util.ExternalDisplaysKt.isExternalDisplay;
@@ -2711,7 +2713,7 @@ public abstract class RecentsView<
      * Called when a gesture from an app has finished, and the animation to the target has ended.
      */
     public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
-            RecentsAnimationTargets recentsAnimationTargets) {
+            RecentsAnimationTargets recentsAnimationTargets, boolean isSyntheticTransition) {
         if (delayHandoffRecentsTargets()) {
             setRecentsAnimationTargets(recentsAnimationController, recentsAnimationTargets);
         }
@@ -2721,12 +2723,25 @@ public abstract class RecentsView<
         }
 
         setEnableFreeScroll(true);
-        setEnableDrawingLiveTile(mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS);
+
+        boolean enableDrawingLiveTile;
+        if (mCurrentGestureEndTarget == RECENTS) {
+            if (finishSyntheticTransitionInOverview() && isSyntheticTransition) {
+                finishRecentsAnimation(/* toHome= */ true, /* onFinishComplete= */ null);
+                enableDrawingLiveTile = false;
+            } else {
+                enableDrawingLiveTile = true;
+            }
+        } else {
+            enableDrawingLiveTile = false;
+        }
+        setEnableDrawingLiveTile(enableDrawingLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         }
+
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
         setTaskIconVisible(true);
@@ -5466,7 +5481,7 @@ public abstract class RecentsView<
 
     protected boolean showAsFullscreen() {
         return mOverviewFullscreenEnabled
-                && mCurrentGestureEndTarget != GestureState.GestureEndTarget.RECENTS;
+                && mCurrentGestureEndTarget != RECENTS;
     }
 
     public void cleanupRemoteTargets() {

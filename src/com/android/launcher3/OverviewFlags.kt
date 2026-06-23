@@ -50,4 +50,7 @@ object OverviewFlags {
 
     @JvmStatic
     fun enableDismissWidgetPickerAsSystemDialog() = Flags.dismissWidgetPickerAsSystemDialog()
+
+    @JvmStatic
+    fun finishSyntheticTransitionInOverview() = Flags.finishSyntheticTransitionInOverview()
 }
