@@ -201,6 +201,10 @@ public class SplitSelectStateController {
     private Pair<InstanceId, com.android.launcher3.logging.InstanceId> mSessionInstanceIds;
 
     private boolean mIsDestroyed = false;
+    /** The corner radius of the window. */
+    private final float mCornerRadius;
+    /** The inner corner radius of the split divider. */
+    private final float mDividerInnerCornerRadius;
 
     private RecentsWindowManager mRecentsWindowManager;
 
@@ -243,6 +247,9 @@ public class SplitSelectStateController {
                 mContainer.asContext(), splitScreenUiState);
         mSplitScreenAppResolver = splitScreenAppResolver;
         mSplitFromRunningTaskController = splitFromRunningTaskController;
+        mCornerRadius = QuickStepContract.getWindowCornerRadius(mContainer.asContext());
+        mDividerInnerCornerRadius = SplitCornerRadiusUtil.INSTANCE.getDividerInnerCornerRadius(
+                mContainer.asContext());
     }
 
     public void onDestroy() {
@@ -901,7 +908,7 @@ public class SplitSelectStateController {
             };
 
             MAIN_EXECUTOR.execute(() -> {
-                if (mIsDestroyed || mContainer == null) {
+                if (mIsDestroyed) {
                     Log.w(TAG, "startAnimation: Activity destroyed before starting animation");
                     finishAdapter.run();
                     cleanup(false /*success*/);
@@ -929,9 +936,8 @@ public class SplitSelectStateController {
                             finishAdapter.run();
                             cleanup(true /*success*/);
                         },
-                        QuickStepContract.getWindowCornerRadius(mContainer.asContext()),
-                        SplitCornerRadiusUtil.INSTANCE.getDividerInnerCornerRadius(
-                                mContainer.asContext()));
+                        mCornerRadius,
+                        mDividerInnerCornerRadius);
             });
         }
 
