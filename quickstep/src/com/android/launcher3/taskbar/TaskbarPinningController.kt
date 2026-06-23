@@ -185,6 +185,8 @@ class TaskbarPinningController(private val context: TaskbarActivityContext) :
         }
     }
 
+    fun isTaskbarPinningAnimationRunning(): Boolean = isAnimatingTaskbarPinning
+
     override fun dumpLogs(prefix: String, pw: PrintWriter) {
         pw.println(prefix + "TaskbarPinningController:")
         pw.println("$prefix\tisAnimatingTaskbarPinning=$isAnimatingTaskbarPinning")
