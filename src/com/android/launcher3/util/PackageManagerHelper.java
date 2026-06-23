@@ -194,4 +194,19 @@ public class PackageManagerHelper {
             case null, default -> null;
         };
     }
+
+    /**
+     * Returns whether the target app is installed and enabled for a given user.
+     */
+    public static boolean isPackageEnabled(@NonNull Context context, @Nullable String packageName,
+            @NonNull UserHandle user) {
+        if (packageName == null) {
+            return false;
+        }
+        try {
+            return context.getSystemService(LauncherApps.class).isPackageEnabled(packageName, user);
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }

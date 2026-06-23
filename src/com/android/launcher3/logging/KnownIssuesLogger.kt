@@ -18,6 +18,7 @@ package com.android.launcher3.logging
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 
 /**
  * Utility class to log information about known issues or recurring regressions. This provides a
@@ -73,5 +74,17 @@ object KnownIssuesLogger {
             "Failed to verify or sanitize restored database. Falling back to default layout.",
         )
         restoreEventLogger?.logGenericRestoreError(RestoreError.RESTORE_DB_ERROR)
+    }
+
+    /**
+     * Logs when a restored widget is determined to be in a "zombie" state. This occurs when the
+     * provider app is installed and its widget receiver component exists, but AppWidgetManager
+     * returns null AppWidgetInfo, causing Launcher to delete it.
+     *
+     * See b/483187133 for context.
+     */
+    fun logZombieWidget(info: LauncherAppWidgetInfo) {
+        val provider = info.providerName?.flattenToShortString() ?: "unknown"
+        FileLog.e(TAG, "Restored widget is a zombie! ID=${info.appWidgetId}, Provider=$provider")
     }
 }
