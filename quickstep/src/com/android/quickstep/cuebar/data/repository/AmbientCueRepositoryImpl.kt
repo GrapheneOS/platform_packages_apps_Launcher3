@@ -84,6 +84,7 @@ import com.android.quickstep.FocusState
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.cuebar.data.CueBarInsightProvider
 import com.android.systemui.shared.Flags.enableSage
+import com.android.systemui.shared.system.ActivityManagerWrapper
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
 import java.lang.ref.WeakReference
@@ -173,6 +174,19 @@ constructor(
         isDeactivated.forEach(uiExecutor) { deactivated ->
             if (deactivated) {
                 cueBarInsightProvider.clearCache()
+            }
+        }
+        backgroundScope.launch {
+            val taskInfo = ActivityManagerWrapper.getInstance().runningTask
+            if (taskInfo != null) {
+                withContext(uiExecutor.asCoroutineDispatcher()) {
+                    if (_globallyFocusedTaskId.value == INVALID_TASK_ID) {
+                        _globallyFocusedTaskId.dispatchValue(taskInfo.taskId)
+                        _frontTaskPackageName.dispatchValue(
+                            taskInfo.baseIntent?.component?.packageName ?: ""
+                        )
+                    }
+                }
             }
         }
     }
@@ -288,8 +302,7 @@ constructor(
                             .also { event ->
                                 if (event is ConversationUpdateEvent) {
                                     currentActivityId = event.conversationData?.activityId
-                                    currentAutofillId =
-                                        event.conversationData?.inputBoxAutofillId
+                                    currentAutofillId = event.conversationData?.inputBoxAutofillId
                                 } else if (event is ConversationExitEvent) {
                                     currentActivityId = null
                                     currentAutofillId = null
