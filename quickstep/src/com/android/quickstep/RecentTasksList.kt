@@ -232,6 +232,21 @@ constructor(
         return requestLoadId
     }
 
+    /**
+     * Synchronously fetches a task by its ID, reusing cached list if available.
+     *
+     * @param taskId The task ID to look up
+     * @return The task object, or null if not found
+     */
+    @Synchronized
+    fun getTaskById(taskId: Int): Task? {
+        if (!resultsUi.isValidForRequest(changeId, /* loadKeysOnly= */ false)) {
+            resultsUi = loadTasksInBackground(Int.MAX_VALUE, changeId, /* loadKeysOnly= */ false)
+            resultsBg = resultsUi
+        }
+        return resultsUi.firstNotNullOfOrNull { it.getTaskById(taskId) }
+    }
+
     /** @return Whether the provided [changeId] is the latest recent tasks list id. */
     @Synchronized fun isTaskListValid(changeId: Int): Boolean = this.changeId == changeId
 

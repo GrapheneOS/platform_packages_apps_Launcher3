@@ -197,9 +197,6 @@ object AllAppsItemCustomActionsListener : BaseItemCustomActionsListener() {
     override fun onOpenPopupMenu(target: View, btv: BubbleTextView?, actionTrigger: ActionTrigger) {
         if (btv == null) return
 
-        // Allow the view to handle its own popup menu if it has a custom implementation.
-        if (btv.showPopup() != null) return
-
         when (actionTrigger) {
             ActionTrigger.RIGHT_CLICK_EVENT ->
                 TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onAllAppsItemRightClick")

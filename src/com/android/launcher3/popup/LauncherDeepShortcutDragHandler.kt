@@ -15,67 +15,42 @@
  */
 package com.android.launcher3.popup
 
-import android.graphics.PointF
 import android.view.View
-import androidx.core.graphics.toPoint
 import com.android.launcher3.AbstractFloatingView.TYPE_FOLDER
 import com.android.launcher3.AbstractFloatingView.closeOpenContainer
-import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.graphics.DragPreviewProvider
 import com.android.launcher3.model.data.ItemInfoWithIcon
-import com.android.launcher3.popup.ui.DeepShortcutPressEvent
-import com.android.launcher3.shortcuts.ShortcutDragPreviewProvider
 import com.android.launcher3.touch.ItemLongClickListener
 
 /** Handles dragging deep shortcuts from the launcher. */
 class LauncherDeepShortcutDragHandler(
     private val launcher: Launcher,
     private val container: PopupContainer<*>,
-) : DeepShortcutDragHandler {
+) : DeepShortcutDragHandler(launcher) {
 
-    override fun onDeepShortcutLongPress(
+    override fun canStartDrag(): Boolean = ItemLongClickListener.canStartDrag(launcher)
+
+    override fun getIconSize(): Int = activity.deviceProfile.workspaceProfile.iconSizePx
+
+    override fun startDrag(
+        view: View,
         itemInfo: ItemInfoWithIcon,
-        event: DeepShortcutPressEvent,
+        previewProvider: DragPreviewProvider,
+        options: DragOptions,
     ) {
-        if (!ItemLongClickListener.canStartDrag(launcher)) {
-            return
-        }
-        if ((itemInfo.runtimeStatusFlags and (ItemInfoWithIcon.FLAG_NOT_PINNABLE)) != 0) {
-            return
-        }
-
-        val dragLayerPositionInWindow = IntArray(2)
-        launcher.dragLayer.getLocationInWindow(dragLayerPositionInWindow)
-        val touchPointInDragLayer =
-            PointF(
-                event.offset.x - dragLayerPositionInWindow[0],
-                event.offset.y - dragLayerPositionInWindow[1],
-            )
-
-        val iconSize = launcher.deviceProfile.workspaceProfile.iconSizePx
-        val iconShift = PointF(touchPointInDragLayer.x - iconSize / 2, touchPointInDragLayer.y)
-
-        val dummyIconView = BubbleTextView(launcher)
-        dummyIconView.visibility = View.INVISIBLE
-        dummyIconView.applyFromItemInfoWithIcon(itemInfo)
-        dummyIconView.background =
-            itemInfo.newIcon(launcher).apply { setBounds(0, 0, iconSize, iconSize) }
-
-        launcher.dragLayer.addView(dummyIconView)
-        val previewProvider = ShortcutDragPreviewProvider(dummyIconView, iconShift.toPoint())
-        val draggableView = DraggableView.ofType(DraggableView.DRAGGABLE_ICON)
         launcher.workspace.beginDragShared(
-            dummyIconView,
-            draggableView,
+            view,
+            DraggableView.ofType(DraggableView.DRAGGABLE_ICON),
             container,
             itemInfo,
             previewProvider,
-            DragOptions().apply { isMouseDrag = event.isMouseDrag },
+            options,
         )
 
         // TODO: support dragging from within folder without having to close it
-        closeOpenContainer(launcher, TYPE_FOLDER)
+        closeOpenContainer(activity, TYPE_FOLDER)
     }
 }

@@ -68,7 +68,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -154,9 +153,7 @@ fun PopupMenuItem(
                             onClick = onClick,
                             onLongClick = null,
                         )
-                        .semantics {
-                            role = Role.Button
-                        }
+                        .semantics { role = Role.Button }
                         .then(
                             if (onLongClick != null) {
                                 Modifier.pointerInput(Unit) {
@@ -166,11 +163,11 @@ fun PopupMenuItem(
                                                 HapticFeedbackType.LongPress
                                             )
                                             val position =
-                                                layoutCoordinates?.positionInWindow()
-                                                    ?: Offset.Zero
+                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
                                             onLongClick.invoke(
                                                 DeepShortcutPressEvent(
-                                                    position + offset,
+                                                    iconPosition = position,
+                                                    touchPosition = offset,
                                                     isMouseDrag,
                                                 )
                                             )
@@ -364,10 +361,11 @@ fun DeepShortcutMenuItem(
                 {
                     val isAddHovered by addInteractionSource.collectIsHoveredAsState()
                     val isAddFocused by addInteractionSource.collectIsFocusedAsState()
-                    val addButtonContentDesc = stringResource(
-                        R.string.action_add_shortcut_to_workspace,
-                        shortcut.title.toString()
-                    )
+                    val addButtonContentDesc =
+                        stringResource(
+                            R.string.action_add_shortcut_to_workspace,
+                            shortcut.title.toString(),
+                        )
                     Surface(
                         onClick = { onAddButtonClick(shortcut) },
                         modifier =

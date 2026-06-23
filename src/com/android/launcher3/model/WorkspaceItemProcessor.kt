@@ -49,6 +49,7 @@ import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.logging.KnownIssuesLogger
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -430,7 +431,6 @@ class WorkspaceItemProcessor(
             }
             if (
                 (c.restoreFlag != 0 ||
-                    Flags.enableSupportForArchiving() &&
                         activityInfo != null &&
                         activityInfo.applicationInfo.isArchived) && !TextUtils.isEmpty(targetPkg)
             ) {
@@ -442,8 +442,7 @@ class WorkspaceItemProcessor(
                             ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE.inv()
                 } else if (
                     activityInfo == null ||
-                        (Flags.enableSupportForArchiving() &&
-                            activityInfo.applicationInfo.isArchived)
+                        activityInfo.applicationInfo.isArchived
                 ) {
                     // For archived apps, include progress info in case there is
                     // a pending install session post restart of device.
@@ -579,6 +578,9 @@ class WorkspaceItemProcessor(
         )
         when (inflationResult.type) {
             WidgetInflater.TYPE_DELETE -> {
+                if (inflationResult.restoreErrorType == RestoreError.ZOMBIE_WIDGET) {
+                    KnownIssuesLogger.logZombieWidget(appWidgetInfo)
+                }
                 c.markDeleted(
                     inflationResult.reason,
                     inflationResult.restoreErrorType,

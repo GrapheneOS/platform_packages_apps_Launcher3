@@ -257,8 +257,6 @@ constructor(
             PopupType.NONE -> null
         }
 
-    fun <T : ActivityContext> castFactory(): Factory<T> = this as Factory<T>
-
     enum class PopupType {
         NONE,
         PIN,

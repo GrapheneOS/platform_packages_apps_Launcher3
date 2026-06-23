@@ -100,6 +100,7 @@ import com.android.quickstep.DisplayModel;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsActivity;
 import com.android.quickstep.SystemUiProxy;
+import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl;
 import com.android.quickstep.dagger.SysUIConnectionSingleton;
 import com.android.quickstep.util.ContextualSearchInvoker;
 import com.android.quickstep.util.SystemUiFlagUtils;
@@ -865,7 +866,9 @@ public class TaskbarManagerImpl {
 
     @VisibleForTesting
     protected void injectTestInsights() {
-        mAmbientCueRepository.injectTestInsightForCueBar();
+        if (mAmbientCueRepository instanceof AmbientCueRepositoryImpl) {
+            ((AmbientCueRepositoryImpl) mAmbientCueRepository).injectTestInsightForCueBar();
+        }
     }
 
     /** Called when the SysUI flags for a given display change. */

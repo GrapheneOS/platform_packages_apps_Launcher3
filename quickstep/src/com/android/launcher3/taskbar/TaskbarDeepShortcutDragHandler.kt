@@ -15,57 +15,42 @@
  */
 package com.android.launcher3.taskbar
 
-import android.view.LayoutInflater
 import android.view.View
-import com.android.launcher3.R
 import com.android.launcher3.dragndrop.DragOptions
+import com.android.launcher3.graphics.DragPreviewProvider
 import com.android.launcher3.model.data.ItemInfoWithIcon
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.DeepShortcutDragHandler
-import com.android.launcher3.popup.PopupContainer
-import com.android.launcher3.popup.ui.DeepShortcutPressEvent
-import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.views.BaseDragLayer
 
 /** Handles dragging deep shortcuts from the taskbar. */
-class TaskbarDeepShortcutDragHandler(private val context: BaseTaskbarContext) :
-    DeepShortcutDragHandler {
-    override fun onDeepShortcutLongPress(
+class TaskbarDeepShortcutDragHandler(activity: BaseTaskbarContext) :
+    DeepShortcutDragHandler(activity) {
+
+    override fun canStartDrag(): Boolean = !activity.dragController.isDragging
+
+    override fun getIconSize(): Int = activity.deviceProfile.taskbarProfile.iconSize
+
+    override fun startDrag(
+        view: View,
         itemInfo: ItemInfoWithIcon,
-        event: DeepShortcutPressEvent,
+        previewProvider: DragPreviewProvider,
+        options: DragOptions,
     ) {
-        if (context.dragController.isDragging) {
-            return
-        }
-
-        if ((itemInfo.runtimeStatusFlags and (ItemInfoWithIcon.FLAG_NOT_PINNABLE)) != 0) {
-            return
-        }
-
-        val container = PopupContainer.getOpen(context) ?: return
-
-        val iconSize = context.deviceProfile.taskbarProfile.iconSize
-
-        // Create a dummy DeepShortcutView to use the existing drag logic in TaskbarDragController.
-        val shortcutView =
-            LayoutInflater.from(context).inflate(R.layout.deep_shortcut, container, false)
-                as DeepShortcutView
-        shortcutView.bubbleText.applyFromWorkspaceItem(itemInfo as WorkspaceItemInfo)
-        shortcutView.iconView.background = shortcutView.bubbleText.icon
-
-        shortcutView.visibility = View.INVISIBLE
+        val iconSize = getIconSize()
+        val pos = intArrayOf(0, 0)
+        previewProvider.getScaleAndPosition(view, pos)
         val lp =
             BaseDragLayer.LayoutParams(iconSize, iconSize).apply {
-                x = (event.offset.x - iconSize / 2).toInt()
-                y = (event.offset.y - iconSize).toInt()
+                x = pos[0] - iconSize / 2
+                y = pos[1] - iconSize
                 customPosition = true
             }
-        context.dragLayer.addView(shortcutView, lp)
+        activity.dragLayer.addView(view, lp)
 
-        (context.dragController as TaskbarDragController).startDragOnLongClickWithOptions(
-            shortcutView,
-            /*iconShift*/ null,
-            DragOptions().apply { isMouseDrag = event.isMouseDrag },
+        (activity.dragController as TaskbarDragController).startDragOnLongClick(
+            view,
+            previewProvider,
+            options,
         )
     }
 }

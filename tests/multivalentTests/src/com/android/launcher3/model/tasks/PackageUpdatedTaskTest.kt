@@ -22,11 +22,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Process.myUserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AppFilter
-import com.android.launcher3.Flags
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -134,7 +132,6 @@ class PackageUpdatedTaskTest {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun `OP_ADD triggers model callbacks and adds new items to AllAppsList`() {
         modelState.dataModel.addItems(context, listOf(expectedWorkspaceItem), ModelTask)
         val appUpdates = modelState.appsRepo.appsListStateRef.trackUpdate()
@@ -159,7 +156,6 @@ class PackageUpdatedTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun `OP_ADD clears download progress flags when restoring promise icon`() {
         expectedWorkspaceItem.apply {
             status = WorkspaceItemInfo.FLAG_RESTORED_ICON
@@ -180,7 +176,6 @@ class PackageUpdatedTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun `OP_UPDATE triggers model callbacks and updates items in AllAppsList`() {
         modelState.dataModel.addItems(context, listOf(expectedWorkspaceItem), ModelTask)
         val appUpdates = modelState.appsRepo.appsListStateRef.trackUpdate()

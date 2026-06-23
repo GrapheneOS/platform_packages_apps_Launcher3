@@ -23,6 +23,7 @@ import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreErr
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.util.PackageManagerHelper
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -68,6 +69,17 @@ constructor(
                 if (item.appWidgetId <= LauncherAppWidgetInfo.CUSTOM_WIDGET_ID) {
                     removalReason = "CustomWidgetManager cannot find provider from that widget id."
                     logReason = RestoreError.INVALID_CUSTOM_WIDGET_ID
+                } else if (
+                    !item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY) &&
+                        PackageManagerHelper.isPackageEnabled(
+                            context,
+                            item.providerName?.packageName,
+                            item.user,
+                        )
+                ) {
+                    removalReason =
+                        "AppWidgetManager returned null for installed provider (Zombie Widget)."
+                    logReason = RestoreError.ZOMBIE_WIDGET
                 } else {
                     removalReason =
                         ("AppWidgetManager cannot find provider for that widget id." +

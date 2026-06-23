@@ -133,6 +133,7 @@ constructor(
             // NOTE: When drag started is received [params] may not yet have been initialized so it
             // may be necessary to initialize [itemTypeHint] on the first drag update.
             DragEvent.ACTION_DRAG_STARTED,
+            DragEvent.ACTION_DRAG_ENTERED,
             DragEvent.ACTION_DRAG_LOCATION ->
                 (params?.dragInfo as? SystemDragItemInfo)?.apply {
                     itemTypeHint = itemTypeHint ?: event.clipDescription.toItemTypeHint()

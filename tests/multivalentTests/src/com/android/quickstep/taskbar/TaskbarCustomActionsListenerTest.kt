@@ -28,7 +28,6 @@ import com.android.launcher3.touch.CustomActionsListener.Companion.ACTION_LAUNCH
 import com.android.launcher3.touch.CustomActionsListener.Companion.ACTION_POPUP_MENU
 import com.android.launcher3.touch.CustomActionsListener.Companion.ACTION_START_DRAG
 import com.android.launcher3.views.BubbleTextHolder
-import com.android.launcher3.views.OptionsPopupView
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,14 +87,6 @@ class TaskbarCustomActionsListenerTest : TaskbarBaseTestCase() {
     fun performActions_actionPopupMenu_showsPopup() {
         listener.performActions(bubbleTextView, ACTION_POPUP_MENU)
         verify(taskbarActivityContext).showPopupMenuForIcon(bubbleTextView)
-    }
-
-    @Test
-    fun performActions_actionPopupMenu_bubbleTextViewShowsPopup_doesNotShowTaskbarPopup() {
-        whenever(bubbleTextView.showPopup()).thenReturn(mock(OptionsPopupView::class.java))
-
-        listener.performActions(bubbleTextView, ACTION_POPUP_MENU)
-        verify(taskbarActivityContext, never()).showPopupMenuForIcon(bubbleTextView)
     }
 
     @Test

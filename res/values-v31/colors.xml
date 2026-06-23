@@ -59,8 +59,8 @@
     <color name="home_settings_track_on_color">@color/materialColorPrimary</color>
     <color name="home_settings_track_off_color">@color/materialColorOutline</color>
 
-    <color name="workspace_accent_color_light">@android:color/system_accent1_100</color>
-    <color name="workspace_accent_color_dark">@android:color/system_accent1_900</color>
+    <color name="workspace_accent_color_light">@color/materialColorSecondaryFixed</color>
+    <color name="workspace_accent_color_dark">@color/materialColorSecondaryFixed</color>
     <color name="workspace_surface_color">@android:color/system_accent1_100</color>
     <color name="drop_target_hover_text_color_light">@android:color/system_accent1_900</color>
     <color name="drop_target_hover_text_color_dark">@android:color/system_accent1_100</color>

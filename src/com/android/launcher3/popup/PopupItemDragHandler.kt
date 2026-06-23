@@ -68,16 +68,14 @@ class LauncherPopupItemDragHandler(
         val draggableView = DraggableView.ofType(DraggableView.DRAGGABLE_ICON)
         val itemInfo = sv.finalInfo
         itemInfo.container = LauncherSettings.Favorites.CONTAINER_SHORTCUTS
-        val dv =
-            mLauncher.workspace.beginDragShared(
-                sv.iconView,
-                draggableView,
-                mContainer,
-                itemInfo,
-                ShortcutDragPreviewProvider(sv.iconView, iconShift),
-                DragOptions(),
-            )
-        dv.animateShift(-iconShift.x, -iconShift.y)
+        mLauncher.workspace.beginDragShared(
+            sv.iconView,
+            draggableView,
+            mContainer,
+            itemInfo,
+            ShortcutDragPreviewProvider(sv.iconView, iconShift),
+            DragOptions(),
+        )
 
         // TODO: support dragging from within folder without having to close it
         closeOpenContainer(mLauncher, TYPE_FOLDER)

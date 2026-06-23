@@ -393,7 +393,6 @@ constructor(
         @JvmStatic
         fun useModelRepositoryBinding() =
             Flags.bindModelUsingRepository() &&
-                Flags.modelRepository() &&
                 Flags.simplifiedLauncherModelBinding()
     }
 }

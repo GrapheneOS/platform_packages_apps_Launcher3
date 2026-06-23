@@ -205,9 +205,6 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
      * Returns true if the app corresponding to the item is archived.
      */
     public boolean isArchived() {
-        if (!Flags.enableSupportForArchiving()) {
-            return false;
-        }
         return (runtimeStatusFlags & FLAG_ARCHIVED) != 0;
     }
 

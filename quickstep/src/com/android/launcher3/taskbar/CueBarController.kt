@@ -41,6 +41,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.launcher3.Flags.enableCueBarDesktopFormFactor
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
 import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
@@ -78,6 +79,7 @@ class CueBarController(private val activity: TaskbarActivityContext) :
             ambientCueAceLogger,
             ORDERED_BG_EXECUTOR,
             getTaskbarUiThread(),
+            LauncherComponentProvider.get(activity).cueBarInsightProvider,
         )
     private val ambientCueInteractor = AmbientCueInteractor(ambientCueRepository)
     private val taskbarSessionInfo = TaskbarSessionInfoImpl(ambientCueRepository)

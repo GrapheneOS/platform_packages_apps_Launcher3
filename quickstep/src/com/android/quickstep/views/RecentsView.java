@@ -39,6 +39,7 @@ import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRES
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableOverviewPagination;
+import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION;
 import static com.android.launcher3.Utilities.EDGE_NAV_BAR;
 import static com.android.launcher3.Utilities.debugLog;
@@ -57,6 +58,7 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
 import static com.android.quickstep.BaseContainerInterface.getTaskDimension;
+import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.TaskUtils.checkCurrentOrManagedUserId;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.toRecentsState;
 import static com.android.quickstep.util.ExternalDisplaysKt.isExternalDisplay;
@@ -927,11 +929,14 @@ public abstract class RecentsView<
         // Draw overscroll
         if (mAllowOverScroll && (!mEdgeGlowRight.isFinished() || !mEdgeGlowLeft.isFinished())) {
             final int restoreCount = canvas.save();
-
             int primarySize = getPagedOrientationHandler().getPrimaryValue(getWidth(), getHeight());
-            int scroll = gesturePapercutsPart1() && isGestureActive()
-                    ? Math.round(getUndampedOverScrollShift())
-                    : OverScroll.dampedScroll(getUndampedOverScrollShift(), primarySize);
+            int scroll = gesturePapercutsPart1()
+                    // Only damp the scroll if we have an ongoing quick switch gesture animation
+                    && isGestureAnimationOngoing()
+                    && !(mCurrentGestureEndTarget != null
+                    && mCurrentGestureEndTarget.isForQuickSwitch)
+                            ? Math.round(getUndampedOverScrollShift())
+                            : OverScroll.dampedScroll(getUndampedOverScrollShift(), primarySize);
             getPagedOrientationHandler().setPrimary(canvas, CANVAS_TRANSLATE, scroll);
 
             if (mOverScrollShift != scroll) {
@@ -1970,7 +1975,8 @@ public abstract class RecentsView<
         // This handles an edge case where applyLoadPlan happens during a gesture when the only
         // Task is one with excludeFromRecents, in which case we should not remove it.
         CollectionsKt
-                .filter(getTaskViews(), taskView -> !isGestureActive() || !taskView.isRunningTask())
+                .filter(getTaskViews(),
+                        taskView -> !isGestureAnimationOngoing() || !taskView.isRunningTask())
                 .forEach(this::removeView);
         if (!hasTaskViews()) {
             removeView(mAddDesktopButton);
@@ -2643,9 +2649,9 @@ public abstract class RecentsView<
     }
 
     /**
-     * Returns if a gesture is currently active.
+     * Returns if a gesture animation is currently ongoing.
      */
-    public boolean isGestureActive() {
+    public boolean isGestureAnimationOngoing() {
         return mActiveGestureGroupedTaskInfo != null;
     }
 
@@ -2707,7 +2713,7 @@ public abstract class RecentsView<
      * Called when a gesture from an app has finished, and the animation to the target has ended.
      */
     public void onGestureAnimationEnd(RecentsAnimationController recentsAnimationController,
-            RecentsAnimationTargets recentsAnimationTargets) {
+            RecentsAnimationTargets recentsAnimationTargets, boolean isSyntheticTransition) {
         if (delayHandoffRecentsTargets()) {
             setRecentsAnimationTargets(recentsAnimationController, recentsAnimationTargets);
         }
@@ -2717,12 +2723,25 @@ public abstract class RecentsView<
         }
 
         setEnableFreeScroll(true);
-        setEnableDrawingLiveTile(mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS);
+
+        boolean enableDrawingLiveTile;
+        if (mCurrentGestureEndTarget == RECENTS) {
+            if (finishSyntheticTransitionInOverview() && isSyntheticTransition) {
+                finishRecentsAnimation(/* toHome= */ true, /* onFinishComplete= */ null);
+                enableDrawingLiveTile = false;
+            } else {
+                enableDrawingLiveTile = true;
+            }
+        } else {
+            enableDrawingLiveTile = false;
+        }
+        setEnableDrawingLiveTile(enableDrawingLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         }
+
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
         setTaskIconVisible(true);
@@ -5180,7 +5199,7 @@ public abstract class RecentsView<
             return 0;
         }
         int overScrollShift;
-        if (gesturePapercutsPart1() && isGestureActive()) {
+        if (gesturePapercutsPart1() && isGestureAnimationOngoing()) {
             overScrollShift = Math.round(getUndampedOverScrollShift());
         } else if (mAdjacentPageHorizontalOffset > 0) {
             // Don't dampen the scroll (due to overscroll) if the adjacent tasks are offscreen, so
@@ -5462,7 +5481,7 @@ public abstract class RecentsView<
 
     protected boolean showAsFullscreen() {
         return mOverviewFullscreenEnabled
-                && mCurrentGestureEndTarget != GestureState.GestureEndTarget.RECENTS;
+                && mCurrentGestureEndTarget != RECENTS;
     }
 
     public void cleanupRemoteTargets() {

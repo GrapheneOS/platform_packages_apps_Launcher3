@@ -25,10 +25,9 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.WorkspaceItemFactory
+import com.android.launcher3.popup.PopupController.PopupControllerFactory.getItemInfoForDragFromViewTag
 import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
 import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
-import com.android.launcher3.util.ShortcutUtil
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.resize.AppWidgetResizeFrameCompose
 import javax.inject.Inject
@@ -67,20 +66,8 @@ constructor(
             return null
         }
 
-        val tag = icon.tag
-        var itemInfo: ItemInfo? = null
-        if (tag is ItemInfo && ShortcutUtil.supportsShortcuts(tag)) {
-            itemInfo = tag
-        } else if (tag is WorkspaceItemFactory) {
-            itemInfo = tag.makeWorkspaceItem(activityContext.asContext())
-        } else if (tag is ItemInfo) {
-            // Prioritize WorkspaceItemFactory over items which do not support shortcuts
-            itemInfo = tag
-        }
-
-        if (itemInfo == null) {
-            return null
-        }
+        val itemInfo: ItemInfo =
+            activityContext.getItemInfoForDragFromViewTag(icon.tag) ?: return null
 
         val deepShortcutCount = popupDataProvider.getShortcutCountForItem(itemInfo)
         val systemShortcuts =

@@ -16,10 +16,8 @@
 
 package com.android.launcher3.taskbar.allapps
 
-import android.view.View
 import com.android.launcher3.allapps.AllAppsTransitionListener
 import com.android.launcher3.anim.PendingAnimation
-import com.android.launcher3.dragndrop.DragOptions.PreDragCondition
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.views.ActivityContext
 import javax.inject.Inject
@@ -39,9 +37,6 @@ open class TaskbarSearchSessionController @Inject constructor() : AllAppsTransit
     override fun onAllAppsTransitionStart(toAllApps: Boolean) = Unit
 
     override fun onAllAppsTransitionEnd(toAllApps: Boolean) = Unit
-
-    /** Creates a [PreDragCondition] for [view], if it is a search result that requires one. */
-    open fun createPreDragConditionForSearch(view: View): PreDragCondition? = null
 
     open fun canHandleBackInvoked(): Boolean = false
 

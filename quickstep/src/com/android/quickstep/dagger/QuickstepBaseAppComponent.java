@@ -26,6 +26,8 @@ import com.android.launcher3.dagger.LauncherBaseAppComponent;
 import com.android.launcher3.dagger.PerDisplayComponent;
 import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
+import com.android.launcher3.taskbar.CueBarInsightRendererService;
+import com.android.launcher3.taskbar.TaskbarPopupController.TaskbarPopupShortcutFactoryProvider;
 import com.android.launcher3.taskbar.TaskbarRunningTasksFilterFactory;
 import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
@@ -44,6 +46,7 @@ import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.TaskOverlayFactory;
 import com.android.quickstep.TopTaskTracker;
+import com.android.quickstep.cuebar.data.CueBarInsightProvider;
 import com.android.quickstep.input.QuickstepKeyGestureEventsManager;
 import com.android.quickstep.inputconsumers.NavHandleLongPressHandler;
 import com.android.quickstep.logging.SettingsChangeLogger;
@@ -119,6 +122,7 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
 
     TaskOverlayFactory getTaskOverlayFactory();
 
+    TaskbarPopupShortcutFactoryProvider getTaskbarPopupShortcutFactoryProvider();
 
     TaskbarUiStateMonitor getTaskbarUiStateMonitor();
 
@@ -145,4 +149,8 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     SysUIConnectionTracker getSysUIConnectionTracker();
     /** Utility class for preloading overview */
     ActivityPreloadUtil getActivityPreloadUtil();
+
+    CueBarInsightProvider getCueBarInsightProvider();
+
+    void inject(CueBarInsightRendererService service);
 }

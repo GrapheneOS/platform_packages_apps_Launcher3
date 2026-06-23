@@ -17,6 +17,7 @@
 package com.android.quickstep.recents.data
 
 import com.android.quickstep.util.GroupTask
+import com.android.systemui.shared.recents.model.Task
 import java.util.function.Consumer
 
 class FakeRecentTasksDataSource : RecentTasksDataSource {
@@ -27,6 +28,10 @@ class FakeRecentTasksDataSource : RecentTasksDataSource {
         // RecentsModel::getTasks behavior.
         callback?.accept(taskList.map { it.copy() })
         return 0
+    }
+
+    override fun getTaskById(taskId: Int): Task? {
+        return taskList.firstNotNullOfOrNull { it.getTaskById(taskId) }
     }
 
     fun seedTasks(tasks: List<GroupTask>) {

@@ -29,6 +29,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Point;
 import android.os.SystemClock;
 import android.platform.test.annotations.PlatinumTest;
+import android.platform.test.rule.SkipOnDesktop;
 import android.util.Log;
 import android.view.View;
 
@@ -114,10 +115,13 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
      * 2. Find the app and long press it to show shortcuts.
      * 3. Press icon center until shortcuts appear
      * 4. Drags shortcut to any free space in the Workspace.
+     *
+     * Drag and drop from deep shortcuts is disabled on desktop.
      */
     @Test
     @PortraitLandscape
     @PlatinumTest(focusArea = "launcher")
+    @SkipOnDesktop
     public void testDragShortcut() {
 
         final HomeAllApps allApps = mLauncher
@@ -144,10 +148,13 @@ public class TaplDragTest extends AbstractLauncherUiTest<Launcher, View> {
     /**
      * Similar to testDragShortcut but it adds shortcuts to multiple positions of the Workspace
      * namely the corners and the center.
+     *
+     * Drag and drop from deep shortcuts is disabled on desktop.
      */
     @Test
     @PortraitLandscape
     @PlatinumTest(focusArea = "launcher")
+    @SkipOnDesktop // Drag and drop from deep shortcuts is disabled on desktop.
     public void testDragShortcutToMultipleWorkspaceCells() {
         Point[] targets = getCornersAndCenterPositions(mLauncher);
 

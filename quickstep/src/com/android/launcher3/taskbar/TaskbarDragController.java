@@ -18,9 +18,9 @@ package com.android.launcher3.taskbar;
 import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_ALL_APPS;
 import static com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERFLOW;
+import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.launcher3.Flags.enableSystemDrag;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
-import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
@@ -46,6 +46,7 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Point;
+import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -88,8 +89,6 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
-import com.android.launcher3.shortcuts.DeepShortcutView;
-import com.android.launcher3.shortcuts.ShortcutDragPreviewProvider;
 import com.android.launcher3.taskbar.bubbles.DragToBubbleController;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
@@ -125,7 +124,7 @@ public class TaskbarDragController extends DragController implements
     private final int mDragIconSize;
     private final int[] mTempXY = new int[2];
     private final DragOnLongClickListener mDragOnLongClickListener =
-            (v, o) -> startDragOnLongClick(v, null, null, o);
+            (v, o) -> startDragOnLongClick(v, null, o);
 
     // Initialized in init.
     TaskbarControllers mControllers;
@@ -219,32 +218,6 @@ public class TaskbarDragController extends DragController implements
         return mDragOnLongClickListener;
     }
 
-    /**
-     * Attempts to start a drag and drop operation for the given view.
-     *
-     * @param view The view on which the drag operation is being initiated.
-     * @param iconShift The offset of the icon from the view's origin, used for animating the drag
-     *                  preview's initial position.
-     * @param dragOptions The options that configure how the drag should behave.
-     * @return {@code true} if the drag operation was successfully started, {@code false} if it was
-     *         disallowed or the view was invalid.
-     */
-    public boolean startDragOnLongClickWithOptions(
-            View view,
-            @Nullable Point iconShift,
-            DragOptions dragOptions) {
-        return startDragOnLongClick(view, null, iconShift, dragOptions);
-    }
-
-    /** Starts a drag for the provided shortcutView */
-    public boolean startDragOnLongClick(
-            DeepShortcutView shortcutView, Point iconShift) {
-        return startDragOnLongClick(
-                shortcutView.getBubbleText(),
-                new ShortcutDragPreviewProvider(shortcutView.getIconView(), iconShift),
-                iconShift, new DragOptions());
-    }
-
     private void updateIsDragging() {
         mIsTaskbarDragging = TaskbarDragController.super.isDragging()
                 || mIsSystemDragInProgress;
@@ -259,10 +232,17 @@ public class TaskbarDragController extends DragController implements
         }
     }
 
-    private boolean startDragOnLongClick(
+    /**
+     * Attempts to start a drag and drop operation for the given view.
+     *
+     * @param view The view on which the drag operation is being initiated.
+     * @param dragOptions The options that configure how the drag should behave.
+     * @return {@code true} if the drag operation was successfully started, {@code false} if it was
+     *         disallowed or the view was invalid.
+     */
+    public boolean startDragOnLongClick(
             View view,
             @Nullable DragPreviewProvider dragPreviewProvider,
-            @Nullable Point iconShift,
             DragOptions dragOptions) {
         if (view instanceof BubbleTextHolder) {
             view = ((BubbleTextHolder) view).getBubbleText();
@@ -275,8 +255,7 @@ public class TaskbarDragController extends DragController implements
             return true;
         }
         TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onTaskbarItemLongClick");
-        return startDragWithOptions((BubbleTextView) view, dragPreviewProvider, iconShift,
-                dragOptions);
+        return startDragWithOptions((BubbleTextView) view, dragPreviewProvider, dragOptions);
     }
 
     /**
@@ -289,20 +268,16 @@ public class TaskbarDragController extends DragController implements
     public boolean startDragWithMouse(BubbleTextView view) {
         DragOptions dragOptions = new DragOptions();
         dragOptions.isMouseDrag = true;
-        return startDragWithOptions(view, null, null, dragOptions);
+        return startDragWithOptions(view, null, dragOptions);
     }
 
     private boolean startDragWithOptions(BubbleTextView btv,
             @Nullable DragPreviewProvider dragPreviewProvider,
-            @Nullable Point iconShift,
             DragOptions dragOptions) {
         Trace.beginAsyncSection("TaskbarDragController.dragStartToDragEnd", INTERNAL_DRAG_COOKIE);
         mActivity.onDragStart();
-        btv.post(() -> {
-            DragView dragView = startInternalDrag(btv, dragPreviewProvider, dragOptions);
-            if (iconShift != null) {
-                dragView.animateShift(-iconShift.x, -iconShift.y);
-            }
+        mActivity.getUiExecutor().post(() -> {
+            startInternalDrag(btv, dragPreviewProvider, dragOptions);
             btv.setIconDisabled(true);
             mControllers.taskbarAutohideSuspendController.updateFlag(
                     TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING, true);
@@ -335,9 +310,6 @@ public class TaskbarDragController extends DragController implements
         dragLayerY += dragRect.top;
 
         // First, see if view is a search result that needs custom pre-drag conditions.
-        dragOptions.preDragCondition =
-                mControllers.taskbarAllAppsController.createPreDragConditionForSearch(btv);
-
         if (dragOptions.preDragCondition == null && !dragOptions.isMouseDrag) {
             // See if view supports a popup container.
             PopupContainerWithArrow<BaseTaskbarContext> popupContainer =
@@ -348,40 +320,13 @@ public class TaskbarDragController extends DragController implements
             }
         }
 
-        if (dragOptions.preDragCondition == null) {
-            // Fallback pre-drag condition.
-            dragOptions.preDragCondition = new DragOptions.PreDragCondition() {
-                private DragView mDragView;
-
-                @Override
-                public boolean shouldStartDrag(double distanceDragged) {
-                    return mDragView != null && mDragView.isScaleAnimationFinished();
-                }
-
-                @Override
-                public void onPreDragStart(DropTarget.DragObject dragObject) {
-                    mDragView = dragObject.dragView;
-
-                    if (!shouldStartDrag(0)) {
-                        mDragView.setOnScaleAnimEndCallback(
-                                TaskbarDragController.this::onPreDragAnimationEnd);
-                    }
-                }
-
-                @Override
-                public void onPreDragEnd(DropTarget.DragObject dragObject, boolean dragStarted) {
-                    mDragView = null;
-                }
-            };
-        }
-
-        Point dragOffset = dragOptions.preDragCondition.getDragOffset();
+        PointF dragOffset = dragOptions.startDragOffset;
         return startDrag(
                 drawable,
                 /* view = */ null,
                 /* originalView = */ btv,
-                dragLayerX + dragOffset.x,
-                dragLayerY + dragOffset.y,
+                dragLayerX + (int) dragOffset.x,
+                dragLayerY + (int) dragOffset.y,
                 (View target, DropTarget.DragObject d, boolean success) ->
                         mIsDropHandledByDropTarget = success /* DragSource */,
                 getItemInfoFromBubbleTextView(btv),
@@ -433,17 +378,6 @@ public class TaskbarDragController extends DragController implements
         updateIsDragging();
     }
 
-    /** Invoked when an animation running as part of pre-drag finishes. */
-    public void onPreDragAnimationEnd() {
-        // Drag might be cancelled during the DragView animation, so check mIsPreDrag again.
-        if (mIsInPreDrag) {
-            callOnDragStart();
-            if (enableTaskbarDragAndDrop()) {
-                handleMoveEvent(mLastTouch.x, mLastTouch.y);
-            }
-        }
-    }
-
     /** Returns `true` when taskbar is shown and the home is visible. */
     private boolean isTaskbarShownOnHome() {
         return mControllers.taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()
@@ -479,12 +413,14 @@ public class TaskbarDragController extends DragController implements
         }
 
         // Pre-drag has ended, start the global system drag.
-        boolean startedSystemDrag = mDragObject.originalView instanceof BubbleTextView originalView
-                && startSystemDragIfNeeded(originalView);
-        if (!startedSystemDrag) {
-            AbstractFloatingView.closeAllOpenViewsExcept(
-                    mActivity, TYPE_TASKBAR_ALL_APPS | TYPE_TASKBAR_OVERFLOW);
-        }
+        mDragObject.dragView.awaitStartAnimationComplete(() -> {
+            boolean startedSystemDrag = mDragObject.originalView instanceof BubbleTextView btv
+                    && startSystemDragIfNeeded(btv);
+            if (!startedSystemDrag) {
+                AbstractFloatingView.closeAllOpenViewsExcept(
+                        mActivity, TYPE_TASKBAR_ALL_APPS | TYPE_TASKBAR_OVERFLOW);
+            }
+        });
     }
 
     @Nullable
@@ -505,7 +441,7 @@ public class TaskbarDragController extends DragController implements
         return null;
     }
 
-    private  View.DragShadowBuilder createSystemDragShadowBuilder(BubbleTextView btv) {
+    private View.DragShadowBuilder createSystemDragShadowBuilder(BubbleTextView btv) {
         return  new View.DragShadowBuilder(btv) {
             @Override
             public void onProvideShadowMetrics(Point shadowSize, Point shadowTouchPoint) {
@@ -772,7 +708,7 @@ public class TaskbarDragController extends DragController implements
 
     /**
      * {@link TaskbarDragController} will rely on {@link DragListener}'s callback to update
-     * {@link mIsTaskbarDragging} field. This ensures correctness during long press and
+     * {@link #mIsTaskbarDragging} field. This ensures correctness during long press and
      * drag settle animation.
      */
     @Override

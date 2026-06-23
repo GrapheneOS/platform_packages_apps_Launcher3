@@ -17,11 +17,9 @@
 package com.android.launcher3.model.tasks
 
 import android.content.ComponentName
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.Flags
 import com.android.launcher3.WorkspaceLayoutManager.FIRST_SCREEN_ID
 import com.android.launcher3.model.TestableModelState
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
@@ -70,7 +68,6 @@ class AddWorkspaceItemsTaskTest {
         get() = targetContext.appComponent.testableModelState
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenNewItemAndNonEmptyPages_whenExecuteTask_thenAddNewItem() {
         val itemToAdd = getNewItem()
         val nonEmptyScreenIds = listOf(0, 1, 2)
@@ -83,7 +80,6 @@ class AddWorkspaceItemsTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenNewAndExistingItems_whenExecuteTask_thenOnlyAddNewItem() {
         val itemsToAdd = arrayOf(getNewItem(), getExistingItem())
         givenNewItemSpaces(WorkspaceItemCoordinates(1, 0, 0))
@@ -96,7 +92,6 @@ class AddWorkspaceItemsTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenOnlyExistingItem_whenExecuteTask_thenDoNotAddItem() {
         val itemToAdd = getExistingItem()
         givenNewItemSpaces(WorkspaceItemCoordinates(1, 0, 0))
@@ -110,7 +105,6 @@ class AddWorkspaceItemsTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenNonSequentialScreenIds_whenExecuteTask_thenReturnNewScreenId() {
         val itemToAdd = getNewItem()
         givenNewItemSpaces(WorkspaceItemCoordinates(2, 1, 3))
@@ -123,7 +117,6 @@ class AddWorkspaceItemsTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenMultipleItems_whenExecuteTask_thenAddThem() {
         val itemsToAdd =
             arrayOf(getNewItem(), getExistingItem(), getNewItem(), getNewItem(), getExistingItem())
@@ -151,7 +144,6 @@ class AddWorkspaceItemsTaskTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MODEL_REPOSITORY)
     fun givenPromiseItem_whenExecuteTask_thenDoNotAddDuplicateItem() {
         val existingItem = getNewItem().apply { status = WorkspaceItemInfo.FLAG_RESTORED_ICON }
         val newItem = existingItem.apply { status = WorkspaceItemInfo.DEFAULT }

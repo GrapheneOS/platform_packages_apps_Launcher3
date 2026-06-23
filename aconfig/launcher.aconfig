@@ -89,13 +89,6 @@ flag {
 }
 
 flag {
-    name: "enable_support_for_archiving"
-    namespace: "launcher"
-    description: "Enables support for archived apps in Launcher3, such as empty progress bar etc."
-    bug: "210590852"
-}
-
-flag {
     name: "enable_reboot_unlock_animation"
     namespace: "launcher"
     description: "Enables unlock animation after device reboot"
@@ -304,13 +297,6 @@ flag {
   namespace: "launcher"
   description: "Enables significant refactoring for Launcher folders"
   bug: "387543793"
-}
-
-flag {
-  name: "model_repository"
-  namespace: "launcher"
-  description: "Adds various data repositories for the model"
-  bug: "390572144"
 }
 
 flag {
@@ -745,10 +731,10 @@ flag {
 }
 
 flag {
-  name: "enable_shortcut_sync_manager_refactor"
+  name: "enable_surgical_shortcut_sync"
   namespace: "launcher"
-  description: "Enables the ShortcutSyncManager refactor to prevent accidental shortcut unpinning during restoration."
-  bug: "509398684"
+  description: "Enables surgical, package-isolated deep shortcut synchronization to prevent accidental unpinning during restoration and prediction updates."
+  bug: "40557224"
   metadata {
     purpose: PURPOSE_BUGFIX
   }

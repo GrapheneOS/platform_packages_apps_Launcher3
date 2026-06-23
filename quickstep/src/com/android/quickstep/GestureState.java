@@ -79,26 +79,28 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      * Defines the end targets of a gesture and the associated state.
      */
     public enum GestureEndTarget {
-        HOME(true, LAUNCHER_STATE_HOME, false, BACKGROUND_APP, HIDDEN, RecentsState.HOME),
+        HOME(true, LAUNCHER_STATE_HOME, false, false, BACKGROUND_APP, HIDDEN, RecentsState.HOME),
 
-        RECENTS(true, LAUNCHER_STATE_OVERVIEW, true, BACKGROUND_APP, DEFAULT),
+        RECENTS(true, LAUNCHER_STATE_OVERVIEW, true, false, BACKGROUND_APP, DEFAULT),
 
-        NEW_TASK(false, LAUNCHER_STATE_BACKGROUND, true, BACKGROUND_APP, HIDDEN),
+        NEW_TASK(false, LAUNCHER_STATE_BACKGROUND, true, true, BACKGROUND_APP, HIDDEN),
 
-        LAST_TASK(false, LAUNCHER_STATE_BACKGROUND, true, BACKGROUND_APP, HIDDEN),
+        LAST_TASK(false, LAUNCHER_STATE_BACKGROUND, true, true, BACKGROUND_APP, HIDDEN),
 
-        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false, HIDDEN, RecentsState.HOME),
+        ALL_APPS(true, LAUNCHER_STATE_ALLAPPS, false, false, HIDDEN, RecentsState.HOME),
 
-        REJECT_HOME(false, LAUNCHER_STATE_UNCHANGED, false, BACKGROUND_APP, HIDDEN);
+        REJECT_HOME(false, LAUNCHER_STATE_UNCHANGED, false, false, BACKGROUND_APP, HIDDEN);
 
         GestureEndTarget(
                 boolean isLauncher,
                 int containerType,
                 boolean recentsAttachedToAppWindow,
+                boolean isForQuickSwitch,
                 RecentsState... allowedStates) {
             this.isLauncher = isLauncher;
             this.containerType = containerType;
             this.recentsAttachedToAppWindow = recentsAttachedToAppWindow;
+            this.isForQuickSwitch = isForQuickSwitch;
             this.allowedStates = List.of(allowedStates);
         }
 
@@ -107,10 +109,16 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
          * to Launcher, then we can not interrupt the animation to start another gesture.
          */
         public final boolean isLauncher;
+
         /** Used to log where the user ended up after the gesture ends */
         public final int containerType;
+
         /** Whether RecentsView should be attached to the window as we animate to this target */
         public final boolean recentsAttachedToAppWindow;
+
+        /** Whether this end target is used as part of a quick switch gesture */
+        public final boolean isForQuickSwitch;
+
         /**
          * Allowlist of RecentsStates we expect to reach during a successful gesture to this end
          * target. We treat any other states as invalid and treat the gesture as failed.

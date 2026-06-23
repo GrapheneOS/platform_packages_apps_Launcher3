@@ -20,11 +20,11 @@ import android.view.View
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.testing.TestLogging
+import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.touch.BaseItemCustomActionsListener
 import com.android.launcher3.touch.CustomActionsListener.Companion.ActionTrigger
 import com.android.launcher3.touch.isNotPinnable
-import com.android.launcher3.testing.TestLogging
-import com.android.launcher3.testing.shared.TestProtocol
 
 /**
  * Implementation of [BaseItemCustomActionsListener] for items appearing on the Taskbar or
@@ -42,9 +42,6 @@ class TaskbarCustomActionsListener(private val taskbarContext: BaseTaskbarContex
     }
 
     override fun onOpenPopupMenu(target: View, btv: BubbleTextView?, actionTrigger: ActionTrigger) {
-        // Allow the view to handle its own popup menu if it has a custom implementation.
-        if (btv?.showPopup() != null) return
-
         when (actionTrigger) {
             ActionTrigger.RIGHT_CLICK_EVENT ->
                 TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "onTaskbarItemRightClick")
