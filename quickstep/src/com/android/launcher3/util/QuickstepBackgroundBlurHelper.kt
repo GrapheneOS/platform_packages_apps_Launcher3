@@ -236,7 +236,7 @@ constructor(
 
         d.setVisible(true, false)
         if (pathWrapper != null) {
-            d.bounds.set(pathWrapper.bounds.toRect())
+            d.setBounds(pathWrapper.bounds.toRect())
             d.setCornerRadius(pathWrapper.cornerRadius)
         } else {
             d.setBounds(0, 0, view.width, view.height)
