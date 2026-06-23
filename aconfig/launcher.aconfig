@@ -300,13 +300,6 @@ flag {
 }
 
 flag {
-  name: "model_repository"
-  namespace: "launcher"
-  description: "Adds various data repositories for the model"
-  bug: "390572144"
-}
-
-flag {
   name: "simplified_launcher_model_binding"
   namespace: "launcher"
   description: "Simplified approach to binding launcher model asynchronously"

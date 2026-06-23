@@ -29,7 +29,6 @@ import com.android.launcher3.Flags.FLAG_ALL_APPS_SURFACE
 import com.android.launcher3.Flags.FLAG_BIND_MODEL_USING_REPOSITORY
 import com.android.launcher3.Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
-import com.android.launcher3.Flags.FLAG_MODEL_REPOSITORY
 import com.android.launcher3.Flags.FLAG_SIMPLIFIED_LAUNCHER_MODEL_BINDING
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
@@ -473,7 +472,6 @@ class TaskbarPopupControllerTest {
     @EnableFlags(
         FLAG_ALL_APPS_SURFACE,
         FLAG_BIND_MODEL_USING_REPOSITORY,
-        FLAG_MODEL_REPOSITORY,
         FLAG_SIMPLIFIED_LAUNCHER_MODEL_BINDING,
     )
     fun getAllAppsItemShortcuts_hasWidgetsShortcut() {
