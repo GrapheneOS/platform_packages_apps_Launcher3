@@ -73,10 +73,14 @@ davidct@google.com
 iamiam@google.com
 jiuyu@google.com
 
-# Desktop Experiences team
+# Taskbar team
 gsennton@google.com
 patmanning@google.com
 achalke@google.com
+dakinola@google.com
+eevlachavas@google.com
+brzezinski@google.com
+magdi@google.com
 
 per-file FeatureFlags.java, globs = set noparent
 per-file FeatureFlags.java = sunnygoyal@google.com, winsonc@google.com, adamcohen@google.com, hyunyoungs@google.com, abegovic@google.com
