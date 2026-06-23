@@ -212,8 +212,7 @@
     <string name="widgets_list" msgid="796804551140113767">"បញ្ជីធាតុ​ក្រាហ្វិក"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"បាន​បិទ​បញ្ជីធាតុ​ក្រាហ្វិក"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"បញ្ចូល​ទៅក្នុង​អេក្រង់​ដើម"</string>
-    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
-    <skip />
+    <string name="action_add_shortcut_to_workspace" msgid="2840286812001926038">"បញ្ចូល <xliff:g id="NAME">%1$s</xliff:g> ទៅក្នុង​អេក្រង់​ដើម"</string>
     <string name="action_move_here" msgid="2170188780612570250">"ផ្លាស់ធាតុមកទីនេះ"</string>
     <string name="item_removed" msgid="851119963877842327">"បានដកធាតុចេញ"</string>
     <string name="undo" msgid="4151576204245173321">"ត្រឡប់វិញ"</string>
@@ -246,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"ធាតុក្រាហ្វិកដែលបានប្តូរទំហំទៅទទឹងប្រវែង <xliff:g id="NUMBER_0">%1$s</xliff:g> កម្ពស់ប្រវែង <xliff:g id="NUMBER_1">%2$s</xliff:g>"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"ម៉ឺនុយផ្លូវ​កាត់"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"ហ្វ្រេមប្ដូរទំហំធាតុក្រាហ្វិកសម្រាប់ <xliff:g id="STRING">%1$s</xliff:g>"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"បិទ"</string>
     <string name="action_copy" msgid="891203006154511812">"ចម្លង"</string>
     <string name="action_paste" msgid="6815421913849632534">"ដាក់ចូល"</string>
@@ -303,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"បង្កើតអេក្រង់"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ជ្រើសរើសប្រភេទ ដើម្បីបញ្ចូលកម្មវិធី\nនិងធាតុ​ក្រាហ្វិកពីទូរសព្ទរបស់អ្នក"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"ជ្រើសរើស​ប្លង់"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"បញ្ចូលប្លង់"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ជ្រើសរើសក្រុមកម្មវិធី"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"ដកចេញនូវអ្វីដែលស្ទួននៅលើអេក្រង់ដើម"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ជ្រើសរើសប្រភេទក្រុមកម្មវិធីខាងលើ"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"អូ៎ !"</string>

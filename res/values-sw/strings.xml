@@ -212,8 +212,7 @@
     <string name="widgets_list" msgid="796804551140113767">"Orodha ya wijeti"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"Orodha ya wijeti imefungwa"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"Weka kwenye skrini ya kwanza"</string>
-    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
-    <skip />
+    <string name="action_add_shortcut_to_workspace" msgid="2840286812001926038">"Weka <xliff:g id="NAME">%1$s</xliff:g> kwenye skrini ya kwanza"</string>
     <string name="action_move_here" msgid="2170188780612570250">"Hamishia kipengee hapa"</string>
     <string name="item_removed" msgid="851119963877842327">"Kipengee kimeondolewa"</string>
     <string name="undo" msgid="4151576204245173321">"Tendua"</string>
@@ -246,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"Wijeti imepunguzwa hadi upana <xliff:g id="NUMBER_0">%1$s</xliff:g> urefu <xliff:g id="NUMBER_1">%2$s</xliff:g>"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"Menyu ya Njia za Mkato"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"Fremu ya Kubadilisha Ukubwa wa Wijeti ya <xliff:g id="STRING">%1$s</xliff:g>"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"Funga"</string>
     <string name="action_copy" msgid="891203006154511812">"Nakili"</string>
     <string name="action_paste" msgid="6815421913849632534">"Bandika"</string>
@@ -303,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Anzisha skrini"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Chagua aina ili uweke programu\nna wijeti kutoka kwenye simu yako"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"Chagua muundo"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"Weka muundo"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"Chagua vikundi vya programu"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"Ondoa nakala kwenye skrini ya kwanza"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"Chagua aina za vikundi vya programu hapo juu"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"Lo!"</string>
