@@ -745,10 +745,10 @@ flag {
 }
 
 flag {
-  name: "enable_shortcut_sync_manager_refactor"
+  name: "enable_surgical_shortcut_sync"
   namespace: "launcher"
-  description: "Enables the ShortcutSyncManager refactor to prevent accidental shortcut unpinning during restoration."
-  bug: "509398684"
+  description: "Enables surgical, package-isolated deep shortcut synchronization to prevent accidental unpinning during restoration and prediction updates."
+  bug: "40557224"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
