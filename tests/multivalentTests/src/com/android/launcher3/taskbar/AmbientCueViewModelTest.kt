@@ -23,6 +23,7 @@ import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.service.personalcontext.RenderToken
 import android.service.personalcontext.insight.ContextInsight
+import android.service.personalcontext.insight.DisplayInsight
 import android.service.personalcontext.insight.PublishedContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -639,7 +640,7 @@ class AmbientCueViewModelTest {
         assertThat(viewModel.isVisible).isTrue()
         assertThat(viewModel.isExpanded).isTrue()
 
-        val mockInsight = mock(ContextInsight::class.java)
+        val mockInsight = mock(DisplayInsight::class.java)
         viewModel.onInsightEgressed(mockInsight)
 
         // 1. Verify it enters fading state but does NOT hide or collapse yet
@@ -671,6 +672,20 @@ class AmbientCueViewModelTest {
         actionsRef.dispatchValue(activeActions)
         assertThat(viewModel.isVisible).isTrue()
         assertThat(viewModel.isFadingForEgress).isFalse()
+    }
+
+    @Test
+    fun onInsightEgressed_whenNotEgressable_doesNotFadeOrCallInteractor() = runTest {
+        setupViewModel()
+
+        val mockInsight = mock(ContextInsight::class.java)
+
+        viewModel.onInsightEgressed(mockInsight)
+
+        // Verifies it does NOT set fading to true, meaning it logs to Log.w and exits
+        assertThat(viewModel.isFadingForEgress).isFalse()
+        // verify interactor is NEVER called
+        verify(mockInteractor, never()).onInsightEgressed(anyOrNull(), anyOrNull())
     }
 
     companion object {
