@@ -108,6 +108,7 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
         context.mainThreadHandler.post { layoutCalled = false }
     }
     private var lastSubscribedList: RunnableList? = null
+    private var wasFullscreen = false
 
     // Initialized in init.
     private lateinit var controllers: TaskbarControllers
@@ -412,13 +413,20 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
      */
     fun updateInsetsTouchability(insetsInfo: ViewTreeObserver.InternalInsetsInfo) {
         val isImeVisible = controllers.navbarButtonsViewController.isImeVisible
+        val isFullscreen = context.isTaskbarWindowFullscreen
+        val fullscreenChanged = isFullscreen != wasFullscreen
+        wasFullscreen = isFullscreen
+
         // Bypass freezing if the window is fullscreen, the notification shade is expanded, the IME
         // is visible, or the user is in 3-button navigation. These are static touchable states that
         // do not change frame-by-frame during animations. Applying them immediately avoids touch
         // blockage/leakage issues.
+        // Also bypass freezing if the fullscreen state just changed, to ensure we don't freeze
+        // to a stale fullscreen/non-fullscreen cached region.
         if (
-            isAnimationRunning() &&
-                !context.isTaskbarWindowFullscreen &&
+            !fullscreenChanged &&
+                isAnimationRunning() &&
+                !isFullscreen &&
                 !context.isNotificationShadeExpanded &&
                 !isImeVisible &&
                 !context.isThreeButtonNav()
