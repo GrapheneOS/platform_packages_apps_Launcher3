@@ -51,6 +51,7 @@ import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 import com.android.launcher3.provider.LauncherDbUtils.tableExists
 import com.android.launcher3.provider.RestoreDbTask.Companion.sendMetricsForFailedMigration
 import com.android.launcher3.provider.RestoreDbTaskHandler
+import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.SQLiteTable
 import com.android.launcher3.util.WriteProtectedSQLiteTable
 import com.android.launcher3.widget.LauncherWidgetHolder
@@ -101,6 +102,12 @@ internal constructor(
         set(value) {
             lock.withLock { _openHelper = value }
         }
+
+    private val safeDbName: String
+        get() = prefs.get(LauncherPrefs.DB_FILE).ifEmpty { idp.dbFile }
+
+    private val safeDbPath: String
+        get() = context.getDatabasePath(safeDbName).absolutePath
 
     private fun createDatabaseHelper(forMigration: Boolean, dbFile: String): DatabaseHelper {
         // Set the flag for empty DB
@@ -204,6 +211,12 @@ internal constructor(
     private fun resetLauncherDb(restoreEventLogger: LauncherRestoreEventLogger?) {
         restoreEventLogger?.sendMetricsForFailedMigration(getTable(), GRID_MIGRATION_FAILURE)
         FileLog.d(TAG, "resetLauncherDb: Migration failed: resetting launcher database")
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                "resetLauncherDb: resetting db=$safeDbName, path=$safeDbPath",
+            )
+        }
         createEmptyDB()
         prefs.putSync(getEmptyDbCreatedKey(openHelper.databaseName).to(true))
 
@@ -240,6 +253,12 @@ internal constructor(
         restoreEventLogger: LauncherRestoreEventLogger?,
         modelDelegate: ModelDelegate,
     ) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                "attemptMigrateDb: current db=$safeDbName, path=$safeDbPath, prefs db=${prefs.get(LauncherPrefs.DB_FILE)}, target db=${DeviceGridState(idp).dbFile}",
+            )
+        }
         if (shouldResetDb()) {
             resetLauncherDb(restoreEventLogger)
             return
@@ -322,8 +341,20 @@ internal constructor(
     @WorkerThread
     @Synchronized
     fun loadDefaultFavoritesIfNecessary(): Boolean {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                "loadDefaultFavoritesIfNecessary: emptyDbCreatedKey=${prefs.get(emptyDbCreatedKey)} for db=$safeDbName",
+            )
+        }
         if (prefs.get(emptyDbCreatedKey)) {
             Log.d(TAG, "loading default workspace")
+            if (TestProtocol.sDebugTracing) {
+                Log.d(
+                    TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                    "loadDefaultFavoritesIfNecessary: loading default workspace for db=$safeDbName, path=$safeDbPath",
+                )
+            }
 
             val widgetHolder = openHelper.newLauncherWidgetHolder()
             try {
