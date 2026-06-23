@@ -106,7 +106,7 @@ constructor(
             launcherApps.unregisterCallback(modelCallbacks)
         }
 
-        if (Utilities.ATLEAST_V && Flags.enableSupportForArchiving()) {
+        if (Utilities.ATLEAST_V) {
             launcherApps.setArchiveCompatibility(
                 ArchiveCompatibilityParams().apply {
                     setEnableUnarchivalConfirmation(false)

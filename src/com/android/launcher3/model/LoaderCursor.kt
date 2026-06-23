@@ -27,7 +27,6 @@ import android.provider.BaseColumns
 import android.text.TextUtils
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherPrefs
@@ -257,7 +256,6 @@ constructor(
         info: WorkspaceItemInfo,
     ) {
         val isPreArchived =
-            Flags.enableSupportForArchiving() &&
                 info.isInactiveArchive &&
                 LauncherPrefs.get(context).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE)
         val preArchivedIconNotFound = isPreArchived && !loadIconFromDb(info)

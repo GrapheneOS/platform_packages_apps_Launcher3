@@ -486,9 +486,7 @@ public class LoaderTask implements Runnable {
 
             final HashMap<PackageUserKey, SessionInfo> installingPkgs =
                     mSessionHelper.getActiveSessions();
-            if (Flags.enableSupportForArchiving()) {
-                mInstallingPkgsCached = installingPkgs;
-            }
+            mInstallingPkgsCached = installingPkgs;
             installingPkgs.forEach(mIconCache::updateSessionCache);
             FileLog.d(TAG, "loadWorkspace: Packages with active install/update sessions: "
                     + installingPkgs.keySet().stream().map(info -> info.mPackageName).toList());
@@ -658,7 +656,7 @@ public class LoaderTask implements Runnable {
                 LauncherActivityInfo app = apps.get(i);
                 AppInfo appInfo = new AppInfo(app, cachedUserInfo,
                         ApiWrapper.INSTANCE.get(mContext), mPmHelper, mAutomationRepo);
-                if (Flags.enableSupportForArchiving() && app.getApplicationInfo().isArchived) {
+                if (app.getApplicationInfo().isArchived) {
                     // For archived apps, include progress info in case there is a pending
                     // install session post restart of device.
                     String appPackageName = app.getApplicationInfo().packageName;

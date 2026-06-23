@@ -33,7 +33,6 @@ import android.util.Log
 import android.util.SparseArray
 import androidx.annotation.AnyThread
 import androidx.annotation.VisibleForTesting
-import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
@@ -226,7 +225,6 @@ constructor(
         lookupFlag: CacheLookupFlag,
     ) {
         val isAppArchived =
-            Flags.enableSupportForArchiving() &&
                 ATLEAST_V &&
                 activityInfo != null &&
                 activityInfo.activityInfo.isArchived
@@ -602,7 +600,7 @@ constructor(
         }
 
         // apply package override
-        if (!Flags.enableSupportForArchiving() || !info.isArchived) return
+        if (!info.isArchived) return
 
         val targetPackage = info.targetPackage ?: return
         val packageEntry = getInMemoryPackageEntryLocked(targetPackage, info.user)

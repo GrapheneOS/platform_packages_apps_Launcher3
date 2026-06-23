@@ -89,13 +89,6 @@ flag {
 }
 
 flag {
-    name: "enable_support_for_archiving"
-    namespace: "launcher"
-    description: "Enables support for archived apps in Launcher3, such as empty progress bar etc."
-    bug: "210590852"
-}
-
-flag {
     name: "enable_reboot_unlock_animation"
     namespace: "launcher"
     description: "Enables unlock animation after device reboot"
