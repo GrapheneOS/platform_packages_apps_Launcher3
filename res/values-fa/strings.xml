@@ -73,7 +73,7 @@
     <string name="widget_cell_tap_to_hide_add_button_label" msgid="6117805205101555997">"پنهان کردن دکمه افزودن"</string>
     <string name="widget_add_button_label" msgid="2761267068711937179">"افزودن"</string>
     <string name="widget_add_button_content_description" msgid="1810530016360039643">"افزودن ابزاره <xliff:g id="WIDGET_NAME">%1$s</xliff:g>"</string>
-    <string name="widgets_list_expand_button_label" msgid="7912016136574932622">"نمایش همه"</string>
+    <string name="widgets_list_expand_button_label" msgid="7912016136574932622">"نشان دادن همه"</string>
     <string name="widgets_list_expand_button_content_description" msgid="4600513860973450888">"نمایش همه ابزاره‌ها"</string>
     <string name="widgets_list_expanded" msgid="7374857868788557730">"درحال نمایش دادن همه ابزاره‌ها"</string>
     <string name="reconfigurable_widget_education_tip" msgid="6336962690888067057">"برای تغییر تنظیمات ابزاره، تک‌ضرب بزنید"</string>
@@ -245,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"اندازه ابزاره به عرض <xliff:g id="NUMBER_0">%1$s</xliff:g> ارتفاع <xliff:g id="NUMBER_1">%2$s</xliff:g> تغییر کرد"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"منو میان‌بر"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"قاب تغییر اندازه ابزاره برای <xliff:g id="STRING">%1$s</xliff:g>"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"بستن"</string>
     <string name="action_copy" msgid="891203006154511812">"کپی کردن"</string>
     <string name="action_paste" msgid="6815421913849632534">"جای‌گذاری"</string>
@@ -302,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ایجاد صفحه"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"دسته‌ای برای افزودن برنامه\nو ابزاره از تلفن انتخاب کنید"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"انتخاب طرح‌بندی"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"افزودن چیدمان"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"انتخاب کردن گروه‌های برنامه"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"برداشتن موارد تکراری در صفحه اصلی"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"انتخاب کردن دسته‌های گروه برنامه در بالا"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"متأسفانه"</string>

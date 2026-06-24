@@ -212,8 +212,7 @@
     <string name="widgets_list" msgid="796804551140113767">"小工具清單"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"已關閉小工具清單"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"新增至主畫面"</string>
-    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
-    <skip />
+    <string name="action_add_shortcut_to_workspace" msgid="2840286812001926038">"將「<xliff:g id="NAME">%1$s</xliff:g>」新增到主畫面"</string>
     <string name="action_move_here" msgid="2170188780612570250">"將項目移至這裡"</string>
     <string name="item_removed" msgid="851119963877842327">"已移除項目"</string>
     <string name="undo" msgid="4151576204245173321">"復原"</string>
@@ -246,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"已將小工具的寬度和高度分別調整為 <xliff:g id="NUMBER_0">%1$s</xliff:g> 和 <xliff:g id="NUMBER_1">%2$s</xliff:g>"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"快速鍵選單"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"「<xliff:g id="STRING">%1$s</xliff:g>」的小工具調整大小框架"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"關閉"</string>
     <string name="action_copy" msgid="891203006154511812">"複製"</string>
     <string name="action_paste" msgid="6815421913849632534">"貼上"</string>
@@ -303,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"建立畫面"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"選擇類別，從你的手機\n新增應用程式和小工具"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"選擇版面配置"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"新增版面配置"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"選取應用程式群組"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"移除主畫面上的重複項目"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"請在上方選取應用程式群組類別"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"糟糕"</string>
