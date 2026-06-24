@@ -174,7 +174,7 @@ private fun CloseButton(onClickClose: () -> Unit, modifier: Modifier = Modifier)
         Icon(
             painter = painterResource(id = R.drawable.task_header_close_button),
             contentDescription = stringResource(R.string.header_close_icon_description),
-            tint = Color.DarkGray,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier =
                 Modifier.thenIf(isFocused) {
                         Modifier.border(2.dp, focusBorderColor, shape = CircleShape)

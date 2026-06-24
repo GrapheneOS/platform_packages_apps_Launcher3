@@ -21,16 +21,13 @@ import android.graphics.Color
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.FrameLayout
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.imagecomparison.ViewBasedImageTest
 import com.android.launcher3.util.Themes
-import com.android.launcher3.util.rule.setFlags
 import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskHeaderUiState
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.BackgroundOnly
 import java.time.Duration
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -42,11 +39,6 @@ import platform.test.screenshot.Displays
 @RunWith(ParameterizedAndroidJunit4::class)
 class TaskAppTimerScreenshotTest(emulationSpec: DeviceEmulationSpec) :
     ViewBasedImageTest(emulationSpec) {
-
-    @Before
-    fun setUp() {
-        setFlagsRule.setFlags(true, Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
-    }
 
     @Test
     fun taskAppTimer_iconAndFullText() {

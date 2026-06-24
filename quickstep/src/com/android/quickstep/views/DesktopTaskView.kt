@@ -418,7 +418,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     iconView,
                     iconTouchDelegate,
                     SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-                    digitalWellBeingToast = null,
                     taskOverlayFactory,
                     createFullscreenDrawParams(context, task),
                 )
@@ -447,9 +446,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     override fun setIconState(container: TaskContainer, state: TaskData?) {
         container.snapshotView.contentDescription = (state as? TaskData.Data)?.titleDescription
     }
-
-    // thumbnailView is laid out differently and is handled in onMeasure
-    override fun updateThumbnailSize() {}
 
     override fun getThumbnailBounds(bounds: Rect, relativeToDragLayer: Boolean) {
         if (relativeToDragLayer) {

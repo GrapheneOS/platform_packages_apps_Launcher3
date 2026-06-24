@@ -41,6 +41,7 @@ android_library {
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     srcs: [
         "component/src/**/*.kt",
     ],
@@ -55,7 +56,7 @@ android_library {
 }
 
 // Data types that are accessible & potentially provided by hosts using the widget picker library
-java_library {
+android_library {
     name: "widget_picker_shared_data_types",
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
@@ -65,6 +66,10 @@ java_library {
     static_libs: [
         "androidx.core_core-ktx",
         "androidx.annotation_annotation",
+        "kotlin-parcelize-runtime",
+    ],
+    kotlin_plugins: [
+        "kotlin-parcelize-compiler-plugin",
     ],
 }
 
@@ -87,6 +92,7 @@ java_library {
     sdk_version: "current",
     min_sdk_version: min_launcher3_sdk_version,
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     srcs: [
         "domain/src/**/*.kt",
     ],
@@ -189,9 +195,13 @@ android_library {
     manifest: "ui/AndroidManifest.xml",
     sdk_version: "current",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     min_sdk_version: min_launcher3_sdk_version,
     srcs: [
         "ui/src/**/*.kt",
+    ],
+    kotlin_plugins: [
+        "kotlin-parcelize-compiler-plugin",
     ],
     static_libs: [
         "widget_picker_ui_theme",
@@ -212,5 +222,6 @@ android_library {
         "androidx.activity_activity-compose",
         "kotlinx-coroutines-android",
         "kotlinx-coroutines-core",
+        "kotlin-parcelize-runtime",
     ],
 }

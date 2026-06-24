@@ -107,7 +107,8 @@ public final class CrossDisplayMoveTransition {
         if (playLauncherReveal) {
             launcherRevealAnimators = new ScalingWorkspaceRevealAnim(launcher,
                     /* siblingAnimation= */ null, /* windowTargetRect= */ null,
-                    /* playAlphaReveal= */ true, /* playBlur= */ true).getAnimators();
+                    /* startImminent= */ false, /* playAlphaReveal= */ true, /* playBlur= */ true)
+                    .getAnimators();
         }
 
         // 3. Start the animation

@@ -212,8 +212,7 @@
     <string name="widgets_list" msgid="796804551140113767">"विजेट सूची"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"विजेट सूची बंद केली"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"होम स्क्रीनवर जोडा"</string>
-    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
-    <skip />
+    <string name="action_add_shortcut_to_workspace" msgid="2840286812001926038">"होम स्क्रीनवर <xliff:g id="NAME">%1$s</xliff:g> जोडा"</string>
     <string name="action_move_here" msgid="2170188780612570250">"आयटम येथे हलवा"</string>
     <string name="item_removed" msgid="851119963877842327">"आयटम काढून टाकला"</string>
     <string name="undo" msgid="4151576204245173321">"पहिल्यासारखे करा"</string>
@@ -246,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"विजेटचा आकार रुंदी <xliff:g id="NUMBER_0">%1$s</xliff:g> उंची <xliff:g id="NUMBER_1">%2$s</xliff:g> मध्ये बदलला"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"शॉर्टकट मेनू"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> साठी विजेटचा आकार बदलण्याची फ्रेम"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"बंद करा"</string>
     <string name="action_copy" msgid="891203006154511812">"कॉपी करा"</string>
     <string name="action_paste" msgid="6815421913849632534">"पेस्ट करा"</string>
@@ -303,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"स्क्रीन तयार करा"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"तुमच्या फोनवरून ॲप्स\n आणि विजेट जोडण्यासाठी वर्गवारी निवडा"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"लेआउट निवडा"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"लेआउट जोडा"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"अ‍ॅप गट निवडा"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"होम स्क्रीनवरील डुप्लिकेट काढून टाका"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"वरील अ‍ॅप गट वर्गवाऱ्या निवडा"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"अरेरे"</string>

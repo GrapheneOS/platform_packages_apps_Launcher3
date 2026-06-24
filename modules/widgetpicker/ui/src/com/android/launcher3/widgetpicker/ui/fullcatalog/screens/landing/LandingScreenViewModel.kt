@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import android.os.Parcelable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.launcher3.widgetpicker.WidgetPickerSingleton
@@ -42,6 +43,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.parcelize.Parcelize
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -300,6 +302,12 @@ constructor(
         }
     }
 
+    /** Restores the saved selected app IDs. */
+    fun restoreSelectedApps(personalAppId: WidgetAppId?, workAppId: WidgetAppId?) {
+        selectedPersonalAppId = personalAppId
+        selectedWorkAppId = workAppId
+    }
+
     /** A factory that should be injected whenever [LandingScreenViewModel] is required. */
     @AssistedFactory
     @WidgetPickerSingleton
@@ -372,3 +380,10 @@ enum class LandingScreenSubSection {
     BROWSE,
     WORK,
 }
+
+// Create a state wrapper to hold both IDs together
+@Parcelize
+data class SavedLandingState(
+    val personalAppId: WidgetAppId?,
+    val workAppId: WidgetAppId?
+) : Parcelable

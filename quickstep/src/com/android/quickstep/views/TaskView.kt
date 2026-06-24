@@ -50,7 +50,6 @@ import com.android.app.animation.Interpolators
 import com.android.app.tracing.traceSection
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
 import com.android.launcher3.AbstractFloatingView
-import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.getTrimmedStackTrace
@@ -797,11 +796,7 @@ constructor(
 
                 // Add DWB accessibility action at the end of the list
                 taskContainers.forEach {
-                    if (enableRefactorDigitalWellbeingToast()) {
-                        it.taskContentView.getSupportedAccessibilityActions().forEach(::addAction)
-                    } else {
-                        it.digitalWellBeingToast?.getDWBAccessibilityAction()?.let(::addAction)
-                    }
+                    it.taskContentView.getSupportedAccessibilityActions().forEach(::addAction)
                 }
             }
 
@@ -823,16 +818,9 @@ constructor(
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
         // TODO(b/343708271): Add support for multiple tasks per action.
         taskContainers.forEach {
-            if (enableRefactorDigitalWellbeingToast()) {
-                if (it.taskContentView.handleAccessibilityAction(action)) {
-                    return true
-                }
-            } else {
-                if (it.digitalWellBeingToast?.handleAccessibilityAction(action) == true) {
-                    return true
-                }
+            if (it.taskContentView.handleAccessibilityAction(action)) {
+                return true
             }
-
             taskOverlayFactory.getEnabledShortcuts(this, it).forEach { shortcut ->
                 if (shortcut.hasHandlerForAction(action)) {
                     shortcut.onClick(this)
@@ -862,12 +850,6 @@ constructor(
                 layoutResource = R.layout.task_content_view
             }
             ?.inflate()
-
-        if (!enableRefactorDigitalWellbeingToast()) {
-            findViewById<ViewStub>(R.id.digital_wellbeing_toast)
-                ?.apply { layoutResource = R.layout.digital_wellbeing_toast }
-                ?.inflate()
-        }
     }
 
     override fun onAttachedToWindow() =
@@ -930,13 +912,6 @@ constructor(
                 }
 
                 setIconState(container, containerState)
-                if (
-                    containerState is TaskData &&
-                        container.digitalWellBeingToast?.isDestroyed == false &&
-                        container.task.titleDescription != null
-                ) {
-                    container.digitalWellBeingToast.initialize()
-                }
             }
             val dismissTaskViewOnClick: () -> Unit = {
                 recentsView?.dismissTaskView(this, /* removeTask= */ true)
@@ -1066,7 +1041,6 @@ constructor(
                     R.id.task_content_view,
                     R.id.snapshot,
                     R.id.icon,
-                    R.id.digital_wellbeing_toast,
                     STAGE_POSITION_UNDEFINED,
                     taskOverlayFactory,
                     FullscreenDrawParams(context),
@@ -1147,7 +1121,6 @@ constructor(
         @IdRes taskContentViewId: Int,
         @IdRes thumbnailViewId: Int,
         @IdRes iconViewId: Int,
-        @IdRes digitalWellbeingBannerId: Int,
         @StagePosition stagePosition: Int,
         taskOverlayFactory: TaskOverlayFactory,
         fullscreenDrawParams: FullscreenDrawParams,
@@ -1157,12 +1130,6 @@ constructor(
             val taskContentView = findViewById<TaskContentView>(taskContentViewId)
             val snapshotView = taskContentView.findViewById<TaskThumbnailView>(thumbnailViewId)!!
 
-            val digitalWellBeingToast: DigitalWellBeingToast? =
-                if (enableRefactorDigitalWellbeingToast()) {
-                    null
-                } else {
-                    findViewById(digitalWellbeingBannerId)!!
-                }
             return TaskContainer(
                 this,
                 task,
@@ -1171,7 +1138,6 @@ constructor(
                 iconView,
                 TransformingTouchDelegate(iconView),
                 stagePosition,
-                digitalWellBeingToast,
                 taskOverlayFactory,
                 fullscreenDrawParams,
             )
@@ -1198,7 +1164,6 @@ constructor(
     protected open fun setThumbnailOrientation(orientationState: RecentsOrientedState) {
         taskContainers.forEach {
             it.overlay.updateOrientationState(orientationState)
-            it.digitalWellBeingToast?.initialize()
             it.onTaskViewDisplayConfigChanged()
         }
     }
@@ -1250,11 +1215,6 @@ constructor(
             width = expectedWidth
             height = expectedHeight
         }
-        updateThumbnailSize()
-    }
-
-    protected open fun updateThumbnailSize() {
-        taskContainers.forEach { it.digitalWellBeingToast?.setupLayout() }
     }
 
     /** Returns the thumbnail's bounds, optionally relative to the screen. */
@@ -1720,13 +1680,7 @@ constructor(
      */
     private fun onSettledProgressUpdated(settledProgress: Float) {
         getTaskIcons().forEach { (icon, _) -> icon.settledProgressAlpha = settledProgress }
-        taskContainers.forEach {
-            if (enableRefactorDigitalWellbeingToast()) {
-                it.taskContentView.onParentAnimationProgress(settledProgress)
-            } else {
-                it.digitalWellBeingToast?.bannerOffsetPercentage = 1f - settledProgress
-            }
-        }
+        taskContainers.forEach { it.taskContentView.onParentAnimationProgress(settledProgress) }
     }
 
     fun startIconFadeInOnGestureComplete() {
@@ -1761,11 +1715,7 @@ constructor(
         taskContainers
             .filter { isVisible || it.task.key.id == taskId }
             .forEach { taskContainer ->
-                sequenceOf(
-                        taskContainer.taskContentView,
-                        taskContainer.digitalWellBeingToast,
-                        taskContainer.overlay.suggestView,
-                    )
+                sequenceOf(taskContainer.taskContentView, taskContainer.overlay.suggestView)
                     .filterNotNull()
                     .forEach {
                         // Prevent setting to INVISIBLE when already GONE to avoid onLayout pass.
@@ -1856,13 +1806,7 @@ constructor(
 
     private fun onModalnessUpdated(modalness: Float) {
         getTaskIcons().forEach { (icon, _) -> icon.modalAlpha = 1f - modalness }
-        taskContainers.forEach {
-            if (enableRefactorDigitalWellbeingToast()) {
-                it.taskContentView.onParentAnimationProgress(1f - modalness)
-            } else {
-                it.digitalWellBeingToast?.bannerOffsetPercentage = modalness
-            }
-        }
+        taskContainers.forEach { it.taskContentView.onParentAnimationProgress(1f - modalness) }
         modalAlpha = if (isSelectedTask) 1f else (1f - modalness)
         applyScale()
     }

@@ -67,7 +67,15 @@ class LauncherInteractor(private val launcher: QuickstepLauncher) : ActivityInte
     @AnyThread
     fun startScalingWorkspaceRevealAnim(playAlphaReveal: Boolean = true, playBlur: Boolean = true) {
         executor.execute {
-            ScalingWorkspaceRevealAnim(launcher, null, null, playAlphaReveal, playBlur).start()
+            ScalingWorkspaceRevealAnim(
+                    launcher,
+                    null,
+                    null,
+                    /* startImminent= */ true,
+                    playAlphaReveal,
+                    playBlur,
+                )
+                .start()
         }
     }
 

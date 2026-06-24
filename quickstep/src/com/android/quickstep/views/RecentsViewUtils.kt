@@ -73,6 +73,7 @@ import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition
+import com.android.window.flags.Flags.showHomeBehindDesktop
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.assisted.Assisted
@@ -545,7 +546,7 @@ constructor(
 
     override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
         if (betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!showHomeBehindDesktop()) return
         if (displayId != this.displayId) return
         if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
@@ -566,7 +567,7 @@ constructor(
         deskId: Int,
     ) {
         if (!betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!showHomeBehindDesktop()) return
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
         if (taskAnimationManager.isRecentsAnimationRunning) return

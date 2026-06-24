@@ -1007,8 +1007,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     /* launcher= */ this,
                     /* siblingAnimation= */ null,
                     /* windowTargetRect= */ null,
+                    /* startImminent= */ true,
                     /* playAlphaReveal= */ true,
-                    /* playBlur= */ true).start();
+                    /* playBlur= */ true)
+                    .start();
         }
     }
 

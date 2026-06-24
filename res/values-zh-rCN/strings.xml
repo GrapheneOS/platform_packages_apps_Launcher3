@@ -212,8 +212,7 @@
     <string name="widgets_list" msgid="796804551140113767">"微件列表"</string>
     <string name="widgets_list_closed" msgid="6141506579418771922">"微件列表已关闭"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"添加到主屏幕"</string>
-    <!-- no translation found for action_add_shortcut_to_workspace (2840286812001926038) -->
-    <skip />
+    <string name="action_add_shortcut_to_workspace" msgid="2840286812001926038">"将“<xliff:g id="NAME">%1$s</xliff:g>”添加到主屏幕"</string>
     <string name="action_move_here" msgid="2170188780612570250">"将项目移至此处"</string>
     <string name="item_removed" msgid="851119963877842327">"已移除项目"</string>
     <string name="undo" msgid="4151576204245173321">"撤销"</string>
@@ -246,6 +245,10 @@
     <string name="widget_resized" msgid="9130327887929620">"微件尺寸已调整为：宽度 <xliff:g id="NUMBER_0">%1$s</xliff:g>，高度 <xliff:g id="NUMBER_1">%2$s</xliff:g>"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"快捷键菜单"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g>的微件调整大小框架"</string>
+    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
+    <skip />
+    <!-- no translation found for widget_resize_state (6783069458699614774) -->
+    <skip />
     <string name="action_close" msgid="1077760267194136901">"关闭"</string>
     <string name="action_copy" msgid="891203006154511812">"复制"</string>
     <string name="action_paste" msgid="6815421913849632534">"粘贴"</string>
@@ -303,8 +306,12 @@
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"创建屏幕"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"选择一个类别，\n以便从手机添加应用和微件"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"选择布局"</string>
+    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <skip />
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"添加布局"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"选择应用组"</string>
+    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
+    <skip />
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"移除主屏幕上的重复应用"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"在上方选择应用组类别"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"糟糕"</string>
