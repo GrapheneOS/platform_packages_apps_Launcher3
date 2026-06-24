@@ -177,7 +177,6 @@ class ExternalDisplayShortcutTest {
             mock<IconAppChipView>(),
             mock<TransformingTouchDelegate>(),
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-            digitalWellBeingToast = null,
             overlayFactory,
             mock<FullscreenDrawParams>(),
         )

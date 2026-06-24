@@ -19,9 +19,7 @@ package com.android.quickstep.views
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.view.View
-import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
-import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.touch.TransformingTouchDelegate
 import com.android.launcher3.util.SplitConfigurationOptions
@@ -53,7 +51,6 @@ class TaskContainer(
     val iconTouchDelegate: TransformingTouchDelegate,
     /** Defaults to STAGE_POSITION_UNDEFINED if in not a split screen task view */
     @SplitConfigurationOptions.StagePosition val stagePosition: Int,
-    val digitalWellBeingToast: DigitalWellBeingToast?,
     taskOverlayFactory: TaskOverlayFactory,
     val fullscreenDrawParams: FullscreenDrawParams,
 ) {
@@ -80,7 +77,6 @@ class TaskContainer(
 
     fun onBind() =
         traceSection("TaskContainer.onBind") {
-            digitalWellBeingToast?.onBind(task, taskView, snapshotView, stagePosition)
             if (enableRectMaximizedWindows()) {
                 taskContentView.cornerRadius = fullscreenDrawParams.currentCornerRadius
                 taskContentView.taskCornerRadius = fullscreenDrawParams.taskCornerRadius
@@ -89,7 +85,6 @@ class TaskContainer(
 
     fun onUnbind() =
         traceSection("TaskContainer.onUnbind") {
-            digitalWellBeingToast?.onUnbind()
             taskContentView.scaleX = 1f
             taskContentView.scaleY = 1f
             if (enableRectMaximizedWindows()) {
@@ -128,7 +123,6 @@ class TaskContainer(
     fun addChildForAccessibility(outChildren: ArrayList<View>) {
         addAccessibleChildToList(iconView, outChildren)
         addAccessibleChildToList(taskContentView, outChildren)
-        digitalWellBeingToast?.let { addAccessibleChildToList(it, outChildren) }
         overlay.addChildForAccessibility(outChildren)
     }
 
@@ -195,17 +189,7 @@ class TaskContainer(
         )
     }
 
-    fun digitalWellBeingBannerHeight(): Int {
-        if (enableRefactorDigitalWellbeingToast()) {
-            return taskContentView.getTaskAppTimerToastHeight() ?: 0
-        }
-
-        if (digitalWellBeingToast?.isVisible == true) {
-            return digitalWellBeingToast.height
-        }
-
-        return 0
-    }
+    fun digitalWellBeingBannerHeight(): Int = taskContentView.getTaskAppTimerToastHeight()
 
     companion object {
         const val TAG = "TaskContainer"

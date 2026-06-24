@@ -19,13 +19,6 @@ flag {
 }
 
 flag {
-    name: "enable_refactor_digital_wellbeing_toast"
-    namespace: "launcher_overview"
-    description: "Enables rewritten version of digital wellbeing toast in overview."
-    bug: "404838605"
-}
-
-flag {
     name: "enable_refactor_task_header_view"
     namespace: "launcher_overview"
     description: "Enables rewritten Compose version of TaskHeaderView in overview."

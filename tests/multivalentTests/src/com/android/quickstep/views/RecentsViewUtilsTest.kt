@@ -446,7 +446,6 @@ class RecentsViewUtilsTest {
             mock<IconAppChipView>(),
             mock<TransformingTouchDelegate>(),
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-            digitalWellBeingToast = null,
             taskOverlayFactory,
             mock<FullscreenDrawParams>(),
         )

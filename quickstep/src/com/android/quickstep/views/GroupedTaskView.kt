@@ -23,7 +23,6 @@ import android.util.Log
 import android.view.View
 import android.view.ViewStub
 import com.android.internal.jank.Cuj
-import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.Flags.splitTighterInnerCornerRadius
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -105,11 +104,6 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         findViewById<ViewStub>(R.id.bottomright_task_content_view)
             ?.apply { layoutResource = R.layout.task_content_view }
             ?.inflate()
-        if (!enableRefactorDigitalWellbeingToast()) {
-            findViewById<ViewStub>(R.id.bottomRight_digital_wellbeing_toast)
-                ?.apply { layoutResource = R.layout.digital_wellbeing_toast }
-                ?.inflate()
-        }
     }
 
     override fun onRecycle() {
@@ -130,7 +124,6 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     R.id.task_content_view,
                     R.id.snapshot,
                     R.id.icon,
-                    R.id.digital_wellbeing_toast,
                     STAGE_POSITION_TOP_OR_LEFT,
                     taskOverlayFactory,
                     FullscreenDrawParams(context),
@@ -140,14 +133,12 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     R.id.bottomright_task_content_view,
                     R.id.snapshot,
                     R.id.bottomRight_icon,
-                    R.id.bottomRight_digital_wellbeing_toast,
                     STAGE_POSITION_BOTTOM_OR_RIGHT,
                     taskOverlayFactory,
                     FullscreenDrawParams(context),
                 ),
             )
         this.splitBoundsConfig = splitTask.splitBounds
-        taskContainers.forEach { it.digitalWellBeingToast?.splitBounds = splitBoundsConfig }
         onBind(orientedState, taskOverlayFactory)
     }
 
@@ -243,11 +234,7 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     fun updateSplitBoundsConfig(splitBounds: SplitBounds?) {
         splitBoundsConfig = splitBounds
-        taskContainers.forEach {
-            it.digitalWellBeingToast?.splitBounds = splitBoundsConfig
-            it.digitalWellBeingToast?.initialize()
-            it.onTaskViewDisplayConfigChanged()
-        }
+        taskContainers.forEach { it.onTaskViewDisplayConfigChanged() }
         invalidate()
     }
 

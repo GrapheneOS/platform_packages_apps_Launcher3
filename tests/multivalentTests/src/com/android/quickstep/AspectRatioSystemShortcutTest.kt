@@ -209,7 +209,6 @@ class AspectRatioSystemShortcutTest {
             )
         )
 
-    /** Create TaskContainer out of a given Task and fill in the rest with mocks. */
     private fun createTaskContainer(task: Task) =
         TaskContainer(
             taskView,
@@ -219,7 +218,6 @@ class AspectRatioSystemShortcutTest {
             mock<IconAppChipView>(),
             mock<TransformingTouchDelegate>(),
             SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-            digitalWellBeingToast = null,
             taskOverlayFactory,
             mock<FullscreenDrawParams>(),
         )

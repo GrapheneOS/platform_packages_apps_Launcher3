@@ -19,15 +19,12 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.view.LayoutInflater
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.imagecomparison.ViewBasedImageTest
-import com.android.launcher3.util.rule.setFlags
 import com.android.quickstep.task.apptimer.TaskAppTimerUiState
 import com.android.quickstep.task.thumbnail.SplashHelper.createSplash
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.BackgroundOnly
 import java.time.Duration
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -40,11 +37,6 @@ import platform.test.screenshot.ViewScreenshotTestRule
 @RunWith(ParameterizedAndroidJunit4::class)
 class TaskContentViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
     ViewBasedImageTest(emulationSpec) {
-
-    @Before
-    fun setUp() {
-        setFlagsRule.setFlags(true, Flags.FLAG_ENABLE_REFACTOR_DIGITAL_WELLBEING_TOAST)
-    }
 
     @Test
     fun taskContentView_recyclesToUninitialized() {
