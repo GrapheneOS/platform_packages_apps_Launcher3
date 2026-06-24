@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,13 @@ fun LandingScreen(
     viewModel: LandingScreenViewModel,
 ) {
     val browseState = viewModel.browseWidgetsState
+
+    val currentState  = SavedLandingState(viewModel.selectedPersonalAppId, viewModel.selectedWorkAppId)
+    val restoredState = rememberSaveable(currentState) { currentState }
+
+    LaunchedEffect(restoredState) {
+        viewModel.restoreSelectedApps(restoredState.personalAppId, restoredState.workAppId)
+    }
 
     if (browseState is BrowseWidgetsState.Data) {
         val topSearchRow: @Composable () -> Unit =
