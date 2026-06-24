@@ -120,7 +120,13 @@ fun AllAppsEduPopup(
                     onClick = onBackgroundClick,
                 )
     ) {
-        Box(modifier = Modifier.align(Alignment.Center)) {
+        Box(
+            modifier =
+                Modifier.align(Alignment.Center).clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {}
+        ) {
             ShapedBackgroundWithGestureTrace(
                 backgroundShapeRotation = animState.backgroundShapeRotation,
                 backgroundShapeAlpha = animState.backgroundShapeAlpha,
