@@ -18,6 +18,8 @@ package com.android.quickstep.util
 import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.content.ComponentName
+import android.content.Context
+import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_CLOSE
@@ -27,9 +29,16 @@ import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY
 import android.window.WindowContainerToken
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.R
 import com.android.launcher3.uioverrides.QuickstepLauncher
-import org.junit.Assert.*
+import com.android.systemui.shared.system.QuickStepContract
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -161,7 +170,7 @@ class CrossDisplayMoveTransitionTest {
             mode: Int = WindowManager.TRANSIT_OPEN,
             endRelOffsetX: Int = 0,
             endRelOffsetY: Int = 0,
-            endAbsBounds: android.graphics.Rect = android.graphics.Rect(0, 0, 0, 0),
+            endAbsBounds: Rect = Rect(0, 0, 0, 0),
         ): Change =
             addChange(leash = leash) { change ->
                 change.mode = mode
@@ -318,7 +327,12 @@ class CrossDisplayMoveTransitionTest {
         val info = builder.build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         // Parenting and visibility should follow the following logic:
         //  - The task moving between displays should have 2 leashes, both visible, and each leash
@@ -356,7 +370,12 @@ class CrossDisplayMoveTransitionTest {
         val info = builder.build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         // Verify reparenting
         verify(mockTransaction).reparent(moveInfo.dstTaskLeash, moveInfo.dstRoot.leash)
@@ -378,7 +397,12 @@ class CrossDisplayMoveTransitionTest {
                 .build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         verify(mockTransaction).hide(activityEmbeddingLeash)
     }
@@ -396,7 +420,12 @@ class CrossDisplayMoveTransitionTest {
                 .build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         verify(mockTransaction).hide(activityEmbeddingLeash)
     }
@@ -410,7 +439,12 @@ class CrossDisplayMoveTransitionTest {
                 .build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         // No crash is a pass
     }
@@ -426,16 +460,72 @@ class CrossDisplayMoveTransitionTest {
             leash = openingLeash,
             endRelOffsetX = 10,
             endRelOffsetY = 20,
-            endAbsBounds = android.graphics.Rect(30, 40, 130, 140),
+            endAbsBounds = Rect(30, 40, 130, 140),
         )
         val info = builder.build()
         val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
 
-        CrossDisplayMoveTransition.setupInitialAnimationState(info, moveInfo, mockTransaction)
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ 0f,
+        )
 
         // Verify that the child is reparented to its parent task leash
         verify(mockTransaction).reparent(openingLeash, moveInfo.dstTaskLeash)
         // Verify that the child's rel offset (10, 20) is used instead of abs bounds (30, 40)
         verify(mockTransaction).setPosition(openingLeash, 10f, 20f)
+    }
+
+    @Test
+    fun getCornerRadiusForDisplay_withFreeformTask_returnsFreeformRadius() {
+        val mockContext = mock<Context>()
+        val mockResources = mock<android.content.res.Resources>()
+        whenever(mockContext.resources).thenReturn(mockResources)
+        val expectedRadius = 42f
+        whenever(
+                mockResources.getDimension(R.dimen.desktop_windowing_freeform_rounded_corner_radius)
+            )
+            .thenReturn(expectedRadius)
+
+        val taskInfo = ActivityManager.RunningTaskInfo()
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            WindowConfiguration.WINDOWING_MODE_FREEFORM
+
+        val radius = CrossDisplayMoveTransition.getCornerRadiusForDisplay(mockContext, taskInfo)
+
+        assertEquals(expectedRadius, radius)
+    }
+
+    @Test
+    fun getCornerRadiusForDisplay_withFullscreenTask_fallsBackToDisplay() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val taskInfo = ActivityManager.RunningTaskInfo()
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+
+        val radius = CrossDisplayMoveTransition.getCornerRadiusForDisplay(context, taskInfo)
+
+        assertEquals(QuickStepContract.getWindowCornerRadius(context), radius)
+    }
+
+    @Test
+    fun setupInitialAnimationState_appliesCropAndCornerRadiusToDstTaskLeash() {
+        val info = TransitionInfoBuilder().addRoot(isSrc = false).addCrossDisplayTask().build()
+        val moveInfo = CrossDisplayMoveTransitionInfo.create(info)!!
+        val testRadius = 15f
+
+        CrossDisplayMoveTransition.setupInitialAnimationState(
+            info,
+            moveInfo,
+            mockTransaction,
+            /* dstCornerRadius= */ testRadius,
+        )
+
+        // Verify that the crop and corner radius are set on the destination task leash
+        val expectedCrop = Rect(0, 0, moveInfo.dstBounds.width(), moveInfo.dstBounds.height())
+        verify(mockTransaction).setCrop(eq(moveInfo.dstTaskLeash), eq(expectedCrop))
+        verify(mockTransaction).setCornerRadius(eq(moveInfo.dstTaskLeash), eq(testRadius))
     }
 }
