@@ -1496,7 +1496,7 @@ public abstract class AbsSwipeUpHandler<
     // TODO(b/503887416): remove before advancing the flag
     private float getMaxAngleForQuickSwitch() {
         int heightPxProp = SystemProperties.getInt("persist.debug.quickswitch.height_px", -1);
-        if (heightPxProp < 0 && mDp != null) {
+        if (heightPxProp > 0 && mDp != null) {
             float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
             return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
         }
@@ -1506,7 +1506,7 @@ public abstract class AbsSwipeUpHandler<
     // TODO(b/503887416): remove before advancing the flag
     private float getMaxAngleForRecentsFallback() {
         int heightPxProp = SystemProperties.getInt("persist.debug.recents.height_px", -1);
-        if (heightPxProp < 0 && mDp != null) {
+        if (heightPxProp > 0 && mDp != null) {
             float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
             return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
         }
