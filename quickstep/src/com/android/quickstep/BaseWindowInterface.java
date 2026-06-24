@@ -16,9 +16,12 @@
 package com.android.quickstep;
 
 import static com.android.app.animation.Interpolators.LINEAR;
+import static com.android.app.animation.Interpolators.clampToProgress;
+import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
 import static com.android.quickstep.views.RecentsView.FULLSCREEN_PROGRESS;
 import static com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY;
 import static com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -237,6 +240,10 @@ public abstract class BaseWindowInterface extends
             pa.addFloat(recentsView, RECENTS_SCALE_PROPERTY,
                     recentsView.getMaxScaleForFullScreen(), 1, LINEAR);
             pa.addFloat(recentsView, FULLSCREEN_PROGRESS, 1, 0, LINEAR);
+            if (enableRecentsTransitionTuning()) {
+                pa.addFloat(recentsView, DESKTOP_BACKGROUND_ALPHA, 0, 1,
+                        clampToProgress(LINEAR, 0f, 0.2f));
+            }
         }
     }
 }
