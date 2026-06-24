@@ -591,6 +591,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private IRemoteTransition createDeskToFullscreenRemoteTransition(
             Context context, Runnable onEndCallback) {
         return new DeskToFullscreenTransition(
+                context,
+                mHandler,
                 DisplayController.INSTANCE.get(context),
                 onEndCallback,
                 MAIN_EXECUTOR);
