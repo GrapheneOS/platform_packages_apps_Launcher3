@@ -66,6 +66,7 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
 import java.io.PrintWriter;
 import java.util.Collections;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -100,6 +101,20 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
 
     protected boolean isTaskbarTouchable() {
         return true;
+    }
+
+    /**
+     * Returns true if this controller supports adding shortcuts to the workspace.
+     */
+    public boolean canAddWorkspaceShortcut() {
+        return false;
+    }
+
+    /**
+     * Adds the specified shortcut item to the workspace.
+     */
+    public void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
     }
 
     /**

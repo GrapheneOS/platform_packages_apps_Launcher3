@@ -237,6 +237,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     }
 
     @Override
+    public boolean canAddWorkspaceShortcut() {
+        return mUiController.canAddWorkspaceShortcut();
+    }
+
+    @Override
     public void onDragStart() {
         mDragToBubbleController.ifPresent(c -> {
             setupBubbleBarDropViewContainer();
@@ -286,7 +291,8 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     }
 
     @Override
-    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
-        mTaskbarContext.addToWorkspace(item, callback);
+    public void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
+        mUiController.addToWorkspace(item, accessibility, callback);
     }
 }

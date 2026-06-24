@@ -159,7 +159,17 @@ constructor(
         return super.sendPendingIntentWithAnimation(v, intent, item)
     }
 
-    override fun addToWorkspace(item: ItemInfo, callback: Consumer<Boolean>) {
+    override fun canAddWorkspaceShortcut(): Boolean = true
+
+    override fun addToWorkspace(item: ItemInfo, callback: Consumer<Boolean>?) {
         super.addToWorkspace(item, callback)
+    }
+
+    override fun addToWorkspace(
+        item: ItemInfo,
+        accessibility: Boolean,
+        callback: Consumer<Boolean>?,
+    ) {
+        super.addToWorkspace(item, accessibility, callback)
     }
 }

@@ -22,11 +22,13 @@ import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherModel
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.DEEP_SHORTCUTS
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createRecents
@@ -37,6 +39,7 @@ import com.android.launcher3.util.ModelTestExtensions.preloadAppStore
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.util.SingleTask
 import com.google.common.truth.Truth.assertThat
+import java.util.function.Consumer
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -175,6 +178,60 @@ class TaskbarShortcutMenuAccessibilityDelegateTest {
             delegate.performAction(recentTaskIcon, item = null, DEEP_SHORTCUTS)
         }
         assertThat(performed).isTrue()
+    }
+
+    @Test
+    fun getSupportedActions_deepShortcut_populatesAddToWorkspace() {
+        taskbarContext.setUIController(
+            object : TaskbarUIController() {
+                override fun canAddWorkspaceShortcut(): Boolean = true
+            }
+        )
+        val deepShortcutItem =
+            WorkspaceItemInfo().apply {
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val view = BubbleTextView(taskbarContext).apply { tag = deepShortcutItem }
+
+        runOnTaskbarUiThreadSync {
+            delegate.getSupportedActions(view, deepShortcutItem, supportedActions)
+        }
+
+        val actionIds = supportedActions.map { it.accessibilityAction.id }
+        assertThat(actionIds).contains(TaskbarShortcutMenuAccessibilityDelegate.ADD_TO_WORKSPACE)
+    }
+
+    @Test
+    fun performAction_addToWorkspace_performsAction() {
+        var addToWorkspaceCalled = false
+        taskbarContext.setUIController(
+            object : TaskbarUIController() {
+                override fun canAddWorkspaceShortcut(): Boolean = true
+
+                override fun addToWorkspace(
+                    item: ItemInfo,
+                    accessibility: Boolean,
+                    callback: Consumer<Boolean>?,
+                ) {
+                    addToWorkspaceCalled = true
+                }
+            }
+        )
+        val deepShortcutItem =
+            WorkspaceItemInfo().apply {
+                itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+            }
+        val view = BubbleTextView(taskbarContext).apply { tag = deepShortcutItem }
+
+        val performed = getOnTaskbarUiThread {
+            delegate.performAction(
+                view,
+                deepShortcutItem,
+                TaskbarShortcutMenuAccessibilityDelegate.ADD_TO_WORKSPACE,
+            )
+        }
+        assertThat(performed).isTrue()
+        assertThat(addToWorkspaceCalled).isTrue()
     }
 }
 
