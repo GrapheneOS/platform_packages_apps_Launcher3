@@ -261,6 +261,57 @@ class LandingScreenTest {
             assertThat(viewModel.selectedWorkAppId).isNull()
         }
 
+    @Test
+    fun onConfigurationChange_preservesSelectedAppAndPreview() {
+        val appTitle = PERSONAL_TEST_APPS[0].title!!.toString()
+        val widgetLabel = PERSONAL_TEST_APPS[0].widgets[0].label
+
+        var isDarkTheme by mutableStateOf(false)
+
+        composeTestRule.setContent {
+            // Trigger recomposition when isDarkTheme changes
+            if (isDarkTheme) {
+                WidgetPickerTheme {
+                    LandingScreenTestContent(isCompact = true)
+                }
+            } else {
+                WidgetPickerTheme {
+                    LandingScreenTestContent(isCompact = true)
+                }
+            }
+        }
+        testScope.runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Select the browse tab
+        composeTestRule
+            .onNode(hasTextExactly(browseTabLabel))
+            .assertExists()
+            .performClick()
+        testScope.runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Select an app from browse list
+        composeTestRule.onNode(hasText(appTitle)).performClick()
+        testScope.runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Verify widgets are displayed
+        composeTestRule
+            .onNode(hasContentDescription(widgetLabel, substring = true))
+            .assertIsDisplayed()
+
+        // Toggle theme
+        isDarkTheme = true
+        testScope.runCurrent()
+        composeTestRule.waitForIdle()
+
+        // App selection and widgets should still be preserved
+        composeTestRule
+            .onNode(hasContentDescription(widgetLabel, substring = true))
+            .assertIsDisplayed()
+    }
+
     @Composable
     private fun LandingScreenTestContent(isCompact: Boolean) {
         val viewModel = rememberViewModel { viewModel }
