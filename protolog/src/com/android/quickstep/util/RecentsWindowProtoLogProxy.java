@@ -24,6 +24,7 @@ import android.util.Log;
 import android.window.DesktopExperienceFlags;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.common.IProtoLogGroup;
@@ -155,5 +156,27 @@ public class RecentsWindowProtoLogProxy {
         logToLogcatIfNeeded("onTaskMovedToFront: displayId=%d, taskInfo=%s",
                 displayId,
                 taskInfo.toString());
+    }
+
+    public static void logCreateSurfaceControlViewHostInternal(
+            int displayId,
+            @Nullable Object surfaceControlViewHost,
+            @Nullable Object currentHostToken,
+            @Nullable Object newHostToken) {
+        if (willProtoLog()) {
+            ProtoLog.d(RECENTS_WINDOW,
+                    "createSurfaceControlViewHostInternal: displayId=%d, "
+                            + "surfaceControlViewHost=%s, currentHostToken=%s, newHostToken=%s",
+                    displayId,
+                    surfaceControlViewHost,
+                    currentHostToken,
+                    newHostToken);
+        }
+        logToLogcatIfNeeded("createSurfaceControlViewHostInternal: displayId=%d, "
+                        + "surfaceControlViewHost=%s, currentHostToken=%s, newHostToken=%s",
+                displayId,
+                surfaceControlViewHost,
+                currentHostToken,
+                newHostToken);
     }
 }

@@ -15,6 +15,8 @@
  */
 package com.android.quickstep;
 
+import static android.view.Display.DEFAULT_DISPLAY;
+
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.app.animation.Interpolators.clampToProgress;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
@@ -23,20 +25,32 @@ import static com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY;
 import static com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION;
 import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 
+import android.util.Log;
+import android.view.View;
+import android.view.ViewRootImpl;
+import android.window.InputTransferToken;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.Launcher;
+import com.android.launcher3.LauncherRootView;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
+import com.android.launcher3.dagger.DisplayId;
+import com.android.launcher3.dagger.PerDisplayCleanupTask;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.taskbar.TaskbarInteractor;
+import com.android.launcher3.util.ContextTracker.ActivityTracker;
+import com.android.launcher3.util.ContextTracker.SchedulerCallback;
+import com.android.launcher3.util.ListenableRef;
+import com.android.launcher3.util.MutableListenableRef;
 import com.android.launcher3.util.NavigationMode;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.views.RecentsView;
-import com.android.quickstep.window.RecentsWindowFlags;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
@@ -51,16 +65,29 @@ import java.util.function.Consumer;
 public abstract class BaseWindowInterface extends
         BaseContainerInterface<RecentsState, RecentsWindowManager> {
 
-    final String TAG = "BaseWindowInterface";
+    private static final String TAG = "BaseWindowInterface";
+
+    @NonNull private final ActivityTracker<Launcher> mLauncherActivityTracker;
+    private final PerDisplayCleanupTask mCleanupTask;
+    private final int mDisplayId;
+
+    @Nullable private MutableListenableRef<InputTransferToken> mHostInputTransferTokenRef;
+
     @NonNull private RecentsState mTargetState;
 
 
     protected BaseWindowInterface(
             @NonNull RecentsState overviewState,
             @NonNull RecentsState backgroundState,
-            @NonNull TaskAnimationManager taskAnimationManager) {
+            @NonNull TaskAnimationManager taskAnimationManager,
+            @NonNull ActivityTracker<Launcher> launcherActivityTracker,
+            @NonNull PerDisplayCleanupTask cleanupTask,
+            @DisplayId int displayId) {
         super(backgroundState, taskAnimationManager);
         mTargetState = overviewState;
+        mLauncherActivityTracker = launcherActivityTracker;
+        mCleanupTask = cleanupTask;
+        mDisplayId = displayId;
     }
 
     @Nullable
@@ -110,10 +137,8 @@ public abstract class BaseWindowInterface extends
 
     @Override
     public boolean isLauncherOverlayShowing() {
-        if (!RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()) {
-            return false;
-        }
-        Launcher launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext();
+        if (mDisplayId != DEFAULT_DISPLAY) return false;
+        Launcher launcher = mLauncherActivityTracker.getCreatedContext();
 
         return launcher != null && launcher.getWorkspace().isOverlayShown();
     }
@@ -121,7 +146,8 @@ public abstract class BaseWindowInterface extends
     @Override
     public void updateDisallowBack() {
         super.updateDisallowBack();
-        Launcher launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext();
+        if (mDisplayId != DEFAULT_DISPLAY) return;
+        Launcher launcher = mLauncherActivityTracker.getCreatedContext();
         if (launcher == null) {
             return;
         }
@@ -133,6 +159,70 @@ public abstract class BaseWindowInterface extends
         RecentsWindowManager windowManager = getCreatedContainer();
 
         return windowManager != null && windowManager.isStarted();
+    }
+
+    @NonNull
+    public ListenableRef<InputTransferToken> getLauncherInputTransferToken() {
+        if (mHostInputTransferTokenRef != null) {
+            return mHostInputTransferTokenRef;
+        }
+        if (mDisplayId != DEFAULT_DISPLAY) {
+            mHostInputTransferTokenRef = new MutableListenableRef<>(null);
+            return mHostInputTransferTokenRef;
+        }
+        mHostInputTransferTokenRef = new MutableListenableRef<>(null);
+        SchedulerCallback<Launcher> initCallback = (launcher, isHomeStarted) -> {
+            LauncherRootView launcherRootView = launcher.getRootView();
+            if (launcherRootView == null) {
+                Log.e(TAG, "Launcher init callback ran with null LauncherRootView");
+                return true;
+            }
+            ViewRootImpl viewRootImpl = launcherRootView.getViewRootImpl();
+            if (viewRootImpl == null) {
+                Log.e(TAG, "Launcher init callback ran with null LauncherRootView view "
+                        + "root impl");
+                return true;
+            }
+            View.OnAttachStateChangeListener onAttachStateChangeListener =
+                    new View.OnAttachStateChangeListener() {
+                        @Override
+                        public void onViewAttachedToWindow(@NonNull View v) {
+                            mHostInputTransferTokenRef.dispatchValue(
+                                    viewRootImpl.getInputTransferToken());
+                        }
+
+                        @Override
+                        public void onViewDetachedFromWindow(@NonNull View v) {
+                            mHostInputTransferTokenRef.dispatchValue(null);
+                        }
+                    };
+            SafeCloseable cleanUpCallback = () -> {
+                Log.i(TAG, "Cleaning up mHostInputTransferTokenRef at displayId=" + mDisplayId);
+                launcherRootView.removeOnAttachStateChangeListener(
+                        onAttachStateChangeListener);
+                if (mHostInputTransferTokenRef != null) {
+                    mHostInputTransferTokenRef.dispatchValue(null);
+                    mHostInputTransferTokenRef = null;
+                }
+            };
+
+            mHostInputTransferTokenRef.dispatchValue(launcherRootView.isAttachedToWindow()
+                    ? viewRootImpl.getInputTransferToken() : null);
+
+            launcherRootView.addOnAttachStateChangeListener(onAttachStateChangeListener);
+            mCleanupTask.addCloseable(cleanUpCallback);
+            launcher.closeOnDestroy(cleanUpCallback);
+
+            return false;
+        };
+
+        mLauncherActivityTracker.registerCallback(
+                initCallback,
+                "BaseWindowInterface.getLauncherInputTransferToken: displayId=" + mDisplayId);
+        mCleanupTask.addTask(() -> mLauncherActivityTracker.unregisterCallback(
+                initCallback, "Cleaning up BaseWindowInterface at displayId=" + mDisplayId));
+
+        return mHostInputTransferTokenRef;
     }
 
     /**
