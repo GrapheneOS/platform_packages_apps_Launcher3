@@ -23,6 +23,7 @@ import static android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_LAUNCH_APP_PAIR_FROM_WORKSPACE;
+import static com.android.launcher3.AbstractFloatingView.TYPE_ICON_SURFACE;
 import static com.android.launcher3.Flags.enableUnfoldStateAnimation;
 import static com.android.launcher3.LauncherConstants.SavedInstanceKeys.PENDING_SPLIT_SELECT_INFO;
 import static com.android.launcher3.LauncherConstants.SavedInstanceKeys.RUNTIME_STATE;
@@ -70,6 +71,7 @@ import static com.android.launcher3.testing.shared.TestProtocol.HINT_STATE_TWO_B
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.QUICK_SWITCH_STATE_ORDINAL;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
+import static com.android.launcher3.views.FloatingSurfaceView.LAUNCHER_REVEAL_ANIM_ONGOING;
 import static com.android.quickstep.split.SplitAnimationTimings.TABLET_HOME_TO_SPLIT;
 import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_HOME_KEY;
@@ -189,6 +191,7 @@ import com.android.launcher3.util.StartActivityParams;
 import com.android.launcher3.util.TouchController;
 import com.android.launcher3.util.WindowBlurState;
 import com.android.launcher3.views.FloatingIconView;
+import com.android.launcher3.views.FloatingSurfaceView;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.LauncherActivityInterface;
 import com.android.quickstep.OverviewComponentObserver;
@@ -1003,14 +1006,25 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     protected void handleGestureContract(Intent intent) {
         if (GestureNavContract.isContractEnabled(intent)) {
             super.handleGestureContract(intent);
-            new ScalingWorkspaceRevealAnim(
+            ScalingWorkspaceRevealAnim anim = new ScalingWorkspaceRevealAnim(
                     /* launcher= */ this,
                     /* siblingAnimation= */ null,
                     /* windowTargetRect= */ null,
                     /* startImminent= */ true,
                     /* playAlphaReveal= */ true,
-                    /* playBlur= */ true)
-                    .start();
+                    /* playBlur= */ true);
+
+            FloatingSurfaceView floatingSurfaceView =
+                    (FloatingSurfaceView) AbstractFloatingView.getTopOpenViewWithType(
+                            /* activity= */ this, TYPE_ICON_SURFACE);
+
+            floatingSurfaceView.updateGestureContractAnimationStateForFlag(
+                    LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ true);
+            anim.getAnimators().addListener(forEndCallback(
+                    () -> floatingSurfaceView.updateGestureContractAnimationStateForFlag(
+                            LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ false)));
+
+            anim.start();
         }
     }
 
