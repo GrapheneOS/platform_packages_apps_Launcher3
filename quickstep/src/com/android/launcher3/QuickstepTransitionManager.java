@@ -355,7 +355,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         mFallbackRevealAnimation =
                                 new ScalingWorkspaceRevealAnim(
                                         mLauncher, null /* siblingAnimation */,
-                                        null /* windowTargetRect */, true /* playAlphaReveal */,
+                                        null /* windowTargetRect */,
+                                        true /* startImminent */,
+                                        true /* playAlphaReveal */,
                                         true /* playBlur */);
                         mFallbackRevealAnimation.getAnimators().addListener(
                                 new AnimatorListenerAdapter() {
@@ -2073,7 +2075,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         if (Flags.fallbackRevealAnimation()) {
             if (mFallbackRevealAnimation != null) {
-                mFallbackRevealAnimation.cancelAnimations();
+                mLauncher.getStateManager().reapplyState(true);
                 mFallbackRevealAnimation = null;
             }
             mIsLauncherAnimating = true;
@@ -2092,7 +2094,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             } else {
                 anim.play(
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
-                                rectFSpringAnim.getTargetRect(),
+                                rectFSpringAnim.getTargetRect(), false /* startImmenint */,
                                 !fromPredictiveBack /* playAlphaReveal */,
                                 true /* playBlur */).getAnimators());
 
