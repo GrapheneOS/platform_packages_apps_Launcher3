@@ -96,8 +96,13 @@ constructor(
             object : OnAttachStateChangeListener {
 
                 override fun onViewAttachedToWindow(view: View) {
-                    view.rootView.setViewTreeLifecycleOwner(this@BaseContext)
-                    view.rootView.setViewTreeSavedStateRegistryOwner(this@BaseContext)
+                    val root = view.rootView
+                    root.setViewTreeLifecycleOwner(this@BaseContext)
+                    root.setViewTreeSavedStateRegistryOwner(this@BaseContext)
+                    finishActions.add {
+                        root.setViewTreeLifecycleOwner(null)
+                        root.setViewTreeSavedStateRegistryOwner(null)
+                    }
                     lifecycleRegistryWrapper.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
                     updateState()
 
