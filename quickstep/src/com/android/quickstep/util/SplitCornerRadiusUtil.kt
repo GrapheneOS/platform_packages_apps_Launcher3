@@ -18,16 +18,16 @@ package com.android.quickstep.util
 import android.view.SurfaceControl.Transaction
 import android.window.TransitionInfo.Change
 import androidx.annotation.VisibleForTesting
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.systemui.shared.system.QuickStepContract
+import com.android.wm.shell.Flags.splitTighterInnerCornerRadius
 
 /** Utility for calculating corner radii for split-screen tasks. */
 object SplitCornerRadiusUtil {
 
     /** Returns the inner corner radius for the split divider. */
     fun getDividerInnerCornerRadius(context: android.content.Context): Float =
-        if (Flags.splitTighterInnerCornerRadius()) {
+        if (splitTighterInnerCornerRadius()) {
             context.resources.getDimension(R.dimen.split_divider_inner_corner_radius)
         } else {
             QuickStepContract.getWindowCornerRadius(context)

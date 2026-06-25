@@ -23,7 +23,6 @@ import android.util.Log
 import android.view.View
 import android.view.ViewStub
 import com.android.internal.jank.Cuj
-import com.android.launcher3.Flags.splitTighterInnerCornerRadius
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ActivityContextComponent
@@ -41,6 +40,7 @@ import com.android.quickstep.util.SplitCornerRadiusUtil.getSplitCornerRadii
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
 import com.android.window.flags.Flags.enableRectMaximizedWindows
+import com.android.wm.shell.Flags.splitTighterInnerCornerRadius
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition
 import javax.inject.Inject
