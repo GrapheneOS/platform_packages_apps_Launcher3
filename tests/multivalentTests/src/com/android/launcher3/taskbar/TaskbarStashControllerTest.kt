@@ -596,11 +596,29 @@ class TaskbarStashControllerTest {
     @Test
     @TaskbarMode(PINNED)
     fun toggleTaskbarStash_autoStashedDesktopModeTaskbar() {
-        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
-        runOnTaskbarUiThreadSync { stashController.toggleTaskbarStash() }
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
 
+        // Updating the preference will trigger the taskbar stash.
+        runOnTaskbarUiThreadSync {
+            stashController.updateStashStateForDesktopTaskbar(true)
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+        assertThat(stashController.isStashed).isTrue()
+
+        // First toggle unstashes the taskbar
+        runOnTaskbarUiThreadSync {
+            stashController.toggleTaskbarStash()
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        // Second toggle stashes the taskbar again
+        runOnTaskbarUiThreadSync {
+            stashController.toggleTaskbarStash()
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
         assertThat(stashController.isStashed).isTrue()
     }
 
