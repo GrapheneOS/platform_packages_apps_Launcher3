@@ -16,10 +16,14 @@
 
 package com.android.launcher3.allapps.edu.ui
 
+import android.app.Activity
 import android.util.Log
 import android.view.MotionEvent
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.LauncherState
+import com.android.launcher3.statemanager.StateManager.StateListener
+import com.android.launcher3.util.ActivityLifecycleCallbacksAdapter
 import com.android.launcher3.util.EdgeEffectCompat
 import com.android.launcher3.util.OnboardingPrefs
 import kotlin.time.Duration.Companion.days
@@ -29,9 +33,34 @@ import kotlin.time.Duration.Companion.days
  *
  * The tip is shown after a certain number of consecutive swipes.
  */
-class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) : EdgeEffectCompat(launcher) {
+class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) :
+    EdgeEffectCompat(launcher), StateListener<LauncherState>, ActivityLifecycleCallbacksAdapter {
 
     private val prefs = LauncherPrefs.get(launcher)
+
+    init {
+        launcher.stateManager.addStateListener(this)
+        launcher.registerActivityLifecycleCallbacks(this)
+    }
+
+    override fun onStateTransitionStart(toState: LauncherState) {
+        if (toState != LauncherState.NORMAL) {
+            reset()
+        }
+    }
+
+    override fun onActivityStopped(activity: Activity) {
+        if (activity === launcher) {
+            reset()
+        }
+    }
+
+    override fun onActivityDestroyed(activity: Activity) {
+        if (activity === launcher) {
+            launcher.stateManager.removeStateListener(this)
+            launcher.unregisterActivityLifecycleCallbacks(this)
+        }
+    }
 
     private val tipsShownTimestampsHistory: List<Long>
         get() =
@@ -194,12 +223,19 @@ class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) : EdgeEffectCo
 
     private fun unregister() {
         launcher.workspace.setEndEdgeEffect(null)
+        launcher.stateManager.removeStateListener(this)
+        launcher.unregisterActivityLifecycleCallbacks(this)
     }
 
     fun resetTimestamps() {
         firstSwipeTimestamp = 0
         lastSwipeTimestamp = 0
         swipeCount = 0
+    }
+
+    /** Resets the consecutive swipe counter. */
+    private fun reset() {
+        resetTimestamps()
     }
 
     companion object {
