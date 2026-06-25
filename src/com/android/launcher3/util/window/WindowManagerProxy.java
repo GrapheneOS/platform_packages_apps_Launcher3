@@ -36,6 +36,7 @@ import static com.android.window.flags.Flags.enableDesktopTaskbarAutohideOnHomes
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Insets;
@@ -532,6 +533,6 @@ public class WindowManagerProxy {
      */
     public boolean isDesktopFormFactor(Context context) {
         return enableScalabilityForDesktopExperience()
-                && context.getResources().getBoolean(R.bool.desktop_form_factor);
+                && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
     }
 }
