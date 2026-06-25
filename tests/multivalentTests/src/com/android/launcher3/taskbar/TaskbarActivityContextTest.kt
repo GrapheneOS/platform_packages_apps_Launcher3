@@ -1026,4 +1026,14 @@ class TaskbarActivityContextTest {
         }
         assertThat(navMode).isEqualTo(NavigationMode.THREE_BUTTONS)
     }
+
+    @Test
+    fun shouldStartAlignTaskbar_onExternalDisplay_returnsFalse() {
+        val externalDisplayId = context.virtualDisplayRule.add()
+
+        Assert.assertFalse(
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(externalDisplayId))
+                .shouldStartAlignTaskbar()
+        )
+    }
 }
