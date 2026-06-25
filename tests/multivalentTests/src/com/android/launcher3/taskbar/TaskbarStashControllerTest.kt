@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.os.SystemClock
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -45,6 +46,7 @@ import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_DESKTOP_MODE_ON_CD
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_SECONDARY_LAUNCHER_ON_CD
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_DEVICE_LOCKED
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IME
@@ -72,6 +74,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule.UserSetupMode
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.systemui.shared.Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_EXPANDED
@@ -1274,6 +1277,48 @@ class TaskbarStashControllerTest {
     }
 
     @Test
+    fun testGetContentHeightToReportToApps_secondaryDisplay_secondaryLauncherActive_returnsUnstashedHeight() {
+        val displayId = context.virtualDisplayRule.add()
+        val secondaryActivityContext =
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(displayId))
+        val secondaryStashController = secondaryActivityContext.controllers.taskbarStashController
+
+        runOnTaskbarUiThreadSync {
+            secondaryStashController.updateStateForFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD, true)
+            secondaryStashController.applyState(/* duration= */ 0)
+        }
+
+        assertThat(secondaryStashController.contentHeightToReportToApps)
+            .isEqualTo(secondaryActivityContext.deviceProfile.taskbarProfile.height)
+    }
+
+    @Test
+    fun testStateChange_secondaryLauncherOnCdChanged_windowInsetsChangedCalled() {
+        val displayId = context.virtualDisplayRule.add()
+        val initialContext =
+            checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(displayId))
+
+        // Wait for the context to recreate if configuration changes are dispatched asynchronously.
+        val secondaryActivityContext = awaitContextRecreation(displayId, initialContext)
+        val secondaryStashController = secondaryActivityContext.controllers.taskbarStashController
+        val secondaryInsetsController = secondaryActivityContext.controllers.taskbarInsetsController
+        secondaryInsetsController.convertToSpy()
+
+        runOnTaskbarUiThreadSync {
+            secondaryStashController.updateStateForFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD, false)
+            secondaryStashController.applyState(0)
+        }
+
+        runOnTaskbarUiThreadSync {
+            secondaryStashController.updateStateForFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD, true)
+            secondaryStashController.applyState(0)
+        }
+
+        verify(secondaryInsetsController, atLeastOnce())
+            .onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
+    }
+
+    @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(
         FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
@@ -1504,6 +1549,30 @@ class TaskbarStashControllerTest {
 
         // Taskbar should not be stashed when the IME inset change is called.
         assertThat(stashController.isStashed).isFalse()
+    }
+
+    private fun awaitContextRecreation(
+        displayId: Int,
+        initialContext: TaskbarActivityContext,
+    ): TaskbarActivityContext {
+        var secondaryActivityContext = initialContext
+        val startTime = SystemClock.elapsedRealtime()
+        while (SystemClock.elapsedRealtime() - startTime < 500) {
+            flushLoopers()
+            val currentContext = taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(displayId)
+            if (currentContext != null && currentContext != secondaryActivityContext) {
+                secondaryActivityContext = currentContext
+                // Flushed loopers again to ensure the recreated context is fully initialized.
+                flushLoopers()
+                break
+            }
+        }
+        return secondaryActivityContext
+    }
+
+    private fun flushLoopers() {
+        RoboApiWrapper.waitForLooperSync(android.os.Looper.getMainLooper())
+        RoboApiWrapper.waitForLooperSync(getTaskbarUiThread().looper)
     }
 }
 
