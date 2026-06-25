@@ -2372,13 +2372,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 && !dropOverInfo.isDisabled()
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final List<Uri> uriList;
+            final @Nullable Integer metaState;
 
             if (d.originalDragInfo instanceof SystemDragItemInfo dragInfo
                     && dragInfo.getPayload() instanceof UriListPayload payload) {
                 uriList = payload.getUriList();
+                metaState = dragInfo.getMetaState();
             } else {
                 final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(d.dragInfo);
                 uriList = file != null ? Collections.singletonList(file.getUri()) : null;
+                metaState = null;
             }
 
             if (uriList != null) {
@@ -2397,7 +2400,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                                         uriList.stream()
                                                 .map(uri -> new Pair<>(uri, extras))
                                                 .collect(Collectors.toList()),
-                                        relativeFolderPath);
+                                        relativeFolderPath,
+                                        metaState);
 
                 FutureUtilKt.runOnFirstFailure(
                         results,
@@ -3246,6 +3250,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 : CONTAINER_DESKTOP;
 
         boolean markFileSystemItemPlaceholderIfAddingToWorkspace = false;
+        Optional<Integer> systemDragMetaState = Optional.empty();
         Optional<UriListPayload> systemDragUriListPayload = Optional.empty();
 
         if (d.dragInfo instanceof PendingAddShortcutInfo) {
@@ -3256,6 +3261,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 si.container = container;
             }
         } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
+            systemDragMetaState = Optional.ofNullable(dragInfo.getMetaState());
             if (dragInfo.getPayload() instanceof ItemInfoPayload payload) {
                 d.dragInfo = payload.getItemInfo();
             } else if (dragInfo.getPayload() instanceof UriListPayload payload) {
@@ -3426,6 +3432,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
 
             final ItemInfo firstItemInfo = info;
+            final @Nullable Integer metaState = systemDragMetaState.orElse(null);
             systemDragUriListPayload.ifPresent((payload) -> {
                 List<Uri> uriList = requireNonNull(payload.getUriList());
                 List<HomeScreenFilesUpdate.Extras> extrasList = new ArrayList<>(uriList.size());
@@ -3447,7 +3454,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 List<CompletableFuture<Boolean>> results =
                         HomeScreenFilesProvider.INSTANCE.get(mLauncher).copyOrMoveToHomeScreen(
                                 CollectionsKt.zip(uriList, extrasList),
-                                /*relativeFolderPath=*/ null);
+                                /*relativeFolderPath=*/ null,
+                                metaState);
 
                 FutureUtilKt.runOnFirstFailure(
                         results,

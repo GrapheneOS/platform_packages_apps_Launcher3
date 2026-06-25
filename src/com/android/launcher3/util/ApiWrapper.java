@@ -199,6 +199,11 @@ public class ApiWrapper {
         return null;
     }
 
+    /** Returns the meta state from the specified drag [event]. */
+    public @Nullable Integer getMetaState(DragEvent event) {
+        return null;
+    }
+
     private static class NoopDrawable extends ColorDrawable {
         @Override
         public int getIntrinsicHeight() {

@@ -39,6 +39,7 @@ import android.provider.MediaStore.Files.FileColumns.IS_TRASHED
 import android.provider.MediaStore.Files.FileColumns.MIME_TYPE
 import android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH
 import android.provider.MediaStore.Files.FileColumns._ID
+import android.view.KeyEvent
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -534,6 +535,22 @@ class HomeScreenFilesProviderTest {
             expectMoveSuccess = true,
         )
 
+        // Case: Copy or move to top-level directory succeeds when meta state is propagated.
+        testCopyOrMoveToHomeScreen(
+            metaState = KeyEvent.META_CTRL_ON,
+            relativeFolderPath = null,
+            expectCopySuccess = true,
+            expectMoveSuccess = true,
+        )
+
+        // Case: Copy or move to sub-directory succeeds when meta state is propagated.
+        testCopyOrMoveToHomeScreen(
+            metaState = KeyEvent.META_CTRL_ON,
+            relativeFolderPath = "Folder",
+            expectCopySuccess = true,
+            expectMoveSuccess = true,
+        )
+
         // Case: Copy or move to top-level directory when temp directory creation fails.
         testCopyOrMoveToHomeScreen(
             isTempDirCreationSuccessful = false,
@@ -604,6 +621,7 @@ class HomeScreenFilesProviderTest {
         isCopyToTempDirSuccessful: Boolean = true,
         isMoveFromTempDirSuccessful: Boolean = true,
         isTempDirCreationSuccessful: Boolean = true,
+        metaState: Int? = null,
         relativeFolderPath: String?,
         expectCopySuccess: Boolean,
         expectMoveSuccess: Boolean,
@@ -644,6 +662,7 @@ class HomeScreenFilesProviderTest {
                     any(),
                     argThat(tempDirNames::contains),
                     eq(relativeFolderPath ?: ""),
+                    eq(metaState),
                 )
             )
             .thenAnswer {
@@ -795,6 +814,7 @@ class HomeScreenFilesProviderTest {
                 .copyOrMoveToHomeScreen(
                     expectSuccessByUri.map { it.uri to extrasByUri.getValue(it.uri) },
                     relativeFolderPath,
+                    metaState,
                 )
                 .map(CompletableFuture<Boolean>::get)
                 .also { orderedExecutorServiceRunnableList.executeAllAndClear() },
@@ -952,6 +972,7 @@ class HomeScreenFilesProviderTest {
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },
                     relativeFolderPath = null,
+                    metaState = null,
                 )
                 .map(CompletableFuture<Boolean>::get),
         )
@@ -963,6 +984,7 @@ class HomeScreenFilesProviderTest {
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },
                     "relativeFolderPath",
+                    metaState = null,
                 )
                 .map(CompletableFuture<Boolean>::get),
         )
@@ -1147,6 +1169,7 @@ class HomeScreenFilesProviderTest {
                     any(),
                     argThat(tempDirNames::contains),
                     eq(relativeFolderPath ?: ""),
+                    isNull(),
                 )
             )
             .thenAnswer {

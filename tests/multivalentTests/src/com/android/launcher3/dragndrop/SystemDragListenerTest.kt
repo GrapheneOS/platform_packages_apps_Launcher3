@@ -306,12 +306,35 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         val systemDragItemInfo = params?.dragInfo as SystemDragItemInfo
         systemDragItemInfo.itemTypeHint = null
 
-        whenever(mockApiWrapper.containsContentUri(anyOrNull())).thenReturn(containsContentUri)
+        whenever(mockApiWrapper.containsContentUri(clipDescription)).thenReturn(containsContentUri)
         whenever(mockDragEvent.action).thenReturn(action)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
 
         listener.onDrag(mockDragEvent)
         assertEquals(expectedItemTypeHint, systemDragItemInfo.itemTypeHint)
+    }
+
+    @Test
+    fun testDragEventUpdatesMetaState() {
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DRAG_STARTED, metaState = 1)
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DRAG_ENTERED, metaState = 2)
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DRAG_LOCATION, metaState = 3)
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DRAG_EXITED, metaState = 4)
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DRAG_ENDED, metaState = 5)
+        testDragEventUpdatesMetaState(action = DragEvent.ACTION_DROP, metaState = 6)
+    }
+
+    private fun testDragEventUpdatesMetaState(action: Int, metaState: Int?) {
+        Assume.assumeTrue(params?.dragInfo is SystemDragItemInfo)
+
+        val systemDragItemInfo = params?.dragInfo as SystemDragItemInfo
+        systemDragItemInfo.metaState = null
+
+        whenever(mockApiWrapper.getMetaState(mockDragEvent)).thenReturn(metaState)
+        whenever(mockDragEvent.action).thenReturn(action)
+
+        listener.onDrag(mockDragEvent)
+        assertEquals(metaState, systemDragItemInfo.metaState)
     }
 
     @Test
@@ -601,6 +624,12 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
         whenever(mockSystemDragItemInfo.itemTypeHint).thenAnswer { itemTypeHint.get() }
         whenever(mockSystemDragItemInfo::itemTypeHint.setter.invoke(anyOrNull())).thenAnswer {
             itemTypeHint.set(it.getArgument(0))
+        }
+
+        val metaState = AtomicReference<Int>()
+        whenever(mockSystemDragItemInfo.metaState).thenAnswer { metaState.get() }
+        whenever(mockSystemDragItemInfo::metaState.setter.invoke(any())).thenAnswer {
+            metaState.set(it.getArgument(0))
         }
 
         val payload = AtomicReference<SystemDragItemInfo.Payload>(SystemDragItemInfo.EmptyPayload)

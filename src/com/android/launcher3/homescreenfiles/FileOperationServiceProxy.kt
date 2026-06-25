@@ -114,6 +114,7 @@ constructor(
         uriList: List<Uri>,
         relativeFolderPath: String,
         finalDestination: String,
+        metaState: Int?,
     ): List<CompletableFuture<Uri?>> =
         List(uriList.size) { CompletableFuture<Uri?>() }
             .also { futures ->
@@ -208,6 +209,7 @@ constructor(
                                             putParcelable(ARG_CALLBACK, createCallback(onMessage))
                                             putParcelableArrayList(ARG_URIS, ArrayList(docUriList))
                                             putString(ARG_FINAL_DESTINATION, finalDestination)
+                                            metaState?.run { putInt(ARG_META_STATE, this) }
                                         },
                                     )
                                 }
@@ -352,8 +354,9 @@ constructor(
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getFileOperationServiceProxy)
 
         @VisibleForTesting const val ARG_CALLBACK = "callback"
-        @VisibleForTesting const val ARG_URIS = "uris"
         @VisibleForTesting const val ARG_FINAL_DESTINATION = "finalDestination"
+        @VisibleForTesting const val ARG_META_STATE = "metaState"
+        @VisibleForTesting const val ARG_URIS = "uris"
         @VisibleForTesting const val AUTH = "com.android.documentsui.home_screen_file_operations"
         @VisibleForTesting const val CB_ARG_CREATED_URIS_DST_LIST = "createdUris"
         @VisibleForTesting const val CB_ARG_CREATED_URIS_SRC_LIST = "createdSourceUris"
