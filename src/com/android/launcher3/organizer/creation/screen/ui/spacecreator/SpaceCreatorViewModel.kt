@@ -116,7 +116,7 @@ constructor(
                 availableTopics
                     .mapNotNull { topic ->
                         val count = appsCountByTopic[topic] ?: 0
-                        if (count >= MIN_APPS_PER_TOPIC) {
+                        if (count >= idp.numColumns) {
                             TopicData(topic, topicIcons[topic] ?: emptyList())
                         } else {
                             null
@@ -227,6 +227,5 @@ constructor(
 
     companion object {
         private const val TAG = "SpaceCreatorViewModel"
-        private const val MIN_APPS_PER_TOPIC = 3
     }
 }
