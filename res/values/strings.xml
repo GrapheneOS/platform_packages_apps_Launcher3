@@ -773,6 +773,10 @@
     <string name="organizer_create_screen_title">Create screen</string>
     <string name="organizer_create_screen_loading_title" translatable="false">Creating...</string>
     <string name="organizer_create_screen_description" >Choose a category to add apps\nand widgets from your phone</string>
+    <string name="organizer_create_empty_title">Oops</string>
+    <string name="organizer_create_empty_description">Try downloading more apps to generate layouts</string>
+    <string name="organizer_create_empty_button">Get apps</string>
+
 
     <!-- Description for the back button in the organizer screen. [CHAR_LIMIT=300] -->
     <string name="organizer_back_button_content_description" translatable="false"> Back button </string>
