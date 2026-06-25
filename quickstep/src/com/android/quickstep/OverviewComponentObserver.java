@@ -48,11 +48,13 @@ import androidx.annotation.UiThread;
 import com.android.app.displaylib.PerDisplayRepository;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.R;
+import com.android.launcher3.concurrent.annotations.Ui;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppComponent;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.DaggerSingletonTracker;
+import com.android.launcher3.util.LooperExecutor;
 import com.android.launcher3.util.SimpleBroadcastReceiver;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
@@ -86,6 +88,7 @@ public final class OverviewComponentObserver {
     private final PerDisplayRepository<RecentsWindowManager> mRecentsWindowManagerRepository;
     private final LauncherActivityInterface mLauncherActivityInterface;
     private final FallbackActivityInterface mFallbackActivityInterface;
+    private final LooperExecutor mMainExecutor;
 
     private final Intent mCurrentPrimaryHomeIntent;
     private final Intent mMyPrimaryHomeIntent;
@@ -111,8 +114,10 @@ public final class OverviewComponentObserver {
             PerDisplayRepository<RecentsWindowManager> recentsWindowManagerRepository,
             LauncherActivityInterface launcherActivityInterface,
             FallbackActivityInterface fallbackActivityInterface,
-            DaggerSingletonTracker lifecycleTracker) {
+            DaggerSingletonTracker lifecycleTracker,
+            @Ui LooperExecutor mainExecutor) {
         mContext = context;
+        mMainExecutor = mainExecutor;
         mUserPreferenceChangeReceiver =
                 new SimpleBroadcastReceiver(context, MAIN_EXECUTOR, this::updateOverviewTargets);
         mOtherHomeAppUpdateReceiver =
@@ -367,8 +372,11 @@ public final class OverviewComponentObserver {
     @Nullable
     public BaseContainerInterface<?, ?> getContainerInterface(int displayId) {
         if (displayId != DEFAULT_DISPLAY) {
-            RecentsWindowManager recentsWindowManager = mRecentsWindowManagerRepository.get(
-                    displayId);
+            // TODO(b/525532382): Temporary fix to avoid CalledFromWrongThreadException by blocking
+            //  the taskbar UI thread. Proper decoupling is planned in future changes.
+            RecentsWindowManager recentsWindowManager = mMainExecutor.executeSynchronously(() ->
+                    mRecentsWindowManagerRepository.get(displayId)
+            );
             return recentsWindowManager != null ? recentsWindowManager.getContainerInterface()
                     : null;
         } else {
