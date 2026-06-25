@@ -17,6 +17,7 @@
 package com.android.launcher3.homescreenfiles
 
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.UserHandle
 import com.android.launcher3.Workspace
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
@@ -31,6 +32,7 @@ private constructor(
     val user: UserHandle,
     val extras: Extras,
     val type: Type,
+    val cancellationSignal: CancellationSignal? = null,
 ) {
     /** Represents the type of update. */
     enum class Type {
@@ -70,7 +72,7 @@ private constructor(
             user: UserHandle,
         ) =
             HomeScreenFilesUpdate(
-                extras = Extras.builder().build(),
+                extras = Extras.Default,
                 filesByUri = filesByUri,
                 type = Type.DELAYED_INIT,
                 user = user,
@@ -82,6 +84,8 @@ private constructor(
          * @param uri The URI of the file item that was updated.
          * @param file The file item that was updated.
          * @param user The user for which a file item was updated.
+         * @param extras Used to apply special behaviors/properties when updating the model.
+         * @param cancellationSignal Used to cancel the update on a best effort basis.
          */
         @JvmStatic
         fun createIncrementalUpdate(
@@ -89,12 +93,14 @@ private constructor(
             file: CompletableFuture<HomeScreenFile?>,
             user: UserHandle,
             extras: Extras,
+            cancellationSignal: CancellationSignal?,
         ) =
             HomeScreenFilesUpdate(
                 extras = extras,
                 filesByUri = file.thenApply { mapOf(uri to it) },
                 type = Type.INCREMENTAL_UPDATE,
                 user = user,
+                cancellationSignal = cancellationSignal,
             )
 
         /**
@@ -103,6 +109,7 @@ private constructor(
          * @param uri The URI of the file item placeholder that was updated.
          * @param file The file item placeholder that was updated.
          * @param user The user for which a file item placeholder was updated.
+         * @param extras Used to apply special behaviors/properties when updating the model.
          */
         @JvmStatic
         fun createPlaceholderUpdate(
@@ -132,6 +139,8 @@ private constructor(
         val placeholderItemId: Int,
     ) {
         companion object {
+            @JvmStatic val Default by lazy { builder().build() }
+
             @JvmStatic fun builder() = Builder()
         }
 

@@ -18,6 +18,7 @@ package com.android.launcher3.homescreenfiles
 
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -47,6 +48,7 @@ import com.android.launcher3.util.StaticMockRule
 import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletableFuture.supplyAsync
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Predicate
@@ -293,6 +295,92 @@ class HomeScreenFilesUpdateTaskTest {
 
         // Verify expected toast.
         verify(maxItemCountExceededToast).show()
+    }
+
+    @Test
+    fun testExecuteIncrementalUpdateWhenCancelled() {
+        testExecuteIncrementalUpdateWhenCancelled(
+            testAddItem = true,
+            testCancelAfterRetrievingFile = true,
+        )
+        testExecuteIncrementalUpdateWhenCancelled(
+            testAddItem = true,
+            testCancelBeforeRetrievingFile = true,
+        )
+        testExecuteIncrementalUpdateWhenCancelled(
+            testDeleteItem = true,
+            testCancelAfterRetrievingFile = true,
+        )
+        testExecuteIncrementalUpdateWhenCancelled(
+            testDeleteItem = true,
+            testCancelBeforeRetrievingFile = true,
+        )
+        testExecuteIncrementalUpdateWhenCancelled(
+            testIgnoreItem = true,
+            testCancelAfterRetrievingFile = true,
+        )
+        testExecuteIncrementalUpdateWhenCancelled(
+            testIgnoreItem = true,
+            testCancelBeforeRetrievingFile = true,
+        )
+    }
+
+    private fun testExecuteIncrementalUpdateWhenCancelled(
+        testCancelAfterRetrievingFile: Boolean = false,
+        testCancelBeforeRetrievingFile: Boolean = false,
+        testAddItem: Boolean = false,
+        testDeleteItem: Boolean = false,
+        testIgnoreItem: Boolean = false,
+    ) {
+        // Validate parameters.
+        assertThat(testCancelAfterRetrievingFile.xor(testCancelBeforeRetrievingFile)).isTrue()
+        assertThat(testAddItem.xor(testDeleteItem.xor(testIgnoreItem))).isTrue()
+
+        // Create file system backed items.
+        val fileToAdd = HomeScreenFile(mock(), "add.txt", "text/plain", false, user)
+        val fileToDelete = HomeScreenFile(mock(), "delete.txt", "text/plain", false, user)
+        val fileToIgnore = HomeScreenFile(mock(), "ignore.txt", "text/plain", false, user)
+        val itemToAdd = createItem(fileToAdd)
+        val itemToDelete = createItem(fileToDelete)
+        val itemToIgnore = createItem(fileToIgnore)
+
+        // Mock data model.
+        items.clear()
+        items.addAll(listOf(itemToDelete, itemToIgnore))
+
+        // Initialize URI/file.
+        val (uri, file) =
+            when {
+                testAddItem -> fileToAdd.uri to fileToAdd
+                testDeleteItem -> fileToDelete.uri to null
+                testIgnoreItem -> fileToIgnore.uri to fileToIgnore
+                else -> throw IllegalStateException()
+            }
+
+        // Initialize cancellation signal.
+        val cancellationSignal = CancellationSignal()
+        if (testCancelBeforeRetrievingFile) {
+            cancellationSignal.cancel()
+        }
+
+        // Execute update.
+        val update =
+            createIncrementalUpdate(
+                uri,
+                supplyAsync {
+                    file.also {
+                        if (testCancelAfterRetrievingFile) {
+                            cancellationSignal.cancel()
+                        }
+                    }
+                },
+                HomeScreenFilesUpdate.Extras.Default,
+                cancellationSignal,
+            )
+        createTask(update).execute()
+
+        // Verify expected data model modifications.
+        assertThat(items).containsExactly(itemToDelete, itemToIgnore)
     }
 
     @Test
@@ -727,13 +815,20 @@ class HomeScreenFilesUpdateTaskTest {
     private fun createIncrementalUpdate(
         uri: Uri,
         file: HomeScreenFile?,
-        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
-    ) = HomeScreenFilesUpdate.createIncrementalUpdate(uri, supplyAsync { file }, user, extras)
+        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.Default,
+    ) = createIncrementalUpdate(uri, supplyAsync { file }, extras)
+
+    private fun createIncrementalUpdate(
+        uri: Uri,
+        file: CompletableFuture<HomeScreenFile?>,
+        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.Default,
+        cancellationSignal: CancellationSignal? = null,
+    ) = HomeScreenFilesUpdate.createIncrementalUpdate(uri, file, user, extras, cancellationSignal)
 
     private fun createPlaceholderUpdate(
         uri: Uri,
         file: HomeScreenFile?,
-        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.builder().build(),
+        extras: HomeScreenFilesUpdate.Extras = HomeScreenFilesUpdate.Extras.Default,
     ) = HomeScreenFilesUpdate.createPlaceholderUpdate(uri, file, user, extras)
 
     private fun createItem(
