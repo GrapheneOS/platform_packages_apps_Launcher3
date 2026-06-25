@@ -272,12 +272,14 @@ class HomeScreenFilesProviderTest {
         // Verify expected interactions.
         with(inOrder(contentResolver, executorService)) {
             for (i in 0 until min(5, attempt + 1)) {
-                val delay = if (i > 0) 1L shl (i - 1) else 0L
-                verify(executorService).schedule(any(), eq(delay), eq(TimeUnit.SECONDS))
                 verify(contentResolver).query(eq(uri), isNull(), isNull(), isNull())
+                if (i < attempt) {
+                    val delay = 1L shl i
+                    verify(executorService).schedule(any(), eq(delay), eq(TimeUnit.SECONDS))
+                }
             }
-            verify(executorService, never()).schedule(any(), any(), any())
             verify(contentResolver, never()).query(eq(uri), anyOrNull(), anyOrNull(), anyOrNull())
+            verify(executorService, never()).schedule(any(), any(), any())
         }
 
         // Verify deletion of temporary directories.
