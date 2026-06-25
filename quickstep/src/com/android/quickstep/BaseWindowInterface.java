@@ -96,6 +96,7 @@ public abstract class BaseWindowInterface extends
     @Nullable
     public abstract RecentsWindowManager getCreatedContainer();
 
+    @Override
     @Nullable
     public DepthController<RecentsState, RecentsWindowManager> getDepthController() {
         RecentsWindowManager recentsWindowManager = getCreatedContainer();
