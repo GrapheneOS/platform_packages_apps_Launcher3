@@ -30,12 +30,10 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget.DragObject
 import com.android.launcher3.Flags
-import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_VIEW
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
-import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.Folder
@@ -120,7 +118,7 @@ open class PopupContainer<T : ActivityContext>(
             (originalView.tag as? ItemInfoWithIcon)?.let {
                 (it.runtimeStatusFlags and ItemInfoWithIcon.FLAG_NOT_PINNABLE) == 0
             } == true
-        return mActivityContext is Launcher && isPinnable
+        return mActivityContext.canAddWorkspaceShortcut() && isPinnable
     }
 
     fun showForSystemShortcuts(
@@ -212,24 +210,12 @@ open class PopupContainer<T : ActivityContext>(
                         onAddIconClick =
                             if (canAddShortcut())
                                 { clickedItem ->
-                                    val accessibilityDelegate =
-                                        mActivityContext?.accessibilityDelegate
-                                    if (accessibilityDelegate is LauncherAccessibilityDelegate) {
-                                        accessibilityDelegate.addToWorkspace(
-                                            /* itemInfo */ clickedItem,
-                                            /* accessibility= */ false,
-                                        )
-                                        /*finishCallback=*/ {
-                                            mActivityContext.statsLogManager
-                                                .logger()
-                                                .withItemInfo(clickedItem)
-                                                .log(
-                                                    LauncherEvent.LAUNCHER_TAP_TO_ADD_DEEP_SHORTCUT
-                                                )
-                                        }
-                                        Unit
+                                    mActivityContext.addToWorkspace(clickedItem) {
+                                        mActivityContext.statsLogManager
+                                            .logger()
+                                            .withItemInfo(clickedItem)
+                                            .log(LauncherEvent.LAUNCHER_TAP_TO_ADD_DEEP_SHORTCUT)
                                     }
-
                                     // If we have an open folder, don't animate the popup closing.
                                     val folder = getOpenView<Folder>(mActivityContext, TYPE_FOLDER)
                                     close(folder == null)

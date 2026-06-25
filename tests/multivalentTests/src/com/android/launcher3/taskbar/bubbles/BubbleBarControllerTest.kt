@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.bubbles
 
+import android.app.Notification
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
@@ -56,6 +57,7 @@ import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate
 import com.android.wm.shell.shared.bubbles.BubbleInfo
+import com.android.wm.shell.shared.bubbles.ParcelableFlyoutMessage
 import com.android.wm.shell.shared.bubbles.RemovedBubble
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -568,6 +570,101 @@ class BubbleBarControllerTest {
     }
 
     @Test
+    fun testOnBubbleStateChange_updateBubble_suppressAnimation() {
+        val listener = getBubblesListener()
+
+        // Add a bubble with dot visible
+        val update1 = BubbleBarUpdate()
+        update1.addedBubble = createBubbleInfo("key1", "Title 1", flags = 0)
+        assertThat(update1.addedBubble!!.isNotificationSuppressed).isFalse()
+        val bundle1 = Bundle()
+        bundle1.putParcelable("update", update1)
+        listener.onBubbleStateChange(bundle1)
+        getTaskbarUiThread().waitForIdleSync()
+
+        runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(1000) }
+        getTaskbarUiThread().waitForIdleSync()
+
+        val bubbleViews = getBubbleBarViews()
+        val bubbleView = bubbleViews.find { it.bubble?.key == "key1" }
+        assertThat(bubbleView).isNotNull()
+        assertThat(bubbleView!!.isDotAnimating).isFalse()
+        assertThat(bubbleView!!.dotScale).isEqualTo(1f)
+
+        // Update the bubble to hide the dot
+        val updatedInfo =
+            createBubbleInfo(
+                "key1",
+                "Title 2",
+                flags = Notification.BubbleMetadata.FLAG_SUPPRESS_NOTIFICATION,
+            )
+        assertThat(updatedInfo.isNotificationSuppressed).isTrue()
+
+        // Send the update suppressing the animation
+        val update2 = BubbleBarUpdate()
+        update2.updatedBubble = updatedInfo
+        update2.suppressAnimation = true
+        val bundle2 = Bundle()
+        bundle2.putParcelable("update", update2)
+        listener.onBubbleStateChange(bundle2)
+        getTaskbarUiThread().waitForIdleSync()
+
+        // Verify that the dot scale isn't visible (scale = 0) and not animating.
+        assertThat(bubbleView.dotScale).isEqualTo(0f)
+        assertThat(bubbleView.isDotAnimating).isFalse()
+    }
+
+    @Test
+    fun testOnBubbleStateChange_updateBubble_animateDotOnly() {
+        val listener = getBubblesListener()
+
+        // Add a bubble with dot visible
+        val update1 = BubbleBarUpdate()
+        update1.addedBubble = createBubbleInfo("key1", "Title 1", flags = 0)
+        assertThat(update1.addedBubble!!.isNotificationSuppressed).isFalse()
+        val bundle1 = Bundle()
+        bundle1.putParcelable("update", update1)
+        listener.onBubbleStateChange(bundle1)
+        getTaskbarUiThread().waitForIdleSync()
+
+        runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(1000) }
+        getTaskbarUiThread().waitForIdleSync()
+
+        val bubbleViews = getBubbleBarViews()
+        val bubbleView = bubbleViews.find { it.bubble?.key == "key1" }
+        assertThat(bubbleView).isNotNull()
+        assertThat(bubbleView!!.isDotAnimating).isFalse()
+        assertThat(bubbleView!!.dotScale).isEqualTo(1f)
+
+        // Update the bubble to hide the dot
+        val updatedInfo =
+            createBubbleInfo(
+                "key1",
+                "Title 2",
+                flags = Notification.BubbleMetadata.FLAG_SUPPRESS_NOTIFICATION,
+            )
+        assertThat(updatedInfo.isNotificationSuppressed).isTrue()
+
+        // Send the update
+        val update2 = BubbleBarUpdate()
+        update2.updatedBubble = updatedInfo
+        update2.suppressAnimation = false
+        val bundle2 = Bundle()
+        bundle2.putParcelable("update", update2)
+        listener.onBubbleStateChange(bundle2)
+        getTaskbarUiThread().waitForIdleSync()
+
+        // Verify that the dot is animating to hidden state (scale = 0)
+        assertThat(bubbleView.isDotAnimating).isTrue()
+        assertThat(bubbleView.animatingToDotScale).isEqualTo(0f)
+
+        runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(1000) }
+        getTaskbarUiThread().waitForIdleSync()
+        assertThat(bubbleView.dotScale).isEqualTo(0f)
+        assertThat(bubbleView.isDotAnimating).isFalse()
+    }
+
+    @Test
     fun testOnBubbleStateChange_removeBubble() {
         val listener = getBubblesListener()
 
@@ -802,10 +899,15 @@ class BubbleBarControllerTest {
         return view.children.filterIsInstance<BubbleView>().toList()
     }
 
-    private fun createBubbleInfo(key: String, title: String = "App Title"): BubbleInfo {
+    private fun createBubbleInfo(
+        key: String,
+        title: String = "App Title",
+        flags: Int = 0,
+        flyoutMessage: ParcelableFlyoutMessage? = null,
+    ): BubbleInfo {
         return BubbleInfo(
             key, /* key */
-            0,
+            flags,
             null,
             null,
             userId,
@@ -813,7 +915,7 @@ class BubbleBarControllerTest {
             title,
             "App Name",
             false,
-            null,
+            flyoutMessage,
             true,
             false,
             UserType.MAIN,

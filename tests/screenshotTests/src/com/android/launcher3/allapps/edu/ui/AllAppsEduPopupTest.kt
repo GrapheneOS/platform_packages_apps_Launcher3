@@ -21,8 +21,11 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.R
@@ -113,7 +116,7 @@ class AllAppsEduPopupTest {
     }
 
     @Test
-    fun backgroundClick_triggersCallback() {
+    fun backgroundClick_outsidePopup_triggersCallback() {
         var backgroundClicked = false
         composeTestRule.setContent {
             AllAppsEduPopup(
@@ -130,15 +133,44 @@ class AllAppsEduPopupTest {
 
         val context = composeTestRule.activity
 
-        // Click outside the popup components
         composeTestRule
             .onNodeWithText(context.getString(R.string.triggering_launcher_all_apps_title_text))
             .assertExists() // sanity check
 
-        composeTestRule.onNodeWithTag("AllAppsEduPopupBackground").performClick()
+        // Click near the top-left edge of the screen to hit-test outside the center popup
+        composeTestRule.onNodeWithTag("AllAppsEduPopupBackground").performTouchInput {
+            click(Offset(10f, 10f))
+        }
 
         composeTestRule.waitForIdle()
         assertTrue(backgroundClicked)
+    }
+
+    @Test
+    fun backgroundClick_insidePopup_doesNotTriggerCallback() {
+        var backgroundClicked = false
+        composeTestRule.setContent {
+            AllAppsEduPopup(
+                isDismissing = false,
+                isDraggingOrSettling = false,
+                initialPositiveFeedback = false,
+                initialNegativeFeedback = false,
+                onThumbsUpClick = {},
+                onThumbsDownClick = {},
+                onBackgroundClick = { backgroundClicked = true },
+                onDismissEnd = {},
+            )
+        }
+
+        val context = composeTestRule.activity
+
+        // Click inside the popup (such as on the title text) to verify it consumes the event
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.triggering_launcher_all_apps_title_text))
+            .performClick()
+
+        composeTestRule.waitForIdle()
+        assertFalse(backgroundClicked)
     }
 
     @Test

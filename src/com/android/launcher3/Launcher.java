@@ -1613,6 +1613,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         return mAccessibilityDelegate;
     }
 
+    @Override
+    public boolean canAddWorkspaceShortcut() {
+        return true;
+    }
+
     public LauncherDragController getDragController() {
         return mDragController;
     }
@@ -2853,7 +2858,11 @@ public class Launcher extends StatefulActivity<LauncherState>
     // End of Getters and Setters
 
     @Override
-    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
-        getAccessibilityDelegate().addToWorkspace(item, /* accessibility= */ false, callback);
+    public void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
+        LauncherAccessibilityDelegate delegate = getAccessibilityDelegate();
+        if (delegate != null) {
+            delegate.addToWorkspace(item, accessibility, callback);
+        }
     }
 }

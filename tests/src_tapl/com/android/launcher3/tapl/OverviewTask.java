@@ -142,7 +142,9 @@ public final class OverviewTask {
                 () -> mLauncher.assertTrue(
                         "Failed to press enter",
                         mLauncher.getDevice().pressKeyCode(KeyEvent.KEYCODE_ENTER)),
-                "pressing enter", List.of(EVENT_ENTER_UP));
+                "pressing enter",
+                /* additionalPreEvents= */ List.of(EVENT_ENTER_UP),
+                /* additionalPostEvents= */ List.of());
     }
 
     /**
@@ -285,64 +287,76 @@ public final class OverviewTask {
      * Clicks the task.
      */
     public LaunchedAppState open() {
-        return launch(() -> mTask.click(), "clicking an overview task", List.of());
+        return launch(() -> mTask.click(), "clicking an overview task",
+                /* additionalPreEvents= */ List.of(),
+                /* additionalPostEvents= */ List.of());
     }
 
-    private LaunchedAppState launch(
-            Runnable action, String actionName, List<Pattern> additionalEvents) {
+    /**
+     * Launches the task by performing the given action and verifying the transition.
+     */
+    LaunchedAppState launch(
+            Runnable action, String actionName,
+            List<Pattern> additionalPreEvents, List<Pattern> additionalPostEvents) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             verifyActiveContainer();
             final boolean isDesktopTask = mType == TaskViewType.DESKTOP;
             final boolean hasDesktopTasks = hasDesktopTasks();
 
-            for (Pattern event : additionalEvents) {
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
+            for (Pattern preEvent : additionalPreEvents) {
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, preEvent);
             }
             mLauncher.executeAndWaitForOverviewExit(
                     action, actionName,
                     isDesktopTask ? ToState.DESK : ToState.APP);
 
-            if (mOverview.getContainerType()
-                    == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, SPLIT_START_EVENT);
+            try {
+                if (mOverview.getContainerType()
+                        == LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT) {
+                    mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, SPLIT_START_EVENT);
 
-                try (LauncherInstrumentation.Closable c =
-                             mLauncher.getContextTracker().addContextLayer(
-                                     "launched splitscreen")) {
-
-                    BySelector divider = By.res(SYSTEMUI_PACKAGE, "docked_divider_handle");
-                    mLauncher.waitForSystemUiObject(divider);
-                    return new LaunchedAppState(mLauncher);
-                }
-            } else {
-                final Pattern event;
-                if (mOverview.isLiveTile(mTask)) {
-                    event = TASK_START_EVENT_LIVE_TILE;
-                } else if (isDesktopTask) {
-                    event = TASK_START_EVENT_DESKTOP;
-                } else {
-                    event = TASK_START_EVENT;
-                }
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
-
-                if (isDesktopTask) {
-                    try (LauncherInstrumentation.Closable ignored =
+                    try (LauncherInstrumentation.Closable c =
                                  mLauncher.getContextTracker().addContextLayer(
-                                         "launched desktop")) {
-                        if (hasDesktopTasks) {
-                            mLauncher.waitForSystemUiObject("desktop_mode_caption");
-                        } else {
-                            // For an empty desk, wait for the persistent taskbar to appear.
-                            mLauncher.assertTrue("Timed out waiting for persistent taskbar",
-                                    mLauncher.waitAndGet(
-                                        () -> !mLauncher
-                                                .getLauncherProcessInfo().isTransientTaskbar(),
-                                        LauncherInstrumentation.WAIT_TIME_MS,
-                                        LauncherInstrumentation.DEFAULT_POLL_INTERVAL));
+                                         "launched splitscreen")) {
+
+                        BySelector divider = By.res(SYSTEMUI_PACKAGE, "docked_divider_handle");
+                        mLauncher.waitForSystemUiObject(divider);
+                        return new LaunchedAppState(mLauncher);
+                    }
+                } else {
+                    final Pattern event;
+                    if (mOverview.isLiveTile(mTask)) {
+                        event = TASK_START_EVENT_LIVE_TILE;
+                    } else if (isDesktopTask) {
+                        event = TASK_START_EVENT_DESKTOP;
+                    } else {
+                        event = TASK_START_EVENT;
+                    }
+                    mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
+
+                    if (isDesktopTask) {
+                        try (LauncherInstrumentation.Closable ignored =
+                                     mLauncher.getContextTracker().addContextLayer(
+                                             "launched desktop")) {
+                            if (hasDesktopTasks) {
+                                mLauncher.waitForSystemUiObject("desktop_mode_caption");
+                            } else {
+                                // For an empty desk, wait for the persistent taskbar to appear.
+                                mLauncher.assertTrue("Timed out waiting for persistent taskbar",
+                                        mLauncher.waitAndGet(
+                                            () -> !mLauncher
+                                                    .getLauncherProcessInfo().isTransientTaskbar(),
+                                            LauncherInstrumentation.WAIT_TIME_MS,
+                                            LauncherInstrumentation.DEFAULT_POLL_INTERVAL));
+                            }
                         }
                     }
+                    return new LaunchedAppState(mLauncher, isDesktopTask);
                 }
-                return new LaunchedAppState(mLauncher, isDesktopTask);
+            } finally {
+                for (Pattern postEvent : additionalPostEvents) {
+                    mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, postEvent);
+                }
             }
         }
     }

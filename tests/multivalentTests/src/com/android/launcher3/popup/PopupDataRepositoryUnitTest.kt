@@ -424,13 +424,11 @@ class PopupDataRepositoryUnitTest {
 
                     popupAction.invoke(ctx, item, view)
 
-                    val extras = HomeScreenFilesUpdate.Extras.builder().build()
-
                     verify(homeScreenFilesProvider)
                         .copyToHomeScreen(
                             uriList
                                 .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
-                                .map { uri -> uri to extras },
+                                .map { uri -> uri to HomeScreenFilesUpdate.Extras.Default },
                             file.displayName,
                         )
                 }

@@ -128,6 +128,13 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         return false;
     }
 
+    /**
+     * Returns true if this context supports adding shortcuts to the workspace.
+     */
+    default boolean canAddWorkspaceShortcut() {
+        return false;
+    }
+
     default AccessibilityDelegate getAccessibilityDelegate() {
         return null;
     }
@@ -644,5 +651,13 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     /**
      * Adds the given item to the home screen workspace.
      */
-    default void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {}
+    default void addToWorkspace(ItemInfo item, @Nullable Consumer<Boolean> callback) {
+        addToWorkspace(item, false, callback);
+    }
+
+    /**
+     * Adds the given item to the home screen workspace with accessibility option.
+     */
+    default void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {}
 }

@@ -730,6 +730,17 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     }
 
     @Override
+    public boolean canAddWorkspaceShortcut() {
+        return true;
+    }
+
+    @Override
+    public void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
+        mLauncher.addToWorkspace(item, accessibility, callback);
+    }
+
+    @Override
     protected String getTaskbarUIControllerName() {
         return "LauncherTaskbarUIController";
     }
@@ -819,11 +830,6 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         if (isInMinusOneUi()) {
             mIgnoreOverlayUpdateOnHomePress = true;
         }
-    }
-
-    /** Adds the given item to the home screen workspace. */
-    public void addToHomeScreen(ItemInfo item, Consumer<Boolean> callback) {
-        mLauncher.addToWorkspace(item, /* accessibility= */ false, callback);
     }
 
     @Override

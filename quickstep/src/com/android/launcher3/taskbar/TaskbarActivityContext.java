@@ -898,6 +898,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     @Override
+    public boolean canAddWorkspaceShortcut() {
+        return mControllers.uiController.canAddWorkspaceShortcut();
+    }
+
+    @Override
     public DeviceProfile getDeviceProfile() {
         return mDeviceProfile;
     }
@@ -3013,10 +3018,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     @Override
-    public void addToWorkspace(ItemInfo item, Consumer<Boolean> callback) {
-        if (mControllers.uiController instanceof LauncherTaskbarUIController launcherUiController) {
-            launcherUiController.addToHomeScreen(item, callback);
-        }
+    public void addToWorkspace(
+            ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
+        mControllers.uiController.addToWorkspace(item, accessibility, callback);
     }
 
 }

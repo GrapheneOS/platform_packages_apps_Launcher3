@@ -70,6 +70,7 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import java.util.function.Predicate
 import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -832,12 +833,18 @@ class HomeScreenFilesProviderTest {
                 0
             }
 
+        // NOTE: Incremental updates are dispatched only when copying/moving succeeds.
+        val expectedIncrementalUpdates =
+            if (expectedCopyOrMoveAttempts > 0) expectSuccessByUri.count(TestCase::expectSuccess)
+            else 0
+
         val expectedInvocations =
             if (isFileOperationServiceProxyEnabled) {
                 expectedCopyOrMoveAttempts +
                     expectedCreateTempDirAttempts +
                     expectedDeleteTempDirAttempts +
-                    expectedPlaceholderUpdates
+                    expectedPlaceholderUpdates +
+                    expectedIncrementalUpdates
             } else {
                 1
             }
@@ -863,6 +870,7 @@ class HomeScreenFilesProviderTest {
                 .forEach { testCase ->
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(filesByUri.get().keys).isEqualTo(setOf(testCase.uri))
                         assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
                     }
                 }
@@ -878,9 +886,22 @@ class HomeScreenFilesProviderTest {
                 .forEach { testCase ->
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(filesByUri.get().keys).isEqualTo(setOf(testCase.uri))
                         assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
                     }
                 }
+        }
+
+        // Verify incremental updates.
+        if (expectedIncrementalUpdates > 0) {
+            expectSuccessByUri.filter(TestCase::expectSuccess).map(TestCase::uri).forEach { uri ->
+                with(updates.removeFirst(HomeScreenFilesUpdate::isIncrementalUpdate)) {
+                    val tempDirUri = tempDirUris.getValue(uri)
+                    assertThat(isIncrementalUpdate).isTrue()
+                    assertThat(filesByUri.get().keys).isEqualTo(setOf(tempDirUri))
+                    assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
+                }
+            }
         }
 
         // Verify placeholder removal.
@@ -898,19 +919,16 @@ class HomeScreenFilesProviderTest {
         }
 
         // Verify extras propagation.
-        val contentObserver = captureContentObserver()
-        expectSuccessByUri.filter(TestCase::expectSuccess).map(TestCase::uri).forEach { uri ->
-            if (isFileOperationServiceProxyEnabled) {
-                val tempDirUri = tempDirUris.getValue(uri)
-                contentObserver.dispatchChange(false, tempDirUri, NOTIFY_UPDATE)
-            } else {
+        if (!isFileOperationServiceProxyEnabled) {
+            val contentObserver = captureContentObserver()
+            expectSuccessByUri.filter(TestCase::expectSuccess).map(TestCase::uri).forEach { uri ->
                 val mediaStoreUri = MediaStore.getMediaUri(context, uri)
                 contentObserver.dispatchChange(false, mediaStoreUri, NOTIFY_UPDATE)
-            }
-            orderedExecutorServiceRunnableList.executeAllAndClear()
-            with(updates.removeFirst()) {
-                assertThat(isIncrementalUpdate).isTrue()
-                assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
+                orderedExecutorServiceRunnableList.executeAllAndClear()
+                with(updates.removeFirst()) {
+                    assertThat(isIncrementalUpdate).isTrue()
+                    assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
+                }
             }
         }
 
@@ -1285,11 +1303,15 @@ class HomeScreenFilesProviderTest {
                 .map(extrasByUri::getValue)
                 .count { it.createPlaceholder || it.placeholderItemId != ItemInfo.NO_ID }
 
+        // NOTE: Incremental updates are dispatched only when copying succeeds.
+        val expectedIncrementalUpdates = expectSuccessByUri.count(TestCase::expectSuccess)
+
         val expectedInvocations =
             expectedCopyAttempts +
                 expectedCreateTempDirAttempts +
                 expectedDeleteTempDirAttempts +
-                expectedPlaceholderUpdates
+                expectedPlaceholderUpdates +
+                expectedIncrementalUpdates
 
         // Verify expected number of [executorService] interactions. If the count is greater than
         // expected, that implies there is a nested execution which could result in deadlock.
@@ -1313,6 +1335,7 @@ class HomeScreenFilesProviderTest {
                 .forEach { testCase ->
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(filesByUri.get().keys).isEqualTo(setOf(testCase.uri))
                         assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
                     }
                 }
@@ -1329,9 +1352,22 @@ class HomeScreenFilesProviderTest {
                 .forEach { testCase ->
                     with(updates.removeFirst()) {
                         assertThat(isPlaceholderUpdate).isTrue()
+                        assertThat(filesByUri.get().keys).isEqualTo(setOf(testCase.uri))
                         assertThat(extras).isEqualTo(extrasByUri.getValue(testCase.uri))
                     }
                 }
+        }
+
+        // Verify incremental updates.
+        if (expectedIncrementalUpdates > 0) {
+            expectSuccessByUri.filter(TestCase::expectSuccess).map(TestCase::uri).forEach { uri ->
+                with(updates.removeFirst(HomeScreenFilesUpdate::isIncrementalUpdate)) {
+                    val tempDirUri = tempDirUris.getValue(uri)
+                    assertThat(isIncrementalUpdate).isTrue()
+                    assertThat(filesByUri.get().keys).isEqualTo(setOf(tempDirUri))
+                    assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
+                }
+            }
         }
 
         // Verify placeholder removal.
@@ -1347,18 +1383,6 @@ class HomeScreenFilesProviderTest {
                         assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
                     }
                 }
-        }
-
-        // Verify extras propagation.
-        val contentObserver = captureContentObserver()
-        expectSuccessByUri.filter(TestCase::expectSuccess).map(TestCase::uri).forEach { uri ->
-            val tempDirUri = tempDirUris.getValue(uri)
-            contentObserver.dispatchChange(false, tempDirUri, NOTIFY_UPDATE)
-            orderedExecutorServiceRunnableList.executeAllAndClear()
-            with(updates.removeFirst()) {
-                assertThat(isIncrementalUpdate).isTrue()
-                assertThat(extras).isEqualTo(extrasByUri.getValue(uri))
-            }
         }
 
         // Verify delete attempts.
@@ -2155,6 +2179,17 @@ class HomeScreenFilesProviderTest {
         }
 
     private fun startsWith(prefix: String) = argThat<String> { startsWith(prefix) }
+
+    private fun <T> MutableList<T>.removeFirst(predicate: Predicate<T>): T {
+        for (i in 0 until size) {
+            val item = get(i)
+            if (predicate.test(item)) {
+                removeAt(i)
+                return item
+            }
+        }
+        throw IllegalStateException()
+    }
 
     private fun <K, V> MutableMap<K, V>.supplyIfAbsent(key: K, supplier: () -> V): V =
         when {

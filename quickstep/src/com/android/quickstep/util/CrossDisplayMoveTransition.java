@@ -15,12 +15,14 @@
  */
 package com.android.quickstep.util;
 
-
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 
 import static com.android.wm.shell.shared.TransitionUtil.isClosingMode;
 
 import android.animation.AnimatorSet;
+import android.app.ActivityManager;
+import android.app.WindowConfiguration;
+import android.content.Context;
 import android.graphics.Rect;
 import android.os.RemoteException;
 import android.util.Log;
@@ -28,10 +30,13 @@ import android.view.SurfaceControl;
 import android.window.IRemoteTransitionFinishedCallback;
 import android.window.TransitionInfo;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.launcher3.R;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
-import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
+import com.android.systemui.shared.system.QuickStepContract;
 
 /**
  * Handles the transition for a task moving between displays.
@@ -88,9 +93,18 @@ public final class CrossDisplayMoveTransition {
             }
             return;
         }
-        Log.v(TAG, "starting cross-display move animation for "
-                + moveInfo.taskMovingBetweenDisplays);
-        setupInitialAnimationState(info, moveInfo, t);
+        Log.v(
+                TAG,
+                "starting cross-display move animation for " + moveInfo.taskMovingBetweenDisplays);
+
+        ActivityManager.RunningTaskInfo taskInfo = moveInfo.taskMovingBetweenDisplays.getTaskInfo();
+        DisplayController displayController = DisplayController.INSTANCE.get(launcher);
+        float dstCornerRadius =
+                getCornerRadiusForDisplay(
+                        displayController.getInfoForDisplay(moveInfo.dstDisplayId).context,
+                        taskInfo);
+
+        setupInitialAnimationState(info, moveInfo, t, dstCornerRadius);
 
         // 2. Setup the launcher reveal, if needed.
 
@@ -113,10 +127,16 @@ public final class CrossDisplayMoveTransition {
 
         // 3. Start the animation
         t.apply();
-        new CrossDisplayMoveAnimator(moveInfo.srcTaskLeash, moveInfo.dstTaskLeash,
-                moveInfo.srcBounds,
-                moveInfo.dstBounds, launchingTransitionDurationMs,
-                unlaunchingTransitionDurationMs, launcherRevealAnimators, finishCallback)
+        new CrossDisplayMoveAnimator(
+                        moveInfo.srcTaskLeash,
+                        moveInfo.dstTaskLeash,
+                        moveInfo.srcBounds,
+                        moveInfo.dstBounds,
+                        launchingTransitionDurationMs,
+                        unlaunchingTransitionDurationMs,
+                        launcherRevealAnimators,
+                        finishCallback,
+                        dstCornerRadius)
                 .start();
     }
 
@@ -136,8 +156,11 @@ public final class CrossDisplayMoveTransition {
      * Sets up the initial animation state. (Including re-rooting leashes to the correct display.)
      */
     @VisibleForTesting
-    public static void setupInitialAnimationState(TransitionInfo info,
-            CrossDisplayMoveTransitionInfo move, SurfaceControl.Transaction t) {
+    public static void setupInitialAnimationState(
+            TransitionInfo info,
+            CrossDisplayMoveTransitionInfo move,
+            SurfaceControl.Transaction t,
+            float dstCornerRadius) {
         // Our strategy for animation setup is as follows:
         //  1. Set up the state of the animation to match the final state of the transition.
         //    - This setup is independent of the knowledge of the actual animation implementation
@@ -210,12 +233,11 @@ public final class CrossDisplayMoveTransition {
 
         //  - Apply a frame-0 animation state
         if (move.srcTaskLeash != null) {
-            CrossDisplayMoveAnimator.applyUnlaunchState(t, move.srcTaskLeash,
-                    move.srcBounds, /* progress= */ 0f);
+            CrossDisplayMoveAnimator.applyUnlaunchState(
+                    t, move.srcTaskLeash, move.srcBounds, /* progress= */ 0f);
         }
-        CrossDisplayMoveAnimator.applyLaunchState(t, move.dstTaskLeash,
-                move.dstBounds,
-                /* progress= */ 0f);
+        CrossDisplayMoveAnimator.applyLaunchState(
+                t, move.dstTaskLeash, move.dstBounds, /* progress= */ 0f, dstCornerRadius);
     }
 
     private static boolean isEmbeddedActivityInMovingTask(
@@ -245,5 +267,22 @@ public final class CrossDisplayMoveTransition {
             }
         }
         return null;
+    }
+
+    @VisibleForTesting
+    static float getCornerRadiusForDisplay(
+            Context displayContext,
+            @Nullable ActivityManager.RunningTaskInfo taskInfo) {
+        boolean useFreeformRadius =
+                taskInfo != null
+                        && taskInfo.getWindowingMode()
+                                == WindowConfiguration.WINDOWING_MODE_FREEFORM;
+
+        if (useFreeformRadius) {
+            return displayContext.getResources()
+                    .getDimension(R.dimen.desktop_windowing_freeform_rounded_corner_radius);
+        }
+
+        return QuickStepContract.getWindowCornerRadius(displayContext);
     }
 }

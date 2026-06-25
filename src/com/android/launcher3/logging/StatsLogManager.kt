@@ -715,20 +715,15 @@ constructor(
         LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE(2782),
         @UiEvent(doc = "User deleted a page in workspace organizer.")
         LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE(2783),
-        @UiEvent(doc = "Space Creator Topics Count")
-        LAUNCHER_SPACE_CREATOR_TOPICS_COUNT(2788),
-        @UiEvent(doc = "Folder Creator Topics Count")
-        LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT(2789),
-        @UiEvent(doc = "User entered Workspace Organizer")
-        LAUNCHER_WORKSPACE_ORGANIZER_ENTER(2790),
+        @UiEvent(doc = "Space Creator Topics Count") LAUNCHER_SPACE_CREATOR_TOPICS_COUNT(2788),
+        @UiEvent(doc = "Folder Creator Topics Count") LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT(2789),
+        @UiEvent(doc = "User entered Workspace Organizer") LAUNCHER_WORKSPACE_ORGANIZER_ENTER(2790),
         @UiEvent(doc = "User successfully added a generated layout to workspace")
         LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED(2791),
         @UiEvent(doc = "User successfully completed Folder Creator flow")
         LAUNCHER_FOLDER_CREATOR_COMPLETED(2792),
-        @UiEvent(doc = "User entered Space Creator flow")
-        LAUNCHER_SPACE_CREATOR_ENTER(2793),
-        @UiEvent(doc = "User entered Folder Creator flow")
-        LAUNCHER_FOLDER_CREATOR_ENTER(2794),
+        @UiEvent(doc = "User entered Space Creator flow") LAUNCHER_SPACE_CREATOR_ENTER(2793),
+        @UiEvent(doc = "User entered Folder Creator flow") LAUNCHER_FOLDER_CREATOR_ENTER(2794),
         @UiEvent(doc = "User entered Layout Chooser in Space Creator")
         LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER(2804),
         @UiEvent(doc = "Failed to persist screen in Space Creator")
@@ -753,6 +748,8 @@ constructor(
         LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT(2854),
         @UiEvent(doc = "User dismissed the tip in All Apps Edu by performing the gesture.")
         LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE(2855),
+        @UiEvent(doc = "Failed to launch app store intent in Space Creator")
+        LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED(2888),
         // ADD MORE
     }
 

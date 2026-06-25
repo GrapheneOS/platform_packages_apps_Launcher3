@@ -16,8 +16,11 @@
 
 package com.android.launcher3.organizer.creation.screen.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -35,9 +38,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.android.launcher3.R
 import com.android.launcher3.LauncherApplication
+import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.CreateScreen
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
@@ -75,6 +79,7 @@ private val ParallaxExitRight =
 class OrganizerActivity : ComponentActivity() {
 
     private lateinit var organizerComponent: OrganizerComponent
+    private lateinit var statsLogManager: StatsLogManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val startMode = intent.getStringExtra(EXTRA_MODE) ?: MODE_WORKSPACE
@@ -85,8 +90,7 @@ class OrganizerActivity : ComponentActivity() {
         organizerComponent.getDeviceProfileRepository().update(this)
 
         val sessionInstanceId = organizerComponent.getSessionInstanceId()
-        val statsLogManager =
-            StatsLogManager.newInstance(this).withDefaultInstanceId(sessionInstanceId)
+        statsLogManager = StatsLogManager.newInstance(this).withDefaultInstanceId(sessionInstanceId)
         if (startMode == MODE_WORKSPACE) {
             statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_ENTER)
         }
@@ -143,7 +147,7 @@ class OrganizerActivity : ComponentActivity() {
                                     navController.navigate(MODE_SPACE) {
                                         popUpTo(MODE_LOADING_CLASSIFICATION) { inclusive = true }
                                     }
-                                }
+                                },
                             )
                         }
 
@@ -160,6 +164,21 @@ class OrganizerActivity : ComponentActivity() {
                                 onNavigateToChooser = { topic ->
                                     spaceViewModel.prepareLayoutsForTopic(topic)
                                     navController.navigate(MODE_LOADING_GENERATION)
+                                },
+                                onGoToAppStore = {
+                                    try {
+                                        val marketIntent =
+                                            Intent(Intent.ACTION_MAIN).apply {
+                                                addCategory(Intent.CATEGORY_APP_MARKET)
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                        startActivity(marketIntent)
+                                    } catch (e: ActivityNotFoundException) {
+                                        Log.e(TAG, "Failed to open app market.", e)
+                                        statsLogManager
+                                            .logger()
+                                            .log(LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED)
+                                    }
                                 },
                             )
                         }
@@ -214,6 +233,7 @@ class OrganizerActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val TAG = "OrganizerActivity"
         const val EXTRA_MODE = "organizer_mode"
         const val MODE_WORKSPACE = "workspace"
         const val MODE_SPACE = "space"

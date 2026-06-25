@@ -99,7 +99,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
 
     private static final SystemShortcut.Factory<BaseTaskbarContext> ADD_TO_HOME_SCREEN =
             (context, itemInfo, originalView) -> {
-                if (!allAppsSurface()) {
+                if (!context.canAddWorkspaceShortcut() || !allAppsSurface()) {
                     return null;
                 }
                 if (itemInfo.container != CONTAINER_ALL_APPS

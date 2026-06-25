@@ -1297,7 +1297,7 @@ public class BubbleBarViewController {
     public void animateBubbleNotification(BubbleBarBubble bubble, boolean isExpanding,
             boolean isUpdate) {
         // if we're not already animating another bubble, update the dot visibility. otherwise the
-        // the dot will be handled as part of the animation.
+        // dot will be handled as part of the animation.
         if (!mBubbleBarViewAnimator.isAnimating()) {
             bubble.getView().updateDotVisibility(
                     /* animate= */ !mBubbleStashController.isStashed());

@@ -85,7 +85,18 @@ constructor(
     ) {
         Log.d(TAG, "Executing update (${update.type})")
 
+        if (update.cancellationSignal?.isCanceled == true) {
+            Log.d(TAG, "Cancelled update before retrieving files")
+            return
+        }
+
         val filesByUri = update.filesByUri.get()
+
+        if (update.cancellationSignal?.isCanceled == true) {
+            Log.d(TAG, "Cancelled update after retrieving files")
+            return
+        }
+
         val addedItems = filesByUri.values.filterNotNull().distinct().toMutableList()
         val deletedItems = mutableSetOf<Int>()
         val existingItems = mutableListOf<ItemInfo>()

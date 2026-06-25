@@ -740,7 +740,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public void updateAndAnimateTransientTaskbar(boolean stash, boolean shouldBubblesFollow,
             boolean delayTaskbarBackground) {
 
-        if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()) {
+        if (!mActivity.isTransientTaskbar() || mActivity.isBubbleBarOnPhone()
+                || mControllers.taskbarPinningController.isTaskbarPinningAnimationRunning()) {
             return;
         }
 

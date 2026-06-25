@@ -27,6 +27,7 @@ import android.content.Context
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.Environment
 import android.os.Process
 import android.os.UserHandle
@@ -62,6 +63,7 @@ import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
+import com.android.launcher3.util.SafeCloseable
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -90,8 +92,15 @@ constructor(
     // Future that completes when the provider is ready to service requests.
     private val isReadyFuture = CompletableFuture<Void>()
 
+    // Used to update the launcher model in response to media store changes.
+    private val observer: ContentObserver
+
     // Used to update the launcher model in response to file updates.
     override val updates = MutableListenableStream<HomeScreenFilesUpdate>()
+
+    // Cache of URIs for which changes should be ignored. The key is the URI to be ignored while the
+    // value is the count of requests that have been made to ignore the URI.
+    private val ignoredUris = ConcurrentHashMap<Uri, Int>()
 
     // Cache of extras to be applied during the next scheduled update task for a given URI. Extras
     // inform the task of special behaviors/properties to apply when updating the launcher model.
@@ -105,7 +114,7 @@ constructor(
     init {
         maybeMarkReady()
 
-        val observer =
+        observer =
             object : ContentObserver(null) {
                 override fun onChange(selfChange: Boolean, uri: Uri?, flags: Int) {
                     Log.d(
@@ -128,6 +137,11 @@ constructor(
                         return
                     }
 
+                    if (isIgnoring(uri)) {
+                        Log.d(TAG, "Ignoring URI before enqueue")
+                        return
+                    }
+
                     // NOTE: We use the ordered executor service when dispatching file updates to
                     // afford code in this class which triggers an update the opportunity to cache
                     // in-progress change extras before the update is processed. This is important
@@ -135,17 +149,37 @@ constructor(
                     // on in-progress change extras to influence the placement of workspace items.
                     runAsync(
                         {
+                            if (isIgnoring(uri)) {
+                                Log.d(TAG, "Ignoring URI before dispatch")
+                                return@runAsync
+                            }
+
+                            val cancellationSignal = CancellationSignal()
                             val uriAlias = inProgressMoveToHomeScreenUriAliases.remove(uri)
 
                             Log.d(TAG, "Dispatching incremental update")
                             updates.dispatchValue(
                                 HomeScreenFilesUpdate.createIncrementalUpdate(
                                     uri,
-                                    supplyAsync({ query(uri) }, executorService),
+                                    supplyAsync(
+                                        {
+                                            if (cancellationSignal.cancelIf(isIgnoring(uri))) {
+                                                Log.d(TAG, "Ignoring URI before query")
+                                                return@supplyAsync null
+                                            }
+                                            query(uri).takeUnless {
+                                                cancellationSignal.cancelIf(isIgnoring(uri)).also {
+                                                    if (it) Log.d(TAG, "Ignoring URI after query")
+                                                }
+                                            }
+                                        },
+                                        executorService,
+                                    ),
                                     Process.myUserHandle(),
                                     inProgressChangeExtras.remove(uri)
                                         ?: uriAlias?.run(inProgressChangeExtras::remove)
-                                        ?: HomeScreenFilesUpdate.Extras.builder().build(),
+                                        ?: HomeScreenFilesUpdate.Extras.Default,
+                                    cancellationSignal,
                                 )
                             )
                         },
@@ -449,13 +483,27 @@ constructor(
                                                     Log.e(TAG, "Failed to copy or move to temp dir")
                                                     false
                                                 }
-                                                moveToHomeScreen(
-                                                    tempUri,
-                                                    extras,
-                                                    relativeFolderPath,
-                                                ) -> true
+                                                // NOTE: We ignore changes to [tempUri] while it is
+                                                // being moved to avoid consuming [extras] while the
+                                                // file is in transition. If we did not do so, the
+                                                // [extras] might be consumed prematurely, resulting
+                                                // in the moved file being added as a new workspace
+                                                // item instead of replacing any previously created
+                                                // placeholder.
+                                                ignore(tempUri).use {
+                                                    moveToHomeScreen(
+                                                        tempUri,
+                                                        HomeScreenFilesUpdate.Extras.Default,
+                                                        relativeFolderPath,
+                                                    )
+                                                } -> {
+                                                    inProgressChangeExtras[tempUri] = extras
+                                                    observer.onChange(false, tempUri, NOTIFY_UPDATE)
+                                                    true
+                                                }
                                                 else -> {
                                                     Log.e(TAG, "Failed to move from temp dir")
+                                                    inProgressChangeExtras.remove(tempUri)
                                                     false
                                                 }
                                             }
@@ -940,6 +988,21 @@ constructor(
             executorService,
         )
 
+    /** Ignores changes for the specified [uri] until the returned object is closed. */
+    private fun ignore(uri: Uri) =
+        object : SafeCloseable {
+            init {
+                ignoredUris.merge(uri, 1, Integer::sum)
+            }
+
+            override fun close() {
+                ignoredUris.computeIfPresent(uri) { _, count -> if (count > 1) count - 1 else null }
+            }
+        }
+
+    /** Returns whether changes to the specified [uri] are currently being ignored. */
+    private fun isIgnoring(uri: Uri) = ignoredUris.getOrDefault(uri, 0) > 0
+
     /** Returns whether a file is a directory based on [absolutePath] and [mimeType]. */
     private fun isDirectory(absolutePath: String, mimeType: String?): Boolean =
         fileFactory.create(absolutePath).let { file ->
@@ -1010,6 +1073,9 @@ constructor(
         private fun isExternalStorageDirectoryMounted() =
             Environment.getExternalStorageState(Environment.getExternalStorageDirectory()) ==
                 Environment.MEDIA_MOUNTED
+
+        private fun CancellationSignal.cancelIf(condition: Boolean): Boolean =
+            condition.also { if (condition) cancel() }
 
         private fun <T> CompletableFuture<T>.thenComplete(other: CompletableFuture<T>) =
             whenComplete { result, throwable ->

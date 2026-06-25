@@ -17,6 +17,7 @@
 package com.android.launcher3.allapps.edu.ui
 
 import android.content.Context
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherPrefs
@@ -260,6 +261,19 @@ class AllAppsEduSwipeOrchestratorTest {
     fun testOverscrollAttempt_resetsSwipeCountAfterInterval() {
         swipeOnLastPage()
         Thread.sleep(3500)
+        swipeOnLastPage()
+
+        assertTipNotShown()
+    }
+
+    @Test
+    fun testOverscrollAttempt_resetsSwipeCountAfterActivityStopped() {
+        swipeOnLastPage()
+
+        scenario.executeOnLauncher { l ->
+            orchestrator.onActivityStopped(l)
+        }
+
         swipeOnLastPage()
 
         assertTipNotShown()

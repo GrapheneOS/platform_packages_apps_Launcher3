@@ -105,7 +105,6 @@ constructor(
         val availableWidgetSpans = filteredItems
             .filter { it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET }
             .map { it.itemInfo.spanX to it.itemInfo.spanY }
-            .distinct()
 
         val availableAppCount = filteredItems
             .count { it.itemInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION }

@@ -629,11 +629,14 @@ public class BubbleBarController {
             // the populateBubble step.
             BubbleBarBubble bb = mBubbles.get(update.updatedBubble.getKey());
             if (suppressAnimation) {
-                // since we're not animating this update, we should update the dot visibility here.
+                // Since we're not animating this update, we should update the dot visibility here.
                 bb.getView().updateDotVisibility(/* animate= */ false);
-            } else {
+            } else if (bb.getFlyoutMessage() != null) {
                 mBubbleBarViewController.animateBubbleNotification(
                         bb, /* isExpanding= */ false, /* isUpdate= */ true);
+            } else {
+                // If the bubble doesn't have a flyout message, only the dot needs to animate.
+                bb.getView().updateDotVisibility(/* animate= */ true);
             }
         }
         if (update.bubbleKeysInOrder != null && !update.bubbleKeysInOrder.isEmpty()) {
