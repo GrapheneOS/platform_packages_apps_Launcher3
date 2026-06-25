@@ -191,5 +191,7 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
     override fun containsContentUri(description: ClipDescription?): Boolean? =
         description?.containsContentUri()
 
-    override fun getInputSource(event: DragEvent) = event.getInputSource()
+    override fun getInputSource(event: DragEvent) = event.inputSource
+
+    override fun getMetaState(event: DragEvent) = event.metaState
 }

@@ -73,12 +73,14 @@ interface HomeScreenFilesProvider {
      *   adding items to the launcher model.
      * @param relativeFolderPath If specified, URIs will be copied or moved to
      *   [HOME_SCREEN_FOLDER_RELATIVE_PATH]/{relativeFolderPath}.
+     * @param metaState The meta state of the most recently associated input event, if any.
      * @return List of futures indicating the success or failure of each copy or move attempt.
      *   Futures are provided in the same order as the original list of URIs.
      */
     fun copyOrMoveToHomeScreen(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int?,
     ): List<CompletableFuture<Boolean>>
 
     /** Returns whether this provider supports copying files to the home screen. */

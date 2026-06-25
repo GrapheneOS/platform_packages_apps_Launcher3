@@ -340,9 +340,10 @@ constructor(
     override fun copyOrMoveToHomeScreen(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int?,
     ): List<CompletableFuture<Boolean>> =
         if (canCopyToHomeScreen()) {
-            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath)
+            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath, metaState)
         } else {
             List(uriList.size) { CompletableFuture<Boolean>() }
                 .also { futures ->
@@ -383,6 +384,7 @@ constructor(
         method: Method,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int? = null,
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
@@ -469,6 +471,7 @@ constructor(
                                 supportedSubList.map(Entry::uri),
                                 relativeFolderPath = tempDir.name,
                                 finalDestination = relativeFolderPath ?: "",
+                                metaState,
                             )
                             .forEachIndexed { index, it ->
                                 val entry = supportedSubList[index]

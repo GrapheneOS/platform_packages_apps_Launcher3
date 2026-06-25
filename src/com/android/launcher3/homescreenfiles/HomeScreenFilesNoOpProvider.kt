@@ -41,6 +41,7 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
     override fun copyOrMoveToHomeScreen(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int?,
     ): List<CompletableFuture<Boolean>> = uriList.map { CompletableFuture.completedFuture(false) }
 
     override fun canCopyToHomeScreen(): Boolean = false

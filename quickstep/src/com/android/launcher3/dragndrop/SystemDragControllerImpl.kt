@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
  * @param systemDragListenerFactory The factory used to create listeners for system-level
  *   drag-and-drop. A unique listener instance is created per handled drag-and-drop sequence.
  * @param isHomeScreenFilesFeatureEnabled Whether the home screen files feature is enabled.
+ * @param transactionSupplier The transaction supplier used to modify return animation behavior.
  */
 class SystemDragControllerImpl
 @AssistedInject

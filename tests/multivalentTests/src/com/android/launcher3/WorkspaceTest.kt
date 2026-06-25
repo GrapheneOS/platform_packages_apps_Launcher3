@@ -29,6 +29,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.util.Log
 import android.util.Size
+import android.view.KeyEvent
 import android.view.View
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -273,6 +274,7 @@ class WorkspaceTest {
                 val isExistingFileSystemFolderReady: Boolean = true,
                 val isFileSystemItemPlaceholder: Boolean = false,
                 val isFileSystemItemReady: Boolean = true,
+                val metaState: Int? = null,
                 val expectAddToExistingFileSystemFolder: Boolean,
             )
 
@@ -343,6 +345,12 @@ class WorkspaceTest {
                         expectAddToExistingFileSystemFolder = expected,
                     ),
                     TestCase(
+                        label = "Dropping external file/folder on folder with meta state.",
+                        itemType = ITEM_TYPE_SYSTEM_DRAG,
+                        metaState = KeyEvent.META_CTRL_ON,
+                        expectAddToExistingFileSystemFolder = expected,
+                    ),
+                    TestCase(
                         label = "Dropping external file/folder on folder (placeholder).",
                         itemType = ITEM_TYPE_SYSTEM_DRAG,
                         isExistingFileSystemFolderPlaceholder = true,
@@ -377,6 +385,7 @@ class WorkspaceTest {
                 with(dragObject.dragInfo as ItemInfoWithIcon) {
                     setFileSystemItemReady(testCase.isFileSystemItemReady)
                     setFileSystemItemPlaceholder(testCase.isFileSystemItemPlaceholder)
+                    (this as? SystemDragItemInfo)?.metaState = testCase.metaState
                 }
                 dragController.mDragObject = dragObject
 
@@ -403,10 +412,11 @@ class WorkspaceTest {
                                         .build()
                             ),
                             displayName,
+                            testCase.metaState,
                         )
                 } else {
                     verify(homeScreenFilesProvider, never())
-                        .copyOrMoveToHomeScreen(any(), anyOrNull())
+                        .copyOrMoveToHomeScreen(any(), anyOrNull(), anyOrNull())
                 }
             }
         }
