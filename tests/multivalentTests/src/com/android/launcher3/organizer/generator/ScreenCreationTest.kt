@@ -25,19 +25,21 @@ import android.content.pm.LauncherApps
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.LauncherApplication
 import com.android.launcher3.R
-import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppsListData
 import com.android.launcher3.model.repository.AppsListRepository
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
 import com.android.launcher3.util.ListenableRef
+import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
+import com.android.launcher3.workspacefunctions.testing.FakeLauncherAppWidgetProviderInfo
+import com.android.launcher3.LauncherSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -53,13 +55,12 @@ class ScreenCreationTest {
     private val launcherApps: LauncherApps = mock()
     private val activityInfoMap = mutableMapOf<ComponentName, LauncherActivityInfo>()
 
-    private val appComponent: LauncherAppComponent = mock()
+    @get:Rule val context = SandboxApplication()
+
     private val appsListRepository: AppsListRepository = mock()
     private val appsListStateRef: ListenableRef<AppsListData> = mock()
     private val widgetPreviewRepository: WidgetPreviewRepository = mock()
-    private val idp: InvariantDeviceProfile = mock()
-
-    private lateinit var context: Context
+    private lateinit var idp: InvariantDeviceProfile
     private val appsList = mutableListOf<AppInfo>()
     // TODO(b/498022436): we need to populate this on the tests but LauncherAppWidgetProviderInfo
     // requires the Launcher context to be created. I need to either mock all of that to create the
@@ -70,32 +71,17 @@ class ScreenCreationTest {
 
     @Before
     fun setup() {
-        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-        val launcherApp: LauncherApplication = mock()
-        whenever(launcherApp.applicationContext).thenReturn(launcherApp)
-        context = spy(targetContext)
-        whenever(context.applicationContext).thenReturn(launcherApp)
-        whenever(launcherApp.appComponent).thenReturn(appComponent)
+        idp = InvariantDeviceProfile.INSTANCE[context]
+        idp.numColumns = 4
+        idp.numRows = 5
 
-        whenever(context.getSystemService(LauncherApps::class.java)).thenReturn(launcherApps)
+        context.mockService(Context.LAUNCHER_APPS_SERVICE, LauncherApps::class.java, launcherApps)
 
         whenever(launcherApps.resolveActivity(any(), any())).thenAnswer { invocation ->
             val intent = invocation.arguments[0] as Intent
             activityInfoMap[intent.component]
         }
 
-        // Mock string resources for topics
-        whenever(context.getString(R.string.topic_category_games)).thenReturn("Games")
-        whenever(context.getString(R.string.topic_category_audio)).thenReturn("Audio")
-        whenever(context.getString(R.string.topic_category_video)).thenReturn("Video")
-        whenever(context.getString(R.string.topic_category_image)).thenReturn("Image")
-        whenever(context.getString(R.string.topic_category_social)).thenReturn("Social")
-        whenever(context.getString(R.string.topic_category_news)).thenReturn("News")
-        whenever(context.getString(R.string.topic_category_maps)).thenReturn("Maps")
-        whenever(context.getString(R.string.topic_category_productivity)).thenReturn("Productivity")
-        whenever(context.getString(R.string.topic_category_accessibility))
-            .thenReturn("Accessibility")
-        whenever(context.getString(R.string.topic_category_most_used)).thenReturn("Most Used")
         runBlocking {
             whenever(widgetPreviewRepository.getAvailableWidgets()).doSuspendableAnswer {
                 widgetList.toList()
@@ -103,9 +89,6 @@ class ScreenCreationTest {
         }
         whenever(appsListRepository.appsListStateRef).thenReturn(appsListStateRef)
         whenever(appsListStateRef.value).thenAnswer { AppsListData(appsList.toTypedArray(), 0) }
-
-        idp.numColumns = 4
-        idp.numRows = 5
 
         topicProvider = DefaultTopicProvider()
     }
@@ -115,15 +98,21 @@ class ScreenCreationTest {
         val topics = topicProvider.getTopics()
         val gamesTopic = topics.find { it.id == "GAMES" }!!
 
-        // Setup items
+        // Setup items (need at least 4 games to meet Minimalist threshold of 4 apps)
         val item1 = createAppInfo(1, "Game 1", "pkg.game1")
         val item2 = createAppInfo(2, "Social 1", "pkg.social1")
+        val item3 = createAppInfo(3, "Game 2", "pkg.game2")
+        val item4 = createAppInfo(4, "Game 3", "pkg.game3")
+        val item5 = createAppInfo(5, "Game 4", "pkg.game4")
         appsList.clear()
-        appsList.addAll(listOf(item1, item2))
+        appsList.addAll(listOf(item1, item2, item3, item4, item5))
 
         // Mock categories
         mockAppCategory(1, "pkg.game1", ApplicationInfo.CATEGORY_GAME)
         mockAppCategory(2, "pkg.social1", ApplicationInfo.CATEGORY_SOCIAL)
+        mockAppCategory(3, "pkg.game2", ApplicationInfo.CATEGORY_GAME)
+        mockAppCategory(4, "pkg.game3", ApplicationInfo.CATEGORY_GAME)
+        mockAppCategory(5, "pkg.game4", ApplicationInfo.CATEGORY_GAME)
 
         // Create session
         val classifier = PackageManagerItemInfoClassifier(context)
@@ -143,7 +132,7 @@ class ScreenCreationTest {
 
         // 1. Classification
         val classifiedItems = session.startClassification()
-        assertEquals(2, classifiedItems.size)
+        assertEquals(5, classifiedItems.size)
 
         // 2. Generation
         val result = session.startGeneration(classifiedItems, listOf(gamesTopic))
@@ -179,5 +168,119 @@ class ScreenCreationTest {
             on { getApplicationInfo() } doReturn applicationInfo
         }
         activityInfoMap[ComponentName(packageName, "Activity$id")] = launcherActivityInfo
+    }
+
+    private fun createWidgetProviderInfo(
+        packageName: String,
+        className: String,
+        spanX: Int,
+        spanY: Int
+    ): LauncherAppWidgetProviderInfo {
+        return FakeLauncherAppWidgetProviderInfo.create(
+            context,
+            ComponentName(packageName, className),
+            spanX,
+            spanY
+        )
+    }
+
+    @Test
+    fun testScreenCreationFlow_withMultipleWidgets() = runBlocking {
+        val topics = topicProvider.getTopics()
+        val gamesTopic = topics.find { it.id == "GAMES" }!!
+
+        // Setup 3 apps to match the widgets' packages
+        val app1 = createAppInfo(1, "Game 1", "pkg.game1")
+        val app2 = createAppInfo(2, "Game 2", "pkg.game2")
+        val app3 = createAppInfo(3, "Game 3", "pkg.game3")
+        appsList.clear()
+        appsList.addAll(listOf(app1, app2, app3))
+
+        // Mock categories for these apps so they are classified under GAMES
+        mockAppCategory(1, "pkg.game1", ApplicationInfo.CATEGORY_GAME)
+        mockAppCategory(2, "pkg.game2", ApplicationInfo.CATEGORY_GAME)
+        mockAppCategory(3, "pkg.game3", ApplicationInfo.CATEGORY_GAME)
+
+        // Setup 3 widgets: two 2x2 and one 4x2
+        val widget1 = createWidgetProviderInfo("pkg.game1", "Widget1", 2, 2)
+        val widget2 = createWidgetProviderInfo("pkg.game2", "Widget2", 2, 2)
+        val widget3 = createWidgetProviderInfo("pkg.game3", "Widget3", 4, 2)
+        widgetList.clear()
+        widgetList.addAll(listOf(widget1, widget2, widget3))
+
+        // Create session
+        val classifier = PackageManagerItemInfoClassifier(context)
+        val templateGenerator = PresetTemplateGenerator()
+        val placer = HeuristicScreenPlacer(context)
+        val session =
+            ScreenCreationSession(
+                context,
+                appsListRepository,
+                widgetPreviewRepository,
+                idp,
+                classifier,
+                topicProvider,
+                templateGenerator,
+                placer,
+            )
+
+        // 1. Classification
+        val classifiedItems = session.startClassification()
+        // Expect 3 apps + 3 widgets = 6 items
+        assertEquals(6, classifiedItems.size)
+
+        // 2. Generation
+        val result = session.startGeneration(
+            classifiedItems,
+            listOf(gamesTopic)
+        )
+        val screens =
+            (result as CreationSession.GenerationResult.Screens).pages
+
+        assertTrue("Should have generated screens", screens.isNotEmpty())
+
+        assertEquals("Should have generated 2 screens", 2, screens.size)
+
+        // Screen 0: Balanced template (two 2x2 widgets)
+        val screen0Widgets = screens[0].filter {
+            it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+        }
+        assertEquals("Screen 0 should have 2 widgets", 2, screen0Widgets.size)
+        assertTrue(
+            "Screen 0 should have Widget 1",
+            screen0Widgets.any {
+                it.getTargetPackage() == "pkg.game1" && it.spanX == 2 && it.spanY == 2
+            }
+        )
+        assertTrue(
+            "Screen 0 should have Widget 2",
+            screen0Widgets.any {
+                it.getTargetPackage() == "pkg.game2" && it.spanX == 2 && it.spanY == 2
+            }
+        )
+
+        // Screen 1: Maximalist template (two 2x2 widgets and one 4x2 widget)
+        val screen1Widgets = screens[1].filter {
+            it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+        }
+        assertEquals("Screen 1 should have 3 widgets", 3, screen1Widgets.size)
+        assertTrue(
+            "Screen 1 should have Widget 1",
+            screen1Widgets.any {
+                it.getTargetPackage() == "pkg.game1" && it.spanX == 2 && it.spanY == 2
+            }
+        )
+        assertTrue(
+            "Screen 1 should have Widget 2",
+            screen1Widgets.any {
+                it.getTargetPackage() == "pkg.game2" && it.spanX == 2 && it.spanY == 2
+            }
+        )
+        assertTrue(
+            "Screen 1 should have Widget 3",
+            screen1Widgets.any {
+                it.getTargetPackage() == "pkg.game3" && it.spanX == 4 && it.spanY == 2
+            }
+        )
     }
 }

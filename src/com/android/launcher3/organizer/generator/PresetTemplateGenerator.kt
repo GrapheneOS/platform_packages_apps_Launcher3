@@ -22,9 +22,15 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.util.CellAndSpan
 import javax.inject.Inject
+import kotlin.random.Random
+import androidx.annotation.VisibleForTesting
 
 /** Generate templates using a preset set of rules. */
 class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
+
+    @VisibleForTesting
+    var random: Random = Random.Default
+
     override suspend fun generateTemplates(
         params: TemplateGenerationParams
     ): List<Template> {
@@ -32,73 +38,176 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
         val n = params.n
         if (gridSize.x <= 0 || gridSize.y <= 0) return emptyList()
 
-        val strategies =
-            listOf(
-                generateIconHeavyTemplate(gridSize),
-                generateWidgetHeavyTemplate(gridSize),
-                generateMinimalTemplate(gridSize),
-            )
+        val availableWidgets = params.availableWidgetSpans
+        val num2x2 = availableWidgets.count { it.first == 2 && it.second == 2 }
+        val num4x2 = availableWidgets.count { it.first == 4 && it.second == 2 }
 
-        return strategies.take(n.coerceAtMost(strategies.size))
-    }
+        val templates = mutableListOf<Template>()
 
-    private fun generateIconHeavyTemplate(gridSize: Point): Template {
-        val items = mutableListOf<TemplateItem>()
-        // Top widget (full width, 2 rows)
-        if (gridSize.y >= 2) {
-            items.add(TemplateItem(CellAndSpan(0, 0, gridSize.x, 2), ITEM_TYPE_APPWIDGET))
-        }
+        val specs = listOf(minimalistSpec, balancedSpec, maximalistSpec)
 
-        // Fill everything else with icons
-        val startY = if (gridSize.y >= 2) 2 else 0
-        for (y in startY until gridSize.y) {
-            for (x in 0 until gridSize.x) {
-                items.add(TemplateItem(CellAndSpan(x, y, 1, 1), ITEM_TYPE_APPLICATION))
-            }
-        }
-        return Template(items)
-    }
-
-    private fun generateWidgetHeavyTemplate(gridSize: Point): Template {
-        val items = mutableListOf<TemplateItem>()
-        var currentY = 0
-        // Stack as many 2-row widgets as possible, leaving at least one row for icons
-        while (currentY + 2 < gridSize.y) {
-            items.add(TemplateItem(CellAndSpan(0, currentY, gridSize.x, 2), ITEM_TYPE_APPWIDGET))
-            currentY += 2
-        }
-        // Fill the remaining row(s) with icons
-        for (y in currentY until gridSize.y) {
-            for (x in 0 until gridSize.x) {
-                items.add(TemplateItem(CellAndSpan(x, y, 1, 1), ITEM_TYPE_APPLICATION))
-            }
-        }
-        return Template(items)
-    }
-
-    private fun generateMinimalTemplate(gridSize: Point): Template {
-        val items = mutableListOf<TemplateItem>()
-        // One centered-ish widget if space allows
-        if (gridSize.y >= 3) {
-            val widgetWidth = (gridSize.x - 1).coerceAtLeast(1)
-            val widgetX = (gridSize.x - widgetWidth) / 2
-            items.add(TemplateItem(CellAndSpan(widgetX, 1, widgetWidth, 2), ITEM_TYPE_APPWIDGET))
-        }
-
-        // Fill the bottom row
-        val iconCount = gridSize.x
-        items.add(TemplateItem(CellAndSpan(0, gridSize.y - 1, 1, 1), ITEM_TYPE_FOLDER))
-        val startX = (gridSize.x - iconCount).coerceAtLeast(1).coerceAtMost(gridSize.x - 1)
-        for (x in 0 until (iconCount - 1).coerceAtLeast(0)) {
-            if (startX + x < gridSize.x) {
-                items.add(
-                    TemplateItem(
-                        CellAndSpan(startX + x, gridSize.y - 1, 1, 1),
-                        ITEM_TYPE_APPLICATION,
+        for (spec in specs) {
+            if (spec.canShow(gridSize, params.availableAppCount, num2x2, num4x2)) {
+                val widgetPlacements = spec.selectWidgets(num2x2, num4x2, gridSize, random)
+                templates.add(
+                    buildTemplate(
+                        gridSize,
+                        widgetPlacements,
+                        params.availableAppCount,
+                        spec.maxAppRows
                     )
                 )
             }
         }
+
+        // De-duplicate templates based on their items' properties.
+        return templates.distinctBy { it.items }.take(n)
+    }
+
+    private fun isCovered(x: Int, y: Int, widgets: List<TemplateItem>): Boolean {
+        for (widget in widgets) {
+            val cell = widget.cellAndSpan
+            if (x >= cell.cellX && x < cell.cellX + cell.spanX &&
+                y >= cell.cellY && y < cell.cellY + cell.spanY) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun buildTemplate(
+        gridSize: Point,
+        widgetSpecs: List<CellAndSpan>,
+        availableAppCount: Int,
+        maxAppRows: Int
+    ): Template {
+        val items = mutableListOf<TemplateItem>()
+
+        val widgets = widgetSpecs.map { spec ->
+            TemplateItem(spec, ITEM_TYPE_APPWIDGET)
+        }
+        items.addAll(widgets)
+
+        var placedApps = 0
+        val startY = gridSize.y - 1
+        val endY = (gridSize.y - maxAppRows).coerceAtLeast(0)
+        for (y in startY downTo endY) {
+            for (x in gridSize.x - 1 downTo 0) {
+                if (placedApps >= availableAppCount) break
+                if (!isCovered(x, y, widgets)) {
+                    val rank = placedApps + 1
+                    items.add(
+                        TemplateItem(
+                            CellAndSpan(x, y, 1, 1),
+                            ITEM_TYPE_APPLICATION,
+                            rank = rank
+                        )
+                    )
+                    placedApps++
+                }
+            }
+        }
+
         return Template(items)
     }
+
+    companion object {
+        private val minimalistSpec = TemplateSpec(
+            name = "Minimalist",
+            maxAppRows = 1,
+            canShow = { gridSize, availableAppCount, _, _ -> availableAppCount >= gridSize.x },
+            selectWidgets = { _, _, _, _ -> emptyList() }
+        )
+
+        private val balancedSpec = TemplateSpec(
+            name = "Balanced",
+            maxAppRows = 2,
+            canShow = { _, _, num2x2, _ -> num2x2 >= 1 },
+            selectWidgets = { num2x2, _, gridSize, random ->
+                if (num2x2 == 1) {
+                    listOf(CellAndSpan(gridSize.x - 2, 0, 2, 2))
+                } else {
+                    if (random.nextBoolean()) {
+                        listOf(
+                            CellAndSpan(0, 0, 2, 2),
+                            CellAndSpan(gridSize.x - 2, 2, 2, 2)
+                        )
+                    } else {
+                        listOf(
+                            CellAndSpan(gridSize.x - 2, 0, 2, 2),
+                            CellAndSpan(0, 2, 2, 2)
+                        )
+                    }
+                }
+            }
+        )
+
+        private val maximalistSpec = TemplateSpec(
+            name = "Maximalist",
+            maxAppRows = 2,
+            canShow = { _, _, num2x2, num4x2 -> num2x2 >= 1 || num4x2 >= 1 },
+            selectWidgets = { num2x2, num4x2, gridSize, random ->
+                when {
+                    num2x2 == 1 && num4x2 == 0 -> listOf(
+                        CellAndSpan(gridSize.x - 2, 0, 2, 2)
+                    )
+                    num2x2 == 0 && num4x2 >= 1 -> listOf(
+                        CellAndSpan(0, 1, 4, 2)
+                    )
+                    num2x2 >= 2 && num4x2 == 0 -> {
+                        if (random.nextBoolean()) {
+                            listOf(
+                                CellAndSpan(0, 0, 2, 2),
+                                CellAndSpan(gridSize.x - 2, 2, 2, 2)
+                            )
+                        } else {
+                            listOf(
+                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
+                                CellAndSpan(0, 2, 2, 2)
+                            )
+                        }
+                    }
+                    num2x2 == 1 && num4x2 >= 1 -> {
+                        if (random.nextBoolean()) {
+                            listOf(
+                                CellAndSpan(0, 0, 2, 2),
+                                CellAndSpan(0, 2, 4, 2)
+                            )
+                        } else {
+                            listOf(
+                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
+                                CellAndSpan(0, 2, 4, 2)
+                            )
+                        }
+                    }
+                    else -> { // num2x2 >= 2 && num4x2 >= 1
+                        if (random.nextBoolean()) {
+                            listOf(
+                                CellAndSpan(0, 0, 2, 2),
+                                CellAndSpan(2, 0, 2, 2),
+                                CellAndSpan(0, 2, 4, 2)
+                            )
+                        } else {
+                            listOf(
+                                CellAndSpan(0, 0, 4, 2),
+                                CellAndSpan(0, 2, 2, 2),
+                                CellAndSpan(2, 2, 2, 2)
+                            )
+                        }
+                    }
+                }
+            }
+        )
+    }
 }
+
+private data class TemplateSpec(
+    val name: String,
+    val maxAppRows: Int,
+    val canShow: (gridSize: Point, availableAppCount: Int, num2x2: Int, num4x2: Int) -> Boolean,
+    val selectWidgets: (num2x2: Int, num4x2: Int, gridSize: Point, random: Random)
+        -> List<CellAndSpan>
+)
+
+
+
