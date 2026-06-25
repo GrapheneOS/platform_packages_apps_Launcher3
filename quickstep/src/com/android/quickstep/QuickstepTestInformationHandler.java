@@ -132,6 +132,16 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
                         this::getRecentsViewContainer);
             }
 
+            case TestProtocol.REQUEST_FINISH_RECENTS_ANIMATION: {
+                RecentsViewContainer recentsViewContainer = getRecentsViewContainer();
+                if (recentsViewContainer != null) {
+                    recentsViewContainer.<RecentsView<?, ?>>getOverviewPanel()
+                            .finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false,
+                                    /* onFinishComplete= */ null);
+                }
+                return response;
+            }
+
             case TestProtocol.REQUEST_GET_OVERVIEW_GRID_TASK_SIZE: {
                 return getUIProperty(Bundle::putParcelable,
                         recentsViewContainer ->
