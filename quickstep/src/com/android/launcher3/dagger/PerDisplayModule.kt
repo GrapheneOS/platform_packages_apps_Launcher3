@@ -36,6 +36,7 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.app.displaylib.createDisplayLibComponent
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.BackgroundContext
+import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.concurrent.annotations.UiContext
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.LooperExecutor
@@ -82,8 +83,17 @@ object PerDisplayObjectsModule {
     @Provides
     @PerDisplaySingleton
     @WindowContext
-    fun provideWindowContext(@ApplicationContext context: Context, display: Display) =
-        context.createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
+    fun provideWindowContext(
+        @ApplicationContext context: Context,
+        display: Display,
+        @Ui mainExecutor: LooperExecutor,
+    ): Context {
+        // TODO(b/525532382): Temporary fix to avoid CalledFromWrongThreadException by blocking
+        //  the taskbar UI thread. Proper decoupling is planned in future changes.
+        return mainExecutor.executeSynchronously {
+            context.createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
+        }
+    }
 }
 
 @Module
