@@ -223,9 +223,7 @@ constructor(
                 // issues that arise from that.
                 launcherBinder.bindAllApps()
                 launcherBinder.bindWidgets()
-
-                if (Flags.simplifiedLauncherModelBinding())
-                    installQueue.resumeModelPush(ItemInstallQueue.FLAG_LOADER_RUNNING)
+                installQueue.resumeModelPush(ItemInstallQueue.FLAG_LOADER_RUNNING)
                 return CompletableFuture.completedFuture(Unit)
             } else {
                 val task = loaderFactory.newLoaderTask(callerName, launcherBinder)
@@ -275,8 +273,7 @@ constructor(
                     mIsCommitted = true
                 }
             }
-            if (Flags.simplifiedLauncherModelBinding())
-                installQueue.resumeModelPush(ItemInstallQueue.FLAG_LOADER_RUNNING)
+            installQueue.resumeModelPush(ItemInstallQueue.FLAG_LOADER_RUNNING)
         }
 
         override fun close() {
@@ -392,7 +389,6 @@ constructor(
 
         @JvmStatic
         fun useModelRepositoryBinding() =
-            Flags.bindModelUsingRepository() &&
-                Flags.simplifiedLauncherModelBinding()
+            Flags.bindModelUsingRepository()
     }
 }

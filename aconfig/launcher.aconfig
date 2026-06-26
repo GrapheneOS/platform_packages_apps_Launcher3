@@ -299,12 +299,6 @@ flag {
   bug: "387543793"
 }
 
-flag {
-  name: "simplified_launcher_model_binding"
-  namespace: "launcher"
-  description: "Simplified approach to binding launcher model asynchronously"
-  bug: "448982751"
-}
 
 flag {
     name: "enable_reversible_home_action_corner"
