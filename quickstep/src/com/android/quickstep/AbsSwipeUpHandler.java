@@ -1583,17 +1583,29 @@ public abstract class AbsSwipeUpHandler<
                     ? null : mRecentsView.getDestinationPage();
             Integer runningTaskIndex = mRecentsView == null
                     ? null : mRecentsView.getRunningTaskIndex();
+            Integer homeTaskIndex = mRecentsView == null
+                    ? null : mRecentsView.getHomeTaskIndex();
+            final boolean isCenteredOnHomeTask = homeTaskIndex != null
+                    && homeTaskIndex.equals(runningTaskIndex);
             final boolean isCenteredOnNewTask = destinationPage != null
                     && runningTaskIndex != null
                     && !destinationPage.equals(runningTaskIndex);
 
-            reasonString.append("; isCenteredOnNewTask = %s "
-                    + "[mRecentsView.getDestinationPage = %s, "
-                    + "mRecentsView.getRunningTaskIndex = %s]",
+            reasonString.append("; isCenteredOnHomeTask = %b, isCenteredOnNewTask = %b "
+                            + "[mRecentsView.getDestinationPage = %d, "
+                            + "mRecentsView.getRunningTaskIndex = %d]",
+                    isCenteredOnHomeTask,
                     isCenteredOnNewTask,
                     destinationPage,
                     runningTaskIndex);
-            return willGoToNewTask || isCenteredOnNewTask ? NEW_TASK : LAST_TASK;
+            if (willGoToNewTask) {
+                return NEW_TASK;
+            } else if (isCenteredOnHomeTask) {
+                return getHomeTarget();
+            } else if (isCenteredOnNewTask) {
+                return NEW_TASK;
+            }
+            return LAST_TASK;
         }
         return willGoToNewTask ? NEW_TASK : getHomeTarget();
     }
@@ -1672,11 +1684,17 @@ public abstract class AbsSwipeUpHandler<
         }
         int runningTaskIndex = mRecentsView.getRunningTaskIndex();
         int nextPageIndex = mRecentsView.getNextPage();
+        int homeTaskIndex = mRecentsView.getHomeTaskIndex();
 
         reasonString.append(
-                "runningTaskIndex = %d, nextPageIndex = %d", runningTaskIndex, nextPageIndex);
+                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d",
+                runningTaskIndex,
+                nextPageIndex,
+                homeTaskIndex);
 
-        return runningTaskIndex >= 0 && nextPageIndex != runningTaskIndex;
+        return runningTaskIndex >= 0
+                && runningTaskIndex != nextPageIndex
+                && runningTaskIndex != homeTaskIndex;
     }
 
     /**
