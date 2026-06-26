@@ -43,6 +43,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.views.ActivityContext;
 
@@ -334,6 +335,14 @@ public abstract class BaseAllAppsAdapter
                         new SectionDecorationInfo(mActivityContext.asContext(), roundRegions);
                 break;
             case VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER:
+                if (TestProtocol.sDebugTracing) {
+                    Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, TestProtocol.getSafeString(() ->
+                            "onBindViewHolder: binding divider at pos=" + position
+                            + ", currentState="
+                            + mApps.getPrivateProfileManager().getCurrentState()
+                            + ", visibility=" + holder.itemView.getVisibility()
+                            + ", alpha=" + holder.itemView.getAlpha()));
+                }
                 adapterItem = mApps.getAdapterItems().get(position);
                 adapterItem.decorationInfo =
                         mApps.getPrivateProfileManager().getCurrentState() == STATE_DISABLED
