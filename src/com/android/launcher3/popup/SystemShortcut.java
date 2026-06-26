@@ -345,7 +345,14 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
         @Override
         public void onClick(View view) {
-            AbstractFloatingView.closeAllOpenViews(mTarget);
+            if (Flags.allAppsSurface()) {
+                // If all_apps_surface is enabled, we let the state transition to NORMAL drive the
+                // closing of All Apps. But we close other popups.
+                AbstractFloatingView.closeAllOpenViewsExcept(mTarget, /* animate= */ true,
+                        AbstractFloatingView.TYPE_TASKBAR_ALL_APPS);
+            } else {
+                AbstractFloatingView.closeAllOpenViews(mTarget);
+            }
             mTarget.addToWorkspace(mItemInfo, (success) -> {
                 if (success) {
                     mTarget.getStatsLogManager().logger()
