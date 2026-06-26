@@ -178,6 +178,7 @@ constructor(
     private val blurState: ListenableRef<Boolean>,
     private val overviewComponentObserver: Lazy<OverviewComponentObserver>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
+    private val taskViewUtils: TaskViewUtils,
 ) :
     RecentsWindowContext(windowContext, wallpaperColorHints.hints, invariantDeviceProfile),
     RecentsViewContainer,
@@ -245,6 +246,7 @@ constructor(
             SplitScreenUiState(),
             SplitScreenAppResolver(this),
             splitFromRunningTaskController,
+            taskViewUtils,
         )
 
     // Callback array that corresponds to events defined in @ActivityEvent
@@ -461,6 +463,7 @@ constructor(
                                 systemUiProxy,
                                 iApplicationThread,
                                 depthController,
+                                taskViewUtils,
                             ),
                             SurfaceTransactionApplier(rootView),
                             emptyRecentsMessageView,
@@ -799,7 +802,7 @@ constructor(
     ): AnimatorSet {
         val animatorSet = AnimatorSet()
         val pendingAnimation = PendingAnimation(RECENTS_LAUNCH_DURATION.toLong())
-        TaskViewUtils.createRecentsWindowAnimator(
+        taskViewUtils.createRecentsWindowAnimator(
             recentsView,
             taskView,
             /* skipViewChanges= */ true,

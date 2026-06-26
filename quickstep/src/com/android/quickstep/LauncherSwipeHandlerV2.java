@@ -80,7 +80,8 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
             int displayId,
-            DesktopVisibilityController desktopVisibilityController) {
+            DesktopVisibilityController desktopVisibilityController,
+            TaskViewUtils taskViewUtils) {
         super(context,
                 taskAnimationManager,
                 deviceState,
@@ -90,7 +91,8 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 inputConsumer,
                 msdlPlayerWrapper,
                 displayId,
-                desktopVisibilityController);
+                desktopVisibilityController,
+                taskViewUtils);
     }
 
 

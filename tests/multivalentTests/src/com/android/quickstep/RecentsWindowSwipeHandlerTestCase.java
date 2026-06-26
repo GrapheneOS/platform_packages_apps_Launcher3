@@ -56,7 +56,8 @@ public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase
                 mInputConsumerController,
                 mMSDLPlayerWrapper,
                 mContext.getDisplayId(),
-                mDesktopVisibilityController
+                mDesktopVisibilityController,
+                mTaskViewUtils
         );
     }
 

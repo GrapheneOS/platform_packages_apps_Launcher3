@@ -48,6 +48,7 @@ import com.android.launcher3.util.ComponentKey
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.split.SplitSelectStateController.SplitFromDesktopController
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SplitTask
@@ -109,6 +110,7 @@ class SplitSelectStateControllerTest {
     private val splitScreenUiState: SplitScreenUiState = SplitScreenUiState()
     private val mSplitScreenAppResolver: SplitScreenAppResolver = mock()
     private val mOverviewComponentObserver: OverviewComponentObserver = mock()
+    private val mockTaskViewUtils: TaskViewUtils = mock()
 
     private lateinit var splitSelectStateController: SplitSelectStateController
 
@@ -175,6 +177,7 @@ class SplitSelectStateControllerTest {
                 splitScreenUiState,
                 mSplitScreenAppResolver,
                 null,
+                mockTaskViewUtils,
             )
     }
 

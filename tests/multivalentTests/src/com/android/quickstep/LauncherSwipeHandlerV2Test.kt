@@ -72,6 +72,7 @@ class LauncherSwipeHandlerV2Test {
     @Mock private lateinit var msdlPlayerWrapper: MSDLPlayerWrapper
 
     @Mock private lateinit var rotationTouchHelper: RotationTouchHelper
+    @Mock private lateinit var taskViewUtils: TaskViewUtils
 
     private lateinit var underTest: LauncherSwipeHandlerV2
 
@@ -124,6 +125,7 @@ class LauncherSwipeHandlerV2Test {
                             msdlPlayerWrapper,
                             sandboxContext.displayId,
                             DesktopVisibilityController.INSTANCE[sandboxContext],
+                            taskViewUtils,
                         )
                     underTest.onGestureStarted(/* isLikelyToStartNewTask= */ false)
                 }

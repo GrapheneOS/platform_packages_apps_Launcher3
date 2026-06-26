@@ -580,6 +580,7 @@ constructor(
         MultiPropertyDelegate(settledProgressPropertyFactory, SettledProgress.Dismiss)
 
     @Inject lateinit var viewModel: TaskViewModel
+    @Inject lateinit var taskViewUtils: TaskViewUtils
     @Inject
     @LightweightBackground(LightweightBackgroundPriority.UI)
     lateinit var lightweightBackgroundDispatcher: CoroutineDispatcher
@@ -1409,7 +1410,7 @@ constructor(
         )
         val runnableList = RunnableList()
         with(AnimatorSet()) {
-            TaskViewUtils.composeRecentsLaunchAnimator(
+            taskViewUtils.composeRecentsLaunchAnimator(
                 this,
                 this@TaskView,
                 targets.apps,
