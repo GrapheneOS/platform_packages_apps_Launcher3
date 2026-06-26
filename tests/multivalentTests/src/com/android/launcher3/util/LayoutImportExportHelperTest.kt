@@ -25,6 +25,7 @@ import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.GridSizeUtil
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
@@ -245,23 +246,35 @@ class LayoutImportExportHelperTest {
     @Test
     fun importSetsGridToXmlAttributes() {
         val idp = InvariantDeviceProfile.INSTANCE.get(context)
+        val originalRows = idp.numRows
+        val originalColumns = idp.numColumns
         val differentGridOption =
             idp.parseAllGridOptions(context).firstOrNull {
                 it.numRows != idp.numRows || it.numColumns != idp.numColumns
             }
         assumeNotNull(differentGridOption)
-        val layoutXml =
-            LauncherLayoutBuilder(differentGridOption!!.numRows, differentGridOption.numColumns)
-                .atWorkspace(1, 1, 1)
-                .putFolder("CustomFolder")
-                .addApp(TEST_PACKAGE, TEST_ACTIVITY)
-                .putAppPair("CustomAppPair")
-                .addApp(TEST_PACKAGE, TEST_ACTIVITY)
-                .addApp(TEST_PACKAGE, TEST_ACTIVITY2)
-                .build()
-        context.appComponent.layoutImportExportHelper.importModelFromXml(layoutXml.build())
-        assertEquals(differentGridOption.numRows, idp.numRows)
-        assertEquals(differentGridOption.numColumns, idp.numColumns)
+        try {
+            val layoutXml =
+                LauncherLayoutBuilder(differentGridOption!!.numRows, differentGridOption.numColumns)
+                    .atWorkspace(1, 1, 1)
+                    .putFolder("CustomFolder")
+                    .addApp(TEST_PACKAGE, TEST_ACTIVITY)
+                    .putAppPair("CustomAppPair")
+                    .addApp(TEST_PACKAGE, TEST_ACTIVITY)
+                    .addApp(TEST_PACKAGE, TEST_ACTIVITY2)
+                    .build()
+            context.appComponent.layoutImportExportHelper.importModelFromXml(layoutXml.build())
+            assertEquals(differentGridOption.numRows, idp.numRows)
+            assertEquals(differentGridOption.numColumns, idp.numColumns)
+        } finally {
+            val dummyXml =
+                "<workspace rows=\"$originalRows\" columns=\"$originalColumns\"></workspace>"
+            GridSizeUtil(context).parseAndSetGridSize(dummyXml)
+            context.appComponent.testableModelState.model
+                .forceReload("restoreGrid")
+                .toCompletableFuture()
+                .get()
+        }
     }
 
     private fun importVerifyExportClearReImportVerify(
