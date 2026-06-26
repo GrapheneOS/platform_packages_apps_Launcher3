@@ -199,6 +199,14 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                     mControllers.taskbarStashController.updateStateForFlag(
                             FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP, shouldStashTaskbar);
                     mControllers.taskbarStashController.applyState();
+                    mControllers.bubbleControllers.ifPresent(controllers -> {
+                        if (shouldStashTaskbar) {
+                            controllers.bubbleStashController.stashBubbleBar(true /* forced */);
+                        } else {
+                            controllers.bubbleStashController
+                                    .showBubbleBar(false /* expandBubbles */);
+                        }
+                    });
                     return Unit.INSTANCE;
                 });
 

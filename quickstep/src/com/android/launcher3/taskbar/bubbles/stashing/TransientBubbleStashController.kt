@@ -361,8 +361,8 @@ constructor(
         bubbleStashedHandleViewController?.setBubbleBarLocation(bubbleBarLocation)
     }
 
-    override fun stashBubbleBar() {
-        updateStashedAndExpandedState(stash = true, expand = false)
+    override fun stashBubbleBar(forced: Boolean) {
+        updateStashedAndExpandedState(stash = true, expand = false, forced = forced)
     }
 
     override fun stashBubbleBarToLocation(
@@ -663,6 +663,7 @@ constructor(
         expand: Boolean,
         bubbleBarGesture: Boolean = false,
         updateTouchRegionOnEnd: Boolean = true,
+        forced: Boolean = false,
     ) {
         if (bubbleBarViewController.isHiddenForNoBubbles) {
             // If there are no bubbles the bar and handle are invisible, nothing to do here.
@@ -670,7 +671,7 @@ constructor(
             unregisterBubbleBarSystemAction()
             return
         }
-        val isStashed = stash && allowStashing
+        val isStashed = stash && (forced || allowStashing)
         if (this.isStashed != isStashed) {
             this.isStashed = isStashed
 

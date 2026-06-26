@@ -228,9 +228,9 @@ class PersistentBubbleStashController(
         // operation is performed.
     }
 
-    override fun stashBubbleBar() {
-        // only stash persistent bubble bar if it is allowed to be stashed
-        if (allowStashing) {
+    override fun stashBubbleBar(forced: Boolean) {
+        // only stash persistent bubble bar if forced or if it is allowed to be stashed
+        if (forced || allowStashing) {
             isStashed = true
             animateBubbleBarY(stashedBubbleBarTranslationY)
         }
