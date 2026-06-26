@@ -130,19 +130,23 @@ private fun OrganizerActionButton(
     IconButton(
         onClick = onClick,
         modifier =
-            Modifier.background(
-                colorResource(R.color.materialColorSecondaryFixed),
-                shape = OrganizerActionButtons.circleShape,
-            ),
+            Modifier.size(OrganizerActionButtons.buttonSize)
+                .background(
+                    colorResource(R.color.materialColorSecondaryFixed),
+                    shape = OrganizerActionButtons.circleShape,
+                ),
     ) {
         Icon(
-            icon,
+            imageVector = icon,
             contentDescription = contentDescription,
+            modifier = Modifier.size(OrganizerActionButtons.iconSize),
             tint = colorResource(R.color.materialColorOnSecondaryFixed),
         )
     }
 }
 
 private object OrganizerActionButtons {
+    val buttonSize = 40.dp
+    val iconSize = 24.dp
     val circleShape = RoundedCornerShape(size = 360.dp)
 }

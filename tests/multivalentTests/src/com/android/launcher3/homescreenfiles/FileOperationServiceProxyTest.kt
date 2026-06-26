@@ -25,6 +25,7 @@ import android.database.MatrixCursor
 import android.media.MediaScannerConnection
 import android.media.MediaScannerConnection.OnScanCompletedListener
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Message
 import android.os.Messenger
@@ -33,11 +34,13 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
+import android.view.KeyEvent
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_CALLBACK
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_FINAL_DESTINATION
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_META_STATE
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.ARG_URIS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.AUTH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_DST_LIST
@@ -221,10 +224,18 @@ class FileOperationServiceProxyTest {
             isMediaScanSuccessful = false,
             expectSuccess = true,
         )
+
+        // Case: Meta state is propagated.
+        testCopyOrMoveToHomeScreen(
+            method = method,
+            metaState = KeyEvent.META_CTRL_ON,
+            expectSuccess = true,
+        )
     }
 
     private fun testCopyOrMoveToHomeScreen(
         method: Method,
+        metaState: Int? = null,
         isDocumentUri: Boolean = true,
         isEnqueueSuccessful: Boolean = true,
         isMediaScanSuccessful: Boolean = true,
@@ -249,12 +260,7 @@ class FileOperationServiceProxyTest {
                     eq(AUTH),
                     eq(method.stringValue),
                     eq(relativeFolderPath),
-                    argThat {
-                        getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
-                            getParcelableArrayList(ARG_URIS, Uri::class.java) ==
-                                listOf(documentUri) &&
-                            getString(ARG_FINAL_DESTINATION) == finalDestination
-                    },
+                    extrasEq(finalDestination, messenger, metaState, listOf(documentUri)),
                 )
             )
             .thenAnswer { bundleOf(RET_SUCCESS to isEnqueueSuccessful) }
@@ -283,7 +289,13 @@ class FileOperationServiceProxyTest {
         // Attempt to copy or move to home screen.
         val future =
             proxy
-                .copyOrMoveToHomeScreen(method, listOf(uri), relativeFolderPath, finalDestination)
+                .copyOrMoveToHomeScreen(
+                    method,
+                    listOf(uri),
+                    relativeFolderPath,
+                    finalDestination,
+                    metaState,
+                )
                 .first()
 
         // Mock file operation result.
@@ -355,10 +367,11 @@ class FileOperationServiceProxyTest {
                 )
             }
 
-        // Cache document URIs and relative folder path.
+        // Cache arguments.
         val documentUris = testCases.map(TestCase::documentUri)
         val relativeFolderPath = "relativeFolderPath"
         val finalDestination = "finalDestination"
+        val metaState = KeyEvent.META_CTRL_ON
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -371,11 +384,7 @@ class FileOperationServiceProxyTest {
                     eq(AUTH),
                     eq(method.stringValue),
                     eq(relativeFolderPath),
-                    argThat {
-                        getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
-                            getParcelableArrayList(ARG_URIS, Uri::class.java) == documentUris &&
-                            getString(ARG_FINAL_DESTINATION) == finalDestination
-                    },
+                    extrasEq(finalDestination, messenger, metaState, documentUris),
                 )
             )
             .thenAnswer { bundleOf(RET_SUCCESS to true) }
@@ -395,7 +404,13 @@ class FileOperationServiceProxyTest {
 
         // Attempt to copy or move batch to home screen.
         val futures =
-            proxy.copyOrMoveToHomeScreen(method, documentUris, relativeFolderPath, finalDestination)
+            proxy.copyOrMoveToHomeScreen(
+                method,
+                documentUris,
+                relativeFolderPath,
+                finalDestination,
+                metaState,
+            )
 
         // Mock file operation result.
         // NOTE: Lists are pre-populated to verify unexpected results are ignored.
@@ -486,6 +501,22 @@ class FileOperationServiceProxyTest {
 
     private fun createProxy() =
         FileOperationServiceProxy(app, looperExecutor, messengerFactory, threadPoolExecutor)
+
+    private fun extrasEq(
+        finalDestination: String,
+        messenger: Messenger,
+        metaState: Int?,
+        uris: List<Uri>,
+    ) =
+        argThat<Bundle> {
+            getParcelable(ARG_CALLBACK, Messenger::class.java) == messenger &&
+                getParcelableArrayList(ARG_URIS, Uri::class.java) == uris &&
+                getString(ARG_FINAL_DESTINATION) == finalDestination &&
+                when (metaState) {
+                    null -> !containsKey(ARG_META_STATE)
+                    else -> getInt(ARG_META_STATE) == metaState
+                }
+        }
 
     private fun initMocks() {
         initMockApp()

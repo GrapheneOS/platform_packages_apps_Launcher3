@@ -36,6 +36,7 @@ import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.os.SystemProperties;
 
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -544,12 +545,6 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      *                 1 => use in-app layout
      */
     public void onTaskbarInAppDisplayProgressUpdate(float progress, int progressIndex) {
-        if (mControllers != null && isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
-            mControllers.bubbleControllers.ifPresent(
-                    c ->
-                            c.bubbleStashController.setInAppDisplayOverrideProgress(
-                                    getInAppDisplayProgressExcludingIme()));
-        }
         if (progressIndex == MINUS_ONE_PAGE_PROGRESS_INDEX && mIgnoreOverlayUpdateOnHomePress) {
             // Once we settle back on home, reset to allow updates to the navigation bar again
             if (progress == 0) {
@@ -576,6 +571,11 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                             .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
                 }
             }
+        }
+        if (isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
+            mControllers.bubbleControllers.ifPresent(
+                    c -> c.bubbleStashController.setInAppDisplayOverrideProgress(
+                            mTaskbarInAppDisplayProgress.value));
         }
         if (Flags.allAppsSurface() && progressIndex == ALL_APPS_PAGE_PROGRESS_INDEX) {
             mControllers.taskbarAllAppsController.setSlideInProgress(progress);
@@ -798,17 +798,6 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     public void onLauncherStop() {
         mLauncherPauseProgress.cancelAnimation();
         mLauncherPauseProgress.updateValue(0.0f);
-    }
-
-    private float getInAppDisplayProgressExcludingIme() {
-        float max = 0f;
-        for (int i = 0; i < DISPLAY_PROGRESS_COUNT; i++) {
-            if (i == IME_PROGRESS_INDEX) {
-                continue;
-            }
-            max = Math.max(max, mTaskbarInAppDisplayProgressMultiProp.get(i).getValue());
-        }
-        return max;
     }
 
     private void onLauncherPauseProgressUpdate() {

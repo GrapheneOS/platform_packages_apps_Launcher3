@@ -236,7 +236,8 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
     @Override
     public void onAppsUpdated() {
         if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: mAllAppsStore="
+            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: ["
+                    + System.identityHashCode(this) + "] mAllAppsStore="
                     + (mAllAppsStore != null) + ", animationRunning="
                     + (mPrivateProviderManager != null
                     && mPrivateProviderManager.getAnimationRunning()));
@@ -246,7 +247,8 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
         if (mAllAppsStore == null || (mPrivateProviderManager != null &&
                 mPrivateProviderManager.getAnimationRunning())) {
             if (TestProtocol.sDebugTracing) {
-                Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: returning early");
+                Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: ["
+                        + System.identityHashCode(this) + "] returning early");
             }
             return;
         }
@@ -288,7 +290,8 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
         appSteam.forEachOrdered(mApps::add);
         privateAppStream.forEachOrdered(mPrivateApps::add);
         if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: mApps size="
+            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY, "onAppsUpdated: ["
+                    + System.identityHashCode(this) + "] mApps size="
                     + mApps.size() + ", mPrivateApps size=" + mPrivateApps.size()
                     + ", searchResultsEmpty=" + mSearchResults.isEmpty());
         }

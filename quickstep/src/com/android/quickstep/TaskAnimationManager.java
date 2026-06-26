@@ -23,8 +23,6 @@ import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_ANIMATION_FINISHED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_INITIALIZED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -485,23 +483,13 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
 
     public void onSystemUiFlagsChanged(@QuickStepContract.SystemUiStateFlags long lastSysUIFlags,
             @QuickStepContract.SystemUiStateFlags long newSysUIFlags) {
-        long isShadeExpandedFlagMask =
-                SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED | SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
-        boolean wasExpanded = hasAnyFlag(lastSysUIFlags, isShadeExpandedFlagMask);
-        boolean isExpanded = hasAnyFlag(newSysUIFlags, isShadeExpandedFlagMask);
-        boolean notificationBecomeExpanded = !wasExpanded && isExpanded;
-
         boolean wasLocked = SystemUiFlagUtils.isLocked(lastSysUIFlags);
         boolean isLocked = SystemUiFlagUtils.isLocked(newSysUIFlags);
         boolean deviceBecomeLocked = !wasLocked && isLocked;
 
-        if (notificationBecomeExpanded || deviceBecomeLocked) {
+        if (deviceBecomeLocked) {
             endLiveTile();
         }
-    }
-
-    private boolean hasAnyFlag(long flags, long flagMask) {
-        return (flags & flagMask) != 0;
     }
 
     /**

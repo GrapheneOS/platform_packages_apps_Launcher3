@@ -17,6 +17,8 @@
 package com.android.launcher3.organizer.generator
 
 import android.content.Context
+import android.util.Log
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -36,7 +38,8 @@ import javax.inject.Inject
  * @param context The application context used to resolve localized strings.
  */
 class HeuristicScreenPlacer @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val idp: InvariantDeviceProfile
 ) : Placer {
     /**
      * Orchestrates the placement of [classifiedItems] into containers defined by [templates].
@@ -85,6 +88,13 @@ class HeuristicScreenPlacer @Inject constructor(
 
             // Fill each slot in the template with the best available matching item.
             for (templateItem in currentTemplate.items) {
+                if (!fitsGrid(templateItem)) {
+                    Log.e(
+                        TAG,
+                        "Skipping template item because it does not fit the grid: $templateItem"
+                    )
+                    continue
+                }
                 when (templateItem.itemTypeId) {
                     LauncherSettings.Favorites.ITEM_TYPE_FOLDER -> {
                         tryCreateFolder(availableApps, appsByTopic, templateItem, screenIndex)
@@ -129,6 +139,13 @@ class HeuristicScreenPlacer @Inject constructor(
         return filledScreens
     }
 
+    private fun fitsGrid(item: TemplateItem): Boolean {
+        return item.cellAndSpan.cellX >= 0 &&
+            item.cellAndSpan.cellY >= 0 &&
+            item.cellAndSpan.cellX + item.cellAndSpan.spanX <= idp.numColumns &&
+            item.cellAndSpan.cellY + item.cellAndSpan.spanY <= idp.numRows
+    }
+
     private fun tryCreateFolder(
         availableApps: MutableSet<TopicClassifiedItem>,
         appsByTopic: MutableMap<Topic, MutableSet<TopicClassifiedItem>>,
@@ -162,6 +179,7 @@ class HeuristicScreenPlacer @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "HeuristicScreenPlacer"
         private const val MIN_FOLDER_ITEMS = 2
         private const val MAX_FOLDER_ITEMS = 4
     }

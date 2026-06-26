@@ -112,7 +112,7 @@ constructor(
     private val inProgressMoveToHomeScreenUriAliases = ConcurrentHashMap<Uri, Uri>()
 
     init {
-        maybeMarkReady()
+        runAsync(::maybeMarkReady, executorService)
 
         observer =
             object : ContentObserver(null) {
@@ -131,7 +131,9 @@ constructor(
                         return
                     }
 
-                    maybeMarkReady()
+                    if (!isReadyFuture.isDone) {
+                        runAsync(::maybeMarkReady, executorService)
+                    }
 
                     if (!uri.hasIdSegment()) {
                         return
@@ -206,41 +208,42 @@ constructor(
     // NOTE: Even when the external storage directory is mounted the media provider may not yet be
     // ready to service requests. We attempt to ping the media provider a few times with exponential
     // backoff to confirm readiness.
+    @WorkerThread
     private fun maybeMarkReady(attempt: Int = 0) {
-        if (attempt in 0..4 && !isReadyFuture.isDone && isExternalStorageDirectoryMounted()) {
-            Log.d(TAG, "Attempting to mark media store readiness (attempt #$attempt)")
+        if (attempt !in 0..4) return
+        if (isReadyFuture.isDone) return
+        if (!isExternalStorageDirectoryMounted()) return
+
+        Log.d(TAG, "Attempting to mark media store readiness (attempt #$attempt)")
+
+        val isReady =
+            runCatching {
+                    context.contentResolver
+                        .query(
+                            getContentUri(VOLUME_EXTERNAL_PRIMARY),
+                            /* projection= */ null,
+                            /* queryArgs= */ null,
+                            /* cancellationSignal= */ null,
+                        )!!
+                        .use(Cursor::moveToFirst)
+                }
+                .onFailure { Log.e(TAG, "Failed to ping $VOLUME_EXTERNAL_PRIMARY", it) }
+                .getOrDefault(false)
+
+        if (!isReady) {
+            Log.w(TAG, "Failed to confirm $VOLUME_EXTERNAL_PRIMARY readiness")
             executorService.schedule(
-                {
-                    val isReady =
-                        runCatching {
-                                context.contentResolver
-                                    .query(
-                                        getContentUri(VOLUME_EXTERNAL_PRIMARY),
-                                        /* projection= */ null,
-                                        /* queryArgs= */ null,
-                                        /* cancellationSignal= */ null,
-                                    )!!
-                                    .use(Cursor::moveToFirst)
-                            }
-                            .onFailure { Log.e(TAG, "Failed to ping $VOLUME_EXTERNAL_PRIMARY", it) }
-                            .getOrDefault(false)
-
-                    if (!isReady) {
-                        Log.w(TAG, "Failed to confirm $VOLUME_EXTERNAL_PRIMARY readiness")
-                        maybeMarkReady(attempt + 1)
-                        return@schedule
-                    }
-
-                    synchronized(isReadyFuture) {
-                        if (!isReadyFuture.isDone) {
-                            isReadyFuture.complete(null)
-                            return@schedule
-                        }
-                    }
-                },
-                if (attempt > 0) 1L shl (attempt - 1) else 0L,
+                { maybeMarkReady(attempt + 1) },
+                1L shl attempt,
                 TimeUnit.SECONDS,
             )
+            return
+        }
+
+        synchronized(isReadyFuture) {
+            if (!isReadyFuture.isDone) {
+                isReadyFuture.complete(null)
+            }
         }
     }
 
@@ -340,9 +343,10 @@ constructor(
     override fun copyOrMoveToHomeScreen(
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int?,
     ): List<CompletableFuture<Boolean>> =
         if (canCopyToHomeScreen()) {
-            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath)
+            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath, metaState)
         } else {
             List(uriList.size) { CompletableFuture<Boolean>() }
                 .also { futures ->
@@ -383,6 +387,7 @@ constructor(
         method: Method,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
+        metaState: Int? = null,
     ): List<CompletableFuture<Boolean>> =
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
@@ -469,6 +474,7 @@ constructor(
                                 supportedSubList.map(Entry::uri),
                                 relativeFolderPath = tempDir.name,
                                 finalDestination = relativeFolderPath ?: "",
+                                metaState,
                             )
                             .forEachIndexed { index, it ->
                                 val entry = supportedSubList[index]

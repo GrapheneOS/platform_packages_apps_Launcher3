@@ -117,7 +117,7 @@ class ScreenCreationTest {
         // Create session
         val classifier = PackageManagerItemInfoClassifier(context)
         val templateGenerator = PresetTemplateGenerator()
-        val placer = HeuristicScreenPlacer(context)
+        val placer = HeuristicScreenPlacer(context, idp)
         val session =
             ScreenCreationSession(
                 context,
@@ -211,7 +211,7 @@ class ScreenCreationTest {
         // Create session
         val classifier = PackageManagerItemInfoClassifier(context)
         val templateGenerator = PresetTemplateGenerator()
-        val placer = HeuristicScreenPlacer(context)
+        val placer = HeuristicScreenPlacer(context, idp)
         val session =
             ScreenCreationSession(
                 context,

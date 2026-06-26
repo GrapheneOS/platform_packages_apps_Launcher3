@@ -52,6 +52,7 @@ import dagger.assisted.AssistedInject
  * Listener for a single system-level drag-and-drop sequence.
  *
  * @param context The context associated with the sequence.
+ * @param apiWrapper The wrapper used to access system APIs.
  * @param idp The invariant device profile used to generate drag images.
  * @param imageViewFactory The factory used to create image views.
  * @param params The parameters used for the sequence.
@@ -129,13 +130,18 @@ constructor(
         }
 
     override fun onDrag(event: DragEvent): Boolean {
+        // NOTE: Meta state may be updated multiple times over the course of a single drag-and-drop
+        // operation, so always ensure we have cached the most recent value.
+        val systemDragItemInfo = params?.dragInfo as? SystemDragItemInfo
+        systemDragItemInfo?.metaState = apiWrapper.getMetaState(event)
+
         when (event.action) {
             // NOTE: When drag started is received [params] may not yet have been initialized so it
             // may be necessary to initialize [itemTypeHint] on the first drag update.
             DragEvent.ACTION_DRAG_STARTED,
             DragEvent.ACTION_DRAG_ENTERED,
             DragEvent.ACTION_DRAG_LOCATION ->
-                (params?.dragInfo as? SystemDragItemInfo)?.apply {
+                systemDragItemInfo?.apply {
                     itemTypeHint = itemTypeHint ?: event.clipDescription.toItemTypeHint()
                 }
 
@@ -144,7 +150,7 @@ constructor(
             }
 
             DragEvent.ACTION_DROP -> {
-                (params?.dragInfo as? SystemDragItemInfo)?.apply {
+                systemDragItemInfo?.apply {
                     payload =
                         extractPayload(event).also { payload ->
                             itemTypeHint = payload.toItemTypeHint()

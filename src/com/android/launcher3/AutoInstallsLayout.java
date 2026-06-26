@@ -562,7 +562,8 @@ public class AutoInstallsLayout {
             if (TestProtocol.sDebugTracing) {
                 Log.d(TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
                         "PendingWidgetParser.verifyAndInsert: cn=" + cn
-                        + ", values=" + mValues);
+                        + ", values=" + mValues
+                        + ", db=" + mDb.getPath());
             }
             mValues.put(Favorites.APPWIDGET_PROVIDER, cn.flattenToString());
             mValues.put(Favorites.RESTORED,

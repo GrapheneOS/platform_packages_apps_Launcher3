@@ -29,29 +29,55 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 class SystemDragItemInfo : WorkspaceItemInfo() {
 
     /**
+     * @see [itemTypeHint].
+     * @see [metaState].
+     * @see [payload].
+     */
+    private data class SharedState(
+        var itemTypeHint: Int? = null,
+        var metaState: Int? = null,
+        var payload: Payload = EmptyPayload,
+    )
+
+    /**
+     * The backing field for shared state. Note that a backing field is used to allow for shared
+     * state across shallowly copied instances. This is important because shared state is updated on
+     * receipt of applicable drag events but the drag controller caches a shallow copy of drag info
+     * during drag start.
+     */
+    private var sharedState = SharedState()
+
+    /**
      * A hint which indicates the likely item type of the payload once dropped. Note that this is
      * populated on a best effort basis from the limited metadata available in a drag event's clip
-     * description. The hint may change throughout the drag-and-drop sequence.
+     * description. The hint may change throughout the drag-and-drop sequence. Note that state is
+     * shared across shallowly copied instances.
      */
-    var itemTypeHint: Int? = null
+    var itemTypeHint: Int?
+        get() = sharedState.itemTypeHint
+        set(value) {
+            sharedState.itemTypeHint = value
+        }
+
+    /**
+     * The meta state of the most recently associated drag event. Note that state is shared across
+     * shallowly copied instances.
+     */
+    var metaState: Int?
+        get() = sharedState.metaState
+        set(value) {
+            sharedState.metaState = value
+        }
 
     /**
      * The payload that was dropped in a system-level drag-and-drop sequence. Note that state is
      * shared across shallowly copied instances.
      */
     var payload: Payload
-        get() = payloadBackingField.value
+        get() = sharedState.payload
         set(value) {
-            payloadBackingField.value = value
+            sharedState.payload = value
         }
-
-    /**
-     * The backing field for the payload that was dropped in a system-level drag-and-drop sequence.
-     * Note that a backing field is used to allow for shared state across shallowly copied
-     * instances. This is important because payload is not populated until drop but the drag
-     * controller caches a shallow copy of drag info during drag start.
-     */
-    private var payloadBackingField = Reference<Payload>(EmptyPayload)
 
     init {
         itemType = ITEM_TYPE_SYSTEM_DRAG
@@ -62,15 +88,13 @@ class SystemDragItemInfo : WorkspaceItemInfo() {
 
     override fun copyFrom(itemInfo: ItemInfo): Unit =
         super.copyFrom(itemInfo).apply {
-            payloadBackingField =
-                (itemInfo as? SystemDragItemInfo)?.payloadBackingField?.copy()
-                    ?: Reference(EmptyPayload)
+            sharedState = (itemInfo as? SystemDragItemInfo)?.sharedState?.copy() ?: SharedState()
         }
 
     override fun makeShallowCopy(): ItemInfo =
         SystemDragItemInfo().apply {
             copyFrom(this@SystemDragItemInfo)
-            payloadBackingField = this@SystemDragItemInfo.payloadBackingField
+            sharedState = this@SystemDragItemInfo.sharedState
         }
 
     /** Represents a payload that was dropped in a system-level drag-and-drop sequence. */
@@ -106,7 +130,4 @@ class SystemDragItemInfo : WorkspaceItemInfo() {
         // Launcher already has.
         override fun isAcceptable(): Boolean = permissions != null && uriList?.isNotEmpty() == true
     }
-
-    /** Similar to [java.util.concurrent.atomic.AtomicReference] but w/o concurrency guarantees. */
-    private data class Reference<T>(var value: T)
 }

@@ -78,7 +78,6 @@ class OSEManagerTest {
     private val installSessionHelper: InstallSessionHelper = mock()
     private lateinit var launcherApps: LauncherApps
     private lateinit var searchManager: SearchManager
-    private val componentName: ComponentName = mock()
     private val installSessionTracker: InstallSessionTracker = mock()
     private val mockInstallSessionInfo: PackageInstaller.SessionInfo = mock()
     private val appInfoInstalled = ApplicationInfo()
@@ -89,7 +88,7 @@ class OSEManagerTest {
     private lateinit var res: Resources
 
     lateinit var listenableRefClosable: SafeCloseable
-    val mockCallback: (OSEManager.OSEInfo) -> Unit = mock()
+    val mockCallback: (OSEInfo) -> Unit = mock()
 
     @After
     fun tearDown() {
@@ -103,8 +102,7 @@ class OSEManagerTest {
         res = spy(context.resources)
         doReturn(res).whenever(context).resources
         searchManager = context.spyService(SearchManager::class.java)
-        doReturn(BING_PKG).whenever(componentName).packageName
-        doReturn(componentName).whenever(searchManager).globalSearchActivity
+        doReturn(ComponentName(BING_PKG, BING_PKG)).whenever(searchManager).globalSearchActivity
         doReturn(emptyArray<String>())
             .whenever(res)
             .getStringArray(eq(R.array.supported_overlay_apps))
@@ -149,7 +147,6 @@ class OSEManagerTest {
         TestUtil.runOnExecutorSync(UI_HELPER_EXECUTOR) { oseManager.reloadOse() }
 
         assertThat(oseManager.oseInfo.value.pkg).isEqualTo(null)
-        verifyNoInteractions(installSessionHelper)
     }
 
     @Test
@@ -212,7 +209,7 @@ class OSEManagerTest {
     }
 
     @Test
-    fun `OseInfo defaults to globalSearchPackage when ose package is not installed`() {
+    fun `OseInfo defaults to null when ose package is not installed`() {
         doReturn(GOOGLE_PACKAGE).whenever(settingsObserver).getValue()
         TestUtil.runOnExecutorSync(UI_HELPER_EXECUTOR) { oseManager.reloadOse() }
         assertThat(oseManager.oseInfo.value.pkg).isEqualTo(GOOGLE_PACKAGE)
@@ -227,13 +224,13 @@ class OSEManagerTest {
 
         TestUtil.runOnExecutorSync(UI_HELPER_EXECUTOR) { oseManager.reloadOse() }
 
-        // OseInfo defaults to global search package
-        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(BING_PKG)
+        // OseInfo defaults to null
+        assertThat(oseManager.oseInfo.value.pkg).isNull()
         Mockito.verify(mockCallback, times(2)).invoke(any())
     }
 
     @Test
-    fun `OseInfo defaults to globalSearchPackage when ose package with no active install session`() {
+    fun `OseInfo defaults to null when ose package with no active install session`() {
         doReturn(GOOGLE_PACKAGE).whenever(settingsObserver).getValue()
         TestUtil.runOnExecutorSync(UI_HELPER_EXECUTOR) { oseManager.reloadOse() }
         assertThat(oseManager.oseInfo.value.pkg).isEqualTo(GOOGLE_PACKAGE)
@@ -252,8 +249,8 @@ class OSEManagerTest {
 
         TestUtil.runOnExecutorSync(UI_HELPER_EXECUTOR) { oseManager.reloadOse() }
 
-        // OseInfo defaults to global search package
-        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(BING_PKG)
+        // OseInfo defaults to null
+        assertThat(oseManager.oseInfo.value.pkg).isNull()
         Mockito.verify(mockCallback, times(2)).invoke(any())
     }
 
@@ -342,9 +339,8 @@ class OSEManagerTest {
 
         verify(installSessionTracker, times(1)).close()
         verify(installSessionHelper, times(2)).registerInstallTracker(any())
-        // ReloadOse is called and OseInfo fallback to defaultSearchPackage since OsePackage
-        // installation failed
-        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(BING_PKG)
+        // ReloadOse is called and OseInfo fallback to null since OsePackage installation failed
+        assertThat(oseManager.oseInfo.value.pkg).isNull()
         assertThat(oseManager.oseInfo.value.installPending).isFalse()
         // callback invoked
         Mockito.verify(mockCallback, times(2)).invoke(any())
