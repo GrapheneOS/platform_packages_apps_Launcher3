@@ -103,11 +103,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
         val touchY = coord[1]
 
         return if (
-            (downPos.x != 0f || downPos.y != 0f) &&
-                touchX >= 0 &&
-                touchX <= taskView.width &&
-                touchY >= 0 &&
-                touchY <= taskView.height
+            touchX in 0f..taskView.width.toFloat() && touchY in 0f..taskView.height.toFloat()
         ) {
             PointF(touchX, touchY)
         } else {
