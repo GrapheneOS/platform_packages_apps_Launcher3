@@ -118,6 +118,7 @@ class HomeScreenFilesProviderTest {
     @Mock private lateinit var iconProvider: HomeScreenFilesIconProvider
     @Mock private lateinit var modelDbController: ModelDbController
     @Mock private lateinit var orderedExecutorService: ExecutorService
+    @Mock private lateinit var stats: HomeScreenFilesStats
 
     private val externalStorageDirectory = File("/storage/emulated/0")
     private val externalStorageDirectoryState = AtomicReference(Environment.MEDIA_MOUNTED)
@@ -2144,6 +2145,7 @@ class HomeScreenFilesProviderTest {
             context.appComponent.daggerSingletonTracker,
             modelDbController,
             orderedExecutorService,
+            { stats },
         )
 
     private fun createTestUri(scheme: String = ContentResolver.SCHEME_CONTENT, id: String) =

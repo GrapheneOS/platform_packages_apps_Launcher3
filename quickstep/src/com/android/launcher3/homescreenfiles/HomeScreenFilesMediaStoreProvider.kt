@@ -59,11 +59,24 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.COMPLETE_SUCCESS
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_EMPTY_BATCH
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_FILE_OPERATION_SERVICE_PROXY
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_MAX_BATCH_SIZE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_TEMP_DIR
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_UNSUPPORTED_URIS
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.PARTIAL_SUCCESS
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_BACKING_FILE_QUERY
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_EXCEPTION
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_MEDIA_PROVIDER
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_UNSUPPORTED_URI
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.SUCCESS
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.MutableListenableStream
 import com.android.launcher3.util.SafeCloseable
+import dagger.Lazy
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -88,6 +101,7 @@ constructor(
     lifecycle: DaggerSingletonTracker,
     private val modelDbController: ModelDbController,
     @Background private val orderedExecutorService: ExecutorService,
+    stats: Lazy<HomeScreenFilesStats>,
 ) : HomeScreenFilesProvider {
     // Future that completes when the provider is ready to service requests.
     private val isReadyFuture = CompletableFuture<Void>()
@@ -110,6 +124,9 @@ constructor(
     // (1) Disallow overlapping attempts to move a given URI, and
     // (2) Reconcile media store URIs with URI aliases from other content provider authorities.
     private val inProgressMoveToHomeScreenUriAliases = ConcurrentHashMap<Uri, Uri>()
+
+    // Used to log stats.
+    private val stats by lazy(stats::get)
 
     init {
         runAsync(::maybeMarkReady, executorService)
@@ -392,13 +409,16 @@ constructor(
         List(uriList.size) { CompletableFuture<Boolean>() }
             .also { futures ->
                 Log.d(TAG, "Attempting to copy or move batch to home screen")
+                stats.logCopyOrMoveToHomeScreenAttempt(method, batchSize = futures.size)
 
                 if (uriList.isEmpty()) {
+                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_EMPTY_BATCH)
                     return@also
                 }
 
                 // Immediately reject oversized batches.
                 if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
+                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_MAX_BATCH_SIZE)
                     futures.forEach { it.complete(false) }
                     return@also
                 }
@@ -424,6 +444,7 @@ constructor(
                 }
 
                 if (supportedSubList.isEmpty()) {
+                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_UNSUPPORTED_URIS)
                     return@also
                 }
 
@@ -434,15 +455,40 @@ constructor(
                         // which are used during home screen files updates.
                         val tempDir = createTempDir()
                         if (tempDir == null) {
+                            stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_TEMP_DIR)
                             supportedSubList.forEach { it.future.complete(false) }
                             return@runAsync
                         }
 
-                        // Clean up the temporary directory once all copy/move attempts resolve. To
-                        // prevent irrecoverable data loss, only empty directories are deleted.
+                        // Log result and clean up the temp directory once all attempts resolve.
                         CompletableFuture.allOf(*futures.toTypedArray())
                             .whenCompleteAsync(
-                                { result, throwable -> deleteTempDirIfEmpty(tempDir) },
+                                { result, throwable ->
+                                    var hasAnyFailure = false
+                                    var hasAnySuccess = false
+
+                                    // Determine success/failure.
+                                    for (i in 0 until futures.size) {
+                                        if (futures[i].getNow(false)) hasAnySuccess = true
+                                        else hasAnyFailure = true
+                                        if (hasAnyFailure && hasAnySuccess) break
+                                    }
+
+                                    // Log result.
+                                    stats.logCopyOrMoveToHomeScreenResult(
+                                        method,
+                                        when {
+                                            hasAnyFailure && hasAnySuccess -> PARTIAL_SUCCESS
+                                            hasAnySuccess -> COMPLETE_SUCCESS
+                                            else -> FAILURE_DUE_TO_FILE_OPERATION_SERVICE_PROXY
+                                        },
+                                    )
+
+                                    // Delete temporary directory.
+                                    // NOTE: To prevent irrecoverable data loss, only empty
+                                    // directories are deleted.
+                                    deleteTempDirIfEmpty(tempDir)
+                                },
                                 executorService,
                             )
 
@@ -945,9 +991,12 @@ constructor(
         supplyAsync(
             {
                 Log.d(TAG, "Attempting to rename")
+                stats.logRenameAttempt()
+
                 val mediaStoreUri = getExternalPrimaryMediaStoreUri(context, uri)
                 if (mediaStoreUri == null) {
                     Log.e(TAG, "Unable to rename due to unsupported URI")
+                    stats.logRenameResult(FAILURE_DUE_TO_UNSUPPORTED_URI)
                     return@supplyAsync false
                 }
 
@@ -957,6 +1006,7 @@ constructor(
                     val file = query(mediaStoreUri, null, null)
                     if (file == null) {
                         Log.e(TAG, "Unable to rename due to inability to query the backing file")
+                        stats.logRenameResult(FAILURE_DUE_TO_BACKING_FILE_QUERY)
                     } else {
                         success =
                             context.contentResolver.update(
@@ -976,17 +1026,21 @@ constructor(
                                 /*where=*/ "$RELATIVE_PATH == ?",
                                 /*selectionArgs=*/ arrayOf(HOME_SCREEN_FOLDER_RELATIVE_PATH),
                             ) == 1
-                        if (!success) {
+                        if (success) {
+                            stats.logRenameResult(SUCCESS)
+                        } else {
                             Log.e(
                                 TAG,
                                 "Unable to rename possibly due to unmet selection criteria or " +
                                     "the media provider itself enforcing additional unmet " +
                                     "conditions",
                             )
+                            stats.logRenameResult(FAILURE_DUE_TO_MEDIA_PROVIDER)
                         }
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Unable to rename due to exception", e)
+                    stats.logRenameResult(FAILURE_DUE_TO_EXCEPTION)
                 }
 
                 return@supplyAsync success
