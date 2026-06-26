@@ -75,6 +75,7 @@ import static com.android.quickstep.views.OverviewActionsView.HIDDEN_SPLIT_SELEC
 import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
+import static com.android.wm.shell.Flags.enableDeskLm;
 
 import static java.util.Objects.requireNonNull;
 
@@ -874,6 +875,13 @@ public abstract class RecentsView<
                     button.setContentVisibility(/* toVisible= */ true, /* animate= */ true);
                 });
             });
+            if (enableDeskLm()) {
+                // TODO: b/534241712 - Integrate Create AI Desk in Carousel
+                mAddDesktopButton.setOnLongClickListener(view -> {
+                    Toast.makeText(getContext(), "DeskLM Long Click", Toast.LENGTH_SHORT).show();
+                    return true;
+                });
+            }
 
             // Update its visibility based on whether we can create a desk or not.
             mUtils.onCanCreateDesksChanged(
