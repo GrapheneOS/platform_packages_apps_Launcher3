@@ -39,6 +39,7 @@ import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRES
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableOverviewPagination;
+import static com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview;
 import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION;
 import static com.android.launcher3.Utilities.EDGE_NAV_BAR;
@@ -188,6 +189,7 @@ import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskOverlayFactory;
 import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.TopTaskTracker;
+import com.android.quickstep.dragdrop.TaskViewDragController;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.recents.viewmodel.RecentsViewModel;
@@ -806,9 +808,12 @@ public abstract class RecentsView<
     @Inject RecentsViewUtils.Factory mUtilsFactory;
     @VisibleForTesting
     @Inject RecentsDismissUtils.Factory mDismissUtilsFactory;
+    @VisibleForTesting
+    @Inject TaskViewDragController.Factory mTaskViewDragControllerFactory;
 
     protected final RecentsViewUtils mUtils;
     protected final RecentsDismissUtils mDismissUtils;
+    @Nullable private TaskViewDragController mTaskViewDragController;
 
     private final Matrix mTmpMatrix = new Matrix();
 
@@ -832,6 +837,9 @@ public abstract class RecentsView<
         initialiseInjectables();
         mUtils = mUtilsFactory.create(this);
         mDismissUtils = mDismissUtilsFactory.create(this);
+        if (enableTasksDragAndDropInOverview()) {
+            mTaskViewDragController = mTaskViewDragControllerFactory.create(this);
+        }
 
         mOrientationState.setRotationChangeListener(this::animateRecentsRotationInPlace);
         final int rotation = mContainer.getDisplay().getRotation();
@@ -2452,6 +2460,9 @@ public abstract class RecentsView<
         setActiveGestureGroupedTaskInfo(null);
         if (mAddDesktopButton != null) {
             mAddDesktopButton.setGestureAlpha(1f);
+        }
+        if (mTaskViewDragController != null) {
+            mTaskViewDragController.reset();
         }
         setKeyboardFocusTask(KeyboardFocusTask.Unfocused.INSTANCE);
 
@@ -5451,6 +5462,24 @@ public abstract class RecentsView<
     @Nullable
     protected RunnableList getSideTaskLaunchCallback() {
         return mSideTaskLaunchCallback;
+    }
+
+
+    public TaskViewDragController getTaskViewDragController() {
+        return mTaskViewDragController;
+    }
+
+    /**
+     * Starts dragging a task from Overview.
+     */
+    public void startTaskDrag(@NonNull Task task, @NonNull View taskContentView) {
+        mUtils.startTaskDrag(task, taskContentView);
+    }
+
+    /** Returns the last initial touch down position in RecentsView coordinates. */
+    @NonNull
+    public PointF getLastTouchDownPos() {
+        return new PointF(getDownMotionX(), getDownMotionY());
     }
 
     /** Enables or disables modal state for RecentsView */
