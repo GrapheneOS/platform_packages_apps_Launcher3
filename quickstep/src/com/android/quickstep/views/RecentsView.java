@@ -2555,7 +2555,7 @@ public abstract class RecentsView<
         return null;
     }
 
-    private int getHomeTaskIndex() {
+    public int getHomeTaskIndex() {
         TaskView homeTask = getHomeTaskView();
         return homeTask == null ? INVALID_PAGE : indexOfChild(homeTask);
     }
