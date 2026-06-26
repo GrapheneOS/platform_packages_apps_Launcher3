@@ -22,6 +22,7 @@ import android.content.Intent
 import android.graphics.Point
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -35,17 +36,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 
 @RunWith(AndroidJUnit4::class)
 class HeuristicScreenPlacerTest {
 
     private val context: Context = mock()
     private val gridSize = Point(4, 5)
+    private val idp = mock<InvariantDeviceProfile>().apply {
+        numColumns = gridSize.x
+        numRows = gridSize.y
+    }
     private lateinit var placer: HeuristicScreenPlacer
 
     @Before
     fun setup() {
-        placer = HeuristicScreenPlacer(context)
+        placer = HeuristicScreenPlacer(context, idp)
     }
 
     @Test
@@ -334,5 +340,56 @@ class HeuristicScreenPlacerTest {
                 }
             }
         return TopicClassifiedItem(info, topic)
+    }
+
+    @Test
+    fun place_outOfBoundsItem_isSkipped() {
+        val app1 = createClassifiedItem(1, LauncherSettings.Favorites.ITEM_TYPE_APPLICATION)
+        val app2 = createClassifiedItem(2, LauncherSettings.Favorites.ITEM_TYPE_APPLICATION)
+        val widget = createClassifiedItem(3, LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET, 2, 2)
+        val items = listOf(app1, app2, widget)
+
+        val template = Template(
+            listOf(
+                TemplateItem(
+                    CellAndSpan(0, 0, 1, 1),
+                    LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
+                ),
+                TemplateItem(
+                    CellAndSpan(4, 0, 2, 2),
+                    LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET,
+                ),
+                TemplateItem(
+                    CellAndSpan(0, 5, 1, 1),
+                    LauncherSettings.Favorites.ITEM_TYPE_APPLICATION,
+                )
+            )
+        )
+
+        val screens = placer.place(items, listOf(template))
+
+        assertEquals(1, screens.size)
+        val placedItems = screens[0]
+        assertEquals(1, placedItems.size)
+        assertEquals(1, placedItems[0].id)
+    }
+
+    @Test
+    fun place_negativeCoordinatesItem_isSkipped() {
+        val app1 = createClassifiedItem(1, ITEM_TYPE_APPLICATION)
+        val items = listOf(app1)
+
+        val template = Template(
+            listOf(
+                TemplateItem(CellAndSpan(-1, 0, 1, 1), ITEM_TYPE_APPLICATION),
+                TemplateItem(CellAndSpan(0, -1, 1, 1), ITEM_TYPE_APPLICATION)
+            )
+        )
+
+        val screens = placer.place(items, listOf(template))
+
+        assertEquals(1, screens.size)
+        val placedItems = screens[0]
+        assertEquals(0, placedItems.size)
     }
 }

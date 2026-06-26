@@ -122,11 +122,12 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
         private val balancedSpec = TemplateSpec(
             name = "Balanced",
             maxAppRows = 2,
-            canShow = { _, _, num2x2, _ -> num2x2 >= 1 },
+            canShow = { gridSize, _, num2x2, _ ->
+                num2x2 >= 1 && gridSize.x >= 2 && gridSize.y >= 2
+            },
             selectWidgets = { num2x2, _, gridSize, random ->
-                if (num2x2 == 1) {
-                    listOf(CellAndSpan(gridSize.x - 2, 0, 2, 2))
-                } else {
+                val canFitTwo = gridSize.x >= 2 && gridSize.y >= 4
+                if (num2x2 >= 2 && canFitTwo) {
                     if (random.nextBoolean()) {
                         listOf(
                             CellAndSpan(0, 0, 2, 2),
@@ -138,6 +139,8 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
                             CellAndSpan(0, 2, 2, 2)
                         )
                     }
+                } else {
+                    listOf(CellAndSpan(gridSize.x - 2, 0, 2, 2))
                 }
             }
         )
@@ -145,42 +148,24 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
         private val maximalistSpec = TemplateSpec(
             name = "Maximalist",
             maxAppRows = 2,
-            canShow = { _, _, num2x2, num4x2 -> num2x2 >= 1 || num4x2 >= 1 },
+            canShow = { gridSize, _, num2x2, num4x2 ->
+                (num2x2 >= 1 && gridSize.x >= 2 && gridSize.y >= 2) ||
+                (num4x2 >= 1 && gridSize.x >= 4 && gridSize.y >= 3)
+            },
             selectWidgets = { num2x2, num4x2, gridSize, random ->
+                val fit4x2 = gridSize.x >= 4 && gridSize.y >= 3
+                val fitOne2x2 = gridSize.x >= 2 && gridSize.y >= 2
+                val fitTwo2x2 = gridSize.x >= 2 && gridSize.y >= 4
+                val fit2x2And4x2 = gridSize.x >= 4 && gridSize.y >= 4
+
+                val canPlaceThree = num4x2 >= 1 && num2x2 >= 2 && fit2x2And4x2
+                val canPlaceTwoDifferent = num4x2 >= 1 && num2x2 >= 1 && fit2x2And4x2
+                val canPlaceOnly4x2 = num4x2 >= 1 && fit4x2
+                val canPlaceTwo2x2 = num2x2 >= 2 && fitTwo2x2
+                val canPlaceOne2x2 = num2x2 >= 1 && fitOne2x2
+
                 when {
-                    num2x2 == 1 && num4x2 == 0 -> listOf(
-                        CellAndSpan(gridSize.x - 2, 0, 2, 2)
-                    )
-                    num2x2 == 0 && num4x2 >= 1 -> listOf(
-                        CellAndSpan(0, 1, 4, 2)
-                    )
-                    num2x2 >= 2 && num4x2 == 0 -> {
-                        if (random.nextBoolean()) {
-                            listOf(
-                                CellAndSpan(0, 0, 2, 2),
-                                CellAndSpan(gridSize.x - 2, 2, 2, 2)
-                            )
-                        } else {
-                            listOf(
-                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
-                                CellAndSpan(0, 2, 2, 2)
-                            )
-                        }
-                    }
-                    num2x2 == 1 && num4x2 >= 1 -> {
-                        if (random.nextBoolean()) {
-                            listOf(
-                                CellAndSpan(0, 0, 2, 2),
-                                CellAndSpan(0, 2, 4, 2)
-                            )
-                        } else {
-                            listOf(
-                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
-                                CellAndSpan(0, 2, 4, 2)
-                            )
-                        }
-                    }
-                    else -> { // num2x2 >= 2 && num4x2 >= 1
+                    canPlaceThree -> {
                         if (random.nextBoolean()) {
                             listOf(
                                 CellAndSpan(0, 0, 2, 2),
@@ -195,6 +180,39 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
                             )
                         }
                     }
+                    canPlaceTwoDifferent -> {
+                        if (random.nextBoolean()) {
+                            listOf(
+                                CellAndSpan(0, 0, 2, 2),
+                                CellAndSpan(0, 2, 4, 2)
+                            )
+                        } else {
+                            listOf(
+                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
+                                CellAndSpan(0, 2, 4, 2)
+                            )
+                        }
+                    }
+                    canPlaceOnly4x2 -> {
+                        listOf(CellAndSpan(0, 1, 4, 2))
+                    }
+                    canPlaceTwo2x2 -> {
+                        if (random.nextBoolean()) {
+                            listOf(
+                                CellAndSpan(0, 0, 2, 2),
+                                CellAndSpan(gridSize.x - 2, 2, 2, 2)
+                            )
+                        } else {
+                            listOf(
+                                CellAndSpan(gridSize.x - 2, 0, 2, 2),
+                                CellAndSpan(0, 2, 2, 2)
+                            )
+                        }
+                    }
+                    canPlaceOne2x2 -> {
+                        listOf(CellAndSpan(gridSize.x - 2, 0, 2, 2))
+                    }
+                    else -> emptyList()
                 }
             }
         )

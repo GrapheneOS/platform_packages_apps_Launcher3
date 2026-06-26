@@ -361,4 +361,78 @@ class PresetTemplateGeneratorTest {
         assertThat(thirdTemplateWidgets.count { it.cellAndSpan.spanX == 2 }).isEqualTo(2)
         assertThat(thirdTemplateWidgets.count { it.cellAndSpan.spanX == 4 }).isEqualTo(1)
     }
+
+    @Test
+    fun generateTemplates_3x3Grid_degradesBalancedTo1Widget() = runBlocking {
+        val params = createParams(
+            widgets = listOf(2 to 2, 2 to 2),
+            appsCount = 6,
+            gridSize = Point(3, 3)
+        )
+        val templates = generator.generateTemplates(params)
+        assertThat(templates).hasSize(2) // Minimalist and Balanced (Maximalist is duplicate)
+
+        val balancedTemplate = templates.find { template ->
+            template.items.count { it.itemTypeId == ITEM_TYPE_APPWIDGET } > 0
+        }
+        assertThat(balancedTemplate).isNotNull()
+        val widgets = balancedTemplate!!.items.filter { it.itemTypeId == ITEM_TYPE_APPWIDGET }
+        assertThat(widgets).hasSize(1)
+        assertCellAndSpan(widgets[0].cellAndSpan, CellAndSpan(1, 0, 2, 2))
+    }
+
+    @Test
+    fun generateTemplates_3x3Grid_degradesMaximalistTo1Widget() = runBlocking {
+        val params = createParams(
+            widgets = listOf(2 to 2, 2 to 2, 4 to 2),
+            appsCount = 6,
+            gridSize = Point(3, 3)
+        )
+        val templates = generator.generateTemplates(params)
+        // Minimalist and one widget template (Balanced/Maximalist merged)
+        assertThat(templates).hasSize(2)
+    }
+
+    @Test
+    fun generateTemplates_3x3Grid_noMaximalistIfOnly4x2Widget() = runBlocking {
+        val params = createParams(
+            widgets = listOf(4 to 2),
+            appsCount = 6,
+            gridSize = Point(3, 3)
+        )
+        val templates = generator.generateTemplates(params)
+        assertThat(templates).hasSize(1) // Only Minimalist
+        val hasWidget = templates[0].items.any { it.itemTypeId == ITEM_TYPE_APPWIDGET }
+        assertThat(hasWidget).isFalse()
+    }
+
+    @Test
+    fun generateTemplates_4x3Grid_With4x2Widget() = runBlocking {
+        val params = createParams(
+            widgets = listOf(4 to 2),
+            appsCount = 6,
+            gridSize = Point(4, 3)
+        )
+        val templates = generator.generateTemplates(params)
+        assertThat(templates).hasSize(2) // Minimalist and Maximalist
+        val maximalist = templates.find { template ->
+            template.items.any { it.itemTypeId == ITEM_TYPE_APPWIDGET }
+        }
+        assertThat(maximalist).isNotNull()
+        val widget = maximalist!!.items.find { it.itemTypeId == ITEM_TYPE_APPWIDGET }!!
+        assertCellAndSpan(widget.cellAndSpan, CellAndSpan(0, 1, 4, 2))
+    }
+
+    @Test
+    fun generateTemplates_4x2Grid_noMaximalistIfOnly4x2Widget() = runBlocking {
+        val params = createParams(
+            widgets = listOf(4 to 2),
+            appsCount = 6,
+            gridSize = Point(4, 2)
+        )
+        val templates = generator.generateTemplates(params)
+        assertThat(templates).hasSize(1) // Only Minimalist
+        val hasWidget = templates[0].items.any { it.itemTypeId == ITEM_TYPE_APPWIDGET }
+        assertThat(hasWidget).isFalse()
+    }
 }
