@@ -62,6 +62,7 @@ fun PaginationArrowCompose(
     disabledArrowOpacity: Float = 0.38f,
     backgroundPressedOpacity: Float = 38f / 255f,
     backgroundHoveredOpacity: Float = 28f / 255f,
+    contentDescriptionOverride: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -71,13 +72,14 @@ fun PaginationArrowCompose(
     // for the right arrow (Direction.END), we simply rotate it 180 degrees.
     val rotation = if (direction == Direction.END) 180f else 0f
     val contentDescription =
-        if (!enabled) {
-            null
-        } else if (direction == Direction.START) {
-            stringResource(R.string.paginate_left)
-        } else {
-            stringResource(R.string.paginate_right)
-        }
+        contentDescriptionOverride
+            ?: (if (!enabled) {
+                null
+            } else if (direction == Direction.START) {
+                stringResource(R.string.paginate_left)
+            } else {
+                stringResource(R.string.paginate_right)
+            })
 
     val arrowAlpha = if (enabled) 1f else disabledArrowOpacity
     val bgAlpha =
