@@ -416,7 +416,7 @@
     <!-- Message shown when a feature is disabled by the administrator -->
     <string name="msg_disabled_by_admin">Disabled by your admin</string>
     <!-- Text for settings button [CHAR LIMIT=20]-->
-    <string name="settings_home_organizer">Home organizer</string>
+    <string name="settings_home_organizer">Organize screens</string>
     <!-- Text for folder creation [CHAR LIMIT=20]-->
     <string name="settings_folder_creation" translatable="false">Create App Groups</string>
     <!-- Text for paste button [CHAR LIMIT=20]-->
