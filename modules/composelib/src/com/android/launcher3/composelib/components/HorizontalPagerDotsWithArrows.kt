@@ -71,6 +71,8 @@ fun HorizontalPagerDotsWithArrows(
     arrowBgColor: Color = Color.Transparent,
     showArrows: Boolean = true,
     animateArrows: Boolean = false,
+    prevContentDescription: String? = null,
+    nextContentDescription: String? = null,
 ) {
     val touchboxSize = IndicatorDimens.touchboxSize
     val compensation = IndicatorDimens.compensation
@@ -93,6 +95,7 @@ fun HorizontalPagerDotsWithArrows(
             alpha = alpha,
             traversalIndex = 1f,
             width = effectiveWidth,
+            contentDescriptionOverride = prevContentDescription,
         )
 
         HorizontalPagerDotsCompose(
@@ -116,6 +119,7 @@ fun HorizontalPagerDotsWithArrows(
             alpha = alpha,
             traversalIndex = 3f,
             width = effectiveWidth,
+            contentDescriptionOverride = nextContentDescription,
         )
     }
 }
@@ -132,6 +136,7 @@ private fun PagerArrow(
     alpha: Float,
     traversalIndex: Float,
     width: Dp,
+    contentDescriptionOverride: String? = null,
 ) {
     if (visible || animate) {
         Box(
@@ -150,6 +155,7 @@ private fun PagerArrow(
                     color = color,
                     backgroundColor = backgroundColor,
                     modifier = Modifier.alpha(alpha).wrapContentSize(unbounded = true),
+                    contentDescriptionOverride = contentDescriptionOverride,
                 )
             }
         }
