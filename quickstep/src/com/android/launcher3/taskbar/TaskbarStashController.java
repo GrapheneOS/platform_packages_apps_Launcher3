@@ -658,7 +658,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
 
         if (!mTaskbarUiState.isPrimaryDisplay()) {
-            return hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD) ? mUnstashedHeight : mStashedHeight;
+            return hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD | FLAG_IN_SECONDARY_LAUNCHER_ON_CD)
+                    ? mUnstashedHeight : mStashedHeight;
         }
 
         if (supportsVisualStashing() && hasAnyFlag(FLAGS_REPORT_STASHED_INSETS_TO_APP)) {
@@ -1644,7 +1645,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         if (hasAnyFlag(changedFlags,
                 FLAG_IN_OVERVIEW | FLAG_IN_APP | FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP
-                | FLAG_IN_DESKTOP_MODE_ON_CD)) {
+                | FLAG_IN_DESKTOP_MODE_ON_CD | FLAG_IN_SECONDARY_LAUNCHER_ON_CD)) {
             mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
                     .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
         }
