@@ -106,7 +106,7 @@ object WorkspaceLongPressOptions {
         if (Flags.condoPlanner()) {
             add(
                 PopupData(
-                    R.drawable.ic_create_new_folder,
+                    R.drawable.ic_create_app_groups,
                     R.string.settings_folder_creation,
                     SYSTEM_SHORTCUT,
                     LAUNCHER_SETTINGS_BUTTON_TAP_OR_LONGPRESS,
