@@ -245,10 +245,8 @@
     <string name="widget_resized" msgid="9130327887929620">"ਵਿਜੈਟ ਨੂੰ ਚੌੜਾਈ <xliff:g id="NUMBER_0">%1$s</xliff:g> ਉਂਚਾਈ <xliff:g id="NUMBER_1">%2$s</xliff:g> ਨੂੰ ਮੁੜ ਆਕਾਰ ਦਿੱਤਾ"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"ਸ਼ਾਰਟਕੱਟ ਮੀਨੂ"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> ਲਈ, ਵਿਜੇਟ ਦਾ ਆਕਾਰ ਬਦਲਣ ਵਾਲਾ ਫ੍ਰੇਮ"</string>
-    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
-    <skip />
-    <!-- no translation found for widget_resize_state (6783069458699614774) -->
-    <skip />
+    <string name="widget_resize_frame_keyboard_instruction" msgid="2199731678467096659">"<xliff:g id="STRING">%1$s</xliff:g> ਲਈ, ਵਿਜੇਟ ਦਾ ਆਕਾਰ ਬਦਲਣ ਵਾਲਾ ਫ੍ਰੇਮ ਆਕਾਰ ਬਦਲਣ ਲਈ ਤੀਰ ਕੁੰਜੀਆਂ ਵਰਤੋ ਜਾਂ ਵਿਕਲਪ ਮੀਨੂ \'ਤੇ ਫੋਕਸ ਲਿਜਾਉਣ ਲਈ ਟੈਬ ਵਰਤੋ।"</string>
+    <string name="widget_resize_state" msgid="6783069458699614774">"ਚੌੜਾਈ <xliff:g id="WIDTH">%1$d</xliff:g>, ਲੰਬਾਈ <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"ਬੰਦ ਕਰੋ"</string>
     <string name="action_copy" msgid="891203006154511812">"ਕਾਪੀ ਕਰੋ"</string>
     <string name="action_paste" msgid="6815421913849632534">"ਪੇਸਟ ਕਰੋ"</string>
@@ -305,13 +303,17 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ਕੋਈ ਗੜਬੜ ਹੋ ਗਈ"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ਸਕ੍ਰੀਨ ਬਣਾਓ"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ਆਪਣੇ ਫ਼ੋਨ ਤੋਂ ਐਪਾਂ ਅਤੇ\nਵਿਜੇਟ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ਕੋਈ ਸ਼੍ਰੇਣੀ ਚੁਣੋ"</string>
-    <string name="organizer_choose_layout_title" msgid="127228966942084947">"ਖਾਕਾ ਚੁਣੋ"</string>
-    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <!-- no translation found for organizer_create_empty_title (1717172408902508543) -->
     <skip />
+    <!-- no translation found for organizer_create_empty_description (578042071969387059) -->
+    <skip />
+    <!-- no translation found for organizer_create_empty_button (2572140443348651686) -->
+    <skip />
+    <string name="organizer_choose_layout_title" msgid="127228966942084947">"ਖਾਕਾ ਚੁਣੋ"</string>
+    <string name="organizer_choose_layout_loading_title" msgid="1820618792911936282">"ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ..."</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"ਲੇਆਊਟ ਸ਼ਾਮਲ ਕਰੋ"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ਐਪ ਗਰੁੱਪ ਚੁਣੋ"</string>
-    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
-    <skip />
+    <string name="folder_creator_loading_title" msgid="4416398748203584577">"ਐਪ ਗਰੁੱਪ ਬਣਾਏ ਜਾ ਰਹੇ ਹਨ…"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਡੁਪਲੀਕੇਟ ਐਪਾਂ ਹਟਾਓ"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"ਉੱਪਰ ਐਪ ਗਰੁੱਪ ਸ਼੍ਰੇਣੀਆਂ ਚੁਣੋ"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"ਓਹੋ"</string>

@@ -245,10 +245,8 @@
     <string name="widget_resized" msgid="9130327887929620">"विजेट चौडाइ <xliff:g id="NUMBER_0">%1$s</xliff:g> उचाइ <xliff:g id="NUMBER_1">%2$s</xliff:g> मा पुनः आकार मिलाइयो"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"सर्टकटसम्बन्धी मेनु"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g> एपको विजेटको आकार बदल्ने फ्रेम"</string>
-    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
-    <skip />
-    <!-- no translation found for widget_resize_state (6783069458699614774) -->
-    <skip />
+    <string name="widget_resize_frame_keyboard_instruction" msgid="2199731678467096659">"<xliff:g id="STRING">%1$s</xliff:g> एपको विजेटको आकार बदल्ने फ्रेम। आकार बदल्न एरो की वा फोकस सारेर विकल्पहरूको मेनुमा लैजान ट्याब की प्रयोग गर्नुहोस्।"</string>
+    <string name="widget_resize_state" msgid="6783069458699614774">"चौडाई: <xliff:g id="WIDTH">%1$d</xliff:g> , उचाई: <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"बन्द गर्नुहोस्"</string>
     <string name="action_copy" msgid="891203006154511812">"कपी गर्नुहोस्"</string>
     <string name="action_paste" msgid="6815421913849632534">"पेस्ट गर्नुहोस्"</string>
@@ -305,13 +303,17 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"कुनै समस्या आयो"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"स्क्रिन बनाउनुहोस्"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"आफ्नो फोनबाट एप\nतथा विजेटहरू हाल्न कुनै कोटी छनौट गर्नुहोस्"</string>
-    <string name="organizer_choose_layout_title" msgid="127228966942084947">"लेआउट छान्नुहोस्"</string>
-    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <!-- no translation found for organizer_create_empty_title (1717172408902508543) -->
     <skip />
+    <!-- no translation found for organizer_create_empty_description (578042071969387059) -->
+    <skip />
+    <!-- no translation found for organizer_create_empty_button (2572140443348651686) -->
+    <skip />
+    <string name="organizer_choose_layout_title" msgid="127228966942084947">"लेआउट छान्नुहोस्"</string>
+    <string name="organizer_choose_layout_loading_title" msgid="1820618792911936282">"बनाइँदै छ..."</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"लेआउट थप्नुहोस्"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"एपका समूहहरू चयन गर्नुहोस्"</string>
-    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
-    <skip />
+    <string name="folder_creator_loading_title" msgid="4416398748203584577">"एपका समूहहरू बनाइँदै छन्…"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"होम स्क्रिनमा भएका दोहोरिएका कुराहरू हटाउनुहोस्"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"माथि दिइएका एप समूहका कोटीहरू चयन गर्नुहोस्"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"हत्तेरिका"</string>

@@ -750,6 +750,18 @@ constructor(
         LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE(2855),
         @UiEvent(doc = "Failed to launch app store intent in Space Creator")
         LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED(2888),
+        @UiEvent(doc = "User attempted to copy/move files to the home screen.")
+        LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_ATTEMPT(2901),
+        @UiEvent(doc = "Result of a user attempt to copy/move files to the home screen.")
+        LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_RESULT(2902),
+        @UiEvent(doc = "User attempted to copy files to the home screen.")
+        LAUNCHER_HOME_SCREEN_FILES_COPY_TO_HOME_SCREEN_ATTEMPT(2903),
+        @UiEvent(doc = "Result of a user attempt to copy files to the home screen.")
+        LAUNCHER_HOME_SCREEN_FILES_COPY_TO_HOME_SCREEN_RESULT(2904),
+        @UiEvent(doc = "User attempted to rename a file on the home screen")
+        LAUNCHER_HOME_SCREEN_FILES_RENAME_ATTEMPT(2905),
+        @UiEvent(doc = "Result of a user attempt to rename a file on the home screen")
+        LAUNCHER_HOME_SCREEN_FILES_RENAME_RESULT(2906),
         // ADD MORE
     }
 
