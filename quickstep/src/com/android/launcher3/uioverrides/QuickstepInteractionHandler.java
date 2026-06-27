@@ -81,7 +81,8 @@ class QuickstepInteractionHandler implements RemoteViews.InteractionHandler,
                         .registerRemoteAnimationForNextActivityStart(
                                 pendingIntent.getCreatorPackage(),
                                 activityOptions.options.getRemoteAnimationAdapter(),
-                                activityOptions.options.getLaunchCookie());
+                                activityOptions.options.getLaunchCookie() != null
+                                        ? activityOptions.options.getLaunchCookie().binder : null);
             } catch (RemoteException e) {
                 // Do nothing.
             }
