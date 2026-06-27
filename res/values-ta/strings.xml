@@ -245,10 +245,8 @@
     <string name="widget_resized" msgid="9130327887929620">"அகலம் <xliff:g id="NUMBER_0">%1$s</xliff:g> மற்றும் உயரம் <xliff:g id="NUMBER_1">%2$s</xliff:g>க்கு விட்ஜெட் அளவு மாற்றப்பட்டது"</string>
     <string name="action_deep_shortcut" msgid="4766835855579976045">"ஷார்ட்கட் மெனு"</string>
     <string name="widget_frame_name" msgid="8782828448471444270">"<xliff:g id="STRING">%1$s</xliff:g>க்கான விட்ஜெட்டின் அளவை மாற்றும் சட்டம்"</string>
-    <!-- no translation found for widget_resize_frame_keyboard_instruction (2199731678467096659) -->
-    <skip />
-    <!-- no translation found for widget_resize_state (6783069458699614774) -->
-    <skip />
+    <string name="widget_resize_frame_keyboard_instruction" msgid="2199731678467096659">"<xliff:g id="STRING">%1$s</xliff:g> விட்ஜெட் அளவை மாற்றுவதற்கான ஃபிரேம். அம்புக்குறி பட்டன்களைப் பயன்படுத்தி அளவை மாற்றலாம் அல்லது Tab பட்டனைப் பயன்படுத்தி விருப்பத்தேர்வுகள் மெனுவிற்கு ஃபோகஸை நகர்த்தலாம்."</string>
+    <string name="widget_resize_state" msgid="6783069458699614774">"அகலம் <xliff:g id="WIDTH">%1$d</xliff:g>, உயரம் <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"மூடும்"</string>
     <string name="action_copy" msgid="891203006154511812">"நகலெடுக்கும்"</string>
     <string name="action_paste" msgid="6815421913849632534">"ஒட்டும்"</string>
@@ -305,13 +303,17 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ஏதோ தவறாகிவிட்டது"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"மொபைலில் இருந்து ஆப்ஸையும்\nவிட்ஜெட்களையும் சேர்க்க ஒரு வகையைத் தேர்வுசெய்யுங்கள்"</string>
-    <string name="organizer_choose_layout_title" msgid="127228966942084947">"தளவமைப்பைத் தேர்வுசெய்தல்"</string>
-    <!-- no translation found for organizer_choose_layout_loading_title (1820618792911936282) -->
+    <!-- no translation found for organizer_create_empty_title (1717172408902508543) -->
     <skip />
+    <!-- no translation found for organizer_create_empty_description (578042071969387059) -->
+    <skip />
+    <!-- no translation found for organizer_create_empty_button (2572140443348651686) -->
+    <skip />
+    <string name="organizer_choose_layout_title" msgid="127228966942084947">"தளவமைப்பைத் தேர்வுசெய்தல்"</string>
+    <string name="organizer_choose_layout_loading_title" msgid="1820618792911936282">"உருவாக்குகிறது..."</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"தளவமைப்பைச் சேர்"</string>
     <string name="folder_creator_title" msgid="4030254299988927842">"ஆப்ஸ் குழுக்களைத் தேர்ந்தெடுங்கள்"</string>
-    <!-- no translation found for folder_creator_loading_title (4416398748203584577) -->
-    <skip />
+    <string name="folder_creator_loading_title" msgid="4416398748203584577">"ஆப்ஸ் குழுக்களை உருவாக்குகிறது…"</string>
     <string name="folder_creator_remove_duplicates" msgid="6159939432602202122">"முகப்புத் திரையில் உள்ள நகல்களை அகற்றுதல்"</string>
     <string name="folder_creator_select_categories_warning" msgid="7030845034502181631">"மேலே உள்ள ஆப்ஸ் குழு வகைகளைத் தேர்ந்தெடுக்கவும்"</string>
     <string name="folder_creator_error_title" msgid="693654695806283442">"அச்சச்சோ"</string>
