@@ -1123,7 +1123,8 @@ public abstract class RecentsView<
         traceEnd(Trace.TRACE_TAG_APP);
     }
 
-    private void clearAndRecycleTaskView(TaskView taskView) {
+    /** Recycles any type of TaskView */
+    public void clearAndRecycleTaskView(TaskView taskView) {
         if (taskView instanceof GroupedTaskView) {
             mGroupedTaskViewPool.recycle((GroupedTaskView) taskView);
         } else if (taskView instanceof DesktopTaskView) {
@@ -2560,7 +2561,7 @@ public abstract class RecentsView<
      * Handle the edge case where Recents could increment task count very high over long
      * period of device usage. Probably will never happen, but meh.
      */
-    protected TaskView getTaskViewFromPool(TaskViewType type) {
+    public TaskView getTaskViewFromPool(TaskViewType type) {
         TaskView taskView = switch (type) {
             case GROUPED -> mGroupedTaskViewPool.getView();
             case DESKTOP -> mDesktopTaskViewPool.getView();
