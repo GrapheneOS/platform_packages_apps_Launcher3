@@ -22,6 +22,7 @@ import static android.os.Trace.traceBegin;
 import static android.os.Trace.traceEnd;
 import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
+
 import static com.android.app.animation.Interpolators.ACCELERATE_0_75;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE_2;
@@ -74,6 +75,7 @@ import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_AL
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableCreateAnyBubble;
+
 import static java.util.Objects.requireNonNull;
 
 import android.animation.Animator;
@@ -229,6 +231,9 @@ import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.shared.split.SplitBounds;
 
+import kotlin.Unit;
+import kotlin.collections.CollectionsKt;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -243,9 +248,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import javax.inject.Inject;
-
-import kotlin.Unit;
-import kotlin.collections.CollectionsKt;
 
 /**
  * A list of recent tasks.
@@ -4956,7 +4958,7 @@ public abstract class RecentsView<
                             .setAlpha(0f)
                             .build();
             tx.setShouldDisableCanAffectSystemUiFlags(false);
-            int[] taskIds = mTopTaskTracker.getRunningSplitTaskIds();
+            int[] taskIds = mTopTaskTracker.getRunningSplitTaskIds(mContainer.getDisplayId());
             for (int taskId : taskIds) {
                 mRecentsAnimationController.setFinishTaskTransaction(taskId,
                         tx, null /* overlay */);

@@ -218,14 +218,14 @@ class ActionCornerHandlerTest {
 
     private fun mockFullScreenTopTask(taskInfo: RecentTaskInfo) {
         val groupedTask = GroupedTaskInfo.forFullscreenTasks(taskInfo, /* taskExtras= */ null)
-        whenever(topTaskTracker.runningSplitTaskIds).thenReturn(intArrayOf())
+        whenever(topTaskTracker.getRunningSplitTaskIds(any())).thenReturn(intArrayOf())
         whenever(topTask.getPlaceholderGroupedTaskInfo(any())).thenReturn(groupedTask)
     }
 
     private fun mockSplitTopTask(task1: RecentTaskInfo, task2: RecentTaskInfo) {
         val splitGroupedTask =
             GroupedTaskInfo.forSplitTasks(task1, task2, null, /* taskExtras= */ null)
-        whenever(topTaskTracker.runningSplitTaskIds)
+        whenever(topTaskTracker.getRunningSplitTaskIds(any()))
             .thenReturn(intArrayOf(task1.getTaskId(), task2.getTaskId()))
         whenever(topTask.getPlaceholderGroupedTaskInfo(any())).thenReturn(splitGroupedTask)
     }

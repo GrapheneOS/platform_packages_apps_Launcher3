@@ -361,7 +361,7 @@ public class AppPairsController {
 
         // getRunningSplitTasksIds() will return a pair of ids if we are currently running a
         // split pair, or an empty array with zero length if we are running a single app.
-        int[] runningSplitTasks = topTaskTracker.getRunningSplitTaskIds();
+        int[] runningSplitTasks = topTaskTracker.getRunningSplitTaskIds(context.getDisplayId());
         if (runningSplitTasks != null && runningSplitTasks.length == 2) {
             // Tapped an app pair while in an app pair
             int runningTaskId1 = runningSplitTasks[0];

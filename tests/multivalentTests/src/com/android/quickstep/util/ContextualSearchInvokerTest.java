@@ -36,12 +36,14 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import android.app.contextualsearch.ContextualSearchConfig;
 import android.app.contextualsearch.ContextualSearchManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -96,7 +98,7 @@ public class ContextualSearchInvokerTest {
         Context context = spy(getApplicationContext());
         doReturn(mMockPackageManager).when(context).getPackageManager();
         when(mMockSystemUiProxy.getLastSystemUiStateFlags()).thenReturn(0L);
-        when(mMockTopTaskTracker.getRunningSplitTaskIds()).thenReturn(new int[]{});
+        when(mMockTopTaskTracker.getRunningSplitTaskIds(anyInt())).thenReturn(new int[]{});
         when(mMockStateManager.isContextualSearchIntentAvailable()).thenReturn(true);
         when(mMockStateManager.isContextualSearchSettingEnabled()).thenReturn(true);
         when(mMockStatsLogManager.logger()).thenReturn(mMockStatsLogger);
@@ -188,7 +190,7 @@ public class ContextualSearchInvokerTest {
     @Test
     public void runContextualSearchInvocationChecksAndLogFailures_isInSplitScreen_disallowed() {
         when(mMockStateManager.isInvocationAllowedInSplitscreen()).thenReturn(false);
-        when(mMockTopTaskTracker.getRunningSplitTaskIds()).thenReturn(new int[]{1, 2, 3});
+        when(mMockTopTaskTracker.getRunningSplitTaskIds(anyInt())).thenReturn(new int[]{1, 2, 3});
 
         assertFalse("Expected invocation checks to fail over split screen",
                 mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures());
@@ -200,12 +202,30 @@ public class ContextualSearchInvokerTest {
     @Test
     public void runContextualSearchInvocationChecksAndLogFailures_isInSplitScreen_allowed() {
         when(mMockStateManager.isInvocationAllowedInSplitscreen()).thenReturn(true);
-        when(mMockTopTaskTracker.getRunningSplitTaskIds()).thenReturn(new int[]{1, 2, 3});
+        when(mMockTopTaskTracker.getRunningSplitTaskIds(anyInt())).thenReturn(new int[]{1, 2, 3});
 
         assertTrue("Expected invocation checks to succeed over split screen",
                 mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures());
 
         // Attempt is logged regardless.
+        verify(mMockStatsLogger).log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_SPLITSCREEN);
+    }
+
+    @Test
+    public void
+            runContextualSearchInvocationChecksAndLogFailures_isInSplitScreen_scopesToDisplay() {
+        int targetDisplayId = 42;
+        ContextualSearchConfig mockConfig = mock(ContextualSearchConfig.class);
+        when(mockConfig.getDisplayId()).thenReturn(targetDisplayId);
+        when(mMockStateManager.isInvocationAllowedInSplitscreen()).thenReturn(false);
+        when(mMockTopTaskTracker.getRunningSplitTaskIds(targetDisplayId)).thenReturn(
+                new int[]{1, 2, 3});
+
+        assertFalse("Expected invocation checks to fail over split screen on target display",
+                mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures(
+                        mockConfig));
+
+        verify(mMockTopTaskTracker).getRunningSplitTaskIds(targetDisplayId);
         verify(mMockStatsLogger).log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_SPLITSCREEN);
     }
 
