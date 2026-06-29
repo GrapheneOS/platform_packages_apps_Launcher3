@@ -20,8 +20,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import com.android.launcher3.Flags
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import javax.inject.Inject
@@ -37,8 +35,6 @@ class WidgetCreatorAppPackageProviderImpl
 constructor(@param:ApplicationContext private val appContext: Context) :
     WidgetCreatorAppPackageProvider {
     override fun get(): ComponentName? {
-        if (!Flags.showCreateWidgetBtnInPicker() || Build.VERSION.SDK_INT < 36) return null
-
         val packageManager = appContext.packageManager
         val resolveInfos =
             packageManager.queryIntentActivities(
