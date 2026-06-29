@@ -130,3 +130,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_home_as_default_desk_for_recents"
+    namespace: "launcher_overview"
+    description: "Treat Home as default desk during Recents transition in desktop mode."
+    bug: "507211943"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
