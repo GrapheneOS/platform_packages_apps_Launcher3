@@ -5,11 +5,14 @@ import android.app.backup.BackupRestoreEventLogger
 import android.app.backup.BackupRestoreEventLogger.BackupRestoreDataType
 import android.app.backup.BackupRestoreEventLogger.BackupRestoreError
 import android.content.Context
+import android.os.UserHandle
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.pm.UserCache
+import com.android.users.UserType
 import javax.inject.Inject
 
 /**
@@ -17,8 +20,10 @@ import javax.inject.Inject
  * restore Launcher workspace from a backup. This implementation accesses SystemApis so is only
  * available to QuickStep/NexusLauncher.
  */
-class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext context: Context) :
-    LauncherRestoreEventLogger(context) {
+class LauncherRestoreEventLoggerImpl
+@Inject
+constructor(@ApplicationContext context: Context, userCache: UserCache) :
+    LauncherRestoreEventLogger(context, userCache) {
     companion object {
         const val TAG = "LauncherRestoreEventLoggerImpl"
 
@@ -38,8 +43,28 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
     val restoreEventLogger: BackupRestoreEventLogger = BackupManager(context).delayedRestoreLogger
 
     @VisibleForTesting
-    fun getMetadataPrefix(isArchived: Boolean = false) =
-        "[isDeferred=$isDeferred, isArchived=$isArchived] "
+    fun getMetadataPrefix(
+        user: UserHandle? = null,
+        isManagedProfile: Boolean = false,
+        isArchived: Boolean = false,
+    ): String {
+        val type =
+            when {
+                user != null -> {
+                    val info = userCache.getUserInfo(user)
+                    when (info.type) {
+                        UserType.MAIN -> "MAIN"
+                        UserType.WORK -> "WORK"
+                        UserType.CLONED -> "CLONE"
+                        UserType.PRIVATE -> "PRIVATE"
+                        else -> info.type.name
+                    }
+                }
+                isManagedProfile -> "MANAGED"
+                else -> "MAIN"
+            }
+        return "[isDeferred=$isDeferred, accountType=$type, isArchived=$isArchived] "
+    }
 
     /**
      * For logging when multiple items of a given data type failed to restore.
@@ -47,15 +72,22 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
      * @param dataType The data type that was not restored.
      * @param count the number of data items that were not restored.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the items that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logLauncherItemsRestoreFailed(
         @BackupRestoreDataType dataType: String,
         count: Int,
         @BackupRestoreError error: String?,
+        user: UserHandle?,
+        isManagedProfile: Boolean,
         isArchived: Boolean,
     ) {
-        FileLog.e(TAG, "${getMetadataPrefix(isArchived)}Failed to restore $count $dataType: $error")
+        FileLog.e(
+            TAG,
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore $count $dataType: $error",
+        )
         restoreEventLogger.logItemsRestoreFailed(dataType, count, error)
     }
 
@@ -98,16 +130,20 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
      *
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the item that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the item belongs to a managed profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logSingleFavoritesItemRestoreFailed(
         favoritesId: Int,
         @BackupRestoreError error: String?,
+        user: UserHandle?,
+        isManagedProfile: Boolean,
         isArchived: Boolean,
     ) {
         FileLog.e(
             TAG,
-            "${getMetadataPrefix(isArchived)}Failed to restore item type " +
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore item type " +
                 "${Favorites.itemTypeToString(favoritesId)}: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), 1, error)
@@ -119,17 +155,21 @@ class LauncherRestoreEventLoggerImpl @Inject constructor(@ApplicationContext con
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param count number of items that failed to restore.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the items that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the items belong to a work profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     override fun logFavoritesItemsRestoreFailed(
         favoritesId: Int,
         count: Int,
         @BackupRestoreError error: String?,
+        user: UserHandle?,
+        isManagedProfile: Boolean,
         isArchived: Boolean,
     ) {
         FileLog.e(
             TAG,
-            "${getMetadataPrefix(isArchived)}Failed to restore $count items of type " +
+            "${getMetadataPrefix(user, isManagedProfile, isArchived)}Failed to restore $count items of type " +
                 "${Favorites.itemTypeToString(favoritesId)}: $error",
         )
         restoreEventLogger.logItemsRestoreFailed(favoritesIdToDataType(favoritesId), count, error)
