@@ -26,6 +26,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,12 +55,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -87,9 +92,7 @@ fun AllAppsEduPopup(
     var state by remember { mutableStateOf(EduScreenState.INITIAL) }
     var isReadyToAnimate by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        isReadyToAnimate = true
-    }
+    LaunchedEffect(Unit) { isReadyToAnimate = true }
 
     LaunchedEffect(isReadyToAnimate, isDismissing, isDraggingOrSettling) {
         if (isDismissing || isDraggingOrSettling) {
@@ -122,10 +125,16 @@ fun AllAppsEduPopup(
     ) {
         Box(
             modifier =
-                Modifier.align(Alignment.Center).clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {}
+                Modifier.align(Alignment.Center)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+                    .semantics {
+                        if (!isDismissing && !isDraggingOrSettling) {
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    }
         ) {
             ShapedBackgroundWithGestureTrace(
                 backgroundShapeRotation = animState.backgroundShapeRotation,
@@ -336,6 +345,9 @@ private fun EduContent(
     onThumbsUpClick: (Boolean) -> Unit,
     onThumbsDownClick: (Boolean) -> Unit,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
     Column(
         modifier =
             modifier
@@ -363,6 +375,7 @@ private fun EduContent(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             style = EduTextStyles.titleTextStyle,
+            modifier = Modifier.focusRequester(focusRequester).focusable(),
         )
 
         Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
@@ -374,6 +387,7 @@ private fun EduContent(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             style = EduTextStyles.descriptionTextStyle,
+            modifier = Modifier.focusRequester(focusRequester).focusable(),
         )
 
         Spacer(modifier = Modifier.size(EduScreenDimens.FeedbackSpacing))
