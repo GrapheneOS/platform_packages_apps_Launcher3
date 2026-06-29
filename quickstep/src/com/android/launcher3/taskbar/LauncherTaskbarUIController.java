@@ -545,12 +545,17 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
      *                 1 => use in-app layout
      */
     public void onTaskbarInAppDisplayProgressUpdate(float progress, int progressIndex) {
+        boolean shouldUpdateNavbar = true;
         if (progressIndex == MINUS_ONE_PAGE_PROGRESS_INDEX && mIgnoreOverlayUpdateOnHomePress) {
             // Once we settle back on home, reset to allow updates to the navigation bar again
             if (progress == 0) {
                 mIgnoreOverlayUpdateOnHomePress = false;
             } else {
-                return;
+                if (Flags.enableBubbleBarInAppDisplayProgressFix()) {
+                    shouldUpdateNavbar = false;
+                } else {
+                    return;
+                }
             }
         }
         mTaskbarInAppDisplayProgressMultiProp.get(progressIndex).setValue(progress);
@@ -558,7 +563,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
             // This method can be called before init() is called.
             return;
         }
-        if (mControllers.uiController.isIconAlignedWithHotseat()) {
+
+        if (shouldUpdateNavbar && mControllers.uiController.isIconAlignedWithHotseat()) {
             if (!mTaskbarLauncherStateController.isAnimatingToLauncher()) {
                 // Only animate the nav buttons while home and not animating home, otherwise let
                 // the TaskbarViewController handle it.
@@ -567,19 +573,36 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                         .updateValue(getDeviceProfile().getTaskbarOffsetY()
                                 * mTaskbarInAppDisplayProgress.value);
                 if (IN_APP_PROGRESS_INCLUDE_BACKGROUND_COLOR.contains(progressIndex)) {
-                    mControllers.navbarButtonsViewController
-                            .getOnTaskbarBackgroundNavButtonColorOverride().updateValue(progress);
+                    mControllers
+                            .navbarButtonsViewController
+                            .getOnTaskbarBackgroundNavButtonColorOverride()
+                            .updateValue(progress);
                 }
             }
         }
+
         if (isBubbleBarEnabled() && progressIndex != IME_PROGRESS_INDEX) {
+            float bubbleProgress =
+                    Flags.enableBubbleBarInAppDisplayProgressFix()
+                            ? getInAppDisplayProgressExcludingIme()
+                            : mTaskbarInAppDisplayProgress.value;
             mControllers.bubbleControllers.ifPresent(
-                    c -> c.bubbleStashController.setInAppDisplayOverrideProgress(
-                            mTaskbarInAppDisplayProgress.value));
+                    c -> c.bubbleStashController.setInAppDisplayOverrideProgress(bubbleProgress));
         }
         if (Flags.allAppsSurface() && progressIndex == ALL_APPS_PAGE_PROGRESS_INDEX) {
             mControllers.taskbarAllAppsController.setSlideInProgress(progress);
         }
+    }
+
+    private float getInAppDisplayProgressExcludingIme() {
+        float max = 0f;
+        for (int i = 0; i < DISPLAY_PROGRESS_COUNT; i++) {
+            if (i == IME_PROGRESS_INDEX) {
+                continue;
+            }
+            max = Math.max(max, mTaskbarInAppDisplayProgressMultiProp.get(i).getValue());
+        }
+        return max;
     }
 
     /** Returns true iff any in-app display progress > 0. */

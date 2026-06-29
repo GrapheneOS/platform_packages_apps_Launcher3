@@ -863,6 +863,16 @@ flag {
 }
 
 flag {
+    name: "enable_bubble_bar_in_app_display_progress_fix"
+    namespace: "multitasking"
+    description: "Exclude IME progress from Bubble Bar in-app display progress aggregator and fix state propagation to prevent Bubble Bar from getting stuck."
+    bug: "520188542"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "redirect_appwidget_pick_intent_to_quickstep_launcher"
   namespace: "launcher"
   description: "Redirects the APPWIDGET_PICK intent to Quickstep Launcher."
