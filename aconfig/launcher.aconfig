@@ -131,6 +131,14 @@ flag {
 }
 
 flag {
+    name: "all_apps_floating_search_bar"
+    namespace: "launcher"
+    description: "Floating search bar in All Apps (attached to IME)"
+    bug: "529514113"
+}
+
+
+flag {
     name: "blurred_home_animation"
     namespace: "launcher"
     description: "Launcher will be blurred when the user swipes to home."
