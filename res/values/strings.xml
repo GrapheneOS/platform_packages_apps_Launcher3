@@ -150,7 +150,7 @@
     <string name="widget_category_conversations">Conversations</string>
 
     <!-- A widget category label for grouping widgets related to note taking. [CHAR_LIMIT=30] -->
-    <string name="widget_category_note_taking">Note-taking</string>
+    <string name="widget_category_note_taking">Notes</string>
 
     <!-- Accessibility label on the widget preview that on click (if add button is hidden) shows the button to add widget to the home screen. [CHAR_LIMIT=none] -->
     <string name="widget_cell_tap_to_show_add_button_label">Show add button</string>
