@@ -118,31 +118,42 @@ constructor(
             Favorites.ITEM_TYPE -> Favorites.itemTypeToString(itemType)
             Favorites.CONTAINER -> Favorites.containerToString(cursor.getInt(index))
             Favorites.RESTORED -> getRestoreFlagString(cursor.getInt(index), itemType)
-            Favorites.PROFILE_ID -> {
-                val id = cursor.getLong(index)
-                val typeLabel =
-                    when {
-                        mainProfileId != null && id == mainProfileId -> "(Personal)"
-                        managedProfileIds?.contains(id) == true -> "(Managed)"
-                        else -> {
-                            val user = userCache.getUserForSerialNumber(id)
-                            if (userCache.getSerialNumberForUser(user) == id) {
-                                when (userCache.getUserInfo(user).type) {
-                                    UserType.MAIN -> "(Personal)"
-                                    UserType.WORK -> "(Work)"
-                                    UserType.CLONED -> "(Clone)"
-                                    UserType.PRIVATE -> "(Private)"
-                                    else -> null
-                                }
-                            } else {
-                                null
-                            }
-                        }
-                    }
-                if (typeLabel != null) "$id $typeLabel" else id.toString()
-            }
+            Favorites.PROFILE_ID ->
+                getProfileIdString(cursor.getLong(index), mainProfileId, managedProfileIds)
             else -> cursor.getString(index) ?: "null"
         }
+    }
+
+    /**
+     * Formats a profile ID (serial number) into a human-readable string.
+     *
+     * If the profile type can be resolved (e.g., MAIN, MANAGED, WORK, CLONE, PRIVATE), it returns a
+     * string in the format "id (LABEL)" (e.g., "10 (WORK)"). Otherwise, it just returns the raw ID
+     * string (e.g., "10").
+     *
+     * @param id The profile serial number.
+     * @param mainProfileId The serial number of the main profile, if known.
+     * @param managedProfileIds The set of serial numbers for managed profiles, if known.
+     * @return The formatted profile ID string.
+     */
+    private fun getProfileIdString(
+        id: Long,
+        mainProfileId: Long? = null,
+        managedProfileIds: Set<Long>? = null,
+    ): String {
+        val label =
+            when {
+                mainProfileId != null && id == mainProfileId -> "MAIN"
+                managedProfileIds?.contains(id) == true -> "MANAGED"
+                else ->
+                    userCache
+                        .getUserForSerialNumber(id)
+                        ?.takeIf { userCache.getSerialNumberForUser(it) == id }
+                        ?.let { userCache.getUserInfo(it) }
+                        ?.type
+                        ?.toAccountTypeString()
+            }
+        return if (label != null) "$id ($label)" else id.toString()
     }
 
     /**
@@ -374,5 +385,16 @@ constructor(
      */
     open fun reportLauncherRestoreResults() {
         // no-op
+    }
+}
+
+/** Returns a consistent string representation of the account type. */
+fun UserType.toAccountTypeString(): String {
+    return when (this) {
+        UserType.MAIN -> "MAIN"
+        UserType.WORK -> "WORK"
+        UserType.CLONED -> "CLONE"
+        UserType.PRIVATE -> "PRIVATE"
+        else -> name
     }
 }

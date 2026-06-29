@@ -18,7 +18,6 @@ package com.android.quickstep
 
 import android.os.UserHandle
 import android.platform.test.flag.junit.SetFlagsRule
-import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites
@@ -32,6 +31,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -91,15 +91,28 @@ class LauncherRestoreEventLoggerImplTest {
     }
 
     @Test
-    fun `getMetadataPrefix - reflects deferred state from settings`() {
-        Settings.Secure.putInt(mSandboxContext.contentResolver, "user_setup_complete", 1)
+    fun `getMetadataPrefix - returns UNKNOWN for user with null userInfo`() {
+        whenever(userCache.getUserInfo(mainUser)).doAnswer { null }
+        val prefix = loggerUnderTest.getMetadataPrefix(user = mainUser)
+        assertThat(prefix).contains("accountType=UNKNOWN")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns the user type name when it cannot be mapped to a user profile category`() {
+        whenever(userCache.getUserInfo(mainUser))
+            .doReturn(UserIconInfo(mainUser, UserType.SYSTEM_HEADLESS))
+        val prefix = loggerUnderTest.getMetadataPrefix(user = mainUser)
+        assertThat(prefix).contains("accountType=SYSTEM_HEADLESS")
+    }
+
+    @Test
+    fun `getMetadataPrefix - reflects deferred state`() {
+        loggerUnderTest.setMetadata(true)
         val deferredPrefix = loggerUnderTest.getMetadataPrefix()
         assertThat(deferredPrefix).contains("isDeferred=true")
 
-        Settings.Secure.putInt(mSandboxContext.contentResolver, "user_setup_complete", 0)
-        // Reset the lazy isDeferred property by re-creating the logger
-        val oobeLogger = LauncherRestoreEventLoggerImpl(mSandboxContext, userCache)
-        val oobePrefix = oobeLogger.getMetadataPrefix()
+        loggerUnderTest.setMetadata(false)
+        val oobePrefix = loggerUnderTest.getMetadataPrefix()
         assertThat(oobePrefix).contains("isDeferred=false")
     }
 

@@ -141,7 +141,7 @@ class LauncherRestoreEventLoggerTest {
                 Favorites.ITEM_TYPE_APPLICATION,
                 mainProfileId = profileId,
             )
-        assertThat(result).isEqualTo("$profileId (Personal)")
+        assertThat(result).isEqualTo("$profileId (MAIN)")
     }
 
     @Test
@@ -161,7 +161,7 @@ class LauncherRestoreEventLoggerTest {
                 mainProfileId = personalId,
                 managedProfileIds = setOf(managedId),
             )
-        assertThat(result).isEqualTo("$managedId (Managed)")
+        assertThat(result).isEqualTo("$managedId (MANAGED)")
     }
 
     @Test
@@ -183,7 +183,7 @@ class LauncherRestoreEventLoggerTest {
                 Favorites.ITEM_TYPE_APPLICATION,
                 mainProfileId = 0L,
             )
-        assertThat(result).isEqualTo("$profileId (Work)")
+        assertThat(result).isEqualTo("$profileId (WORK)")
     }
 
     @Test
@@ -206,7 +206,7 @@ class LauncherRestoreEventLoggerTest {
                 Favorites.ITEM_TYPE_APPLICATION,
                 mainProfileId = 0L,
             )
-        assertThat(result).isEqualTo("$profileId (Clone)")
+        assertThat(result).isEqualTo("$profileId (CLONE)")
     }
 
     @Test
@@ -229,7 +229,7 @@ class LauncherRestoreEventLoggerTest {
                 Favorites.ITEM_TYPE_APPLICATION,
                 mainProfileId = 0L,
             )
-        assertThat(result).isEqualTo("$profileId (Private)")
+        assertThat(result).isEqualTo("$profileId (PRIVATE)")
     }
 
     @Test

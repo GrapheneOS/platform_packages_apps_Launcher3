@@ -9,10 +9,10 @@ import android.os.UserHandle
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
+import com.android.launcher3.backuprestore.toAccountTypeString
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.pm.UserCache
-import com.android.users.UserType
 import javax.inject.Inject
 
 /**
@@ -52,13 +52,7 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
             when {
                 user != null -> {
                     val info = userCache.getUserInfo(user)
-                    when (info.type) {
-                        UserType.MAIN -> "MAIN"
-                        UserType.WORK -> "WORK"
-                        UserType.CLONED -> "CLONE"
-                        UserType.PRIVATE -> "PRIVATE"
-                        else -> info.type.name
-                    }
+                    info?.type?.toAccountTypeString() ?: "UNKNOWN"
                 }
                 isManagedProfile -> "MANAGED"
                 else -> "MAIN"
