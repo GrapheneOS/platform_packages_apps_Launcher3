@@ -775,6 +775,24 @@ public final class LauncherInstrumentation {
         return null;
     }
 
+    /**
+     * Whether the Taskbar is expected to be visible on the Workspace container
+     * (Home screen and Widgets picker).
+     */
+    public boolean isTaskbarShownOnWorkspace() {
+        return (is3PLauncher() && getLauncherProcessInfo().isLargeScreen())
+                || getLauncherProcessInfo().isDesktopTaskbarShown();
+    }
+
+    /**
+     * Whether the Taskbar is expected to be visible when All Apps is opened over the Home screen.
+     */
+    public boolean isTaskbarShownOnHomeAllApps() {
+        return (is3PLauncher() && getLauncherProcessInfo().isLargeScreen()
+                && !getLauncherProcessInfo().isTransientTaskbar())
+                || getLauncherProcessInfo().isDesktopTaskbarShown();
+    }
+
     UiObject2 verifyContainerType(ContainerType containerType) {
         waitForLauncherInitialized();
 
@@ -804,7 +822,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnWorkspace()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -818,7 +836,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnWorkspace()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -847,9 +865,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if ((is3PLauncher() && getLauncherProcessInfo().isLargeScreen()
-                            && !getLauncherProcessInfo().isTransientTaskbar())
-                            || getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnHomeAllApps()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
