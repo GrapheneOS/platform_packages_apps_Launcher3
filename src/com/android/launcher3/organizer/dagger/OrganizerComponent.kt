@@ -19,9 +19,9 @@ package com.android.launcher3.organizer.dagger
 import com.android.launcher3.dagger.BuildGeneratorModule
 import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCreatorViewModel
-import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.DeviceProfileRepository
 import com.android.launcher3.organizer.creation.screen.ui.spacecreator.data.WidgetPreviewRepository
+import com.android.launcher3.organizer.creation.screen.ui.spacecreator.SpaceCreatorViewModel
 import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.WorkspaceOrganizerViewModel
 import dagger.Subcomponent
 

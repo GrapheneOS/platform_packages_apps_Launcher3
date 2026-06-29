@@ -21,6 +21,7 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import javax.inject.Inject
 import javax.inject.Provider
+import javax.inject.Qualifier
 
 /** A session to handle all aspects of space/folder creation from classification to generation. */
 interface CreationSession {
@@ -65,8 +66,8 @@ interface CreationSession {
     class Factory
     @Inject
     constructor(
-        private val screenSessionProvider: Provider<ScreenCreationSession>,
-        private val folderSessionProvider: Provider<FolderCreationSession>,
+        @ScreenSession private val screenSessionProvider: Provider<CreationSession>,
+        @FolderSession private val folderSessionProvider: Provider<CreationSession>,
     ) {
         /** Creates a session based on the [type]. */
         fun createSession(type: SessionType): CreationSession {
@@ -77,3 +78,11 @@ interface CreationSession {
         }
     }
 }
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ScreenSession
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class FolderSession
