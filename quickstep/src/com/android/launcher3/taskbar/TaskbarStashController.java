@@ -872,10 +872,6 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (shouldApplyState) {
             applyState();
         }
-        if (!mControllers.taskbarActivityContext.isPrimaryDisplay()) {
-            mControllers.navbarButtonsViewController.setTaskbarStashedIfConnectedDisplay(
-                    mIsStashed);
-        }
     }
 
     /**
@@ -1122,6 +1118,18 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         as.play(mIconAlphaForStash.animateToValue(isStashed ? 0 : 1));
         as.play(mIconScaleForStash.animateToValue(1));
         as.setDuration(duration);
+
+        // Also animate the navbar buttons on CD.
+        if (!mControllers.taskbarActivityContext.isPrimaryDisplay()) {
+            as.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationStart(Animator animation) {
+                    super.onAnimationStart(animation);
+                    mControllers.navbarButtonsViewController.setTaskbarStashedIfConnectedDisplay(
+                            isStashed);
+                }
+            });
+        }
     }
 
     // TODO(b/523161561): This needs to be cleaned up and is not needed. Stash animation for CD
