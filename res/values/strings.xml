@@ -54,6 +54,9 @@
     <!-- Title for an option to close open windows for a given app   -->
     <string name="close_app_taskbar">Close</string>
 
+    <!-- Text in popup dialog for user to switch between always showing Taskbar or not. [CHAR LIMIT=30] -->
+    <string name="always_show_taskbar">Always show Taskbar</string>
+
     <!-- App pairs -->
     <string name="save_app_pair">Save app pair</string>
     <!-- App pair default title -->
@@ -135,6 +138,9 @@
     <!-- Text for both the tile of a popup view, which shows all available widgets installed on
          the device, and the text of a button, which opens this popup view. [CHAR LIMIT=30]-->
     <string name="widget_button_text">Widgets</string>
+    <!-- Text for the tile of a popup view, which shows all available widgets installed on
+         the device. [CHAR LIMIT=50] -->
+    <string name="browse_widgets">Browse widgets</string>
     <!-- Text shown when there are no widgets or shortcuts that can be added to the device.
          [CHAR_LIMIT=none] -->
     <string name="no_widgets_available">Widgets and shortcuts aren\'t available</string>
@@ -452,6 +458,8 @@
     <string name="title_change_settings">Change settings</string>
     <!-- Summary for Notification dots setting. Tapping this will link enable/disable notification dots feature on the home screen. [CHAR LIMIT=50] -->
     <string name="notification_dots_service_title">Show notification dots</string>
+    <!-- Label for the toggle in context menu that shows notification dot on app icons [CHAR LIMIT=50] -->
+    <string name="notification_dot_on_app_icon">Notification dot on app icon</string>
 
     <!-- Title for the settings page showing homescreen search bar options -->
     <string name="search_bar_settings">Search bar settings</string>
@@ -469,6 +477,8 @@
 
     <!-- Label for the setting that allows the automatic placement of launcher shortcuts for applications and games installed on the device [CHAR LIMIT=60] -->
     <string name="auto_add_shortcuts_label">Add app icons to home screen</string>
+    <!-- Label for the toggle in context menu that allows the automatic placement of launcher shortcuts for new apps installed on the device [CHAR LIMIT=50] -->
+    <string name="add_new_apps_to_home_screen">Add new apps to home screen</string>
     <!-- Text description of the setting that allows the automatic placement of launcher shortcuts for applications and games installed on the device [CHAR LIMIT=NONE] -->
     <string name="auto_add_shortcuts_description">For new apps</string>
 

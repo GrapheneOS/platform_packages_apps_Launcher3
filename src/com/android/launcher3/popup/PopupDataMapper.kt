@@ -33,6 +33,19 @@ enum class PopupCategory {
     SYSTEM_SHORTCUT_FIXED,
 }
 
+/**
+ * Data class representing the state and logging information for a toggleable popup option.
+ *
+ * @property isChecked Lambda to check if the toggle state is currently enabled.
+ * @property enableEventId Event id to log when the toggle is enabled.
+ * @property disableEventId Event id to log when the toggle is disabled.
+ */
+data class PopupToggleState(
+    val isChecked: () -> Boolean,
+    val enableEventId: EventEnum,
+    val disableEventId: EventEnum,
+)
+
 /** Data class which stores all the values we need to create a long press menu shortcut. */
 data class PopupData
 @JvmOverloads
@@ -43,6 +56,7 @@ constructor(
     val category: PopupCategory,
     val eventId: EventEnum = IGNORE,
     val type: String = "",
+    val toggleState: PopupToggleState? = null, // only present for toggleable options
     val popupAction: (context: ActivityContext, itemInfo: ItemInfo, view: View) -> Unit,
 ) {
 
@@ -53,6 +67,7 @@ constructor(
         category: PopupCategory,
         eventId: EventEnum = IGNORE,
         type: String = "",
+        toggleState: PopupToggleState? = null,
         popupAction: (context: ActivityContext, itemInfo: ItemInfo, view: View) -> Unit,
     ) : this(
         id = labelResId,
@@ -61,6 +76,7 @@ constructor(
         category = category,
         eventId = eventId,
         type = type,
+        toggleState = toggleState,
         popupAction = popupAction,
     )
 }

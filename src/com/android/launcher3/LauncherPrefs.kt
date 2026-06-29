@@ -24,6 +24,7 @@ import com.android.launcher3.InvariantDeviceProfile.GRID_NAME_PREFS_KEY
 import com.android.launcher3.InvariantDeviceProfile.NON_FIXED_LANDSCAPE_GRID_NAME_PREFS_KEY
 import com.android.launcher3.LauncherFiles.DEVICE_PREFERENCES_KEY
 import com.android.launcher3.LauncherFiles.SHARED_PREFERENCES_KEY
+import com.android.launcher3.SessionCommitReceiver.ADD_ICON_PREFERENCE_KEY
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -282,6 +283,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val TASKBAR_PINNING_IN_DESKTOP_MODE =
             backedUpItem(TASKBAR_PINNING_DESKTOP_MODE_KEY, true, EncryptionType.DEVICE_PROTECTED)
+        @JvmField
+        val ADD_NEW_APPS_TO_HOME =
+            backedUpItem(ADD_ICON_PREFERENCE_KEY, Boolean::class.java) { context ->
+                DefaultsValueProvider.get(context).addIconToHome
+            }
         @JvmField
         val TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE =
             backedUpItem(

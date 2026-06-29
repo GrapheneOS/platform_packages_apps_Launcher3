@@ -762,6 +762,18 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_RENAME_ATTEMPT(2905),
         @UiEvent(doc = "Result of a user attempt to rename a file on the home screen")
         LAUNCHER_HOME_SCREEN_FILES_RENAME_RESULT(2906),
+        @UiEvent(doc = "User enabled notification dot on app icon toggle in home screen context menu.")
+        LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED(2882),
+        @UiEvent(doc = "User disabled notification dot on app icon toggle in home screen context menu.")
+        LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED(2883),
+        @UiEvent(doc = "User enabled add new apps to home screen toggle in home screen context menu.")
+        LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED(2884),
+        @UiEvent(doc = "User disabled add new apps to home screen toggle in home screen context menu.")
+        LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED(2885),
+        @UiEvent(doc = "User enabled always show taskbar toggle in home screen context menu.")
+        LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED(2886),
+        @UiEvent(doc = "User disabled always show taskbar toggle in home screen context menu.")
+        LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_DISABLED(2887),
         // ADD MORE
     }
 

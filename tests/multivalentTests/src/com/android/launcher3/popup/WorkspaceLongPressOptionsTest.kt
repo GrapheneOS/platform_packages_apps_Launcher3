@@ -24,15 +24,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.launcher3.Flags.FLAG_CONDO_PLANNER
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
+import com.android.launcher3.Flags.FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES
 import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherState
+import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
@@ -41,12 +47,22 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.integration.util.events.ActivityTestEvents.createStateWaiter
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
+import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
+import com.android.launcher3.popup.WorkspaceLongPressOptions.HOME_SETTING_TOGGLE_TYPE
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
@@ -110,6 +126,8 @@ class WorkspaceLongPressOptionsTest {
     }
 
     @Test
+    // All apps option is removed when the paperecut hit context menu flag is enabled.
+    @DisableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
     fun testLongPressAppsOption() {
         val allAppsStateWaiter = launcherActivity.createStateWaiter(LauncherState.ALL_APPS)
         launcherActivity.executeOnLauncher {
@@ -383,6 +401,191 @@ class WorkspaceLongPressOptionsTest {
         assertEquals(Intent.ACTION_PICK, intent.action)
         assertEquals("com.test", intent.`package`)
         assertTrue((intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) == 0)
+    }
+
+    @Test
+    // Disable the flag explicitly to test the legacy list.
+    @DisableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    @EnableFlags(FLAG_CONDO_PLANNER)
+    fun testAllContextMenuItemLabels_flagDisabled() {
+        whenever(homeScreenFilesProvider.canCreateNewFolder()).thenReturn(true)
+
+        launcherActivity.executeOnLauncher { launcher ->
+            val options = WorkspaceLongPressOptions.getAll(launcher)
+
+            // TODO(b/513324014): add paste option when [HomeScreenFilesUtils] can be mocked.
+            val expectedLabels =
+                listOf(
+                    launcher.getString(R.string.styles_wallpaper_button_text),
+                    launcher.getString(R.string.widget_button_text),
+                    launcher.getString(R.string.all_apps_button_label),
+                    launcher.getString(R.string.settings_folder_creation),
+                    launcher.getString(R.string.settings_home_organizer),
+                    launcher.getString(R.string.settings_button_text),
+                    launcher.getString(R.string.create_new_folder_button_text),
+                )
+
+            assertWithMessage(
+                    "Menu items should match legacy list exactly when the flag is disabled"
+                )
+                .that(options.map { it.label.getText(launcher) })
+                .containsExactlyElementsIn(expectedLabels)
+                .inOrder()
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    fun testAllContextMenuItemLabels() {
+        whenever(homeScreenFilesProvider.canCreateNewFolder()).thenReturn(true)
+
+        launcherActivity.executeOnLauncher { launcher ->
+            val options = WorkspaceLongPressOptions.getAll(launcher)
+
+            // TODO(b/513324014): add paste option when [HomeScreenFilesUtils] can be mocked.
+            val expectedLabels =
+                listOf(
+                    launcher.getString(R.string.create_new_folder_button_text),
+                    launcher.getString(R.string.browse_widgets),
+                    launcher.getString(R.string.styles_wallpaper_button_text),
+                    launcher.getString(R.string.notification_dot_on_app_icon),
+                    launcher.getString(R.string.add_new_apps_to_home_screen),
+                    launcher.getString(R.string.always_show_taskbar),
+                )
+
+            assertWithMessage("Menu should have expected items with the correct labels")
+                .that(options.map { it.label.getText(launcher) })
+                .containsExactlyElementsIn(expectedLabels)
+                .inOrder()
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    fun testNotificationDotToggle() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val option =
+                findOption(launcher, launcher.getString(R.string.notification_dot_on_app_icon))
+            assertWithMessage("Notification dot toggle should exist").that(option).isNotNull()
+            assertEquals(R.drawable.ic_notifications_unread_filled, option!!.iconResId)
+            assertEquals(R.string.notification_dot_on_app_icon, option.id)
+            assertEquals(SYSTEM_SHORTCUT, option.category)
+            assertEquals(IGNORE, option.eventId)
+            assertEquals(HOME_SETTING_TOGGLE_TYPE, option.type)
+
+            val toggleState = option.toggleState
+            assertWithMessage("ToggleState should be set").that(toggleState).isNotNull()
+            assertEquals(LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED, toggleState!!.enableEventId)
+            assertEquals(LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED, toggleState.disableEventId)
+
+            val initialVal = toggleState.isChecked()
+            assertEquals(
+                SettingsCache.INSTANCE.get(launcher)
+                    .getValue(SettingsCache.NOTIFICATION_BADGING_URI),
+                initialVal,
+            )
+
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+            SettingsCache.INSTANCE.get(launcher)
+                .onChange(true, SettingsCache.NOTIFICATION_BADGING_URI)
+            val newVal = toggleState.isChecked()
+            assertEquals(!initialVal, newVal)
+            assertEquals(
+                SettingsCache.INSTANCE.get(launcher)
+                    .getValue(SettingsCache.NOTIFICATION_BADGING_URI),
+                newVal,
+            )
+
+            // Restore
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+            SettingsCache.INSTANCE.get(launcher)
+                .onChange(true, SettingsCache.NOTIFICATION_BADGING_URI)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    fun testAddNewAppsToHomeScreenToggle() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val option =
+                findOption(launcher, launcher.getString(R.string.add_new_apps_to_home_screen))
+            assertWithMessage("Add new apps toggle should exist").that(option).isNotNull()
+            assertEquals(R.drawable.ic_apps, option!!.iconResId)
+            assertEquals(R.string.add_new_apps_to_home_screen, option.id)
+            assertEquals(SYSTEM_SHORTCUT, option.category)
+            assertEquals(IGNORE, option.eventId)
+            assertEquals(HOME_SETTING_TOGGLE_TYPE, option.type)
+
+            val toggleState = option.toggleState
+            assertWithMessage("ToggleState should be set").that(toggleState).isNotNull()
+            assertEquals(
+                LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED,
+                toggleState!!.enableEventId,
+            )
+            assertEquals(
+                LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED,
+                toggleState.disableEventId,
+            )
+
+            val initialVal = toggleState.isChecked()
+            assertEquals(
+                LauncherPrefs.get(launcher).get(LauncherPrefs.ADD_NEW_APPS_TO_HOME),
+                initialVal,
+            )
+
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+            val newVal = toggleState.isChecked()
+            assertEquals(!initialVal, newVal)
+            assertEquals(
+                LauncherPrefs.get(launcher).get(LauncherPrefs.ADD_NEW_APPS_TO_HOME),
+                newVal,
+            )
+
+            // Restore
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    fun testAlwaysShowTaskbarToggle() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val option = findOption(launcher, launcher.getString(R.string.always_show_taskbar))
+            assertWithMessage("Always show taskbar toggle should exist").that(option).isNotNull()
+            assertEquals(R.drawable.ic_visibility_filled, option!!.iconResId)
+            assertEquals(R.string.always_show_taskbar, option.id)
+            assertEquals(SYSTEM_SHORTCUT, option.category)
+            assertEquals(IGNORE, option.eventId)
+            assertEquals(HOME_SETTING_TOGGLE_TYPE, option.type)
+
+            val toggleState = option.toggleState
+            assertWithMessage("ToggleState should be set").that(toggleState).isNotNull()
+            assertEquals(
+                LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED,
+                toggleState!!.enableEventId,
+            )
+            assertEquals(
+                LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_DISABLED,
+                toggleState.disableEventId,
+            )
+
+            val initialVal = toggleState.isChecked()
+            assertEquals(
+                LauncherPrefs.get(launcher).get(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE),
+                initialVal,
+            )
+
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+            val newVal = toggleState.isChecked()
+            assertEquals(!initialVal, newVal)
+            assertEquals(
+                LauncherPrefs.get(launcher).get(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE),
+                newVal,
+            )
+
+            // Restore
+            option.popupAction.invoke(launcher, ItemInfo(), launcher.rootView)
+        }
     }
 
     private fun findOption(launcher: Launcher, label: String): PopupData? =

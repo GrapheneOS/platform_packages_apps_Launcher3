@@ -19,11 +19,13 @@ package com.android.launcher3.popup
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.View
 import android.widget.Toast
 import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
@@ -33,8 +35,14 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_CREATE_NEW_FOLDER_BUTTON_TAP_OR_LONGPRESS
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PASTE_BUTTON_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SETTINGS_BUTTON_TAP_OR_LONGPRESS
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WIDGETSTRAY_BUTTON_TAP_OR_LONGPRESS
@@ -46,6 +54,7 @@ import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCr
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
+import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 
@@ -54,6 +63,26 @@ object WorkspaceLongPressOptions {
 
     @JvmStatic
     fun getAll(ctx: Context): List<PopupData> = buildList {
+        if (Flags.enablePapercutHitContextMenuChanges()) {
+            addHomeScreenFilesOptions(ctx)
+            addWidgetsOption(ctx)
+            addWallpaperOption()
+            addNotificationDotToggle(ctx)
+            addAddNewAppsToggle(ctx)
+            addAlwaysShowTaskbarToggle(ctx)
+        } else {
+            addWallpaperOption()
+            addWidgetsOption(ctx)
+            addEditHomeScreenOption()
+            addAllAppsOption()
+            addFolderCreationOption()
+            addHomeOrganizerOption()
+            addSettingsOption()
+            addHomeScreenFilesOptions(ctx)
+        }
+    }
+
+    private fun MutableList<PopupData>.addWallpaperOption() {
         add(
             PopupData(
                 R.drawable.ic_palette,
@@ -64,11 +93,15 @@ object WorkspaceLongPressOptions {
                 startWallpaperPicker(ac, v)
             }
         )
+    }
+
+    private fun MutableList<PopupData>.addWidgetsOption(ctx: Context) {
         if (ctx.resources.getBoolean(R.bool.config_widgets_enabled)) {
             add(
                 PopupData(
                     R.drawable.ic_widget,
-                    R.string.widget_button_text,
+                    if (Flags.enablePapercutHitContextMenuChanges()) R.string.browse_widgets
+                    else R.string.widget_button_text,
                     SYSTEM_SHORTCUT,
                     LAUNCHER_WIDGETSTRAY_BUTTON_TAP_OR_LONGPRESS,
                 ) { ac, _, _ ->
@@ -76,6 +109,9 @@ object WorkspaceLongPressOptions {
                 }
             )
         }
+    }
+
+    private fun MutableList<PopupData>.addEditHomeScreenOption() {
         if (FeatureFlags.MULTI_SELECT_EDIT_MODE.get()) {
             add(
                 PopupData(
@@ -88,7 +124,9 @@ object WorkspaceLongPressOptions {
                 }
             )
         }
+    }
 
+    private fun MutableList<PopupData>.addAllAppsOption() {
         add(
             PopupData(
                 R.drawable.ic_apps,
@@ -102,7 +140,9 @@ object WorkspaceLongPressOptions {
                 }
             }
         )
+    }
 
+    private fun MutableList<PopupData>.addFolderCreationOption() {
         if (Flags.condoPlanner()) {
             add(
                 PopupData(
@@ -118,6 +158,11 @@ object WorkspaceLongPressOptions {
                         )
                 }
             )
+        }
+    }
+
+    private fun MutableList<PopupData>.addHomeOrganizerOption() {
+        if (Flags.condoPlanner()) {
             add(
                 PopupData(
                     R.drawable.condo_planner_icon,
@@ -137,7 +182,9 @@ object WorkspaceLongPressOptions {
                 }
             )
         }
+    }
 
+    private fun MutableList<PopupData>.addSettingsOption() {
         add(
             PopupData(
                 R.drawable.ic_setting,
@@ -156,7 +203,9 @@ object WorkspaceLongPressOptions {
                     )
             }
         )
+    }
 
+    private fun MutableList<PopupData>.addHomeScreenFilesOptions(ctx: Context) {
         HomeScreenFilesProvider.INSTANCE[ctx].run {
             if (ctx !is Launcher) {
                 return@run
@@ -188,6 +237,83 @@ object WorkspaceLongPressOptions {
                 )
             }
         }
+    }
+
+    private fun MutableList<PopupData>.addNotificationDotToggle(ctx: Context) {
+        add(
+            PopupData(
+                R.drawable.ic_notifications_unread_filled,
+                R.string.notification_dot_on_app_icon,
+                SYSTEM_SHORTCUT,
+                IGNORE,
+                HOME_SETTING_TOGGLE_TYPE,
+                PopupToggleState(
+                    isChecked = {
+                        SettingsCache.INSTANCE.get(ctx)
+                            .getValue(SettingsCache.NOTIFICATION_BADGING_URI)
+                    },
+                    enableEventId = LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED,
+                    disableEventId = LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED,
+                ),
+            ) { activityContext, _, _ ->
+                val context = activityContext.asContext()
+                val currentValue =
+                    SettingsCache.INSTANCE.get(context)
+                        .getValue(SettingsCache.NOTIFICATION_BADGING_URI)
+                Settings.Secure.putInt(
+                    context.contentResolver,
+                    SETTING_NOTIFICATION_BADGING,
+                    if (currentValue) 0 else 1,
+                )
+            }
+        )
+    }
+
+    private fun MutableList<PopupData>.addAddNewAppsToggle(ctx: Context) {
+        add(
+            PopupData(
+                R.drawable.ic_apps,
+                R.string.add_new_apps_to_home_screen,
+                SYSTEM_SHORTCUT,
+                IGNORE,
+                HOME_SETTING_TOGGLE_TYPE,
+                PopupToggleState(
+                    isChecked = { LauncherPrefs.get(ctx).get(LauncherPrefs.ADD_NEW_APPS_TO_HOME) },
+                    enableEventId = LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED,
+                    disableEventId = LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED,
+                ),
+            ) { activityContext, _, _ ->
+                val context = activityContext.asContext()
+                val currentValue =
+                    LauncherPrefs.get(context).get(LauncherPrefs.ADD_NEW_APPS_TO_HOME)
+                LauncherPrefs.get(context).put(LauncherPrefs.ADD_NEW_APPS_TO_HOME, !currentValue)
+            }
+        )
+    }
+
+    private fun MutableList<PopupData>.addAlwaysShowTaskbarToggle(ctx: Context) {
+        add(
+            PopupData(
+                R.drawable.ic_visibility_filled,
+                R.string.always_show_taskbar,
+                SYSTEM_SHORTCUT,
+                IGNORE,
+                HOME_SETTING_TOGGLE_TYPE,
+                PopupToggleState(
+                    isChecked = {
+                        LauncherPrefs.get(ctx).get(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE)
+                    },
+                    enableEventId = LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED,
+                    disableEventId = LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_DISABLED,
+                ),
+            ) { activityContext, _, _ ->
+                val context = activityContext.asContext()
+                val currentValue =
+                    LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE)
+                LauncherPrefs.get(context)
+                    .put(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE, !currentValue)
+            }
+        )
     }
 
     @JvmStatic
@@ -292,4 +418,7 @@ object WorkspaceLongPressOptions {
     private const val EXTRA_WALLPAPER_LAUNCH_SOURCE = "com.android.wallpaper.LAUNCH_SOURCE"
     private const val EXTRA_WALLPAPER_DESTINATION = "destination"
     private const val DESTINATION_WALLPAPER_CATEGORIES = "wallpaper_categories"
+    private const val SETTING_NOTIFICATION_BADGING = "notification_badging"
+
+    const val HOME_SETTING_TOGGLE_TYPE = "home_setting_toggle"
 }
