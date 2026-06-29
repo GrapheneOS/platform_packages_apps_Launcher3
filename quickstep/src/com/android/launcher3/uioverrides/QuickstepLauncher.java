@@ -197,6 +197,7 @@ import com.android.quickstep.RecentsAnimationDeviceState;
 import com.android.quickstep.RecentsModel;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskUtils;
+import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.split.SplitFromRunningTaskController;
@@ -333,6 +334,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mActionsView = findViewById(R.id.overview_actions_view);
         RecentsView<?, LauncherState> overviewPanel = getOverviewPanel();
         SystemUiProxy systemUiProxy = SystemUiProxy.INSTANCE.get(this);
+        TaskViewUtils taskViewUtils = TaskViewUtils.INSTANCE.get(this);
         if (com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers()) {
             mSplitFromRunningTaskController =
                     getActivityComponent().createSplitFromRunningTaskController();
@@ -341,7 +343,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                             getDepthController(), getStatsLogManager(),
                             systemUiProxy, RecentsModel.INSTANCE.get(this),
                             () -> onStateBack(), mLauncherUiState.getSplitScreenUiState(),
-                            new SplitScreenAppResolver(this), mSplitFromRunningTaskController);
+                            new SplitScreenAppResolver(this), mSplitFromRunningTaskController,
+                            taskViewUtils);
             mSplitFromRunningTaskController.init(mSplitSelectStateController);
         } else {
             mSplitSelectStateController =
@@ -349,12 +352,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                             getDepthController(), getStatsLogManager(),
                             systemUiProxy, RecentsModel.INSTANCE.get(this),
                             () -> onStateBack(), mLauncherUiState.getSplitScreenUiState(),
-                            new SplitScreenAppResolver(this), null);
+                            new SplitScreenAppResolver(this), null,
+                            taskViewUtils);
         }
         if (DesktopModeStatus.canEnterDesktopMode(this)) {
             mDesktopRecentsTransitionController = new DesktopRecentsTransitionController(
                     getStateManager(), systemUiProxy, getIApplicationThread(),
-                    getDepthController());
+                    getDepthController(), taskViewUtils);
         }
         EmptyRecentsMessageView emptyRecentsMessageView =
                 findViewById(R.id.empty_recents_message_view);

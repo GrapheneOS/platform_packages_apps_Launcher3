@@ -78,6 +78,7 @@ import com.android.quickstep.RecentsAnimationDeviceState;
 import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.RotationTouchHelper;
 import com.android.quickstep.TaskAnimationManager;
+import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.fallback.FallbackWindowRecentsView;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureLog;
@@ -134,7 +135,8 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
             int displayId,
-            DesktopVisibilityController desktopVisibilityController) {
+            DesktopVisibilityController desktopVisibilityController,
+            TaskViewUtils taskViewUtils) {
         super(context,
                 taskAnimationManager,
                 deviceState,
@@ -144,7 +146,8 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
                 inputConsumer,
                 msdlPlayerWrapper,
                 displayId,
-                desktopVisibilityController);
+                desktopVisibilityController,
+                taskViewUtils);
 
         mRecentsWindowManager = recentsWindowManager;
         mRunningOverHome = mGestureState.getRunningTask() != null

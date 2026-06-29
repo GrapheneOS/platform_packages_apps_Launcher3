@@ -60,7 +60,6 @@ import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 import static com.android.launcher3.views.FloatingIconView.SHAPE_PROGRESS_DURATION;
-import static com.android.quickstep.TaskViewUtils.findTaskViewToLaunch;
 import static com.android.quickstep.util.AnimUtils.clampToDuration;
 import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.quickstep.util.FloatingIconViewHelper.getFloatingIconView;
@@ -308,6 +307,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private final Interpolator mOpeningInterpolator;
 
     private final SystemUiProxy mSystemUiProxy;
+    private final TaskViewUtils mTaskViewUtils;
 
     private HomeVisibilityState.VisibilityChangeListener mHomeVisibilityChangeListener;
 
@@ -326,6 +326,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         mLauncher.addOnDeviceProfileChangeListener(this);
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(mLauncher);
+        mTaskViewUtils = TaskViewUtils.INSTANCE.get(mLauncher);
 
         if (ENABLE_SHELL_STARTING_SURFACE) {
             mCleanupTask.add(mSystemUiProxy.getStartingWindowListeners()
@@ -610,7 +611,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     protected boolean isLaunchingFromRecents(@NonNull View v,
             @Nullable AnimatedSurface[] surfaces, @Nullable TransitionInfo info) {
         return mLauncher.getStateManager().getState().isRecentsViewVisible
-                && findTaskViewToLaunch(mLauncher.getOverviewPanel(), v, surfaces, info) != null;
+                && mTaskViewUtils.findTaskViewToLaunch(
+                        mLauncher.getOverviewPanel(), v, surfaces, info) != null;
     }
 
     /**
@@ -625,7 +627,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             @NonNull RemoteAnimationTarget[] appTargets,
             @NonNull RemoteAnimationTarget[] wallpaperTargets,
             @NonNull RemoteAnimationTarget[] nonAppTargets, boolean launcherClosing) {
-        TaskViewUtils.composeRecentsLaunchAnimator(anim, v, appTargets, wallpaperTargets,
+        mTaskViewUtils.composeRecentsLaunchAnimator(anim, v, appTargets, wallpaperTargets,
                 nonAppTargets, launcherClosing, mLauncher.getStateManager(),
                 mLauncher.getOverviewPanel(), mLauncher.getDepthController(),
                 /* transitionInfo= */ null, /* appearedTaskId= */ INVALID_TASK_ID);

@@ -800,6 +800,7 @@ public abstract class RecentsView<
     @Inject TopTaskTracker mTopTaskTracker;
     @Inject VibratorWrapper mVibratorWrapper;
     @Inject RecentsOrientedState mOrientationState;
+    @Inject TaskViewUtils mTaskViewUtils;
 
     // Package-private for Dagger only, should not use directly
     @VisibleForTesting
@@ -1303,7 +1304,7 @@ public abstract class RecentsView<
                 returnToDesktop();
             }
         } else {
-            TaskViewUtils.composeRecentsLaunchAnimator(anim, taskView, apps, wallpaper, nonApps,
+            mTaskViewUtils.composeRecentsLaunchAnimator(anim, taskView, apps, wallpaper, nonApps,
                     true /* launcherClosing */, getStateManager(), this,
                     getDepthController(), transitionInfo, /* appearedTaskId= */ taskId);
         }

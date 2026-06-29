@@ -45,6 +45,7 @@ import com.android.quickstep.SystemDecorationChangeObserver;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.TaskOverlayFactory;
+import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.cuebar.data.CueBarInsightProvider;
 import com.android.quickstep.input.QuickstepKeyGestureEventsManager;
@@ -135,6 +136,9 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     FallbackActivityInterface getFallbackActivityInterface();
 
     LauncherActivityInterface getLauncherActivityInterface();
+
+    /** Returns the singleton utility class for TaskView operations. */
+    TaskViewUtils getTaskViewUtils();
 
     HandoffSuggestionRepository getHandoffSuggestionRepository();
 
