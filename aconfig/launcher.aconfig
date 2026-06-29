@@ -861,3 +861,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "redirect_appwidget_pick_intent_to_quickstep_launcher"
+  namespace: "launcher"
+  description: "Redirects the APPWIDGET_PICK intent to Quickstep Launcher."
+  bug: "527767748"
+  is_fixed_read_only: true
+}
