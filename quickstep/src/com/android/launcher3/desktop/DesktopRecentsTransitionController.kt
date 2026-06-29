@@ -42,6 +42,7 @@ class DesktopRecentsTransitionController(
     private val systemUiProxy: SystemUiProxy,
     private val appThread: IApplicationThread,
     private val depthController: DepthController<*, *>?,
+    private val taskViewUtils: TaskViewUtils,
 ) {
     private var desktopLaunchRunner: RemoteDesktopLaunchTransitionRunner? = null
 
@@ -68,6 +69,7 @@ class DesktopRecentsTransitionController(
                     animated,
                     stateManager,
                     depthController,
+                    taskViewUtils,
                 ) { result ->
                     this.desktopLaunchRunner = null
                     callback?.accept(result)
@@ -106,6 +108,7 @@ class DesktopRecentsTransitionController(
         private val animated: Boolean,
         private val stateManager: StateManager<*, *>,
         private val depthController: DepthController<*, *>?,
+        private val taskViewUtils: TaskViewUtils,
         private val successCallback: Consumer<Boolean>?,
     ) : RemoteTransitionStub() {
 
@@ -166,7 +169,7 @@ class DesktopRecentsTransitionController(
 
             MAIN_EXECUTOR.execute {
                 val animator =
-                    TaskViewUtils.composeRecentsDesktopLaunchAnimator(
+                    taskViewUtils.composeRecentsDesktopLaunchAnimator(
                         desktopTaskView,
                         stateManager,
                         depthController,

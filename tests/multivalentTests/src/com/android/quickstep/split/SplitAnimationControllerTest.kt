@@ -39,6 +39,7 @@ import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.SplitConfigurationOptions
+import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.split.SplitAnimationController.SplitLaunchKind
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.util.SplitCornerRadiusUtil
@@ -67,6 +68,7 @@ class SplitAnimationControllerTest {
     private val taskId2 = 10
 
     private val mockSplitSelectStateController: SplitSelectStateController = mock()
+    private val mockTaskViewUtils: TaskViewUtils = mock()
     // TaskView
     private val mockTaskView: TaskView = mock()
     private val mockSnapshotView: TaskThumbnailView = mock()
@@ -122,7 +124,8 @@ class SplitAnimationControllerTest {
         whenever(mockAppPairInfo.getFirstApp()).thenReturn(mockWorkspaceItemInfo1)
         whenever(mockAppPairInfo.getSecondApp()).thenReturn(mockWorkspaceItemInfo2)
 
-        splitAnimationController = SplitAnimationController(mockSplitSelectStateController)
+        splitAnimationController =
+            SplitAnimationController(mockSplitSelectStateController, mockTaskViewUtils)
     }
 
     @Test

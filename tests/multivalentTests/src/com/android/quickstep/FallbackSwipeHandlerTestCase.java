@@ -53,7 +53,8 @@ public class FallbackSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
                 mInputConsumerController,
                 mMSDLPlayerWrapper,
                 mContext.getDisplayId(),
-                mDesktopVisibilityController
+                mDesktopVisibilityController,
+                mTaskViewUtils
         );
     }
 

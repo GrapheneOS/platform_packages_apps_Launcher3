@@ -68,9 +68,11 @@ import android.os.Bundle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.Pair;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
+import android.window.WindowAnimationState;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -232,6 +234,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
     @Mock protected TaskView mCurrentPageTaskView;
     @Mock protected TaskView mNextPageTaskView;
     @Mock protected BaseContainerInterface.AnimationFactory mAnimationFactory;
+    @Mock protected TaskViewUtils mTaskViewUtils;
 
     @Before
     public void setUpAnimationTargets() {
@@ -249,6 +252,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 new RemoteAnimationTarget[] {mRemoteAnimationTarget},
                 /* homeContentInsets= */ new Rect(),
                 extras);
+        when(mTaskViewUtils.extractTargetsAndStates(any(), anyLong(), any())).thenReturn(
+                new Pair<>(new RemoteAnimationTarget[0], new WindowAnimationState[0]));
     }
 
     @Before

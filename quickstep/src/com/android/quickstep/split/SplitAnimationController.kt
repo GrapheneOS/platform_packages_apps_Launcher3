@@ -83,7 +83,10 @@ import java.util.function.Supplier
  * Utils class to help run animations for initiating split screen from launcher. Will be expanded
  * with future refactors. Works in conjunction with the state stored in [SplitSelectStateController]
  */
-class SplitAnimationController(val splitSelectStateController: SplitSelectStateController) {
+class SplitAnimationController(
+    val splitSelectStateController: SplitSelectStateController,
+    private val taskViewUtils: TaskViewUtils,
+) {
     companion object {
         private const val TAG = "SplitAnimationController"
 
@@ -592,7 +595,7 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         t: Transaction,
         finishCallback: Runnable,
     ) {
-        TaskViewUtils.composeRecentsSplitLaunchAnimator(
+        taskViewUtils.composeRecentsSplitLaunchAnimator(
             launchingTaskView,
             stateManager,
             depthController,
@@ -618,7 +621,7 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
         depthController: DepthController<*, *>?,
         finishCallback: Runnable,
     ) {
-        TaskViewUtils.composeRecentsSplitLaunchAnimatorLegacy(
+        taskViewUtils.composeRecentsSplitLaunchAnimatorLegacy(
             launchingTaskView,
             initialTaskId,
             secondTaskId,
@@ -634,18 +637,14 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
     /**
      * There are 6 app pair launch scenarios
      *
-     *  1 Successfully launch both apps
-     *  2 Neither apps launch because both are paused
-     *  3 Launch first app because second is paused
-     *  4 Launch second app because first is paused
-     *  5 First app is paused and second app is in Pip
-     *  6 Second app is paused and first app is in Pip
+     * 1 Successfully launch both apps 2 Neither apps launch because both are paused 3 Launch first
+     * app because second is paused 4 Launch second app because first is paused 5 First app is
+     * paused and second app is in Pip 6 Second app is paused and first app is in Pip
      *
-     * 1 (happy path), 3, 4 are normal split launch animations
-     * 2 is handled upstream at click where we  show a toast saying app pair is unavailable.
-     * 3, 4 we launch the split pair and the half where the app is paused a system dialog shows up
-     *   asking if user wants to unpause the app.
-     * 5 and 6 are when the system gives us only a single fullscreen system dialog to animate.
+     * 1 (happy path), 3, 4 are normal split launch animations 2 is handled upstream at click where
+     * we show a toast saying app pair is unavailable. 3, 4 we launch the split pair and the half
+     * where the app is paused a system dialog shows up asking if user wants to unpause the app. 5
+     * and 6 are when the system gives us only a single fullscreen system dialog to animate.
      */
     enum class SplitLaunchKind {
         /** Launching both apps in split-screen mode. Refers to 1 above. */

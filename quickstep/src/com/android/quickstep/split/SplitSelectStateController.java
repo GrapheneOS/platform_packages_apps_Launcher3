@@ -110,6 +110,7 @@ import com.android.quickstep.RecentsModel;
 import com.android.quickstep.RemoteAnimationTargets;
 import com.android.quickstep.SplitSelectionListener;
 import com.android.quickstep.SystemUiProxy;
+import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ExternalDisplaysKt;
 import com.android.quickstep.util.GroupTask;
@@ -229,7 +230,8 @@ public class SplitSelectStateController {
             StatsLogManager statsLogManager, SystemUiProxy systemUiProxy, RecentsModel recentsModel,
             @Nullable Runnable activityBackCallback, SplitScreenUiState splitScreenUiState,
             SplitScreenAppResolver splitScreenAppResolver,
-            @Nullable SplitFromRunningTaskController splitFromRunningTaskController) {
+            @Nullable SplitFromRunningTaskController splitFromRunningTaskController,
+            TaskViewUtils taskViewUtils) {
         mContainer = container;
         mStatsLogManager = statsLogManager;
         mSystemUiProxy = systemUiProxy;
@@ -237,7 +239,7 @@ public class SplitSelectStateController {
         mDepthController = depthController;
         mRecentTasksModel = recentsModel;
         mActivityBackCallback = activityBackCallback;
-        mSplitAnimationController = new SplitAnimationController(this);
+        mSplitAnimationController = new SplitAnimationController(this, taskViewUtils);
         mAppPairsController = new AppPairsController(mContainer, this, statsLogManager);
         mSplitSelectDataHolder = new SplitSelectDataHolder(
                 mContainer.asContext(), splitScreenUiState);

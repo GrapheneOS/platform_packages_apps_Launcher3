@@ -84,7 +84,8 @@ public class LauncherSwipeHandlerV2TestCase extends AbsSwipeUpHandlerTestCase<
                 mInputConsumerController,
                 mMSDLPlayerWrapper,
                 mContext.getDisplayId(),
-                mDesktopVisibilityController);
+                mDesktopVisibilityController,
+                mTaskViewUtils);
     }
 
     @NonNull

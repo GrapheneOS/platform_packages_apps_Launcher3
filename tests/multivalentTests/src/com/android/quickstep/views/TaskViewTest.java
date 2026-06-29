@@ -44,6 +44,7 @@ import com.android.launcher3.util.SandboxContext;
 import com.android.quickstep.DaggerTaskViewTestComponent;
 import com.android.quickstep.FullscreenDrawParams;
 import com.android.quickstep.TaskOverlayFactory;
+import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.task.thumbnail.TaskContentView;
 import com.android.quickstep.util.BorderAnimator;
 
@@ -83,6 +84,8 @@ public class TaskViewTest {
     private RecentsView<?, ?> mRecentsView;
     @Mock
     private FullscreenDrawParams mThumbnailFullscreenParams;
+    @Mock
+    private TaskViewUtils mTaskViewUtils;
 
     private TestTaskView mTaskView;
 
@@ -91,7 +94,7 @@ public class TaskViewTest {
         mApp.initDaggerComponent(
                 DaggerTaskViewTestComponent.builder().bindRecentsModel(mockRecentsModel()));
         mTaskView = new TestTaskView(mApp, mFocusAnimator, mHoverAnimator,
-                mThumbnailFullscreenParams);
+                mThumbnailFullscreenParams, mTaskViewUtils);
         doReturn(mTaskContentView).when(mTaskContainer).getTaskContentView();
         mTaskView.setTaskContainers(Collections.singletonList(mTaskContainer));
         mTaskView.setRecentsView(mRecentsView);
@@ -242,9 +245,11 @@ public class TaskViewTest {
 
     private static class TestTaskView extends TaskView {
         private TestTaskView(Context context, BorderAnimator focusAnimator,
-                BorderAnimator hoverAnimator, FullscreenDrawParams thumbnailParams) {
+                BorderAnimator hoverAnimator, FullscreenDrawParams thumbnailParams,
+                TaskViewUtils taskViewUtils) {
             super(context, /* attrs= */ null, /* defStyleAtt= */ 0, /* defStyleRes= */ 0,
                     focusAnimator, hoverAnimator, TaskViewType.SINGLE, thumbnailParams);
+            this.taskViewUtils = taskViewUtils;
         }
 
         private void setRecentsView(RecentsView<?, ?> recentsView) {

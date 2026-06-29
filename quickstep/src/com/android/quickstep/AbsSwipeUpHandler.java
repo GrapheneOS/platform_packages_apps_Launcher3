@@ -65,7 +65,6 @@ import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED
 import static com.android.quickstep.GestureState.STATE_RECENTS_SCROLLING_FINISHED;
 import static com.android.quickstep.GestureState.displaySupportsHomeGesture;
 import static com.android.quickstep.MultiStateCallback.DEBUG_STATES;
-import static com.android.quickstep.TaskViewUtils.extractTargetsAndStates;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.EXPECTING_TASK_APPEARED;
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.ON_INVALID_STATE_REACHED;
 import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHOLD;
@@ -364,6 +363,7 @@ public abstract class AbsSwipeUpHandler<
     protected int mDeferLifecycleOnDestroyFlags = HANDLER_VALID;
 
     protected TaskAnimationManager mTaskAnimationManager;
+    protected final TaskViewUtils mTaskViewUtils;
     // Either RectFSpringAnim (if animating home) or ObjectAnimator (from mCurrentShift) otherwise
     private RunningWindowAnim[] mRunningWindowAnim;
     // Possible second animation running at the same time as mRunningWindowAnim
@@ -440,8 +440,10 @@ public abstract class AbsSwipeUpHandler<
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
             int displayId,
-            DesktopVisibilityController desktopVisibilityController) {
+            DesktopVisibilityController desktopVisibilityController,
+            TaskViewUtils taskViewUtils) {
         super(context, gestureState, rotationTouchHelper);
+        mTaskViewUtils = taskViewUtils;
         mContainerInterface = gestureState.getContainerInterface();
         mContextInitListener =
                 mContainerInterface.createActivityInitListener(this::onActivityInit);
@@ -2221,7 +2223,7 @@ public abstract class AbsSwipeUpHandler<
         }
 
         Pair<RemoteAnimationTarget[], WindowAnimationState[]> targetsAndStates =
-                extractTargetsAndStates(
+                mTaskViewUtils.extractTargetsAndStates(
                         mRemoteTargetHandles, timestamp, velocityPxPerMs);
         mRecentsAnimationController.handOffAnimation(
                 targetsAndStates.first, targetsAndStates.second);

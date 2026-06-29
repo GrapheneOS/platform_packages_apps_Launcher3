@@ -33,7 +33,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_O
 import static com.android.launcher3.util.WallpaperThemeManager.setWallpaperDependentTheme;
 import static com.android.quickstep.OverviewComponentObserver.startHomeIntentSafely;
 import static com.android.quickstep.TaskUtils.taskIsATargetWithMode;
-import static com.android.quickstep.TaskViewUtils.createRecentsWindowAnimator;
 import static com.android.quickstep.fallback.RecentsState.BACKGROUND_APP;
 
 import android.animation.Animator;
@@ -153,6 +152,7 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
     private void setupViews() {
         getTheme().applyStyle(R.style.OverviewBlurFallbackStyle, true);
         SystemUiProxy systemUiProxy = SystemUiProxy.INSTANCE.get(this);
+        TaskViewUtils taskViewUtils = TaskViewUtils.INSTANCE.get(this);
         // SplitSelectStateController needs to be created before setContentView()
         if (Flags.consolidateSplitKeyboardShortcutControllers()) {
             SplitFromRunningTaskController splitFromRunningTaskController =
@@ -162,7 +162,8 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
                             null /* depthController */, getStatsLogManager(),
                             systemUiProxy, RecentsModel.INSTANCE.get(this),
                             null /*activityBackCallback*/, new SplitScreenUiState(),
-                            new SplitScreenAppResolver(this), splitFromRunningTaskController);
+                            new SplitScreenAppResolver(this), splitFromRunningTaskController,
+                            taskViewUtils);
             splitFromRunningTaskController.init(mSplitSelectStateController);
         } else {
             mSplitSelectStateController =
@@ -170,7 +171,8 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
                             null /* depthController */, getStatsLogManager(),
                             systemUiProxy, RecentsModel.INSTANCE.get(this),
                             null /*activityBackCallback*/, new SplitScreenUiState(),
-                            new SplitScreenAppResolver(this), null);
+                            new SplitScreenAppResolver(this), null,
+                            taskViewUtils);
         }
         // Setup root and child views
         inflateRootView(R.layout.fallback_recents_activity);
@@ -187,7 +189,7 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         if (DesktopModeStatus.canEnterDesktopMode(this)) {
             mDesktopRecentsTransitionController = new DesktopRecentsTransitionController(
                     getStateManager(), systemUiProxy, getIApplicationThread(),
-                    null /* depthController */
+                    null /* depthController */, taskViewUtils
             );
         }
         mFallbackRecentsView.init(mActionsView,
@@ -369,7 +371,8 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         AnimatorSet target = new AnimatorSet();
         boolean activityClosing = taskIsATargetWithMode(appTargets, getTaskId(), MODE_CLOSING);
         PendingAnimation pa = new PendingAnimation(RECENTS_LAUNCH_DURATION);
-        createRecentsWindowAnimator(recentsView, taskView, !activityClosing, appTargets,
+        TaskViewUtils.INSTANCE.get(this).createRecentsWindowAnimator(
+                recentsView, taskView, !activityClosing, appTargets,
                 wallpaperTargets, nonAppTargets, /* depthController= */ null,
                 /* transitionInfo= */ null, /* appearedTaskId= */ INVALID_TASK_ID, pa);
         target.play(pa.buildAnim());

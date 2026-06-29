@@ -34,8 +34,6 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
 import android.widget.RemoteViews
@@ -43,7 +41,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.AppFilter
-import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.icons.IconCache
@@ -102,11 +99,9 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @MockUser(userType = UserType.MAIN)
 @OptIn(ExperimentalCoroutinesApi::class)
-@EnableFlags(Flags.FLAG_SHOW_CREATE_WIDGET_BTN_IN_PICKER)
 @SkipOnDeviceless // Can't mock PinItemRequest in robolectric.
 class WidgetsRepositoryImplTest {
     @get:Rule val limitDevicesRule = LimitDevicesRule()
-    @get:Rule val setFlagsRule = SetFlagsRule()
     @get:Rule val mockitoRule: MockitoRule = MockitoJUnit.rule()
 
     @get:Rule val context = SandboxApplication()

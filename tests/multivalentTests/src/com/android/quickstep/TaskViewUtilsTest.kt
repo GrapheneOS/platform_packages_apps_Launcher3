@@ -20,6 +20,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.content.ComponentName
 import android.content.Intent
 import android.os.UserHandle
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
@@ -27,13 +28,16 @@ import android.window.TransitionInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.launcher3.display.DisplayController
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewUtils
 import com.android.quickstep.views.TaskView
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.shared.compat.AnimatedSurface
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,11 +85,14 @@ class TaskViewUtilsTest {
         }
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val mockDisplayController: DisplayController = mock()
+    private val mockDesktopState = FakeDesktopState()
+    private val taskViewUtils = TaskViewUtils(mockDisplayController, mockDesktopState)
 
     @Test
     fun findTaskViewToLaunch_viewIsVisibleTaskView_returnsTaskView() {
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 visibleTaskView,
                 /* surfaces= */ null,
@@ -97,7 +104,7 @@ class TaskViewUtilsTest {
     @Test
     fun findTaskViewToLaunch_viewIsInvisibleTaskView_returnsNull() {
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 invisibleTaskView,
                 /* surfaces= */ null,
@@ -116,7 +123,7 @@ class TaskViewUtilsTest {
         val view = View(context).apply { tag = itemInfo }
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 view,
                 /* surfaces= */ null,
@@ -135,7 +142,7 @@ class TaskViewUtilsTest {
         val view = View(context).apply { tag = itemInfo }
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 view,
                 /* surfaces= */ null,
@@ -155,7 +162,7 @@ class TaskViewUtilsTest {
         val view = View(context).apply { tag = itemInfo }
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 view,
                 /* surfaces= */ null,
@@ -174,7 +181,7 @@ class TaskViewUtilsTest {
         val surfaces = arrayOf(surface)
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 surfaces,
@@ -193,7 +200,7 @@ class TaskViewUtilsTest {
         val surfaces = arrayOf(surface)
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 surfaces,
@@ -209,7 +216,7 @@ class TaskViewUtilsTest {
         val transitionInfo = createTransitionInfo(listOf(change))
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 /* surfaces= */ null,
@@ -225,7 +232,7 @@ class TaskViewUtilsTest {
         val transitionInfo = createTransitionInfo(listOf(change))
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 /* surfaces= */ null,
@@ -241,7 +248,7 @@ class TaskViewUtilsTest {
         val transitionInfo = createTransitionInfo(listOf(change))
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 /* surfaces= */ null,
@@ -257,7 +264,7 @@ class TaskViewUtilsTest {
         val transitionInfo = createTransitionInfo(listOf(change))
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 View(context),
                 /* surfaces= */ null,
@@ -271,13 +278,51 @@ class TaskViewUtilsTest {
         val view = View(context)
 
         val result =
-            TaskViewUtils.findTaskViewToLaunch(
+            taskViewUtils.findTaskViewToLaunch(
                 recentsView,
                 view,
                 /* surfaces= */ null,
                 /* info= */ null,
             )
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun isLaunchingHome_notDesktopTaskView_returnsFalse() {
+        val taskView = mock<TaskView>()
+
+        assertThat(taskViewUtils.isLaunchingHome(taskView)).isFalse()
+    }
+
+    @Test
+    fun isLaunchingHome_desktopTaskViewNotAllTasksMinimized_returnsFalse() {
+        val desktopTaskView = mock<DesktopTaskView> { on { areAllTasksMinimized() } doReturn false }
+
+        assertThat(taskViewUtils.isLaunchingHome(desktopTaskView)).isFalse()
+    }
+
+    @Test
+    fun isLaunchingHome_desktopTaskViewMinimizedButNotShowHomeBehind_returnsFalse() {
+        val desktopTaskView =
+            mock<DesktopTaskView> {
+                on { areAllTasksMinimized() } doReturn true
+                on { displayId } doReturn DEFAULT_DISPLAY
+            }
+        mockDesktopState.shouldShowHomeBehindDesktop = false
+
+        assertThat(taskViewUtils.isLaunchingHome(desktopTaskView)).isFalse()
+    }
+
+    @Test
+    fun isLaunchingHome_desktopTaskViewMinimizedAndShowHomeBehind_returnsTrue() {
+        val desktopTaskView =
+            mock<DesktopTaskView> {
+                on { areAllTasksMinimized() } doReturn true
+                on { displayId } doReturn DEFAULT_DISPLAY
+            }
+        mockDesktopState.shouldShowHomeBehindDesktop = true
+
+        assertThat(taskViewUtils.isLaunchingHome(desktopTaskView)).isTrue()
     }
 
     private fun createRunningTaskInfo(taskId: Int): RunningTaskInfo {

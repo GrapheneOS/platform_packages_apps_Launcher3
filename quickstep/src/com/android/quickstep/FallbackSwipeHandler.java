@@ -121,7 +121,8 @@ public class FallbackSwipeHandler extends
             InputConsumerController inputConsumer,
             MSDLPlayerWrapper msdlPlayerWrapper,
             int displayId,
-            DesktopVisibilityController desktopVisibilityController) {
+            DesktopVisibilityController desktopVisibilityController,
+            TaskViewUtils taskViewUtils) {
         super(context,
                 taskAnimationManager,
                 deviceState,
@@ -131,7 +132,8 @@ public class FallbackSwipeHandler extends
                 inputConsumer,
                 msdlPlayerWrapper,
                 displayId,
-                desktopVisibilityController);
+                desktopVisibilityController,
+                taskViewUtils);
 
         mRunningOverHome = mGestureState.getRunningTask() != null
                 && mGestureState.getRunningTask().isHomeTask();
