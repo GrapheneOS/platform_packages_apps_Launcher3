@@ -233,6 +233,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         if (mIsOnResumeActivityListenerClosable != null) {
             mIsOnResumeActivityListenerClosable.close();
         }
+        mLauncherPauseProgress.cancelAnimation();
+        mTaskbarInAppDisplayProgress.cancelAnimation();
         super.onDestroy();
         mTaskbarLauncherStateController.onDestroy();
 
