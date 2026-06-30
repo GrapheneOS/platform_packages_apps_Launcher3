@@ -73,7 +73,11 @@ public final class Workspace extends Home {
 
     Workspace(LauncherInstrumentation launcher) {
         super(launcher);
-        mHotseat = launcher.waitForLauncherObject("hotseat");
+        if (launcher.getLauncherProcessInfo().isTaskbarShownOnHome()) {
+            mHotseat = null;
+        } else {
+            mHotseat = launcher.waitForLauncherObject("hotseat");
+        }
     }
 
     /**
@@ -197,6 +201,7 @@ public final class Workspace extends Home {
     public Qsb getQsb() {
         try (LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("get the home qsb")) {
+            assertNotNull("Hotseat is not available (Taskbar might be shown on home)", mHotseat);
             return new HomeQsb(mLauncher, mHotseat);
         }
     }
@@ -305,7 +310,8 @@ public final class Workspace extends Home {
      *                    than or equal to 0.
      */
     public void dragIcon(HomeAppIcon homeAppIcon, int pageDelta) {
-        if (mHotseat.getVisibleBounds().height() > mHotseat.getVisibleBounds().width()) {
+        if (mHotseat != null
+                && mHotseat.getVisibleBounds().height() > mHotseat.getVisibleBounds().width()) {
             throw new UnsupportedOperationException(
                     "dragIcon does NOT support dragging when the hotseat is on the side.");
         }
@@ -342,6 +348,7 @@ public final class Workspace extends Home {
 
     @NonNull
     public HomeAppIcon getHotseatAppIcon(String appName) {
+        assertNotNull("Hotseat is not available (Taskbar might be shown on home)", mHotseat);
         return new WorkspaceAppIcon(mLauncher, mLauncher.waitForObjectInContainer(
                 mHotseat, AppIcon.getAppIconSelector(appName, mLauncher)));
     }
@@ -354,6 +361,7 @@ public final class Workspace extends Home {
      */
     @NonNull
     public HomeAppIcon getHotseatAppIcon(int cellInd) {
+        assertNotNull("Hotseat is not available (Taskbar might be shown on home)", mHotseat);
         List<UiObject2> icons = mHotseat.findObjects(AppIcon.getAnyAppIconSelector());
         final Point center = getHotseatCellCenter(mLauncher, cellInd);
         return icons.stream()
