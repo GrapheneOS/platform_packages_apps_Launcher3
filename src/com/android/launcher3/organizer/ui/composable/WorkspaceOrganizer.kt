@@ -83,12 +83,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.core.view.size
+import com.android.internal.annotations.VisibleForTesting
+import com.android.launcher3.CellLayout
 import com.android.launcher3.Flags
+import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.organizer.ui.viewmodel.DragAndDropWorkspaceState
@@ -156,12 +161,7 @@ fun WorkspaceOrganizer(
 
     Scaffold(
         containerColor = Color.Transparent,
-        modifier =
-            Modifier.fillMaxSize().graphicsLayer {
-                scaleX = MIN_SCALE + (SCALE_RANGE * entryProgress)
-                scaleY = MIN_SCALE + (SCALE_RANGE * entryProgress)
-                alpha = entryProgress
-            },
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = entryProgress },
         floatingActionButton = {
             if (uiState.pages.size > 1) {
                 Box(modifier = Modifier.graphicsLayer { alpha = organizerChromeAlpha() }) {
@@ -242,26 +242,18 @@ private fun WorkspaceOrganizerContent(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val containerSizePx =
-            Size(
-                width = with(density) { maxWidth.toPx() },
-                height = with(density) { maxHeight.toPx() },
-            )
+        val containerSizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+        val targetPageDimensions = calculateTargetPageDimensions(containerSizePx)
         val topPaddingPx = with(density) { padding.calculateTopPadding().toPx() }
-        val layoutMetrics =
-            remember(density) {
-                LayoutMetrics(
-                    pageWidth =
-                        with(density) { WorkspaceOrganizerDimens.workspacePageWidth.toPx() },
-                    pageHeight =
-                        with(density) { WorkspaceOrganizerDimens.workspacePageHeight.toPx() },
-                    contentHorizontalPadding =
-                        with(density) { WorkspaceOrganizerDimens.contentHorizontalPadding.toPx() },
-                    contentVerticalPadding =
-                        with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() },
-                    spacing =
-                        with(density) { WorkspaceOrganizerDimens.workspaceOrganizerSpacing.toPx() },
-                )
+
+        val pageWidth =
+            remember(maxWidth) {
+                val gridWidth = maxWidth - WorkspaceOrganizerDimens.contentHorizontalPadding * 2
+                (gridWidth - WorkspaceOrganizerDimens.workspaceOrganizerSpacing) / 2
+            }
+        val pageHeight =
+            remember(pageWidth, targetPageDimensions.aspectRatio) {
+                pageWidth / targetPageDimensions.aspectRatio
             }
         val dragAndDropState = remember { DragAndDropWorkspaceState() }
 
@@ -289,6 +281,8 @@ private fun WorkspaceOrganizerContent(
             val selectedPageId = uiState.selectedPageId
             val displayPages = dragAndDropState.getDisplayPages(uiState.pages)
             itemsIndexed(displayPages, key = { _, item -> item.pageId }) { index, item ->
+                val focusedPageIndex =
+                    uiState.pages.indexOfFirst { it.pageId == selectedPageId }.coerceAtLeast(0)
                 WorkspaceOrganizerPage(
                     page = item,
                     isSelected = item.pageId == selectedPageId,
@@ -297,18 +291,19 @@ private fun WorkspaceOrganizerContent(
                     onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
                     onClick = { onSelectPage(item.pageId) },
                     organizerChromeAlpha = organizerChromeAlpha,
+                    pageWidth = pageWidth,
+                    pageHeight = pageHeight,
                     modifier =
-                        Modifier.carouselToGridTransition(
+                        Modifier.graphicsLayer {
+                                alpha = if (index == focusedPageIndex) 1f else progress()
+                            }
+                            .carouselToGridTransition(
                                 index = index,
-                                focusedPageIndex = {
-                                    uiState.pages
-                                        .indexOfFirst { it.pageId == selectedPageId }
-                                        .coerceAtLeast(0)
-                                },
+                                focusedPageIndex = { focusedPageIndex },
                                 progress = progress,
                                 containerSizePx = containerSizePx,
                                 topPaddingPx = topPaddingPx,
-                                layoutMetrics = layoutMetrics,
+                                targetPageDimensions = targetPageDimensions,
                             )
                             .then(
                                 if (index == 0) {
@@ -333,6 +328,8 @@ private fun WorkspaceOrganizerContent(
                     progress = progress,
                     organizerChromeAlpha = organizerChromeAlpha,
                     onAddClick = onNavigateToSpaceCreator,
+                    pageWidth = pageWidth,
+                    pageHeight = pageHeight,
                 )
             }
         }
@@ -413,11 +410,13 @@ fun LazyGridItemScope.reorderableItem(
 
 /** Consolidates layout and visual styling for a workspace page container. */
 private fun Modifier.workspacePageContainer(
+    pageWidth: Dp,
+    pageHeight: Dp,
     backgroundColor: Color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
     organizerChromeAlpha: () -> Float = { 1f },
 ) =
-    this.width(WorkspaceOrganizerDimens.workspacePageWidth)
-        .height(WorkspaceOrganizerDimens.workspacePageHeight)
+    this.width(pageWidth)
+        .height(pageHeight)
         .background(
             color = backgroundColor.copy(alpha = backgroundColor.alpha * organizerChromeAlpha()),
             shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
@@ -458,6 +457,8 @@ private fun WorkspaceOrganizerPage(
     onUnloadBitmap: () -> Unit,
     onClick: () -> Unit,
     organizerChromeAlpha: () -> Float,
+    pageWidth: Dp,
+    pageHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -470,6 +471,8 @@ private fun WorkspaceOrganizerPage(
         modifier =
             modifier
                 .workspacePageContainer(
+                    pageWidth = pageWidth,
+                    pageHeight = pageHeight,
                     backgroundColor =
                         if (isSelectable) {
                             WorkspaceOrganizerDimens.workspacePageBackgroundColor
@@ -531,6 +534,8 @@ private fun WorkspaceOrganizerAddPage(
     progress: () -> Float,
     organizerChromeAlpha: () -> Float,
     onAddClick: () -> Unit,
+    pageWidth: Dp,
+    pageHeight: Dp,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -540,6 +545,8 @@ private fun WorkspaceOrganizerAddPage(
                     alpha = currentProgress
                 }
                 .workspacePageContainer(
+                    pageWidth = pageWidth,
+                    pageHeight = pageHeight,
                     backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor,
                     organizerChromeAlpha = organizerChromeAlpha,
                 )
@@ -793,82 +800,46 @@ fun Modifier.carouselToGridTransition(
     progress: () -> Float,
     containerSizePx: Size,
     topPaddingPx: Float,
-    layoutMetrics: LayoutMetrics,
-): Modifier {
-    return this.graphicsLayer {
+    targetPageDimensions: TargetPageDimensions,
+): Modifier =
+    this.graphicsLayer {
         val currentProgress = progress()
+        val remaining = 1f - currentProgress
         val currentFocusedPageIndex = focusedPageIndex()
 
         val screenWidth = containerSizePx.width
-        val screenHeight = containerSizePx.height
-        val topPadding = topPaddingPx + layoutMetrics.contentVerticalPadding
 
-        // 1. Grid coordinates computation
-        // The columns are fixed to 2. Determine column/row based on the items index.
+        val contentHorizontalPadding = WorkspaceOrganizerDimens.contentHorizontalPadding.toPx()
+        val contentVerticalPadding = WorkspaceOrganizerDimens.contentVerticalPadding.toPx()
+        val spacing = WorkspaceOrganizerDimens.workspaceOrganizerSpacing.toPx()
+
+        val topPadding = topPaddingPx + contentVerticalPadding
+
         val col = index % 2
         val row = index / 2
 
-        val gridWidth = screenWidth - layoutMetrics.contentHorizontalPadding * 2
-        val columnWidth = (gridWidth - layoutMetrics.spacing) / 2
+        val gridWidth = screenWidth - contentHorizontalPadding * 2
+        val columnWidth = (gridWidth - spacing) / 2
 
-        // Grid target top-left position
-        val slotLeftX =
-            layoutMetrics.contentHorizontalPadding + col * (columnWidth + layoutMetrics.spacing)
-        val slotTopY = topPadding + row * (layoutMetrics.pageHeight + layoutMetrics.spacing)
+        val slotLeftX = contentHorizontalPadding + col * (columnWidth + spacing)
+        val slotTopY = topPadding + row * (size.height + spacing)
 
-        // Grid target center position (where the card should anchor when fully transitioned)
-        val slotCenterX = slotLeftX + layoutMetrics.pageWidth / 2
-        val slotCenterY = slotTopY + layoutMetrics.pageHeight / 2
+        val slotCenterX = slotLeftX + size.width / 2
+        val slotCenterY = slotTopY + size.height / 2
 
-        // 2. Carousel coordinates computation
-        // At progress = 0, the pages are arranged side-by-side in a horizontal carousel layout.
-        // We align the current focused page at the screen center, offset other pages horizontally.
-        val screenCenterX = screenWidth / 2
-        val screenCenterY = screenHeight / 2
+        val carouselCenterX =
+            targetPageDimensions.centerX + (index - currentFocusedPageIndex) * screenWidth
+        val carouselCenterY = targetPageDimensions.centerY
 
-        val carouselCenterX = screenCenterX + (index - currentFocusedPageIndex) * screenWidth
-        val carouselCenterY = screenCenterY
-
-        // 3. Size scale calculation
-        // Pages zoom out from matching the full screen dimensions to grid cell dimensions.
-        val targetScaleX = lerp(screenWidth / layoutMetrics.pageWidth, 1f, currentProgress)
-        val targetScaleY = lerp(screenHeight / layoutMetrics.pageHeight, 1f, currentProgress)
-
-        // 4. Position translation interpolation
-        // Linear interpolation of page centers between carousel mode (0f) and grid mode (1f).
-        val targetCenterX = lerp(carouselCenterX, slotCenterX, currentProgress)
-        val targetCenterY = lerp(carouselCenterY, slotCenterY, currentProgress)
-
-        // Convert the target center coordinates to layout translation offsets relative to the grid
-        // slot.
-        val translationX = targetCenterX - slotCenterX
-        val translationY = targetCenterY - slotCenterY
-
-        // 5. Alpha curve calculations
-        // The selected page remains opaque throughout the entry animation.
-        // Non-selected pages fade in 0% to 100% linearly over the entire transition duration
-        val alpha = if (index == currentFocusedPageIndex) 1f else currentProgress
-
-        this.scaleX = targetScaleX
-        this.scaleY = targetScaleY
-        this.translationX = translationX
-        this.translationY = translationY
-        this.alpha = alpha
+        scaleX = lerp(targetPageDimensions.width / size.width, 1f, currentProgress)
+        scaleY = lerp(targetPageDimensions.height / size.height, 1f, currentProgress)
+        translationX = (carouselCenterX - slotCenterX) * remaining
+        translationY = (carouselCenterY - slotCenterY) * remaining
     }
-}
 
 private fun lerp(start: Float, stop: Float, fraction: Float): Float {
     return start + fraction * (stop - start)
 }
-
-/** Pre-calculated pixel dimensions used to optimize transition modifier rendering. */
-data class LayoutMetrics(
-    val pageWidth: Float,
-    val pageHeight: Float,
-    val contentHorizontalPadding: Float,
-    val contentVerticalPadding: Float,
-    val spacing: Float,
-)
 
 // Private transition constants
 private const val ORGANIZER_SPRING_DAMPING = 0.8f
@@ -877,7 +848,61 @@ private const val ORGANIZER_SPRING_STIFFNESS = 800f
 private fun <T> organizerSpringSpec(): SpringSpec<T> =
     spring(dampingRatio = ORGANIZER_SPRING_DAMPING, stiffness = ORGANIZER_SPRING_STIFFNESS)
 
-private const val MIN_SCALE = 0.95f
-private const val SCALE_RANGE = 0.05f
 private const val ORGANIZER_CHROME_FADE_START_PROGRESS = 0.70f
 private const val ORGANIZER_CHROME_FADE_DURATION = 0.30f
+
+/**
+ * Resolves the target size and screen-space center coordinates of the visible workspace page.
+ *
+ * Maps absolute screen coordinates from the active background CellLayout view to the local Compose
+ * window coordinate space. This ensures pixel-perfect alignment of the transition card across
+ * different screen layouts, split-screen bounds, and device form factors.
+ *
+ * If the background view is not yet initialized or laid out, it returns fallback default dimensions
+ * centered inside the Compose container.
+ */
+@VisibleForTesting
+@Composable
+fun calculateTargetPageDimensions(containerSize: Size): TargetPageDimensions {
+    val localView = LocalView.current
+    val defaultPageDimensions =
+        remember(containerSize) {
+            TargetPageDimensions(
+                width = containerSize.width,
+                height = containerSize.height,
+                centerX = containerSize.width / 2f,
+                centerY = containerSize.height / 2f,
+            )
+        }
+
+    return remember(localView, containerSize) {
+        val workspace = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()?.workspace
+        val cellLayout =
+            workspace?.getChildAt(workspace.currentPage) as? CellLayout
+                ?: return@remember defaultPageDimensions
+
+        val cellLocation = IntArray(2).apply { cellLayout.getLocationOnScreen(this) }
+        val organizerLocation = IntArray(2).apply { localView.getLocationOnScreen(this) }
+
+        val relativeLeft = (cellLocation[0] - organizerLocation[0]).toFloat()
+        val relativeTop = (cellLocation[1] - organizerLocation[1]).toFloat()
+
+        val width = cellLayout.width.toFloat()
+        val height = cellLayout.height.toFloat()
+
+        TargetPageDimensions(
+            width = width,
+            height = height,
+            centerX = relativeLeft + width / 2f,
+            centerY = relativeTop + height / 2f,
+        )
+    }
+}
+
+data class TargetPageDimensions(
+    val width: Float,
+    val height: Float,
+    val centerX: Float,
+    val centerY: Float,
+    val aspectRatio: Float = if (height > 0f) width / height else 1f,
+)
