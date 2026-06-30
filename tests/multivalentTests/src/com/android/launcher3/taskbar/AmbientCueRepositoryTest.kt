@@ -55,12 +55,10 @@ import com.android.launcher3.R
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
-import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toContextInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.params.showcards.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.params.textpaste.TextPasteParams
-import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.cuebar.data.CueBarInsightProvider
@@ -81,6 +79,7 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doNothing
@@ -753,18 +752,16 @@ class AmbientCueRepositoryTest {
     @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
     @Ignore("b/513768741 - RichCardHint conversion not available in toPrototypeHint")
     fun mapContextInsightToAction_clientActionInsight_createsCardModel() {
-        val clientSessionId = "test_session_id"
         val cardIds = listOf("card_1", "card_2")
-        val insight = mockClientActionInsight(clientSessionId, cardIds)
+        val insight = mockClientActionInsight(CLIENT_SESSION_ID, cardIds)
         val conversationHint = createConversationHint(mockConversationDataForEgress(null, null))
 
         val result =
             repository.mapContextInsightToAction(dummyLoggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
-        val richCardHint = actionModel.richCardContextHint?.toPrototypeHint<RichCardHint>()
-        assertThat(richCardHint?.clientSessionId).isEqualTo(clientSessionId)
-        assertThat(richCardHint?.cardIds).containsExactlyElementsIn(cardIds)
+        assertThat(actionModel.clientSessionId).isEqualTo(CLIENT_SESSION_ID)
+        assertThat(actionModel.cardIds).containsExactlyElementsIn(cardIds)
     }
 
     @Test
@@ -877,11 +874,10 @@ class AmbientCueRepositoryTest {
 
     @Test
     @RequiresFlagsEnabled(FLAG_ENABLE_SAGE)
-    fun mapContextInsightToAction_clientActionInsight_sendsLiveDataQueryBroadcastOnPerformAction() {
-        val clientSessionId = "test_session_id"
+    fun mapContextInsightToAction_clientActionInsight_onLiveDataRequested_launchesIntent() {
         val cardIds = listOf("card_1", "card_2")
-        val liveDataIntent = Intent("com.example.QUERY")
-        val insight = mockClientActionInsight(clientSessionId, cardIds, liveDataIntent)
+        val liveDataIntent = Intent(LIVE_DATA_INTENT_ACTION)
+        val insight = mockClientActionInsight(CLIENT_SESSION_ID, cardIds, liveDataIntent)
         val publishedInsight = mock(PublishedContextInsight::class.java)
         `when`(publishedInsight.insight).thenReturn(insight)
         val renderToken = mock(RenderToken::class.java)
@@ -891,9 +887,14 @@ class AmbientCueRepositoryTest {
         val result = repository.mapContextInsightToAction(loggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
-        actionModel.onPerformAction.invoke()
+        val mockHintId = "mock_hint_id"
+        assertThat(actionModel.onLiveDataRequested).isNotNull()
+        actionModel.onLiveDataRequested!!.invoke(mockHintId)
 
-        verify(mockTaskbarContext).sendBroadcast(any<Intent>(), anyOrNull<String>(), any<Bundle>())
+        val intentCaptor = ArgumentCaptor.forClass(Intent::class.java)
+        verify(mockTaskbarContext)
+            .sendBroadcast(intentCaptor.capture(), anyOrNull<String>(), any<Bundle>())
+        assertThat(intentCaptor.value.getStringExtra(CLIENT_SESSION_ID_KEY)).isEqualTo(mockHintId)
     }
 
     private fun mockConversationDataForEgress(
@@ -1064,5 +1065,8 @@ class AmbientCueRepositoryTest {
         const val SUBTITLE = "subtitle"
         const val CONTENT_DESCRIPTION = "test content description"
         const val DEFAULT_DRAWABLE_SIZE = 20
+        const val CLIENT_SESSION_ID = "test_session_id"
+        const val LIVE_DATA_INTENT_ACTION = "com.example.QUERY"
+        const val CLIENT_SESSION_ID_KEY = "client_session_id"
     }
 }
