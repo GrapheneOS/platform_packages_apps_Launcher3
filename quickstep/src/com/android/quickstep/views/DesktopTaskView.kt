@@ -37,6 +37,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
+import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
 import com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextComponent
@@ -405,6 +406,12 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 val snapshotView = findViewById<TaskThumbnailView>(R.id.snapshot)
                 taskContentView.setOnClickListener {
                     launchTaskWithDesktopController(animated = true, task.key.id)
+                }
+                if (enableTasksDragAndDropInOverview()) {
+                    taskContentView.setOnLongClickListener {
+                        recentsView?.startTaskDrag(task, taskContentView)
+                        true
+                    }
                 }
                 // Desktop tasks should have their own accessibility nodes so specific
                 // actions can be performed on them.
