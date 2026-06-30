@@ -36,6 +36,8 @@
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"پنجره جدید"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"مدیریت کردن پنجره‌ها"</string>
     <string name="close_app_taskbar" msgid="3238979263877091273">"بستن"</string>
+    <!-- no translation found for always_show_taskbar (6488968371572652515) -->
+    <skip />
     <string name="save_app_pair" msgid="5647523853662686243">"ذخیره جفت برنامه"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"از این جفت برنامه در این دستگاه پشتیبانی نمی‌شود"</string>
@@ -63,6 +65,8 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{‏# میان‌بر}one{‏# میان‌بر}other{‏# میان‌بر}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>،<xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"ابزاره‌ها"</string>
+    <!-- no translation found for browse_widgets (7163860400838152930) -->
+    <skip />
     <string name="no_widgets_available" msgid="4337693382501046170">"ابزاره و میان‌بری دردسترس نیست"</string>
     <string name="no_search_results" msgid="3787956167293097509">"هیچ ابزاره یا میان‌بری پیدا نشد"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"شخصی"</string>
@@ -172,7 +176,8 @@
     <string name="edit_home_screen" msgid="8947858375782098427">"ویرایش «صفحه اصلی»"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"تنظیمات صفحه اصلی"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"توسط سرپرست سیستم غیرفعال شده است"</string>
-    <string name="settings_home_organizer" msgid="5184766349407080054">"سازمان‌دهنده خانه"</string>
+    <!-- no translation found for settings_home_organizer (7896225661401040923) -->
+    <skip />
     <string name="settings_paste_button_text" msgid="6263003086681640143">"جای‌گذاری"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"وقتی تلفن چرخانده می‌شود"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
@@ -187,6 +192,8 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"برای نمایش «نقطه‌های اعلان»، اعلان‌های برنامه را برای <xliff:g id="NAME">%1$s</xliff:g> روشن کنید"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"تغییر تنظیمات"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"نمایش نقطه‌های اعلان"</string>
+    <!-- no translation found for notification_dot_on_app_icon (225802606494187299) -->
+    <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"تنظیمات نوار جستجو"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"سفارشی‌سازی کردن نوار جستجو"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"نمایش دادن نوار جستجو"</string>
@@ -194,6 +201,8 @@
     <string name="search_provider_title" msgid="8171139293335758722">"موتور جستجو"</string>
     <string name="developer_options_title" msgid="700788437593726194">"گزینه‌های توسعه‌دهندگان"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"افزودن نماد برنامه‌ها به صفحه اصلی"</string>
+    <!-- no translation found for add_new_apps_to_home_screen (2360872361307835304) -->
+    <skip />
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"برای برنامه‌های جدید"</string>
     <string name="package_state_unknown" msgid="7592128424511031410">"نامشخص"</string>
     <string name="abandoned_clean_this" msgid="7610119707847920412">"برداشتن"</string>

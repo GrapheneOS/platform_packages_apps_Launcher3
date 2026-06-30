@@ -36,6 +36,8 @@
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"Ventana nueva"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"Administrar ventanas"</string>
     <string name="close_app_taskbar" msgid="3238979263877091273">"Cerrar"</string>
+    <!-- no translation found for always_show_taskbar (6488968371572652515) -->
+    <skip />
     <string name="save_app_pair" msgid="5647523853662686243">"Guardar grupo de apps"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"No se admite esta vinculación de apps en este dispositivo"</string>
@@ -63,6 +65,8 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{# acceso directo}other{# accesos directos}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"Widgets"</string>
+    <!-- no translation found for browse_widgets (7163860400838152930) -->
+    <skip />
     <string name="no_widgets_available" msgid="4337693382501046170">"Los widgets y accesos directos no están disponibles"</string>
     <string name="no_search_results" msgid="3787956167293097509">"No se encontraron widgets ni accesos directos"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Personal"</string>
@@ -172,7 +176,8 @@
     <string name="edit_home_screen" msgid="8947858375782098427">"Editar pantalla principal"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"Configuración de pantalla principal"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"El administrador inhabilitó esta función"</string>
-    <string name="settings_home_organizer" msgid="5184766349407080054">"Organizador de casa"</string>
+    <!-- no translation found for settings_home_organizer (7896225661401040923) -->
+    <skip />
     <string name="settings_paste_button_text" msgid="6263003086681640143">"Pegar"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"Al girar el teléfono"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
@@ -187,6 +192,8 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Para mostrar los puntos de notificación, activa las notificaciones de la app para <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Cambiar la configuración"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Mostrar puntos de notificación"</string>
+    <!-- no translation found for notification_dot_on_app_icon (225802606494187299) -->
+    <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"Configuración de la barra de búsqueda"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"Personalizar la barra de búsqueda"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"Mostrar barra de búsqueda"</string>
@@ -194,6 +201,8 @@
     <string name="search_provider_title" msgid="8171139293335758722">"Motor de búsqueda"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opciones para desarrolladores"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Agregar íconos de las apps a la pantalla principal"</string>
+    <!-- no translation found for add_new_apps_to_home_screen (2360872361307835304) -->
+    <skip />
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"Para nuevas apps"</string>
     <string name="package_state_unknown" msgid="7592128424511031410">"Desconocido"</string>
     <string name="abandoned_clean_this" msgid="7610119707847920412">"Eliminar"</string>
