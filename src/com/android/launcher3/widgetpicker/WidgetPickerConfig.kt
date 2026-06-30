@@ -67,5 +67,9 @@ data class WidgetPickerConfig(
         const val EXTRA_IS_PENDING_WIDGET_DRAG = "is_pending_widget_drag"
 
         const val HOMESCREEN_WIDGETS_UI_SURFACE = "widgets"
+
+        const val EXTERNAL_WIDGETS_UI_SURFACE = "widgets_external"
+
+        const val LOCKSCREEN_WIDGETS_HUB_UI_SURFACE = "widgets_hub"
     }
 }
