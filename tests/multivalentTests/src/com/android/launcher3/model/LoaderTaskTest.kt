@@ -382,7 +382,7 @@ class LoaderTaskTest {
             .whenever(broadcastHelper)
             .createModelsForFirstScreenBroadcast(any(), any(), any(), any())
 
-        RestoreStateManager.setPending(context)
+        RestoreStateManager.setPending(context, false)
 
         // When
         testComponent
@@ -449,7 +449,7 @@ class LoaderTaskTest {
         doReturn(listOf(expectedBroadcastModel))
             .whenever(broadcastHelper)
             .createModelsForFirstScreenBroadcast(any(), any(), any(), any())
-        RestoreStateManager.setPending(context)
+        RestoreStateManager.setPending(context, false)
 
         // When
         testComponent

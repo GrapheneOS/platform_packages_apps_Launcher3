@@ -62,22 +62,18 @@ class RestoreStateManager @Inject constructor(private val launcherPrefs: Launche
 
         /** Marks the DB state as pending restoration */
         @JvmStatic
-        fun setPending(context: Context) {
+        fun setPending(context: Context, isDeferred: Boolean) {
             val deviceGridState = DeviceGridState(context)
-            FileLog.d(TAG, "restore initiated from backup: DeviceGridState=$deviceGridState")
-
-            val isSetupComplete =
-                android.provider.Settings.Secure.getInt(
-                    context.contentResolver,
-                    "user_setup_complete",
-                    0,
-                ) != 0
+            FileLog.d(
+                TAG,
+                "restore initiated from backup: DeviceGridState=$deviceGridState, isDeferred=$isDeferred",
+            )
 
             LauncherPrefs.get(context)
                 .putSync(
                     LauncherPrefs.RESTORE_DEVICE.to(deviceGridState.deviceType),
                     LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE.to(true),
-                    LauncherPrefs.IS_RESTORE_DEFERRED.to(isSetupComplete),
+                    LauncherPrefs.IS_RESTORE_DEFERRED.to(isDeferred),
                 )
         }
     }
