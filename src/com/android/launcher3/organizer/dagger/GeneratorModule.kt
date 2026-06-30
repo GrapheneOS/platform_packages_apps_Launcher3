@@ -24,6 +24,11 @@ import com.android.launcher3.organizer.generator.Placer
 import com.android.launcher3.organizer.generator.PresetTemplateGenerator
 import com.android.launcher3.organizer.generator.TemplateGenerator
 import com.android.launcher3.organizer.generator.TopicProvider
+import com.android.launcher3.organizer.generator.CreationSession
+import com.android.launcher3.organizer.generator.FolderCreationSession
+import com.android.launcher3.organizer.generator.ScreenCreationSession
+import com.android.launcher3.organizer.generator.FolderSession
+import com.android.launcher3.organizer.generator.ScreenSession
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -47,6 +52,16 @@ abstract class GeneratorModule {
     @LauncherGenerator
     @OrganizerScope
     abstract fun bindLauncherPlacer(impl: HeuristicScreenPlacer): Placer
+
+    @Binds
+    @ScreenSession
+    @OrganizerScope
+    abstract fun bindScreenCreationSession(impl: ScreenCreationSession): CreationSession
+
+    @Binds
+    @FolderSession
+    @OrganizerScope
+    abstract fun bindFolderCreationSession(impl: FolderCreationSession): CreationSession
 
     companion object {
         @Provides

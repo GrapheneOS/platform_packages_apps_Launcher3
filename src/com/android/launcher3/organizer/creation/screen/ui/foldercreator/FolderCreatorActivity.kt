@@ -20,8 +20,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.launcher3.organizer.creation.screen.ui.OrganizerTheme
 import com.android.launcher3.LauncherApplication
+import com.android.launcher3.organizer.creation.screen.ui.OrganizerTheme
 import com.android.launcher3.organizer.dagger.OrganizerComponent
 
 /** Activity dedicated to the folder creation flow. */
