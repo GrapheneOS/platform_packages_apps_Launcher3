@@ -33,13 +33,14 @@ import android.window.InputTransferToken;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.launcher3.BaseActivity;
 import com.android.launcher3.Launcher;
-import com.android.launcher3.LauncherRootView;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.dagger.DisplayId;
 import com.android.launcher3.dagger.PerDisplayCleanupTask;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher;
 import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.ContextTracker.ActivityTracker;
@@ -67,7 +68,7 @@ public abstract class BaseWindowInterface extends
 
     private static final String TAG = "BaseWindowInterface";
 
-    @NonNull private final ActivityTracker<Launcher> mLauncherActivityTracker;
+    @NonNull private final ActivityTracker<BaseActivity> mLauncherActivityTracker;
     private final PerDisplayCleanupTask mCleanupTask;
     private final int mDisplayId;
 
@@ -81,11 +82,13 @@ public abstract class BaseWindowInterface extends
             @NonNull RecentsState backgroundState,
             @NonNull TaskAnimationManager taskAnimationManager,
             @NonNull ActivityTracker<Launcher> launcherActivityTracker,
+            @NonNull ActivityTracker<SecondaryDisplayLauncher> secondaryDisplayLauncherTracker,
             @NonNull PerDisplayCleanupTask cleanupTask,
             @DisplayId int displayId) {
         super(backgroundState, taskAnimationManager);
         mTargetState = overviewState;
-        mLauncherActivityTracker = launcherActivityTracker;
+        mLauncherActivityTracker = (ActivityTracker<BaseActivity>) (displayId == DEFAULT_DISPLAY
+                ? launcherActivityTracker : secondaryDisplayLauncherTracker);
         mCleanupTask = cleanupTask;
         mDisplayId = displayId;
     }
@@ -166,21 +169,16 @@ public abstract class BaseWindowInterface extends
         if (mHostInputTransferTokenRef != null) {
             return mHostInputTransferTokenRef;
         }
-        if (mDisplayId != DEFAULT_DISPLAY) {
-            mHostInputTransferTokenRef = new MutableListenableRef<>(null);
-            return mHostInputTransferTokenRef;
-        }
         mHostInputTransferTokenRef = new MutableListenableRef<>(null);
-        SchedulerCallback<Launcher> initCallback = (launcher, isHomeStarted) -> {
-            LauncherRootView launcherRootView = launcher.getRootView();
-            if (launcherRootView == null) {
-                Log.e(TAG, "Launcher init callback ran with null LauncherRootView");
+        SchedulerCallback<BaseActivity> initCallback = (context, isHomeStarted) -> {
+            View rootView = context.getRootView();
+            if (rootView == null) {
+                Log.e(TAG, "Context init callback ran with null root view");
                 return true;
             }
-            ViewRootImpl viewRootImpl = launcherRootView.getViewRootImpl();
+            ViewRootImpl viewRootImpl = rootView.getViewRootImpl();
             if (viewRootImpl == null) {
-                Log.e(TAG, "Launcher init callback ran with null LauncherRootView view "
-                        + "root impl");
+                Log.e(TAG, "Context init callback ran with null view root impl");
                 return true;
             }
             View.OnAttachStateChangeListener onAttachStateChangeListener =
@@ -198,20 +196,19 @@ public abstract class BaseWindowInterface extends
                     };
             SafeCloseable cleanUpCallback = () -> {
                 Log.i(TAG, "Cleaning up mHostInputTransferTokenRef at displayId=" + mDisplayId);
-                launcherRootView.removeOnAttachStateChangeListener(
-                        onAttachStateChangeListener);
+                rootView.removeOnAttachStateChangeListener(onAttachStateChangeListener);
                 if (mHostInputTransferTokenRef != null) {
                     mHostInputTransferTokenRef.dispatchValue(null);
                     mHostInputTransferTokenRef = null;
                 }
             };
 
-            mHostInputTransferTokenRef.dispatchValue(launcherRootView.isAttachedToWindow()
-                    ? viewRootImpl.getInputTransferToken() : null);
+            mHostInputTransferTokenRef.dispatchValue(
+                    rootView.isAttachedToWindow() ? viewRootImpl.getInputTransferToken() : null);
 
-            launcherRootView.addOnAttachStateChangeListener(onAttachStateChangeListener);
+            rootView.addOnAttachStateChangeListener(onAttachStateChangeListener);
             mCleanupTask.addCloseable(cleanUpCallback);
-            launcher.closeOnDestroy(cleanUpCallback);
+            context.closeOnDestroy(cleanUpCallback);
 
             return false;
         };

@@ -40,6 +40,7 @@ import com.android.launcher3.appprediction.PredictionRowView;
 import com.android.launcher3.dagger.ActivityContextSingleton;
 import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
+import com.android.launcher3.util.ContextTracker.ActivityTracker;
 import com.android.launcher3.views.ActivityContext;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.OverviewComponentObserver;
@@ -61,6 +62,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     private final Context mContext;
     private final SysUIConnectionTracker mSysUIConnectionTracker;
     private final OverviewComponentObserver mOverviewComponentObserver;
+    private final ActivityTracker<SecondaryDisplayLauncher> mSecondaryDisplayLauncherTracker;
     private final OnBackAnimationCallback mOnBackInvokedCallback = new OnBackAnimationCallback() {
         @Override
         public void onBackInvoked() {
@@ -110,22 +112,14 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     @Inject
     public SecondaryDisplayQuickstepDelegateImpl(ActivityContext activityContext,
-            OverviewComponentObserver overviewComponentObserver) {
+            OverviewComponentObserver overviewComponentObserver,
+            ActivityTracker<SecondaryDisplayLauncher> secondaryDisplayLauncherTracker) {
         mContext = activityContext.asContext();
         mActivityContext = activityContext;
         mSysUIConnectionTracker = SysUIConnectionTracker.get(activityContext.asContext());
         mOverviewComponentObserver = overviewComponentObserver;
+        mSecondaryDisplayLauncherTracker = secondaryDisplayLauncherTracker;
         mSysUIConnectionTracker.onConnected(activityContext, c -> onTISConnected());
-    }
-
-    void onDestroy() {
-        if (useInputReportedFocusForAccessibility()
-                && useLauncherInputTokenInRecentsWindow()
-                && delegateEmbeddedWindowFocusToHost()) return;
-        if (mActivityContext instanceof Activity activity) {
-            activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
-                    mOnBackInvokedCallback);
-        }
     }
 
     @Override
@@ -199,13 +193,26 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     }
 
     @Override
-    void onCreate() {
+    void onCreate(SecondaryDisplayLauncher secondaryDisplayLauncher) {
+        mSecondaryDisplayLauncherTracker.handleCreate(secondaryDisplayLauncher);
         if (useInputReportedFocusForAccessibility()
                 && useLauncherInputTokenInRecentsWindow()
                 && delegateEmbeddedWindowFocusToHost()) return;
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    mOnBackInvokedCallback);
+        }
+    }
+
+    @Override
+    void onDestroy(SecondaryDisplayLauncher secondaryDisplayLauncher) {
+        mSecondaryDisplayLauncherTracker.onContextDestroyed(secondaryDisplayLauncher);
+        if (useInputReportedFocusForAccessibility()
+                && useLauncherInputTokenInRecentsWindow()
+                && delegateEmbeddedWindowFocusToHost()) return;
+        if (mActivityContext instanceof Activity activity) {
+            activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
                     mOnBackInvokedCallback);
         }
     }

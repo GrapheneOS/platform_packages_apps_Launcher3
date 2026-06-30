@@ -39,6 +39,7 @@ import com.android.launcher3.dagger.DisplayId;
 import com.android.launcher3.dagger.PerDisplayCleanupTask;
 import com.android.launcher3.dagger.PerDisplaySingleton;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.ContextTracker.ActivityTracker;
@@ -75,12 +76,14 @@ public final class FallbackWindowInterface extends BaseWindowInterface {
             @NonNull RecentsWindowTracker recentsWindowTracker,
             @NonNull TaskAnimationManager taskAnimationManager,
             @NonNull ActivityTracker<Launcher> launcherActivityTracker,
+            @NonNull ActivityTracker<SecondaryDisplayLauncher> secondaryDisplayLauncherTracker,
             @NonNull PerDisplayCleanupTask cleanupTask,
             @DisplayId int displayId) {
         super(DEFAULT,
                 BACKGROUND_APP,
                 taskAnimationManager,
                 launcherActivityTracker,
+                secondaryDisplayLauncherTracker,
                 cleanupTask,
                 displayId);
         mRecentsWindowTracker = recentsWindowTracker;

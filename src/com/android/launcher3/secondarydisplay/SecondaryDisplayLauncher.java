@@ -150,7 +150,7 @@ public class SecondaryDisplayLauncher extends BaseActivity implements BgDataMode
                 mWallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
         );
 
-        mSecondaryDisplayDelegate.onCreate();
+        mSecondaryDisplayDelegate.onCreate(this);
     }
 
     /** Set the status bar icon colours depending on wallpaper hint. */
@@ -220,7 +220,7 @@ public class SecondaryDisplayLauncher extends BaseActivity implements BgDataMode
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        mSecondaryDisplayDelegate.onDestroy();
+        mSecondaryDisplayDelegate.onDestroy(this);
         mModel.removeCallbacks(this);
         mWallpaperManager.removeOnColorsChangedListener(mWallpaperColorsListener);
     }

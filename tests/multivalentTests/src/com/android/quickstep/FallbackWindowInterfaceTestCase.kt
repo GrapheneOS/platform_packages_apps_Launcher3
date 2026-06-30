@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherRootView
 import com.android.launcher3.dagger.PerDisplayCleanupTask
+import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.quickstep.fallback.RecentsState
@@ -58,6 +59,7 @@ class FallbackWindowInterfaceTestCase :
     private val mockTaskAnimationManager = mock<TaskAnimationManager>()
     private val mockCleanupTask = mock<PerDisplayCleanupTask>()
     private val launcherActivityTracker = ActivityTracker<Launcher>()
+    private val secondaryDisplayLauncherTracker = ActivityTracker<SecondaryDisplayLauncher>()
     private val secondaryDisplayContainerInterface = createContainerInterface(displayId = 1)
 
     override fun createContainerInterface(displayId: Int) =
@@ -65,6 +67,7 @@ class FallbackWindowInterfaceTestCase :
             mockRecentsWindowTracker,
             mockTaskAnimationManager,
             launcherActivityTracker,
+            secondaryDisplayLauncherTracker,
             mockCleanupTask,
             displayId,
         )

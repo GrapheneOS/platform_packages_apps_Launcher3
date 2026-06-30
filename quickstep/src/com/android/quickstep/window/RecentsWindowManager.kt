@@ -566,7 +566,8 @@ constructor(
 
     private fun createSurfaceControlViewHost() {
         if (
-            useLauncherInputTokenInRecentsWindow() && displayId == DEFAULT_DISPLAY && is1PLauncher()
+            useLauncherInputTokenInRecentsWindow() &&
+                (displayId != DEFAULT_DISPLAY || is1PLauncher())
         ) {
             hostTokenChangeListener =
                 fallbackWindowInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
