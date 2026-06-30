@@ -869,3 +869,13 @@ flag {
   bug: "527767748"
   is_fixed_read_only: true
 }
+
+flag {
+  name: "debounce_widget_provider_updates"
+  namespace: "launcher"
+  description: "Debounces widget provider updates to prevent MODEL_EXECUTOR thread saturation."
+  bug: "524938945"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
