@@ -37,10 +37,12 @@ import android.os.Looper;
 import android.util.AttributeSet;
 import android.view.ContextThemeWrapper;
 import android.view.Display;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextClock;
 
 import androidx.annotation.NonNull;
@@ -49,6 +51,7 @@ import androidx.annotation.UiThread;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Hotseat;
@@ -56,6 +59,7 @@ import com.android.launcher3.InsettableFrameLayout;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherPrefs;
+import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.WorkspaceLayoutManager;
@@ -64,6 +68,7 @@ import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.deviceprofile.DeviceProfileBuilder;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.dragndrop.SimpleDragLayer;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.graphics.FragmentWithPreview;
 import com.android.launcher3.model.BgDataModel;
 import com.android.launcher3.model.data.ItemInfo;
@@ -109,6 +114,8 @@ public class LauncherPreviewRenderer extends BaseContext
     private final Map<Integer, CellLayout> mWorkspaceScreens = new HashMap<>();
     private final ItemInflater<LauncherPreviewRenderer> mItemInflater;
     private final LauncherWidgetHolder mWidgetHolder;
+    private LinearLayout mFakeTaskbar;
+    private LinearLayout mFakeHotseatContainer;
 
     public LauncherPreviewRenderer(Context context,
             int workspaceScreenId,
@@ -152,6 +159,10 @@ public class LauncherPreviewRenderer extends BaseContext
 
         mHotseat = mRootView.findViewById(R.id.hotseat);
         mHotseat.resetLayout(false);
+
+        if (mIdp.deviceType == InvariantDeviceProfile.TYPE_DESKTOP) {
+            setupFakeTaskbar();
+        }
 
         CellLayout firstScreen = mRootView.findViewById(R.id.workspace);
         firstScreen.setPadding(
@@ -227,6 +238,66 @@ public class LauncherPreviewRenderer extends BaseContext
                 bindCompleteUI(state.getValue());
             }
         }
+    }
+
+    private void setupFakeTaskbar() {
+        mFakeTaskbar = (LinearLayout) mHomeElementInflater.inflate(
+                R.layout.preview_desktop_taskbar, mRootView, false);
+        mFakeHotseatContainer = mFakeTaskbar.findViewById(R.id.preview_desktop_hotseat_container);
+
+        BaseDragLayer.LayoutParams lp = new BaseDragLayer.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                mDp.getTaskbarProfile().getHeight());
+        lp.gravity = Gravity.BOTTOM;
+        mRootView.addView(mFakeTaskbar, mRootView.indexOfChild(mHotseat), lp);
+
+        mHotseat.setVisibility(View.GONE);
+        configureAllAppsIcon();
+    }
+
+    private void configureAllAppsIcon() {
+        if (com.android.wm.shell.Flags.enableGsf()) {
+            mFakeTaskbar.findViewById(R.id.preview_desktop_all_apps_button)
+                    .setVisibility(View.GONE);
+            mFakeTaskbar.findViewById(R.id.preview_desktop_all_apps_button_gsf)
+                    .setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    public void addInScreen(
+            View child, int container, int screenId, int x, int y, int spanX, int spanY) {
+        boolean isHotseatContainer = container == LauncherSettings.Favorites.CONTAINER_HOTSEAT;
+        if (mFakeTaskbar == null || !isHotseatContainer) {
+            WorkspaceLayoutManager.super.addInScreen(
+                    child, container, screenId, x, y, spanX, spanY);
+            return;
+        }
+
+        int taskbarIconSize = mDp.getTaskbarProfile().getIconSize();
+        int workspaceIconSize = mDp.getWorkspaceProfile().getIconSizePx();
+        float scale = (float) taskbarIconSize / workspaceIconSize;
+        child.setScaleX(scale);
+        child.setScaleY(scale);
+
+        // Follow the actual desktop style taskbar margin calculation
+        int extraPadding = (workspaceIconSize - taskbarIconSize) / 2;
+        int spacing = child.getResources().getDimensionPixelSize(R.dimen.taskbar_icon_spacing);
+        int adjustedSpacing = spacing - extraPadding;
+        boolean isFirstIcon = mFakeHotseatContainer.getChildCount() == 0;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                workspaceIconSize, workspaceIconSize);
+        lp.setMarginStart(isFirstIcon ? -extraPadding : adjustedSpacing);
+        lp.setMarginEnd(adjustedSpacing);
+        child.setLayoutParams(lp);
+
+        if (child instanceof BubbleTextView btv) {
+            btv.setContainerTextVisibility(false);
+        } else if (child instanceof FolderIcon fi) {
+            fi.setTextVisible(false);
+        }
+
+        mFakeHotseatContainer.addView(child);
     }
 
     @Nullable
