@@ -140,3 +140,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+  name: "enhance_overview_scroll_animation_for_handheld"
+  namespace: "launcher_overview"
+  description: "Enhances overview scroll animation for handheld, introduced dynamic card scaling, app label visible only on highlighted taskview and snap spring animation"
+  bug: "521222376"
+}
