@@ -41,7 +41,7 @@ interface CreationSession {
      */
     suspend fun startGeneration(
         classifiedItems: List<TopicClassifiedItem>,
-        selectedTopics: List<Topic>
+        selectedTopics: List<Topic>,
     ): GenerationResult
 
     /** Result of the generation process. */
@@ -79,10 +79,6 @@ interface CreationSession {
     }
 }
 
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class ScreenSession
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ScreenSession
 
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class FolderSession
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class FolderSession
