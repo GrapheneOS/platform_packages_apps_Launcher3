@@ -16,19 +16,17 @@
 
 package com.android.launcher3.util;
 
-import android.os.FileUtils;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.UiDevice;
 
 import org.junit.runner.Description;
 import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -91,20 +89,11 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
                 .getTargetContext().getFilesDir(),
                 "test_level-" + testName + "-logcat-on-success.txt");
         try {
-            dumpCommand("logcat -d", out);
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                    .executeShellCommand("logcat -d -f " + out.getAbsolutePath());
             Log.i(TAG, "Saved logcat on success for " + testName + " to " + out.getAbsolutePath());
         } catch (Exception e) {
             Log.e(TAG, "Failed to save logcat on success for " + testName, e);
-        }
-    }
-
-    private static void dumpCommand(String cmd, File out) throws IOException {
-        try (FileOutputStream fos = new FileOutputStream(out);
-             ParcelFileDescriptor.AutoCloseInputStream in =
-                     new ParcelFileDescriptor.AutoCloseInputStream(
-                             InstrumentationRegistry.getInstrumentation()
-                                     .getUiAutomation().executeShellCommand(cmd))) {
-            FileUtils.copy(in, fos);
         }
     }
 }
