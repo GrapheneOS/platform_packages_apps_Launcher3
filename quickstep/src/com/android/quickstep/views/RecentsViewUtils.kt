@@ -101,7 +101,7 @@ constructor(
     automationRepository: AutomationRepository,
     @Ui uiExecutor: Executor,
     private val abstractFloatingViewHelper: AbstractFloatingViewHelper,
-    desktopState: DesktopState,
+    private val desktopState: DesktopState,
 ) : DesktopVisibilityListener {
     val taskViews = TaskViewsIterable(recentsView)
 
@@ -547,7 +547,7 @@ constructor(
 
     override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
         if (betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
         if (displayId != this.displayId) return
         if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
@@ -568,7 +568,7 @@ constructor(
         deskId: Int,
     ) {
         if (!betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
         if (taskAnimationManager.isRecentsAnimationRunning) return
