@@ -36,6 +36,8 @@
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"新しいウィンドウ"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"ウィンドウを管理"</string>
     <string name="close_app_taskbar" msgid="3238979263877091273">"閉じる"</string>
+    <!-- no translation found for always_show_taskbar (6488968371572652515) -->
+    <skip />
     <string name="save_app_pair" msgid="5647523853662686243">"アプリのペアを保存"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"このデバイスは、このアプリのペア設定に対応していません"</string>
@@ -63,6 +65,8 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{# 件のショートカット}other{# 件のショートカット}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>、<xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"ウィジェット"</string>
+    <!-- no translation found for browse_widgets (7163860400838152930) -->
+    <skip />
     <string name="no_widgets_available" msgid="4337693382501046170">"ウィジェットもショートカットも利用できません"</string>
     <string name="no_search_results" msgid="3787956167293097509">"ウィジェットやショートカットは見つかりませんでした"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"個人用"</string>
@@ -172,7 +176,8 @@
     <string name="edit_home_screen" msgid="8947858375782098427">"ホーム画面を編集"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"ホームの設定"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"管理者により無効にされています"</string>
-    <string name="settings_home_organizer" msgid="5184766349407080054">"ホームの管理"</string>
+    <!-- no translation found for settings_home_organizer (7896225661401040923) -->
+    <skip />
     <string name="settings_paste_button_text" msgid="6263003086681640143">"貼り付け"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"スマートフォンの向きに合わせます"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
@@ -187,6 +192,8 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"通知ドットを表示するには、「<xliff:g id="NAME">%1$s</xliff:g>」のアプリ通知を ON にしてください"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"設定を変更"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"通知ドットを表示"</string>
+    <!-- no translation found for notification_dot_on_app_icon (225802606494187299) -->
+    <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"検索バーの設定"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"検索バーのカスタマイズ"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"検索バーの表示"</string>
@@ -194,6 +201,8 @@
     <string name="search_provider_title" msgid="8171139293335758722">"検索エンジン"</string>
     <string name="developer_options_title" msgid="700788437593726194">"開発者向けオプション"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"ホーム画面にアプリのアイコンを追加"</string>
+    <!-- no translation found for add_new_apps_to_home_screen (2360872361307835304) -->
+    <skip />
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"新しいアプリをダウンロードしたときに自動で追加します"</string>
     <string name="package_state_unknown" msgid="7592128424511031410">"不明"</string>
     <string name="abandoned_clean_this" msgid="7610119707847920412">"削除"</string>
