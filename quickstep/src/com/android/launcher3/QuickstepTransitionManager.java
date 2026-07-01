@@ -2074,13 +2074,15 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         boolean playWorkspaceReveal = true;
         boolean skipAllAppsScale = false;
+        boolean hadFallbackAnimation = false;
+        boolean startedScalingWorkspaceReveal = false;
 
         if (Flags.fallbackRevealAnimation()) {
             if (mFallbackRevealAnimation != null) {
-                mLauncher.getStateManager().reapplyState(true);
+                mLauncher.getStateManager().cancelAnimation();
+                hadFallbackAnimation = true;
                 mFallbackRevealAnimation = null;
             }
-            mIsLauncherAnimating = true;
         }
 
         if (mLauncher.isInState(OVERVIEW)) {
@@ -2096,15 +2098,29 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             } else {
                 anim.play(
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
-                                rectFSpringAnim.getTargetRect(), false /* startImmenint */,
+                                rectFSpringAnim.getTargetRect(), true /* startImmenint */,
                                 !fromPredictiveBack /* playAlphaReveal */,
                                 true /* playBlur */).getAnimators());
+                startedScalingWorkspaceReveal = true;
 
                 // We play StaggeredWorkspaceAnim as a part of the closing window animation.
                 playWorkspaceReveal = false;
             }
         } else {
             anim.play(getFallbackClosingWindowAnimators(appTargets));
+        }
+
+        // If the running state animation has potentially been canceled, register the new animation
+        // as a launcher state transition animation to ensure that any previously registered state
+        // animation success callback get run eventually.
+        boolean replacedCurrentAnimation = false;
+        if (hadFallbackAnimation || startedScalingWorkspaceReveal) {
+            mLauncher.getStateManager().setCurrentAnimation(anim, NORMAL);
+            replacedCurrentAnimation = true;
+        }
+
+        if (hadFallbackAnimation) {
+            mIsLauncherAnimating = true;
         }
 
         AnimatorListenerAdapter endListener = new AnimatorListenerAdapter() {
@@ -2149,7 +2165,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
 
             // Only register the content animation for cancellation when state changes
-            mLauncher.getStateManager().setCurrentAnimation(anim);
+            if (!replacedCurrentAnimation) {
+                mLauncher.getStateManager().setCurrentAnimation(anim);
+            }
 
             if (mLauncher.isInState(LauncherState.ALL_APPS)) {
                 Pair<AnimatorSet, Runnable> contentAnimator =
