@@ -3,6 +3,7 @@ package com.android.launcher3.backuprestore
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.os.UserHandle
 import androidx.annotation.StringDef
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.LauncherSettings.Favorites
@@ -11,6 +12,8 @@ import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.pm.UserCache
+import com.android.users.UserType
 import javax.inject.Inject
 
 /**
@@ -19,7 +22,10 @@ import javax.inject.Inject
  */
 open class LauncherRestoreEventLogger
 @Inject
-constructor(@ApplicationContext protected val context: Context) {
+constructor(
+    @ApplicationContext protected val context: Context,
+    protected val userCache: UserCache,
+) {
 
     protected var isDeferred: Boolean = false
 
@@ -96,6 +102,124 @@ constructor(@ApplicationContext protected val context: Context) {
         }
     }
 
+    @VisibleForTesting
+    fun getColumnValueString(
+        cursor: Cursor,
+        columnName: String,
+        itemType: Int,
+        mainProfileId: Long? = null,
+        managedProfileIds: Set<Long>? = null,
+    ): String {
+        val index = cursor.getColumnIndex(columnName)
+        if (index == -1) return "MISSING_COLUMN"
+        if (cursor.isNull(index)) return "null"
+
+        return when (columnName) {
+            Favorites.ITEM_TYPE -> Favorites.itemTypeToString(itemType)
+            Favorites.CONTAINER -> Favorites.containerToString(cursor.getInt(index))
+            Favorites.RESTORED -> getRestoreFlagString(cursor.getInt(index), itemType)
+            Favorites.PROFILE_ID ->
+                getProfileIdString(cursor.getLong(index), mainProfileId, managedProfileIds)
+            else -> cursor.getString(index) ?: "null"
+        }
+    }
+
+    /**
+     * Formats a profile ID (serial number) into a human-readable string.
+     *
+     * If the profile type can be resolved (e.g., MAIN, MANAGED, WORK, CLONE, PRIVATE), it returns a
+     * string in the format "id (LABEL)" (e.g., "10 (WORK)"). Otherwise, it just returns the raw ID
+     * string (e.g., "10").
+     *
+     * @param id The profile serial number.
+     * @param mainProfileId The serial number of the main profile, if known.
+     * @param managedProfileIds The set of serial numbers for managed profiles, if known.
+     * @return The formatted profile ID string.
+     */
+    private fun getProfileIdString(
+        id: Long,
+        mainProfileId: Long? = null,
+        managedProfileIds: Set<Long>? = null,
+    ): String {
+        val label =
+            when {
+                mainProfileId != null && id == mainProfileId -> "MAIN"
+                managedProfileIds?.contains(id) == true -> "MANAGED"
+                else ->
+                    userCache
+                        .getUserForSerialNumber(id)
+                        ?.takeIf { userCache.getSerialNumberForUser(it) == id }
+                        ?.let { userCache.getUserInfo(it) }
+                        ?.type
+                        ?.toAccountTypeString()
+            }
+        return if (label != null) "$id ($label)" else id.toString()
+    }
+
+    /**
+     * Queries and logs the items from the Favorites table in the launcher db. This is to understand
+     * why items might be missing during the restore process for Launcher.
+     *
+     * @param database The Launcher db to query from.
+     * @param logHeader First line in log statement, used to explain what is being logged.
+     * @param selection Query being used for the select statement.
+     * @param myProfileId The profile ID for the current user.
+     * @param managedProfileIds Set of managed profile IDs (e.g. from old phone).
+     */
+    fun logFavoritesTable(
+        database: SQLiteDatabase,
+        logHeader: String,
+        selection: String? = null,
+        mainProfileId: Long? = null,
+        managedProfileIds: Set<Long>? = null,
+    ) {
+        try {
+            database
+                .query(
+                    /* table */ TABLE_NAME,
+                    /* columns */ DB_COLUMNS_TO_LOG,
+                    /* selection */ selection,
+                    /* selection args */ null,
+                    /* groupBy */ null,
+                    /* having */ null,
+                    /* orderBy */ null,
+                )
+                .use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val columnNames = cursor.columnNames
+                        val stringBuilder = StringBuilder(logHeader + "\n")
+                        do {
+                            val itemType = cursor.getInt(cursor.getColumnIndex(Favorites.ITEM_TYPE))
+                            for (columnName in columnNames) {
+                                stringBuilder
+                                    .append(columnName)
+                                    .append("=")
+                                    .append(
+                                        getColumnValueString(
+                                            cursor,
+                                            columnName,
+                                            itemType,
+                                            mainProfileId,
+                                            managedProfileIds,
+                                        )
+                                    )
+                                    .append(" ")
+                            }
+                            stringBuilder.append("\n")
+                        } while (cursor.moveToNext())
+                        FileLog.d(TAG, stringBuilder.toString())
+                    } else {
+                        FileLog.d(
+                            TAG,
+                            "logFavoritesTable: No items found from query for \"$logHeader\"",
+                        )
+                    }
+                }
+        } catch (e: Exception) {
+            FileLog.e(TAG, "logFavoritesTable: Error reading from database", e)
+        }
+    }
+
     companion object {
         const val TAG = "LauncherRestoreEventLogger"
 
@@ -155,92 +279,6 @@ constructor(@ApplicationContext protected val context: Context) {
             return if (flagsList.isEmpty()) flag.toString()
             else "[${flagsList.joinToString(" | ")}] ($flag)"
         }
-
-        @VisibleForTesting
-        fun getColumnValueString(
-            cursor: Cursor,
-            columnName: String,
-            itemType: Int,
-            myProfileId: Long?,
-        ): String {
-            val index = cursor.getColumnIndex(columnName)
-            if (index == -1) return "MISSING_COLUMN"
-            if (cursor.isNull(index)) return "null"
-
-            return when (columnName) {
-                Favorites.ITEM_TYPE -> Favorites.itemTypeToString(itemType)
-                Favorites.CONTAINER -> Favorites.containerToString(cursor.getInt(index))
-                Favorites.RESTORED -> getRestoreFlagString(cursor.getInt(index), itemType)
-                Favorites.PROFILE_ID -> {
-                    val id = cursor.getLong(index)
-                    if (myProfileId != null && id == myProfileId) "$id (Personal)"
-                    else id.toString()
-                }
-                else -> cursor.getString(index) ?: "null"
-            }
-        }
-
-        /**
-         * Queries and logs the items from the Favorites table in the launcher db. This is to
-         * understand why items might be missing during the restore process for Launcher.
-         *
-         * @param database The Launcher db to query from.
-         * @param logHeader First line in log statement, used to explain what is being logged.
-         * @param selection Query being used for the select statement.
-         * @param myProfileId The profile ID for the current user.
-         */
-        fun logFavoritesTable(
-            database: SQLiteDatabase,
-            logHeader: String,
-            selection: String? = null,
-            myProfileId: Long? = null,
-        ) {
-            try {
-                database
-                    .query(
-                        /* table */ TABLE_NAME,
-                        /* columns */ DB_COLUMNS_TO_LOG,
-                        /* selection */ selection,
-                        /* selection args */ null,
-                        /* groupBy */ null,
-                        /* having */ null,
-                        /* orderBy */ null,
-                    )
-                    .use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val columnNames = cursor.columnNames
-                            val stringBuilder = StringBuilder(logHeader + "\n")
-                            do {
-                                val itemType =
-                                    cursor.getInt(cursor.getColumnIndex(Favorites.ITEM_TYPE))
-                                for (columnName in columnNames) {
-                                    stringBuilder
-                                        .append(columnName)
-                                        .append("=")
-                                        .append(
-                                            getColumnValueString(
-                                                cursor,
-                                                columnName,
-                                                itemType,
-                                                myProfileId,
-                                            )
-                                        )
-                                        .append(" ")
-                                }
-                                stringBuilder.append("\n")
-                            } while (cursor.moveToNext())
-                            FileLog.d(TAG, stringBuilder.toString())
-                        } else {
-                            FileLog.d(
-                                TAG,
-                                "logFavoritesTable: No items found from query for \"$logHeader\"",
-                            )
-                        }
-                    }
-            } catch (e: Exception) {
-                FileLog.e(TAG, "logFavoritesTable: Error reading from database", e)
-            }
-        }
     }
 
     /**
@@ -249,6 +287,8 @@ constructor(@ApplicationContext protected val context: Context) {
      * @param dataType The data type that was not restored.
      * @param count the number of data items that were not restored.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the items that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     @JvmOverloads
@@ -256,6 +296,8 @@ constructor(@ApplicationContext protected val context: Context) {
         dataType: String,
         count: Int,
         error: String?,
+        user: UserHandle? = null,
+        isManagedProfile: Boolean = false,
         isArchived: Boolean = false,
     ) {
         // no-op
@@ -295,12 +337,16 @@ constructor(@ApplicationContext protected val context: Context) {
      *
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the item that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the item belongs to a managed profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
     @JvmOverloads
     open fun logSingleFavoritesItemRestoreFailed(
         favoritesId: Int,
         @RestoreError error: String?,
+        user: UserHandle? = null,
+        isManagedProfile: Boolean = false,
         isArchived: Boolean = false,
     ) {
         // no-op
@@ -312,12 +358,17 @@ constructor(@ApplicationContext protected val context: Context) {
      * @param favoritesId The id of the item type from [Favorites] that was not restored.
      * @param count number of items that failed to restore.
      * @param error error type for why the data was not restored.
+     * @param user The user handle for the items that failed to restore.
+     * @param isManagedProfile Manual override to indicate if the items belong to a managed profile.
      * @param isArchived Manual override to indicate if the items are pre-archived.
      */
+    @JvmOverloads
     open fun logFavoritesItemsRestoreFailed(
         favoritesId: Int,
         count: Int,
         @RestoreError error: String?,
+        user: UserHandle? = null,
+        isManagedProfile: Boolean = false,
         isArchived: Boolean = false,
     ) {
         // no-op
@@ -334,5 +385,16 @@ constructor(@ApplicationContext protected val context: Context) {
      */
     open fun reportLauncherRestoreResults() {
         // no-op
+    }
+}
+
+/** Returns a consistent string representation of the account type. */
+fun UserType.toAccountTypeString(): String {
+    return when (this) {
+        UserType.MAIN -> "MAIN"
+        UserType.WORK -> "WORK"
+        UserType.CLONED -> "CLONE"
+        UserType.PRIVATE -> "PRIVATE"
+        else -> name
     }
 }

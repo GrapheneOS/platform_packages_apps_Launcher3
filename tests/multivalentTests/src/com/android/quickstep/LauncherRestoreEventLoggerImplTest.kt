@@ -16,17 +16,25 @@ package com.android.quickstep
  * limitations under the License.
  */
 
+import android.os.UserHandle
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
+import com.android.launcher3.pm.UserCache
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.UserIconInfo
+import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -35,11 +43,77 @@ class LauncherRestoreEventLoggerImplTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
     @get:Rule val mSandboxContext = SandboxApplication()
 
+    private val userCache = mock<UserCache>()
+    private val mainUser = UserHandle(0)
+    private val workUser = UserHandle(10)
+    private val cloneUser = UserHandle(11)
+    private val privateUser = UserHandle(12)
     private lateinit var loggerUnderTest: LauncherRestoreEventLoggerImpl
 
     @Before
     fun setup() {
-        loggerUnderTest = LauncherRestoreEventLoggerImpl(mSandboxContext)
+        loggerUnderTest = LauncherRestoreEventLoggerImpl(mSandboxContext, userCache)
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns MAIN for null user`() {
+        val prefix = loggerUnderTest.getMetadataPrefix(user = null, isManagedProfile = false)
+        assertThat(prefix).contains("accountType=MAIN")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns MANAGED when isManagedProfile is true`() {
+        val prefix = loggerUnderTest.getMetadataPrefix(user = null, isManagedProfile = true)
+        assertThat(prefix).contains("accountType=MANAGED")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns WORK for work user`() {
+        whenever(userCache.getUserInfo(workUser)).doReturn(UserIconInfo(workUser, UserType.WORK))
+        val prefix = loggerUnderTest.getMetadataPrefix(user = workUser)
+        assertThat(prefix).contains("accountType=WORK")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns CLONE for clone user`() {
+        whenever(userCache.getUserInfo(cloneUser))
+            .doReturn(UserIconInfo(cloneUser, UserType.CLONED))
+        val prefix = loggerUnderTest.getMetadataPrefix(user = cloneUser)
+        assertThat(prefix).contains("accountType=CLONE")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns PRIVATE for private user`() {
+        whenever(userCache.getUserInfo(privateUser))
+            .doReturn(UserIconInfo(privateUser, UserType.PRIVATE))
+        val prefix = loggerUnderTest.getMetadataPrefix(user = privateUser)
+        assertThat(prefix).contains("accountType=PRIVATE")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns UNKNOWN for user with null userInfo`() {
+        whenever(userCache.getUserInfo(mainUser)).doAnswer { null }
+        val prefix = loggerUnderTest.getMetadataPrefix(user = mainUser)
+        assertThat(prefix).contains("accountType=UNKNOWN")
+    }
+
+    @Test
+    fun `getMetadataPrefix - returns the user type name when it cannot be mapped to a user profile category`() {
+        whenever(userCache.getUserInfo(mainUser))
+            .doReturn(UserIconInfo(mainUser, UserType.SYSTEM_HEADLESS))
+        val prefix = loggerUnderTest.getMetadataPrefix(user = mainUser)
+        assertThat(prefix).contains("accountType=SYSTEM_HEADLESS")
+    }
+
+    @Test
+    fun `getMetadataPrefix - reflects deferred state`() {
+        loggerUnderTest.setMetadata(true)
+        val deferredPrefix = loggerUnderTest.getMetadataPrefix()
+        assertThat(deferredPrefix).contains("isDeferred=true")
+
+        loggerUnderTest.setMetadata(false)
+        val oobePrefix = loggerUnderTest.getMetadataPrefix()
+        assertThat(oobePrefix).contains("isDeferred=false")
     }
 
     @Test

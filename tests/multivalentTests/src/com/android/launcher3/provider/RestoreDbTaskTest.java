@@ -121,8 +121,7 @@ public class RestoreDbTaskTest {
     @Test
     @MockUser(userType = UserType.MAIN, userSerial = 23)
     public void testGetProfileId() throws Exception {
-        RestoreDbTask task = createRestoreTask(mock(BackupManager.class));
-        assertEquals(23, task.getDefaultProfileId(mDb));
+        assertEquals(23, RestoreDbTask.Companion.getDefaultProfileId(mController.getTable()));
     }
 
     @Test

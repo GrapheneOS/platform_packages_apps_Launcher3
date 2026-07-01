@@ -256,7 +256,7 @@ constructor(
         info: WorkspaceItemInfo,
     ) {
         val isPreArchived =
-                info.isInactiveArchive &&
+            info.isInactiveArchive &&
                 LauncherPrefs.get(context).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE)
         val preArchivedIconNotFound = isPreArchived && !loadIconFromDb(info)
         if (preArchivedIconNotFound) {
@@ -304,6 +304,7 @@ constructor(
         restoreEventLogger?.logSingleFavoritesItemRestoreFailed(
             itemType,
             errorType,
+            user,
             isArchived = isArchived,
         )
     }
