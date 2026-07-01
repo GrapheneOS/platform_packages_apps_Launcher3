@@ -68,6 +68,7 @@ constructor(
         val displayId: Int,
         var activeDeskId: Int = INACTIVE_DESK_ID,
         val deskIds: MutableSet<Int>,
+        var defaultDeskId: Int = INACTIVE_DESK_ID,
     )
 
     private val _canCreateDesks = MutableListenableRef(false)
@@ -96,25 +97,26 @@ constructor(
      * Returns the ID of the active desk (if any) on the display whose ID is [displayId], or
      * [INACTIVE_DESK_ID] if no desk is currently active or the multiple desks feature is disabled.
      */
-    fun getActiveDeskId(displayId: Int): Int {
-        return getDisplayDeskConfig(displayId)?.activeDeskId ?: INACTIVE_DESK_ID
-    }
+    fun getActiveDeskId(displayId: Int): Int =
+        getDisplayDeskConfig(displayId)?.activeDeskId ?: INACTIVE_DESK_ID
+
+    /**
+     * Returns the ID of the default desk (if any) on the display whose ID is [displayId], or
+     * [INACTIVE_DESK_ID] if no default desk is currently set.
+     */
+    fun getDefaultDeskId(displayId: Int): Int =
+        getDisplayDeskConfig(displayId)?.defaultDeskId ?: INACTIVE_DESK_ID
 
     /** Returns whether a desk is currently active on the display with the given [displayId]. */
     @AnyThread
-    fun isInDesktopMode(displayId: Int): Boolean {
-        val activeDeskId = getDisplayDeskConfig(displayId)?.activeDeskId ?: INACTIVE_DESK_ID
-        return activeDeskId != INACTIVE_DESK_ID
-    }
+    fun isInDesktopMode(displayId: Int): Boolean = getActiveDeskId(displayId) != INACTIVE_DESK_ID
 
     /**
      * Returns whether a desk is currently active on the display with the given [displayId] and
      * Overview is not active.
      */
-    fun isInDesktopModeAndNotInOverview(displayId: Int): Boolean {
-        val inOverviewState = inOverviewStateMap[displayId]
-        return isInDesktopMode(displayId) && !inOverviewState
-    }
+    fun isInDesktopModeAndNotInOverview(displayId: Int): Boolean =
+        isInDesktopMode(displayId) && !inOverviewStateMap[displayId]
 
     fun onLauncherStateChanged(displayId: Int, state: LauncherState) {
         onLauncherStateChanged(
@@ -231,6 +233,7 @@ constructor(
                     displayId = displayDeskState.displayId,
                     activeDeskId = displayDeskState.activeDeskId,
                     deskIds = displayDeskState.deskIds.toMutableSet(),
+                    defaultDeskId = displayDeskState.defaultDeskId,
                 ),
             )
         }
@@ -272,17 +275,14 @@ constructor(
         Log.d(TAG, "onDeskAdded - displayId: $displayId, deskId: $deskId")
         // Add the config for the desk if there is nothing yet, as the display can start without any
         // desks.
-        if (getDisplayDeskConfig(displayId) == null) {
+        val config = getDisplayDeskConfig(displayId)
+        if (config == null) {
             putDisplaysDeskConfig(
                 displayId,
                 DisplayDeskConfig(displayId, INACTIVE_DESK_ID, mutableSetOf(deskId)),
             )
-        } else {
-            getDisplayDeskConfig(displayId)!!.also {
-                if (!it.deskIds.add(deskId)) {
-                    Log.e(TAG, "Found a duplicate desk Id: $deskId on display: $displayId")
-                }
-            }
+        } else if (!config.deskIds.add(deskId)) {
+            Log.e(TAG, "Found a duplicate desk Id: $deskId on display: $displayId")
         }
 
         notifyOnDeskAdded(displayId, deskId)
@@ -290,12 +290,13 @@ constructor(
 
     private fun onDeskRemoved(displayId: Int, deskId: Int) {
         Log.d(TAG, "onDeskRemoved - displayId: $displayId, deskId: $deskId")
-        getDisplayDeskConfig(displayId)?.also {
-            if (!it.deskIds.remove(deskId)) {
+        val config = getDisplayDeskConfig(displayId)
+        if (config != null) {
+            if (!config.deskIds.remove(deskId)) {
                 Log.e(TAG, "Removing non-existing desk Id: $deskId on display: $displayId")
             }
-            if (it.activeDeskId == deskId) {
-                it.activeDeskId = INACTIVE_DESK_ID
+            if (config.activeDeskId == deskId) {
+                config.activeDeskId = INACTIVE_DESK_ID
             }
         }
 
@@ -307,22 +308,41 @@ constructor(
             TAG,
             "onActiveDeskChanged - displayId: $displayId, newActiveDesk: $newActiveDesk, oldActiveDesk: $oldActiveDesk",
         )
-        getDisplayDeskConfig(displayId)?.also {
-            if (oldActiveDesk != it.activeDeskId) {
+        val config = getDisplayDeskConfig(displayId)
+        if (config != null) {
+            if (oldActiveDesk != config.activeDeskId) {
                 Log.e(
                     TAG,
                     "Mismatch between the Shell's oldActiveDesk: $oldActiveDesk, " +
-                        "and Launcher's: ${it.activeDeskId}",
+                        "and Launcher's: ${config.activeDeskId}",
                 )
             }
-            if (newActiveDesk != INACTIVE_DESK_ID && !it.deskIds.contains(newActiveDesk)) {
+            if (newActiveDesk != INACTIVE_DESK_ID && !config.deskIds.contains(newActiveDesk)) {
                 Log.e(TAG, "newActiveDesk: $newActiveDesk was never added to display: $displayId")
             }
-            it.activeDeskId = newActiveDesk
+            config.activeDeskId = newActiveDesk
         }
 
         if (newActiveDesk != oldActiveDesk) {
             notifyOnActiveDeskChanged(displayId, newActiveDesk, oldActiveDesk)
+        }
+    }
+
+    private fun onDefaultDeskChanged(displayId: Int, newDefaultDesk: Int, oldDefaultDesk: Int) {
+        Log.d(
+            TAG,
+            "onDefaultDeskChanged - displayId: $displayId, newDefaultDesk: $newDefaultDesk, oldDefaultDesk: $oldDefaultDesk",
+        )
+        val config = getDisplayDeskConfig(displayId)
+        if (config != null) {
+            if (oldDefaultDesk != config.defaultDeskId) {
+                Log.e(
+                    TAG,
+                    "Mismatch between the Shell's oldDefaultDesk: $oldDefaultDesk, " +
+                        "and Launcher's defaultDeskId: ${config.defaultDeskId}",
+                )
+            }
+            config.defaultDeskId = newDefaultDesk
         }
     }
 
@@ -415,7 +435,11 @@ constructor(
             displayId: Int,
             newDefaultDesk: Int,
             oldDefaultDesk: Int,
-        ) {}
+        ) {
+            MAIN_EXECUTOR.execute {
+                controller.onDefaultDeskChanged(displayId, newDefaultDesk, oldDefaultDesk)
+            }
+        }
 
         override fun onTaskAppearingInDeskWithOverviewShowing(
             taskId: Int,
