@@ -204,6 +204,11 @@ public class ApiWrapper {
         return null;
     }
 
+    /** Returns the authority of the external storage provider. */
+    public @Nullable String getExternalStorageProviderAuthority() {
+        return null;
+    }
+
     private static class NoopDrawable extends ColorDrawable {
         @Override
         public int getIntrinsicHeight() {

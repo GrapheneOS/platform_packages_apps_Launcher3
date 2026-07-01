@@ -16,6 +16,7 @@
 
 package com.android.launcher3.dragndrop
 
+import android.content.ClipDescription
 import android.net.Uri
 import android.view.DragAndDropPermissions
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
@@ -29,11 +30,13 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 class SystemDragItemInfo : WorkspaceItemInfo() {
 
     /**
+     * @see [clipDescription].
      * @see [itemTypeHint].
      * @see [metaState].
      * @see [payload].
      */
     private data class SharedState(
+        var clipDescription: ClipDescription? = null,
         var itemTypeHint: Int? = null,
         var metaState: Int? = null,
         var payload: Payload = EmptyPayload,
@@ -46,6 +49,16 @@ class SystemDragItemInfo : WorkspaceItemInfo() {
      * during drag start.
      */
     private var sharedState = SharedState()
+
+    /**
+     * The clip description associated with the drag-and-drop sequence. Note that state is shared
+     * across shallowly copied instances.
+     */
+    var clipDescription: ClipDescription?
+        get() = sharedState.clipDescription
+        set(value) {
+            sharedState.clipDescription = value
+        }
 
     /**
      * A hint which indicates the likely item type of the payload once dropped. Note that this is

@@ -17,6 +17,7 @@
 package com.android.launcher3.popup
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -39,7 +40,7 @@ import com.android.launcher3.dragndrop.ItemDeleteHandler
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialog
 import com.android.launcher3.homescreenfiles.HomeScreenFilesRenameDialogFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
@@ -334,9 +335,10 @@ class PopupDataRepositoryUnitTest {
                 Uri.parse("https://foo.com/4"),
             )
 
+        val clipDescription = mock<ClipDescription>()
         val clipboardManager =
             mock<ClipboardManager> {
-                    on { primaryClipDescription } doReturn mock()
+                    on { primaryClipDescription } doReturn clipDescription
                     on { primaryClip } doReturn
                         ClipData.newPlainText("label", "text").apply {
                             uriList.map(ClipData::Item).forEach(::addItem)
@@ -352,10 +354,10 @@ class PopupDataRepositoryUnitTest {
 
         stubbing(homeScreenFilesProvider) {
             on { canCopyToHomeScreen() } doReturn (supportsCopyPaste)
-            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+            on { canCopyToHomeScreen(anyOrNull(), anyOrNull()) } doAnswer
                 {
-                    if (supportsCopyPaste) CanCopyToHomeScreen.TRUE
-                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                    if (supportsCopyPaste) CanCopyOrMoveToHomeScreen.TRUE
+                    else CanCopyOrMoveToHomeScreen.FALSE_STUB
                 }
         }
 
@@ -417,15 +419,17 @@ class PopupDataRepositoryUnitTest {
                         eventId == LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_VIA_CONTEXT_MENU
                     )
 
-                    whenever(homeScreenFilesProvider.copyToHomeScreen(any(), any())).thenAnswer {
-                        val size = it.getArgument<List<Uri>>(0).size
-                        List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
-                    }
+                    whenever(homeScreenFilesProvider.copyToHomeScreen(anyOrNull(), any(), any()))
+                        .thenAnswer {
+                            val size = it.getArgument<List<Uri>>(1).size
+                            List<CompletableFuture<Boolean>>(size) { CompletableFuture() }
+                        }
 
                     popupAction.invoke(ctx, item, view)
 
                     verify(homeScreenFilesProvider)
                         .copyToHomeScreen(
+                            clipDescription,
                             uriList
                                 .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
                                 .map { uri -> uri to HomeScreenFilesUpdate.Extras.Default },

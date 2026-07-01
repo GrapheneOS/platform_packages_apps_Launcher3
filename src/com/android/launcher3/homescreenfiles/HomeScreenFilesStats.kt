@@ -22,6 +22,7 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_ATTEMPT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_RESULT
@@ -54,7 +55,8 @@ constructor(
         FAILURE_DUE_TO_FILE_OPERATION_SERVICE_PROXY(-2),
         FAILURE_DUE_TO_MAX_BATCH_SIZE(-3),
         FAILURE_DUE_TO_TEMP_DIR(-4),
-        FAILURE_DUE_TO_UNSUPPORTED_URIS(-5),
+        FAILURE_DUE_TO_UNSUPPORTED_SOURCE(-5),
+        FAILURE_DUE_TO_UNSUPPORTED_DESTINATION(-6),
     }
 
     /** Logs an attempt to copy/move to home screen. */
@@ -68,6 +70,25 @@ constructor(
                     COPY_OR_MOVE -> LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_ATTEMPT
                 }
             )
+    }
+
+    /** Logs the failure of an attempt to copy/move to home screen. */
+    fun logCopyOrMoveToHomeScreenFailure(method: Method, failure: CanCopyOrMoveToHomeScreen) {
+        logCopyOrMoveToHomeScreenResult(
+            method,
+            when (failure) {
+                CanCopyOrMoveToHomeScreen.FALSE_EMPTY_BATCH ->
+                    CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_EMPTY_BATCH
+                CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED ->
+                    CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_MAX_BATCH_SIZE
+                CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION ->
+                    CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_UNSUPPORTED_DESTINATION
+                CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE ->
+                    CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_UNSUPPORTED_SOURCE
+                CanCopyOrMoveToHomeScreen.FALSE_STUB,
+                CanCopyOrMoveToHomeScreen.TRUE -> throw IllegalArgumentException()
+            },
+        )
     }
 
     /** Logs the result of an attempt to copy/move to home screen. */

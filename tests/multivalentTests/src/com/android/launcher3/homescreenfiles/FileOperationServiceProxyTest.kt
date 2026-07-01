@@ -35,6 +35,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.core.os.bundleOf
 import androidx.core.os.persistableBundleOf
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_FILE_OPERATION_SERVICE_PROXY
@@ -46,14 +47,17 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_DST_LIST
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_CREATED_URIS_SRC_LIST
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_FAILED_URIS
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_ARG_WARNING_MESSAGE
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.CB_MSG_FINISH
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_EXTRA_PREFIX
+import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.DOCS_UI_SUPPORTED_DESTINATION_AUTHORITY_EXTRA
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion.RET_SUCCESS
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyP
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.SandboxApplication
@@ -77,6 +81,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /** Tests for [FileOperationServiceProxy]. */
@@ -86,20 +91,23 @@ class FileOperationServiceProxyTest {
     private val documentsContract = staticMockHelper<DocumentsContract>()
     private val mediaScannerConnection = staticMockHelper<MediaScannerConnection>()
     private val mediaStore = staticMockHelper<MediaStore>()
+    private val toast = staticMockHelper<Toast>()
 
     @get:Rule(order = 1) val flags = SetFlagsRule()
 
     @get:Rule(order = 2)
-    val mockito = StaticMockRule(documentsContract, mediaScannerConnection, mediaStore)
+    val mockito = StaticMockRule(documentsContract, mediaScannerConnection, mediaStore, toast)
 
     @get:Rule(order = 3)
     val lazyInitRule = lazyRule(lazyP(SandboxApplication::class.java) { spy(SandboxApplication()) })
 
+    @Mock private lateinit var apiWrapper: ApiWrapper
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var looperExecutor: LooperExecutor
     @Mock private lateinit var messengerFactory: MessengerFactory
     @Mock private lateinit var packageManager: PackageManager
     @Mock private lateinit var threadPoolExecutor: Executor
+    @Mock private lateinit var uiExecutor: Executor
 
     private lateinit var app: SandboxApplication
     private lateinit var proxy: FileOperationServiceProxy
@@ -248,6 +256,7 @@ class FileOperationServiceProxyTest {
         val documentUri = if (isDocumentUri) uri else mock()
         val relativeFolderPath = "relativeFolderPath"
         val finalDestination = "finalDestination"
+        val warningMessage = "warningMessage"
 
         // Mock messenger factory.
         val handler = argumentCaptor<Handler>()
@@ -306,11 +315,14 @@ class FileOperationServiceProxyTest {
                         val createdUriDstOrNull = createdUri.takeIf { isOperationSuccessful }
                         val createdUriSrcOrNull = documentUri.takeIf { isOperationSuccessful }
                         val failedUriOrNull = documentUri.takeIf { !isOperationSuccessful }
+                        val warningMessageOrNull = warningMessage.takeIf { !isOperationSuccessful }
+                        setWhat(CB_MSG_FINISH)
                         data =
                             bundleOf(
                                 CB_ARG_CREATED_URIS_DST_LIST to arrayListOf(createdUriDstOrNull),
                                 CB_ARG_CREATED_URIS_SRC_LIST to arrayListOf(createdUriSrcOrNull),
                                 CB_ARG_FAILED_URIS to arrayListOf(failedUriOrNull),
+                                CB_ARG_WARNING_MESSAGE to warningMessageOrNull,
                             )
                     }
                 )
@@ -319,6 +331,20 @@ class FileOperationServiceProxyTest {
 
         // Verify success/failure.
         assertThat(future.get()).isEqualTo(if (expectSuccess) createdUri else null)
+
+        // Verify warning message.
+        if (isEnqueueSuccessful && !isOperationSuccessful) {
+            val warningMessageToast = mock<Toast>()
+            toast
+                .whenever { Toast.makeText(app, warningMessage, Toast.LENGTH_SHORT) }
+                .thenReturn(warningMessageToast)
+
+            val warningMessageToastTask = argumentCaptor<Runnable>()
+            verify(uiExecutor).execute(warningMessageToastTask.capture())
+            warningMessageToastTask.firstValue.run()
+
+            verify(warningMessageToast).show()
+        }
     }
 
     @Test
@@ -471,6 +497,31 @@ class FileOperationServiceProxyTest {
     }
 
     @Test
+    fun testIsHomeScreenSupportedDestinationUntrusted() {
+        // Case: [null] description.
+        assertTrue(proxy.isHomeScreenSupportedDestinationUntrusted(null))
+
+        // Case: description without extras.
+        val description = ClipDescription("label", arrayOf("mimeType"))
+        assertTrue(proxy.isHomeScreenSupportedDestinationUntrusted(description))
+
+        // Case: description without supported destination authority extra.
+        description.extras = persistableBundleOf("key" to "value")
+        assertTrue(proxy.isHomeScreenSupportedDestinationUntrusted(description))
+
+        // Case: description with supported destination authority extra.
+        description.extras.putString(
+            DOCS_UI_SUPPORTED_DESTINATION_AUTHORITY_EXTRA,
+            EXTERNAL_STORAGE_PROVIDER_AUTH,
+        )
+        assertTrue(proxy.isHomeScreenSupportedDestinationUntrusted(description))
+
+        // Case: description with unsupported destination authority extra.
+        description.extras.putString(DOCS_UI_SUPPORTED_DESTINATION_AUTHORITY_EXTRA, "")
+        assertFalse(proxy.isHomeScreenSupportedDestinationUntrusted(description))
+    }
+
+    @Test
     fun testIsSupportedUnsafe() {
         // Case: [null] description.
         assertFalse(proxy.isSupportedUntrusted(null))
@@ -500,7 +551,14 @@ class FileOperationServiceProxyTest {
     }
 
     private fun createProxy() =
-        FileOperationServiceProxy(app, looperExecutor, messengerFactory, threadPoolExecutor)
+        FileOperationServiceProxy(
+            apiWrapper,
+            app,
+            looperExecutor,
+            messengerFactory,
+            threadPoolExecutor,
+            uiExecutor,
+        )
 
     private fun extrasEq(
         finalDestination: String,
@@ -519,11 +577,17 @@ class FileOperationServiceProxyTest {
         }
 
     private fun initMocks() {
+        initMockApiWrapper()
         initMockApp()
         initMockLooperExecutor()
         initMockMediaScannerConnection()
         initMockPackageManager()
         initMockThreadPoolExecutor()
+    }
+
+    private fun initMockApiWrapper() {
+        whenever(apiWrapper.externalStorageProviderAuthority)
+            .thenReturn(EXTERNAL_STORAGE_PROVIDER_AUTH)
     }
 
     private fun initMockApp() {
@@ -559,6 +623,7 @@ class FileOperationServiceProxyTest {
     }
 
     companion object {
-        private const val FILE_OPERATION_SERVICE_PKG_NAME = "com.foo.bar"
+        private const val EXTERNAL_STORAGE_PROVIDER_AUTH = "EXTERNAL_STORAGE_PROVIDER_AUTH"
+        private const val FILE_OPERATION_SERVICE_PKG_NAME = "FILE_OPERATION_SERVICE_PKG_NAME"
     }
 }

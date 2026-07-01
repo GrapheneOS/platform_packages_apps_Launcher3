@@ -16,6 +16,7 @@
 
 package com.android.launcher3
 
+import android.content.ClipDescription
 import android.content.ContentResolver.SCHEME_CONTENT
 import android.content.Context
 import android.content.Intent
@@ -385,7 +386,10 @@ class WorkspaceTest {
                 with(dragObject.dragInfo as ItemInfoWithIcon) {
                     setFileSystemItemReady(testCase.isFileSystemItemReady)
                     setFileSystemItemPlaceholder(testCase.isFileSystemItemPlaceholder)
-                    (this as? SystemDragItemInfo)?.metaState = testCase.metaState
+                    (this as? SystemDragItemInfo)?.run {
+                        this.clipDescription = mock<ClipDescription>()
+                        this.metaState = testCase.metaState
+                    }
                 }
                 dragController.mDragObject = dragObject
 
@@ -405,6 +409,7 @@ class WorkspaceTest {
                 if (testCase.expectAddToExistingFileSystemFolder) {
                     verify(homeScreenFilesProvider)
                         .copyOrMoveToHomeScreen(
+                            (dragObject.dragInfo as? SystemDragItemInfo)?.clipDescription,
                             listOf(
                                 uri to
                                     HomeScreenFilesUpdate.Extras.builder()
@@ -416,7 +421,7 @@ class WorkspaceTest {
                         )
                 } else {
                     verify(homeScreenFilesProvider, never())
-                        .copyOrMoveToHomeScreen(any(), anyOrNull(), anyOrNull())
+                        .copyOrMoveToHomeScreen(anyOrNull(), any(), anyOrNull(), anyOrNull())
                 }
             }
         }
@@ -812,18 +817,63 @@ class WorkspaceTest {
 
     @Test
     fun testAcceptDropOfSystemDragItemInfoWhenPayloadIsUriList() {
+        val clipDescription = mock<ClipDescription>()
         val uriList = listOf(mock<Uri>())
-        val itemInfo = SystemDragItemInfo().apply { payload = UriListPayload(mock(), uriList) }
+
+        val itemInfo =
+            SystemDragItemInfo().apply {
+                this.clipDescription = clipDescription
+                this.payload = UriListPayload(mock(), uriList)
+            }
 
         // Case: Home screen files provider *can* copy/move to home screen.
-        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(uriList))
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
             .thenReturn(CanCopyOrMoveToHomeScreen.TRUE)
         testAcceptDrop(itemInfo, expectAcceptance = true)
 
-        // Case: Home screen files provider *cannot* copy/move to home screen.
-        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(uriList))
-            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED)
+        // Case: Home screen files provider *cannot* copy/move to home screen (empty batch).
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_EMPTY_BATCH)
         testAcceptDrop(itemInfo, expectAcceptance = false)
+
+        // Case: Home screen files provider *cannot* copy/move to home screen (max batch size).
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED)
+        testAcceptDrop(itemInfo, expectAcceptance = false)
+
+        // Case: Home screen files provider *cannot* copy/move to home screen (stub).
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_STUB)
+        testAcceptDrop(itemInfo, expectAcceptance = false)
+
+        // Case: Home screen files provider *cannot* copy/move to home screen (unsupported dst).
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION)
+        testAcceptDrop(itemInfo, expectAcceptance = false)
+
+        // Case: Home screen files provider *cannot* copy/move to home screen (unsupported src).
+        whenever(homeScreenFilesProvider.canCopyOrMoveToHomeScreen(clipDescription, uriList))
+            .thenReturn(CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE)
+        testAcceptDrop(itemInfo, expectAcceptance = false)
+    }
+
+    private fun testAcceptDrop(dragInfo: ItemInfo, expectAcceptance: Boolean) {
+        launcherActivity.executeOnLauncher { launcher ->
+            val dragObject = createDragObject(launcher, dragInfo)
+            val dragOptions = mock<DragOptions>()
+
+            with(launcher.workspace) {
+                dragObject.x = width / 2
+                dragObject.y = height / 2
+
+                onDragSessionStart(dragObject, dragOptions)
+                onDragStart(dragObject, dragOptions)
+                onDragEnter(dragObject)
+                onDragExit(dragObject)
+
+                assertThat(acceptDrop(dragObject)).isEqualTo(expectAcceptance)
+            }
+        }
     }
 
     @Test
@@ -929,25 +979,6 @@ class WorkspaceTest {
             val solutionAfterDrop =
                 ReflectionHelpers.getField<Any>(targetCellLayout, "mPreviousSolution")
             assertThat(solutionAfterDrop).isNull()
-        }
-    }
-
-    private fun testAcceptDrop(dragInfo: ItemInfo, expectAcceptance: Boolean) {
-        launcherActivity.executeOnLauncher { launcher ->
-            val dragObject = createDragObject(launcher, dragInfo)
-            val dragOptions = mock<DragOptions>()
-
-            with(launcher.workspace) {
-                dragObject.x = width / 2
-                dragObject.y = height / 2
-
-                onDragSessionStart(dragObject, dragOptions)
-                onDragStart(dragObject, dragOptions)
-                onDragEnter(dragObject)
-                onDragExit(dragObject)
-
-                assertThat(acceptDrop(dragObject)).isEqualTo(expectAcceptance)
-            }
         }
     }
 

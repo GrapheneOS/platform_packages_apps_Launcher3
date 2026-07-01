@@ -709,8 +709,30 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_MAX_ITEM_COUNT_EXCEEDED(2766),
         @UiEvent(doc = "User attempted to drag too many files to the home screen at once")
         LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED(2767),
+        @UiEvent(
+            doc =
+                "User attempted to drag files to the home screen which is an unsupported destination"
+        )
+        LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_DESTINATION(2908),
+        @UiEvent(doc = "User attempted to drag files from an unsupported source to the home screen")
+        LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_SOURCE(2909),
+        @UiEvent(
+            doc =
+                "User attempted to drag files that are unsupported for an unspecified reason to the home screen"
+        )
+        LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_UNSPECIFIED(2910),
         @UiEvent(doc = "User attempted to paste too many files to the home screen at once")
         LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED(2768),
+        @UiEvent(
+            doc =
+                "User attempted to paste files to the home screen which is an unsupported destination"
+        )
+        LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_DESTINATION(2911),
+        @UiEvent(
+            doc =
+                "User attempted to paste files that are unsupported for an unspecified reason to the home screen"
+        )
+        LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_UNSPECIFIED(2912),
         @UiEvent(doc = "User moved a page in workspace organizer.")
         LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE(2782),
         @UiEvent(doc = "User deleted a page in workspace organizer.")
@@ -762,13 +784,21 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_RENAME_ATTEMPT(2905),
         @UiEvent(doc = "Result of a user attempt to rename a file on the home screen")
         LAUNCHER_HOME_SCREEN_FILES_RENAME_RESULT(2906),
-        @UiEvent(doc = "User enabled notification dot on app icon toggle in home screen context menu.")
+        @UiEvent(
+            doc = "User enabled notification dot on app icon toggle in home screen context menu."
+        )
         LAUNCHER_NOTIFICATION_DOT_TOGGLE_ENABLED(2882),
-        @UiEvent(doc = "User disabled notification dot on app icon toggle in home screen context menu.")
+        @UiEvent(
+            doc = "User disabled notification dot on app icon toggle in home screen context menu."
+        )
         LAUNCHER_NOTIFICATION_DOT_TOGGLE_DISABLED(2883),
-        @UiEvent(doc = "User enabled add new apps to home screen toggle in home screen context menu.")
+        @UiEvent(
+            doc = "User enabled add new apps to home screen toggle in home screen context menu."
+        )
         LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_ENABLED(2884),
-        @UiEvent(doc = "User disabled add new apps to home screen toggle in home screen context menu.")
+        @UiEvent(
+            doc = "User disabled add new apps to home screen toggle in home screen context menu."
+        )
         LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_TOGGLE_DISABLED(2885),
         @UiEvent(doc = "User enabled always show taskbar toggle in home screen context menu.")
         LAUNCHER_DESKTOP_MODE_TASKBAR_PINNED_TOGGLE_ENABLED(2886),
