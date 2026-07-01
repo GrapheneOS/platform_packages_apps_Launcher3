@@ -19,17 +19,17 @@ package com.android.launcher3.organizer.creation.screen.ui.foldercreator
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import com.android.launcher3.dagger.ApplicationContext
-import com.android.launcher3.logging.InstanceId
-import com.android.launcher3.logging.StatsLogManager
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_ENTER
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_COMPLETED
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
+import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_COMPLETED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_ENTER
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -37,8 +37,8 @@ import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.OrganizerTransactionContext
 import com.android.launcher3.organizer.generator.CreationSession
 import com.android.launcher3.organizer.generator.Topic
-import com.android.launcher3.organizer.generator.TopicProvider
 import com.android.launcher3.organizer.generator.TopicClassifiedItem
+import com.android.launcher3.organizer.generator.TopicProvider
 import com.android.launcher3.util.SimpleBlurHelper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -76,28 +76,34 @@ constructor(
         statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
             _state.value = _state.value.copy(isLoading = true)
-            val availableTopics = topicProvider.getTopics()
-            classifiedItems = folderCreationSession.startClassification()
-            val topicIcons =
-                classifiedItems
-                    .filter { it.itemInfo is AppInfo }
-                    .groupBy({ it.topic }, { (it.itemInfo as AppInfo).bitmap.icon })
+            try {
+                val availableTopics = topicProvider.getTopics()
+                classifiedItems = folderCreationSession.startClassification()
+                val topicIcons =
+                    classifiedItems
+                        .filter { it.itemInfo is AppInfo }
+                        .groupBy({ it.topic }, { (it.itemInfo as AppInfo).bitmap.icon })
 
-            val topicDataList =
-                availableTopics
-                    .map { topic -> FolderTopicData(topic, topicIcons[topic] ?: emptyList()) }
-                    .filter { it.icons.size >= 2 }
-                    .sortedWith(
-                        compareByDescending<FolderTopicData> { it.topic.isSpecialTopic }
-                            .thenByDescending { it.icons.size }
-                    )
-                    .take(6)
-            updateState(topicDataList)
+                val topicDataList =
+                    availableTopics
+                        .map { topic -> FolderTopicData(topic, topicIcons[topic] ?: emptyList()) }
+                        .filter { it.icons.size >= 2 }
+                        .sortedWith(
+                            compareByDescending<FolderTopicData> { it.topic.isSpecialTopic }
+                                .thenByDescending { it.icons.size }
+                        )
+                        .take(6)
+                updateState(topicDataList)
 
-            statsLogManager.logger()
-                .withCardinality(topicDataList.size)
-                .log(LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT)
-            if (topicDataList.isEmpty()) {
+                statsLogManager.logger()
+                    .withCardinality(topicDataList.size)
+                    .log(LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT)
+                if (topicDataList.isEmpty()) {
+                    statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load topics or classify items", e)
+                _state.value = _state.value.copy(isLoading = false)
                 statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED)
             }
         }

@@ -17,6 +17,8 @@
 package com.android.launcher3.taskbar
 
 import android.app.PendingIntent
+import android.app.appfunctions.AppFunctionManager
+import android.app.appfunctions.ExecuteAppFunctionRequest
 import android.app.assist.ActivityId
 import android.content.ComponentName
 import android.content.Intent
@@ -43,6 +45,7 @@ import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightCollection
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.PublishedContextInsight
+import android.service.personalcontext.insight.RemoteAppFunctionAction
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
@@ -93,6 +96,7 @@ import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 
 @RunWith(AndroidJUnit4::class)
 class AmbientCueRepositoryTest {
@@ -104,6 +108,7 @@ class AmbientCueRepositoryTest {
     @Mock private lateinit var mockAmbientCueLogger: AmbientCueLogger
     private lateinit var ambientCueAceLogger: AmbientCueAceLogger
     @Mock private lateinit var mockAutofillManager: AutofillManager
+    @Mock private lateinit var mockAppFunctionManager: AppFunctionManager
     @Mock private lateinit var mockPersonalContextManager: PersonalContextManager
     @Mock private lateinit var mockDrawable: Drawable
     @Mock private lateinit var mockMutatedDrawable: Drawable
@@ -122,9 +127,15 @@ class AmbientCueRepositoryTest {
             )
         `when`(mockTaskbarContext.getSystemService(AutofillManager::class.java))
             .thenReturn(mockAutofillManager)
+        `when`(mockTaskbarContext.getSystemService(AppFunctionManager::class.java))
+            .thenReturn(mockAppFunctionManager)
+        val spiedContext = spy(context)
+        doReturn(mockAppFunctionManager)
+            .`when`(spiedContext)
+            .getSystemService(AppFunctionManager::class.java)
         `when`(mockTaskbarContext.getSystemService(PersonalContextManager::class.java))
             .thenReturn(mockPersonalContextManager)
-        `when`(mockTaskbarContext.applicationContext).thenReturn(context)
+        `when`(mockTaskbarContext.applicationContext).thenReturn(spiedContext)
         ambientCueAceLogger = AmbientCueAceLogger(mockPersonalContextManager)
         repositoryImpl =
             AmbientCueRepositoryImpl(
@@ -200,6 +211,21 @@ class AmbientCueRepositoryTest {
         val insight = mock(DisplayInsight::class.java)
         val displayDetails = mockInsightDisplayDetails()
         `when`(insight.details).thenReturn(displayDetails)
+        return insight
+    }
+
+    private fun mockAppFunctionInsight(): ActionableInsight {
+        val insight = mock(ActionableInsight::class.java)
+        val displayDetails = mockInsightDisplayDetails()
+        `when`(insight.displayDetails).thenReturn(displayDetails)
+        val actionDetails = mock(InsightActionDetails::class.java)
+        `when`(actionDetails.hasActionType(InsightActionDetails.ACTION_TYPE_APP_FUNCTION))
+            .thenReturn(true)
+        val appFunctionAction = mock(RemoteAppFunctionAction::class.java)
+        val request = mock(ExecuteAppFunctionRequest::class.java)
+        `when`(appFunctionAction.request).thenReturn(request)
+        `when`(actionDetails.remoteAppFunctionAction).thenReturn(appFunctionAction)
+        `when`(insight.actionDetails).thenReturn(actionDetails)
         return insight
     }
 
@@ -292,6 +318,42 @@ class AmbientCueRepositoryTest {
         verify(mockPersonalContextManager)
             .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
         verify(insight.actionDetails.remoteAction?.actionIntent)?.send(any<Bundle>())
+        verify(mockAmbientCueLogger).setFulfilledWithMaStatus()
+        verify(mockAmbientCueLogger, never()).setFulfilledWithMrStatus()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT
+    )
+    fun mapContextInsightToAction_actionableInsight_appFunction_executesFunction() {
+        val insight = mockAppFunctionInsight()
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        `when`(publishedInsight.insight).thenReturn(insight)
+        val renderToken = mock(RenderToken::class.java)
+        val conversationHint = createConversationHint()
+
+        repository.onInsightReceived(publishedInsight, renderToken)
+
+        val result =
+            repository.mapContextInsightToAction(
+                AceLoggingContext(publishedInsight, renderToken),
+                insight,
+                conversationHint,
+            )
+        val actionModel = getSingleActionModel(result, MA_ACTION_TYPE_NAME)
+
+        actionModel.onPerformAction.invoke()
+
+        verify(mockPersonalContextManager)
+            .reportInsightEvent(publishedInsight, InsightEvent.EVENT_USER_TAP, renderToken)
+        verify(mockAppFunctionManager)
+            .executeAppFunction(
+                eq(insight.actionDetails.remoteAppFunctionAction!!.request),
+                any(),
+                any(),
+                any(),
+            )
         verify(mockAmbientCueLogger).setFulfilledWithMaStatus()
         verify(mockAmbientCueLogger, never()).setFulfilledWithMrStatus()
     }

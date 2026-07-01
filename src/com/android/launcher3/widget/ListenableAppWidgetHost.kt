@@ -19,6 +19,8 @@ package com.android.launcher3.widget
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import androidx.annotation.VisibleForTesting
+import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -32,16 +34,35 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
     protected val holders = mutableListOf<LauncherWidgetHolder>()
     private val updateDispatcher = CopyOnWriteArraySet<ProvidersUpdateDispatcher>()
 
-    override fun onProvidersChanged() {
+    private val providersChangedRunnable = Runnable {
+        holders.forEach { holder ->
+            // Listeners might remove themselves from the list during the iteration.
+            // Creating a copy of the list to avoid exceptions for concurrent modification.
+            holder.mProviderChangedListeners.toList().forEach { it.notifyWidgetProvidersChanged() }
+        }
+    }
+
+    @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
+    public override fun onProvidersChanged() {
         MAIN_EXECUTOR.execute {
-            holders.forEach { holder ->
-                // Listeners might remove themselves from the list during the iteration.
-                // Creating a copy of the list to avoid exceptions for concurrent modification.
-                holder.mProviderChangedListeners.toList().forEach {
-                    it.notifyWidgetProvidersChanged()
-                }
+            if (Flags.debounceWidgetProviderUpdates()) {
+                // In certain situations, e.g. work profile added, many provider changes can happen
+                // in quick succession, which can saturate the threads uses by listeners. Debounce
+                // to avoid this.
+                MAIN_EXECUTOR.handler.removeCallbacks(providersChangedRunnable)
+                MAIN_EXECUTOR.handler.postDelayed(
+                    providersChangedRunnable,
+                    PROVIDERS_CHANGED_DEBOUNCE_MILLIS,
+                )
+            } else {
+                providersChangedRunnable.run()
             }
         }
+    }
+
+    override fun stopListening() {
+        super.stopListening()
+        MAIN_EXECUTOR.handler.removeCallbacks(providersChangedRunnable)
     }
 
     override fun onAppWidgetRemoved(appWidgetId: Int) {
@@ -77,6 +98,7 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
     }
 
     companion object {
+        private const val PROVIDERS_CHANGED_DEBOUNCE_MILLIS = 1000L
 
         @JvmStatic val widgetHolderExecutor: LooperExecutor = Executors.UI_HELPER_EXECUTOR
     }
