@@ -253,6 +253,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
                 recentAppsController.shownHotseatItems.toTypedArray()
             )
         }
+        waitForTaskbarUiThreadSync()
     }
 
     // See the TestWatcher rule at the top which sets canShowRunningAndRecentAppsAtInit = false.
