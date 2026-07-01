@@ -68,6 +68,7 @@ import static com.android.systemui.shared.Flags.enableRecentsInTaskbar;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_SCREEN_PEEKING;
 import static com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius;
 import static com.android.systemui.shared.system.QuickStepContract.supportsRoundedCornersOnWindows;
+import static com.android.window.flags.Flags.crossDisplayTransitionV2;
 import static com.android.window.flags.Flags.disableHomeAnimationWhenSlidingToDesk;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
@@ -460,7 +461,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         RemoteTransition remoteTransition = new RemoteTransition(appLaunchRemoteTransition,
                 mLauncher.getIApplicationThread(), "QuickstepLaunch");
 
-        if (com.android.window.flags.Flags.crossDisplayTransitionV2()) {
+        if (crossDisplayTransitionV2()) {
             TransitionFilter filter = new TransitionFilter();
             filter.mRequirements = new TransitionFilter.Requirement[]{
                     new TransitionFilter.Requirement()};
@@ -544,14 +545,11 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             Runnable onEndCallback
     ) {
         IRemoteTransition defaultAppLaunchTransition = defaultAppLaunchRunner.toRemoteTransition();
-        if (com.android.window.flags.Flags.crossDisplayTransitionV2()) {
-            return defaultAppLaunchTransition;
-        }
-
         IRemoteTransition crossDisplayMoveTransition = new MoveDisplayChangeRunner(this);
         mAppLaunchTransition = new RemoteTransitionPickerDelegate(
                 (info) -> {
-                    if (CrossDisplayMoveTransition.isCrossDisplayMove(info)) {
+                    if (!crossDisplayTransitionV2()
+                            && CrossDisplayMoveTransition.isCrossDisplayMove(info)) {
                         Log.d(TAG, "Handling launch as a cross display move transition");
                         return crossDisplayMoveTransition;
                     } else if (enableTaskbarDeskToFullscreenSwitch()
