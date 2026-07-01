@@ -87,7 +87,7 @@ constructor(
 
     override fun getOnDeviceProfileChangeListeners() = listeners
 
-    private val finishActions = RunnableList()
+    private val viewDetachActions = RunnableList()
 
     /** Called when the root view is created for this context */
     fun onViewCreated() {
@@ -99,7 +99,7 @@ constructor(
                     val root = view.rootView
                     root.setViewTreeLifecycleOwner(this@BaseContext)
                     root.setViewTreeSavedStateRegistryOwner(this@BaseContext)
-                    finishActions.add {
+                    viewDetachActions.add {
                         root.setViewTreeLifecycleOwner(null)
                         root.setViewTreeSavedStateRegistryOwner(null)
                     }
@@ -110,25 +110,25 @@ constructor(
 
                     val focusListener = OnWindowFocusChangeListener { updateState() }
                     treeObserver.addOnWindowFocusChangeListener(focusListener)
-                    finishActions.add {
+                    viewDetachActions.add {
                         treeObserver.removeOnWindowFocusChangeListener(focusListener)
                     }
 
                     if (Utilities.ATLEAST_V) {
                         val visibilityListener = OnWindowVisibilityChangeListener { updateState() }
                         treeObserver.addOnWindowVisibilityChangeListener(visibilityListener)
-                        finishActions.add {
+                        viewDetachActions.add {
                             treeObserver.removeOnWindowVisibilityChangeListener(visibilityListener)
                         }
                     }
                 }
 
                 override fun onViewDetachedFromWindow(view: View) {
+                    onViewDetached()
                     if (destroyOnDetach) onViewDestroyed()
                 }
             }
         view.addOnAttachStateChangeListener(attachListener)
-        finishActions.add { view.removeOnAttachStateChangeListener(attachListener) }
 
         if (view.isAttachedToWindow) attachListener.onViewAttachedToWindow(view)
         updateState()
@@ -146,7 +146,25 @@ constructor(
         }
     }
 
+    /**
+     * Called when the root view is detached or destroyed. Cleans up listeners and tags registered
+     * specifically for the view instance.
+     */
+    private fun onViewDetached() {
+        viewDetachActions.executeAllAndClear()
+    }
+
+    /**
+     * Called when the context is destroyed.
+     * - For `destroyOnDetach = true` contexts (like `TaskbarActivityContext`), destroying the view
+     *   is equivalent to destroying the context.
+     * - For `destroyOnDetach = false` contexts (like `RecentsWindowContext`), the view is
+     *   transient, but the context is persistent. In this case, calling this method is terminal for
+     *   the context, so calling it prematurely during intermediate view recreation will permanently
+     *   destroy the context's lifecycle.
+     */
     fun onViewDestroyed() {
+        onViewDetached()
         if (
             !lifecycleRegistryWrapper.currentState.isAtLeast(CREATED) &&
                 lifecycleRegistryWrapper.currentState != DESTROYED
@@ -154,6 +172,5 @@ constructor(
             lifecycleRegistryWrapper.currentState = CREATED
         }
         lifecycleRegistryWrapper.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        finishActions.executeAllAndDestroy()
     }
 }
