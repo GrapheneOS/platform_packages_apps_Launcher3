@@ -99,6 +99,8 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -277,8 +279,14 @@ constructor(
         pw.println("$prefix frontTaskPackageName: ${frontTaskPackageName.value}")
     }
 
+    @OptIn(ExperimentalContracts::class)
+    private fun ContextInsight.isIterableInsightCollection(): Boolean {
+        contract { returns(true) implies (this@isIterableInsightCollection is InsightCollection) }
+        return this is InsightCollection && !this.isPrototypeInsight<ClientActionInsight>()
+    }
+
     private fun ContextInsight.flatten(): List<ContextInsight> {
-        return if (this is InsightCollection) {
+        return if (this.isIterableInsightCollection()) {
             this.insights.flatMap { it.flatten() }
         } else {
             listOf(this)
@@ -287,17 +295,24 @@ constructor(
 
     @VisibleForTesting
     fun onInsightReceived(insight: PublishedContextInsight, token: RenderToken) {
-        if (!insightEligibleForCueBar(insight.getInsight())) {
+        val rawInsight = insight.getInsight()
+        if (Log.isLoggable(TAG, Log.VERBOSE)) {
+            Log.v(TAG, "onInsightReceived raw insight: $rawInsight")
+        }
+        if (!insightEligibleForCueBar(rawInsight)) {
+            if (Log.isLoggable(TAG, Log.VERBOSE)) {
+                Log.v(TAG, "insight ineligible for cue bar: $rawInsight")
+            }
             return
         }
 
         val loggingContext = AceLoggingContext(insight, token)
-        val actions = mapInsightToActions(loggingContext, insight.getInsight())
+        val actions = mapInsightToActions(loggingContext, rawInsight)
 
         val eligibleHint =
-            insight
-                .getInsight()
-                .originHints
+            rawInsight
+                .flatten()
+                .flatMap { it.originHints }
                 .map { it.contextHint }
                 .firstOrNull { hintEligibleForCueBar(it) }
 
@@ -381,6 +396,10 @@ constructor(
     }
 
     private fun insightEligibleForCueBar(insight: ContextInsight): Boolean {
+        if (insight.isIterableInsightCollection()) {
+            return insight.insights.any { insightEligibleForCueBar(it) }
+        }
+
         if (insight.originHints.any { it.contextHint is AutofillInlineRequestHint }) {
             // Always ignore the insight together with AutofillInlineRequestHint.
             return false
@@ -403,6 +422,9 @@ constructor(
         insight: ContextInsight,
     ): List<ActionModel> {
         Log.d(TAG, "cuebar eligible insight: $insight")
+        if (insight.isIterableInsightCollection()) {
+            return insight.insights.flatMap { mapInsightToActions(loggingContext, it) }
+        }
         val hintToMap =
             insight.originHints.firstOrNull { hintEligibleForCueBar(it.contextHint) }
                 ?: return emptyList()
@@ -416,7 +438,7 @@ constructor(
         contextHint: ContextHint,
     ): List<ActionModel> {
         // Keep check here in case this method is called independently like in tests.
-        if (insight is InsightCollection && !insight.isPrototypeInsight<ClientActionInsight>()) {
+        if (insight.isIterableInsightCollection()) {
             return insight.insights.flatMap { child ->
                 mapContextInsightToAction(loggingContext, child, contextHint)
             }
