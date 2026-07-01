@@ -285,7 +285,7 @@ public final class TaskbarOverlayController
     @SuppressLint("WrongConstant")
     private boolean canCloseWindow() {
         if (mOverlayContext == null) return true;
-        if (AbstractFloatingView.hasOpenView(mOverlayContext, TYPE_ALL)) return false;
+        if (AbstractFloatingView.hasAnyView(mOverlayContext, TYPE_ALL)) return false;
         return !mOverlayContext.getDragController().isSystemDragInProgress();
     }
 

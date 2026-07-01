@@ -16,19 +16,40 @@
 
 package com.android.launcher3.backuprestore
 
+import android.content.Context
 import android.database.Cursor
+import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.pm.UserCache
+import com.android.launcher3.util.UserIconInfo
+import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class LauncherRestoreEventLoggerTest {
+
+    private val context = mock<Context>()
+    private val userCache = mock<UserCache>()
+    private val mainUser = UserHandle(0)
+    private val workUser = UserHandle(10)
+    private val cloneUser = UserHandle(11)
+    private val privateUser = UserHandle(12)
+    private lateinit var logger: LauncherRestoreEventLogger
+
+    @Before
+    fun setup() {
+        logger = LauncherRestoreEventLogger(context, userCache)
+    }
 
     @Test
     fun testGetRestoreFlagString_Completed() {
@@ -62,7 +83,7 @@ class LauncherRestoreEventLoggerTest {
     fun testGetColumnValueString_ItemType() {
         val cursor = mock<Cursor>()
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
+            logger.getColumnValueString(
                 cursor,
                 Favorites.ITEM_TYPE,
                 Favorites.ITEM_TYPE_APPLICATION,
@@ -79,7 +100,7 @@ class LauncherRestoreEventLoggerTest {
                 on { getInt(0) } doReturn Favorites.CONTAINER_HOTSEAT
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
+            logger.getColumnValueString(
                 cursor,
                 Favorites.CONTAINER,
                 Favorites.ITEM_TYPE_APPLICATION,
@@ -96,7 +117,7 @@ class LauncherRestoreEventLoggerTest {
                 on { getInt(0) } doReturn 0
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
+            logger.getColumnValueString(
                 cursor,
                 Favorites.RESTORED,
                 Favorites.ITEM_TYPE_APPLICATION,
@@ -114,32 +135,123 @@ class LauncherRestoreEventLoggerTest {
                 on { getLong(0) } doReturn profileId
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
+            logger.getColumnValueString(
                 cursor,
                 Favorites.PROFILE_ID,
                 Favorites.ITEM_TYPE_APPLICATION,
-                profileId,
+                mainProfileId = profileId,
             )
-        assertThat(result).isEqualTo("$profileId (Personal)")
+        assertThat(result).isEqualTo("$profileId (MAIN)")
     }
 
     @Test
-    fun testGetColumnValueString_ProfileId_Work() {
-        val profileId = 10L
-        val otherId = 11L
+    fun testGetColumnValueString_ProfileId_ManagedOverride() {
+        val personalId = 0L
+        val managedId = 10L
         val cursor =
             mock<Cursor> {
                 on { getColumnIndex(Favorites.PROFILE_ID) } doReturn 0
-                on { getLong(0) } doReturn otherId
+                on { getLong(0) } doReturn managedId
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
+            logger.getColumnValueString(
                 cursor,
                 Favorites.PROFILE_ID,
                 Favorites.ITEM_TYPE_APPLICATION,
-                profileId,
+                mainProfileId = personalId,
+                managedProfileIds = setOf(managedId),
             )
-        assertThat(result).isEqualTo(otherId.toString())
+        assertThat(result).isEqualTo("$managedId (MANAGED)")
+    }
+
+    @Test
+    fun testGetColumnValueString_ProfileId_CacheHit_Work() {
+        val profileId = 10L
+        val cursor =
+            mock<Cursor> {
+                on { getColumnIndex(Favorites.PROFILE_ID) } doReturn 0
+                on { getLong(0) } doReturn profileId
+            }
+        whenever(userCache.getUserForSerialNumber(profileId)).doReturn(workUser)
+        whenever(userCache.getSerialNumberForUser(workUser)).doReturn(profileId)
+        whenever(userCache.getUserInfo(workUser)).doReturn(UserIconInfo(workUser, UserType.WORK))
+
+        val result =
+            logger.getColumnValueString(
+                cursor,
+                Favorites.PROFILE_ID,
+                Favorites.ITEM_TYPE_APPLICATION,
+                mainProfileId = 0L,
+            )
+        assertThat(result).isEqualTo("$profileId (WORK)")
+    }
+
+    @Test
+    fun testGetColumnValueString_ProfileId_CacheHit_Clone() {
+        val profileId = 11L
+        val cursor =
+            mock<Cursor> {
+                on { getColumnIndex(Favorites.PROFILE_ID) } doReturn 0
+                on { getLong(0) } doReturn profileId
+            }
+        whenever(userCache.getUserForSerialNumber(profileId)).doReturn(cloneUser)
+        whenever(userCache.getSerialNumberForUser(cloneUser)).doReturn(profileId)
+        whenever(userCache.getUserInfo(cloneUser))
+            .doReturn(UserIconInfo(cloneUser, UserType.CLONED))
+
+        val result =
+            logger.getColumnValueString(
+                cursor,
+                Favorites.PROFILE_ID,
+                Favorites.ITEM_TYPE_APPLICATION,
+                mainProfileId = 0L,
+            )
+        assertThat(result).isEqualTo("$profileId (CLONE)")
+    }
+
+    @Test
+    fun testGetColumnValueString_ProfileId_CacheHit_Private() {
+        val profileId = 12L
+        val cursor =
+            mock<Cursor> {
+                on { getColumnIndex(Favorites.PROFILE_ID) } doReturn 0
+                on { getLong(0) } doReturn profileId
+            }
+        whenever(userCache.getUserForSerialNumber(profileId)).doReturn(privateUser)
+        whenever(userCache.getSerialNumberForUser(privateUser)).doReturn(profileId)
+        whenever(userCache.getUserInfo(privateUser))
+            .doReturn(UserIconInfo(privateUser, UserType.PRIVATE))
+
+        val result =
+            logger.getColumnValueString(
+                cursor,
+                Favorites.PROFILE_ID,
+                Favorites.ITEM_TYPE_APPLICATION,
+                mainProfileId = 0L,
+            )
+        assertThat(result).isEqualTo("$profileId (PRIVATE)")
+    }
+
+    @Test
+    fun testGetColumnValueString_ProfileId_CacheMiss() {
+        val profileId = 99L
+        val cursor =
+            mock<Cursor> {
+                on { getColumnIndex(Favorites.PROFILE_ID) } doReturn 0
+                on { getLong(0) } doReturn profileId
+            }
+        // Cache says user 0 for any number, so serial mismatch
+        whenever(userCache.getUserForSerialNumber(any())).doReturn(mainUser)
+        whenever(userCache.getSerialNumberForUser(any())).doReturn(0L)
+
+        val result =
+            logger.getColumnValueString(
+                cursor,
+                Favorites.PROFILE_ID,
+                Favorites.ITEM_TYPE_APPLICATION,
+                mainProfileId = 0L,
+            )
+        assertThat(result).isEqualTo(profileId.toString())
     }
 
     @Test
@@ -152,12 +264,7 @@ class LauncherRestoreEventLoggerTest {
                 on { getString(0) } doReturn columnValue
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
-                cursor,
-                columnName,
-                Favorites.ITEM_TYPE_APPLICATION,
-                null,
-            )
+            logger.getColumnValueString(cursor, columnName, Favorites.ITEM_TYPE_APPLICATION, null)
         assertThat(result).isEqualTo(columnValue)
     }
 
@@ -170,12 +277,7 @@ class LauncherRestoreEventLoggerTest {
                 on { isNull(0) } doReturn true
             }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
-                cursor,
-                columnName,
-                Favorites.ITEM_TYPE_APPLICATION,
-                null,
-            )
+            logger.getColumnValueString(cursor, columnName, Favorites.ITEM_TYPE_APPLICATION, null)
         assertThat(result).isEqualTo("null")
     }
 
@@ -184,12 +286,7 @@ class LauncherRestoreEventLoggerTest {
         val columnName = "non_existent"
         val cursor = mock<Cursor> { on { getColumnIndex(columnName) } doReturn -1 }
         val result =
-            LauncherRestoreEventLogger.getColumnValueString(
-                cursor,
-                columnName,
-                Favorites.ITEM_TYPE_APPLICATION,
-                null,
-            )
+            logger.getColumnValueString(cursor, columnName, Favorites.ITEM_TYPE_APPLICATION, null)
         assertThat(result).isEqualTo("MISSING_COLUMN")
     }
 }

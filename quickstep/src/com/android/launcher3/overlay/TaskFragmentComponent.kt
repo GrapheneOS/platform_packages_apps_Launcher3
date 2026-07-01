@@ -16,6 +16,7 @@
 
 package com.android.launcher3.overlay
 
+import android.app.Activity
 import android.app.ActivityOptions
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.Intent
@@ -215,11 +216,7 @@ constructor(
                 )
                 .apply { intent?.let { startActivity(it) } },
             TASK_FRAGMENT_TRANSIT_OPEN,
-            createTargetHiddenRemoteTransit(
-                TRANSIT_OPEN,
-                TRANSIT_TO_FRONT,
-                taskSurface = taskSurface,
-            ),
+            createTargetHiddenRemoteTransit(TRANSIT_OPEN, TRANSIT_TO_FRONT),
         )
 
     /** Prepares the task surface for transition, such that both activities are visible */
@@ -281,7 +278,7 @@ constructor(
                 isFocusable = false,
             ),
             TASK_FRAGMENT_TRANSIT_CLOSE,
-            createTargetHiddenRemoteTransit(TRANSIT_CLOSE, TRANSIT_TO_BACK, taskSurface = null),
+            createTargetHiddenRemoteTransit(TRANSIT_CLOSE, TRANSIT_TO_BACK),
         )
 
     fun makeFragmentNonFocusable() =
@@ -466,27 +463,22 @@ constructor(
          * frame, where it resets the surface properties to default values (with alpha back to 1f).
          * To keep -1 hidden, we need to set alpha to 0f in end [Transaction] in the same 2nd
          */
-        private fun createTargetHiddenRemoteTransit(
-            @TransitionType vararg type: Int,
-            taskSurface: SurfaceControl?,
-        ) = InstantRemoteTransition { info: TransitionInfo, startT: Transaction ->
+        private fun createTargetHiddenRemoteTransit(@TransitionType vararg type: Int) =
+            InstantRemoteTransition { info: TransitionInfo, startT: Transaction ->
 
-            // Create a transition which starts the animation offscreen. We will apply the
-            // actual position in the SwipeTransition
-            val endT = Transaction()
-            for (chg in info.changes) {
-                startT.show(chg.leash)
-                if (type.contains(chg.mode)) {
-                    startT.setAlpha(chg.leash, 0f)
-                    endT.setAlpha(chg.leash, 0f)
-                    startT.setPosition(chg.leash, -chg.endAbsBounds.right.toFloat(), 0f)
-                    // Make sure that the position is updated synchronously at the end of the
-                    // transition, to avoid any gaps between then and the next Launcher frame.
-                    taskSurface?.let { endT.setPosition(it, -chg.endAbsBounds.right.toFloat(), 0f) }
+                // Create a transition which starts the animation offscreen. We will apply the
+                // actual position in the SwipeTransition
+                val endT = Transaction()
+                for (chg in info.changes) {
+                    startT.show(chg.leash)
+                    if (type.contains(chg.mode)) {
+                        startT.setAlpha(chg.leash, 0f)
+                        endT.setAlpha(chg.leash, 0f)
+                        startT.setPosition(chg.leash, -chg.endAbsBounds.right.toFloat(), 0f)
+                    }
                 }
+                endT
             }
-            endT
-        }
 
         private fun createTargetVisibleRemoteTransit(surface: SurfaceControl) =
             InstantRemoteTransition { _, startT: Transaction ->

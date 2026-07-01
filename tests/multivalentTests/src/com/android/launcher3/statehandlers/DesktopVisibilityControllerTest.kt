@@ -24,6 +24,7 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_UI_THREAD
 import com.android.launcher3.LauncherState
+import com.android.launcher3.statehandlers.DesktopVisibilityController.Companion.INACTIVE_DESK_ID
 import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVisibilityListener
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.quickstep.SystemUiProxy
@@ -94,6 +95,29 @@ class DesktopVisibilityControllerTest {
             .isEqualTo(FIRST_DISPLAY_ACTIVE_DESK_ID)
         assertThat(desktopVisibilityController.getActiveDeskId(SECOND_DISPLAY_ID))
             .isEqualTo(SECOND_DISPLAY_ACTIVE_DESK_ID)
+    }
+
+    @Test
+    fun getDefaultDeskIdOnInit() {
+        connectTaskListener()
+
+        assertThat(desktopVisibilityController.getDefaultDeskId(FIRST_DISPLAY_ID))
+            .isEqualTo(FIRST_DISPLAY_DEFAULT_DESK_ID)
+        assertThat(desktopVisibilityController.getDefaultDeskId(SECOND_DISPLAY_ID))
+            .isEqualTo(SECOND_DISPLAY_DEFAULT_DESK_ID)
+    }
+
+    @Test
+    fun getDefaultDeskIdIsCorrect() {
+        connectTaskListener()
+        val desktopTaskListener = listenerCaptor.lastValue!!
+        val defaultDeskId = 3
+
+        desktopTaskListener.onDefaultDeskChanged(FIRST_DISPLAY_ID, defaultDeskId, INACTIVE_DESK_ID)
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(desktopVisibilityController.getDefaultDeskId(FIRST_DISPLAY_ID))
+            .isEqualTo(defaultDeskId)
     }
 
     @Test
@@ -249,12 +273,14 @@ class DesktopVisibilityControllerTest {
                 displayId = FIRST_DISPLAY_ID
                 activeDeskId = FIRST_DISPLAY_ACTIVE_DESK_ID
                 deskIds = FIRST_DISPLAY_DESK_IDS
+                defaultDeskId = FIRST_DISPLAY_DEFAULT_DESK_ID
             }
         val secondDisplay =
             DisplayDeskState().apply {
                 displayId = SECOND_DISPLAY_ID
                 activeDeskId = SECOND_DISPLAY_ACTIVE_DESK_ID
                 deskIds = SECOND_DISPLAY_DESK_IDS
+                defaultDeskId = SECOND_DISPLAY_DEFAULT_DESK_ID
             }
         val states = arrayOf(firstDisplay, secondDisplay)
         val listener = listenerCaptor.lastValue
@@ -268,9 +294,11 @@ class DesktopVisibilityControllerTest {
         private const val FIRST_DISPLAY_ID = 0
         private const val FIRST_DISPLAY_ACTIVE_DESK_ID = 0
         private val FIRST_DISPLAY_DESK_IDS = intArrayOf(0, 1, 2, 3, 4)
+        private const val FIRST_DISPLAY_DEFAULT_DESK_ID = 2
         private const val SECOND_DISPLAY_ID = 1
         private const val SECOND_DISPLAY_ACTIVE_DESK_ID = 5
         private val SECOND_DISPLAY_DESK_IDS = intArrayOf(5, 6)
+        private const val SECOND_DISPLAY_DEFAULT_DESK_ID = 6
         private const val NON_DESKTOP_DISPLAY_ID = 2
     }
 }

@@ -391,6 +391,33 @@ class TaskbarOverlayControllerTest {
         }
     }
 
+    @Test
+    fun testCloseViewWithAnimation_keepsWindowOpenUntilAnimationFinishes() {
+        val (overlayContext, animatingOverlay, instantOverlay) =
+            getOnTaskbarUiThread {
+                val c = overlayController.requestWindow()
+                val v1 = TestAnimatingOverlayView.show(c)
+                val v2 = TestOverlayView.show(c)
+                Triple(c, v1, v2)
+            }
+
+        // Start closing animating overlay. It should set mIsOpen=false but stay in drag layer.
+        runOnTaskbarUiThreadSync { animatingOverlay.close(true) }
+
+        // Close instant overlay. It removes itself, triggering onViewRemoved.
+        runOnTaskbarUiThreadSync { instantOverlay.close(false) }
+
+        // Animating overlay is still in drag layer, window should stay open.
+        assertThat(hasOpenView(taskbarContext, TYPE_TASKBAR_OVERLAY_PROXY)).isTrue()
+        assertThat(animatingOverlay.isAttachedToWindow).isTrue()
+
+        // Finish closing animating overlay.
+        runOnTaskbarUiThreadSync { animatingOverlay.finishClose() }
+
+        // Window should be closed now.
+        assertThat(hasOpenView(taskbarContext, TYPE_TASKBAR_OVERLAY_PROXY)).isFalse()
+    }
+
     private class TestOverlayView
     private constructor(private val overlayContext: TaskbarOverlayContext) :
         AbstractFloatingView(overlayContext, null) {
@@ -412,6 +439,39 @@ class TaskbarOverlayControllerTest {
             /** Adds a generic View to the Overlay window for testing. */
             fun show(context: TaskbarOverlayContext): TestOverlayView {
                 return TestOverlayView(context).apply { show() }
+            }
+        }
+    }
+
+    private class TestAnimatingOverlayView
+    private constructor(private val overlayContext: TaskbarOverlayContext) :
+        AbstractFloatingView(overlayContext, null) {
+
+        var type = TYPE_OPTIONS_POPUP
+
+        private fun show() {
+            mIsOpen = true
+            overlayContext.dragLayer.addView(this)
+        }
+
+        override fun onControllerInterceptTouchEvent(ev: MotionEvent?): Boolean = false
+
+        override fun handleClose(animate: Boolean) {
+            if (!animate) {
+                overlayContext.dragLayer.removeView(this)
+            }
+            // If animate is true, we don't remove it immediately to simulate animation.
+        }
+
+        fun finishClose() {
+            overlayContext.dragLayer.removeView(this)
+        }
+
+        override fun isOfType(type: Int): Boolean = (type and this.type) != 0
+
+        companion object {
+            fun show(context: TaskbarOverlayContext): TestAnimatingOverlayView {
+                return TestAnimatingOverlayView(context).apply { show() }
             }
         }
     }

@@ -190,7 +190,6 @@ object ModelTestExtensions {
                     Log.w(TAG, "Failed to clear Launcher DB. It was already deleted.", e)
                 }
             }
-            TestUtil.runOnExecutorSync(MAIN_EXECUTOR) { model.forceReload("setModelLayout") }
             model.loadModelSync()
         }
     }

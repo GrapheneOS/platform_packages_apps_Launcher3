@@ -490,6 +490,71 @@ public class PrivateProfileManager extends UserProfileManager {
                 smoothScroller.setTargetPosition(isPrivateSpaceHidden() ? i - 1 : i);
                 RecyclerView.LayoutManager layoutManager = allAppsRecyclerView.getLayoutManager();
                 if (layoutManager != null) {
+                    if (TestProtocol.sDebugTracing) {
+                        final int targetPos = isPrivateSpaceHidden() ? i - 1 : i;
+                        Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                TestProtocol.getSafeString(() ->
+                                "collapse: starting scroll to " + targetPos
+                                + ", current scrollY="
+                                + allAppsRecyclerView.computeVerticalScrollOffset()
+                                + ", adapter size=" + appListAdapterItems.size()));
+
+                        RecyclerView.OnScrollListener listener =
+                                new RecyclerView.OnScrollListener() {
+                                    @Override
+                                    public void onScrolled(
+                                            RecyclerView rv, int dx, int dy) {
+                                        Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                                TestProtocol.getSafeString(() ->
+                                                "collapse: onScrolled: dy=" + dy
+                                                + ", new scrollY="
+                                                + rv.computeVerticalScrollOffset()));
+                                    }
+
+                                    @Override
+                                    public void onScrollStateChanged(
+                                            RecyclerView rv, int newState) {
+                                        Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                                TestProtocol.getSafeString(() ->
+                                                "collapse: onScrollStateChanged: state="
+                                                + newState));
+                                        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                                            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                                    TestProtocol.getSafeString(() ->
+                                                    "collapse: scroll idle, final scrollY="
+                                                    + rv.computeVerticalScrollOffset()));
+
+                                            int childCount = rv.getChildCount();
+                                            Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                                    "collapse: childCount=" + childCount);
+                                            for (int j = 0; j < childCount; j++) {
+                                                final int index = j;
+                                                final View c = rv.getChildAt(j);
+                                                Log.d(TestProtocol.TAG_PS_LOCK_FLAKY,
+                                                        TestProtocol.getSafeString(() -> {
+                                                            int position = rv
+                                                                    .getChildAdapterPosition(c);
+                                                            RecyclerView.ViewHolder holder =
+                                                                    rv.getChildViewHolder(c);
+                                                            int viewType = holder != null
+                                                                    ? holder.getItemViewType()
+                                                                    : -1;
+                                                            return "collapse: child " + index
+                                                                    + ": pos=" + position
+                                                                    + ", viewType=" + viewType
+                                                                    + ", visibility="
+                                                                    + c.getVisibility()
+                                                                    + ", top=" + c.getTop()
+                                                                    + ", bottom=" + c.getBottom()
+                                                                    + ", alpha=" + c.getAlpha();
+                                                        }));
+                                            }
+                                            rv.removeOnScrollListener(this);
+                                        }
+                                    }
+                                };
+                        allAppsRecyclerView.addOnScrollListener(listener);
+                    }
                     startAnimationScroll(allAppsRecyclerView, layoutManager, smoothScroller);
                 }
                 break;

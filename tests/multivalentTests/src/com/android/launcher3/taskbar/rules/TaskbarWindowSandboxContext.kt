@@ -22,6 +22,7 @@ import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
+import android.util.Log
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager
@@ -61,6 +62,7 @@ import dagger.Provides
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doNothing
@@ -194,10 +196,15 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
                 try {
                     baseStatement.evaluate()
                 } finally {
-                    base.onDestroy()
-                    virtualDisplayRule.cleanup()
-                    settingsCacheSandbox.destroy()
+                    runCatching { base.onDestroy() }
+                        .onFailure { Log.e(TAG, "Failed to destroy base context", it) }
+                    runCatching { virtualDisplayRule.cleanup() }
+                        .onFailure { Log.e(TAG, "Failed to clean up virtual display rule", it) }
+                    runCatching { settingsCacheSandbox.destroy() }
+                        .onFailure { Log.e(TAG, "Failed to destroy settings cache sandbox", it) }
                     params = SandboxParams()
+                    runCatching { Mockito.framework().clearInlineMocks() }
+                        .onFailure { Log.e(TAG, "Failed to clear inline mocks", it) }
                 }
             }
         }
@@ -230,6 +237,7 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
     }
 
     companion object {
+        private const val TAG = "TaskbarWindowSandboxContext"
         private const val DEFAULT_DEVICE = "pixelTablet2023"
         private val ON_DEVICE_ONLY = listOf("onDevice")
 

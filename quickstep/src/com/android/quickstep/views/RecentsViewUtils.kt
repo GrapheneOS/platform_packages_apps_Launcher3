@@ -1062,6 +1062,17 @@ constructor(
             recentsView.sideTaskLaunchCallback?.isDestroyed == false ||
             launchingTaskView != null
 
+    fun startTaskDrag(task: Task, taskContentView: View) {
+        val dragController = recentsView.taskViewDragController ?: return
+        if (!recentsView.isAttachedToWindow) return
+
+        recentsView.switchToScreenshot {
+            recentsView.finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
+                dragController.startDrag(task, taskContentView)
+            }
+        }
+    }
+
     companion object {
         class RecentsViewFloatProperty(
             private val utilsProperty: KMutableProperty1<RecentsViewUtils, Float>
