@@ -533,7 +533,10 @@ constructor(
                     onLiveDataRequested = { hintId ->
                         liveDataQueryBundle
                             .getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
-                            ?.apply { putExtra(CLIENT_SESSION_ID_KEY, hintId) }
+                            ?.apply {
+                                putExtra(CLIENT_SESSION_ID_KEY, hintId)
+                                putExtra(EXTRA_LIVE_DATA_METADATA, BYPASS_DELAY_METADATA)
+                            }
                             ?.let { intent ->
                                 try {
                                     val options =
@@ -817,8 +820,11 @@ constructor(
         private const val ATTRIBUTION_INTENT_HINT_TYPE = "attributionIntentHint"
 
         // Keys for unpackaging the live data bundle
-        private const val EXTRA_INTENT_KEY = "extra_intent"
-        private const val CLIENT_SESSION_ID_KEY = "client_session_id"
+        @VisibleForTesting const val EXTRA_INTENT_KEY = "extra_intent"
+        @VisibleForTesting const val CLIENT_SESSION_ID_KEY = "client_session_id"
+        @VisibleForTesting const val EXTRA_LIVE_DATA_METADATA = "live_data_metadata"
+        @VisibleForTesting const val KEY_BYPASS_DELAY = "bypass_delay"
+        @VisibleForTesting const val BYPASS_DELAY_METADATA = "{\"$KEY_BYPASS_DELAY\":true}"
     }
 }
 
