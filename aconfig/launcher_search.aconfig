@@ -17,3 +17,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+  name: "debounce_widget_provider_updates"
+  namespace: "launcher_search"
+  description: "Debounces widget provider updates to prevent MODEL_EXECUTOR thread saturation and subsequent failure to render search result icons."
+  bug: "524938945"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
