@@ -456,10 +456,8 @@
     <string name="msg_missing_notification_access">To show Notification Dots, turn on app notifications for <xliff:g id="name" example="My App">%1$s</xliff:g></string>
     <!-- Button text in the confirmation dialog which would take the user to the system settings [CHAR LIMIT=50] -->
     <string name="title_change_settings">Change settings</string>
-    <!-- Summary for Notification dots setting. Tapping this will link enable/disable notification dots feature on the home screen. [CHAR LIMIT=50] -->
-    <string name="notification_dots_service_title">Show notification dots</string>
-    <!-- Label for the toggle in context menu that shows notification dot on app icons [CHAR LIMIT=50] -->
-    <string name="notification_dot_on_app_icon">Notification dot on app icon</string>
+    <!-- Summary for Notification dots setting and title in context menu toggle. Tapping this will link enable/disable notification dots feature on the home screen. [CHAR LIMIT=50] -->
+    <string name="notification_dots_service_title">Notification dot on app icon</string>
 
     <!-- Title for the settings page showing homescreen search bar options -->
     <string name="search_bar_settings">Search bar settings</string>

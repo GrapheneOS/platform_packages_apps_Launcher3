@@ -448,7 +448,7 @@ class WorkspaceLongPressOptionsTest {
                     launcher.getString(R.string.create_new_folder_button_text),
                     launcher.getString(R.string.browse_widgets),
                     launcher.getString(R.string.styles_wallpaper_button_text),
-                    launcher.getString(R.string.notification_dot_on_app_icon),
+                    launcher.getString(R.string.notification_dots_service_title),
                     launcher.getString(R.string.add_new_apps_to_home_screen),
                     launcher.getString(R.string.always_show_taskbar),
                 )
@@ -465,10 +465,10 @@ class WorkspaceLongPressOptionsTest {
     fun testNotificationDotToggle() {
         launcherActivity.executeOnLauncher { launcher ->
             val option =
-                findOption(launcher, launcher.getString(R.string.notification_dot_on_app_icon))
+                findOption(launcher, launcher.getString(R.string.notification_dots_service_title))
             assertWithMessage("Notification dot toggle should exist").that(option).isNotNull()
             assertEquals(R.drawable.ic_notifications_unread_filled, option!!.iconResId)
-            assertEquals(R.string.notification_dot_on_app_icon, option.id)
+            assertEquals(R.string.notification_dots_service_title, option.id)
             assertEquals(SYSTEM_SHORTCUT, option.category)
             assertEquals(IGNORE, option.eventId)
             assertEquals(HOME_SETTING_TOGGLE_TYPE, option.type)

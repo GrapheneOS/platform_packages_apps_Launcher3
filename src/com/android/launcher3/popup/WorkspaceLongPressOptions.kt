@@ -243,7 +243,7 @@ object WorkspaceLongPressOptions {
         add(
             PopupData(
                 R.drawable.ic_notifications_unread_filled,
-                R.string.notification_dot_on_app_icon,
+                R.string.notification_dots_service_title,
                 SYSTEM_SHORTCUT,
                 IGNORE,
                 HOME_SETTING_TOGGLE_TYPE,
