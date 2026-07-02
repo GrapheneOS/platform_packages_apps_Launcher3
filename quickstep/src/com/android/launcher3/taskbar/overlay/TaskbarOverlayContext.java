@@ -21,6 +21,7 @@ import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
 
 import android.content.Context;
 import android.graphics.Point;
+import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -44,6 +45,7 @@ import com.android.launcher3.taskbar.TaskbarUIController;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsContainerView;
 import com.android.launcher3.taskbar.allapps.TaskbarSearchSessionController;
 import com.android.launcher3.taskbar.bubbles.DragToBubbleController;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
@@ -162,7 +164,12 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
 
     @Override
     public TaskbarAllAppsContainerView getAppsView() {
-        return mDragLayer.findViewById(R.id.apps_view);
+        TaskbarAllAppsContainerView appsView = mDragLayer.findViewById(R.id.apps_view);
+        if (TestProtocol.sDebugTracing && appsView == null) {
+            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "TaskbarOverlayContext.getAppsView returned null");
+        }
+        return appsView;
     }
 
     @Override
