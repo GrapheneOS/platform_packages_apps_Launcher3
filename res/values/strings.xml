@@ -39,6 +39,9 @@
     <!-- Description for setting the current launcher as the default home app. [CHAR_LIMIT=none]-->
     <string name="set_default_home_app">Set <xliff:g id="launcher_name" example="Launcher3">%1$s</xliff:g> as default home app in Settings</string>
 
+    <!-- Label of the Create a Custom Widget in options pop up menu. [MAX CHARS=50] -->
+    <string name="create_a_custom_widget">Create a custom widget</string>
+
     <!-- Options for recent tasks -->
     <!-- Title for an option to enter split screen mode for a given app -->
     <string name="recent_task_option_split_screen">Split screen</string>

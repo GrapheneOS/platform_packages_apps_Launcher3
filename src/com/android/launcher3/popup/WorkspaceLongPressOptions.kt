@@ -19,6 +19,7 @@ package com.android.launcher3.popup
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.os.Process
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.View
@@ -54,15 +55,23 @@ import com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCr
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
+import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView.OptionItem
+import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
+import com.android.launcher3.widget.PendingAddWidgetInfo
+import com.android.launcher3.widget.WidgetManagerHelper
+import com.android.launcher3.widgetpicker.datasource.WidgetCreatorAppPackageProvider
 
 /** Class to create default set of long-press options. */
 object WorkspaceLongPressOptions {
 
     @JvmStatic
     fun getAll(ctx: Context): List<PopupData> = buildList {
+        if (Flags.enableWidgetsSectionInOptionsMenu()) {
+            addCreateCustomWidgetOption(ctx)
+        }
         if (Flags.enablePapercutHitContextMenuChanges()) {
             addHomeScreenFilesOptions(ctx)
             addWidgetsOption(ctx)
@@ -80,6 +89,38 @@ object WorkspaceLongPressOptions {
             addSettingsOption()
             addHomeScreenFilesOptions(ctx)
         }
+    }
+
+    private fun MutableList<PopupData>.addCreateCustomWidgetOption(ctx: Context) {
+        val componentName = WidgetCreatorAppPackageProvider.INSTANCE.get(ctx)?.get() ?: return
+        val pkgName = componentName.packageName
+
+        add(
+            PopupData(
+                R.drawable.ic_widget,
+                R.string.create_a_custom_widget,
+                SYSTEM_SHORTCUT,
+                IGNORE,
+            ) { ac, _, _ ->
+                val launcher =
+                    ActivityContext.lookupContextNoThrow<Launcher>(ac.asContext())
+                        ?: return@PopupData
+                val providerInfo =
+                    WidgetManagerHelper(launcher)
+                        .getAllProviders(PackageUserKey(pkgName, Process.myUserHandle()))
+                        .firstOrNull { it.configure != null } ?: return@PopupData
+
+                val launcherProviderInfo =
+                    LauncherAppWidgetProviderInfo.fromProviderInfo(launcher, providerInfo)
+                val pendingAddItemInfo =
+                    PendingAddWidgetInfo(launcherProviderInfo, Favorites.CONTAINER_DESKTOP)
+                launcher.accessibilityDelegate?.addToWorkspace(
+                    pendingAddItemInfo,
+                    /* accessibility= */ false,
+                    /* finishCallback= */ null,
+                )
+            }
+        )
     }
 
     private fun MutableList<PopupData>.addWallpaperOption() {
