@@ -557,7 +557,7 @@ constructor(
             TAG,
             "onActiveDeskChanged - closing RecentsView because desk $newActiveDesk is activated",
         )
-        recentsView.stateManager.moveToRestState()
+        recentsView.stateManager.moveToRestState(/* animated= */ false)
     }
 
     override fun onTaskAppearingInDeskWithOverviewShowing(
@@ -578,7 +578,7 @@ constructor(
             "onTaskAppearingInDeskWithOverviewShowing - " +
                 "closing RecentsView because taskId $taskId appeared in deskId $deskId",
         )
-        recentsView.stateManager.moveToRestState()
+        recentsView.stateManager.moveToRestState(/* animated= */ false)
     }
 
     /**
