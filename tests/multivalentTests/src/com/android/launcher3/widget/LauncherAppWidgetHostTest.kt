@@ -86,7 +86,7 @@ class LauncherAppWidgetHostTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_UPDATES)
+    @DisableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_CHANGES)
     fun `onProvidersChanged notifies registered listeners immediately when flag is disabled`() {
         val holder = LauncherWidgetHolder(context, underTest)
         var callCount = 0
@@ -103,7 +103,7 @@ class LauncherAppWidgetHostTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_UPDATES)
+    @EnableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_CHANGES)
     fun `onProvidersChanged debounces notifications when flag is enabled`() {
         val holder = LauncherWidgetHolder(context, underTest)
         var callCount = 0
