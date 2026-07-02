@@ -45,7 +45,7 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     public override fun onProvidersChanged() {
         MAIN_EXECUTOR.execute {
-            if (Flags.debounceWidgetProviderUpdates()) {
+            if (Flags.debounceWidgetProviderChanges()) {
                 // In certain situations, e.g. work profile added, many provider changes can happen
                 // in quick succession, which can saturate the threads uses by listeners. Debounce
                 // to avoid this.
