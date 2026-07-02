@@ -48,6 +48,8 @@ object OverviewFlags {
 
     @JvmStatic fun rejectOverviewToHomeGesture() = Flags.rejectOverviewToHomeGesture()
 
+    @JvmStatic fun enableRecentsTransitionTuning() = Flags.enableRecentsTransitionTuning()
+
     @JvmStatic
     fun enableDismissWidgetPickerAsSystemDialog() = Flags.dismissWidgetPickerAsSystemDialog()
 

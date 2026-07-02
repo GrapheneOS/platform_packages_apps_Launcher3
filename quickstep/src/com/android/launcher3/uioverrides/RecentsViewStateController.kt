@@ -21,6 +21,7 @@ import com.android.app.animation.Interpolators.FINAL_FRAME
 import com.android.app.animation.Interpolators.INSTANT
 import com.android.app.animation.Interpolators.LINEAR
 import com.android.launcher3.LauncherState
+import com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning
 import com.android.launcher3.anim.AnimatorListeners.forSuccessCallback
 import com.android.launcher3.anim.PendingAnimation
 import com.android.launcher3.anim.PropertySetter
@@ -49,6 +50,7 @@ import com.android.quickstep.views.RecentsView.TASK_PRIMARY_SPLIT_TRANSLATION
 import com.android.quickstep.views.RecentsView.TASK_SECONDARY_SPLIT_TRANSLATION
 import com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION
 import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
+import com.android.quickstep.views.RecentsViewUtils.Companion.DESKTOP_BACKGROUND_ALPHA
 import com.android.quickstep.views.RecentsViewUtils.Companion.DESK_EXPLODE_PROGRESS
 
 /**
@@ -82,6 +84,9 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
             recentsView,
             if (state.detachDesktopCarousel()) 1f else 0f,
         )
+        if (enableRecentsTransitionTuning()) {
+            DESKTOP_BACKGROUND_ALPHA.set(recentsView, 1 - state.overviewFullscreenProgress)
+        }
 
         if (state.isRecentsViewVisible) {
             recentsView.updateEmptyMessage()
@@ -195,6 +200,14 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
             toState.overviewFullscreenProgress,
             LINEAR,
         )
+        if (enableRecentsTransitionTuning()) {
+            builder.setFloat(
+                recentsView,
+                DESKTOP_BACKGROUND_ALPHA,
+                1 - toState.overviewFullscreenProgress,
+                LINEAR,
+            )
+        }
 
         builder.addEndListener { success: Boolean ->
             if (!success && !toState.isRecentsViewVisible) {

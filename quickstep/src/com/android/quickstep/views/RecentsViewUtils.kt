@@ -758,6 +758,15 @@ constructor(
             taskViews.filterIsInstance<DesktopTaskView>().forEach { it.explodeProgress = field }
         }
 
+    /** Alpha of the desktop background view. Controlled by [DESKTOP_BACKGROUND_ALPHA]. */
+    var desktopBackgroundAlpha: Float = 0f
+        set(value) {
+            field = value
+            taskViews.filterIsInstance<DesktopTaskView>().forEach {
+                it.desktopBackgroundAlpha = field
+            }
+        }
+
     var selectedTaskView: TaskView? = null
         set(newValue) {
             val oldValue = field
@@ -1086,6 +1095,10 @@ constructor(
 
         @JvmField
         val DESK_EXPLODE_PROGRESS = RecentsViewFloatProperty(RecentsViewUtils::deskExplodeProgress)
+
+        @JvmField
+        val DESKTOP_BACKGROUND_ALPHA =
+            RecentsViewFloatProperty(RecentsViewUtils::desktopBackgroundAlpha)
 
         val TEMP_RECT = Rect()
     }
