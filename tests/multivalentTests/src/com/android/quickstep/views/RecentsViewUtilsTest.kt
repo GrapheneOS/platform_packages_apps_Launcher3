@@ -50,9 +50,13 @@ import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.BACKGROUND_APP
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
+import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
+import com.android.quickstep.util.DesktopTask
+import com.android.quickstep.util.SingleTask
+import com.android.quickstep.util.SplitTask
 import com.android.quickstep.window.RecentsWindowManager
 import com.android.systemui.shared.recents.model.Task
 import com.android.window.flags.Flags
@@ -435,6 +439,127 @@ class RecentsViewUtilsTest {
                 lastActiveTime = 2000,
             )
         )
+    }
+
+    @Test
+    fun singleTask_toRenderable_mapsToSingleRenderable() {
+        val task = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val renderable = SingleTask(task).toRenderable()
+        assertThat((renderable as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_1)
+    }
+
+    @Test
+    fun splitTask_toRenderable_mapsToSplitRenderable() {
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val task2 = createTask(TASK_ID_2, MY_PACKAGE_NAME_2, 0)
+        val renderable = SplitTask(task1, task2, null).toRenderable()
+
+        assertThat((renderable as RecentsViewRenderable.Split).leftTopTask).isEqualTo(TASK_ID_1)
+        assertThat(renderable.bottomRightTask).isEqualTo(TASK_ID_2)
+    }
+
+    @Test
+    fun desktopTask_toRenderable_mapsToDesktopRenderable() {
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val task2 = createTask(TASK_ID_2, MY_PACKAGE_NAME_2, 0)
+        val renderable =
+            DesktopTask(deskId = 1, desktopDisplayId = 0, listOf(task1, task2)).toRenderable()
+
+        assertThat((renderable as RecentsViewRenderable.Desktop).deskId).isEqualTo(1)
+        assertThat(renderable.taskIds).containsExactly(TASK_ID_1, TASK_ID_2).inOrder()
+    }
+
+    @Test
+    fun singleTaskSplitSelected_toRenderable_mapsToNull() {
+        val task = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val renderable = SingleTask(task).toRenderable(splitSelectedTaskId = TASK_ID_1)
+
+        assertThat(renderable).isNull()
+    }
+
+    @Test
+    fun splitTaskWithOneTaskSplitSelected_toRenderable_mapsToSingleRenderable() {
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val task2 = createTask(TASK_ID_2, MY_PACKAGE_NAME_2, 0)
+        val renderable = SplitTask(task1, task2, null).toRenderable(splitSelectedTaskId = TASK_ID_1)
+        assertThat((renderable as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_2)
+    }
+
+    @Test
+    fun processTasksForRendering_reversesOrder_withClearAllButton() {
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val task2 = createTask(TASK_ID_2, MY_PACKAGE_NAME_2, 0)
+        val tasks = listOf(SingleTask(task1), SingleTask(task2))
+
+        desktopState.overrideDesktopModeSupportPerDisplay[DISPLAY_ID] = false
+
+        val renderables = utils.processTasksForRendering(tasks, splitSelectedTaskId = -1)
+
+        assertThat(renderables).hasSize(3)
+        assertThat((renderables[0] as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_2)
+        assertThat((renderables[1] as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_1)
+        assertThat(renderables[2]).isEqualTo(RecentsViewRenderable.ClearAllButton)
+    }
+
+    @Test
+    fun processTasksForRendering_withDesktopSupport_addsAddDesktopButton() {
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val tasks = listOf(SingleTask(task1))
+
+        desktopState.overrideDesktopModeSupportPerDisplay[DISPLAY_ID] = true
+        val utilsWithDesktop =
+            RecentsViewUtils(
+                recentsView,
+                displayController,
+                DISPLAY_ID,
+                taskAnimationManager,
+                rotationTouchHelper,
+                systemUiProxy,
+                automationRepository,
+                uiExecutor,
+                abstractFloatingViewHelper,
+                desktopState,
+            )
+
+        val renderables = utilsWithDesktop.processTasksForRendering(tasks, splitSelectedTaskId = -1)
+
+        assertThat(renderables).hasSize(3)
+        assertThat(renderables[0]).isEqualTo(RecentsViewRenderable.AddDesktopButton)
+        assertThat((renderables[1] as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_1)
+        assertThat(renderables[2]).isEqualTo(RecentsViewRenderable.ClearAllButton)
+    }
+
+    @Test
+    fun getCurrentRenderables_mapsChildrenCorrectly() {
+        val addDeskButton = mock<AddDesktopButton>()
+        val clearAllButton = mock<ClearAllButton>()
+
+        val task1 = createTask(TASK_ID_1, MY_PACKAGE_NAME_1, 0)
+        val singleTaskView =
+            mock<TaskView>().apply { whenever(groupTask).thenReturn(SingleTask(task1)) }
+
+        val childrenList = listOf(addDeskButton, singleTaskView, clearAllButton)
+        whenever(recentsView.addDeskButton).thenReturn(addDeskButton)
+        whenever(recentsView.clearAllButton).thenReturn(clearAllButton)
+        whenever(recentsView.childCount).thenReturn(childrenList.size)
+        whenever(recentsView.getChildAt(any())).thenAnswer { invocation ->
+            val index = invocation.arguments[0] as Int
+            childrenList[index]
+        }
+
+        val renderables = utils.getCurrentRenderables()
+
+        assertThat(renderables).hasSize(3)
+        assertThat(renderables[0]).isEqualTo(RecentsViewRenderable.AddDesktopButton)
+        assertThat((renderables[1] as RecentsViewRenderable.Single).taskId).isEqualTo(TASK_ID_1)
+        assertThat(renderables[2]).isEqualTo(RecentsViewRenderable.ClearAllButton)
+    }
+
+    @Test
+    fun getCurrentRenderables_mapsChildrenCorrectly_whenEmpty() {
+        whenever(recentsView.childCount).thenReturn(0)
+
+        assertThat(utils.getCurrentRenderables()).isEmpty()
     }
 
     private fun createTaskContainer(taskView: TaskView, task: Task): TaskContainer =
