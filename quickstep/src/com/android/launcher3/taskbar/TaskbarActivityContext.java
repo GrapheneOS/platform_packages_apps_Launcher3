@@ -1850,10 +1850,20 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             } else {
                 mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
             }
+            if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                mWindowLayoutParams.inputFeatures &=
+                        ~WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+                mWindowLayoutParams.inputFeatures &=
+                        ~WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+            }
         } else {
             if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
                 mWindowLayoutParams.flags &= ~FLAG_NOT_FOCUSABLE;
                 mWindowLayoutParams.flags |= FLAG_ALT_FOCUSABLE_IM;
+                mWindowLayoutParams.inputFeatures |=
+                        WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+                mWindowLayoutParams.inputFeatures |=
+                        WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
             } else {
                 mWindowLayoutParams.flags |= FLAG_NOT_FOCUSABLE;
                 mWindowLayoutParams.flags &= ~FLAG_ALT_FOCUSABLE_IM;

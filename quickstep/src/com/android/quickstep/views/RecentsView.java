@@ -22,7 +22,6 @@ import static android.os.Trace.traceBegin;
 import static android.os.Trace.traceEnd;
 import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
-
 import static com.android.app.animation.Interpolators.ACCELERATE_0_75;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE_2;
@@ -39,6 +38,7 @@ import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRES
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableOverviewPagination;
+import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
 import static com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview;
 import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION;
@@ -70,10 +70,10 @@ import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NON_ZERO_RO
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_RECENTS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_TASKS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_SPLIT_SELECT_ACTIVE;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableCreateAnyBubble;
-
 import static java.util.Objects.requireNonNull;
 
 import android.animation.Animator;
@@ -229,9 +229,6 @@ import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.shared.split.SplitBounds;
 
-import kotlin.Unit;
-import kotlin.collections.CollectionsKt;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -246,6 +243,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import javax.inject.Inject;
+
+import kotlin.Unit;
+import kotlin.collections.CollectionsKt;
 
 /**
  * A list of recent tasks.
@@ -2038,6 +2038,9 @@ public abstract class RecentsView<
 
         if (taskView instanceof DesktopTaskView desktopTaskView) {
             desktopTaskView.setExplodeProgress(mUtils.getDeskExplodeProgress());
+            if (enableRecentsTransitionTuning()) {
+                desktopTaskView.setDesktopBackgroundAlpha(mUtils.getDesktopBackgroundAlpha());
+            }
         }
     }
 
@@ -2749,7 +2752,6 @@ public abstract class RecentsView<
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         }
-
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
         setTaskIconVisible(true);
@@ -4553,7 +4555,8 @@ public abstract class RecentsView<
      * to the right.
      */
     @SuppressLint("Recycle")
-    public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView) {
+    public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView,
+            Interpolator interpolator) {
         AnimatorSet anim = new AnimatorSet();
 
         int taskIndex = indexOfChild(taskView);
@@ -4631,10 +4634,19 @@ public abstract class RecentsView<
             }
         }
         anim.play(ObjectAnimator.ofFloat(this, TASK_THUMBNAIL_SPLASH_ALPHA, 0, 1));
-        if (taskView instanceof DesktopTaskView) {
+        ObjectAnimator desktopBgAlphaAnim = null;
+        boolean isDesktopTask = taskView instanceof DesktopTaskView;
+
+        if (isDesktopTask) {
             anim.play(ObjectAnimator.ofArgb(mContainer.getScrimView(), VIEW_BACKGROUND_COLOR,
                     Color.TRANSPARENT));
             anim.play(ObjectAnimator.ofFloat(this, DESK_EXPLODE_PROGRESS, 1f, 0f));
+
+            if (enableRecentsTransitionTuning()) {
+                // The background needs a customized interpolator
+                desktopBgAlphaAnim = ObjectAnimator.ofFloat(this, DESKTOP_BACKGROUND_ALPHA, 1f, 0f);
+                desktopBgAlphaAnim.setInterpolator(clampToProgress(interpolator, 0f, 0.2f));
+            }
         }
         DepthController<?, ?> depthController = getDepthController();
         if (depthController != null) {
@@ -4643,7 +4655,16 @@ public abstract class RecentsView<
             anim.play(ObjectAnimator.ofFloat(depthController.stateDepth, MULTI_PROPERTY_VALUE,
                     targetDepth));
         }
-        return anim;
+        anim.setInterpolator(interpolator);
+
+        if (desktopBgAlphaAnim != null) {
+            // Play them together in a combined set to preserve different interpolators
+            AnimatorSet combinedAnim = new AnimatorSet();
+            combinedAnim.playTogether(anim, desktopBgAlphaAnim);
+            return combinedAnim;
+        } else {
+            return anim;
+        }
     }
 
     /**
@@ -4678,7 +4699,7 @@ public abstract class RecentsView<
 
         int targetSysUiFlags = taskView.getSysUiStatusNavFlags();
         final boolean[] passedOverviewThreshold = new boolean[]{false};
-        AnimatorSet anim = createAdjacentPageAnimForTaskLaunch(taskView);
+        AnimatorSet anim = createAdjacentPageAnimForTaskLaunch(taskView, interpolator);
         anim.play(new AnimatedFloat(v -> {
             // Once we pass a certain threshold, update the sysui flags to match the target
             // tasks' flags
@@ -4701,7 +4722,6 @@ public abstract class RecentsView<
                 }
             }
         }).animateToValue(0f, 1f));
-        anim.setInterpolator(interpolator);
 
         mPendingAnimation = new PendingAnimation(duration);
         mPendingAnimation.add(anim);

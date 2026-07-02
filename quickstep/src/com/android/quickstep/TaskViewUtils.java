@@ -746,8 +746,8 @@ public final class TaskViewUtils {
             if (raController != null) {
                 raController.setWillFinishToHome(false);
             }
-            launcherAnim = recentsView.createAdjacentPageAnimForTaskLaunch(taskView);
-            launcherAnim.setInterpolator(Interpolators.TOUCH_RESPONSE);
+            launcherAnim = recentsView.createAdjacentPageAnimForTaskLaunch(taskView,
+                    Interpolators.TOUCH_RESPONSE);
             launcherAnim.setDuration(RECENTS_LAUNCH_DURATION);
 
             windowAnimEndListener = new AnimationSuccessListener() {

@@ -77,14 +77,12 @@ import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
-import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toContextHint
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.params.showcards.ShowCardsParams
 import com.android.personalcontext.ace.client.prototype.clientaction.params.textpaste.TextPasteParams
-import com.android.personalcontext.ace.client.prototype.richcard.RichCardHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.FocusState
@@ -459,8 +457,10 @@ constructor(
                 ?.dataBundle
                 ?.getBoolean(EXTRA_ONE_TAP_ENABLED, false) ?: false
         val onPerformAction: () -> Unit
+        var onLiveDataRequested: ((String) -> Unit)? = null
         val title = display.title.toString()
-        var richCardContextHint: ContextHint? = null
+        var clientSessionId: String? = null
+        var cardIds: List<String> = emptyList()
         when {
             insight is ActionableInsight -> {
                 actionType = MA_ACTION_TYPE_NAME
@@ -525,39 +525,44 @@ constructor(
                         Log.e(TAG, "Failed to parse ClientActionInsight", e)
                         null
                     }
-                val clientSessionId = showCardParams?.clientSessionId
-                val cardIds = showCardParams?.selectedCardIds
-                val liveDataQueryBundle = showCardParams?.liveDataQueryBundle
-                if (clientSessionId.isNullOrEmpty() || cardIds.isNullOrEmpty()) {
+                if (
+                    showCardParams == null ||
+                        showCardParams.clientSessionId.isNullOrEmpty() ||
+                        showCardParams.selectedCardIds.isNullOrEmpty()
+                ) {
                     Log.w(TAG, "ClientActionInsight is missing clientSessionId or cardIds")
                     return emptyList()
                 }
+                clientSessionId = showCardParams.clientSessionId
+                cardIds = showCardParams.selectedCardIds
+                val liveDataQueryBundle = showCardParams.liveDataQueryBundle
                 if (liveDataQueryBundle == null) {
                     Log.i(TAG, "Optional liveDataQueryBundle is null in ClientActionInsight")
                 }
-                richCardContextHint = RichCardHint(clientSessionId, cardIds).toContextHint()
                 actionType = CARD_ACTION_TYPE_NAME
                 onPerformAction = {
                     reportInsightEvent(InsightEvent.EVENT_USER_TAP, insight, loggingContext)
-                    liveDataQueryBundle
-                        ?.getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
-                        ?.apply {
-                            putExtra(CLIENT_SESSION_ID_KEY, richCardContextHint?.hintId.toString())
-                        }
-                        ?.let { intent ->
-                            try {
-                                val options =
-                                    BroadcastOptions.makeBasic().apply {
-                                        setShareIdentityEnabled(true)
-                                    }
-                                weakTaskbarActivityContext
-                                    .get()
-                                    ?.sendBroadcast(intent, null, options.toBundle())
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Failed to launch; broadcast failed", e)
+                }
+                if (liveDataQueryBundle != null) {
+                    onLiveDataRequested = { hintId ->
+                        liveDataQueryBundle
+                            .getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
+                            ?.apply { putExtra(CLIENT_SESSION_ID_KEY, hintId) }
+                            ?.let { intent ->
+                                try {
+                                    val options =
+                                        BroadcastOptions.makeBasic().apply {
+                                            setShareIdentityEnabled(true)
+                                        }
+                                    weakTaskbarActivityContext
+                                        .get()
+                                        ?.sendBroadcast(intent, null, options.toBundle())
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Failed to launch; broadcast failed", e)
+                                }
                             }
-                        }
-                    Log.i(TAG, "ClientActionInsight ActionModel performed.")
+                        Log.i(TAG, "ClientActionInsight ActionModel onLiveDataRequested.")
+                    }
                 }
             }
             else -> {
@@ -621,7 +626,9 @@ constructor(
                 oneTapEnabled = oneTapEnabled,
                 oneTapDelayMs = DEFAULT_ONE_TAP_DELAY_MS,
                 isEnabledWithImeVisible = isEnabledWithImeVisible,
-                richCardContextHint = richCardContextHint,
+                clientSessionId = clientSessionId,
+                cardIds = cardIds,
+                onLiveDataRequested = onLiveDataRequested,
                 contentDescription = contentDescription,
             )
         )

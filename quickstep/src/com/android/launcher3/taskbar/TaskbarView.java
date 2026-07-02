@@ -1580,8 +1580,16 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             if (item instanceof TaskbarContainer container && container.isGroupIconContainer()) {
                 mapOverItems((ViewGroup) container, op);
             }
-            if (item.getTag() instanceof ItemInfo itemInfo && op.evaluate(itemInfo, item)) {
-                return item;
+            if (item.getTag() instanceof ItemInfo itemInfo) {
+                // Evaluate may compare the item info to the original item info associated with the
+                // view (e.g. when item in model are updated, evaluate reapplies the new item state
+                // to the view if item info is in the "updated" set) - for those comparisons to
+                // pass in the original item for TaskItemInfos.
+                ItemInfo toEvaluate = itemInfo instanceof TaskItemInfo taskInfo
+                        ? taskInfo.getItemInfo() : itemInfo;
+                if (op.evaluate(toEvaluate, item)) {
+                    return item;
+                }
             }
         }
         return null;

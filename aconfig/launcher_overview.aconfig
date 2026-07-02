@@ -132,6 +132,13 @@ flag {
 }
 
 flag {
+    name: "enable_recents_transition_tuning"
+    namespace: "launcher_overview"
+    description: "Tune recents launch animation."
+    bug: "483830628"
+}
+
+flag {
     name: "enable_home_as_default_desk_for_recents"
     namespace: "launcher_overview"
     description: "Treat Home as default desk during Recents transition in desktop mode."

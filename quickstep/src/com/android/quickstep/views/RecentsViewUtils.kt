@@ -73,7 +73,6 @@ import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition
-import com.android.window.flags.Flags.showHomeBehindDesktop
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.assisted.Assisted
@@ -546,7 +545,7 @@ constructor(
 
     override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
         if (betterDeskDeactivationInRecentsTransition()) return
-        if (!showHomeBehindDesktop()) return
+        if (!isInDesktopFirstMode()) return
         if (displayId != this.displayId) return
         if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
@@ -558,7 +557,7 @@ constructor(
             TAG,
             "onActiveDeskChanged - closing RecentsView because desk $newActiveDesk is activated",
         )
-        recentsView.stateManager.moveToRestState()
+        recentsView.stateManager.moveToRestState(/* animated= */ false)
     }
 
     override fun onTaskAppearingInDeskWithOverviewShowing(
@@ -567,7 +566,7 @@ constructor(
         deskId: Int,
     ) {
         if (!betterDeskDeactivationInRecentsTransition()) return
-        if (!showHomeBehindDesktop()) return
+        if (!isInDesktopFirstMode()) return
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
         if (taskAnimationManager.isRecentsAnimationRunning) return
@@ -579,7 +578,7 @@ constructor(
             "onTaskAppearingInDeskWithOverviewShowing - " +
                 "closing RecentsView because taskId $taskId appeared in deskId $deskId",
         )
-        recentsView.stateManager.moveToRestState()
+        recentsView.stateManager.moveToRestState(/* animated= */ false)
     }
 
     /**
@@ -757,6 +756,15 @@ constructor(
         set(value) {
             field = value
             taskViews.filterIsInstance<DesktopTaskView>().forEach { it.explodeProgress = field }
+        }
+
+    /** Alpha of the desktop background view. Controlled by [DESKTOP_BACKGROUND_ALPHA]. */
+    var desktopBackgroundAlpha: Float = 0f
+        set(value) {
+            field = value
+            taskViews.filterIsInstance<DesktopTaskView>().forEach {
+                it.desktopBackgroundAlpha = field
+            }
         }
 
     var selectedTaskView: TaskView? = null
@@ -1087,6 +1095,10 @@ constructor(
 
         @JvmField
         val DESK_EXPLODE_PROGRESS = RecentsViewFloatProperty(RecentsViewUtils::deskExplodeProgress)
+
+        @JvmField
+        val DESKTOP_BACKGROUND_ALPHA =
+            RecentsViewFloatProperty(RecentsViewUtils::desktopBackgroundAlpha)
 
         val TEMP_RECT = Rect()
     }

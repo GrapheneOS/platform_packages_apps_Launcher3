@@ -62,7 +62,6 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
-import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -238,6 +237,29 @@ class AmbientCueViewModelTest {
         assertThat(viewModel.actions[0].label).isEqualTo("Action 1")
         assertThat(viewModel.isVisible).isTrue()
         verify(mockAmbientCueLogger).setAmbientCueDisplayStatus(1, 0)
+    }
+
+    @Test
+    fun onUnfilteredActionsChange_mapsOnLiveDataRequested() = runTest {
+        setupViewModel()
+        var onLiveDataRequestedCalledWith: String? = null
+        val action =
+            ActionModel(
+                icon = mockIconModel,
+                label = "Action",
+                attribution = null,
+                onPerformAction = {},
+                onPerformSecondaryAction = {},
+                onLiveDataRequested = { onLiveDataRequestedCalledWith = it },
+                actionType = "richcard",
+            )
+
+        updateActions(listOf(action))
+
+        assertThat(viewModel.actions).hasSize(1)
+        assertThat(viewModel.actions[0].onLiveDataRequested).isNotNull()
+        viewModel.actions[0].onLiveDataRequested!!.invoke("test_hint")
+        assertThat(onLiveDataRequestedCalledWith).isEqualTo("test_hint")
     }
 
     @Test
