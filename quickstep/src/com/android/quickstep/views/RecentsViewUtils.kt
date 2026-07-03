@@ -1112,12 +1112,13 @@ constructor(
             launchingTaskView != null
 
     fun startTaskDrag(task: Task, taskContentView: View) {
-        val dragController = recentsView.taskViewDragController ?: return
-        if (!recentsView.isAttachedToWindow) return
-
-        recentsView.switchToScreenshot {
-            recentsView.finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
-                dragController.startDrag(task, taskContentView)
+        with(recentsView) {
+            val dragController = taskViewDragController ?: return
+            if (!isAttachedToWindow) return
+            switchToScreenshot {
+                finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
+                    dragController.startDrag(task, taskContentView)
+                }
             }
         }
     }
