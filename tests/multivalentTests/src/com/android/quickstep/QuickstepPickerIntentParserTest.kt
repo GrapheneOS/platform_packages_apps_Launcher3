@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.UserHandle
 import com.android.launcher3.QuickstepPickerIntentParser
+import com.android.launcher3.widgetpicker.AppWidgetToBind
 import com.android.launcher3.widgetpicker.WidgetPickerConfig
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -149,6 +150,23 @@ class QuickstepPickerIntentParserTest {
         assertThat(config.title).isNull()
         assertThat(config.description).isNull()
         assertThat(config.filteredUsers).isEmpty()
+    }
+
+    @Test
+    fun intentWithAppWidgetIdAndOptions_setsAppWidgetToBind() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val options = android.os.Bundle().apply { putString("test_key", "test_value") }
+        val intent =
+            Intent("test_action").apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, options)
+            }
+
+        val config = parseIntentExtras(intent, context)
+        val appWidgetToBind = config.appWidgetToBind
+        assertThat(appWidgetToBind).isNotNull()
+        assertThat(appWidgetToBind?.appWidgetId).isEqualTo(42)
+        assertThat(appWidgetToBind?.appWidgetOptions?.getString("test_key")).isEqualTo("test_value")
     }
 
 }
