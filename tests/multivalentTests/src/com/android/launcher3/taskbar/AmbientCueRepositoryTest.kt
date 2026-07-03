@@ -613,6 +613,65 @@ class AmbientCueRepositoryTest {
     }
 
     @Test
+    fun onInsightReceived_withMatchingHintInvalidationInsightInCollection_clearsActions() {
+        val conversationHint = createConversationHint()
+        val insight = mockActionableInsight()
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        val renderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(conversationHint)
+            }
+        `when`(insight.originHints).thenReturn(setOf(renderHintWithSignature))
+        `when`(publishedInsight.insight).thenReturn(insight)
+        val renderToken = mock(RenderToken::class.java)
+
+        repository.onInsightReceived(publishedInsight, renderToken)
+
+        // Verify actions are updated with the actionable insight
+        assertThat(repository.actions.value.actions).isNotEmpty()
+
+        // Create a HintInvalidationInsight with the matching UUID inside an InsightCollection
+        val invalidationHint = mock(HintInvalidationHint::class.java)
+        `when`(invalidationHint.invalidatedHintId).thenReturn(conversationHint.hintId)
+        `when`(invalidationHint.attachPublisherInfo(any(), any(), any()))
+            .thenReturn(invalidationHint)
+        val publishedInvalidationHint =
+            PublishedContextHint.Builder(
+                    invalidationHint,
+                    SecretKeySpec(ByteArray(16), "HmacSHA256"),
+                )
+                .setOriginatingPackage("android")
+                .build()
+        val invalidationInsight = HintInvalidationInsight.Builder(publishedInvalidationHint).build()
+        val insightCollection = InsightCollection.Builder().addInsight(invalidationInsight).build()
+        val publishedInvalidationInsight = mock(PublishedContextInsight::class.java)
+        `when`(publishedInvalidationInsight.insight).thenReturn(insightCollection)
+
+        repository.onInsightReceived(publishedInvalidationInsight, renderToken)
+
+        assertThat(repository.actions.value.actions).isEmpty()
+    }
+
+    @Test
+    fun onInsightReceived_withInsightCollectionContainingActionableInsight_updatesActions() {
+        val conversationHint = createConversationHint()
+        val insight = mockActionableInsight()
+        val renderHintWithSignature =
+            mock(PublishedContextHint::class.java).apply {
+                `when`(contextHint).thenReturn(conversationHint)
+            }
+        `when`(insight.originHints).thenReturn(setOf(renderHintWithSignature))
+        val insightCollection = InsightCollection.Builder().addInsight(insight).build()
+        val publishedInsight = mock(PublishedContextInsight::class.java)
+        `when`(publishedInsight.insight).thenReturn(insightCollection)
+        val renderToken = mock(RenderToken::class.java)
+
+        repository.onInsightReceived(publishedInsight, renderToken)
+
+        assertThat(repository.actions.value.actions).isNotEmpty()
+    }
+
+    @Test
     fun onInsightReceived_olderConversationHint_ignored() {
         val olderTimestamp = Instant.now().minusMillis(1000)
         val newerTimestamp = Instant.now()

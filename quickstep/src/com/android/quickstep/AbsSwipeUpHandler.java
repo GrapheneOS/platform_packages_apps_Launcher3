@@ -2891,6 +2891,8 @@ public abstract class AbsSwipeUpHandler<
         mGestureState.setLastStartedTasks(taskToLaunch.getGroupTask());
 
         boolean useSyntheticTransition = mGestureState.useSyntheticRecentsTransition();
+        boolean isLaunchingHome = mTaskViewUtils.isLaunchingHome(taskToLaunch);
+        boolean expectTaskLaunch = !useSyntheticTransition && !isLaunchingHome;
         boolean hasTaskPreviouslyAppeared =
                 enablePreviouslyAppearedTaskViewCheck() && !enableShellTopTaskTracking()
                         ? taskIds.stream().anyMatch(taskId ->
@@ -2900,7 +2902,7 @@ public abstract class AbsSwipeUpHandler<
                         // task tracking is enabled (see GestureState.getRunningTaskIds)
                         : taskIds.stream().anyMatch(taskId ->
                                 mGestureState.getPreviouslyAppearedTaskIds().contains(taskId));
-        if (!hasTaskPreviouslyAppeared && !useSyntheticTransition) {
+        if (!hasTaskPreviouslyAppeared && expectTaskLaunch) {
             ActiveGestureLog.INSTANCE.trackEvent(EXPECTING_TASK_APPEARED);
         }
         ActiveGestureProtoLogProxy.logStartNewTask(nextTaskLog);
@@ -2908,27 +2910,28 @@ public abstract class AbsSwipeUpHandler<
         taskToLaunch.launchWithoutAnimation(true, success -> {
             resultCallback.accept(success);
             if (success) {
-                if (hasTaskPreviouslyAppeared || (useSyntheticTransition && !mAnimationCanceled)) {
+                if (hasTaskPreviouslyAppeared || (!expectTaskLaunch && !mAnimationCanceled)) {
                     // We do not expect to receive a onTasksAppeared callback for a task that has
                     // already appeared. Normally, we call resumeLastTask() when returning to the
                     // previously running task, but this handles a specific edge case: if we switch
                     // from A to B, and back to A before B appears, we need to start A again to
                     // ensure it stays on top.
 
-                    // We also do not expect to receive a onTasksAppeared callback for synthetic
-                    // transitions. If the user triggered another quick switch before this task
-                    // launch finished, let the following swipe handler finish the recents
-                    // animation.
+                    // We also do not expect to receive a onTasksAppeared callback when we are not
+                    // expecting a task launch (e.g., synthetic transitions or when launching an
+                    // empty desk). In this case, finish the recents animation to home.
                     if (mRecentsAnimationController != null) {
                         mRecentsAnimationController.finish(
-                                /* toHome= */ false,
-                                /* onfinishComplete= */ null,
+                                /* toHome= */ isLaunchingHome,
+                                /* onFinishComplete= */ null,
                                 new ActiveGestureLog.CompoundString(
                                         "AbsSwipeUpHandler.startNewTask: "
                                                 + (hasTaskPreviouslyAppeared
                                                 ? "Task has previously appeared"
-                                                : "Finishing synthetic transition for quick "
-                                                        + "switch")));
+                                                : isLaunchingHome
+                                                        ? "Finishing empty desk launch to home"
+                                                        : "Finishing synthetic transition for"
+                                                                + " quick switch")));
                     }
                     reset();
                 }

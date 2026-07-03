@@ -502,5 +502,15 @@
             line="308"
             column="9"/>
     </issue>
+    <issue
+        id="NewApi"
+        message="Class requires API level CUR_DEVELOPMENT/10000 (current min is 37): `android.os.multisensory.MultisensoryManager`"
+        errorLine1="                    context.getSystemService(MultisensoryManager.class);"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/apps/Launcher3/src/com/android/launcher3/util/MSDLPlayerWrapper.java"
+            line="66"
+            column="46"/>
+    </issue>
 
 </issues>

@@ -18,6 +18,7 @@ package com.android.quickstep.views
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.app.ActivityTaskManager
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.graphics.PointF
 import android.graphics.Rect
@@ -62,8 +63,11 @@ import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager
+import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
+import com.android.quickstep.util.SingleTask
+import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.TaskGridNavHelper
 import com.android.quickstep.views.RecentsView.DESKTOP_CAROUSEL_DETACH_PROGRESS
 import com.android.quickstep.views.RecentsView.RECENTS_GRID_PROGRESS
@@ -100,7 +104,7 @@ constructor(
     automationRepository: AutomationRepository,
     @Ui uiExecutor: Executor,
     private val abstractFloatingViewHelper: AbstractFloatingViewHelper,
-    desktopState: DesktopState,
+    private val desktopState: DesktopState,
 ) : DesktopVisibilityListener {
     val taskViews = TaskViewsIterable(recentsView)
 
@@ -169,6 +173,43 @@ constructor(
         // Desk IDs of newer desks are larger than those of older desks, hence we can use them
         // to sort desks from old to new.
         return otherTasks + desktopTasks.sortedBy { (it as DesktopTask).deskId }
+    }
+
+    /**
+     * @param tasks represents the tasks coming into applyLoadPlan
+     * @return Tasks to display in correct order
+     */
+    fun processTasksForRendering(
+        tasks: List<GroupTask>,
+        splitSelectedTaskId: Int,
+    ): List<RecentsViewRenderable> {
+        val isSplitSelectionActive = splitSelectedTaskId != ActivityTaskManager.INVALID_TASK_ID
+        val taskList =
+            tasks
+                .filterNot { isSplitSelectionActive && it.taskViewType == TaskViewType.DESKTOP }
+                .let { sortDesktopTasksToFront(it) }
+                .mapNotNull { it.toRenderable(splitSelectedTaskId) }
+
+        return if (taskList.isEmpty()) emptyList()
+        else
+            buildList {
+                if (isDesktopModeSupported) add(RecentsViewRenderable.AddDesktopButton)
+                addAll(taskList.asReversed())
+                add(RecentsViewRenderable.ClearAllButton)
+            }
+    }
+
+    /** Maps the current child views of RecentsView to RecentsViewRenderable items. */
+    fun getCurrentRenderables(): List<RecentsViewRenderable> {
+        return buildList {
+            recentsView.children.forEach { view ->
+                when (view) {
+                    recentsView.addDeskButton -> add(RecentsViewRenderable.AddDesktopButton)
+                    recentsView.clearAllButton -> add(RecentsViewRenderable.ClearAllButton)
+                    is TaskView -> view.groupTask?.toRenderable()?.let { add(it) }
+                }
+            }
+        }
     }
 
     open class TaskViewsIterable(val recentsView: RecentsView<*, *>) : Iterable<TaskView> {
@@ -545,7 +586,7 @@ constructor(
 
     override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
         if (betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
         if (displayId != this.displayId) return
         if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
@@ -566,7 +607,7 @@ constructor(
         deskId: Int,
     ) {
         if (!betterDeskDeactivationInRecentsTransition()) return
-        if (!isInDesktopFirstMode()) return
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
         if (taskAnimationManager.isRecentsAnimationRunning) return
@@ -1071,12 +1112,13 @@ constructor(
             launchingTaskView != null
 
     fun startTaskDrag(task: Task, taskContentView: View) {
-        val dragController = recentsView.taskViewDragController ?: return
-        if (!recentsView.isAttachedToWindow) return
-
-        recentsView.switchToScreenshot {
-            recentsView.finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
-                dragController.startDrag(task, taskContentView)
+        with(recentsView) {
+            val dragController = taskViewDragController ?: return
+            if (!isAttachedToWindow) return
+            switchToScreenshot {
+                finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
+                    dragController.startDrag(task, taskContentView)
+                }
             }
         }
     }
@@ -1101,5 +1143,32 @@ constructor(
             RecentsViewFloatProperty(RecentsViewUtils::desktopBackgroundAlpha)
 
         val TEMP_RECT = Rect()
+    }
+}
+
+/** Converts a [GroupTask] to a [RecentsViewRenderable]. */
+fun GroupTask.toRenderable(
+    splitSelectedTaskId: Int = ActivityTaskManager.INVALID_TASK_ID
+): RecentsViewRenderable? {
+    val isSplitSelectionActive = splitSelectedTaskId != ActivityTaskManager.INVALID_TASK_ID
+    return when (this) {
+        is SingleTask -> {
+            if (isSplitSelectionActive && containsTask(splitSelectedTaskId)) null
+            else RecentsViewRenderable.Single(task.key.id)
+        }
+
+        is SplitTask -> {
+            if (isSplitSelectionActive && containsTask(splitSelectedTaskId)) {
+                RecentsViewRenderable.Single(
+                    tasks.first { it.key.id != splitSelectedTaskId }.key.id
+                )
+            } else {
+                RecentsViewRenderable.Split(topLeftTask.key.id, bottomRightTask.key.id)
+            }
+        }
+
+        is DesktopTask -> RecentsViewRenderable.Desktop(deskId, tasks.map { it.key.id })
+
+        else -> null
     }
 }

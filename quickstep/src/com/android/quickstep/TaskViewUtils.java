@@ -32,6 +32,7 @@ import static com.android.launcher3.QuickstepTransitionManager.ANIMATION_NAV_FAD
 import static com.android.launcher3.QuickstepTransitionManager.ANIMATION_NAV_FADE_OUT_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.NAV_FADE_IN_INTERPOLATOR;
 import static com.android.launcher3.QuickstepTransitionManager.NAV_FADE_OUT_INTERPOLATOR;
+import static com.android.launcher3.QuickstepTransitionManager.RECENTS_DESK_LAUNCH_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.SPLIT_DIVIDER_ANIM_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.SPLIT_LAUNCH_DURATION;
@@ -708,7 +709,9 @@ public final class TaskViewUtils {
             return;
         }
         Log.d(TAG, "composeRecentsLaunchAnimator: " + taskView.getGroupTask());
-        PendingAnimation pa = new PendingAnimation(RECENTS_LAUNCH_DURATION);
+        int launchDuration = taskView instanceof DesktopTaskView
+                ? RECENTS_DESK_LAUNCH_DURATION : RECENTS_LAUNCH_DURATION;
+        PendingAnimation pa = new PendingAnimation(launchDuration);
 
         if (appTargets != null && wallpaperTargets != null && nonAppTargets != null) {
             createRecentsWindowAnimator(recentsView, taskView, skipLauncherChanges, appTargets,
@@ -748,7 +751,7 @@ public final class TaskViewUtils {
             }
             launcherAnim = recentsView.createAdjacentPageAnimForTaskLaunch(taskView,
                     Interpolators.TOUCH_RESPONSE);
-            launcherAnim.setDuration(RECENTS_LAUNCH_DURATION);
+            launcherAnim.setDuration(launchDuration);
 
             windowAnimEndListener = new AnimationSuccessListener() {
                 @Override
@@ -804,11 +807,10 @@ public final class TaskViewUtils {
                 taskView.getContext()) instanceof Launcher launcher) {
             StateManager<LauncherState, Launcher> launcherStateManager = launcher.getStateManager();
             AnimatorPlaybackController controller =
-                    launcherStateManager.createAnimationToNewWorkspace(NORMAL,
-                            RECENTS_LAUNCH_DURATION);
+                    launcherStateManager.createAnimationToNewWorkspace(NORMAL, launchDuration);
             controller.dispatchOnStart();
             childStateAnimation = controller.getTarget();
-            launcherAnim = controller.getAnimationPlayer().setDuration(RECENTS_LAUNCH_DURATION);
+            launcherAnim = controller.getAnimationPlayer().setDuration(launchDuration);
             windowAnimEndListener = new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {

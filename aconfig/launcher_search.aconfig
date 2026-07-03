@@ -19,7 +19,7 @@ flag {
 }
 
 flag {
-  name: "debounce_widget_provider_updates"
+  name: "debounce_widget_provider_changes"
   namespace: "launcher_search"
   description: "Debounces widget provider updates to prevent MODEL_EXECUTOR thread saturation and subsequent failure to render search result icons."
   bug: "524938945"
