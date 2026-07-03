@@ -43,22 +43,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.whenever
+import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarScrimViewControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1)
-    val context =
-        TaskbarWindowSandboxContext.create(
-            params =
-                SandboxParams {
-                    doAnswer { backPressed = true }
-                        .whenever(it.systemUiProxy)
-                        .onBackEvent(anyOrNull(), any())
-                }
-        )
+    val context = TaskbarWindowSandboxContext.create()
 
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 3) val animatorTestRule = TaskbarAnimatorTestRule(this)
@@ -70,8 +62,6 @@ class TaskbarScrimViewControllerTest {
     // Default animation duration.
     private val animationDuration: Long
         get() = context.resources.getInteger(android.R.integer.config_mediumAnimTime).toLong()
-
-    private var backPressed = false
 
     @Test
     @TaskbarMode(PINNED)
@@ -224,6 +214,7 @@ class TaskbarScrimViewControllerTest {
     @Test
     @TaskbarMode(PINNED)
     fun testOnClick_scrimShown_performsSystemBack() {
+        clearInvocations(context.systemUiProxy)
         runOnTaskbarUiThreadSync {
             scrimViewController.updateStateForSysuiFlags(SYSUI_STATE_BUBBLES_EXPANDED, true)
             scrimViewController.onTaskbarVisibilityChanged(VISIBLE)
@@ -231,7 +222,7 @@ class TaskbarScrimViewControllerTest {
         assertThat(scrimViewController.scrimView.isClickable).isTrue()
 
         runOnTaskbarUiThreadSync { scrimViewController.scrimView.performClick() }
-        assertThat(backPressed).isTrue()
+        verify(context.systemUiProxy).onBackEvent(anyOrNull(), any())
     }
 
     @Test
