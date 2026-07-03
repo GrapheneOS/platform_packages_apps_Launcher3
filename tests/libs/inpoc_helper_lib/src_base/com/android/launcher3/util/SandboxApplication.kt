@@ -39,6 +39,7 @@ import android.util.ArrayMap
 import android.view.Display
 import androidx.test.core.app.ApplicationProvider
 import com.android.launcher3.dagger.LauncherBaseAppComponent.Builder
+import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.util.ContentProviderProxy.ProxyProvider
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import java.io.File
@@ -213,7 +214,12 @@ class SandboxApplication private constructor(private val base: SandboxApplicatio
         return object : ExternalResource() {
                 override fun before() = init()
 
-                override fun after() = onDestroy()
+                override fun after() {
+                    onDestroy()
+                    // Block test teardown until the background thread finishes its current task
+                    // so it doesn't try to access the context after it's destroyed.
+                    TestUtil.runOnExecutorSync(OSE_LOOPER) {}
+                }
             }
             .apply(statement, description)
     }
