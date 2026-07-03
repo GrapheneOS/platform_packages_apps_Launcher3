@@ -302,6 +302,11 @@ public final class OverviewTask {
             verifyActiveContainer();
             final boolean isDesktopTask = mType == TaskViewType.DESKTOP;
             final boolean hasDesktopTasks = hasDesktopTasks();
+            final boolean showHomeBehindDesk =
+                    mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop();
+            final boolean isLiveTile = mOverview.isLiveTile(mTask);
+            final boolean isSyntheticTransition =
+                    isLiveTile && isDesktopTask && showHomeBehindDesk && !hasDesktopTasks;
 
             for (Pattern preEvent : additionalPreEvents) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, preEvent);
@@ -325,7 +330,7 @@ public final class OverviewTask {
                     }
                 } else {
                     final Pattern event;
-                    if (mOverview.isLiveTile(mTask)) {
+                    if (isLiveTile && !isSyntheticTransition) {
                         event = TASK_START_EVENT_LIVE_TILE;
                     } else if (isDesktopTask) {
                         event = TASK_START_EVENT_DESKTOP;
