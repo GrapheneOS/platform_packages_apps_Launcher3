@@ -222,6 +222,14 @@ public class TaskbarManagerImpl {
 
                     if (newActiveDesk == INACTIVE_DESK_ID || oldActiveDesk == INACTIVE_DESK_ID) {
                         TaskbarControllers controllers = taskbarActivityContext.getControllers();
+
+                        // Secondary display launcher is not always resumed when desk is deactivated
+                        // so update the launcher flag here.
+                        if (newActiveDesk == INACTIVE_DESK_ID) {
+                            resource.getTaskbar().updateStashControllerLauncherStateFlag(
+                                    controllers.uiController.isOnHomeScreen());
+                        }
+
                         controllers.taskbarStashController.updateFlagForDesktopModeOnCD(
                                 /* fromInit= */ false);
 
