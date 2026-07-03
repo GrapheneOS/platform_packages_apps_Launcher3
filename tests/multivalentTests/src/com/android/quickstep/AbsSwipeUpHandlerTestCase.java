@@ -252,8 +252,6 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 new RemoteAnimationTarget[] {mRemoteAnimationTarget},
                 /* homeContentInsets= */ new Rect(),
                 extras);
-        when(mTaskViewUtils.extractTargetsAndStates(any(), anyLong(), any())).thenReturn(
-                new Pair<>(new RemoteAnimationTarget[0], new WindowAnimationState[0]));
     }
 
     @Before
@@ -288,6 +286,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
         when(mCurrentPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mCurrentPageTasks));
         when(mNextPageTaskView.getTaskIds()).thenReturn(toTaskIdArray(mNextPageTasks));
         when(mNextPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mNextPageTasks));
+        when(mTaskViewUtils.extractTargetsAndStates(any(), anyLong(), any())).thenCallRealMethod();
+        when(mTaskViewUtils.isLaunchingHome(any())).thenReturn(false);
     }
 
     @Before
@@ -892,11 +892,12 @@ public abstract class AbsSwipeUpHandlerTestCase<
         SWIPE_HANDLER handler = createSwipeHandler();
 
         when(mGestureState.useSyntheticRecentsTransition()).thenReturn(true);
+        when(mTaskViewUtils.isLaunchingHome(mNextPageTaskView)).thenReturn(false);
 
         startNewTaskWithLaunchResult(
                 handler, mNextPageTaskView, /* runningTaskView= */ null, /* launchResult= */ true);
 
-        runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+        runOnMainSync(() -> verifyRecentsAnimationFinishedAndCallCallback(/* toHome= */ false));
     }
 
     @Test
@@ -915,6 +916,51 @@ public abstract class AbsSwipeUpHandlerTestCase<
 
         runOnMainSync(() ->
                 verify(mRecentsAnimationController, never()).finish(anyBoolean(), any(), any()));
+    }
+
+    @Test
+    public void testSuccessfulStartNewTask_emptyDeskLaunch_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(false);
+        when(mTaskViewUtils.isLaunchingHome(mNextPageTaskView)).thenReturn(true);
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, /* runningTaskView= */ null, /* launchResult= */ true);
+
+        runOnMainSync(() -> verifyRecentsAnimationFinishedAndCallCallback(/* toHome= */ true));
+    }
+
+    @Test
+    public void testSuccessfulStartNewTask_emptyDeskLaunch_canceledAnimation_doesNothing() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(false);
+        when(mTaskViewUtils.isLaunchingHome(mNextPageTaskView)).thenReturn(true);
+        when(mGestureState.isRecentsAnimationRunning()).thenReturn(true);
+        when(mGestureState.getEndTarget()).thenReturn(NEW_TASK);
+
+        startNewTaskWithLaunchResult(
+                handler,
+                mNextPageTaskView, /* runningTaskView= */ null,
+                /* launchResult= */ true,
+                unused -> handler.onConsumerAboutToBeSwitched());
+
+        runOnMainSync(() ->
+                verify(mRecentsAnimationController, never()).finish(anyBoolean(), any(), any()));
+    }
+
+    @Test
+    public void testSuccessfulStartNewTask_syntheticAndEmptyDesk_finishesRecentsAnimation() {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        when(mGestureState.useSyntheticRecentsTransition()).thenReturn(true);
+        when(mTaskViewUtils.isLaunchingHome(mNextPageTaskView)).thenReturn(true);
+
+        startNewTaskWithLaunchResult(
+                handler, mNextPageTaskView, /* runningTaskView= */ null, /* launchResult= */ true);
+
+        runOnMainSync(() -> verifyRecentsAnimationFinishedAndCallCallback(/* toHome= */ true));
     }
 
     @Test
@@ -1011,23 +1057,30 @@ public abstract class AbsSwipeUpHandlerTestCase<
         });
     }
 
+    @UiThread
+    private void verifyRecentsAnimationFinishedAndCallCallback() {
+        verifyRecentsAnimationFinishedAndCallCallback(null);
+    }
+
     /**
      * Verifies that RecentsAnimationController#finish() is called, and captures and runs any
      * callback that was passed to it. This ensures that STATE_CURRENT_TASK_FINISHED is correctly
      * set for example.
      */
     @UiThread
-    private void verifyRecentsAnimationFinishedAndCallCallback() {
+    private void verifyRecentsAnimationFinishedAndCallCallback(@Nullable Boolean toHome) {
         ArgumentCaptor<Runnable> finishCallback = ArgumentCaptor.forClass(Runnable.class);
         // Check if the 2 parameter method is called.
         verify(mRecentsAnimationController, atLeast(0)).finish(
-                anyBoolean(), finishCallback.capture(), any(ActiveGestureLog.CompoundString.class));
+                toHome != null ? eq(toHome) : anyBoolean(),
+                finishCallback.capture(),
+                any(ActiveGestureLog.CompoundString.class));
         if (finishCallback.getAllValues().isEmpty()) {
             // Check if the 3 parameter method is called.
             verify(mRecentsAnimationController).finish(
-                    anyBoolean(),
+                    toHome != null ? eq(toHome) : anyBoolean(),
                     finishCallback.capture(),
-                    anyBoolean(),
+                    anyBoolean(), // sendUserLeaveHint
                     any(ActiveGestureLog.CompoundString.class));
         }
         if (finishCallback.getValue() != null) {
