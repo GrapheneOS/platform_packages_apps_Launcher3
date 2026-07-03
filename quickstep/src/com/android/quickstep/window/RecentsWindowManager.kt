@@ -526,7 +526,7 @@ constructor(
     }
 
     private fun createSurfaceControlViewHost() {
-        if (this.surfaceControlViewHost != null) return
+        if (surfaceControlViewHost != null) return
 
         val recentsWindowSurface =
             SurfaceControl.Builder()
@@ -548,23 +548,26 @@ constructor(
             SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
                 this.surfaceControlViewHost = it
             }
+        surfaceControlViewHost.setView(windowRootView, getWindowLayoutParams())
 
-        surfaceControlViewHost.let { scvh ->
-            scvh.setView(windowRootView, getWindowLayoutParams())
-            getOverviewOverlay()?.let { overviewOverlay ->
-                val transaction =
-                    Transaction()
-                        .reparent(recentsWindowSurface, overviewOverlay)
-                        .show(recentsWindowSurface)
+        val overviewOverlay = getOverviewOverlay()
+        if (overviewOverlay == null) {
+            Log.e(TAG, "OverviewOverlay is null, can't reparent surface", Exception())
+            return
+        }
 
-                getHomeTaskOverlay()?.let { homeOverlay ->
-                    // Use an arbitrarily large z-order since the home task can have multiple
-                    // child tasks
-                    transaction.setRelativeLayer(overviewOverlay, homeOverlay, 1000)
-                }
-
-                transaction.apply(true)
-            } ?: run { Log.e(TAG, "OverviewOverlay is null, can't reparent surface", Exception()) }
+        Transaction().apply {
+            reparent(recentsWindowSurface, overviewOverlay)
+            show(recentsWindowSurface)
+            val homeTaskOverlay = getHomeTaskOverlay()
+            if (homeTaskOverlay != null) {
+                // Use an arbitrarily large z-order since the home task can have multiple children
+                setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000)
+            } else {
+                // Use largest possible z-order to make sure it's on top in DefaultTaskDisplayArea
+                setLayer(overviewOverlay, Integer.MAX_VALUE)
+            }
+            apply(true)
         }
     }
 
