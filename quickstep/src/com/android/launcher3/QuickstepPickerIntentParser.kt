@@ -22,6 +22,7 @@ import android.content.Intent
 import android.os.UserHandle
 import android.util.Log
 import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.widgetpicker.AppWidgetToBind
 import com.android.launcher3.widgetpicker.WidgetPickerConfig
 import java.util.regex.Pattern
 
@@ -91,6 +92,18 @@ class QuickstepPickerIntentParser {
             filteredUsers = filteredUserIds.stream().map { UserHandle.of(it) }.toList()
         }
 
+        val appWidgetId =
+            intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID,
+            )
+        val appWidgetOptions = intent.getBundleExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS)
+        val appWidgetToBind = if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            AppWidgetToBind(appWidgetId, appWidgetOptions)
+        } else {
+            null
+        }
+
         val deviceProfile = LauncherComponentProvider.get(context).idp.getDeviceProfile(context)
 
         return WidgetPickerConfig(
@@ -106,6 +119,7 @@ class QuickstepPickerIntentParser {
                 Utilities.shouldEnableMouseInteractionChanges(context.applicationContext),
             enableCursorDrivenWorkflows =
                 Utilities.shouldEnableCursorDrivenWorkflows(context.applicationContext),
+            appWidgetToBind = appWidgetToBind,
         )
     }
 
