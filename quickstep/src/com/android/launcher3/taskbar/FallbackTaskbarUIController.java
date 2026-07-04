@@ -144,7 +144,7 @@ public class FallbackTaskbarUIController
         // - only if we are on primary display.
         // - in a 3P launcher or overview task.
         boolean forceStash = mControllers.taskbarActivityContext.isPrimaryDisplay()
-                && isOnHomeScreen();
+                && isIn3pHomeOrRecents();
         TaskbarStashController stashController = mControllers.taskbarStashController;
         // Set both FLAG_IN_STASHED_LAUNCHER_STATE and FLAG_IN_APP to ensure the state is respected.
         // For all other states, just use the current stashed-in-app setting (e.g. if long clicked).
@@ -170,12 +170,11 @@ public class FallbackTaskbarUIController
     @Override
     public SplitPositionOption getSupportedSplitPosition() {
         // Split from Taskbar is not supported in fallback launcher, so return empty stream
-        if (isOnHomeScreen()) return null;
+        if (isIn3pHomeOrRecents()) return null;
         return super.getSupportedSplitPosition();
     }
 
-    @Override
-    public boolean isOnHomeScreen() {
+    private boolean isIn3pHomeOrRecents() {
         TopTaskTracker.CachedTaskInfo topTask = TopTaskTracker.INSTANCE
                 .get(mControllers.taskbarActivityContext).getCachedTopTask(true,
                         mRecentsContainer.asContext().getDisplayId());
