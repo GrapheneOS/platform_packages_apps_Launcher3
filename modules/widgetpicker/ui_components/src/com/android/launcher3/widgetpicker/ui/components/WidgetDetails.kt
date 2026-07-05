@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.composelib.components.borderOnFocus
+import com.android.launcher3.widgetpicker.ui.components.accessibility.LocalAccessibilityState
 import com.android.launcher3.widgetpicker.R
 import com.android.launcher3.widgetpicker.shared.model.PickableWidget
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
@@ -144,6 +145,7 @@ fun WidgetDetails(
 
     val isHovered by interactionSource.collectIsHoveredAsState()
     val inputModeManager = LocalInputModeManager.current
+    val accessibilityState = LocalAccessibilityState.current
 
     val detailsAlpha: Float by
         animateFloatAsState(
@@ -193,7 +195,9 @@ fun WidgetDetails(
                 )
                 .clickable(
                     onClickLabel =
-                        if (showAddButton) {
+                        if (accessibilityState.isEnabled) {
+                            customAccessibilityAddActionLabel
+                        } else if (showAddButton) {
                             stringResource(R.string.widget_tap_to_hide_add_button_label)
                         } else {
                             stringResource(R.string.widget_tap_to_show_add_button_label)
@@ -202,7 +206,11 @@ fun WidgetDetails(
                     indication = null,
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    onClick(widget.id)
+                    if (accessibilityState.isEnabled) {
+                        onWidgetAddAction()
+                    } else {
+                        onClick(widget.id)
+                    }
                 }
                 .padding(horizontal = WidgetDetailsDimensions.horizontalPadding)
                 .padding(
