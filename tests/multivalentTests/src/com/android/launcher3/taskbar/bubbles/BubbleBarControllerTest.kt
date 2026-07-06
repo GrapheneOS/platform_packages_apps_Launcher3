@@ -60,6 +60,7 @@ import com.android.wm.shell.shared.bubbles.BubbleInfo
 import com.android.wm.shell.shared.bubbles.ParcelableFlyoutMessage
 import com.android.wm.shell.shared.bubbles.RemovedBubble
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Rule
@@ -107,6 +108,12 @@ class BubbleBarControllerTest {
         PhysicsAnimatorTestUtils.prepareForTest()
         PhysicsAnimatorTestUtils.setLooper(getTaskbarUiThread().looper)
         setupMockLauncherApps()
+    }
+
+    @After
+    fun tearDown() {
+        runOnTaskbarUiThreadSync { bubbleBarController.onDestroy() }
+        Executors.MAIN_EXECUTOR.waitForIdleSync()
     }
 
     @Test
@@ -298,6 +305,7 @@ class BubbleBarControllerTest {
         sharedState.bubbleBarLocation = BubbleBarLocation.RIGHT
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         assertThat(bubbleBarViewController.isHiddenForNoBubbles).isFalse()
@@ -318,6 +326,7 @@ class BubbleBarControllerTest {
         sharedState.bubbleBarLocation = BubbleBarLocation.RIGHT
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         assertThat(bubbleBarViewController.isHiddenForNoBubbles).isFalse()
@@ -335,6 +344,7 @@ class BubbleBarControllerTest {
         sharedState.bubbleInfoItems = emptyList()
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         assertThat(bubbleBarViewController.isHiddenForNoBubbles).isTrue()
@@ -348,6 +358,7 @@ class BubbleBarControllerTest {
         sharedState.bubbleInfoItems = emptyList()
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         assertThat(bubbleBarViewController.isHiddenForNoBubbles).isTrue()
@@ -867,6 +878,7 @@ class BubbleBarControllerTest {
         sharedState.bubbleBarLocation = BubbleBarLocation.RIGHT
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         reset(mockLocationListener)
@@ -926,6 +938,7 @@ class BubbleBarControllerTest {
         val mockLocationListener = mock<BubbleBarController.BubbleBarLocationListener>()
         whenever(context.systemUiProxy.isActive()).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            bubbleBarController.onDestroy()
             bubbleBarController.init(bubbleControllers, mockLocationListener, sharedState)
         }
         Executors.MAIN_EXECUTOR.waitForIdleSync()

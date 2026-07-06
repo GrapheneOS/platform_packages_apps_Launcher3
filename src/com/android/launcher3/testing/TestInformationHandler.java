@@ -628,6 +628,8 @@ public class TestInformationHandler {
                 Runtime.getRuntime().gc();
                 Runtime.getRuntime().runFinalization();
             } while (!fence.await(100, TimeUnit.MILLISECONDS));
+            // One final GC to reclaim the memory of objects that were just finalized.
+            Runtime.getRuntime().gc();
         } catch (InterruptedException ex) {
             throw new RuntimeException(ex);
         }

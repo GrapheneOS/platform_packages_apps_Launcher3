@@ -1046,6 +1046,11 @@ constructor(
         )
     }
 
+    /** Called when a transition to a new state starts. */
+    fun onStateTransitionStart(toState: BaseState<*>) {
+        recentsView.taskViewDragController?.cancelDrag()
+    }
+
     /** Called when a transition to a new state finishes. */
     fun onStateTransitionComplete(finalState: BaseState<*>) {
         if (!betterDeskDeactivationInRecentsTransition()) return

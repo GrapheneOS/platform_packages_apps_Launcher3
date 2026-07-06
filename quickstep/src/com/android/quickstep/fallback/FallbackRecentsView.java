@@ -258,6 +258,7 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
 
     @Override
     public void onStateTransitionStart(RecentsState toState) {
+        mUtils.onStateTransitionStart(toState);
         setOverviewStateEnabled(toState.isRecentsViewVisible());
         if (toState.displayOverviewTasksAsGrid(mContainer.getDeviceProfile())) {
             setOverviewGridEnabled(true);

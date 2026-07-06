@@ -66,6 +66,7 @@ import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
@@ -115,16 +116,12 @@ class TaskbarOverflowTest {
 
     private val mockRecentsModelHelper: MockedRecentsModelHelper = MockedRecentsModelHelper()
     @BindValue val recentsModel: RecentsModel by mockRecentsModelHelper
-
-    private var systemUiProxySpy: SystemUiProxy? = null
+    private val testCleanup = mutableListOf<SafeCloseable>()
 
     @get:Rule(order = 1)
     val context =
         TaskbarWindowSandboxContext.create(
-            params =
-                SandboxParams(builderBase = mutatedComponentBuilder()) {
-                    systemUiProxySpy = it.systemUiProxy
-                }
+            params = SandboxParams(builderBase = mutatedComponentBuilder())
         )
 
     @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
@@ -190,6 +187,8 @@ class TaskbarOverflowTest {
     @After
     fun resetForcedMaxIconCount() {
         runOnTaskbarUiThreadSync { taskbarViewController.limitMaxTaskbarIconsNum(-1) }
+        testCleanup.forEach { it.close() }
+        testCleanup.clear()
         RoboApiWrapper.waitForLooperSync(Looper.getMainLooper())
     }
 
@@ -563,8 +562,8 @@ class TaskbarOverflowTest {
         val taskIdCaptor = argumentCaptor<Int>()
         val transitionCaptor = argumentCaptor<RemoteTransition>()
         val transitionSource = argumentCaptor<DesktopModeTransitionSource>()
-        verify(systemUiProxySpy)
-            ?.activateDesk(
+        verify(context.systemUiProxy)
+            .activateDesk(
                 deskIdCaptor.capture(),
                 transitionCaptor.capture(),
                 taskIdCaptor.capture(),
@@ -616,8 +615,8 @@ class TaskbarOverflowTest {
         val taskIdCaptor = argumentCaptor<Int>()
         val transitionCaptor = argumentCaptor<RemoteTransition>()
         val transitionSource = argumentCaptor<DesktopModeTransitionSource>()
-        verify(systemUiProxySpy)
-            ?.activateDesk(
+        verify(context.systemUiProxy)
+            .activateDesk(
                 deskIdCaptor.capture(),
                 transitionCaptor.capture(),
                 taskIdCaptor.capture(),
@@ -1206,11 +1205,12 @@ class TaskbarOverflowTest {
             taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
         taskbarView.updateItems(hotseatItems, recentAppsController.shownTasks, emptyList())
 
-        context.appComponent.testableModelState.homeRepo.workspaceState.forEach(
+        val closeable = context.appComponent.testableModelState.homeRepo.workspaceState.forEach(
             getTaskbarUiThread()
         ) {
             recentAppsController?.updateHotseatItemInfos(getHotseatItems().toTypedArray())
         }
+        testCleanup.add(closeable)
         return taskbarView
     }
 
@@ -1293,7 +1293,7 @@ class TaskbarOverflowTest {
             groupTasks + listOf(DesktopTask(deskId = 0, defaultDisplayId, desktopTasks))
         )
         for (task in 1..desktopTasks.size) {
-            systemUiProxySpy?.desktopTaskListeners?.listeners?.forEach {
+            context.systemUiProxy.desktopTaskListeners.listeners.forEach {
                 IDesktopTaskListener.Stub.asInterface(it)
                     .onTasksVisibilityChanged(defaultDisplayId, task)
             }

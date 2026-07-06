@@ -27,6 +27,7 @@ import android.util.Log
 import android.view.DragEvent
 import android.view.View
 import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
+import com.android.launcher3.Utilities.getTrimmedStackTrace
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.systemui.shared.recents.model.Task
@@ -133,6 +134,18 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
                 ?: event.clipData?.getItemAt(0)?.intent?.getIntExtra(Intent.EXTRA_TASK_ID, -1)
         Log.d(TAG, "onDragEnded() called with: task = $taskId")
         reset()
+    }
+
+    /** Cancels any ongoing drag operation and returns the dragged view to its original desk. */
+    fun cancelDrag() {
+        if (draggableView != null) {
+            Log.d(
+                TAG,
+                "cancelDrag() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}",
+            )
+            draggableView?.cancelDragAndDrop()
+            reset()
+        }
     }
 
     /**
