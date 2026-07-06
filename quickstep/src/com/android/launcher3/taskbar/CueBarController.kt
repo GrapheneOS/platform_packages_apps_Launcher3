@@ -47,12 +47,14 @@ import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
 import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
+import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.cuebar.data.CueBarPrefsImpl
 import com.android.quickstep.cuebar.data.TaskbarSessionInfoImpl
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
 import com.android.systemui.shared.Flags.cueBarAceMigration
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
+import com.android.wm.shell.Flags.enableMtProactiveNudge
 import java.io.PrintWriter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -137,53 +139,47 @@ class CueBarController(private val activity: TaskbarActivityContext) :
         val composeView = ComposeView(activity)
         val ambientCueJankMonitor =
             AmbientCueJankMonitor(InteractionJankMonitor.getInstance(), composeView)
-        cueBar =
-            composeView.apply {
-                addOnAttachStateChangeListener(
-                    object : View.OnAttachStateChangeListener {
-                        override fun onViewAttachedToWindow(v: View) {
-                            Trace.beginAsyncSection("CueBarAttached", 0)
-                        }
-
-                        override fun onViewDetachedFromWindow(v: View) {
-                            Trace.endAsyncSection("CueBarAttached", 0)
-                        }
+        cueBar = composeView.apply {
+            addOnAttachStateChangeListener(
+                object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {
+                        Trace.beginAsyncSection("CueBarAttached", 0)
                     }
-                )
-                setViewCompositionStrategy(
-                    ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-                )
-                setContent {
-                    PlatformTheme {
-                        AmbientCueContainer(
-                            modifier = Modifier.fillMaxSize(),
-                            ambientCueViewModelFactory = viewModelFactory,
-                            onShouldInterceptTouches = { intercept, composeRect: ComposeRect? ->
-                                if (composeRect != null && !composeRect.isEmpty) {
-                                    if (pillBoundsInWindow == null) {
-                                        pillBoundsInWindow = Rect()
-                                    }
-                                    pillBoundsInWindow?.set(
-                                        composeRect.left.toInt(),
-                                        composeRect.top.toInt(),
-                                        composeRect.right.toInt(),
-                                        composeRect.bottom.toInt(),
-                                    )
-                                } else if (isExpanded) {
-                                    pillBoundsInWindow = null
-                                }
-                            },
-                            onAnimationStateChange = { cujType, animationState ->
-                                ambientCueJankMonitor.onAnimationStateChange(
-                                    cujType,
-                                    animationState,
-                                )
-                                handleAnimationStateChange(animationState)
-                            },
-                        )
+
+                    override fun onViewDetachedFromWindow(v: View) {
+                        Trace.endAsyncSection("CueBarAttached", 0)
                     }
                 }
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                PlatformTheme {
+                    AmbientCueContainer(
+                        modifier = Modifier.fillMaxSize(),
+                        ambientCueViewModelFactory = viewModelFactory,
+                        onShouldInterceptTouches = { intercept, composeRect: ComposeRect? ->
+                            if (composeRect != null && !composeRect.isEmpty) {
+                                if (pillBoundsInWindow == null) {
+                                    pillBoundsInWindow = Rect()
+                                }
+                                pillBoundsInWindow?.set(
+                                    composeRect.left.toInt(),
+                                    composeRect.top.toInt(),
+                                    composeRect.right.toInt(),
+                                    composeRect.bottom.toInt(),
+                                )
+                            } else if (isExpanded) {
+                                pillBoundsInWindow = null
+                            }
+                        },
+                        onAnimationStateChange = { cujType, animationState ->
+                            ambientCueJankMonitor.onAnimationStateChange(cujType, animationState)
+                            handleAnimationStateChange(animationState)
+                        },
+                    )
+                }
             }
+        }
     }
 
     private fun animateStashHandleAlpha(show: Boolean) {
@@ -204,6 +200,10 @@ class CueBarController(private val activity: TaskbarActivityContext) :
                 taskbarControllers.taskbarOverlayController.hideWindow()
             }
             animateStashHandleAlpha(true)
+        }
+
+        if (enableMtProactiveNudge() && state == AmbientCueAnimationState.END) {
+            SystemUiProxy.INSTANCE.get(activity).onCueBarVisibilityChanged(!isHiding)
         }
     }
 
