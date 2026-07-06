@@ -21,15 +21,12 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Process
 import android.view.View
-import androidx.core.util.Consumer as AndroidConsumer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.launcher3.util.AsyncView
 import com.android.launcher3.util.TaskKeyUtil
-import com.android.quickstep.views.TaskView
 import com.android.systemui.shared.recents.model.Task
 import java.util.function.Consumer
 import org.junit.Before
@@ -79,14 +76,8 @@ class TaskbarUIControllerTest {
         task = Task.from(taskKey, taskInfo, false)
     }
 
-    private fun mockAsyncView(): AsyncView<TaskView> {
-        val asyncTaskView: AsyncView<TaskView> = mock()
-        whenever(recentsViewInteractor.getTaskViewByTaskId(any())).thenReturn(asyncTaskView)
-        return asyncTaskView
-    }
-
     @Test
-    fun triggerSecondAppForSplit_taskNotStaged_fallback() {
+    fun moveRunningTaskToSplitSelection_notSameTask_fallback() {
         val initialTaskId = 1
         val clickedTaskId = 2
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
@@ -105,13 +96,7 @@ class TaskbarUIControllerTest {
         itemInfo.runtimeStatusFlags =
             itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
 
-        val asyncTaskView = mockAsyncView()
-
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, localTask)
-
-        val callbackCaptor = argumentCaptor<AndroidConsumer<TaskView?>>()
-        verify(asyncTaskView).postCallbackWithNull(callbackCaptor.capture())
-        callbackCaptor.lastValue.accept(null)
+        taskbarUIController.moveRunningTaskToSplitSelection(localTask, itemInfo, view)
 
         verify(recentsViewInteractor)
             .confirmSplitSelect(
@@ -127,19 +112,13 @@ class TaskbarUIControllerTest {
     }
 
     @Test
-    fun triggerSecondAppForSplit_sameTask_notMultiInstance_fallback() {
+    fun moveRunningTaskToSplitSelection_sameTask_notMultiInstance_fallback() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
         itemInfo.runtimeStatusFlags =
             itemInfo.runtimeStatusFlags and ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE.inv()
 
-        val asyncTaskView = mockAsyncView()
-
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, task)
-
-        val callbackCaptor = argumentCaptor<AndroidConsumer<TaskView?>>()
-        verify(asyncTaskView).postCallbackWithNull(callbackCaptor.capture())
-        callbackCaptor.lastValue.accept(null)
+        taskbarUIController.moveRunningTaskToSplitSelection(task, itemInfo, view)
 
         verify(recentsViewInteractor)
             .confirmSplitSelect(
@@ -155,7 +134,7 @@ class TaskbarUIControllerTest {
     }
 
     @Test
-    fun triggerSecondAppForSplit_sameTask_multiInstance_foundTask() {
+    fun moveRunningTaskToSplitSelection_sameTask_multiInstance_foundTask() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
         itemInfo.runtimeStatusFlags =
@@ -168,18 +147,12 @@ class TaskbarUIControllerTest {
 
         val captor = argumentCaptor<Consumer<Array<Task?>>>()
 
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, task)
+        taskbarUIController.moveRunningTaskToSplitSelection(task, itemInfo, view)
 
         verify(recentsViewInteractor)
             .findLastActiveTasksAndRunCallback(any(), any(), eq(false), captor.capture())
 
-        val asyncTaskView = mockAsyncView()
-
         captor.lastValue.accept(arrayOf<Task?>(foundTask))
-
-        val callbackCaptor = argumentCaptor<AndroidConsumer<TaskView?>>()
-        verify(asyncTaskView).postCallbackWithNull(callbackCaptor.capture())
-        callbackCaptor.lastValue.accept(null)
 
         verify(recentsViewInteractor)
             .confirmSplitSelect(
@@ -195,7 +168,7 @@ class TaskbarUIControllerTest {
     }
 
     @Test
-    fun triggerSecondAppForSplit_sameTask_multiInstance_noTaskFound() {
+    fun moveRunningTaskToSplitSelection_sameTask_multiInstance_noTaskFound() {
         val initialTaskId = 1
         whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
         itemInfo.runtimeStatusFlags =
@@ -207,121 +180,12 @@ class TaskbarUIControllerTest {
 
         val captor = argumentCaptor<Consumer<Array<Task?>>>()
 
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, task)
+        taskbarUIController.moveRunningTaskToSplitSelection(task, itemInfo, view)
 
         verify(recentsViewInteractor)
             .findLastActiveTasksAndRunCallback(any(), any(), eq(false), captor.capture())
 
         captor.lastValue.accept(arrayOfNulls<Task>(1))
-
-        val intentCaptor = argumentCaptor<Intent>()
-        verify(recentsViewInteractor)
-            .confirmSplitSelect(
-                containerTaskView = eq(null),
-                task = eq(null),
-                drawable = anyOrNull(),
-                secondView = eq(view),
-                thumbnail = eq(null),
-                intent = intentCaptor.capture(),
-                user = eq(itemInfo.user),
-                itemInfo = eq(itemInfo),
-            )
-
-        val capturedIntent = intentCaptor.lastValue
-        assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
-        assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK) != 0)
-    }
-
-    @Test
-    fun triggerSecondAppForSplit_taskNull_multiInstance_foundTask() {
-        val initialTaskId = 1
-        whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.runtimeStatusFlags =
-            itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
-
-        val foundTaskInfo = ActivityManager.RecentTaskInfo()
-        foundTaskInfo.taskId = 2
-        val foundTaskKey = Task.TaskKey(foundTaskInfo)
-        val foundTask = Task.from(foundTaskKey, foundTaskInfo, false)
-
-        val captor = argumentCaptor<Consumer<Array<Task?>>>()
-
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, null)
-
-        verify(recentsViewInteractor)
-            .findLastActiveTasksAndRunCallback(any(), any(), eq(false), captor.capture())
-
-        val asyncTaskView = mockAsyncView()
-
-        captor.lastValue.accept(arrayOf<Task?>(foundTask))
-
-        val callbackCaptor = argumentCaptor<AndroidConsumer<TaskView?>>()
-        verify(asyncTaskView).postCallbackWithNull(callbackCaptor.capture())
-        callbackCaptor.lastValue.accept(null)
-
-        verify(recentsViewInteractor)
-            .confirmSplitSelect(
-                containerTaskView = eq(null),
-                task = eq(foundTask),
-                drawable = anyOrNull(),
-                secondView = eq(view),
-                thumbnail = anyOrNull(),
-                intent = eq(null),
-                user = eq(null),
-                itemInfo = eq(itemInfo),
-            )
-    }
-
-    @Test
-    fun triggerSecondAppForSplit_taskNull_multiInstance_noTaskFound() {
-        val initialTaskId = 1
-        whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.runtimeStatusFlags =
-            itemInfo.runtimeStatusFlags or ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE
-
-        val intent = Intent("test_action")
-        itemInfo.intent = intent
-        itemInfo.user = Process.myUserHandle()
-
-        val captor = argumentCaptor<Consumer<Array<Task?>>>()
-
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, null)
-
-        verify(recentsViewInteractor)
-            .findLastActiveTasksAndRunCallback(any(), any(), eq(false), captor.capture())
-
-        captor.lastValue.accept(arrayOfNulls<Task>(1))
-
-        val intentCaptor = argumentCaptor<Intent>()
-        verify(recentsViewInteractor)
-            .confirmSplitSelect(
-                containerTaskView = eq(null),
-                task = eq(null),
-                drawable = anyOrNull(),
-                secondView = eq(view),
-                thumbnail = eq(null),
-                intent = intentCaptor.capture(),
-                user = eq(itemInfo.user),
-                itemInfo = eq(itemInfo),
-            )
-
-        val capturedIntent = intentCaptor.lastValue
-        assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
-        assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK) != 0)
-    }
-
-    @Test
-    fun triggerSecondAppForSplit_taskNull_notMultiInstance() {
-        val initialTaskId = 1
-        whenever(recentsViewInteractor.initialTaskId).thenReturn(initialTaskId)
-        itemInfo.runtimeStatusFlags =
-            itemInfo.runtimeStatusFlags and ItemInfoWithIcon.FLAG_SUPPORTS_MULTI_INSTANCE.inv()
-
-        val intent = Intent("test_action")
-        itemInfo.intent = intent
-        itemInfo.user = Process.myUserHandle()
-
-        taskbarUIController.triggerSecondAppForSplit(itemInfo, view, null)
 
         val intentCaptor = argumentCaptor<Intent>()
         verify(recentsViewInteractor)
