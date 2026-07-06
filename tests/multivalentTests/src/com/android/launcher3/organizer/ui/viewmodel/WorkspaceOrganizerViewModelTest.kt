@@ -1,0 +1,375 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.launcher3.organizer.ui.viewmodel
+
+import android.content.Context
+import android.util.SparseArray
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
+import com.android.launcher3.ModelReloader
+import com.android.launcher3.model.BgDataModel
+import com.android.launcher3.model.TransactionContext
+import com.android.launcher3.model.WorkspaceItemSpaceFinder
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceChangeEvent
+import com.android.launcher3.model.data.WorkspaceData.ImmutableWorkspaceData
+import com.android.launcher3.model.repository.HomeScreenRepository
+import com.android.launcher3.model.testing.FakeModelWriter
+import com.android.launcher3.organizer.data.OrganizerTransactionContext
+import com.android.launcher3.organizer.ui.view.WorkspacePreviewLoader
+import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class WorkspaceOrganizerViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val homeScreenRepository = HomeScreenRepository()
+    private val fakeModelWriter = FakeModelWriter()
+    private val modelReloader: ModelReloader = mock()
+    private val previewLoader: WorkspacePreviewLoader = mock()
+    private val context: Context = mock()
+    private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory = mock()
+    private val statsLogManager: StatsLogManager = mock()
+    private val statsLogger: StatsLogManager.StatsLogger = mock()
+
+    private val organizerTransactionContextFactory =
+        object : OrganizerTransactionContext.Factory {
+            override fun create(delegate: TransactionContext): OrganizerTransactionContext {
+                return OrganizerTransactionContext(
+                    delegate,
+                    mock<BgDataModel>(),
+                    mock<WorkspaceItemSpaceFinder>(),
+                    homeScreenRepository,
+                    mock<Context>(),
+                    mock<WidgetHolderFactory>(),
+                )
+            }
+        }
+
+    private lateinit var viewModel: WorkspaceOrganizerViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        whenever(statsLogManagerFactory.create(any())).thenReturn(statsLogManager)
+        whenever(statsLogManager.withDefaultInstanceId(any())).thenReturn(statsLogManager)
+        whenever(statsLogManager.logger()).thenReturn(statsLogger)
+
+        val items = SparseArray<ItemInfo>()
+        items.put(1, createItem(1, 0))
+        items.put(2, createItem(2, 1))
+        items.put(3, createItem(3, 2))
+
+        homeScreenRepository.dispatchWorkspaceDataChange(
+            ImmutableWorkspaceData(1, 0, items),
+            WorkspaceChangeEvent.FullRefresh("Initial load"),
+        )
+
+        viewModel =
+            WorkspaceOrganizerViewModel(
+                context,
+                statsLogManagerFactory,
+                InstanceId.fakeInstanceId(0),
+                homeScreenRepository,
+                fakeModelWriter,
+                modelReloader,
+                organizerTransactionContextFactory,
+                previewLoader,
+                testDispatcher,
+            )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createItem(id: Int, screenId: Int): ItemInfo {
+        val item = object : ItemInfo() {}
+        item.id = id
+        item.screenId = screenId
+        item.container = CONTAINER_DESKTOP
+        return item
+    }
+
+    @Test
+    fun init_loadsPagesFromRepository() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val pages = viewModel.uiState.pages
+            assertThat(pages).hasSize(3)
+            assertThat(pages[0].screenId).isEqualTo(0)
+            assertThat(pages[1].screenId).isEqualTo(1)
+            assertThat(pages[2].screenId).isEqualTo(2)
+            // Check stable pageId (initialized to screenId)
+            assertThat(pages[0].pageId).isEqualTo(0)
+            assertThat(pages[1].pageId).isEqualTo(1)
+            assertThat(pages[2].pageId).isEqualTo(2)
+        }
+
+    @Test
+    fun selectPage_updatesSelectedPageIndex() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+
+            viewModel.selectPage(2)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(2)
+        }
+
+    @Test
+    fun moveWorkspacePage_optimisticallyUpdatesListAndSlots() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.moveWorkspacePage(1, 2)
+            advanceUntilIdle()
+
+            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
+
+            val pages = viewModel.uiState.pages
+            assertThat(pages[0].pageId).isEqualTo(0)
+            assertThat(pages[1].pageId).isEqualTo(2)
+            assertThat(pages[2].pageId).isEqualTo(1)
+
+            assertThat(pages[0].screenId).isEqualTo(0)
+            assertThat(pages[1].screenId).isEqualTo(1)
+            assertThat(pages[2].screenId).isEqualTo(2)
+        }
+
+    @Test
+    fun moveWorkspacePage_moveFirstPage_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(0, 2)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveWorkspacePage_moveToFirstPosition_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(2, 0)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveWorkspacePage_updatesSelectionIfPageWasMoved() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(1)
+
+            viewModel.moveWorkspacePage(1, 2)
+
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun moveWorkspacePage_invalidPageId_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(999, 1)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveWorkspacePage_invalidToIndex_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(1, 5)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveWorkspacePage_sameIndex_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.moveWorkspacePage(1, 1)
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+        }
+
+    @Test
+    fun moveSelectedWorkspacePage_updatesPositions() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(1)
+
+            viewModel.moveSelectedWorkspacePage(1) // Move page 1 to index 2
+
+            val pages = viewModel.uiState.pages
+            assertThat(pages[0].pageId).isEqualTo(0)
+            assertThat(pages[1].pageId).isEqualTo(2)
+            assertThat(pages[2].pageId).isEqualTo(1)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_optimisticallyRemovesAndShifts() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            // Select page 1 (screenId 1, pageId 1)
+            viewModel.selectPage(1)
+
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+
+            val pages = viewModel.uiState.pages
+            assertThat(pages).hasSize(2)
+            assertThat(pages[0].pageId).isEqualTo(0)
+            assertThat(pages[1].pageId).isEqualTo(2)
+
+            // screenId should shift down for subsequent pages
+            assertThat(pages[0].screenId).isEqualTo(0)
+            assertThat(pages[1].screenId).isEqualTo(1) // was screenId 2
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_middlePage_selectsNextPage() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(1) // Middle page
+
+            viewModel.removeSelectedWorkspacePage()
+
+            // Should now select what was page 2 (index 2), which is now at index 1
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(2)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_endPage_selectsPreviousPage() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(2) // End page
+
+            viewModel.removeSelectedWorkspacePage()
+
+            // Should now select page 1
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_firstPageSelected_doesNothing() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            viewModel.selectPage(0)
+
+            val originalPages = viewModel.uiState.pages
+
+            viewModel.removeSelectedWorkspacePage()
+
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(0)
+        }
+
+    @Test
+    fun init_onePage_selectsNothing() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("1 page load"),
+            )
+
+            val onePageViewModel =
+                WorkspaceOrganizerViewModel(
+                    context,
+                    statsLogManagerFactory,
+                    InstanceId.fakeInstanceId(0),
+                    homeScreenRepository,
+                    fakeModelWriter,
+                    modelReloader,
+                    organizerTransactionContextFactory,
+                    previewLoader,
+                    testDispatcher,
+                )
+
+            advanceUntilIdle()
+            assertThat(onePageViewModel.uiState.pages).hasSize(1)
+            assertThat(onePageViewModel.uiState.selectedPageId).isEqualTo(-1)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_onlyOneSelectablePageLeft_selectsNothing() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            items.put(2, createItem(2, 1))
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("2 pages load"),
+            )
+
+            val twoPageViewModel =
+                WorkspaceOrganizerViewModel(
+                    context,
+                    statsLogManagerFactory,
+                    InstanceId.fakeInstanceId(0),
+                    homeScreenRepository,
+                    fakeModelWriter,
+                    modelReloader,
+                    organizerTransactionContextFactory,
+                    previewLoader,
+                    testDispatcher,
+                )
+
+            advanceUntilIdle()
+            twoPageViewModel.selectPage(1)
+
+            twoPageViewModel.removeSelectedWorkspacePage()
+
+            assertThat(twoPageViewModel.uiState.pages).hasSize(1)
+            assertThat(twoPageViewModel.uiState.pages[0].pageId).isEqualTo(0)
+            assertThat(twoPageViewModel.uiState.selectedPageId).isEqualTo(-1)
+        }
+}

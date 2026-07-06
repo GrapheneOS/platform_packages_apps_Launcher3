@@ -36,7 +36,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.testing.FakeModelWriter
 import com.android.launcher3.model.testing.WriterAction
-import com.android.launcher3.organizer.OrganizerTransactionContext
+import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import com.google.common.truth.Truth.assertThat
