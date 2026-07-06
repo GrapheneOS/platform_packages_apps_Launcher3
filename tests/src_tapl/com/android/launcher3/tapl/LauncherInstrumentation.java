@@ -793,6 +793,28 @@ public final class LauncherInstrumentation {
                 || getLauncherProcessInfo().isDesktopTaskbarShown();
     }
 
+    /**
+     * Whether the Taskbar is expected to be visible in Overview or Split-Screen Select.
+     */
+    public boolean isTaskbarShownInOverview() {
+        return (getLauncherProcessInfo().isLargeScreen() && !is3PLauncher())
+                || mDisplayId != DEFAULT_DISPLAY;
+    }
+
+    /**
+     * Whether a persistent Taskbar is expected to be visible when an app is launched fullscreen.
+     */
+    public boolean isPersistentTaskbarShownInLaunchedApp() {
+        if (!getLauncherProcessInfo().isLargeScreen()
+                || getLauncherProcessInfo().isTransientTaskbar()) {
+            return false;
+        }
+        if (!getLauncherProcessInfo().isInDesktopFirstMode()) {
+            return true;
+        }
+        return getLauncherProcessInfo().getActiveDeskId() != -1;
+    }
+
     UiObject2 verifyContainerType(ContainerType containerType) {
         waitForLauncherInitialized();
 
@@ -887,8 +909,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if ((getLauncherProcessInfo().isLargeScreen() && !is3PLauncher())
-                            || mDisplayId != DEFAULT_DISPLAY) {
+                    if (isTaskbarShownInOverview()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -907,7 +928,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (getLauncherProcessInfo().isLargeScreen()) {
+                    if (isTaskbarShownInOverview()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -936,19 +957,7 @@ public final class LauncherInstrumentation {
                     if (mIgnoreTaskbarVisibility) {
                         return null;
                     }
-                    boolean shouldTaskbarBeShown;
-                    if (!getLauncherProcessInfo().isLargeScreen()) {
-                        // Taskbar is only on large screens
-                        shouldTaskbarBeShown = false;
-                    } else if (!getLauncherProcessInfo().isInDesktopFirstMode()) {
-                        // Taskbar is generally shown on tablet mode.
-                        shouldTaskbarBeShown = true;
-                    } else {
-                        // In desktop-first mode, Taskbar is only permanently shown in desks
-                        // (not during fullscreen app launch).
-                        shouldTaskbarBeShown = getLauncherProcessInfo().getActiveDeskId() != -1;
-                    }
-                    if (shouldTaskbarBeShown && !getLauncherProcessInfo().isTransientTaskbar()) {
+                    if (isPersistentTaskbarShownInLaunchedApp()) {
                         // Only check that Persistent Taskbar is visible, since Transient Taskbar
                         // may or may not be visible by design.
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
