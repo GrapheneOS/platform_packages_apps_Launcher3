@@ -417,7 +417,7 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
                 }
             }
         });
-        final long eventTime = gestureState.getSwipeUpStartTimeMs();
+        final long eventTime = gestureState.getSwipeUpStartTimeNs();
         mCallbacks.addListener(gestureState);
         mCallbacks.addListener(listener);
 
@@ -425,7 +425,8 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
         options.setPendingIntentBackgroundActivityStartMode(
                 ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
         options.setTransientLaunch();
-        options.setSourceInfo(ActivityOptions.SourceInfo.TYPE_RECENTS_ANIMATION, eventTime);
+        options.setSourceInfoNanos(
+                ActivityOptions.SourceInfo.TYPE_RECENTS_ANIMATION, eventTime);
         options.setLaunchDisplayId(mDisplayId);
 
         // Notify taskbar that we should skip reacting to launcher visibility change to
