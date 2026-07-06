@@ -25,7 +25,7 @@ import com.android.launcher3.model.BgDataModel.ModificationSource.ModelTask
 import com.android.launcher3.model.ModelWriterFactory
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.scheduleTransactionSuspending
-import com.android.launcher3.organizer.OrganizerTransactionContext
+import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.workspacefunctions.translators.TranslatorRegistry
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
