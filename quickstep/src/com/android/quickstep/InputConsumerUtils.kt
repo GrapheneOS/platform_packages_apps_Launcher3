@@ -23,6 +23,7 @@ import android.view.ViewConfiguration
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.OverviewFlags.enableDismissWidgetPickerAsSystemDialog
 import com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges
+import com.android.launcher3.display.DisplayController
 import com.android.launcher3.statemanager.BaseState
 import com.android.launcher3.statemanager.StatefulContainer
 import com.android.launcher3.taskbar.TaskbarApiProxy
@@ -746,6 +747,9 @@ object InputConsumerUtils {
             (previousGestureState.isRunningAnimationToLauncher ||
                 deviceState.isPredictiveBackToHomeInProgress)
         val isInLiveTileMode: Boolean = containerInterface.isInLiveTileMode()
+        val isDesktopTrackpadSwipe: Boolean =
+            DisplayController.INSTANCE.get(container.asContext()).info.isDesktopFormFactor &&
+                gestureState.isThreeFingerTrackpadGesture
 
         reasonString.append(
             if (hasWindowFocus) "%sactivity has window focus"
@@ -754,10 +758,16 @@ object InputConsumerUtils {
                     "%sprevious gesture is still animating to launcher"
                 else "%spredictive back animation is still in progress")
             else if (isInLiveTileMode) "%sdevice is in live mode"
+            else if (isDesktopTrackpadSwipe) "%sdesktop 3-finger trackpad swipe"
             else "%sall overview focus conditions failed",
             SUBSTRING_PREFIX,
         )
-        return if (hasWindowFocus || isPreviousGestureAnimatingToLauncher || isInLiveTileMode) {
+        return if (
+            hasWindowFocus ||
+                isPreviousGestureAnimatingToLauncher ||
+                isInLiveTileMode ||
+                isDesktopTrackpadSwipe
+        ) {
             reasonString.append(
                 "%soverview should have focus, using LauncherInputConsumer",
                 SUBSTRING_PREFIX,

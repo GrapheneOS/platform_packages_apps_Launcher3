@@ -18,7 +18,8 @@ package com.android.quickstep.inputconsumers;
 
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_MOVE;
-
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
+import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
@@ -35,6 +36,7 @@ import androidx.test.filters.SmallTest;
 import com.android.launcher3.dagger.LauncherAppComponent;
 import com.android.launcher3.dagger.LauncherAppModule;
 import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.InputConsumer;
@@ -174,6 +176,10 @@ public class TrackpadStatusBarInputConsumerTest {
 
     @Test
     public void testOnMotionEvent_swipeUp_notificationPanelVisible_dispatchesToStatusBar() {
+        // 3-fingers swiping up event is dispatched to status bar when it is not on a desktop
+        // device.
+        assumeFalse(DisplayController.INSTANCE.get(mContext).getInfo().getDeviceType()
+                == TYPE_DESKTOP);
         when(mDeviceState.isNotificationPanelVisible()).thenReturn(true);
         when(mSystemUiProxy.isActive()).thenReturn(true);
 
