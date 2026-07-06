@@ -146,6 +146,7 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
 
     @Override
     public void onStateTransitionStart(LauncherState toState) {
+        mUtils.onStateTransitionStart(toState);
         setOverviewStateEnabled(toState.isRecentsViewVisible);
 
         if (toState.displayOverviewTasksAsGrid(mContainer.getDeviceProfile())) {
