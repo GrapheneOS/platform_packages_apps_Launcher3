@@ -395,6 +395,9 @@
      switching apps. [CHAR_LIMIT=60] -->
     <string name="search_gesture_feature_title">Circle to Search</string>
 
+    <!-- Text on toast hint that minus one page has been paused. -->
+    <string name="ose_pkg_suspended_toast_hint"><xliff:g id="app_name" example="Google">%1$s</xliff:g> app has been paused</string>
+
     <!-- Strings for task thumbnail header in Overview -->
     <!-- Content description for the header app icon. [CHAR LIMIT=NONE] -->
     <string name="header_app_icon_description">App icon</string>
