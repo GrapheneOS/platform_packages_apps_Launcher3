@@ -40,6 +40,7 @@ import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
+import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.FakePrefsModule
 import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.SandboxApplication
@@ -48,6 +49,7 @@ import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.util.SettingsCacheSandbox
 import com.android.launcher3.util.TaskbarModeUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
 import com.android.launcher3.util.VirtualDisplaysRule
 import com.android.launcher3.util.launcheremulator.LauncherCustomizer
 import com.android.launcher3.util.launcheremulator.models.DeviceEmulationData
@@ -196,15 +198,39 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
                 try {
                     baseStatement.evaluate()
                 } finally {
-                    runCatching { base.onDestroy() }
-                        .onFailure { Log.e(TAG, "Failed to destroy base context", it) }
-                    runCatching { virtualDisplayRule.cleanup() }
-                        .onFailure { Log.e(TAG, "Failed to clean up virtual display rule", it) }
-                    runCatching { settingsCacheSandbox.destroy() }
-                        .onFailure { Log.e(TAG, "Failed to destroy settings cache sandbox", it) }
+                    val wmProxy = runCatching { base.appComponent.wmProxy }.getOrNull()
+                    val dvc = runCatching { base.appComponent.desktopVisibilityController }.getOrNull()
+
+                    fun safeRun(errorMessage: String, block: () -> Unit) {
+                        runCatching(block).onFailure { Log.e(TAG, errorMessage, it) }
+                    }
+
+                    fun safeResetMock(errorMessage: String, mock: Any?) {
+                        safeRun(errorMessage) {
+                            if (mock != null && Mockito.mockingDetails(mock).run { isSpy || isMock }) {
+                                Mockito.clearInvocations(mock)
+                                Mockito.reset(mock)
+                            }
+                        }
+                    }
+
+                    safeRun("Failed to destroy base context") { base.onDestroy() }
+                    safeRun("Failed to flush MAIN_EXECUTOR") { MAIN_EXECUTOR.waitForIdleSync() }
+                    safeRun("Failed to flush UI_HELPER_EXECUTOR") { UI_HELPER_EXECUTOR.waitForIdleSync() }
+                    safeRun("Failed to flush taskbar UI thread") { getTaskbarUiThread().waitForIdleSync() }
+
+                    safeResetMock("Failed to reset wmProxy", wmProxy)
+                    safeResetMock(
+                        "Failed to reset systemUiProxy",
+                        if (::systemUiProxy.isInitialized) systemUiProxy else null
+                    )
+                    safeResetMock("Failed to reset desktopVisibilityController", dvc)
+                    safeResetMock("Failed to reset base context", base)
+
+                    safeRun("Failed to clean up virtual display rule") { virtualDisplayRule.cleanup() }
+                    safeRun("Failed to destroy settings cache sandbox") { settingsCacheSandbox.destroy() }
                     params = SandboxParams()
-                    runCatching { Mockito.framework().clearInlineMocks() }
-                        .onFailure { Log.e(TAG, "Failed to clear inline mocks", it) }
+                    safeRun("Failed to clear inline mocks") { Mockito.framework().clearInlineMocks() }
                 }
             }
         }

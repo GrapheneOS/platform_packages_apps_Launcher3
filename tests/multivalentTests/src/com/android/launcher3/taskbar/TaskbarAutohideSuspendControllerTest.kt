@@ -44,8 +44,12 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -53,15 +57,7 @@ class TaskbarAutohideSuspendControllerTest {
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1)
-    val context =
-        TaskbarWindowSandboxContext.create(
-            params =
-                SandboxParams {
-                    doAnswer { i -> latestSuspendNotification = i.getArgument(0) }
-                        .whenever(it.systemUiProxy)
-                        .notifyTaskbarAutohideSuspend(anyOrNull())
-                }
-        )
+    val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 2) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
@@ -74,33 +70,32 @@ class TaskbarAutohideSuspendControllerTest {
     private val desktopVisibilityController: DesktopVisibilityController
         get() = DesktopVisibilityController.INSTANCE[context]
 
-    private var latestSuspendNotification: Boolean? = null
-
     @Test
     fun testUpdateFlag_suspendInLauncher_notifiesSuspend() {
+        clearInvocations(context.systemUiProxy)
         runOnTaskbarUiThreadSync {
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER, true)
         }
-        assertThat(latestSuspendNotification).isTrue()
+        verify(context.systemUiProxy).notifyTaskbarAutohideSuspend(true)
     }
 
     @Test
     fun testUpdateFlag_toggleSuspendDraggingTwice_notifiesUnsuspend() {
+        clearInvocations(context.systemUiProxy)
         runOnTaskbarUiThreadSync {
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING, true)
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING, false)
         }
-        assertThat(latestSuspendNotification).isFalse()
+        verify(context.systemUiProxy).notifyTaskbarAutohideSuspend(false)
     }
 
     @Test
     fun testUpdateFlag_resetsAlreadyUnsetFlag_noNotifyUnsuspend() {
-        // Reset flag as it might have been set by a previous controller.onDestroy
-        latestSuspendNotification = null
+        clearInvocations(context.systemUiProxy)
         runOnTaskbarUiThreadSync {
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_DRAGGING, false)
         }
-        assertThat(latestSuspendNotification).isNull()
+        verify(context.systemUiProxy, never()).notifyTaskbarAutohideSuspend(any())
     }
 
     @Test
