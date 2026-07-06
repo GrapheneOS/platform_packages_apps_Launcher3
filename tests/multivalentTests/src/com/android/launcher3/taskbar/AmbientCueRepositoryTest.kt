@@ -66,8 +66,11 @@ import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.cuebar.data.CueBarInsightProvider
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
+import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.BYPASS_DELAY_METADATA
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
+import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CLIENT_SESSION_ID_KEY
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
+import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_LIVE_DATA_METADATA
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.IME_VISIBILITY_HINT_TYPE
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MR_ACTION_TYPE_NAME
@@ -1016,6 +1019,8 @@ class AmbientCueRepositoryTest {
         verify(mockTaskbarContext)
             .sendBroadcast(intentCaptor.capture(), anyOrNull<String>(), any<Bundle>())
         assertThat(intentCaptor.value.getStringExtra(CLIENT_SESSION_ID_KEY)).isEqualTo(mockHintId)
+        assertThat(intentCaptor.value.getStringExtra(EXTRA_LIVE_DATA_METADATA))
+            .isEqualTo(BYPASS_DELAY_METADATA)
     }
 
     private fun mockConversationDataForEgress(
@@ -1188,6 +1193,5 @@ class AmbientCueRepositoryTest {
         const val DEFAULT_DRAWABLE_SIZE = 20
         const val CLIENT_SESSION_ID = "test_session_id"
         const val LIVE_DATA_INTENT_ACTION = "com.example.QUERY"
-        const val CLIENT_SESSION_ID_KEY = "client_session_id"
     }
 }
