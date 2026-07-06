@@ -46,6 +46,7 @@ import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.TaskOverlayFactory
+import com.android.quickstep.dragdrop.TaskViewDragController
 import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.BACKGROUND_APP
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
@@ -142,6 +143,16 @@ class RecentsViewUtilsTest {
 
         verify(systemUiProxy, never()).onOverviewShown(DISPLAY_ID)
         verify(systemUiProxy, never()).onOverviewHidden(DISPLAY_ID)
+    }
+
+    @Test
+    fun onStateTransitionStart_cancelsTaskViewDrag() {
+        val dragControllerMock = mock<TaskViewDragController>()
+        whenever(recentsView.taskViewDragController).thenReturn(dragControllerMock)
+
+        utils.onStateTransitionStart(DEFAULT)
+
+        verify(dragControllerMock).cancelDrag()
     }
 
     @Test
