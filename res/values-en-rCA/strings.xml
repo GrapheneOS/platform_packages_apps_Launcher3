@@ -188,8 +188,8 @@
     <string name="title_missing_notification_access" msgid="7503287056163941064">"Notification access needed"</string>
     <string name="msg_missing_notification_access" msgid="281113995110910548">"To show Notification Dots, turn on app notifications for <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Change settings"</string>
-    <string name="notification_dots_service_title" msgid="4284221181793592871">"Show notification dots"</string>
-    <string name="notification_dot_on_app_icon" msgid="225802606494187299">"Notification dot on app icon"</string>
+    <!-- no translation found for notification_dots_service_title (2373758745165121567) -->
+    <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"Search bar settings"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"Customize search bar"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"Show search bar"</string>

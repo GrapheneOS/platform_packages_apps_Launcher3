@@ -36,8 +36,7 @@
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"புதிய சாளரம்"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"சாளரங்களை நிர்வகியுங்கள்"</string>
     <string name="close_app_taskbar" msgid="3238979263877091273">"மூடு"</string>
-    <!-- no translation found for always_show_taskbar (6488968371572652515) -->
-    <skip />
+    <string name="always_show_taskbar" msgid="6488968371572652515">"செயல் பட்டியை எப்போதும் காட்டு"</string>
     <string name="save_app_pair" msgid="5647523853662686243">"ஆப்ஸ் ஜோடியைச் சேமி"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"இந்தச் சாதனத்தில் இந்த ஆப்ஸ் ஜோடி ஆதரிக்கப்படவில்லை"</string>
@@ -65,8 +64,7 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{# ஷார்ட்கட்}other{# ஷார்ட்கட்கள்}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"விட்ஜெட்கள்"</string>
-    <!-- no translation found for browse_widgets (7163860400838152930) -->
-    <skip />
+    <string name="browse_widgets" msgid="7163860400838152930">"விட்ஜெட்களைப் பாருங்கள்"</string>
     <string name="no_widgets_available" msgid="4337693382501046170">"விட்ஜெட்டுகளும் ஷார்ட்கட்களும் கிடைக்கவில்லை"</string>
     <string name="no_search_results" msgid="3787956167293097509">"விட்ஜெட்டுகள்/ஷார்ட்கட்டுகள் எதுவும் இல்லை"</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"தனிப்பட்டவை"</string>
@@ -176,8 +174,7 @@
     <string name="edit_home_screen" msgid="8947858375782098427">"முகப்புத் திரையில் மாற்று"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"முகப்பு அமைப்புகள்"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"உங்கள் நிர்வாகி முடக்கியுள்ளார்"</string>
-    <!-- no translation found for settings_home_organizer (7896225661401040923) -->
-    <skip />
+    <string name="settings_home_organizer" msgid="7896225661401040923">"திரைகளை ஒழுங்கமை"</string>
     <string name="settings_paste_button_text" msgid="6263003086681640143">"ஒட்டு"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"மொபைலைச் சுழற்றும் போது"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
@@ -191,8 +188,7 @@
     <string name="title_missing_notification_access" msgid="7503287056163941064">"அறிவிப்பிற்கான அணுகல் தேவை"</string>
     <string name="msg_missing_notification_access" msgid="281113995110910548">"அறிவிப்புப் புள்ளிகளைக் காட்ட, <xliff:g id="NAME">%1$s</xliff:g> இன் ஆப்ஸ் அறிவிப்புகளை இயக்கவும்"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"அமைப்புகளை மாற்று"</string>
-    <string name="notification_dots_service_title" msgid="4284221181793592871">"அறிவிப்புப் புள்ளிகளைக் காட்டு"</string>
-    <!-- no translation found for notification_dot_on_app_icon (225802606494187299) -->
+    <!-- no translation found for notification_dots_service_title (2373758745165121567) -->
     <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"தேடல் பட்டி அமைப்புகள்"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"தேடல் பட்டியைப் பிரத்தியேகமாக்குதல்"</string>
@@ -201,8 +197,7 @@
     <string name="search_provider_title" msgid="8171139293335758722">"தேடல் இன்ஜின்"</string>
     <string name="developer_options_title" msgid="700788437593726194">"டெவெலப்பர் விருப்பங்கள்"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"முகப்புத் திரையில் ஆப்ஸ் ஐகான்களைச் சேர்த்தல்"</string>
-    <!-- no translation found for add_new_apps_to_home_screen (2360872361307835304) -->
-    <skip />
+    <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"முகப்புத் திரையில் புதிய ஆப்ஸைச் சேர்த்தல்"</string>
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"புதிய ஆப்ஸை நிறுவும்போது"</string>
     <string name="package_state_unknown" msgid="7592128424511031410">"தெரியாதது"</string>
     <string name="abandoned_clean_this" msgid="7610119707847920412">"அகற்று"</string>
@@ -312,12 +307,9 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ஏதோ தவறாகிவிட்டது"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"மொபைலில் இருந்து ஆப்ஸையும்\nவிட்ஜெட்களையும் சேர்க்க ஒரு வகையைத் தேர்வுசெய்யுங்கள்"</string>
-    <!-- no translation found for organizer_create_empty_title (1717172408902508543) -->
-    <skip />
-    <!-- no translation found for organizer_create_empty_description (578042071969387059) -->
-    <skip />
-    <!-- no translation found for organizer_create_empty_button (2572140443348651686) -->
-    <skip />
+    <string name="organizer_create_empty_title" msgid="1717172408902508543">"அச்சச்சோ"</string>
+    <string name="organizer_create_empty_description" msgid="578042071969387059">"தளவமைப்புகளை உருவாக்க கூடுதல் ஆப்ஸைப் பதிவிறக்கிப் பார்க்கவும்"</string>
+    <string name="organizer_create_empty_button" msgid="2572140443348651686">"பயன்பாடுகளைப் பெறுக"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"தளவமைப்பைத் தேர்வுசெய்தல்"</string>
     <string name="organizer_choose_layout_loading_title" msgid="1820618792911936282">"உருவாக்குகிறது..."</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"தளவமைப்பைச் சேர்"</string>
