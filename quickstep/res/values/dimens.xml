@@ -160,6 +160,9 @@
              loading full resolution screenshots. -->
     <dimen name="recents_fast_fling_velocity">600dp</dimen>
 
+    <!-- The speed in dp/s at which the user needs to be scrolling in recents to reduce highlight scale. -->
+    <dimen name="recents_min_speed_to_reduce_highlight">4000dp</dimen>
+
     <!-- These speeds are in dp / ms -->
     <dimen name="motion_pause_detector_speed_very_slow">0.0285dp</dimen>
     <dimen name="motion_pause_detector_speed_slow">0.15dp</dimen>

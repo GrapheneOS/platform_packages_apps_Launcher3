@@ -101,7 +101,6 @@ class RecentsViewUtils
 @AssistedInject
 constructor(
     @Assisted private val recentsView: RecentsView<*, *>,
-    @Assisted private val scrollEffects: RecentsViewScrollEffects,
     private val displayController: DisplayController,
     @DisplayId private val displayId: Int,
     private val taskAnimationManager: TaskAnimationManager,
@@ -1071,10 +1070,7 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(
-            recentsView: RecentsView<*, *>,
-            scrollEffects: RecentsViewScrollEffects,
-        ): RecentsViewUtils
+        fun create(recentsView: RecentsView<*, *>): RecentsViewUtils
     }
 
     fun isTaskLaunchingInFreeFromWindow(taskId: Int, apps: Array<RemoteAnimationTarget>): Boolean {
@@ -1189,7 +1185,7 @@ constructor(
                 return
             }
 
-            scrollEffects.applyCurveScaleToTaskViews(getVisibleTaskViewsWithIndex())
+            scrollEffects.applyCurveScaleToTaskViews(visibleTaskViewsWithIndex)
         }
     }
 
