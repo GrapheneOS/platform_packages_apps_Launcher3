@@ -592,9 +592,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     }
 
     /** Returns the current ActivityContext as context */
-    default Context asContext() {
-        return (Context) this;
-    }
+    Context asContext();
 
     /** Closes the closeable when this context is destroyed */
     default void closeOnDestroy(SafeCloseable closeable) {

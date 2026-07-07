@@ -37,7 +37,6 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.HomeVisibilityState
-import com.android.quickstep.views.RecentsViewContainerInteractor
 import com.android.wm.shell.Flags as ShellFlags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -87,8 +86,8 @@ class LauncherTaskbarUIControllerTest {
                 on { getDeviceProfile() } doReturn deviceProfile
                 on { homeVisibilityState } doReturn HomeVisibilityState()
                 on { addStateListener(any(), any()) } doReturn SafeCloseable {}
-                val recentsViewContainerMock = mock<RecentsViewContainerInteractor>()
-                on { recentsViewContainerInteractor } doReturn recentsViewContainerMock
+                val recentsViewContainerMock = mock<TaskbarRecentsViewContainerInteractor>()
+                on { taskbarRecentsViewContainerInteractor } doReturn recentsViewContainerMock
                 on { launcherUiState } doReturn launcherUiStateMock
             }
 
