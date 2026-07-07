@@ -152,9 +152,7 @@ public abstract class ButtonDropTarget extends TextView
     @Override
     public final void onDragEnter(DragObject d) {
         // Perform Haptic feedback
-        if (Flags.msdlFeedback()) {
-            mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
-        }
+        mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
         if (!mAccessibleDrag && !mTextVisible) {
             // Show tooltip
             hideTooltip();
