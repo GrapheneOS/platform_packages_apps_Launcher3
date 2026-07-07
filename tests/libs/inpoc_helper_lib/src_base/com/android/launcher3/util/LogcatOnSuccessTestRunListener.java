@@ -22,14 +22,17 @@ import android.util.Log;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.UiDevice;
 
+import com.android.launcher3.testing.shared.TestProtocol;
+
 import org.junit.runner.Description;
 import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
 import java.io.File;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A {@link RunListener} that saves logcat output when selected tests finish successfully.
@@ -37,13 +40,26 @@ import java.util.Set;
 public class LogcatOnSuccessTestRunListener extends RunListener {
     private static final String TAG = "LogcatOnSuccess";
 
-    private static final Set<String> TARGET_TESTS = new HashSet<>(Arrays.asList(
-            // b/484032936
-            "com.android.launcher3.util.LayoutImportExportHelperTest#exportWidgetFromWorkspace",
+    private static final class TargetTest {
+        final String tag;
+        final String testName;
 
-            // b/505883467
-            "com.android.quickstep.TaplPrivateSpaceTest#testPrivateSpaceLockingBehaviour"
-    ));
+        TargetTest(String tag, String testName) {
+            this.tag = tag;
+            this.testName = testName;
+        }
+    }
+
+    private static final Set<String> TARGET_TESTS = Stream.of(
+            new TargetTest(
+                    TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
+                    "com.android.launcher3.util.LayoutImportExportHelperTest#exportWidgetFromWorkspace"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_PS_LOCK_FLAKY,
+                    "com.android.quickstep.TaplPrivateSpaceTest#testPrivateSpaceLockingBehaviour"
+            )
+    ).map(t -> t.testName).collect(Collectors.toSet());
 
     private volatile boolean mCurrentTestFailed = false;
 
