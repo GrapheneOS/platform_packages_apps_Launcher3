@@ -34,7 +34,6 @@ import static com.android.launcher3.Flags.enablePreviouslyAppearedTaskViewCheck;
 import static com.android.launcher3.Flags.enableSwipeHandlerStateManagerTransitionHandling;
 import static com.android.launcher3.Flags.enableSwipeUpMagneticDetach;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
-import static com.android.launcher3.Flags.msdlFeedback;
 import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
@@ -52,7 +51,6 @@ import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_O
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_TASK;
-import static com.android.launcher3.util.VibratorWrapper.OVERVIEW_HAPTIC;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 import static com.android.mechanics.haptics.SpringTensionHapticPlayerKt.springTensionHapticPlayer;
 import static com.android.quickstep.BaseContainerInterface.AnimationFactory;
@@ -148,7 +146,6 @@ import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.TraceHelper;
-import com.android.launcher3.util.VibratorWrapper;
 import com.android.mechanics.MotionValue;
 import com.android.mechanics.haptics.HapticsExperimentalApi;
 import com.android.mechanics.spec.InputDirection;
@@ -2821,11 +2818,7 @@ public abstract class AbsSwipeUpHandler<
     }
 
     protected void performHapticFeedback() {
-        if (msdlFeedback()) {
-            mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
-        } else {
-            VibratorWrapper.INSTANCE.get(mContext).vibrate(OVERVIEW_HAPTIC);
-        }
+        mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
     }
 
     /**

@@ -39,7 +39,6 @@ import androidx.core.view.updateLayoutParams
 import com.android.app.animation.Interpolators
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
-import com.android.launcher3.Flags
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y
 import com.android.launcher3.LauncherAnimUtils.getScaleProperty
@@ -188,7 +187,7 @@ constructor(
     private var focusAnimator: AnimatorSet? = null
 
     init {
-        isHapticFeedbackEnabled = !Flags.msdlFeedback()
+        isHapticFeedbackEnabled = false
     }
 
     private fun animateFocusBorder(isAppearing: Boolean) {
@@ -676,9 +675,7 @@ constructor(
     private fun OnLongClickListener.withFeedback(): OnLongClickListener {
         val delegate = this
         return OnLongClickListener { v: View ->
-            if (Flags.msdlFeedback()) {
-                msdlPlayerWrapper.playToken(MSDLToken.LONG_PRESS)
-            }
+            msdlPlayerWrapper.playToken(MSDLToken.LONG_PRESS)
             delegate.onLongClick(v)
         }
     }
