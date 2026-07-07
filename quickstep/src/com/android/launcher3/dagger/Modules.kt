@@ -68,6 +68,7 @@ import com.android.launcher3.uioverrides.SystemApiWrapper
 import com.android.launcher3.uioverrides.plugins.PluginManagerWrapperImpl
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.BlurBackgroundHelper
+import com.android.launcher3.util.ContextTracker
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
 import com.android.launcher3.util.InstantAppResolver
@@ -275,6 +276,10 @@ object StaticObjectModule {
     @Provides
     fun provideLatencyTracker(@ApplicationContext context: Context): LatencyTracker =
         LatencyTracker.getInstance(context)
+
+    @Provides
+    fun provideActivityTracker(): ContextTracker.ActivityTracker<Launcher> =
+        Launcher.ACTIVITY_TRACKER
 
     @Provides fun provideQsbAppWidgetHost(): QsbAppWidgetHost = QuickstepQsbHostImpl.instance
 }

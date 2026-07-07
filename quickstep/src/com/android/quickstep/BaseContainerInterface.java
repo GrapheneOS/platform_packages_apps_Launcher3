@@ -62,6 +62,8 @@ import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.views.ScrimView;
+import com.android.quickstep.fallback.RecentsState;
+import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
@@ -110,6 +112,20 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
                 && container.getStateManager().getState() == stateFromGestureEndTarget(RECENTS)
                 && container.isStarted()
                 && mTaskAnimationManager.isRecentsAnimationRunning();
+    }
+
+    /**
+     * Returns whether the container is currently in the Overview (Recents) state.
+     */
+    public boolean isInOverview() {
+        CONTAINER_TYPE container = getCreatedContainer();
+        if (container == null) {
+            return false;
+        }
+        RecentsState state = RecentsStateUtilsKt
+                .toRecentsState(container.getStateManager().getState());
+
+        return state != null && state.isInOverview();
     }
 
     public abstract void onAssistantVisibilityChanged(float assistantVisibility);
