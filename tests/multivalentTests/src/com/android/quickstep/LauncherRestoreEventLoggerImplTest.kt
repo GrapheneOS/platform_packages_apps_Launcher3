@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.UserIconInfo
 import com.android.users.UserType
@@ -48,11 +49,13 @@ class LauncherRestoreEventLoggerImplTest {
     private val workUser = UserHandle(10)
     private val cloneUser = UserHandle(11)
     private val privateUser = UserHandle(12)
+    private lateinit var restoreStateManager: RestoreStateManager
     private lateinit var loggerUnderTest: LauncherRestoreEventLoggerImpl
 
     @Before
     fun setup() {
-        loggerUnderTest = LauncherRestoreEventLoggerImpl(mSandboxContext, userCache)
+        restoreStateManager = mock { on { isDeferred() } doReturn false }
+        loggerUnderTest = LauncherRestoreEventLoggerImpl(mSandboxContext, userCache, restoreStateManager)
     }
 
     @Test
@@ -106,14 +109,12 @@ class LauncherRestoreEventLoggerImplTest {
     }
 
     @Test
-    fun `getMetadataPrefix - reflects deferred state`() {
-        loggerUnderTest.setMetadata(true)
-        val deferredPrefix = loggerUnderTest.getMetadataPrefix()
-        assertThat(deferredPrefix).contains("isDeferred=true")
+    fun `getMetadataPrefix - reflects restoreStateManager isDeferred`() {
+        whenever(restoreStateManager.isDeferred()).thenReturn(true)
+        assertThat(loggerUnderTest.getMetadataPrefix()).contains("isDeferred=true")
 
-        loggerUnderTest.setMetadata(false)
-        val oobePrefix = loggerUnderTest.getMetadataPrefix()
-        assertThat(oobePrefix).contains("isDeferred=false")
+        whenever(restoreStateManager.isDeferred()).thenReturn(false)
+        assertThat(loggerUnderTest.getMetadataPrefix()).contains("isDeferred=false")
     }
 
     @Test

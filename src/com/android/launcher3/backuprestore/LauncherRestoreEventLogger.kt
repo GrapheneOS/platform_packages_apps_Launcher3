@@ -27,16 +27,7 @@ constructor(
     protected val userCache: UserCache,
 ) {
 
-    protected var isDeferred: Boolean = false
 
-    /**
-     * Sets metadata for the restore session.
-     *
-     * @param isDeferred true if it is a deferred restore.
-     */
-    open fun setMetadata(isDeferred: Boolean) {
-        this.isDeferred = isDeferred
-    }
 
     /** Enumeration of potential errors returned to calls of pause/resume app updates. */
     @Retention(AnnotationRetention.SOURCE)

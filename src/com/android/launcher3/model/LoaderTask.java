@@ -421,9 +421,6 @@ public class LoaderTask implements Runnable {
         MODEL_EXECUTOR.elevatePriority(CALLER_LOADER_TASK);
         LoaderMemoryLogger memoryLogger = new LoaderMemoryLogger();
         LauncherRestoreEventLogger restoreEventLogger = mRestoreEventLoggerProvider.get();
-        if (restoreEventLogger != null) {
-            restoreEventLogger.setMetadata(mPrefs.get(LauncherPrefs.IS_RESTORE_DEFERRED));
-        }
 
         try (LauncherModel.LoaderTransaction transaction = mModel.beginLoader(this)) {
             loadAllSurfacesOrdered(memoryLogger, restoreEventLogger);
