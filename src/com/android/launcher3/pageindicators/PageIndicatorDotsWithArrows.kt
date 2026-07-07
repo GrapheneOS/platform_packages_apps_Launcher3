@@ -47,6 +47,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         leftArrow = pageIndicatorContentContainer.findViewById(R.id.left_indicator_arrow)
         rightArrow = pageIndicatorContentContainer.findViewById(R.id.right_indicator_arrow)
         pageIndicator = pageIndicatorContentContainer.findViewById(R.id.page_indicator_dots)
+
+        val spacing =
+            resources.getDimensionPixelSize(R.dimen.page_indicator_dots_horizontal_padding)
+        (pageIndicator as View).apply { setPadding(spacing, paddingTop, spacing, paddingBottom) }
     }
 
     override fun setScroll(currentScroll: Int, totalScroll: Int) =
