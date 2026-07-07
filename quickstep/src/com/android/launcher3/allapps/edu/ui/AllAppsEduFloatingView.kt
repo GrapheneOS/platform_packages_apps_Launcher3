@@ -53,6 +53,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     private var canInterceptTouch = false
     private var dismissalEvent: EventEnum = LAUNCHER_ALL_APPS_EDU_DISMISSED
+    private var mTouchStartedInsidePopup = false
 
     private val viewModel by lazy { AllAppsEduViewModel(AllAppsEduPrefs(context)) }
 
@@ -85,7 +86,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     private fun logEvent(event: EventEnum) {
-            activityContext.statsLogManager.logger().log(event)
+        activityContext.statsLogManager.logger().log(event)
     }
 
     override fun onGestureDetected() {
@@ -96,7 +97,26 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         handleClose(animate = true)
     }
 
+    private fun isTouchInsideAllAppsEduPopup(ev: MotionEvent): Boolean {
+        return isTouchInsideAllAppsEduPopup(
+            x = ev.x,
+            y = ev.y,
+            parentWidth = width.toFloat(),
+            parentHeight = height.toFloat(),
+            context = context,
+        )
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.action == MotionEvent.ACTION_DOWN) {
+            mTouchStartedInsidePopup = isTouchInsideAllAppsEduPopup(ev)
+            if (mTouchStartedInsidePopup) {
+                parent?.requestDisallowInterceptTouchEvent(true)
+            }
+        }
+        if (mTouchStartedInsidePopup) {
+            return super.dispatchTouchEvent(ev)
+        }
         if (allAppsGestureDetector.shouldInterceptTouch() || viewModel.isDismissingState.value) {
             return true
         }
@@ -138,6 +158,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
+        if (mTouchStartedInsidePopup) {
+            return false
+        }
         if (shouldInterceptTouch(ev)) {
             touchController?.onControllerTouchEvent(ev)
             updateAnimationOnTouchEvent(ev)
@@ -147,6 +170,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.action == MotionEvent.ACTION_DOWN) {
+            mTouchStartedInsidePopup = isTouchInsideAllAppsEduPopup(ev)
+        }
+        if (mTouchStartedInsidePopup) {
+            return false
+        }
         val intercept = shouldInterceptTouch(ev)
         if (ev.action == MotionEvent.ACTION_DOWN && !intercept) {
             dismissalEvent = LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT
