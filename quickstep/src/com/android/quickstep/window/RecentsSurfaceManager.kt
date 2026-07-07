@@ -56,6 +56,7 @@ import androidx.annotation.AnyThread
 import androidx.annotation.UiThread
 import androidx.core.animation.addListener
 import androidx.core.view.isVisible
+import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
@@ -65,6 +66,7 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAnimationRunner
 import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory
 import com.android.launcher3.LauncherRootView
+import com.android.launcher3.OverviewFlags.allowFloatingTasksInRecentsWindow
 import com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview
 import com.android.launcher3.OverviewFlags.enableRecentsWindowBlur
 import com.android.launcher3.OverviewFlags.reparentOverviewOverlayOnHomeTaskOverlay
@@ -179,6 +181,7 @@ constructor(
     private val overviewComponentObserver: Lazy<OverviewComponentObserver?>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
     private val taskViewUtils: TaskViewUtils,
+    private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
 ) :
     RecentsSurfaceContext(windowContext, wallpaperColorHints.hints, invariantDeviceProfile),
     RecentsViewContainer,
@@ -326,6 +329,13 @@ constructor(
                 // The state will be cleaned up by the task launch callbacks
                 if (recentsView?.hasOngoingTaskViewLaunch() == true) return
                 if (!isStarted) return
+                // Ignore tasks that don't cover the screen
+                if (
+                    allowFloatingTasksInRecentsWindow() &&
+                        desktopModeCompatPolicy.isTransparentTask(taskInfo)
+                ) {
+                    return
+                }
                 RecentsSurfaceProtoLogProxy.logOnTaskMovedToFront(displayId, taskInfo)
                 stateManager.moveToRestState(/* isAnimated= */ false)
             }
