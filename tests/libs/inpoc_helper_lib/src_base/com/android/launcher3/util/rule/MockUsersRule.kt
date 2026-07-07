@@ -19,6 +19,7 @@ package com.android.launcher3.util.rule
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherUserInfo
+import android.os.Bundle
 import android.os.UserHandle
 import android.os.UserManager
 import android.os.UserManager.USER_TYPE_PROFILE_CLONE
@@ -128,6 +129,7 @@ class MockUsersRule(private val app: SandboxApplication) : TestRule {
                 .whenever(userManager)
                 .isUserUnlockingOrUnlocked(user)
             doReturn(mockUser.isQuietModeEnabled).whenever(userManager).isQuietModeEnabled(user)
+            doReturn(Bundle()).whenever(userManager).getUserRestrictions(user)
 
             generatedUsers.add(generatedState)
             userList.add(user)
