@@ -208,7 +208,6 @@ public abstract class ButtonDropTarget extends TextView
                 || (options.isMouseDrag && Flags.enableCursorDrivenWorkflows())) {
             mActive = false;
         } else {
-            setupItemInfo(dragObject.dragInfo);
             mActive = supportsDrop(dragObject.dragInfo);
         }
         setVisibility(mActive ? View.VISIBLE : View.GONE);
@@ -221,11 +220,6 @@ public abstract class ButtonDropTarget extends TextView
     public final boolean acceptDrop(DragObject dragObject) {
         return supportsDrop(dragObject.dragInfo);
     }
-
-    /**
-     * Setups button for the specified ItemInfo.
-     */
-    protected abstract void setupItemInfo(ItemInfo info);
 
     protected abstract boolean supportsDrop(ItemInfo info);
 
@@ -278,8 +272,6 @@ public abstract class ButtonDropTarget extends TextView
                 Interpolators.DECELERATE_2, onAnimationEndRunnable,
                 DragLayer.ANIMATION_END_DISAPPEAR, null);
     }
-
-    public abstract int getAccessibilityAction();
 
     @Override
     public void prepareAccessibilityDrop() { }

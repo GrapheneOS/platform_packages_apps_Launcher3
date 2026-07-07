@@ -65,28 +65,13 @@ public class DeleteDropTarget extends ButtonDropTarget {
         setControlTypeBasedOnDragSource(dragObject.dragInfo);
     }
 
-    /**
-     * @return true for items that should have a "Remove" action in accessibility.
-     */
-    private boolean supportsAccessibilityDrop(ItemInfo info, View view) {
-        return UtilitiesKt.isPersistedModelItem(info);
-    }
-
     @Override
     public int getSupportedAccessibilityAction(ItemInfo info, View view) {
-        if (supportsAccessibilityDrop(info, view)) {
-            return getAccessibilityAction();
+        if (UtilitiesKt.isPersistedModelItem(info)) {
+            return LauncherAccessibilityDelegate.REMOVE;
         }
         return LauncherAccessibilityDelegate.INVALID;
     }
-
-    @Override
-    public int getAccessibilityAction() {
-        return LauncherAccessibilityDelegate.REMOVE;
-    }
-
-    @Override
-    protected void setupItemInfo(ItemInfo info) {}
 
     @Override
     protected boolean supportsDrop(ItemInfo info) {
