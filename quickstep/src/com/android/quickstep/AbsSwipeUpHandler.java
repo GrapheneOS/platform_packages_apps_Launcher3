@@ -21,6 +21,7 @@ import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 import static android.widget.Toast.LENGTH_SHORT;
+
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.EMPHASIZED;
@@ -188,6 +189,7 @@ import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.shared.startingsurface.SplashScreenExitAnimationUtils;
+
 import com.google.android.msdl.data.model.MSDLToken;
 
 import java.lang.annotation.Retention;
@@ -1588,8 +1590,10 @@ public abstract class AbsSwipeUpHandler<
                     ? null : mRecentsView.getRunningTaskIndex();
             Integer homeTaskIndex = mRecentsView == null
                     ? null : mRecentsView.getHomeTaskIndex();
+            Integer centeredTaskIndex = mRecentsView == null
+                    ? null : mRecentsView.getPageNearestToCenterOfScreen();
             final boolean isCenteredOnHomeTask = homeTaskIndex != null
-                    && homeTaskIndex.equals(runningTaskIndex);
+                    && homeTaskIndex.equals(centeredTaskIndex);
             final boolean isCenteredOnNewTask = destinationPage != null
                     && runningTaskIndex != null
                     && !destinationPage.equals(runningTaskIndex);
@@ -1688,16 +1692,18 @@ public abstract class AbsSwipeUpHandler<
         int runningTaskIndex = mRecentsView.getRunningTaskIndex();
         int nextPageIndex = mRecentsView.getNextPage();
         int homeTaskIndex = mRecentsView.getHomeTaskIndex();
+        int centeredPage = mRecentsView.getPageNearestToCenterOfScreen();
 
         reasonString.append(
-                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d",
+                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d, centeredPage = %d",
                 runningTaskIndex,
                 nextPageIndex,
-                homeTaskIndex);
+                homeTaskIndex,
+                centeredPage);
 
         return runningTaskIndex >= 0
                 && runningTaskIndex != nextPageIndex
-                && runningTaskIndex != homeTaskIndex;
+                && (homeTaskIndex == INVALID_PAGE || homeTaskIndex != centeredPage);
     }
 
     /**
