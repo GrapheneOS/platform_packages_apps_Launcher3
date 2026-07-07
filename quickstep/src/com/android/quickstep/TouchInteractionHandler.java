@@ -26,6 +26,7 @@ import static android.view.MotionEvent.ACTION_UP;
 import static com.android.launcher3.LauncherPrefs.backedUpItem;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
+import static com.android.launcher3.OverviewFlags.enableHomeAsDefaultDeskForRecents;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_NAVIGATION_MODE;
 import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_NIGHT_MODE;
 import static com.android.launcher3.taskbar.TaskbarIconPositionLocator.createTaskbarIconLocator;
@@ -574,6 +575,12 @@ public class TouchInteractionHandler extends ContextWrapper {
                 inputResource.gestureState = newGestureState;
                 DesktopVisibilityController desktopVisibilityController =
                         DesktopVisibilityController.INSTANCE.get(this);
+                boolean isInDesktopMode = enableHomeAsDefaultDeskForRecents()
+                        ? newGestureState.getRunningTask().isDesktopTask()
+                        : desktopVisibilityController.isInDesktopMode(displayId);
+                boolean isInDesktopModeAndNotInOverview = enableHomeAsDefaultDeskForRecents()
+                        ? isInDesktopMode && !newGestureState.getContainerInterface().isInOverview()
+                        : desktopVisibilityController.isInDesktopModeAndNotInOverview(displayId);
                 inputResource.consumer = newConsumer(
                         this,
                         mUserUnlocked,
@@ -591,8 +598,8 @@ public class TouchInteractionHandler extends ContextWrapper {
                         event,
                         rotationTouchHelper,
                         mDesktopState,
-                        desktopVisibilityController.isInDesktopMode(displayId),
-                        desktopVisibilityController.isInDesktopModeAndNotInOverview(displayId),
+                        isInDesktopMode,
+                        isInDesktopModeAndNotInOverview,
                         widgetPickerTracker);
                 inputResource.uncheckedConsumer = inputResource.consumer;
             } else if ((deviceState.isFullyGesturalNavMode() || isTrackpadMultiFingerSwipe(event))

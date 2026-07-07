@@ -51,7 +51,7 @@ import com.android.launcher3.model.TestableModelState;
 import com.android.launcher3.model.repository.HomeScreenRepository;
 import com.android.launcher3.model.repository.StringCacheRepository;
 import com.android.launcher3.notification.NotificationRepository;
-import com.android.launcher3.organizer.dagger.OrganizerComponent;
+import com.android.launcher3.organizer.OrganizerComponent;
 import com.android.launcher3.pm.InstallSessionHelper;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.provider.RestoreDbTaskHandler;

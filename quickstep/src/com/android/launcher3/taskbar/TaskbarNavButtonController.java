@@ -291,6 +291,13 @@ public class TaskbarNavButtonController implements TaskbarControllers.LoggableTa
         }
     }
 
+    /**
+     * Notifies SystemUI of the new gravity of the IME switcher button.
+     */
+    public void onImeSwitcherButtonLayoutChanged(int gravity) {
+        mSystemUiProxy.notifyImeSwitcherButtonPositionChanged(gravity);
+    }
+
     private boolean backRecentsLongpress(@TaskbarButton int buttonType) {
         mLongPressedButtons |= buttonType;
         return determineScreenUnpin();

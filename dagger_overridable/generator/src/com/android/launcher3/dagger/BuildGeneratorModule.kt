@@ -16,12 +16,12 @@
 
 package com.android.launcher3.dagger
 
-import com.android.launcher3.organizer.dagger.LauncherGenerator
-import com.android.launcher3.organizer.dagger.OrganizerScope
-import com.android.launcher3.organizer.generator.ItemInfoClassifier
-import com.android.launcher3.organizer.generator.Placer
-import com.android.launcher3.organizer.generator.TemplateGenerator
-import com.android.launcher3.organizer.generator.TopicProvider
+import com.android.launcher3.organizer.LauncherGenerator
+import com.android.launcher3.organizer.OrganizerScope
+import com.android.launcher3.organizer.domain.interactor.ItemInfoClassifier
+import com.android.launcher3.organizer.domain.interactor.Placer
+import com.android.launcher3.organizer.domain.interactor.TemplateGenerator
+import com.android.launcher3.organizer.domain.interactor.TopicProvider
 import dagger.Binds
 import dagger.Module
 

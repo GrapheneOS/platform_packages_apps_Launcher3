@@ -1984,6 +1984,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             boolean allowMinimize) {
         Task task = mControllers.taskbarRecentAppsController.getRunningTaskWithId(taskId);
         if (task == null) {
+            Log.d(TAG, "createToggleTaskRunnable, task=null, do nothing");
             return () -> {};
         }
 
@@ -1997,10 +1998,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                             == BubbleTextView.RunningAppState.RUNNING;
             return () -> {
                 if (shouldMinimize) {
+                    Log.d(TAG, "createToggleTaskRunnable -> minimizeDesktopApp");
                     SystemUiProxy.INSTANCE.get(this).minimizeDesktopApp(taskId);
                     return;
                 }
 
+                Log.d(TAG, "createToggleTaskRunnable -> activateDesk");
                 SystemUiProxy.INSTANCE.get(this).activateDesk(desk.getDeskId(),
                         remoteTransition, taskId, transitionSource);
             };
@@ -2010,6 +2013,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             ActivityOptions activityOptions = makeDefaultActivityOptions(
                     SPLASH_SCREEN_STYLE_UNDEFINED).options;
             activityOptions.setRemoteTransition(remoteTransition);
+            Log.d(TAG, "createToggleTaskRunnable -> startActivityFromRecents");
             mActivityManagerWrapper.startActivityFromRecents(task.key, activityOptions);
         };
     }
@@ -2067,7 +2071,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             if (!info.isDisabled() || !ItemClickHandler.handleDisabledItemClicked(info, this)) {
                 if (recents != null && recents.isSplitSelectionActive()) {
                     // If we are selecting a second app for split, launch the split tasks
-                    taskbarUIController.triggerSecondAppForSplit(info, view, null /* task */);
+                    taskbarUIController.triggerSecondAppForSplit(info, info.intent, view,
+                            EMPTY_FILTER);
                 } else {
                     // Else launch the selected task
                     Intent intent = new Intent(info.getIntent())
@@ -2132,7 +2137,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             Log.d(TAG, "onTaskbarIconClicked, launching AppInfo=" + info);
             if (recents != null && recents.isSplitSelectionActive()) {
                 // If we are selecting a second app for split, launch the split tasks
-                taskbarUIController.triggerSecondAppForSplit(info, view, null /* task */);
+                taskbarUIController.triggerSecondAppForSplit(info, info.intent, view,
+                        EMPTY_FILTER);
             } else {
                 launchFromTaskbar(recents, view, Collections.singletonList(info));
             }
@@ -2207,6 +2213,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             View startingView,
             DesktopModeTransitionSource transitionSource) {
         if (task instanceof DesktopTask) {
+            Log.d(TAG, "inferGroupTaskLaunch, DesktopTask -> showDesktopApps");
             return Pair.create(UI_HELPER_EXECUTOR,
                     () -> SystemUiProxy.INSTANCE.get(this).showDesktopApps(getDisplayId(),
                             remoteTransition, /* taskIdReorderToFront */ null, transitionSource));
@@ -2217,19 +2224,22 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             RecentsViewInteractor recents = taskbarUIController.getRecentsViewInteractor();
 
             if (recents != null && recents.isSplitSelectionActive()) {
+                Log.d(TAG, "inferGroupTaskLaunch -> triggerSecondAppForSplit");
                 final ItemInfo itemInfo = startingView.getTag() instanceof ItemInfo info
                         ? info : singleTask.makeWorkspaceItem(this);
                 return Pair.create(getTaskbarUiThread(),
-                        () -> taskbarUIController.triggerSecondAppForSplit(
-                                itemInfo, startingView, singleTask.getTask()));
+                        () -> taskbarUIController.moveRunningTaskToSplitSelection(
+                                singleTask.getTask(), itemInfo, startingView));
             }
 
             if (onDesktop) {
+                Log.d(TAG, "inferGroupTaskLaunch onDesktop -> createToggleTaskRunnable");
                 return Pair.create(UI_HELPER_EXECUTOR,
                         createToggleTaskRunnable(singleTask.getTask().key.id, remoteTransition,
                                 toFrontReason, transitionSource, true /* allowMinimize */));
             }
 
+            Log.d(TAG, "inferGroupTaskLaunch -> startActivityFromRecents");
             return Pair.create(UI_HELPER_EXECUTOR,
                     () -> {
                         ActivityOptions activityOptions =
@@ -2241,6 +2251,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                     });
         }
 
+        Log.d(TAG, "inferGroupTaskLaunch -> launchSplitTasks");
         assert task instanceof SplitTask;
         return Pair.create(getTaskbarUiThread(),
                 () -> mControllers.uiController.launchSplitTasks(

@@ -184,7 +184,7 @@
             android:value="true" />
 
         <activity
-            android:name="com.android.launcher3.organizer.creation.screen.ui.OrganizerActivity"
+            android:name="com.android.launcher3.organizer.ui.view.OrganizerActivity"
             android:autoRemoveFromRecents="true"
             android:excludeFromRecents="true"
             android:exported="false"
@@ -196,7 +196,7 @@
         </activity>
 
         <activity
-            android:name="com.android.launcher3.organizer.creation.screen.ui.foldercreator.FolderCreatorActivity"
+            android:name="com.android.launcher3.organizer.ui.view.FolderCreatorActivity"
             android:autoRemoveFromRecents="true"
             android:excludeFromRecents="true"
             android:exported="false"

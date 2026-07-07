@@ -17,10 +17,12 @@
 package com.android.launcher3.taskbar.rules
 
 import android.view.Display.DEFAULT_DISPLAY
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.RoboApiWrapper.convertToSpy
 import com.android.launcher3.util.TaskbarModeUtil
@@ -148,6 +150,17 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
 
                             Mode.THREE_BUTTONS -> NavigationMode.THREE_BUTTONS
                         }
+
+                    if (!isRunningInRobolectric) {
+                        val overlay = "com.android.internal.systemui.navbar.gestural"
+                        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+                        if (navMode == NavigationMode.NO_BUTTON) {
+                            uiAutomation.executeShellCommand("cmd overlay enable $overlay").close()
+                        } else {
+                            uiAutomation.executeShellCommand("cmd overlay disable $overlay").close()
+                        }
+                    }
+
                     val wmProxy = context.appComponent.wmProxy
                     if (wmProxy is TestWindowManagerProxy) {
                         wmProxy.setNavigationMode(navMode)

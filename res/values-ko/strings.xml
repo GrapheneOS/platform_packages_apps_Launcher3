@@ -36,8 +36,7 @@
     <string name="new_window_option_taskbar" msgid="6448780542727767211">"새 창"</string>
     <string name="manage_windows_option_taskbar" msgid="2294109489960654212">"창 관리"</string>
     <string name="close_app_taskbar" msgid="3238979263877091273">"닫기"</string>
-    <!-- no translation found for always_show_taskbar (6488968371572652515) -->
-    <skip />
+    <string name="always_show_taskbar" msgid="6488968371572652515">"태스크 바 항상 표시"</string>
     <string name="save_app_pair" msgid="5647523853662686243">"앱 페어링 저장"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
     <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"이 앱 페어링은 이 기기에서 지원되지 않습니다"</string>
@@ -65,8 +64,7 @@
     <string name="shortcuts_count" msgid="8471715556199592381">"{count,plural, =1{바로가기 #개}other{바로가기 #개}}"</string>
     <string name="widgets_and_shortcuts_count" msgid="7209136747878365116">"<xliff:g id="WIDGETS_COUNT">%1$s</xliff:g>, <xliff:g id="SHORTCUTS_COUNT">%2$s</xliff:g>"</string>
     <string name="widget_button_text" msgid="2880537293434387943">"위젯"</string>
-    <!-- no translation found for browse_widgets (7163860400838152930) -->
-    <skip />
+    <string name="browse_widgets" msgid="7163860400838152930">"위젯 탐색"</string>
     <string name="no_widgets_available" msgid="4337693382501046170">"위젯이나 바로가기를 사용할 수 없습니다."</string>
     <string name="no_search_results" msgid="3787956167293097509">"위젯이나 바로가기가 없습니다."</string>
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"개인 위젯"</string>
@@ -176,8 +174,7 @@
     <string name="edit_home_screen" msgid="8947858375782098427">"홈 화면 수정"</string>
     <string name="settings_button_text" msgid="8873672322605444408">"홈 설정"</string>
     <string name="msg_disabled_by_admin" msgid="6898038085516271325">"관리자가 사용 중지함"</string>
-    <!-- no translation found for settings_home_organizer (7896225661401040923) -->
-    <skip />
+    <string name="settings_home_organizer" msgid="7896225661401040923">"화면 정리"</string>
     <string name="settings_paste_button_text" msgid="6263003086681640143">"붙여넣기"</string>
     <string name="allow_rotation_desc" msgid="8662546029078692509">"휴대전화 회전 시"</string>
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
@@ -191,8 +188,7 @@
     <string name="title_missing_notification_access" msgid="7503287056163941064">"알림 액세스 권한 필요"</string>
     <string name="msg_missing_notification_access" msgid="281113995110910548">"알림 표시점을 표시하려면 <xliff:g id="NAME">%1$s</xliff:g>의 앱 알림을 사용 설정하세요."</string>
     <string name="title_change_settings" msgid="1376365968844349552">"설정 변경"</string>
-    <string name="notification_dots_service_title" msgid="4284221181793592871">"알림 표시 점 보기"</string>
-    <!-- no translation found for notification_dot_on_app_icon (225802606494187299) -->
+    <!-- no translation found for notification_dots_service_title (2373758745165121567) -->
     <skip />
     <string name="search_bar_settings" msgid="1566929945994276459">"검색창 설정"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"검색창 맞춤설정"</string>
@@ -201,8 +197,7 @@
     <string name="search_provider_title" msgid="8171139293335758722">"검색엔진"</string>
     <string name="developer_options_title" msgid="700788437593726194">"개발자 옵션"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"홈 화면에 앱 아이콘 추가"</string>
-    <!-- no translation found for add_new_apps_to_home_screen (2360872361307835304) -->
-    <skip />
+    <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"홈 화면에 새 앱 추가"</string>
     <string name="auto_add_shortcuts_description" msgid="7117251166066978730">"새로 설치한 앱에 적용"</string>
     <string name="package_state_unknown" msgid="7592128424511031410">"알 수 없음"</string>
     <string name="abandoned_clean_this" msgid="7610119707847920412">"삭제"</string>
@@ -312,12 +307,9 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"문제가 발생했습니다"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"화면 만들기"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"휴대전화에서 앱과 위젯을 추가할\n카테고리를 선택하세요."</string>
-    <!-- no translation found for organizer_create_empty_title (1717172408902508543) -->
-    <skip />
-    <!-- no translation found for organizer_create_empty_description (578042071969387059) -->
-    <skip />
-    <!-- no translation found for organizer_create_empty_button (2572140443348651686) -->
-    <skip />
+    <string name="organizer_create_empty_title" msgid="1717172408902508543">"죄송합니다"</string>
+    <string name="organizer_create_empty_description" msgid="578042071969387059">"레이아웃을 생성하려면 앱을 더 많이 다운로드하세요"</string>
+    <string name="organizer_create_empty_button" msgid="2572140443348651686">"앱 다운로드"</string>
     <string name="organizer_choose_layout_title" msgid="127228966942084947">"레이아웃 선택"</string>
     <string name="organizer_choose_layout_loading_title" msgid="1820618792911936282">"생성 중…"</string>
     <string name="organizer_add_layout_button_text" msgid="3219826860356553218">"레이아웃 추가"</string>

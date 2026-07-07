@@ -16,6 +16,9 @@
 
 package com.android.launcher3.organizer.generator
 
+import com.android.launcher3.organizer.domain.interactor.TopicProvider
+import com.android.launcher3.organizer.domain.model.Topic
+
 /** Fake implementation of [TopicProvider] for testing purposes. */
 class FakeTopicProvider(var availableTopics: List<Topic> = emptyList()) : TopicProvider {
     override suspend fun getTopics(): List<Topic> = availableTopics

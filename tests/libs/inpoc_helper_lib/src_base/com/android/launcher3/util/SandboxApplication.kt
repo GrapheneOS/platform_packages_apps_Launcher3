@@ -44,12 +44,14 @@ import com.android.launcher3.util.ContentProviderProxy.ProxyProvider
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -78,6 +80,11 @@ class SandboxApplication private constructor(private val base: SandboxApplicatio
     private val dbDir = File(cacheDir, UUID.randomUUID().toString()).apply { deleteRecursively() }
 
     private var lockModelThreadOnDestroy = false
+    private val spiedContexts = CopyOnWriteArrayList<Context>()
+
+    fun registerSpiedContext(context: Context) {
+        spiedContexts.add(context)
+    }
 
     @JvmOverloads
     constructor(
@@ -130,6 +137,13 @@ class SandboxApplication private constructor(private val base: SandboxApplicatio
             modelLock.await()
         }
         dbDir.deleteRecursively()
+        spiedContexts.forEach { mock ->
+            if (Mockito.mockingDetails(mock).run { isSpy || isMock }) {
+                Mockito.clearInvocations(mock)
+                Mockito.reset(mock)
+            }
+        }
+        spiedContexts.clear()
         super.cleanUpObjects()
         modelRelease.countDown()
         // Wait for all cleanup tasks to complete
@@ -291,9 +305,11 @@ private class SandboxApplicationWrapper(base: Context, var app: Context? = null)
     }
 
     override fun createWindowContext(display: Display, type: Int, options: Bundle?): Context {
-        return spy(
+        val spied = spy(
             SandboxApplicationWrapper(super.createWindowContext(display, type, options), app)
         )
+        (app as? SandboxApplication)?.registerSpiedContext(spied)
+        return spied
     }
 
     override fun createContext(contextParams: ContextParams): Context {

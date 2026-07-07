@@ -106,7 +106,7 @@ class RestoreAppWidgetIdsImplTest {
         val expectedNewIds: IntArray = generateNewWidgetIds(expectedHost, expectedOldIds)
 
         // Ensure no widgets exist in DB with these IDs
-        setPending(context)
+        setPending(context, false)
 
         // When
         setRestoredAppWidgetIds(context, expectedOldIds, expectedNewIds)
@@ -138,7 +138,7 @@ class RestoreAppWidgetIdsImplTest {
         for (oldId in expectedOldIds) {
             addWidgetToDb(controller, oldId)
         }
-        setPending(context)
+        setPending(context, false)
 
         // When
         setRestoredAppWidgetIds(context, expectedOldIds, expectedNewIds)

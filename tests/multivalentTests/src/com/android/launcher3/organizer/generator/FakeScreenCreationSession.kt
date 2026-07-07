@@ -16,9 +16,9 @@
 
 package com.android.launcher3.organizer.generator
 
-import com.android.launcher3.organizer.generator.CreationSession
-import com.android.launcher3.organizer.generator.Topic
-import com.android.launcher3.organizer.generator.TopicClassifiedItem
+import com.android.launcher3.organizer.domain.interactor.CreationSession
+import com.android.launcher3.organizer.domain.model.Topic
+import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
 import kotlinx.coroutines.delay
 
 /** Fake implementation of [CreationSession] for testing purposes. */
