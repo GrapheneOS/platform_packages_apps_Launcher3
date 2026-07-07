@@ -95,7 +95,6 @@ import com.android.launcher3.pm.UserManagerState;
 import com.android.launcher3.shortcuts.ShortcutKey;
 import com.android.launcher3.shortcuts.ShortcutRequest;
 import com.android.launcher3.shortcuts.ShortcutRequest.QueryResult;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.util.IOUtils;
@@ -499,10 +498,6 @@ public class LoaderTask implements Runnable {
                     mIsRestoreFromBackup ? restoreEventLogger : null);
             final Bundle extras = c.getExtras();
             mDbName = extras == null ? null : extras.getString(ModelDbController.EXTRA_DB_NAME);
-            if (TestProtocol.sDebugTracing) {
-                Log.d(TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
-                        "loadWorkspaceImpl: mDbName=" + mDbName);
-            }
             WorkspaceItemProcessor itemProcessor;
             try {
                 final LongSparseArray<Boolean> unlockedUsers = new LongSparseArray<>();

@@ -21,7 +21,6 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInstaller.SessionParams
 import android.os.Build
-import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -39,7 +38,6 @@ import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.LauncherModelHelper.TEST_ACTIVITY
 import com.android.launcher3.util.LauncherModelHelper.TEST_ACTIVITY2
 import com.android.launcher3.util.LauncherModelHelper.TEST_PACKAGE
@@ -282,17 +280,7 @@ class LayoutImportExportHelperTest {
         verification: Supplier<Boolean>,
     ) {
         context.setModelLayout(layoutBuilder)
-        val verified = verification.get()
-        if (!verified) {
-            Log.d(
-                TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
-                "Verification failed after import. Workspace items: " +
-                    workspaceItems.map {
-                        "${it.id}: type=${it.itemType}, container=${it.container}, x=${it.cellX}, y=${it.cellY}, spanX=${it.spanX}, spanY=${it.spanY}"
-                    },
-            )
-        }
-        assertTrue(verified)
+        assertTrue(verification.get())
 
         val exportedXml =
             context.appComponent.layoutImportExportHelper.exportModelDbAsXmlFuture().get()
@@ -303,16 +291,6 @@ class LayoutImportExportHelperTest {
         assertFalse(verification.get())
 
         context.setModelLayout(exportedXml)
-        val reVerified = verification.get()
-        if (!reVerified) {
-            Log.d(
-                TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
-                "Verification failed after re-import. Workspace items: " +
-                    workspaceItems.map {
-                        "${it.id}: type=${it.itemType}, container=${it.container}, x=${it.cellX}, y=${it.cellY}, spanX=${it.spanX}, spanY=${it.spanY}"
-                    },
-            )
-        }
-        assertTrue(reVerified)
+        assertTrue(verification.get())
     }
 }
