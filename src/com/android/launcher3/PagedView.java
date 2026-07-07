@@ -1716,7 +1716,10 @@ public abstract class PagedView<T extends View> extends ViewGroup {
         return childCenter - screenCenter;
     }
 
-    protected int getDisplacementFromScreenCenter(int childIndex) {
+    /**
+     * Returns the displacement of the child from the screen center
+     */
+    public int getDisplacementFromScreenCenter(int childIndex) {
         int primaryScroll = mOrientationHandler.getPrimaryScroll(this);
         int screenCenter = getScreenCenter(primaryScroll);
         return getDisplacementFromScreenCenter(childIndex, screenCenter);

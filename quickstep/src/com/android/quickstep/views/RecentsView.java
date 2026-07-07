@@ -678,7 +678,7 @@ public abstract class RecentsView<
     private boolean mRunningTaskShowScreenshot = false;
     private float mRunningTaskAttachAlpha;
 
-    private boolean mOverviewStateEnabled;
+    protected boolean mOverviewStateEnabled;
     private boolean mHandleTaskStackChanges;
     private boolean mTouchDownToStartHome;
     private final float mSquaredTouchSlop;
@@ -845,7 +845,7 @@ public abstract class RecentsView<
         mContainerInterface = mContainer.getContainerInterface();
 
         initialiseInjectables();
-        mUtils = mUtilsFactory.create(this);
+        mUtils = mUtilsFactory.create(this, new RecentsViewScrollEffects(this));
         mDismissUtils = mDismissUtilsFactory.create(this);
         mRenderableUpdater = mRenderableUpdaterFactory.create(this, mUtils);
         if (enableTasksDragAndDropInOverview()) {
@@ -2053,6 +2053,14 @@ public abstract class RecentsView<
         return getTaskViewCount() - mTopRowIdSet.size();
     }
 
+    public int getTaskWidth() {
+        return mTaskWidth;
+    }
+
+    public int getTaskHeight() {
+        return mTaskHeight;
+    }
+
     protected void onTaskStackUpdated() {
         // Lazily update the empty message only when the task stack is reapplied
         updateEmptyMessage();
@@ -2350,7 +2358,7 @@ public abstract class RecentsView<
         final boolean showAsGrid = showAsGrid();
         final boolean showAsFullscreen = showAsFullscreen();
 
-        getTaskViews().forEachWithIndexInParent((index, taskView) -> {
+        mUtils.forEachTaskViewsWithIndexInParent((index, taskView) -> {
             float taskSize = pagedOrientationHandler.getMeasuredSize(taskView)
                     * taskView.getSizeAdjustment(showAsFullscreen);
             float taskStart = (pagedOrientationHandler.getChildStart(taskView)
@@ -2380,7 +2388,9 @@ public abstract class RecentsView<
 
         // Clear all button alpha was set by the previous line.
         mActionsView.getIndexScrollAlpha().setValue(1 - mClearAllButton.getScrollAlpha());
+        mUtils.updateCurvedPropertiesForHandheld();
     }
+
 
     @Override
     protected int getDestinationPage(int scaledScroll) {
@@ -4225,7 +4235,7 @@ public abstract class RecentsView<
         }
         SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
                 mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
-        getTaskViews().forEachWithIndexInParent((index, taskView) -> {
+        mUtils.forEachTaskViewsWithIndexInParent((index, taskView) -> {
             if (taskView instanceof DesktopTaskView) {
                 // Setting pivot to scale down from screen centre.
                 if (isTaskViewVisible(taskView)) {
@@ -5160,7 +5170,7 @@ public abstract class RecentsView<
         }
 
         int lastTaskScroll = getLastTaskScroll(clearAllScroll, clearAllWidth);
-        getTaskViews().forEachWithIndexInParent((index, taskView) -> {
+        mUtils.forEachTaskViewsWithIndexInParent((index, taskView) -> {
             float scrollDiff = taskView.getScrollAdjustment(showAsGrid);
             int pageScroll = newPageScrolls[index] + Math.round(scrollDiff);
             if ((mIsRtl && pageScroll < lastTaskScroll)

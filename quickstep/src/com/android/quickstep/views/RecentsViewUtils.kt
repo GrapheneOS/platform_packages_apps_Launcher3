@@ -43,6 +43,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
 import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
 import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.Flags.enhanceOverviewScrollAnimationForHandheld
 import com.android.launcher3.PagedView.INVALID_PAGE
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.debugLog
@@ -85,6 +86,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.Executor
 import java.util.function.BiConsumer
+import kotlin.collections.flatMap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.reflect.KMutableProperty1
@@ -97,6 +99,7 @@ class RecentsViewUtils
 @AssistedInject
 constructor(
     @Assisted private val recentsView: RecentsView<*, *>,
+    @Assisted private val scrollEffects: RecentsViewScrollEffects,
     private val displayController: DisplayController,
     @DisplayId private val displayId: Int,
     private val taskAnimationManager: TaskAnimationManager,
@@ -214,13 +217,6 @@ constructor(
     }
 
     open class TaskViewsIterable(val recentsView: RecentsView<*, *>) : Iterable<TaskView> {
-        /** Iterates TaskViews when its index inside the RecentsView is needed. */
-        fun forEachWithIndexInParent(consumer: BiConsumer<Int, TaskView>) {
-            recentsView.children.forEachIndexed { index, child ->
-                (child as? TaskView)?.let { consumer.accept(index, it) }
-            }
-        }
-
         override fun iterator(): Iterator<TaskView> =
             recentsView.children.mapNotNull { it as? TaskView }.iterator()
     }
@@ -240,56 +236,63 @@ constructor(
     /** Returns a list of all non-large TaskViews [TaskView]s */
     fun getSmallTaskViews(): List<TaskView> = taskViews.filter { !it.isLargeTile }
 
-    fun getVisibleTaskIds(): List<Int> {
-        val visibleTaskViews: Iterable<TaskView> =
-            if (recentsView.showAsGrid()) {
-                val pagedOrientationHandler = recentsView.pagedOrientationHandler
-                val screenStart = pagedOrientationHandler.getPrimaryScroll(recentsView)
-                val pageOrientedSize = pagedOrientationHandler.getMeasuredSize(recentsView)
-                // Use +/- 1 task column as visible area for preloading.
-                val extraWidth =
-                    recentsView.lastComputedGridTaskSize.width() + recentsView.pageSpacing
-                val visibleStart = screenStart - extraWidth
-                val visibleEnd = screenStart + pageOrientedSize + extraWidth
+    fun getTaskViewsWithIndexInParent(): Sequence<Pair<Int, TaskView>> =
+        recentsView.children
+            .withIndex()
+            .filter { it.value is TaskView }
+            .map { it.index to it.value as TaskView }
 
-                taskViews.filter { taskView ->
-                    recentsView.isTaskViewWithinBounds(
-                        taskView,
-                        visibleStart,
-                        visibleEnd,
-                        recentsView.mTaskViewsDismissPrimaryTranslations.getOrDefault(taskView, 0),
-                    )
-                }
-            } else {
-                val centerPageIndex: Int = recentsView.pageNearestToCenterOfScreen
-                // 2 tasks either side of the central task
-                val lowerIndex = max(0, centerPageIndex - 2)
-                val upperIndex = centerPageIndex + 2
+    fun forEachTaskViewsWithIndexInParent(consumer: BiConsumer<Int, TaskView>) =
+        getTaskViewsWithIndexInParent().forEach { (index, taskView) ->
+            consumer.accept(index, taskView)
+        }
 
-                recentsView.children
-                    .drop(lowerIndex)
-                    .take(upperIndex - lowerIndex + 1)
-                    .filterIsInstance<TaskView>()
-                    .toList()
+    fun getVisibleTaskViewsWithIndex(): Sequence<Pair<Int, TaskView>> =
+        if (recentsView.showAsGrid()) {
+            val pagedOrientationHandler = recentsView.pagedOrientationHandler
+            val screenStart = pagedOrientationHandler.getPrimaryScroll(recentsView)
+            val pageOrientedSize = pagedOrientationHandler.getMeasuredSize(recentsView)
+            // Use +/- 1 task column as visible area for preloading.
+            val extraWidth = recentsView.lastComputedGridTaskSize.width() + recentsView.pageSpacing
+            val visibleStart = screenStart - extraWidth
+            val visibleEnd = screenStart + pageOrientedSize + extraWidth
+
+            getTaskViewsWithIndexInParent().filter { (_, taskView) ->
+                recentsView.isTaskViewWithinBounds(
+                    taskView,
+                    visibleStart,
+                    visibleEnd,
+                    recentsView.mTaskViewsDismissPrimaryTranslations.getOrDefault(taskView, 0),
+                )
             }
+        } else {
+            val centerPageIndex: Int = recentsView.pageNearestToCenterOfScreen
+            // 2 tasks either side of the central task
+            val lowerIndex = max(0, centerPageIndex - 2)
+            val upperIndex = centerPageIndex + 2
 
-        return visibleTaskViews
-            .flatMap { taskView -> taskView.taskContainers }
-            .map { taskContainer -> taskContainer.task.key.id }
+            getTaskViewsWithIndexInParent().filter { (index, _) -> index in lowerIndex..upperIndex }
+        }
+
+    fun getVisibleTaskIds(): List<Int> =
+        getVisibleTaskViewsWithIndex()
+            .flatMap { it.second.taskContainers }
+            .map { it.task.key.id }
             .toList()
-    }
 
     /** Returns all the TaskViews in the top row, without the focused task */
-    fun getTopRowTaskViews(): List<TaskView> =
-        taskViews.filter { recentsView.mTopRowIdSet.contains(it.taskViewId) }
+    fun getTopRowTaskViews(): List<TaskView> = taskViews.filter {
+        recentsView.mTopRowIdSet.contains(it.taskViewId)
+    }
 
     /** Returns all the task Ids in the top row, without the focused task */
     fun getTopRowIdArray(): IntArray =
         getTopRowTaskViews().map { it.taskViewId }.toLauncher3IntArray()
 
     /** Returns all the TaskViews in the bottom row, without the focused task */
-    fun getBottomRowTaskViews(): List<TaskView> =
-        taskViews.filter { !recentsView.mTopRowIdSet.contains(it.taskViewId) && !it.isLargeTile }
+    fun getBottomRowTaskViews(): List<TaskView> = taskViews.filter {
+        !recentsView.mTopRowIdSet.contains(it.taskViewId) && !it.isLargeTile
+    }
 
     /** Returns all the task Ids in the bottom row, without the focused task */
     fun getBottomRowIdArray(): IntArray =
@@ -305,10 +308,9 @@ constructor(
     fun getGridTaskCount(): Int = taskViews.count { it.isGridTask }
 
     /** Returns the first TaskView that should be displayed as a large tile. */
-    fun getFirstLargeTaskView(): TaskView? =
-        taskViews.firstOrNull {
-            it.isLargeTile && !(recentsView.isSplitSelectionActive && it is DesktopTaskView)
-        }
+    fun getFirstLargeTaskView(): TaskView? = taskViews.firstOrNull {
+        it.isLargeTile && !(recentsView.isSplitSelectionActive && it is DesktopTaskView)
+    }
 
     /**
      * Returns the [DesktopTaskView] that matches the given [deskId], or null if it doesn't exist.
@@ -415,12 +417,11 @@ constructor(
         if (runningTaskView is DesktopTaskView) {
             // Use the [deskId] to keep desks in the order of their creation, as a newer desk
             // always has a larger [deskId] than the older desks.
-            val desktopTaskView =
-                taskViews.firstOrNull {
-                    it is DesktopTaskView &&
-                        it.deskId != INACTIVE_DESK_ID &&
-                        it.deskId <= runningTaskView.deskId
-                }
+            val desktopTaskView = taskViews.firstOrNull {
+                it is DesktopTaskView &&
+                    it.deskId != INACTIVE_DESK_ID &&
+                    it.deskId <= runningTaskView.deskId
+            }
             if (desktopTaskView != null) return recentsView.indexOfChild(desktopTaskView)
         }
         val firstTaskViewIndex = recentsView.indexOfChild(getFirstTaskView())
@@ -634,10 +635,9 @@ constructor(
     fun getFirstTaskViewInCarousel(
         nonRunningTaskCarouselHidden: Boolean,
         runningTaskView: TaskView? = recentsView.runningTaskView,
-    ): TaskView? =
-        taskViews.firstOrNull {
-            it.isVisibleInCarousel(runningTaskView, nonRunningTaskCarouselHidden)
-        }
+    ): TaskView? = taskViews.firstOrNull {
+        it.isVisibleInCarousel(runningTaskView, nonRunningTaskCarouselHidden)
+    }
 
     /** Returns the last [TaskView], with some tasks possibly hidden in the carousel. */
     fun getLastTaskViewInCarousel(nonRunningTaskCarouselHidden: Boolean): TaskView? =
@@ -646,8 +646,9 @@ constructor(
         }
 
     /** Returns if any small tasks are fully visible */
-    fun isAnySmallTaskFullyVisible(): Boolean =
-        taskViews.any { !it.isLargeTile && recentsView.isTaskViewFullyVisible(it) }
+    fun isAnySmallTaskFullyVisible(): Boolean = taskViews.any {
+        !it.isLargeTile && recentsView.isTaskViewFullyVisible(it)
+    }
 
     /** Apply attachAlpha to all [TaskView] accordingly to different conditions. */
     fun applyAttachAlpha(nonRunningTaskCarouselHidden: Boolean) {
@@ -687,8 +688,9 @@ constructor(
     /** Returns true if there are at least one TaskView has been added to the RecentsView. */
     fun hasTaskViews() = taskViews.any()
 
-    fun getTaskContainerById(taskId: Int) =
-        taskViews.firstNotNullOfOrNull { it.getTaskContainerById(taskId) }
+    fun getTaskContainerById(taskId: Int) = taskViews.firstNotNullOfOrNull {
+        it.getTaskContainerById(taskId)
+    }
 
     private fun getRowRect(firstView: View?, lastView: View?, outRowRect: Rect) {
         outRowRect.setEmpty()
@@ -1032,7 +1034,10 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(recentsView: RecentsView<*, *>): RecentsViewUtils
+        fun create(
+            recentsView: RecentsView<*, *>,
+            scrollEffects: RecentsViewScrollEffects,
+        ): RecentsViewUtils
     }
 
     fun isTaskLaunchingInFreeFromWindow(taskId: Int, apps: Array<RemoteAnimationTarget>): Boolean {
@@ -1130,6 +1135,24 @@ constructor(
                     dragController.startDrag(task, taskContentView, sourceView)
                 }
             }
+        }
+    }
+
+    /**
+     * Dynamically computes and applies scaling and translation to [TaskView] cards in overview
+     * during scrolling and fast flinging.
+     */
+    fun updateCurvedPropertiesForHandheld() {
+        with(recentsView) {
+            // Guard checks to ensure animation is only applied when appropriate.
+            if (
+                !enhanceOverviewScrollAnimationForHandheld() ||
+                    container.deviceProfile.deviceProperties.isLargeScreen
+            ) {
+                return
+            }
+
+            scrollEffects.applyCurveScaleToTaskViews(getVisibleTaskViewsWithIndex())
         }
     }
 
