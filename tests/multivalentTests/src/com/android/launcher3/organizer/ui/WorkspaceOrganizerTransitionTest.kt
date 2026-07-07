@@ -19,8 +19,8 @@ package com.android.launcher3.organizer.ui
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.LayoutMetrics
-import com.android.launcher3.organizer.creation.screen.ui.workspaceorganizer.carouselToGridTransition
+import com.android.launcher3.organizer.ui.composable.LayoutMetrics
+import com.android.launcher3.organizer.ui.composable.carouselToGridTransition
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
