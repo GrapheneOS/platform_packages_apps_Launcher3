@@ -66,15 +66,13 @@ import com.android.personalcontext.ace.client.prototype.theme.ThemeHint
 import com.android.personalcontext.ace.client.prototype.theme.ThemeType
 import com.android.quickstep.cuebar.data.CueBarInsightProvider
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl
-import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.BYPASS_DELAY_METADATA
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CARD_ACTION_TYPE_NAME
-import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.CLIENT_SESSION_ID_KEY
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_ENABLED_WITH_IME_VISIBLE
-import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.EXTRA_LIVE_DATA_METADATA
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.IME_VISIBILITY_HINT_TYPE
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MA_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.MR_ACTION_TYPE_NAME
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl.Companion.RENDER_IN_CUE_BAR
+import com.android.quickstep.cuebar.data.repository.LiveDataIntentCreator
 import com.android.systemui.shared.Flags.FLAG_ENABLE_SAGE
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
@@ -85,7 +83,6 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doNothing
@@ -108,6 +105,7 @@ class AmbientCueRepositoryTest {
 
     @Mock private lateinit var mockTaskbarContext: TaskbarActivityContext
     @Mock private lateinit var mockAmbientCueLogger: AmbientCueLogger
+    @Mock private lateinit var mockLiveDataIntentCreator: LiveDataIntentCreator
     private lateinit var ambientCueAceLogger: AmbientCueAceLogger
     @Mock private lateinit var mockAutofillManager: AutofillManager
     @Mock private lateinit var mockAppFunctionManager: AppFunctionManager
@@ -147,6 +145,7 @@ class AmbientCueRepositoryTest {
                 IMMEDIATE_EXECUTOR,
                 IMMEDIATE_EXECUTOR,
                 CueBarInsightProvider(),
+                mockLiveDataIntentCreator,
             )
         `when`(mockDrawable.mutate()).thenReturn(mockMutatedDrawable)
         `when`(mockTaskbarContext.getDrawable(anyInt())).thenReturn(mockDrawable)
@@ -1008,19 +1007,29 @@ class AmbientCueRepositoryTest {
         val loggingContext = AceLoggingContext(publishedInsight, renderToken)
         val conversationHint = createConversationHint()
 
+        val mockHintId = "mock_hint_id"
+        `when`(
+                mockLiveDataIntentCreator.createLiveDataIntent(
+                    any(),
+                    org.mockito.kotlin.eq(mockHintId),
+                )
+            )
+            .thenReturn(liveDataIntent)
+
         val result = repository.mapContextInsightToAction(loggingContext, insight, conversationHint)
         val actionModel = getSingleActionModel(result, CARD_ACTION_TYPE_NAME)
 
-        val mockHintId = "mock_hint_id"
         assertThat(actionModel.onLiveDataRequested).isNotNull()
         actionModel.onLiveDataRequested!!.invoke(mockHintId)
 
-        val intentCaptor = ArgumentCaptor.forClass(Intent::class.java)
+        verify(mockLiveDataIntentCreator)
+            .createLiveDataIntent(any(), org.mockito.kotlin.eq(mockHintId))
         verify(mockTaskbarContext)
-            .sendBroadcast(intentCaptor.capture(), anyOrNull<String>(), any<Bundle>())
-        assertThat(intentCaptor.value.getStringExtra(CLIENT_SESSION_ID_KEY)).isEqualTo(mockHintId)
-        assertThat(intentCaptor.value.getStringExtra(EXTRA_LIVE_DATA_METADATA))
-            .isEqualTo(BYPASS_DELAY_METADATA)
+            .sendBroadcast(
+                org.mockito.kotlin.eq(liveDataIntent),
+                anyOrNull<String>(),
+                any<Bundle>(),
+            )
     }
 
     private fun mockConversationDataForEgress(

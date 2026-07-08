@@ -48,6 +48,7 @@ import com.android.quickstep.TaskOverlayFactory;
 import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.cuebar.data.CueBarInsightProvider;
+import com.android.quickstep.cuebar.data.repository.LiveDataIntentCreator;
 import com.android.quickstep.input.QuickstepKeyGestureEventsManager;
 import com.android.quickstep.inputconsumers.NavHandleLongPressHandler;
 import com.android.quickstep.logging.SettingsChangeLogger;
@@ -155,6 +156,9 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
     ActivityPreloadUtil getActivityPreloadUtil();
 
     CueBarInsightProvider getCueBarInsightProvider();
+
+    /** Returns the LiveDataIntentCreator for CueBar. */
+    LiveDataIntentCreator getLiveDataIntentCreator();
 
     void inject(CueBarInsightRendererService service);
 }

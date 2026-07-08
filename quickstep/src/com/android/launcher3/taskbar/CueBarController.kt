@@ -80,6 +80,7 @@ class CueBarController(private val activity: TaskbarActivityContext) :
             ORDERED_BG_EXECUTOR,
             getTaskbarUiThread(),
             LauncherComponentProvider.get(activity).cueBarInsightProvider,
+            LauncherComponentProvider.get(activity).liveDataIntentCreator,
         )
     private val ambientCueInteractor = AmbientCueInteractor(ambientCueRepository)
     private val taskbarSessionInfo = TaskbarSessionInfoImpl(ambientCueRepository)
