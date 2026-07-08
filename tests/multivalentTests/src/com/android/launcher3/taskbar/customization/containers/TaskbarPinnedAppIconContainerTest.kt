@@ -168,4 +168,20 @@ class TaskbarPinnedAppIconContainerTest {
         }
         assertThat(container.getChildAt(maxIcons - 1)).isEqualTo(container.overflowView)
     }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS, FLAG_ENABLE_TASKBAR_OVERFLOW)
+    fun testRearrangeItemsForDrag_visibleCountEqualsNumMaxIcons_noChange() {
+        val maxIcons = 6
+        val overflowSize = 2
+        val items = createHotseatItems(maxIcons).toList()
+
+        getOnTaskbarUiThread { container.updateIcons(items, overflowSize, false) }
+
+        val initialChildCount = container.childCount
+        getOnTaskbarUiThread { container.rearrangeItemsForDrag() }
+
+        assertThat(container.childCount).isEqualTo(initialChildCount)
+        assertThat(overflowRemoveCount).isEqualTo(0)
+    }
 }

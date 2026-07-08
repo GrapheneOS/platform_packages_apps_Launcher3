@@ -116,6 +116,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     private val itemViewFactory = TaskbarPinnedAppsIconsViewFactory(activityContext, this)
 
+    private var numMaxIcons = 0
+
     private val taskbarIconsContainerOverflowHelper =
         TaskbarIconsContainerOverflowViewHelper.create(
             taskbarIconViewSize,
@@ -185,7 +187,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         if (isRtl) itemList = itemList.reversed()
         itemCount = itemList.size
 
-        val numMaxIcons =
+        numMaxIcons =
             getMaxIconCount(
                 itemCount,
                 overflownIcons,
@@ -503,10 +505,9 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     fun rearrangeItemsForDrag() {
         val visibleCount = getVisibleChildCount()
-        val maxIcons = activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
-        if (visibleCount == maxIcons) return
+        if (numMaxIcons == 0 || visibleCount == numMaxIcons) return
 
-        if (visibleCount > maxIcons) {
+        if (visibleCount > numMaxIcons) {
             if (!isOverflowViewShowing) {
                 // TODO: Group the extra icons to an overflow view.
                 return
@@ -523,7 +524,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             return
         }
 
-        // visibleCount < maxIcons
+        // visibleCount < numMaxIcons
         if (!isOverflowViewShowing) {
             return
         }
