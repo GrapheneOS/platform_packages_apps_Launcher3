@@ -474,19 +474,10 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 cachedTouchableRegion.lastSetTouchableReason = SYSTEM_DRAG_TO_TASKBAR_IN_PROGRESS
             }
         } else if (context.isTaskbarWindowFullscreen) {
-            // Intercept the entire screen except the status bar so that status bar taps can be
-            // received by SystemUI.
-            touchableInsets =
-                TOUCHABLE_INSETS_REGION.also {
-                    insetsInfo.touchableRegion.set(
-                        0,
-                        context.deviceProfile.deviceProperties.insets.top,
-                        context.deviceProfile.deviceProperties.widthPx,
-                        context.deviceProfile.deviceProperties.heightPx,
-                    )
-                }
+            // Intercept entire fullscreen window.
+            touchableInsets = TOUCHABLE_INSETS_FRAME
             cachedTouchableRegion.lastSetTouchableReason = FULLSCREEN_TASKBAR_WINDOW
-            cachedTouchableRegion.lastSetTouchableBounds.set(insetsInfo.touchableRegion.bounds)
+            context.dragLayer.getBoundsInWindow(cachedTouchableRegion.lastSetTouchableBounds, false)
         } else if (
             controllers.taskbarViewController.areIconsVisible() ||
                 context.isNavBarKidsModeActive ||
