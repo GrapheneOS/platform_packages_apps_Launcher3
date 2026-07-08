@@ -65,71 +65,6 @@ filegroup {
     ],
 }
 
-// Launcher ProtoLog support
-filegroup {
-    name: "launcher-quickstep-unprocessed-protolog-src",
-    srcs: [
-        "quickstep/src_protolog/**/*.java",
-    ],
-}
-
-java_library {
-    name: "launcher-quickstep_protolog-groups",
-    srcs: [
-        "quickstep/src_protolog/**/*.java",
-    ],
-    static_libs: [
-        "protolog-group",
-        "androidx.annotation_annotation",
-        "com_android_launcher3_flags_lib",
-    ],
-}
-
-java_genrule {
-    name: "launcher-quickstep-processed-protolog-src",
-    srcs: [
-        ":protolog-impl",
-        ":launcher-quickstep-unprocessed-protolog-src",
-        ":launcher-quickstep_protolog-groups",
-    ],
-    tools: [
-        "protologtool",
-    ],
-    cmd: "$(location protologtool) transform-protolog-calls " +
-        "--protolog-class com.android.internal.protolog.common.ProtoLog " +
-        "--loggroups-class com.android.quickstep.util.QuickstepProtoLogGroup " +
-        "--loggroups-jar $(location :launcher-quickstep_protolog-groups) " +
-        "--viewer-config-file-path /system_ext/etc/launcher.quickstep.protolog.pb " +
-        "--output-srcjar $(out) " +
-        "$(locations :launcher-quickstep-unprocessed-protolog-src)",
-    out: ["launcher.quickstep.protolog.srcjar"],
-}
-
-java_genrule {
-    name: "gen-launcher.quickstep.protolog.pb",
-    srcs: [
-        ":launcher-quickstep-unprocessed-protolog-src",
-        ":launcher-quickstep_protolog-groups",
-    ],
-    tools: [
-        "protologtool",
-    ],
-    cmd: "$(location protologtool) generate-viewer-config " +
-        "--protolog-class com.android.internal.protolog.common.ProtoLog " +
-        "--loggroups-class com.android.quickstep.util.QuickstepProtoLogGroup " +
-        "--loggroups-jar $(location :launcher-quickstep_protolog-groups) " +
-        "--viewer-config $(out) " +
-        "$(locations :launcher-quickstep-unprocessed-protolog-src)",
-    out: ["launcher.quickstep.protolog.pb"],
-}
-
-prebuilt_etc {
-    name: "launcher.quickstep.protolog.pb",
-    system_ext_specific: true,
-    src: ":gen-launcher.quickstep.protolog.pb",
-    filename_from_src: true,
-}
-
 // Source code for quickstep dagger
 filegroup {
     name: "launcher-quickstep-dagger",
@@ -471,7 +406,6 @@ android_library {
     kotlincflags: [
         "-Xjvm-default=all",
     ],
-
 }
 
 // Build rule for Quickstep app.
