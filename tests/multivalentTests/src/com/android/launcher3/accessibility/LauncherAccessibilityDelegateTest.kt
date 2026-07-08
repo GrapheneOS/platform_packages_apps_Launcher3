@@ -53,6 +53,7 @@ import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
@@ -113,7 +114,9 @@ class LauncherAccessibilityDelegateTest {
                     app.getSystemService(clazz)
                 }
 
-            on { asContext() } doReturn launcher
+            if (isRunningInRobolectric) {
+                on { asContext() } doReturn launcher
+            }
         }
 
         app.initDaggerComponent(mutatedComponentBuilder())

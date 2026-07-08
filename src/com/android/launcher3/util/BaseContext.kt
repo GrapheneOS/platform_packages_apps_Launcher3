@@ -75,8 +75,6 @@ constructor(
             .build() as ActivityContextComponent
     }
 
-    override fun asContext(): Context = this
-
     override fun getActivityComponent(): ActivityContextComponent = activityComponentLazy
 
     init {
