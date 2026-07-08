@@ -163,8 +163,11 @@ public class SplitFromRunningTaskController {
      */
     public boolean ableToStartSplitSelectAnimation(ActivityManager.RunningTaskInfo taskInfo) {
         int displayId = ExternalDisplaysKt.getSafeDisplayId(taskInfo);
-        return (displayId == DEFAULT_DISPLAY && mLauncher != null)
-                || (displayId != DEFAULT_DISPLAY && mRecentsWindowManager != null);
+        if (displayId == DEFAULT_DISPLAY) {
+            return mLauncher != null;
+        } else {
+            return displayId == mContext.getDisplayId();
+        }
     }
 
     /**

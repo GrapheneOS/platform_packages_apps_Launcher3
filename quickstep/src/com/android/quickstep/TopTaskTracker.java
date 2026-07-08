@@ -23,7 +23,6 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.windowingModeToString;
 import static android.content.Intent.ACTION_CHOOSER;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
-import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.launcher3.OverviewFlags.enableHomeAsDefaultDeskForRecents;
@@ -93,6 +92,8 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
     // Only used when Flags.enableShellTopTaskTracking() is disabled
     // Ordered list with first item being the most recent task.
     private final LinkedList<TaskInfo> mOrderedTaskList = new LinkedList<>();
+    // TODO(b/532299977): Add displayId to SplitStageInfo and pass displayId through
+    // split screen listener callbacks.
     private final SplitStageInfo mMainStagePosition = new SplitStageInfo();
     private final SplitStageInfo mSideStagePosition = new SplitStageInfo();
     private int mPinnedTaskId = INVALID_TASK_ID;
@@ -278,13 +279,13 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
     }
 
     /**
-     * Return the running split task ids.  Index 0 will be task in left/top position, index 1 in
-     * right/bottom position, or and empty array if device is not in splitscreen.
+     * Return the running split task ids on the specified display. Index 0 will be task in left/top
+     * position, index 1 in right/bottom position, or an empty array if display is not in
+     * splitscreen.
      */
-    public int[] getRunningSplitTaskIds() {
+    public int[] getRunningSplitTaskIds(int displayId) {
         if (enableShellTopTaskTracking()) {
-            // TODO(346588978): This assumes default display as splitscreen is only currently there
-            final GroupedTaskInfo visibleTasks = mVisibleTasks.get(DEFAULT_DISPLAY);
+            final GroupedTaskInfo visibleTasks = mVisibleTasks.get(displayId);
             final GroupedTaskInfo splitTaskInfo =
                     visibleTasks != null && visibleTasks.isBaseType(TYPE_SPLIT)
                             ? visibleTasks.getBaseGroupedTask()
@@ -299,6 +300,15 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         } else {
             if (mMainStagePosition.taskId == INVALID_TASK_ID
                     || mSideStagePosition.taskId == INVALID_TASK_ID) {
+                return new int[]{};
+            }
+            TaskInfo mainStageTask = CollectionsKt.firstOrNull(mOrderedTaskList,
+                    it -> it.taskId == mMainStagePosition.taskId);
+            TaskInfo sideStageTask = CollectionsKt.firstOrNull(mOrderedTaskList,
+                    it -> it.taskId == mSideStagePosition.taskId);
+            if (mainStageTask == null || sideStageTask == null
+                    || mainStageTask.displayId != displayId
+                    || sideStageTask.displayId != displayId) {
                 return new int[]{};
             }
             int[] out = new int[2];

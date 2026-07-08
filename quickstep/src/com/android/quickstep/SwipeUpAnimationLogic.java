@@ -90,7 +90,7 @@ public abstract class SwipeUpAnimationLogic implements
         mContext = context;
         mGestureState = gestureState;
         updateIsGestureForSplit(TopTaskTracker.INSTANCE.get(context)
-                .getRunningSplitTaskIds().length);
+                .getRunningSplitTaskIds(mGestureState.getDisplayId()).length);
 
         GroupedTaskInfo groupedTaskInfo = null;
         if (mGestureState.getRunningTask() != null) {
