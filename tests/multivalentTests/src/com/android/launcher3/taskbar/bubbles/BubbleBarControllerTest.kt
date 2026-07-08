@@ -24,6 +24,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.util.Log
 import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -39,6 +40,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.DummyAppManager
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Executors.getTaskbarUiThread
@@ -105,6 +107,7 @@ class BubbleBarControllerTest {
 
     @Before
     fun setUp() {
+        Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY, "BubbleBarControllerTest.setUp")
         PhysicsAnimatorTestUtils.prepareForTest()
         PhysicsAnimatorTestUtils.setLooper(getTaskbarUiThread().looper)
         setupMockLauncherApps()
@@ -264,12 +267,20 @@ class BubbleBarControllerTest {
     @TaskbarMode(PINNED)
     @Test
     fun testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned() {
+        Log.d(
+            TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+            "BubbleBarControllerTest.testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned start",
+        )
         runOnTaskbarUiThreadSync {
             bubbleBarController.updateStateForSysuiFlags(SYSUI_STATE_QUICK_SETTINGS_EXPANDED)
         }
         assertThat(bubbleBarViewController.isHiddenForSysui).isTrue()
         assertThat(bubbleBarViewController.isSysuiLocked).isFalse()
         assertThat(bubbleStashController.isSysuiLocked).isFalse()
+        Log.d(
+            TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+            "BubbleBarControllerTest.testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned end",
+        )
     }
 
     @TaskbarMode(TRANSIENT)

@@ -20,6 +20,7 @@ import static com.android.window.flags.Flags.disableTaskbarIconMenuInSplitSelect
 
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.util.Log;
 import android.view.Gravity;
 
 import androidx.annotation.NonNull;
@@ -38,6 +39,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.PackageUserKey;
 import com.android.launcher3.views.BaseDragLayer;
 
@@ -211,6 +213,12 @@ public final class TaskbarAllAppsController {
      * @param showKeyboard whether to show the keyboard when all apps is open
      */
     public void show(boolean animate, boolean showKeyboard) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "TaskbarAllAppsController.show: animate=" + animate
+                            + ", showKeyboard=" + showKeyboard
+                            + ", mAppsView=" + TestProtocol.getSafeString(() -> mAppsView));
+        }
         if (mAppsView != null) {
             return;
         }
@@ -281,6 +289,11 @@ public final class TaskbarAllAppsController {
     }
 
     private void cleanUpOverlay() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "TaskbarAllAppsController.cleanUpOverlay: mAppsView="
+                            + TestProtocol.getSafeString(() -> mAppsView));
+        }
         if (Flags.allAppsSurface() && mControllers != null) {
             mControllers.uiController.onTaskbarAllAppsClosed();
         }
