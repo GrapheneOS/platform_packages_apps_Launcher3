@@ -155,6 +155,11 @@ public class BubbleDragController {
             new DropTargetManager(context, dropTargetParent, mBubbleDragZoneChangedListener);
     }
 
+    @VisibleForTesting
+    DragZoneFactory getDragZoneFactory() {
+        return mDragZoneFactory;
+    }
+
     /**
      * Initializes dependencies when bubble controllers are created.
      * Should be careful to only access things that were created in constructors for now, as some
