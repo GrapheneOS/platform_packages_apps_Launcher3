@@ -31,6 +31,7 @@ import com.android.launcher3.taskbar.TaskbarUIController
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.ThreadSafeRunnableList
 import com.android.quickstep.dagger.SysUIConnectionComponent
+import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import java.util.Locale
 import kotlin.reflect.KProperty
 import org.junit.rules.TestRule
@@ -123,6 +124,7 @@ class TaskbarUnitTestRule(
                 } finally {
                     cleanup.complete()
                     runOnTaskbarUiThreadSync {}
+                    PhysicsAnimatorTestUtils.tearDown()
                 }
             }
         }
