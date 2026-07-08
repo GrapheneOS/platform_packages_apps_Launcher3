@@ -13,6 +13,7 @@ import com.android.launcher3.backuprestore.toAccountTypeString
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.provider.RestoreStateManager
 import javax.inject.Inject
 
 /**
@@ -22,8 +23,11 @@ import javax.inject.Inject
  */
 class LauncherRestoreEventLoggerImpl
 @Inject
-constructor(@ApplicationContext context: Context, userCache: UserCache) :
-    LauncherRestoreEventLogger(context, userCache) {
+constructor(
+    @ApplicationContext context: Context,
+    userCache: UserCache,
+    private val restoreStateManager: RestoreStateManager,
+) : LauncherRestoreEventLogger(context, userCache) {
     companion object {
         const val TAG = "LauncherRestoreEventLoggerImpl"
 
@@ -57,7 +61,7 @@ constructor(@ApplicationContext context: Context, userCache: UserCache) :
                 isManagedProfile -> "MANAGED"
                 else -> "MAIN"
             }
-        return "[isDeferred=$isDeferred, accountType=$type, isArchived=$isArchived] "
+        return "[isDeferred=${restoreStateManager.isDeferred()}, accountType=$type, isArchived=$isArchived] "
     }
 
     /**

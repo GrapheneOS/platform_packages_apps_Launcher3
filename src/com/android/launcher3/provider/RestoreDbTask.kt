@@ -89,8 +89,6 @@ constructor(
      */
     @Throws(Exception::class)
     fun sanitizeDB(db: SQLiteDatabase): Int {
-        restoreEventLogger.setMetadata(restoreStateManager.isDeferred())
-
         // Primary user ids
         val mainProfileId = controller.getSerialNumberForUser(Process.myUserHandle())
         val oldProfileId = getDefaultProfileId(controller.getTable())

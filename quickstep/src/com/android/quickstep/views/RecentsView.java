@@ -22,6 +22,7 @@ import static android.os.Trace.traceBegin;
 import static android.os.Trace.traceEnd;
 import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
+
 import static com.android.app.animation.Interpolators.ACCELERATE_0_75;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE_2;
@@ -33,6 +34,7 @@ import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_RECENTS_TO_HOME;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
 import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAGS;
 import static com.android.launcher3.Flags.enableHomeTaskDismissHandling;
+import static com.android.launcher3.Flags.enableImprovedRecentsLifecycle;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
@@ -74,6 +76,7 @@ import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_AL
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableCreateAnyBubble;
+
 import static java.util.Objects.requireNonNull;
 
 import android.animation.Animator;
@@ -229,6 +232,9 @@ import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.shared.split.SplitBounds;
 
+import kotlin.Unit;
+import kotlin.collections.CollectionsKt;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -243,9 +249,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import javax.inject.Inject;
-
-import kotlin.Unit;
-import kotlin.collections.CollectionsKt;
 
 /**
  * A list of recent tasks.
@@ -581,6 +584,9 @@ public abstract class RecentsView<
             TaskView taskView = getTaskViewByTaskId(taskId);
             if (taskView != null) {
                 removeView(taskView);
+                if (enableImprovedRecentsLifecycle()) {
+                    clearAndRecycleTaskView(taskView);
+                }
             }
         }
 
@@ -1118,13 +1124,14 @@ public abstract class RecentsView<
     public void onViewRemoved(View child) {
         traceBegin(Trace.TRACE_TAG_APP, "RecentsView.onViewRemoved");
         super.onViewRemoved(child);
-        // Clear the task data for the removed child if it was visible unless:
-        // - It's the initial taskview for entering split screen, we only pretend to dismiss the
-        // task
-        // - It's the running task to be moved to the front, we immediately re-add the task
         if (child instanceof TaskView) {
             mTaskViewCount = Math.max(0, --mTaskViewCount);
-            if (child != mSplitHiddenTaskView && child != mMovingTaskView) {
+            if (!enableImprovedRecentsLifecycle()
+                    && child != mSplitHiddenTaskView && child != mMovingTaskView) {
+                // Clear the task data for the removed child if it was visible unless:
+                // - It's the initial taskview for entering split screen, we only pretend to dismiss
+                // the task
+                // - It's the running task to be moved to the front, we immediately re-add the task
                 clearAndRecycleTaskView((TaskView) child);
             }
         }
@@ -1980,10 +1987,13 @@ public abstract class RecentsView<
     protected void removeAllTaskViews() {
         // This handles an edge case where applyLoadPlan happens during a gesture when the only
         // Task is one with excludeFromRecents, in which case we should not remove it.
-        CollectionsKt
+        List<TaskView> toRemove = CollectionsKt
                 .filter(getTaskViews(),
-                        taskView -> !isGestureAnimationOngoing() || !taskView.isRunningTask())
-                .forEach(this::removeView);
+                        taskView -> !isGestureAnimationOngoing() || !taskView.isRunningTask());
+        toRemove.forEach(this::removeView);
+        if (enableImprovedRecentsLifecycle()) {
+            toRemove.forEach(this::clearAndRecycleTaskView);
+        }
         if (!hasTaskViews()) {
             removeView(mAddDesktopButton);
             removeView(mClearAllButton);
@@ -4956,7 +4966,7 @@ public abstract class RecentsView<
                             .setAlpha(0f)
                             .build();
             tx.setShouldDisableCanAffectSystemUiFlags(false);
-            int[] taskIds = mTopTaskTracker.getRunningSplitTaskIds();
+            int[] taskIds = mTopTaskTracker.getRunningSplitTaskIds(mContainer.getDisplayId());
             for (int taskId : taskIds) {
                 mRecentsAnimationController.setFinishTaskTransaction(taskId,
                         tx, null /* overlay */);

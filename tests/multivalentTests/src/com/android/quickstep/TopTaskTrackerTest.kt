@@ -24,6 +24,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -44,6 +45,8 @@ import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_FULLSCREEN
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT
 import com.android.wm.shell.shared.desktopmode.DesktopState
+import com.android.wm.shell.shared.split.SplitBounds
+import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.android.wm.shell.splitscreen.ISplitScreenListener
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -438,6 +441,83 @@ class TopTaskTrackerTest {
         assertThat(placeholder.deskId).isEqualTo(INACTIVE_DESK_ID)
         assertThat(cachedTopTask.isDesktopTask).isFalse()
         assertThat(cachedTopTask.isHomeTask).isTrue()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun getRunningSplitTaskIds_shellTopTaskTrackingDisabled_scopesToDisplay() {
+        val task1 = createTaskInfo(taskId = 1, displayId = SECONDARY_DISPLAY_ID)
+        val task2 = createTaskInfo(taskId = 2, displayId = SECONDARY_DISPLAY_ID)
+        topTaskTracker.handleTaskMovedToFront(task1)
+        topTaskTracker.handleTaskMovedToFront(task2)
+
+        topTaskTracker.onStagePositionChanged(
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_MAIN,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT,
+        )
+        topTaskTracker.onTaskStageChanged(
+            1,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_MAIN,
+            true,
+        )
+        topTaskTracker.onTaskStageChanged(
+            2,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_SIDE,
+            true,
+        )
+
+        val secondarySplit = topTaskTracker.getRunningSplitTaskIds(SECONDARY_DISPLAY_ID)
+        val defaultSplit = topTaskTracker.getRunningSplitTaskIds(DEFAULT_DISPLAY)
+
+        assertThat(secondarySplit).isEqualTo(intArrayOf(1, 2))
+        assertThat(defaultSplit).isEmpty()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun getRunningSplitTaskIds_shellTopTaskTrackingDisabled_oneTaskOnDifferentDisplay_returnsEmpty() {
+        val task1 = createTaskInfo(taskId = 1, displayId = DEFAULT_DISPLAY)
+        val task2 = createTaskInfo(taskId = 2, displayId = SECONDARY_DISPLAY_ID)
+        topTaskTracker.handleTaskMovedToFront(task1)
+        topTaskTracker.handleTaskMovedToFront(task2)
+
+        topTaskTracker.onStagePositionChanged(
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_MAIN,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT,
+        )
+        topTaskTracker.onTaskStageChanged(
+            1,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_MAIN,
+            true,
+        )
+        topTaskTracker.onTaskStageChanged(
+            2,
+            com.android.launcher3.util.SplitConfigurationOptions.STAGE_TYPE_SIDE,
+            true,
+        )
+
+        val secondarySplit = topTaskTracker.getRunningSplitTaskIds(SECONDARY_DISPLAY_ID)
+        val defaultSplit = topTaskTracker.getRunningSplitTaskIds(DEFAULT_DISPLAY)
+
+        assertThat(secondarySplit).isEmpty()
+        assertThat(defaultSplit).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun getRunningSplitTaskIds_shellTopTaskTrackingEnabled_scopesToDisplay() {
+        val task1 = createTaskInfo(taskId = 1, displayId = SECONDARY_DISPLAY_ID)
+        val task2 = createTaskInfo(taskId = 2, displayId = SECONDARY_DISPLAY_ID)
+        val splitBounds = SplitBounds(Rect(), Rect(), 1, 2, SplitScreenConstants.SNAP_TO_2_50_50)
+        val splitInfo = GroupedTaskInfo.forSplitTasks(task1, task2, splitBounds, null)
+
+        topTaskTracker.onVisibleTasksChanged(arrayOf(splitInfo))
+
+        val secondarySplit = topTaskTracker.getRunningSplitTaskIds(SECONDARY_DISPLAY_ID)
+        val defaultSplit = topTaskTracker.getRunningSplitTaskIds(DEFAULT_DISPLAY)
+
+        assertThat(secondarySplit).isEqualTo(intArrayOf(1, 2))
+        assertThat(defaultSplit).isEmpty()
     }
 
     private fun createTaskInfo(

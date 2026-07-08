@@ -137,7 +137,7 @@ internal constructor(
      */
     @JvmOverloads
     fun show(entryPoint: Int, config: ContextualSearchConfig? = null): Boolean {
-        return if (!runContextualSearchInvocationChecksAndLogFailures()) false
+        return if (!runContextualSearchInvocationChecksAndLogFailures(config)) false
         else invokeContextualSearchUnchecked(entryPoint, config = config)
     }
 
@@ -147,7 +147,10 @@ internal constructor(
      *
      * @return true if availability checks were successful, false otherwise.
      */
-    fun runContextualSearchInvocationChecksAndLogFailures(): Boolean {
+    @JvmOverloads
+    fun runContextualSearchInvocationChecksAndLogFailures(
+        config: ContextualSearchConfig? = null
+    ): Boolean {
         if (
             contextualSearchManager == null ||
                 !context.packageManager.hasSystemFeature(FEATURE_CONTEXTUAL_SEARCH)
@@ -174,7 +177,7 @@ internal constructor(
                 return false
             }
         }
-        if (isInSplitscreen()) {
+        if (isInSplitscreen(config)) {
             Log.i(TAG, "Contextual Search invocation attempted: splitscreen")
             statsLogManager.logger().log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_SPLITSCREEN)
             if (!contextualSearchStateManager.isInvocationAllowedInSplitscreen) {
@@ -228,8 +231,9 @@ internal constructor(
         return true
     }
 
-    private fun isInSplitscreen(): Boolean {
-        return topTaskTracker.getRunningSplitTaskIds().isNotEmpty()
+    private fun isInSplitscreen(config: ContextualSearchConfig? = null): Boolean {
+        val displayId = config?.displayId ?: DEFAULT_DISPLAY
+        return topTaskTracker.getRunningSplitTaskIds(displayId).isNotEmpty()
     }
 
     private fun isNotificationShadeShowing(): Boolean {

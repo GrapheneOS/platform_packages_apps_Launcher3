@@ -73,7 +73,7 @@ public final class Workspace extends Home {
 
     Workspace(LauncherInstrumentation launcher) {
         super(launcher);
-        if (launcher.getLauncherProcessInfo().isTaskbarShownOnHome()) {
+        if (launcher.isTaskbarShownOnWorkspace()) {
             mHotseat = null;
         } else {
             mHotseat = launcher.waitForLauncherObject("hotseat");

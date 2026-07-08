@@ -775,6 +775,46 @@ public final class LauncherInstrumentation {
         return null;
     }
 
+    /**
+     * Whether the Taskbar is expected to be visible on the Workspace container
+     * (Home screen and Widgets picker).
+     */
+    public boolean isTaskbarShownOnWorkspace() {
+        return (is3PLauncher() && getLauncherProcessInfo().isLargeScreen())
+                || getLauncherProcessInfo().isDesktopTaskbarShown();
+    }
+
+    /**
+     * Whether the Taskbar is expected to be visible when All Apps is opened over the Home screen.
+     */
+    public boolean isTaskbarShownOnHomeAllApps() {
+        return (is3PLauncher() && getLauncherProcessInfo().isLargeScreen()
+                && !getLauncherProcessInfo().isTransientTaskbar())
+                || getLauncherProcessInfo().isDesktopTaskbarShown();
+    }
+
+    /**
+     * Whether the Taskbar is expected to be visible in Overview or Split-Screen Select.
+     */
+    public boolean isTaskbarShownInOverview() {
+        return (getLauncherProcessInfo().isLargeScreen() && !is3PLauncher())
+                || mDisplayId != DEFAULT_DISPLAY;
+    }
+
+    /**
+     * Whether a persistent Taskbar is expected to be visible when an app is launched fullscreen.
+     */
+    public boolean isPersistentTaskbarShownInLaunchedApp() {
+        if (!getLauncherProcessInfo().isLargeScreen()
+                || getLauncherProcessInfo().isTransientTaskbar()) {
+            return false;
+        }
+        if (!getLauncherProcessInfo().isInDesktopFirstMode()) {
+            return true;
+        }
+        return getLauncherProcessInfo().getActiveDeskId() != -1;
+    }
+
     UiObject2 verifyContainerType(ContainerType containerType) {
         waitForLauncherInitialized();
 
@@ -804,7 +844,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnWorkspace()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -818,7 +858,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnWorkspace()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -847,9 +887,7 @@ public final class LauncherInstrumentation {
                     waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
                     waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if ((is3PLauncher() && getLauncherProcessInfo().isLargeScreen()
-                            && !getLauncherProcessInfo().isTransientTaskbar())
-                            || getLauncherProcessInfo().isTaskbarShownOnHome()) {
+                    if (isTaskbarShownOnHomeAllApps()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -871,8 +909,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if ((getLauncherProcessInfo().isLargeScreen() && !is3PLauncher())
-                            || mDisplayId != DEFAULT_DISPLAY) {
+                    if (isTaskbarShownInOverview()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -891,7 +928,7 @@ public final class LauncherInstrumentation {
                     }
                     waitUntilGoneBySelector(
                             By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (getLauncherProcessInfo().isLargeScreen()) {
+                    if (isTaskbarShownInOverview()) {
                         waitForSystemLauncherObject(TASKBAR_RES_ID);
                     } else {
                         waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
@@ -920,19 +957,7 @@ public final class LauncherInstrumentation {
                     if (mIgnoreTaskbarVisibility) {
                         return null;
                     }
-                    boolean shouldTaskbarBeShown;
-                    if (!getLauncherProcessInfo().isLargeScreen()) {
-                        // Taskbar is only on large screens
-                        shouldTaskbarBeShown = false;
-                    } else if (!getLauncherProcessInfo().isInDesktopFirstMode()) {
-                        // Taskbar is generally shown on tablet mode.
-                        shouldTaskbarBeShown = true;
-                    } else {
-                        // In desktop-first mode, Taskbar is only permanently shown in desks
-                        // (not during fullscreen app launch).
-                        shouldTaskbarBeShown = getLauncherProcessInfo().getActiveDeskId() != -1;
-                    }
-                    if (shouldTaskbarBeShown && !getLauncherProcessInfo().isTransientTaskbar()) {
+                    if (isPersistentTaskbarShownInLaunchedApp()) {
                         // Only check that Persistent Taskbar is visible, since Transient Taskbar
                         // may or may not be visible by design.
                         waitForSystemLauncherObject(TASKBAR_RES_ID);

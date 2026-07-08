@@ -820,6 +820,24 @@ class TransientBubbleStashControllerTest {
             .onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
     }
 
+    @Test
+    fun stashBubbleBar_notForced_onHome_doesNotStash() {
+        getInstrumentation().runOnMainSync {
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.HOME
+            mTransientBubbleStashController.stashBubbleBar(forced = false)
+        }
+        assertThat(mTransientBubbleStashController.isStashed).isFalse()
+    }
+
+    @Test
+    fun stashBubbleBar_forced_onHome_stashes() {
+        getInstrumentation().runOnMainSync {
+            mTransientBubbleStashController.launcherState = BubbleLauncherState.HOME
+            mTransientBubbleStashController.stashBubbleBar(forced = true)
+        }
+        assertThat(mTransientBubbleStashController.isStashed).isTrue()
+    }
+
     private fun advanceTimeBy(advanceMs: Long) {
         // Advance animator for on-device tests
         runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(advanceMs) }

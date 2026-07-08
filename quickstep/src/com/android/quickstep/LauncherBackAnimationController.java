@@ -53,6 +53,8 @@ import android.window.BackProgressAnimator;
 import android.window.IBackAnimationHandoffHandler;
 import android.window.IOnBackInvokedCallback;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.app.animation.Animations;
 import com.android.app.animation.Interpolators;
 import com.android.internal.policy.SystemBarUtils;
@@ -113,7 +115,8 @@ public class LauncherBackAnimationController {
     private final Interpolator mVerticalMoveInterpolator = new DecelerateInterpolator();
     private final PointF mInitialTouchPos = new PointF();
 
-    private RemoteAnimationTarget mBackTarget;
+    @VisibleForTesting
+    RemoteAnimationTarget mBackTarget;
     private RemoteAnimationTarget mLauncherTarget;
     private View mLauncherTargetView;
     private final SurfaceControl.Transaction mTransaction = new SurfaceControl.Transaction();
@@ -630,8 +633,17 @@ public class LauncherBackAnimationController {
         mScrimAlpha = 0;
     }
 
-    private void customizeStatusBarAppearance(boolean overridingStatusBarFlags) {
+    @VisibleForTesting
+    void customizeStatusBarAppearance(boolean overridingStatusBarFlags) {
         if (mOverridingStatusBarFlags == overridingStatusBarFlags) {
+            return;
+        }
+
+        // When navigating back from an activity to the overlay (-1 screen, hosted in TaskFragment),
+        // we should not override SystemUI's status bar with Launcher workspace's decor appearance.
+        // The overlay manages status bar flags independently via its TaskFragment; overriding here
+        // Would cause a color change of status bar according to workspace background (even if overlay is shown).
+        if (overridingStatusBarFlags && mLauncher.getWorkspace().isOverlayShown()) {
             return;
         }
 

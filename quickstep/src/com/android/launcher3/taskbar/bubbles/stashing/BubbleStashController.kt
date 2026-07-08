@@ -135,7 +135,17 @@ interface BubbleStashController {
      * Stashes the bubble bar (transform to the handle view), or just shrink width of the expanded
      * bubble bar based on the controller implementation.
      */
-    fun stashBubbleBar()
+    fun stashBubbleBar() {
+        stashBubbleBar(forced = false)
+    }
+
+    /**
+     * Stashes the bubble bar, forcing it to stash even if auto-stashing is disabled if [forced] is
+     * true.
+     */
+    fun stashBubbleBar(forced: Boolean) {
+        stashBubbleBar()
+    }
 
     /**
      * Animates the bubble bar to the handle at provided location. Does not update bubble bar

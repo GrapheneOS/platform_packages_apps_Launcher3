@@ -16,6 +16,7 @@
 
 package com.android.launcher3.allapps.edu.ui
 
+import android.content.Context
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -24,6 +25,7 @@ import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -34,9 +36,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.ThumbDown
@@ -55,9 +61,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -70,8 +80,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.util.compose.textStyleFromResource
 
 /** Popup that displays educational content for the All Apps gesture on the launcher. */
@@ -126,6 +138,7 @@ fun AllAppsEduPopup(
         Box(
             modifier =
                 Modifier.align(Alignment.Center)
+                    .requiredSize(ShapedBackgroundDimens.Size)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -168,6 +181,28 @@ fun AllAppsEduPopup(
             )
         }
     }
+}
+
+/** Returns true if the touch coordinates (x, y) are inside the bounds of the popup. */
+internal fun isTouchInsideAllAppsEduPopup(
+    x: Float,
+    y: Float,
+    parentWidth: Float,
+    parentHeight: Float,
+    context: Context,
+): Boolean {
+    val popupSizePx = Utilities.dpToPx(ShapedBackgroundDimens.Size.value, context)
+    val popupWidthPx =
+        Utilities.dpToPx(EduScreenDimens.ContentWidth.value, context)
+            .coerceAtMost(parentWidth.toInt())
+    val contentHeightPx = Utilities.dpToPx(EduScreenDimens.InteractiveAreaHeight.value, context)
+
+    val left = (parentWidth - popupWidthPx) / 2f
+    val right = (parentWidth + popupWidthPx) / 2f
+    val shapeTop = (parentHeight - popupSizePx) / 2f
+    val contentBottom = shapeTop + contentHeightPx
+
+    return x >= left && x <= right && y >= shapeTop && y <= contentBottom
 }
 
 private class EduAnimationState(
@@ -348,15 +383,25 @@ private fun EduContent(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    val scrollState = rememberScrollState()
+
     Column(
         modifier =
             modifier
-                .padding(top = EduScreenDimens.ContentMarginTop)
-                .width(EduScreenDimens.ContentWidth)
                 .graphicsLayer {
                     alpha = contentAlpha
                     translationX = contentTranslationX
-                },
+                }
+                .width(EduScreenDimens.ContentWidth)
+                .padding(top = EduScreenDimens.ContentMarginTop)
+                .heightIn(max = EduScreenDimens.ContentMaxHeight)
+                .fadingEdges(scrollState, fadeHeight = EduScreenDimens.FadeHeight)
+                .verticalScroll(scrollState)
+                .padding(
+                    bottom = EduScreenDimens.ContentMarginBottom,
+                    start = EduScreenDimens.ContentMarginHorizontal,
+                    end = EduScreenDimens.ContentMarginHorizontal,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -449,6 +494,45 @@ private fun FeedbackIconButton(
     }
 }
 
+private fun Modifier.fadingEdges(scrollState: ScrollState, fadeHeight: Dp): Modifier =
+    this.then(
+        Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                val fadeHeightPx = fadeHeight.toPx()
+                if (fadeHeightPx <= 0f) return@drawWithContent
+
+                val scrollValue = scrollState.value
+                val maxScroll = scrollState.maxValue
+
+                if (scrollValue > 0) {
+                    // Fade at the top
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black),
+                                startY = 0f,
+                                endY = fadeHeightPx,
+                            ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+
+                if (scrollValue < maxScroll) {
+                    // Fade at the bottom
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Black, Color.Transparent),
+                                startY = size.height - fadeHeightPx,
+                                endY = size.height,
+                            ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            }
+    )
+
 private object EduTextStyles {
     val titleTextStyle: TextStyle
         @Composable get() = textStyleFromResource(R.style.AllAppsEduTitle)
@@ -486,6 +570,11 @@ private object EduScreenDimens {
 
     val ContentWidth = 272.dp
     val ContentMarginTop = 48.dp
+    val ContentMarginBottom = 24.dp
+    val ContentMarginHorizontal = 4.dp
+    val ContentMaxHeight = 204.dp
+    val InteractiveAreaHeight = ContentMarginTop + ContentMaxHeight
     val TitleSpacing = 16.dp
     val FeedbackSpacing = 8.dp
+    val FadeHeight = 16.dp
 }

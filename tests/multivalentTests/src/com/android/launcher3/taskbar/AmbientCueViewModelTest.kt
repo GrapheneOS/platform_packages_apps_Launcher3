@@ -195,25 +195,29 @@ class AmbientCueViewModelTest {
     }
 
     private fun createMockAction(
-        label: String,
+        label: String = ACTION,
         taskId: Int = TASK_ID,
         isEnabledWithIme: Boolean = false,
         attribution: String? = null,
         actionType: String = "ma",
         oneTapEnabled: Boolean = false,
+        oneTapDelayMs: Long = 0L,
         onPerformAction: () -> Unit = {},
         onPerformSecondaryAction: () -> Unit = {},
+        onLiveDataRequested: ((String) -> Unit)? = null,
     ): ActionModel {
         return ActionModel(
             icon = mockIconModel,
             label = label,
             onPerformAction = onPerformAction,
             onPerformSecondaryAction = onPerformSecondaryAction,
+            onLiveDataRequested = onLiveDataRequested,
             taskId = taskId,
             actionType = actionType,
             isEnabledWithImeVisible = isEnabledWithIme,
             attribution = attribution,
             oneTapEnabled = oneTapEnabled,
+            oneTapDelayMs = oneTapDelayMs,
         )
     }
 
@@ -243,23 +247,44 @@ class AmbientCueViewModelTest {
     fun onUnfilteredActionsChange_mapsOnLiveDataRequested() = runTest {
         setupViewModel()
         var onLiveDataRequestedCalledWith: String? = null
-        val action =
-            ActionModel(
-                icon = mockIconModel,
-                label = "Action",
-                attribution = null,
-                onPerformAction = {},
-                onPerformSecondaryAction = {},
-                onLiveDataRequested = { onLiveDataRequestedCalledWith = it },
-                actionType = "richcard",
-            )
+        val action = createMockAction(
+            actionType = "richcard",
+            onLiveDataRequested = { onLiveDataRequestedCalledWith = it },
+        )
 
         updateActions(listOf(action))
 
         assertThat(viewModel.actions).hasSize(1)
         assertThat(viewModel.actions[0].onLiveDataRequested).isNotNull()
-        viewModel.actions[0].onLiveDataRequested!!.invoke("test_hint")
-        assertThat(onLiveDataRequestedCalledWith).isEqualTo("test_hint")
+        viewModel.actions[0].onLiveDataRequested!!.invoke(TEST_HINT)
+        assertThat(onLiveDataRequestedCalledWith).isEqualTo(TEST_HINT)
+    }
+
+    @Test
+    fun onUnfilteredActionsChange_mapsOnLiveDataRequested_deduplicatesSameHintId() = runTest {
+        setupViewModel()
+        var invocationCount = 0
+        val action = createMockAction(
+            actionType = "richcard",
+            onLiveDataRequested = { invocationCount++ },
+        )
+
+        updateActions(listOf(action))
+
+        val mappedCallback = viewModel.actions[0].onLiveDataRequested
+        assertThat(mappedCallback).isNotNull()
+
+        // First request for "test_hint" passes through
+        mappedCallback!!.invoke(TEST_HINT)
+        assertThat(invocationCount).isEqualTo(1)
+
+        // Second request for "test_hint" is deduplicated
+        mappedCallback.invoke(TEST_HINT)
+        assertThat(invocationCount).isEqualTo(1)
+
+        // Request for new hint passes through
+        mappedCallback.invoke("new_hint")
+        assertThat(invocationCount).isEqualTo(2)
     }
 
     @Test
@@ -332,7 +357,7 @@ class AmbientCueViewModelTest {
     @Test
     fun isOccluded_becomesInvisible() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action")))
+        updateActions(listOf(createMockAction()))
         assertThat(viewModel.isVisible).isTrue()
 
         updateOccluded(true)
@@ -345,7 +370,7 @@ class AmbientCueViewModelTest {
     @Test
     fun isDeactivated_becomesInvisible() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action")))
+        updateActions(listOf(createMockAction()))
         assertThat(viewModel.isVisible).isTrue()
 
         updateDeactivated(true)
@@ -356,7 +381,7 @@ class AmbientCueViewModelTest {
     @Test
     fun close_setsDeactivated_becomesInvisible() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action")))
+        updateActions(listOf(createMockAction()))
         viewModel.close()
 
         verify(mockInteractor).setDeactivated(true)
@@ -370,7 +395,7 @@ class AmbientCueViewModelTest {
     @Test
     fun timeout_setsDeactivated() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action")))
+        updateActions(listOf(createMockAction()))
         assertThat(viewModel.isVisible).isTrue()
 
         val timeout = ambientCueTimeoutMsRef.value.toLong()
@@ -382,7 +407,7 @@ class AmbientCueViewModelTest {
     @Test
     fun taskChange_updatesVisibility() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action", taskId = TASK_ID)))
+        updateActions(listOf(createMockAction()))
         updateGloballyFocusedTaskId(TASK_ID)
         assertThat(viewModel.isVisible).isTrue()
 
@@ -397,7 +422,7 @@ class AmbientCueViewModelTest {
     @Test
     fun taskChange_whenExpanded_becomesInvisibleAndCollapses() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action", taskId = TASK_ID)))
+        updateActions(listOf(createMockAction()))
         updateGloballyFocusedTaskId(TASK_ID)
         viewModel.expand()
         assertThat(viewModel.isVisible).isTrue()
@@ -415,7 +440,7 @@ class AmbientCueViewModelTest {
     fun desktopFormFactor_usesDesktopLayout() = runTest {
         setupViewModel(isDesktopFormFactor = true)
 
-        updateActions(listOf(createMockAction("Action", taskId = TASK_ID)))
+        updateActions(listOf(createMockAction()))
         updateGloballyFocusedTaskId(TASK_ID)
 
         assertThat(viewModel.pillStyle).isEqualTo(PillStyleViewModel.DesktopPillStyle)
@@ -490,19 +515,11 @@ class AmbientCueViewModelTest {
     fun onPillClicked_oneTapEnabledAndSingleAction_invokesOnPerformActionWithDelay() = runTest {
         setupViewModel()
         var actionPerformed = false
-        val action =
-            ActionModel(
-                icon = mockIconModel,
-                label = "Action",
-                onPerformAction = { actionPerformed = true },
-                onPerformSecondaryAction = {},
-                taskId = TASK_ID,
-                actionType = "ma",
-                isEnabledWithImeVisible = false,
-                attribution = null,
-                oneTapEnabled = true,
-                oneTapDelayMs = 100L,
-            )
+        val action = createMockAction(
+            onPerformAction = { actionPerformed = true },
+            oneTapEnabled = true,
+            oneTapDelayMs = 100L,
+        )
         updateActions(listOf(action))
 
         viewModel.onPillClicked(oneTapEnabled = true)
@@ -522,18 +539,12 @@ class AmbientCueViewModelTest {
     fun onPillClicked_richCardActionPresent_invokesOnTriggerAndExpands() = runTest {
         setupViewModel()
         var triggerPerformed = false
-        val richCardAction =
-            ActionModel(
-                icon = mockIconModel,
-                label = "Rich Card",
-                onPerformAction = { triggerPerformed = true }, // onTrigger calls onPerformAction
-                onPerformSecondaryAction = {},
-                taskId = TASK_ID,
-                actionType = "richcard",
-                isEnabledWithImeVisible = false,
-                attribution = null,
-                oneTapDelayMs = 200L,
-            )
+        val richCardAction = createMockAction(
+            label = "Rich Card",
+            actionType = "richcard",
+            onPerformAction = { triggerPerformed = true }, // onTrigger calls onPerformAction
+            oneTapDelayMs = 200L,
+        )
         updateActions(listOf(richCardAction))
 
         viewModel.onPillClicked(oneTapEnabled = false)
@@ -549,19 +560,11 @@ class AmbientCueViewModelTest {
     fun onPillClicked_cancelClick_cancelsAction() = runTest {
         setupViewModel()
         var actionPerformed = false
-        val action =
-            ActionModel(
-                icon = mockIconModel,
-                label = "Action",
-                onPerformAction = { actionPerformed = true },
-                onPerformSecondaryAction = {},
-                taskId = TASK_ID,
-                actionType = "ma",
-                isEnabledWithImeVisible = false,
-                attribution = null,
-                oneTapEnabled = true,
-                oneTapDelayMs = 100L,
-            )
+        val action = createMockAction(
+            onPerformAction = { actionPerformed = true },
+            oneTapEnabled = true,
+            oneTapDelayMs = 100L,
+        )
         updateActions(listOf(action))
 
         viewModel.onPillClicked(oneTapEnabled = true)
@@ -625,7 +628,7 @@ class AmbientCueViewModelTest {
     @Test
     fun close_resetsExpandedState() = runTest {
         setupViewModel()
-        updateActions(listOf(createMockAction("Action")))
+        updateActions(listOf(createMockAction()))
         viewModel.expand()
         assertThat(viewModel.isExpanded).isTrue()
 
@@ -637,7 +640,7 @@ class AmbientCueViewModelTest {
     @Test
     fun onPillClicked_defaultBehavior_expands() = runTest {
         setupViewModel()
-        val action = createMockAction("Action")
+        val action = createMockAction()
         updateActions(listOf(action))
 
         viewModel.onPillClicked(oneTapEnabled = false)
@@ -653,7 +656,7 @@ class AmbientCueViewModelTest {
         val mockPublishedInsight = mock(PublishedContextInsight::class.java)
         val mockRenderToken = mock(RenderToken::class.java)
         val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
-        val activeActions = AmbientCueActions(listOf(createMockAction("Action")), loggingContext)
+        val activeActions = AmbientCueActions(listOf(createMockAction()), loggingContext)
 
         // Dispatch active actions (starts session)
         actionsRef.dispatchValue(activeActions)
@@ -713,5 +716,7 @@ class AmbientCueViewModelTest {
     companion object {
         private const val TASK_ID = 123
         private const val OTHER_TASK_ID = 456
+        private const val ACTION = "Action"
+        private const val TEST_HINT = "test_hint"
     }
 }

@@ -29,6 +29,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.jank.Cuj
 import com.android.launcher3.Flags.enableHomeTaskDismissHandling
+import com.android.launcher3.Flags.enableImprovedRecentsLifecycle
 import com.android.launcher3.PagedView
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackground
@@ -1014,6 +1015,9 @@ constructor(
 
                 // Remove dismissed task.
                 removeViewInLayout(dismissedTaskView)
+                if (enableImprovedRecentsLifecycle() && dismissedTaskView != null) {
+                    clearAndRecycleTaskView(dismissedTaskView)
+                }
                 mTopRowIdSet.remove(dismissedTaskViewId)
 
                 // Update the UI after removal and snap to page.

@@ -21,6 +21,7 @@ import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 import static android.widget.Toast.LENGTH_SHORT;
+
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.EMPHASIZED;
@@ -188,7 +189,10 @@ import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.shared.startingsurface.SplashScreenExitAnimationUtils;
+
 import com.google.android.msdl.data.model.MSDLToken;
+
+import kotlin.Unit;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -200,8 +204,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
-
-import kotlin.Unit;
 
 /**
  * Handles the navigation gestures when Launcher is the default home activity.
@@ -798,7 +800,8 @@ public abstract class AbsSwipeUpHandler<
 
     protected void notifyGestureAnimationStartToRecents() {
         int[] splitTaskIds = mIsSwipeForSplit
-                ? TopTaskTracker.INSTANCE.get(mContext).getRunningSplitTaskIds()
+                ? TopTaskTracker.INSTANCE.get(mContext).getRunningSplitTaskIds(
+                        mGestureState.getDisplayId())
                 : null;
         GroupedTaskInfo groupedTaskInfo =
                 mGestureState.getRunningTask().getPlaceholderGroupedTaskInfo(splitTaskIds);
@@ -2764,7 +2767,8 @@ public abstract class AbsSwipeUpHandler<
                             .setAlpha(0f)
                             .build();
             tx.setShouldDisableCanAffectSystemUiFlags(false);
-            int[] taskIds = TopTaskTracker.INSTANCE.get(mContext).getRunningSplitTaskIds();
+            int[] taskIds = TopTaskTracker.INSTANCE.get(mContext).getRunningSplitTaskIds(
+                    mGestureState.getDisplayId());
             for (int taskId : taskIds) {
                 mRecentsAnimationController.setFinishTaskTransaction(taskId,
                         tx, null /* overlay */);

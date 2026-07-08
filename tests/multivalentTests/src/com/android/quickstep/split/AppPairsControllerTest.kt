@@ -117,6 +117,7 @@ class AppPairsControllerTest {
         whenever(mockAppPairIcon.display).thenReturn(mockDisplay)
         whenever(mockDisplay.displayId).thenReturn(DEFAULT_DISPLAY)
         doReturn(mockTopTaskTracker).whenever(spyAppPairsController).topTaskTracker
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any())).thenReturn(intArrayOf())
         whenever(mockTopTaskTracker.getCachedTopTask(any(), any())).thenReturn(mockCachedTaskInfo)
         whenever(mockTask1.getKey()).thenReturn(mockTaskKey1)
         whenever(mockTask2.getKey()).thenReturn(mockTaskKey2)
@@ -216,7 +217,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 1 and 2 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(1, 2).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(1, 2).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(
@@ -240,7 +242,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 1 and 3 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(1, 3).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(1, 3).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(
@@ -264,7 +267,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 3 and 1 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(3, 1).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(3, 1).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(
@@ -288,7 +292,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 2 and 3 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(2, 3).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(2, 3).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(
@@ -312,7 +317,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 3 and 2 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(3, 2).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(3, 2).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(
@@ -336,7 +342,8 @@ class AppPairsControllerTest {
         whenever(mockTaskKey1.getId()).thenReturn(1)
         whenever(mockTaskKey2.getId()).thenReturn(2)
         // ... with apps 3 and 4 already on screen
-        whenever(mockTopTaskTracker.runningSplitTaskIds).thenReturn(arrayListOf(3, 4).toIntArray())
+        whenever(mockTopTaskTracker.getRunningSplitTaskIds(any()))
+            .thenReturn(arrayListOf(3, 4).toIntArray())
 
         // Trigger app pair launch, capture and run callback from findLastActiveTasksAndRunCallback
         spyAppPairsController.handleAppPairLaunchInApp(

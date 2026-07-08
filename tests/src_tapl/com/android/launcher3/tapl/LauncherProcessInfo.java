@@ -434,7 +434,11 @@ public final class LauncherProcessInfo {
         getTestInfo(TestProtocol.REQUEST_UNSTASH_BUBBLE_BAR_IF_STASHED);
     }
 
-    boolean isTaskbarShownOnHome() {
+    /**
+     * Whether the desktop/freeform mode taskbar is configured to stay permanently visible
+     * behind windows on home.
+     */
+    public boolean isDesktopTaskbarShown() {
         return getTestInfo(TestProtocol.REQUEST_TASKBAR_SHOWN_ON_HOME,
                 String.valueOf(mDisplayId)).getBoolean(
                 TEST_INFO_RESPONSE_FIELD);
