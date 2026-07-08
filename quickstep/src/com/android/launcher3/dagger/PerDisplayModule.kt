@@ -19,6 +19,7 @@ package com.android.launcher3.dagger
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Display
 import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -36,12 +37,12 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.app.displaylib.createDisplayLibComponent
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.BackgroundContext
-import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.concurrent.annotations.UiContext
 import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.launcher3.util.LooperExecutor
+import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
@@ -85,16 +86,19 @@ object PerDisplayObjectsModule {
     @Provides
     @PerDisplaySingleton
     @WindowContext
-    fun provideWindowContext(
-        @ApplicationContext context: Context,
-        display: Display,
-        @Ui mainExecutor: LooperExecutor,
-    ): Context {
-        // TODO(b/525532382): Temporary fix to avoid CalledFromWrongThreadException by blocking
-        //  the taskbar UI thread. Proper decoupling is planned in future changes.
-        return mainExecutor.executeSynchronously {
-            context.createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
+    fun provideWindowContext(@ApplicationContext context: Context, display: Display): Context {
+        // WindowContext creation associates its internal token client and callback dispatching
+        // with the calling thread's Looper.
+        // Since RecentsWindowManager UI views are created and updated on the main thread,
+        // receiving configuration callbacks on a background thread (such as TASKBAR_UI_THREAD)
+        // would lead to CalledFromWrongThreadExceptions.
+        // Therefore, we enforce that this context is always created on the main thread. Access from
+        // background threads (such as TASKBAR_UI_THREAD) is not allowed and should be dispatched
+        // to the main thread instead.
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "RecentsWindowContext must be created on the main thread"
         }
+        return context.createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
     }
 
     @Provides
@@ -163,6 +167,13 @@ object PerDisplayRepositoriesModule {
             objectGetter = { it.recentsWindowManager },
             optionalObjectGetter = { it.fallbackWindowInterface.createdContainer },
         )
+
+    @Provides
+    @LauncherAppSingleton
+    fun provideFallbackWindowInterfaceRepo(
+        repositoryFactory: PerDisplayComponentRepository.Factory<FallbackWindowInterface>
+    ): PerDisplayRepository<FallbackWindowInterface> =
+        repositoryFactory.create("FallbackWindowInterfaceRepo") { it.fallbackWindowInterface }
 
     @Provides
     @LauncherAppSingleton
