@@ -85,6 +85,7 @@ import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory;
 import com.android.launcher3.widget.custom.CustomWidgetManager;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
 import com.android.launcher3.widgetpicker.WidgetPickerComposeWrapper;
+import com.android.launcher3.widgetpicker.datasource.WidgetCreatorAppPackageProvider;
 
 import dagger.BindsInstance;
 
@@ -102,6 +103,8 @@ public interface LauncherBaseAppComponent {
     DaggerSingletonTracker getDaggerSingletonTracker();
     ApiWrapper getApiWrapper();
     CustomWidgetManager getCustomWidgetManager();
+    /** Returns the {@link WidgetCreatorAppPackageProvider} instance. */
+    WidgetCreatorAppPackageProvider getWidgetCreatorAppPackageProvider();
     DynamicResource getDynamicResource();
     InstallSessionHelper getInstallSessionHelper();
     ItemInstallQueue getItemInstallQueue();
