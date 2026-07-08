@@ -18,7 +18,7 @@ package com.android.launcher3.allapps.edu.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
@@ -64,7 +64,7 @@ fun ShapedBackgroundWithGestureTrace(
     Box(
         modifier =
             modifier
-                .size(ShapedBackgroundDimens.Size)
+                .requiredSize(ShapedBackgroundDimens.Size)
                 .graphicsLayer {
                     rotationZ = backgroundShapeRotation
                     alpha = backgroundShapeAlpha
