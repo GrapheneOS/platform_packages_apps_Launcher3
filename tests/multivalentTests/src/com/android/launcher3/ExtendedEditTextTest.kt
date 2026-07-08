@@ -321,8 +321,6 @@ class ExtendedEditTextTest {
         private val lifecycleRegistry = LifecycleRegistry(this)
         private val savedStateRegistryController = SavedStateRegistryController.create(this)
 
-        override fun asContext(): Context = this
-
         init {
             savedStateRegistryController.performAttach()
             savedStateRegistryController.performRestore(null)

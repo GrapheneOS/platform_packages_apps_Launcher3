@@ -28,6 +28,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.util.TaskbarAsyncAnimator;
@@ -35,27 +36,29 @@ import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.FallbackActivityInterface;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.RecentsAnimationCallbacks;
+import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.fallback.RecentsState;
+import com.android.quickstep.views.RecentsViewContainer;
 
 import java.io.PrintWriter;
 
 /**
  * A data source which integrates with the fallback RecentsActivity instance (for 3P launchers).
+ * @param <T> The type of the RecentsViewContainer that will handle Recents state changes.
  */
-public class FallbackTaskbarUIController extends TaskbarUIController {
+public class FallbackTaskbarUIController
+        <T extends RecentsViewContainer & StatefulContainer<RecentsState>>
+        extends TaskbarUIController {
 
-    private final TaskbarRecentsViewContainerInteractor mRecentsContainerInteractor;
+    private final T mRecentsContainer;
 
     private @Nullable RecentsViewInteractor mRecentsViewInteractor;
 
     private final StateManager.StateListener<RecentsState> mStateListener =
-            new StateManager.StateListener<>() {
+            new StateManager.StateListener<RecentsState>() {
                 @Override
                 public void onStateTransitionStart(RecentsState toState) {
                     getTaskbarUiThread().execute(() -> {
-                        if (mControllers == null) {
-                            return;
-                        }
                         animateToRecentsState(toState);
 
                         RecentsViewInteractor recentsViewInteractor = getRecentsViewInteractor();
@@ -72,9 +75,6 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
                 @Override
                 public void onStateTransitionComplete(RecentsState finalState) {
                     getTaskbarUiThread().execute(() -> {
-                        if (mControllers == null) {
-                            return;
-                        }
                         // TODO(b/268120202) Taskbar shows up on 3P home, currently we don't go to
                         //  overview from 3P home. Either implement that or it'll change w/
                         //  contextual?
@@ -93,29 +93,22 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
                 }
             };
 
-    public FallbackTaskbarUIController(
-            TaskbarRecentsViewContainerInteractor recentsContainerInteractor) {
-        mRecentsContainerInteractor = recentsContainerInteractor;
+    public FallbackTaskbarUIController(T recentsContainer) {
+        mRecentsContainer = recentsContainer;
     }
 
     @Override
     protected void init(TaskbarControllers taskbarControllers) {
         super.init(taskbarControllers);
-        mRecentsContainerInteractor.setTaskbarInteractor(new TaskbarInteractor(this));
-        mRecentsContainerInteractor.addRecentsStateListener(mStateListener);
-        RecentsState currentState = mRecentsContainerInteractor.getCurrentState();
-        if (currentState != null) {
-            updateStashControllerState(currentState);
-            mControllers.taskbarStashController.applyState(0);
-        }
+        mRecentsContainer.setTaskbarInteractor(new TaskbarInteractor(this));
+        mRecentsContainer.getStateManager().addStateListener(mStateListener);
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        mRecentsContainerInteractor.setTaskbarInteractor(null);
-        mRecentsContainerInteractor.removeRecentsStateListener(mStateListener);
-        mRecentsContainerInteractor.onDestroy();
+        mRecentsContainer.setTaskbarInteractor(null);
+        mRecentsContainer.getStateManager().removeStateListener(mStateListener);
     }
 
     @Nullable
@@ -142,26 +135,22 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
         }
     }
 
-    private void updateStashControllerState(RecentsState toState) {
-        // Force stash taskbar (disallow unstashing) when:
-        // - only if we are on primary display.
-        // - in a 3P launcher or overview task.
-        boolean forceStash = mControllers.taskbarActivityContext.isPrimaryDisplay()
-                && isIn3pHomeOrRecents();
-        TaskbarStashController stashController = mControllers.taskbarStashController;
-        // Set both FLAG_IN_STASHED_LAUNCHER_STATE and FLAG_IN_APP to ensure the state is respected.
-        // For all other states, just use the current stashed-in-app setting (e.g. if long clicked).
-        stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, forceStash);
-        stashController.updateStateForFlag(FLAG_IN_APP, !forceStash);
-    }
-
     /**
      * Creates an animation to animate the taskbar for the given state (but does not start it).
      * Currently this animation just force stashes the taskbar in Overview.
      */
     private Animator createAnimToRecentsState(RecentsState toState, long duration) {
-        updateStashControllerState(toState);
-        return mControllers.taskbarStashController.createApplyStateAnimator(duration);
+        // Force stash taskbar (disallow unstashing) when:
+        // - only if we are on primary display.
+        // - in a 3P launcher or overview task.
+        boolean forceStash = mControllers.taskbarActivityContext.isPrimaryDisplay()
+                && isOnHomeScreen();
+        TaskbarStashController stashController = mControllers.taskbarStashController;
+        // Set both FLAG_IN_STASHED_LAUNCHER_STATE and FLAG_IN_APP to ensure the state is respected.
+        // For all other states, just use the current stashed-in-app setting (e.g. if long clicked).
+        stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, forceStash);
+        stashController.updateStateForFlag(FLAG_IN_APP, !forceStash);
+        return stashController.createApplyStateAnimator(duration);
     }
 
     private void animateToRecentsState(RecentsState toState) {
@@ -174,31 +163,32 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
 
     @Override
     public @Nullable RecentsViewInteractor getRecentsViewInteractor() {
-        mRecentsViewInteractor = mRecentsContainerInteractor
-                .getRecentsViewInteractor(mRecentsViewInteractor);
+        mRecentsViewInteractor = mRecentsContainer.getRecentsViewInteractor(mRecentsViewInteractor);
         return mRecentsViewInteractor;
     }
 
     @Override
     public SplitPositionOption getSupportedSplitPosition() {
         // Split from Taskbar is not supported in fallback launcher, so return empty stream
-        if (isIn3pHomeOrRecents()) return null;
+        if (isOnHomeScreen()) return null;
         return super.getSupportedSplitPosition();
     }
 
-    private boolean isIn3pHomeOrRecents() {
-        return mRecentsContainerInteractor.isIn3pHomeOrRecents();
+    @Override
+    public boolean isOnHomeScreen() {
+        TopTaskTracker.CachedTaskInfo topTask = TopTaskTracker.INSTANCE
+                .get(mControllers.taskbarActivityContext).getCachedTopTask(true,
+                        mRecentsContainer.asContext().getDisplayId());
+        return topTask.isHomeTask() || topTask.isRecentsTask();
     }
 
     protected boolean isInOverviewUi() {
-        return mRecentsContainerInteractor.getCurrentState() != null
-                && mRecentsContainerInteractor.getCurrentState().isRecentsViewVisible();
+        return mRecentsContainer.getStateManager().getState().isRecentsViewVisible();
     }
 
     @Override
     protected String getTaskbarUIControllerName() {
-        return "FallbackTaskbarUIController<"
-                + mRecentsContainerInteractor.getContainerSimpleName() + ">";
+        return "FallbackTaskbarUIController<" + mRecentsContainer.getClass().getSimpleName() + ">";
     }
 
     @Override
@@ -206,6 +196,6 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
         super.dumpLogs(prefix, pw);
 
         pw.println(String.format("%s\tRecentsState=%s", prefix,
-                mRecentsContainerInteractor.getCurrentState()));
+                mRecentsContainer.getStateManager().getState()));
     }
 }

@@ -24,7 +24,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.quickstep.RecentsActivity
-import com.android.quickstep.TopTaskTracker
 import com.android.quickstep.fallback.RecentsState
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
@@ -32,10 +31,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
-import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -46,43 +42,17 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
-    lateinit var fallbackTaskbarUIController: FallbackTaskbarUIController
+    lateinit var fallbackTaskbarUIController: FallbackTaskbarUIController<RecentsActivity>
     lateinit var stateListener: StateManager.StateListener<RecentsState>
 
-    private val recentsActivity: RecentsActivity =
-        mock(
-            defaultAnswer = { invocation ->
-                if (invocation.method.name == "asContext") {
-                    invocation.mock
-                } else {
-                    Mockito.RETURNS_DEFAULTS.answer(invocation)
-                }
-            }
-        )
-    private val stateManager: StateManager<RecentsState, RecentsActivity> = mock {
-        on { state } doReturn RecentsState.DEFAULT
-    }
+    private val recentsActivity: RecentsActivity = mock()
+    private val stateManager: StateManager<RecentsState, RecentsActivity> = mock()
 
     @Before
     override fun setup() {
         super.setup()
-        doReturn(stateManager).whenever(recentsActivity).stateManager
-        val cachedTaskInfo: TopTaskTracker.CachedTaskInfo = mock {
-            on { isHomeTask } doReturn false
-            on { isRecentsTask } doReturn false
-        }
-        val topTaskTrackerMock: TopTaskTracker = mock {
-            on { getCachedTopTask(any<Boolean>(), any<Int>()) } doReturn cachedTaskInfo
-        }
-        val interactor =
-            TaskbarRecentsViewContainerInteractor(
-                null,
-                recentsActivity,
-                mock(),
-                { it.run() },
-                topTaskTrackerMock,
-            )
-        fallbackTaskbarUIController = FallbackTaskbarUIController(interactor)
+        whenever(recentsActivity.stateManager).thenReturn(stateManager)
+        fallbackTaskbarUIController = FallbackTaskbarUIController(recentsActivity)
         taskbarControllers.uiController = fallbackTaskbarUIController
 
         // Capture registered state listener to send events to in our tests
@@ -136,46 +106,5 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
             // verify split selection enabled
             assertThat(fallbackTaskbarUIController.allowInitialSplitSelection).isFalse()
         }
-    }
-
-    @Test
-    fun init_withCurrentState_updatesStashState() {
-        verify(taskbarStashController)
-            .updateStateForFlag(
-                TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE.toLong(),
-                false,
-            )
-        verify(taskbarStashController)
-            .updateStateForFlag(TaskbarStashController.FLAG_IN_APP.toLong(), true)
-        verify(taskbarStashController).applyState(0)
-    }
-
-    @Test
-    fun init_withCurrentState_forceStash_updatesStashState() {
-        whenever(taskbarActivityContext.isPrimaryDisplay).thenReturn(true)
-        val homeTask: TopTaskTracker.CachedTaskInfo = mock { on { isHomeTask } doReturn true }
-        val topTaskTrackerMock: TopTaskTracker = mock {
-            on { getCachedTopTask(any<Boolean>(), any<Int>()) } doReturn homeTask
-        }
-        val interactor =
-            TaskbarRecentsViewContainerInteractor(
-                null,
-                recentsActivity,
-                mock(),
-                { it.run() },
-                topTaskTrackerMock,
-            )
-        val controller = FallbackTaskbarUIController(interactor)
-        Mockito.reset(taskbarStashController)
-        controller.init(taskbarControllers)
-
-        verify(taskbarStashController)
-            .updateStateForFlag(
-                TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE.toLong(),
-                true,
-            )
-        verify(taskbarStashController)
-            .updateStateForFlag(TaskbarStashController.FLAG_IN_APP.toLong(), false)
-        verify(taskbarStashController).applyState(0)
     }
 }
