@@ -424,7 +424,11 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
                 && enableHomeAsDefaultDeskForRecents();
     }
 
-    private static boolean isHomeTask(TaskInfo task) {
+    /**
+     * Returns true if the evaluated task is home task.
+     * @param task task to be evaluated
+     */
+    public static boolean isHomeTask(TaskInfo task) {
         return task != null && task.configuration.windowConfiguration
                 .getActivityType() == ACTIVITY_TYPE_HOME;
     }

@@ -50,7 +50,6 @@ import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.split.SplitSelectStateController;
 import com.android.quickstep.util.SurfaceTransactionApplier;
-import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 
 import kotlin.Unit;
@@ -258,11 +257,6 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
         SplitSelectStateController splitSelectStateController = getSplitSelectStateController();
         return splitSelectStateController == null
                 || !splitSelectStateController.isSplitSelectActive();
-    }
-
-    @Override
-    public void onGestureAnimationStart(GroupedTaskInfo groupedTaskInfo) {
-        super.onGestureAnimationStart(groupedTaskInfo);
     }
 
     @Override
