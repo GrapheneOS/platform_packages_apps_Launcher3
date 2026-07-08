@@ -107,7 +107,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public static final int FLAG_STASHED_IN_APP_SETUP = 1 << 2; // setup wizard and AllSetActivity
     public static final int FLAG_STASHED_IME = 1 << 3; // IME is visible
     public static final int FLAG_IN_STASHED_LAUNCHER_STATE = 1 << 4;
-    public static final int FLAG_STASHED_IN_TASKBAR_ALL_APPS = 1 << 5; // All apps is visible.
+    // All apps is visible in transient taskbar.
+    public static final int FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS = 1 << 5;
     public static final int FLAG_IN_SETUP = 1 << 6; // In the Setup Wizard
     public static final int FLAG_STASHED_SMALL_SCREEN = 1 << 7; // phone screen gesture nav, stashed
     public static final int FLAG_STASHED_IN_APP_AUTO = 1 << 8; // Autohide.
@@ -131,6 +132,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     // The device is considered in-app, but home is visible behind desktop windows. Expected to only
     // be set when in desktop mode.
     public static final int FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP = 1 << 20;
+    // All apps is visible in desktop taskbar.
+    public static final int FLAG_IN_DESKTOP_TASKBAR_ALL_APPS = 1 << 21;
 
     // If any of these flags are enabled, isInApp should return true.
     private static final int FLAGS_IN_APP = FLAG_IN_APP | FLAG_IN_SETUP
@@ -138,7 +141,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     // If we're in an app and any of these flags are enabled, taskbar should be stashed.
     private static final int FLAGS_STASHED_IN_APP = FLAG_STASHED_IN_APP_SYSUI
-            | FLAG_STASHED_IN_APP_SETUP | FLAG_STASHED_IN_TASKBAR_ALL_APPS
+            | FLAG_STASHED_IN_APP_SETUP | FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS
             | FLAG_STASHED_SMALL_SCREEN | FLAG_STASHED_IN_APP_AUTO | FLAG_STASHED_IME;
 
     // If we're in overview and any of these flags are enabled, taskbar should be stashed.
@@ -149,12 +152,15 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     // height. This way the reported insets are consistent even during transitions out of the app.
     // Currently any flag that causes us to stash in an app is included, except for IME or All Apps
     // since those cover the underlying app anyway and thus the app shouldn't change insets.
-    private static final int FLAGS_REPORT_STASHED_INSETS_TO_APP = FLAGS_STASHED_IN_APP
-            & ~FLAG_STASHED_IME & ~FLAG_STASHED_IN_TASKBAR_ALL_APPS & ~FLAG_STASHED_IN_APP_SYSUI;
+    private static final int FLAGS_REPORT_STASHED_INSETS_TO_APP =
+            FLAGS_STASHED_IN_APP
+                    & ~FLAG_STASHED_IME
+                    & ~FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS
+                    & ~FLAG_STASHED_IN_APP_SYSUI;
 
     // If any of these flags are enabled, the taskbar must be stashed.
     private static final int FLAGS_FORCE_STASHED = FLAG_STASHED_SYSUI | FLAG_STASHED_DEVICE_LOCKED
-            | FLAG_STASHED_IN_TASKBAR_ALL_APPS | FLAG_STASHED_SMALL_SCREEN
+            | FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS | FLAG_STASHED_SMALL_SCREEN
             | FLAG_STASHED_FOR_BUBBLES | FLAG_STASHED_BUBBLE_BAR_ON_PHONE;
 
     /**
@@ -357,6 +363,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     && !hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)
                     && (hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD)
                     || hasAnyFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD))) {
+                return false;
+            }
+
+            // Taskbar should remain unstashed whenever All Apps is presented as a floating sheet.
+            if (hasAnyFlag(flags, FLAG_IN_DESKTOP_TASKBAR_ALL_APPS)) {
                 return false;
             }
 
@@ -1921,8 +1932,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         appendFlag(sj, flags, FLAG_STASHED_IN_APP_SETUP, "FLAG_STASHED_IN_APP_SETUP");
         appendFlag(sj, flags, FLAG_STASHED_IME, "FLAG_STASHED_IN_APP_IME");
         appendFlag(sj, flags, FLAG_IN_STASHED_LAUNCHER_STATE, "FLAG_IN_STASHED_LAUNCHER_STATE");
-        appendFlag(sj, flags, FLAG_STASHED_IN_TASKBAR_ALL_APPS,
-                "FLAG_STASHED_IN_TASKBAR_ALL_APPS");
+        appendFlag(sj, flags, FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS,
+                "FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS");
+        appendFlag(sj, flags, FLAG_IN_DESKTOP_TASKBAR_ALL_APPS,
+                "FLAG_IN_DESKTOP_TASKBAR_ALL_APPS");
         appendFlag(sj, flags, FLAG_IN_SETUP, "FLAG_IN_SETUP");
         appendFlag(sj, flags, FLAG_STASHED_IN_APP_AUTO, "FLAG_STASHED_IN_APP_AUTO");
         appendFlag(sj, flags, FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP,

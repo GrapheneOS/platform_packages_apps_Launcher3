@@ -15,7 +15,8 @@
  */
 package com.android.launcher3.taskbar.allapps;
 
-import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_TASKBAR_ALL_APPS;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_DESKTOP_TASKBAR_ALL_APPS;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
 import android.view.View;
@@ -94,10 +95,7 @@ final class TaskbarAllAppsViewController {
     }
 
     private void setUpTaskbarStashing() {
-        if (mContext.isTransientTaskbar()) {
-            mTaskbarStashController.updateStateForFlag(FLAG_STASHED_IN_TASKBAR_ALL_APPS, true);
-            mTaskbarStashController.applyState();
-        }
+        updateTaskbarStashingFlag(true);
 
         Optional.ofNullable(mTaskbarSharedState).ifPresent(s -> s.allAppsVisible = true);
         mNavbarButtonsViewController.setSlideInViewVisible(true);
@@ -107,11 +105,16 @@ final class TaskbarAllAppsViewController {
             AbstractFloatingView.closeOpenContainer(
                     mContext, AbstractFloatingView.TYPE_ACTION_POPUP);
 
-            if (mContext.isTransientTaskbar()) {
-                mTaskbarStashController.updateStateForFlag(FLAG_STASHED_IN_TASKBAR_ALL_APPS, false);
-                mTaskbarStashController.applyState();
-            }
+            updateTaskbarStashingFlag(false);
         });
+    }
+
+    private void updateTaskbarStashingFlag(boolean allAppsOpened) {
+        int flag = mContext.isTransientTaskbar()
+                ? FLAG_STASHED_IN_TRANSIENT_TASKBAR_ALL_APPS
+                : FLAG_IN_DESKTOP_TASKBAR_ALL_APPS;
+        mTaskbarStashController.updateStateForFlag(flag, allAppsOpened);
+        mTaskbarStashController.applyState();
     }
 
     private void updateAllAppsButtonState(boolean active) {
