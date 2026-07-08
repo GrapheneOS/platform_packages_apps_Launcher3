@@ -50,8 +50,8 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WIDG
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.organizer.ui.view.OrganizerActivity
 import com.android.launcher3.organizer.ui.view.FolderCreatorActivity
+import com.android.launcher3.organizer.ui.view.OrganizerActivity
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
@@ -92,7 +92,8 @@ object WorkspaceLongPressOptions {
     }
 
     private fun MutableList<PopupData>.addCreateCustomWidgetOption(ctx: Context) {
-        val componentName = WidgetCreatorAppPackageProvider.INSTANCE.get(ctx)?.get() ?: return
+        val componentName =
+            WidgetCreatorAppPackageProvider.INSTANCE.get(ctx)?.componentChanges?.value ?: return
         val pkgName = componentName.packageName
 
         add(

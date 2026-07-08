@@ -16,14 +16,11 @@
 
 package com.android.launcher3.widgetpicker.datasource
 
-import android.annotation.AnyThread
 import android.annotation.WorkerThread
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Looper
-import com.android.launcher3.BuildConfig
+import android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority
 import com.android.launcher3.dagger.ApplicationContext
@@ -32,7 +29,9 @@ import com.android.launcher3.dagger.LauncherBaseAppComponent
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
+import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
+import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SimpleBroadcastReceiver
 import com.google.common.annotations.VisibleForTesting
 import javax.annotation.concurrent.ThreadSafe
@@ -41,14 +40,8 @@ import javax.inject.Inject
 /** Data source for fetching the information about the activity for creating custom widgets. */
 @ThreadSafe
 interface WidgetCreatorAppPackageProvider {
-    /**
-     * Returns the [ComponentName] of the activity for creating custom widgets, or `null` if none is
-     * available or configured.
-     *
-     * This method returns a cached value in `O(1)` time and does not perform synchronous Binder IPC
-     * calls, making it safe to call from the UI (Main) thread.
-     */
-    @AnyThread fun get(): ComponentName?
+    /** Stream of [ComponentName] updates dispatched whenever the [ComponentName] changes. */
+    val componentChanges: ListenableRef<ComponentName?>
 
     companion object {
         @JvmField
@@ -63,20 +56,25 @@ class WidgetCreatorAppPackageProviderImpl
 @Inject
 constructor(
     @param:ApplicationContext private val appContext: Context,
-    tracker: DaggerSingletonTracker?,
+    tracker: DaggerSingletonTracker,
     @LightweightBackground(LightweightBackgroundPriority.UI) private val bgExecutor: LooperExecutor,
 ) : WidgetCreatorAppPackageProvider {
 
-    @VisibleForTesting constructor(appContext: Context) : this(appContext, null, UI_HELPER_EXECUTOR)
+    @VisibleForTesting
+    constructor(
+        appContext: Context,
+        tracker: DaggerSingletonTracker,
+    ) : this(appContext, tracker, UI_HELPER_EXECUTOR)
 
-    @Volatile private var cachedComponentName: ComponentName? = null
-    @Volatile private var isLoaded = false
+    private val _componentChanges = MutableListenableRef<ComponentName?>(null)
+    override val componentChanges: ListenableRef<ComponentName?> = _componentChanges
 
     /**
-     * Broadcast receiver that keeps [cachedComponentName] updated across app installs/removals and
+     * Broadcast receiver that keeps [componentChanges] updated across app installs/removals and
      * performs the initial background pre-fetching via [completionCallback] on [bgExecutor].
      */
-    private val receiver =
+    @VisibleForTesting
+    val receiver =
         SimpleBroadcastReceiver(appContext, bgExecutor) { reload() }
             .register(
                 SimpleBroadcastReceiver.packageFilter(
@@ -95,23 +93,11 @@ constructor(
     @WorkerThread
     private fun reload() {
         val packageManager = appContext.packageManager
-        val flags = if (BuildConfig.IS_STUDIO_BUILD) 0 else PackageManager.MATCH_SYSTEM_ONLY
-        val resolveInfos = packageManager.queryIntentActivities(Intent(WIDGET_CREATE_ACTION), flags)
+        val resolveInfos =
+            packageManager.queryIntentActivities(Intent(WIDGET_CREATE_ACTION), MATCH_SYSTEM_ONLY)
         val activityInfo = resolveInfos.firstOrNull { it.activityInfo != null }?.activityInfo
-        cachedComponentName = activityInfo?.let { ComponentName(it.packageName, it.name) }
-        isLoaded = true
-    }
-
-    @AnyThread
-    override fun get(): ComponentName? {
-        if (!isLoaded || cachedComponentName == null) {
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                bgExecutor.execute { reload() }
-            } else {
-                reload()
-            }
-        }
-        return cachedComponentName
+        val componentName = activityInfo?.let { ComponentName(it.packageName, it.name) }
+        _componentChanges.dispatchValue(componentName)
     }
 
     companion object {
