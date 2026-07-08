@@ -44,6 +44,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext
+import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.quickstep.cuebar.data.CueBarPrefsImpl
@@ -206,6 +207,12 @@ class CueBarController(private val activity: TaskbarActivityContext) :
     }
 
     fun cleanUpOverlay() {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                TestProtocol.TAG_REMOVE_OBSERVER_CRASH,
+                "cleanUpOverlay: thread=${Thread.currentThread().name} stack=${TestProtocol.getStackTrace()}",
+            )
+        }
         if (::taskbarControllers.isInitialized) {
             animateStashHandleAlpha(true)
         }
@@ -222,6 +229,12 @@ class CueBarController(private val activity: TaskbarActivityContext) :
     fun onDestroy() {
         if (!cueBarAceMigration()) {
             return
+        }
+        if (TestProtocol.sDebugTracing) {
+            Log.d(
+                TestProtocol.TAG_REMOVE_OBSERVER_CRASH,
+                "CuebarController destroy: thread=${Thread.currentThread().name}",
+            )
         }
         Log.d(TAG, "CuebarController destroy")
         cleanUpOverlay()
