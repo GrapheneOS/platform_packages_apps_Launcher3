@@ -16,12 +16,14 @@
 
 package com.android.launcher3.organizer.ui.composable
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,7 +63,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,22 +131,27 @@ fun WorkspaceOrganizer(
         }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val entryProgress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        entryProgress.animateTo(
-            targetValue = 1f,
-            animationSpec =
-                tween(durationMillis = ENTRY_ANIMATION_DURATION_MS, easing = FastOutSlowInEasing),
-        )
+    val transitionState = remember {
+        MutableTransitionState(initialState = false).apply { targetState = true }
     }
+    val transition = rememberTransition(transitionState, label = "Organizer Entry")
+    val entryProgress by
+        transition.animateFloat(
+            transitionSpec = {
+                tween(durationMillis = ENTRY_ANIMATION_DURATION_MS, easing = FastOutSlowInEasing)
+            },
+            label = "Entry Progress",
+        ) { state ->
+            if (state) 1f else 0f
+        }
 
     Scaffold(
         containerColor = Color.Transparent,
         modifier =
             Modifier.fillMaxSize().graphicsLayer {
-                scaleX = MIN_SCALE + (SCALE_RANGE * entryProgress.value)
-                scaleY = MIN_SCALE + (SCALE_RANGE * entryProgress.value)
-                alpha = entryProgress.value
+                scaleX = MIN_SCALE + (SCALE_RANGE * entryProgress)
+                scaleY = MIN_SCALE + (SCALE_RANGE * entryProgress)
+                alpha = entryProgress
             },
         floatingActionButton = {
             if (uiState.pages.size > 1) {
@@ -189,7 +195,7 @@ fun WorkspaceOrganizer(
             onUnloadPageBitmap = onUnloadPageBitmap,
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
-            progress = { entryProgress.value },
+            progress = { entryProgress },
         )
     }
 
