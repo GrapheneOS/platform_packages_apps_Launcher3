@@ -369,7 +369,10 @@ constructor(
                             pinItemRequest,
                         )
                     } else {
-                        handleWidgetInteractionForExternalHost(widgetInteractionInfo)
+                        handleWidgetInteractionForExternalHost(
+                            widgetInteractionInfo,
+                            widgetPickerConfig,
+                        )
                     }
                 }
             }
@@ -445,7 +448,8 @@ constructor(
          *   the widget being added (namely [Intent.EXTRA_COMPONENT_NAME] and [Intent.EXTRA_USER].
          */
         private fun Activity.handleWidgetInteractionForExternalHost(
-            widgetInteractionInfo: WidgetInteractionInfo
+            widgetInteractionInfo: WidgetInteractionInfo,
+            widgetPickerConfig: WidgetPickerConfig,
         ) {
             when (widgetInteractionInfo) {
                 is WidgetInteractionInfo.WidgetDragInfo ->
@@ -455,13 +459,37 @@ constructor(
                     val widgetInfo = widgetInteractionInfo.widgetInfo
                     if (widgetInfo.isAppWidget()) {
                         val providerInfo = widgetInfo.appWidgetProviderInfo
-                        setResult(
-                            RESULT_OK,
-                            Intent().apply {
-                                putExtra(Intent.EXTRA_COMPONENT_NAME, providerInfo.provider)
-                                putExtra(Intent.EXTRA_USER, providerInfo.profile)
-                            },
-                        )
+                        var resultIntent = Intent().apply {
+                            putExtra(Intent.EXTRA_COMPONENT_NAME, providerInfo.provider)
+                            putExtra(Intent.EXTRA_USER, providerInfo.profile)
+                        }
+
+                        var result = Activity.RESULT_OK
+
+                        val appWidgetToBind = widgetPickerConfig.appWidgetToBind
+                        if (appWidgetToBind != null) {
+                            if (appWidgetToBind.appWidgetId !=
+                                AppWidgetManager.INVALID_APPWIDGET_ID
+                            ) {
+                                val appWidgetManager = AppWidgetManager.getInstance(this)
+                                try {
+                                    appWidgetManager.bindAppWidgetIdIfAllowed(
+                                        appWidgetToBind.appWidgetId,
+                                        providerInfo.profile,
+                                        providerInfo.provider,
+                                        appWidgetToBind.appWidgetOptions
+                                    )
+                                } catch (e: IllegalArgumentException) {
+                                    result = Activity.RESULT_CANCELED
+                                    resultIntent = Intent()
+                                }
+                            }
+                            resultIntent.putExtra(
+                                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                                appWidgetToBind.appWidgetId
+                            )
+                        }
+                        setResult(result, resultIntent)
                     } else {
                         throw IllegalStateException(
                             "AppWidgetInfo not provided for external host drag"
