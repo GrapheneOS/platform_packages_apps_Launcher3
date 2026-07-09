@@ -16,6 +16,7 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.content.ClipDescription
 import android.content.ClipDescription.MIMETYPE_UNKNOWN
 import android.content.ContentResolver
 import android.content.ContentResolver.NOTIFY_INSERT
@@ -47,8 +48,11 @@ import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATION
 import com.android.launcher3.R
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_EMPTY_BATCH
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.TRUE
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.model.ModelDbController
@@ -430,27 +434,47 @@ class HomeScreenFilesProviderTest {
         testCanCopyOrMoveToHomeScreen(
             fileOperationServiceProxyEnabled = false,
             perfMitigationsEnabled = false,
+            supportedDestination = true,
         )
         testCanCopyOrMoveToHomeScreen(
             fileOperationServiceProxyEnabled = true,
             perfMitigationsEnabled = false,
+            supportedDestination = true,
+        )
+        testCanCopyOrMoveToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = false,
+            supportedDestination = false,
         )
         testCanCopyOrMoveToHomeScreen(
             fileOperationServiceProxyEnabled = false,
             perfMitigationsEnabled = true,
+            supportedDestination = true,
         )
         testCanCopyOrMoveToHomeScreen(
             fileOperationServiceProxyEnabled = true,
             perfMitigationsEnabled = true,
+            supportedDestination = true,
+        )
+        testCanCopyOrMoveToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = true,
+            supportedDestination = false,
         )
     }
 
     private fun testCanCopyOrMoveToHomeScreen(
         fileOperationServiceProxyEnabled: Boolean,
         perfMitigationsEnabled: Boolean,
+        supportedDestination: Boolean,
     ) {
         flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
+
+        with(fileOperationServiceProxy) {
+            whenever(isEnabled).thenReturn(fileOperationServiceProxyEnabled)
+            whenever(isHomeScreenSupportedDestinationUntrusted(anyOrNull()))
+                .thenReturn(supportedDestination)
+        }
 
         val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
         val usbUri = createExternalStorageProviderUri("usb", "relativePath", "2")
@@ -458,65 +482,70 @@ class HomeScreenFilesProviderTest {
         val contentUri = createTestUri(scheme = "content", id = "4")
         val webUri = createTestUri(scheme = "https", id = "5")
 
+        // Case: Absent/empty URI list.
+        assertEquals(FALSE_EMPTY_BATCH, provider.canCopyOrMoveToHomeScreen(mock(), null))
+        assertEquals(FALSE_EMPTY_BATCH, provider.canCopyOrMoveToHomeScreen(mock(), emptyList()))
+
         // Case: Unsupported URI list.
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED,
-            provider.canCopyOrMoveToHomeScreen(null),
-        )
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED,
-            provider.canCopyOrMoveToHomeScreen(emptyList()),
-        )
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE,
-            provider.canCopyOrMoveToHomeScreen(listOf(webUri)),
-        )
+        assertThat(provider.canCopyOrMoveToHomeScreen(mock(), listOf(webUri)))
+            .isEqualTo(
+                if (!supportedDestination) FALSE_UNSUPPORTED_DESTINATION
+                else FALSE_UNSUPPORTED_SOURCE
+            )
 
         // Case: Copyable URI list.
-        assertThat(provider.canCopyOrMoveToHomeScreen(listOf(usbUri, contentUri)))
+        assertThat(provider.canCopyOrMoveToHomeScreen(mock(), listOf(usbUri, contentUri)))
             .isEqualTo(
-                if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
-                else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
+                when {
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    fileOperationServiceProxyEnabled -> TRUE
+                    else -> FALSE_UNSUPPORTED_SOURCE
+                }
             )
 
         // Case: Movable URI list.
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.TRUE,
-            provider.canCopyOrMoveToHomeScreen(listOf(espUri)),
-        )
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.TRUE,
-            provider.canCopyOrMoveToHomeScreen(listOf(espUri, mediaStoreUri)),
-        )
+        assertThat(provider.canCopyOrMoveToHomeScreen(mock(), listOf(espUri)))
+            .isEqualTo(if (!supportedDestination) FALSE_UNSUPPORTED_DESTINATION else TRUE)
+        assertThat(provider.canCopyOrMoveToHomeScreen(mock(), listOf(espUri, mediaStoreUri)))
+            .isEqualTo(if (!supportedDestination) FALSE_UNSUPPORTED_DESTINATION else TRUE)
 
         // Case: Mixed copy-/move-able URI list.
         assertThat(
                 provider.canCopyOrMoveToHomeScreen(
-                    listOf(espUri, usbUri, mediaStoreUri, contentUri)
+                    mock<ClipDescription>(),
+                    listOf(espUri, usbUri, mediaStoreUri, contentUri),
                 )
             )
             .isEqualTo(
-                if (fileOperationServiceProxyEnabled) CanCopyOrMoveToHomeScreen.TRUE
-                else CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
+                when {
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    fileOperationServiceProxyEnabled -> TRUE
+                    else -> FALSE_UNSUPPORTED_SOURCE
+                }
             )
 
         // Case: Max batch size URI list.
-        assertEquals(
-            CanCopyOrMoveToHomeScreen.TRUE,
-            provider.canCopyOrMoveToHomeScreen(
-                createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE)
-            ),
-        )
+        assertThat(
+                provider.canCopyOrMoveToHomeScreen(
+                    mock<ClipDescription>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE),
+                )
+            )
+            .isEqualTo(if (!supportedDestination) FALSE_UNSUPPORTED_DESTINATION else TRUE)
 
         // Case: Max batch size exceeded URI list.
         assertThat(
                 provider.canCopyOrMoveToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)
+                    mock<ClipDescription>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
                 )
             )
             .isEqualTo(
-                if (perfMitigationsEnabled) CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
-                else CanCopyOrMoveToHomeScreen.TRUE
+                when {
+                    perfMitigationsEnabled -> FALSE_MAX_BATCH_SIZE_EXCEEDED
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    else -> TRUE
+                }
             )
     }
 
@@ -638,7 +667,12 @@ class HomeScreenFilesProviderTest {
         val contentUri = createTestUri(scheme = "content", id = "7")
 
         // Mock file operation service proxy enablement.
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+        with(fileOperationServiceProxy) {
+            whenever(isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+            if (isFileOperationServiceProxyEnabled) {
+                whenever(isHomeScreenSupportedDestinationUntrusted(anyOrNull())).thenReturn(true)
+            }
+        }
 
         // Mock attempts to create temp directory.
         val tempDirs = mutableListOf<File>()
@@ -813,6 +847,7 @@ class HomeScreenFilesProviderTest {
             expectSuccessByUri.map(TestCase::expectSuccess),
             provider
                 .copyOrMoveToHomeScreen(
+                    mock<ClipDescription>(),
                     expectSuccessByUri.map { it.uri to extrasByUri.getValue(it.uri) },
                     relativeFolderPath,
                     metaState,
@@ -969,6 +1004,7 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyOrMoveToHomeScreen(
+                    mock<ClipDescription>(),
                     createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },
@@ -981,6 +1017,7 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyOrMoveToHomeScreen(
+                    mock<ClipDescription>(),
                     createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },
@@ -996,27 +1033,47 @@ class HomeScreenFilesProviderTest {
         testCanCopyToHomeScreen(
             fileOperationServiceProxyEnabled = false,
             perfMitigationsEnabled = false,
+            supportedDestination = true,
         )
         testCanCopyToHomeScreen(
             fileOperationServiceProxyEnabled = true,
             perfMitigationsEnabled = false,
+            supportedDestination = true,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = false,
+            supportedDestination = false,
         )
         testCanCopyToHomeScreen(
             fileOperationServiceProxyEnabled = false,
             perfMitigationsEnabled = true,
+            supportedDestination = true,
         )
         testCanCopyToHomeScreen(
             fileOperationServiceProxyEnabled = true,
             perfMitigationsEnabled = true,
+            supportedDestination = true,
+        )
+        testCanCopyToHomeScreen(
+            fileOperationServiceProxyEnabled = true,
+            perfMitigationsEnabled = true,
+            supportedDestination = false,
         )
     }
 
     private fun testCanCopyToHomeScreen(
         fileOperationServiceProxyEnabled: Boolean,
         perfMitigationsEnabled: Boolean,
+        supportedDestination: Boolean,
     ) {
         flagsRule.setFlags(perfMitigationsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_PERF_MITIGATIONS)
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(fileOperationServiceProxyEnabled)
+
+        with(fileOperationServiceProxy) {
+            whenever(isEnabled).thenReturn(fileOperationServiceProxyEnabled)
+            whenever(isHomeScreenSupportedDestinationUntrusted(anyOrNull()))
+                .thenReturn(supportedDestination)
+        }
 
         val espUri = createExternalPrimaryStorageProviderUri("relativePath", "1")
         val usbUri = createExternalStorageProviderUri("usb", "relativePath", "2")
@@ -1027,44 +1084,60 @@ class HomeScreenFilesProviderTest {
         // Case: Provider-level support.
         assertThat(provider.canCopyToHomeScreen()).isEqualTo(fileOperationServiceProxyEnabled)
 
+        // Case: Absent/empty URI list.
+        assertEquals(FALSE_EMPTY_BATCH, provider.canCopyToHomeScreen(mock(), null))
+        assertEquals(FALSE_EMPTY_BATCH, provider.canCopyToHomeScreen(mock(), emptyList()))
+
         // Case: Unsupported URI list.
-        assertEquals(CanCopyToHomeScreen.FALSE_UNSPECIFIED, provider.canCopyToHomeScreen(null))
-        assertEquals(
-            CanCopyToHomeScreen.FALSE_UNSPECIFIED,
-            provider.canCopyToHomeScreen(emptyList()),
-        )
-        assertEquals(
-            CanCopyToHomeScreen.FALSE_UNSPECIFIED,
-            provider.canCopyToHomeScreen(listOf(webUri)),
-        )
+        assertThat(provider.canCopyToHomeScreen(mock(), listOf(webUri)))
+            .isEqualTo(
+                if (!supportedDestination) FALSE_UNSUPPORTED_DESTINATION
+                else FALSE_UNSUPPORTED_SOURCE
+            )
 
         // Case: Copyable URI list.
-        assertThat(provider.canCopyToHomeScreen(listOf(espUri, usbUri, mediaStoreUri, contentUri)))
+        assertThat(
+                provider.canCopyToHomeScreen(
+                    mock<ClipDescription>(),
+                    listOf(espUri, usbUri, mediaStoreUri, contentUri),
+                )
+            )
             .isEqualTo(
-                if (fileOperationServiceProxyEnabled) CanCopyToHomeScreen.TRUE
-                else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                when {
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    fileOperationServiceProxyEnabled -> TRUE
+                    else -> FALSE_UNSUPPORTED_SOURCE
+                }
             )
 
         // Case: Max batch size URI list.
         assertThat(
-                provider.canCopyToHomeScreen(createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE))
+                provider.canCopyToHomeScreen(
+                    mock<ClipDescription>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE),
+                )
             )
             .isEqualTo(
-                if (fileOperationServiceProxyEnabled) CanCopyToHomeScreen.TRUE
-                else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                when {
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    fileOperationServiceProxyEnabled -> TRUE
+                    else -> FALSE_UNSUPPORTED_SOURCE
+                }
             )
 
         // Case: Max batch size exceeded URI list.
         assertThat(
                 provider.canCopyToHomeScreen(
-                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1)
+                    mock<ClipDescription>(),
+                    createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1),
                 )
             )
             .isEqualTo(
                 when {
-                    perfMitigationsEnabled -> CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
-                    fileOperationServiceProxyEnabled -> CanCopyToHomeScreen.TRUE
-                    else -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                    perfMitigationsEnabled -> FALSE_MAX_BATCH_SIZE_EXCEEDED
+                    !supportedDestination -> FALSE_UNSUPPORTED_DESTINATION
+                    fileOperationServiceProxyEnabled -> TRUE
+                    else -> FALSE_UNSUPPORTED_SOURCE
                 }
             )
     }
@@ -1132,9 +1205,24 @@ class HomeScreenFilesProviderTest {
             relativeFolderPath = "Folder",
             expectSuccess = false,
         )
+
+        // Case: Copy to top-level directory when including unsupported sources.
+        testCopyToHomeScreen(
+            includeUnsupportedSources = true,
+            relativeFolderPath = null,
+            expectSuccess = false,
+        )
+
+        // Case: Copy to sub-directory when including unsupported sources.
+        testCopyToHomeScreen(
+            includeUnsupportedSources = true,
+            relativeFolderPath = "Folder",
+            expectSuccess = false,
+        )
     }
 
     private fun testCopyToHomeScreen(
+        includeUnsupportedSources: Boolean = false,
         isFileOperationServiceProxyEnabled: Boolean = true,
         isCopyToTempDirSuccessful: Boolean = true,
         isMoveFromTempDirSuccessful: Boolean = true,
@@ -1145,7 +1233,10 @@ class HomeScreenFilesProviderTest {
         val relativePath = "$HOME_SCREEN_FOLDER_RELATIVE_PATH${relativeFolderPath ?: ""}"
 
         // Mock file operation service proxy enablement.
-        whenever(fileOperationServiceProxy.isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+        with(fileOperationServiceProxy) {
+            whenever(isEnabled).thenReturn(isFileOperationServiceProxyEnabled)
+            whenever(isHomeScreenSupportedDestinationUntrusted(anyOrNull())).thenReturn(true)
+        }
 
         // Mock attempts to create temp directory.
         val tempDirs = mutableListOf<File>()
@@ -1239,32 +1330,48 @@ class HomeScreenFilesProviderTest {
 
         // NOTE: Only content URIs can be copied to home screen.
         data class TestCase(val uri: Uri, val expectAttempt: Boolean, val expectSuccess: Boolean)
-        val expectAttempt = isFileOperationServiceProxyEnabled && isTempDirCreationSuccessful
-        val expectSuccessByUri =
-            listOf(
-                TestCase(createExternalPrimaryMediaStoreUri(1L), expectAttempt, expectSuccess),
-                TestCase(
-                    createExternalPrimaryStorageProviderUri("path", "2"),
-                    expectAttempt,
-                    expectSuccess,
-                ),
-                TestCase(
-                    createExternalStorageProviderUri("usb", "path", "3"),
-                    expectAttempt,
-                    expectSuccess,
-                ),
-                TestCase(createTestUri(scheme = "content", id = "4"), expectAttempt, expectSuccess),
-                TestCase(
-                    createTestUri(scheme = "file", id = "5"),
-                    expectAttempt = false,
-                    expectSuccess = false,
-                ),
-                TestCase(
-                    createTestUri(scheme = "https", id = "6"),
-                    expectAttempt = false,
-                    expectSuccess = false,
-                ),
+        val expectAttempt =
+            isFileOperationServiceProxyEnabled &&
+                isTempDirCreationSuccessful &&
+                !includeUnsupportedSources
+        val expectSuccessByUri = buildList {
+            addAll(
+                listOf(
+                    TestCase(createExternalPrimaryMediaStoreUri(1L), expectAttempt, expectSuccess),
+                    TestCase(
+                        createExternalPrimaryStorageProviderUri("path", "2"),
+                        expectAttempt,
+                        expectSuccess,
+                    ),
+                    TestCase(
+                        createExternalStorageProviderUri("usb", "path", "3"),
+                        expectAttempt,
+                        expectSuccess,
+                    ),
+                    TestCase(
+                        createTestUri(scheme = "content", id = "4"),
+                        expectAttempt,
+                        expectSuccess,
+                    ),
+                )
             )
+            if (includeUnsupportedSources) {
+                addAll(
+                    listOf(
+                        TestCase(
+                            createTestUri(scheme = "file", id = "5"),
+                            expectAttempt = false,
+                            expectSuccess = false,
+                        ),
+                        TestCase(
+                            createTestUri(scheme = "https", id = "6"),
+                            expectAttempt = false,
+                            expectSuccess = false,
+                        ),
+                    )
+                )
+            }
+        }
 
         // Mock item ID generation.
         val nextItemId = AtomicInteger(1)
@@ -1297,6 +1404,7 @@ class HomeScreenFilesProviderTest {
             expectSuccessByUri.map(TestCase::expectSuccess),
             provider
                 .copyToHomeScreen(
+                    mock<ClipDescription>(),
                     expectSuccessByUri.map { it.uri to extrasByUri.getValue(it.uri) },
                     relativeFolderPath,
                 )
@@ -1307,8 +1415,10 @@ class HomeScreenFilesProviderTest {
         // NOTE: Copies are only attempted when temp dir creation succeeds.
         val expectedCopyAttempts = expectSuccessByUri.count(TestCase::expectAttempt)
 
-        // NOTE: Temp dir creation is only attempted when delegating to the file operation service.
-        val expectedCreateTempDirAttempts = if (isFileOperationServiceProxyEnabled) 1 else 0
+        // NOTE: Temp dir creation is only attempted when delegating to the file operation service
+        // and the copy operation is supported for all sources.
+        val expectedCreateTempDirAttempts =
+            if (isFileOperationServiceProxyEnabled && !includeUnsupportedSources) 1 else 0
 
         // NOTE: Temp dir deletion is only attempted when temp dir creation succeeds.
         val expectedDeleteTempDirAttempts = if (expectedCopyAttempts > 0) 1 else 0
@@ -1427,6 +1537,7 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyToHomeScreen(
+                    mock<ClipDescription>(),
                     createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },
@@ -1439,6 +1550,7 @@ class HomeScreenFilesProviderTest {
             List(MAX_BATCH_SIZE + 1) { false },
             provider
                 .copyToHomeScreen(
+                    mock<ClipDescription>(),
                     createExternalPrimaryMediaStoreUriList(MAX_BATCH_SIZE + 1).map { uri ->
                         uri to mock<HomeScreenFilesUpdate.Extras>()
                     },

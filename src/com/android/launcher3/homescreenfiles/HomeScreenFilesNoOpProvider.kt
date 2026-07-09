@@ -16,9 +16,9 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.content.ClipDescription
 import android.net.Uri
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.util.MutableListenableStream
 import java.util.concurrent.CompletableFuture
 
@@ -35,10 +35,11 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> =
         CompletableFuture.completedFuture(false)
 
-    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?) =
-        CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+    override fun canCopyOrMoveToHomeScreen(clipDescription: ClipDescription?, uriList: List<Uri>?) =
+        CanCopyOrMoveToHomeScreen.FALSE_STUB
 
     override fun copyOrMoveToHomeScreen(
+        clipDescription: ClipDescription?,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
         metaState: Int?,
@@ -46,9 +47,11 @@ class HomeScreenFilesNoOpProvider : HomeScreenFilesProvider {
 
     override fun canCopyToHomeScreen(): Boolean = false
 
-    override fun canCopyToHomeScreen(uriList: List<Uri>?) = CanCopyToHomeScreen.FALSE_UNSPECIFIED
+    override fun canCopyToHomeScreen(clipDescription: ClipDescription?, uriList: List<Uri>?) =
+        CanCopyOrMoveToHomeScreen.FALSE_STUB
 
     override fun copyToHomeScreen(
+        clipDescription: ClipDescription?,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
     ): List<CompletableFuture<Boolean>> = uriList.map { CompletableFuture.completedFuture(false) }

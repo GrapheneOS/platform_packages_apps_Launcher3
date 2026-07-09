@@ -18,6 +18,7 @@ package com.android.launcher3.popup
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -43,7 +44,7 @@ import com.android.launcher3.Workspace
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.integration.util.events.ActivityTestEvents.createStateWaiter
@@ -266,11 +267,12 @@ class WorkspaceLongPressOptionsTest {
         }
 
         // Mock clipboard.
+        val clipDescription = mock<ClipDescription>()
         app.mockService(
             Context.CLIPBOARD_SERVICE,
             ClipboardManager::class.java,
             mock<ClipboardManager> {
-                on { primaryClipDescription } doReturn mock()
+                on { primaryClipDescription } doReturn clipDescription
                 on { primaryClip } doReturn
                     ClipData.newPlainText("label", "text").apply {
                         uriList.map(ClipData::Item).forEach(::addItem)
@@ -284,14 +286,14 @@ class WorkspaceLongPressOptionsTest {
         // Mock home screen files provider.
         stubbing(homeScreenFilesProvider) {
             on { canCopyToHomeScreen() } doReturn providerCanCopyToHomeScreen
-            on { canCopyToHomeScreen(anyOrNull()) } doAnswer
+            on { canCopyToHomeScreen(anyOrNull(), anyOrNull()) } doAnswer
                 {
-                    if (providerCanCopyToHomeScreen) CanCopyToHomeScreen.TRUE
-                    else CanCopyToHomeScreen.FALSE_UNSPECIFIED
+                    if (providerCanCopyToHomeScreen) CanCopyOrMoveToHomeScreen.TRUE
+                    else CanCopyOrMoveToHomeScreen.FALSE_STUB
                 }
-            on { copyToHomeScreen(any(), anyOrNull()) } doAnswer
+            on { copyToHomeScreen(anyOrNull(), any(), anyOrNull()) } doAnswer
                 {
-                    val size = it.getArgument<List<Uri>>(0).size
+                    val size = it.getArgument<List<Uri>>(1).size
                     List(size) { CompletableFuture() }
                 }
         }
@@ -333,6 +335,7 @@ class WorkspaceLongPressOptionsTest {
 
             verify(homeScreenFilesProvider)
                 .copyToHomeScreen(
+                    clipDescription,
                     uriList
                         .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
                         .map { uri -> uri to extras },

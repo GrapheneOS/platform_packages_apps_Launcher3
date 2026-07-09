@@ -46,10 +46,14 @@ import static com.android.launcher3.anim.AnimatorListeners.forSuccessCallback;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.dragndrop.BaseItemDragListener.EXTRA_WRAPPED_ITEM_INFO;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED;
+import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE;
 import static com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt.isFileSystemItem;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_DESTINATION;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_SOURCE;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_UNSPECIFIED;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPELEFT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPERIGHT;
 
@@ -2174,34 +2178,44 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         final CanCopyOrMoveToHomeScreen canCopyOrMoveToHomeScreen =
                 HomeScreenFilesProvider.INSTANCE.get(mLauncher)
-                        .canCopyOrMoveToHomeScreen(uriListPayload.getUriList());
+                        .canCopyOrMoveToHomeScreen(
+                                systemDragItemInfo.getClipDescription(),
+                                uriListPayload.getUriList());
 
         if (canCopyOrMoveToHomeScreen.getAllowed()) {
             return true;
         }
 
+        // TODO(b/530390325): Make error logging easier to scale.
         final String log;
         final CharSequence toast;
+        final StatsLogManager.EventEnum event;
         if (canCopyOrMoveToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
             log = "System-level drag-and-drop contained too many files";
             toast = PluralMessageFormat.getIcuPluralString(
                     mLauncher,
                     R.string.home_screen_files_drag_and_drop_max_batch_size_exceeded,
                     HomeScreenFilesProvider.MAX_BATCH_SIZE);
-            mStatsLogManager
-                    .logger()
-                    .log(LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED);
+            event = LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_MAX_BATCH_SIZE_EXCEEDED;
+        } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_DESTINATION) {
+            log = "System-level drag-and-drop contained unsupported destination";
+            toast = mLauncher.getString(
+                    R.string.home_screen_files_drag_and_drop_unsupported_destination);
+            event = LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_DESTINATION;
         } else if (canCopyOrMoveToHomeScreen == FALSE_UNSUPPORTED_SOURCE) {
             log = "System-level drag-and-drop contained unsupported source(s)";
             toast = mLauncher.getString(
                     R.string.home_screen_files_drag_and_drop_unsupported_source);
+            event = LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_SOURCE;
         } else {
             log = "System-level drag-and-drop did not contain copy-/move-able files";
             toast = mLauncher.getString(R.string.something_went_wrong);
+            event = LAUNCHER_HOME_SCREEN_FILES_DRAG_AND_DROP_UNSUPPORTED_UNSPECIFIED;
         }
 
         Log.e(TAG, log);
         Toast.makeText(mLauncher, toast, Toast.LENGTH_SHORT).show();
+        mStatsLogManager.logger().log(event);
         return false;
     }
 
@@ -2380,15 +2394,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 && HomeScreenFilesUtilsKt.isFileSystemFolderItem(dropOverInfo)) {
             final List<Uri> uriList;
             final @Nullable Integer metaState;
+            final @Nullable ClipDescription clipDescription;
 
             if (d.originalDragInfo instanceof SystemDragItemInfo dragInfo
                     && dragInfo.getPayload() instanceof UriListPayload payload) {
                 uriList = payload.getUriList();
                 metaState = dragInfo.getMetaState();
+                clipDescription = dragInfo.getClipDescription();
             } else {
                 final HomeScreenFile file = HomeScreenFilesUtilsKt.getHomeScreenFile(d.dragInfo);
                 uriList = file != null ? Collections.singletonList(file.getUri()) : null;
                 metaState = null;
+                clipDescription = null;
             }
 
             if (uriList != null) {
@@ -2404,6 +2421,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 final List<CompletableFuture<Boolean>> results =
                         HomeScreenFilesProvider.INSTANCE.get(mLauncher)
                                 .copyOrMoveToHomeScreen(
+                                        clipDescription,
                                         uriList.stream()
                                                 .map(uri -> new Pair<>(uri, extras))
                                                 .collect(Collectors.toList()),
@@ -3257,7 +3275,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 : CONTAINER_DESKTOP;
 
         boolean markFileSystemItemPlaceholderIfAddingToWorkspace = false;
-        Optional<Integer> systemDragMetaState = Optional.empty();
+        Optional<SystemDragItemInfo> systemDragItemInfo = Optional.empty();
         Optional<UriListPayload> systemDragUriListPayload = Optional.empty();
 
         if (d.dragInfo instanceof PendingAddShortcutInfo) {
@@ -3268,7 +3286,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 si.container = container;
             }
         } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
-            systemDragMetaState = Optional.ofNullable(dragInfo.getMetaState());
+            systemDragItemInfo = Optional.of(dragInfo);
             if (dragInfo.getPayload() instanceof ItemInfoPayload payload) {
                 d.dragInfo = payload.getItemInfo();
             } else if (dragInfo.getPayload() instanceof UriListPayload payload) {
@@ -3439,7 +3457,17 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
 
             final ItemInfo firstItemInfo = info;
-            final @Nullable Integer metaState = systemDragMetaState.orElse(null);
+            final @Nullable ClipDescription clipDescription;
+            final @Nullable Integer metaState;
+
+            if (systemDragItemInfo.isPresent()) {
+                clipDescription = systemDragItemInfo.get().getClipDescription();
+                metaState = systemDragItemInfo.get().getMetaState();
+            } else {
+                clipDescription = null;
+                metaState = null;
+            }
+
             systemDragUriListPayload.ifPresent((payload) -> {
                 List<Uri> uriList = requireNonNull(payload.getUriList());
                 List<HomeScreenFilesUpdate.Extras> extrasList = new ArrayList<>(uriList.size());
@@ -3460,6 +3488,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // (2) the creation of new workspace items for any additionally dropped URIs.
                 List<CompletableFuture<Boolean>> results =
                         HomeScreenFilesProvider.INSTANCE.get(mLauncher).copyOrMoveToHomeScreen(
+                                clipDescription,
                                 CollectionsKt.zip(uriList, extrasList),
                                 /*relativeFolderPath=*/ null,
                                 metaState);

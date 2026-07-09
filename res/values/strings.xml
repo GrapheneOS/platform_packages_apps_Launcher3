@@ -748,6 +748,8 @@
             other {Can\'t drag more than # files at once}
         }
     </string>
+    <!-- Text shown in a toast to indicate that the user has attempted to drag-and-drop files to the home screen which is an unsupported destination. -->
+    <string name="home_screen_files_drag_and_drop_unsupported_destination">Can\'t drag some files to home screen</string>
     <!-- Text shown in a toast to indicate that the user has attempted to drag-and-drop files to the home screen from unsupported sources. -->
     <string name="home_screen_files_drag_and_drop_unsupported_source">Can only drag files that are on your device to your home screen</string>
     <!-- Text shown in a toast to indicate that the user has attempted to paste more files to the home screen at once than is supported. -->
@@ -757,6 +759,8 @@
             other {Can\'t paste more than # files at once}
         }
     </string>
+    <!-- Text shown in a toast to indicate that the user has attempted to paste files to the home screen which is an unsupported destination. -->
+    <string name="home_screen_files_paste_unsupported_destination">Can\'t paste some files on home screen</string>
     <!-- Text shown in a toast to indicate that the user has added more files to the "Home screen/" file system directory than can be shown on the home screen. -->
     <string name="home_screen_files_max_item_count_exceeded">Can\’t show more files on home screen</string>
 

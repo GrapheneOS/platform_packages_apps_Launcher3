@@ -30,16 +30,19 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns.DATA
 import android.util.Log
+import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.BundleCompat
 import com.android.launcher3.Flags.enableHomeScreenFilesFileOperationServiceProxy
 import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.ThreadPool
+import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.FileOperationResult.Created
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.FileOperationResult.Failed
+import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.LooperExecutor
 import java.util.concurrent.CompletableFuture
@@ -55,10 +58,12 @@ import javax.inject.Inject
 class FileOperationServiceProxy
 @Inject
 constructor(
+    private val apiWrapper: ApiWrapper,
     @ApplicationContext private val context: Context,
     @Background private val looperExecutor: LooperExecutor,
     private val messengerFactory: MessengerFactory,
     @ThreadPool private val threadPoolExecutor: Executor,
+    @Ui private val uiExecutor: Executor,
 ) {
     /** Denotes a method supported by the file operation service. */
     enum class Method(val stringValue: String) {
@@ -86,6 +91,16 @@ constructor(
                 false
             }
     }
+
+    /**
+     * Returns whether the file operation service is likely to treat the home screen as a supported
+     * destination given the specified clip [description]. Note that this does NOT establish trust
+     * and any usages of this API should degrade gracefully as false positives are possible.
+     */
+    fun isHomeScreenSupportedDestinationUntrusted(description: ClipDescription?): Boolean =
+        description?.extras?.getString(DOCS_UI_SUPPORTED_DESTINATION_AUTHORITY_EXTRA).let {
+            it == null || it == apiWrapper.externalStorageProviderAuthority
+        }
 
     /**
      * Returns whether the file operation service is likely to support the URIs associated with the
@@ -193,11 +208,13 @@ constructor(
                                         getCreatedUris(msg)?.run(onUrisCreated)
                                         getFailedUris(msg)?.run(onUrisFailed)
 
-                                        // NOTE: Ensure that all futures are completed when the file
-                                        // operation service finishes.
+                                        // NOTE: Ensure that all futures are completed and any
+                                        // warning messages are displayed when the file operation
+                                        // service finishes.
                                         if (msg.what == CB_MSG_FINISH) {
                                             incompleteEntries.forEach { it.future.complete(null) }
                                             incompleteEntries.clear()
+                                            showToastIfNotEmpty(getWarningMessage(msg))
                                         }
                                     }
 
@@ -262,6 +279,15 @@ constructor(
             }
             .onFailure { Log.e(TAG, "Failed to retrieve failed URIs", it) }
             .onSuccess { if (it == null) Log.e(TAG, "Failed to retrieve failed URIs") }
+            .getOrNull()
+
+    /** Returns the warning message, if one exists, from the specified message. */
+    private fun getWarningMessage(msg: Message) =
+        runCatching<String?> {
+                Log.d(TAG, "Attempting to retrieve warning message")
+                msg.data.getString(CB_ARG_WARNING_MESSAGE)
+            }
+            .onFailure { Log.e(TAG, "Failed to retrieve warning message", it) }
             .getOrNull()
 
     /** Attempts to retrieve the path for the specified [uri]. */
@@ -347,6 +373,12 @@ constructor(
         return null
     }
 
+    /** Shows a toast for the specified string if not empty. */
+    private fun showToastIfNotEmpty(toast: String?) {
+        if (toast.isNullOrEmpty()) return
+        uiExecutor.execute { Toast.makeText(context, toast, Toast.LENGTH_SHORT).show() }
+    }
+
     companion object {
         private const val TAG = "FileOperationServiceProxy"
 
@@ -361,6 +393,7 @@ constructor(
         @VisibleForTesting const val CB_ARG_CREATED_URIS_DST_LIST = "createdUris"
         @VisibleForTesting const val CB_ARG_CREATED_URIS_SRC_LIST = "createdSourceUris"
         @VisibleForTesting const val CB_ARG_FAILED_URIS = "failedUris"
+        @VisibleForTesting const val CB_ARG_WARNING_MESSAGE = "warningMessage"
         @VisibleForTesting const val CB_MSG_FINISH = 2
         @VisibleForTesting const val METHOD_COPY = "copyToHomeScreen"
         @VisibleForTesting const val METHOD_COPY_OR_MOVE = "moveOrCopyToHomeScreen"
@@ -370,5 +403,13 @@ constructor(
         // originating from DocsUI. This does NOT establish trust and any usages should degrade
         // gracefully if extras matching this prefix are provided from another app.
         @VisibleForTesting const val DOCS_UI_EXTRA_PREFIX = "clipper:"
+
+        // Used as part of an imperfect proxy to restrict operations from other apps to only those
+        // originating from DocsUI when the home screen is a supported destination. This does NOT
+        // establish trust and any usages should degrade gracefully if matching extras are provided
+        // from another app.
+        @VisibleForTesting
+        const val DOCS_UI_SUPPORTED_DESTINATION_AUTHORITY_EXTRA =
+            "clipper:supportedDestinationAuthority"
     }
 }
