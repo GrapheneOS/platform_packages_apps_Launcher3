@@ -43,38 +43,26 @@ import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
-import com.android.launcher3.organizer.ui.composable.CreateScreen
-import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
-import com.android.launcher3.organizer.ui.composable.ChooseLayout
-import com.android.launcher3.organizer.ui.composable.GenerationLoader
-import com.android.launcher3.organizer.ui.composable.WorkspaceOrganizer
-import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerViewModel
 import com.android.launcher3.organizer.OrganizerComponent
+import com.android.launcher3.organizer.ui.composable.ChooseLayout
+import com.android.launcher3.organizer.ui.composable.CreateScreen
+import com.android.launcher3.organizer.ui.composable.GenerationLoader
 import com.android.launcher3.organizer.ui.composable.OrganizerTheme
+import com.android.launcher3.organizer.ui.composable.WorkspaceOrganizer
+import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
+import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerViewModel
 
-private val ParallaxExitLeft =
+private val ExitTransition =
     slideOutHorizontally(
         targetOffsetX = { -it / 3 },
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
     ) + fadeOut(animationSpec = tween(durationMillis = 100, easing = LinearEasing))
 
-private val ParallaxEnterLeft =
+private val EnterTransition =
     slideInHorizontally(
         initialOffsetX = { -it / 3 },
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
     ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing))
-
-private val ParallaxEnterRight =
-    slideInHorizontally(
-        initialOffsetX = { it },
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing))
-
-private val ParallaxExitRight =
-    slideOutHorizontally(
-        targetOffsetX = { it },
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    ) + fadeOut(animationSpec = tween(durationMillis = 100, easing = LinearEasing))
 
 /** Activity that handles workspace organizer and space creation flows. */
 class OrganizerActivity : ComponentActivity() {
@@ -108,10 +96,10 @@ class OrganizerActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = startMode,
                         modifier = Modifier.fillMaxSize(),
-                        enterTransition = { ParallaxEnterRight },
-                        exitTransition = { ParallaxExitLeft },
-                        popEnterTransition = { ParallaxEnterLeft },
-                        popExitTransition = { ParallaxExitRight },
+                        enterTransition = { EnterTransition },
+                        exitTransition = { ExitTransition },
+                        predictivePopEnterTransition = { EnterTransition },
+                        predictivePopExitTransition = { ExitTransition },
                     ) {
                         composable(route = MODE_WORKSPACE) {
                             val workspaceViewModel: WorkspaceOrganizerViewModel =
