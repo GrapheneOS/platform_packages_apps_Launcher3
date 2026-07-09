@@ -16,7 +16,6 @@
 
 package com.android.launcher3.util;
 
-import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -29,7 +28,6 @@ import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
 import java.io.File;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -51,10 +49,6 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
     }
 
     private static final Set<String> TARGET_TESTS = Stream.of(
-            new TargetTest(
-                    TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
-                    "com.android.launcher3.util.LayoutImportExportHelperTest#exportWidgetFromWorkspace"
-            ),
             new TargetTest(
                     TestProtocol.TAG_PS_LOCK_FLAKY,
                     "com.android.quickstep.TaplPrivateSpaceTest#testPrivateSpaceLockingBehaviour"
