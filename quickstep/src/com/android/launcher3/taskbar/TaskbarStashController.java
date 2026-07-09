@@ -43,6 +43,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_N
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_SCREEN_PINNING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarAutohideOnHomescreen;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -118,6 +119,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     public static final int FLAG_STASHED_BUBBLE_BAR_ON_PHONE = 1 << 15;
     public static final int FLAG_IGNORE_IN_APP = 1 << 16; // used to sync with app launch animation
     // Used on CD to not stash when in desktop mode.
+    // TODO(b/532187276): Remove this flag as we are making the CD taskbar behave like the one on
+    // the primary display.
     public static final int FLAG_IN_DESKTOP_MODE_ON_CD = 1 << 17;
     // Used on CD to not stash when in launcher. FLAG_IN_APP is always set on CD.
     public static final int FLAG_IN_SECONDARY_LAUNCHER_ON_CD = 1 << 18;
@@ -321,7 +324,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(activity);
         mAccessibilityManager = mActivity.getSystemService(AccessibilityManager.class);
         mStatePropertyHolder = new StatePropertyHolder(flags -> {
-            if (!mActivity.isPrimaryDisplay()
+            if (!hide3buttonNavOnExternalDisplay()
+                    && !mActivity.isPrimaryDisplay()
                     && !hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)
                     && (hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD)
                     || hasAnyFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD))) {
@@ -395,8 +399,6 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 && mTaskbarSharedState.taskbarWasStashedAuto;
 
         if (!mActivity.isPrimaryDisplay()) {
-            updateFlagForDesktopModeOnCD(/* fromInit= */ true);
-
             // Check if secondary launcher is currently visible (vs fullscreen app); required when
             // launcher crashes or is force stopped.
             TopTaskTracker tracker = TopTaskTracker.INSTANCE.get(mActivity);
@@ -405,6 +407,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                     tracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ true, displayId);
             updateStateForFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD,
                     cachedTopTask.isHomeTask() || cachedTopTask.isRecentsTask());
+
+            updateFlagForDesktopModeOnCD(/* fromInit= */ true);
         }
 
         updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, isStashedInAppAuto);
@@ -455,7 +459,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
 
         DesktopVisibilityController dvc = DesktopVisibilityController.INSTANCE.get(mActivity);
-        boolean isInDesktop = dvc.getActiveDeskId(mActivity.getDisplayId()) != INACTIVE_DESK_ID;
+        boolean isInDesktop = dvc.getActiveDeskId(mActivity.getDisplayId()) != INACTIVE_DESK_ID
+                || hasAnyFlag(FLAG_IN_SECONDARY_LAUNCHER_ON_CD);
         updateStateForFlag(FLAG_IN_DESKTOP_MODE_ON_CD, isInDesktop);
         if (!isInDesktop) {
             // When moving away from launcher, don't stash the taskbar right away, let it auto stash
@@ -484,7 +489,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (!mControllers.uiController.supportsVisualStashing()) {
             return false;
         }
-        if (!mActivity.isPrimaryDisplay()) {
+        if (!mActivity.isPrimaryDisplay() && !hide3buttonNavOnExternalDisplay()) {
             return true;
         }
         return !mActivity.isThreeButtonNav();
@@ -591,6 +596,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     private boolean isInApp(long flags) {
+        if (!mActivity.isPrimaryDisplay() && hide3buttonNavOnExternalDisplay()) {
+            return hasAnyFlag(flags, FLAGS_IN_APP)
+                    && !hasAnyFlag(flags, FLAG_IN_SECONDARY_LAUNCHER_ON_CD);
+        }
         return hasAnyFlag(flags, FLAGS_IN_APP);
     }
 
@@ -658,8 +667,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
 
         if (!mTaskbarUiState.isPrimaryDisplay()) {
-            return hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD | FLAG_IN_SECONDARY_LAUNCHER_ON_CD)
-                    ? mUnstashedHeight : mStashedHeight;
+            if (hide3buttonNavOnExternalDisplay()) {
+                return mIsStashed ? mStashedHeight : mUnstashedHeight;
+            } else {
+                return hasAnyFlag(FLAG_IN_DESKTOP_MODE_ON_CD | FLAG_IN_SECONDARY_LAUNCHER_ON_CD)
+                        ? mUnstashedHeight : mStashedHeight;
+            }
         }
 
         if (supportsVisualStashing() && hasAnyFlag(FLAGS_REPORT_STASHED_INSETS_TO_APP)) {
@@ -810,7 +823,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     @AnyThread
     public boolean shouldAllowTaskbarToAutoStash() {
         final boolean isPrimaryDisplay = mTaskbarUiState.isPrimaryDisplay();
-        if (mTaskbarUiState.isThreeButtonNav() && isPrimaryDisplay) {
+        if (mTaskbarUiState.isThreeButtonNav()
+                && (isPrimaryDisplay || hide3buttonNavOnExternalDisplay())) {
             return false;
         }
 
@@ -822,7 +836,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             return false;
         }
 
-        if (!isPrimaryDisplay) {
+        if (!isPrimaryDisplay && !hide3buttonNavOnExternalDisplay()) {
             return true;
         }
 
