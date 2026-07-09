@@ -155,6 +155,11 @@ public class BubbleDragController {
             new DropTargetManager(context, dropTargetParent, mBubbleDragZoneChangedListener);
     }
 
+    @VisibleForTesting
+    DragZoneFactory getDragZoneFactory() {
+        return mDragZoneFactory;
+    }
+
     /**
      * Initializes dependencies when bubble controllers are created.
      * Should be careful to only access things that were created in constructors for now, as some
@@ -179,11 +184,11 @@ public class BubbleDragController {
             @Override
             void onDragStart() {
                 mBubbleBarViewController.onBubbleDragStart(bubbleView);
-                    DraggedObject.Bubble draggedBubble =
-                            new DraggedObject.Bubble(
-                                    mBubbleBarViewController.getBubbleBarLocation());
-                    mDropTargetManager.onDragStarted(draggedBubble,
-                            mDragZoneFactory.createSortedDragZones(draggedBubble));
+                DraggedObject.Bubble draggedBubble =
+                        new DraggedObject.Bubble(
+                                mBubbleBarViewController.getBubbleBarLocation());
+                mDropTargetManager.onDragStarted(draggedBubble,
+                        mDragZoneFactory.createSortedDragZones(draggedBubble));
             }
 
             @Override
@@ -660,6 +665,7 @@ public class BubbleDragController {
             final boolean inLeftBubbleZone = to instanceof DragZone.Bubble.Left;
             final boolean inRightBubbleZone = to instanceof DragZone.Bubble.Right;
             final boolean inDismissZone = to instanceof DragZone.Dismiss;
+            final boolean inFullscreenZone = to instanceof DragZone.FullScreen;
             final boolean draggingBubble = draggedObject instanceof DraggedObject.Bubble;
 
             if (inLeftBubbleZone && mBubbleBarLocation != BubbleBarLocation.LEFT) {
@@ -678,7 +684,7 @@ public class BubbleDragController {
                     mBubbleBarLocationListener.onBubbleBarLocationAnimated(BubbleBarLocation.RIGHT);
                 }
                 mBubbleBarLocation = BubbleBarLocation.RIGHT;
-            } else if (inDismissZone && draggingBubble) {
+            } else if ((inDismissZone || inFullscreenZone) && draggingBubble) {
                 final boolean lastBubbleLocationDifferentFromInitial =
                         BubbleBarLocation.isDifferentSides(mBubbleBarLocation, mInitialLocation,
                                 ContextUtils.isRtl(mActivity));
