@@ -348,9 +348,8 @@ internal constructor(
         uiExecutor.execute { withState { actionCornerHandler?.handleAction(action, displayId) } }
 
     @BinderThread
-    override fun closeSystemDialogs(displayId: Int) = withState {
-        taskbarManager.closeSystemDialogs(displayId)
-    }
+    override fun closeSystemDialogs(displayId: Int) =
+        uiExecutor.execute { withState { taskbarManager.closeSystemDialogs(displayId) } }
 
     /**
      * Wrapper around all the objects inside the sysui connection graph. This is wrapped inside a
