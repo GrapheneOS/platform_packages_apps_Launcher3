@@ -151,7 +151,7 @@ class TaskbarInsetsControllerTest {
             assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
             assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
-                .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+                .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME)
         }
     }
 
@@ -165,7 +165,7 @@ class TaskbarInsetsControllerTest {
             assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
             assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
-                .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+                .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME)
         }
     }
 
