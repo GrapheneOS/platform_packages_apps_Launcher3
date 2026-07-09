@@ -52,6 +52,15 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
             new TargetTest(
                     TestProtocol.TAG_PS_LOCK_FLAKY,
                     "com.android.quickstep.TaplPrivateSpaceTest#testPrivateSpaceLockingBehaviour"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_REMOVE_OBSERVER_CRASH,
+                    "com.android.launcher3.widget.AddWidgetConfigTest#testConfigCancelled"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "com.android.launcher3.taskbar.bubbles.BubbleBarControllerTest#"
+                        + "testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned"
             )
     ).map(t -> t.testName).collect(Collectors.toSet());
 
