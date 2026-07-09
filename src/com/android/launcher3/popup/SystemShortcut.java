@@ -520,12 +520,13 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                 return null;
             }
 
+            UserCache userCache = UserCache.INSTANCE.get(originalView.getContext());
+
             if (mPrivateSpaceOnly) {
                 if (!Flags.enablePrivateSpace()) {
                     return null;
                 }
-                if (!UserCache.INSTANCE.get(originalView.getContext()).getUserInfo(
-                        itemInfo.user).isPrivate()) {
+                if (!userCache.getUserInfo(itemInfo.user).isPrivate()) {
                     return null;
                 }
             }
@@ -535,6 +536,10 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             if (cn == null) {
                 // If component name is null, don't show uninstall shortcut.
                 // System apps will have component name as null.
+                return null;
+            }
+
+            if (userCache.isUninstallDisabled(itemInfo.user)) {
                 return null;
             }
 

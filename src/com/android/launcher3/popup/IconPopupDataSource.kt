@@ -166,6 +166,7 @@ constructor(
     @VisibleForTesting
     fun getUnInstallTarget(itemInfo: ItemInfo): PopupData? {
         if (itemInfo.container != CONTAINER_ALL_APPS) return null
+        if (userCache.isUninstallDisabled(itemInfo.user)) return null
         val cn = SecondaryDropTarget.getUninstallTarget(context, itemInfo) ?: return null
         val isPrivate = userCache.getUserInfo(itemInfo.user).isPrivate
         return PopupData(

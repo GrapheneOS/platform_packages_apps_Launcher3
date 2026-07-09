@@ -16,10 +16,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.net.Uri;
-import android.os.Bundle;
 import android.os.UserHandle;
-import android.os.UserManager;
-import android.util.ArrayMap;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
@@ -43,15 +40,10 @@ import java.net.URISyntaxException;
 /**
  * Drop target which provides an uninstall option for an item.
  */
-public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmListener {
+public class SecondaryDropTarget extends ButtonDropTarget {
 
     private static final String TAG = "SecondaryDropTarget";
-
-    private static final long CACHE_EXPIRE_TIMEOUT = 5000;
-    private final ArrayMap<UserHandle, Boolean> mUninstallDisabledCache = new ArrayMap<>(1);
     private final StatsLogManager mStatsLogManager;
-    private final Alarm mCacheExpireAlarm;
-    private boolean mHadPendingAlarm;
 
     public SecondaryDropTarget(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
@@ -59,28 +51,7 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
 
     public SecondaryDropTarget(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        mCacheExpireAlarm = new Alarm();
         mStatsLogManager = StatsLogManager.newInstance(context);
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (mHadPendingAlarm) {
-            mCacheExpireAlarm.setAlarm(CACHE_EXPIRE_TIMEOUT);
-            mCacheExpireAlarm.setOnAlarmListener(this);
-            mHadPendingAlarm = false;
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        if (mCacheExpireAlarm.alarmPending()) {
-            mCacheExpireAlarm.cancelAlarm();
-            mCacheExpireAlarm.setOnAlarmListener(null);
-            mHadPendingAlarm = true;
-        }
     }
 
     @Override
@@ -91,33 +62,16 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
     }
 
     @Override
-    public void onAlarm(Alarm alarm) {
-        mUninstallDisabledCache.clear();
-    }
-
-    @Override
     protected boolean supportsDrop(ItemInfo info) {
         if (!(info instanceof ItemInfoWithIcon iconInfo)) return false;
         if ((iconInfo.runtimeStatusFlags & FLAG_SYSTEM_MASK) != 0
                 && (iconInfo.runtimeStatusFlags & FLAG_SYSTEM_NO) == 0) {
             return false;
         }
-        if (UserCache.getInstance(getContext()).getUserInfo(info.user).isPrivate()) return false;
 
-
-        Boolean uninstallDisabled = mUninstallDisabledCache.get(info.user);
-        if (uninstallDisabled == null) {
-            UserManager userManager =
-                    (UserManager) getContext().getSystemService(Context.USER_SERVICE);
-            Bundle restrictions = userManager.getUserRestrictions(info.user);
-            uninstallDisabled = restrictions.getBoolean(UserManager.DISALLOW_APPS_CONTROL, false)
-                    || restrictions.getBoolean(UserManager.DISALLOW_UNINSTALL_APPS, false);
-            mUninstallDisabledCache.put(info.user, uninstallDisabled);
-        }
-        // Cancel any pending alarm and set cache expiry after some time
-        mCacheExpireAlarm.setAlarm(CACHE_EXPIRE_TIMEOUT);
-        mCacheExpireAlarm.setOnAlarmListener(this);
-        if (uninstallDisabled) return false;
+        UserCache userCache = UserCache.getInstance(getContext());
+        if (userCache.getUserInfo(info.user).isPrivate()) return false;
+        if (userCache.isUninstallDisabled(info.user)) return false;
 
         return getUninstallTarget(getContext(), info) != null;
     }

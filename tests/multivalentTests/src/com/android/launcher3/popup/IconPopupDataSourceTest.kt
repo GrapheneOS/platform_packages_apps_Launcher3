@@ -19,6 +19,10 @@ package com.android.launcher3.popup
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Bundle
+import android.os.UserManager
+import android.os.UserManager.DISALLOW_APPS_CONTROL
+import android.os.UserManager.DISALLOW_UNINSTALL_APPS
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.security.Flags.FLAG_APP_LOCK_APIS
@@ -149,6 +153,22 @@ class IconPopupDataSourceTest {
                 )
             )
             .isNull()
+    }
+
+    @Test
+    fun test_uninstall_target_not_shown_with_disallow_apps_control() {
+        val userManager = app.spyService(UserManager::class.java)
+        val restrictions = Bundle().apply { putBoolean(DISALLOW_APPS_CONTROL, true) }
+        doReturn(restrictions).whenever(userManager).getUserRestrictions(any())
+        assertThat(dataSource.getUnInstallTarget(createTestInfo())).isNull()
+    }
+
+    @Test
+    fun test_uninstall_target_not_shown_with_disallow_uninstall_apps() {
+        val userManager = app.spyService(UserManager::class.java)
+        val restrictions = Bundle().apply { putBoolean(DISALLOW_UNINSTALL_APPS, true) }
+        doReturn(restrictions).whenever(userManager).getUserRestrictions(any())
+        assertThat(dataSource.getUnInstallTarget(createTestInfo())).isNull()
     }
 
     @EnableFlags(FLAG_ENABLE_APP_LOCK_SHORTCUT, FLAG_APP_LOCK_APIS)

@@ -16,6 +16,8 @@
 
 package com.android.launcher3.popup;
 
+import static android.os.UserManager.DISALLOW_APPS_CONTROL;
+import static android.os.UserManager.DISALLOW_UNINSTALL_APPS;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_SNACKBAR;
@@ -64,6 +66,8 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -454,6 +458,50 @@ public class SystemShortcutTest {
 
         systemShortcut.onClick(mView);
         verify(mSandboxContext).startActivity(any());
+    }
+
+    @Test
+    @MockUser(userType = UserType.MAIN)
+    public void testGeneralUninstallGetShortcut_withDisallowAppsControl() {
+        mAppInfo = new AppInfo();
+        mAppInfo.user = mMockUsers.findUser(UserIconInfo::isMain);
+        mAppInfo.itemType = ITEM_TYPE_APPLICATION;
+        mAppInfo.intent = mIntent;
+        mAppInfo.componentName = new ComponentName(mTestContext, getClass());
+        when(mLauncherActivityInfo.getComponentName()).thenReturn(mAppInfo.componentName);
+        mApplicationInfo.flags = 0;
+
+        UserManager userManager = mSandboxContext.spyService(UserManager.class);
+        Bundle restrictions = new Bundle();
+        restrictions.putBoolean(DISALLOW_APPS_CONTROL, true);
+        doReturn(restrictions).when(userManager).getUserRestrictions(eq(mAppInfo.user));
+
+        SystemShortcut systemShortcut = SystemShortcut.UNINSTALL_APP.getShortcut(mTestContext,
+                mAppInfo, mView);
+
+        assertNull(systemShortcut);
+    }
+
+    @Test
+    @MockUser(userType = UserType.MAIN)
+    public void testGeneralUninstallGetShortcut_withDisallowUninstallApps() {
+        mAppInfo = new AppInfo();
+        mAppInfo.user = mMockUsers.findUser(UserIconInfo::isMain);
+        mAppInfo.itemType = ITEM_TYPE_APPLICATION;
+        mAppInfo.intent = mIntent;
+        mAppInfo.componentName = new ComponentName(mTestContext, getClass());
+        when(mLauncherActivityInfo.getComponentName()).thenReturn(mAppInfo.componentName);
+        mApplicationInfo.flags = 0;
+
+        UserManager userManager = mSandboxContext.spyService(UserManager.class);
+        Bundle restrictions = new Bundle();
+        restrictions.putBoolean(DISALLOW_UNINSTALL_APPS, true);
+        doReturn(restrictions).when(userManager).getUserRestrictions(eq(mAppInfo.user));
+
+        SystemShortcut systemShortcut = SystemShortcut.UNINSTALL_APP.getShortcut(mTestContext,
+                mAppInfo, mView);
+
+        assertNull(systemShortcut);
     }
 
     @Test
