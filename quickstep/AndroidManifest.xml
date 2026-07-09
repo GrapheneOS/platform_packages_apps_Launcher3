@@ -200,6 +200,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!--
+            The priority of this intent filter is set to 2 to ensure that the intent is handled by
+            the QuickstepLauncher instead of the default WidgetPickerActivity. more is the number,
+            the higher the priority.
+        -->
+        <activity-alias android:name="com.android.launcher3.AppWidgetPickerActivityAlias"
+            android:targetActivity="com.android.launcher3.QuickstepWidgetPickerActivity"
+            android:exported="true"
+            android:permission="${applicationId}.permission.START_WIDGET_PICKER_ACTIVITY"
+            android:featureFlag="com.android.launcher3.redirect_appwidget_pick_intent_to_quickstep_launcher">
+            <intent-filter android:priority="2">
+                <action android:name="android.appwidget.action.APPWIDGET_PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <activity android:name="com.android.launcher3.QuickstepAddItemActivity"
             android:theme="@style/AddItemActivityTheme"
