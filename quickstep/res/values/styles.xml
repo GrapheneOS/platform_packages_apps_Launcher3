@@ -385,7 +385,7 @@
     <style name="AllAppsBlurStyle">
         <item name="allAppsScrimColor">@androidprv:color/shade_panel_scrim_color</item>
         <item name="groupHighlight">@color/customColorSurfaceEffect1</item>
-        <item name="focusHighlight">@color/customColorSurfaceEffect2</item>
+        <item name="focusHighlight">@color/materialColorSurface</item>
         <item name="allAppsSurfaceLow">@color/customColorSurfaceEffect0</item>
         <item name="allAppsSurfaceHighest">@color/customColorSurfaceEffect2</item>
         <item name="allAppsUnselectedTab">@color/customColorSurfaceEffect2</item>

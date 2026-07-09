@@ -23,7 +23,6 @@ import static android.text.style.DynamicDrawableSpan.ALIGN_CENTER;
 import static com.android.launcher3.BubbleTextView.DISPLAY_ALL_APPS;
 import static com.android.launcher3.BubbleTextView.DISPLAY_PREDICTION_ROW;
 import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT;
-import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT_SMALL;
 import static com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR;
 import static com.android.launcher3.BubbleTextView.DISPLAY_WORKSPACE;
 import static com.android.launcher3.LauncherPrefs.ENABLE_TWOLINE_ALLAPPS_TOGGLE;
@@ -335,17 +334,6 @@ public class BubbleTextViewTest {
         mBubbleTextView.onPreDraw();
 
         assertEquals(TWO_LINE, mBubbleTextView.getLineCount());
-    }
-
-    @Test
-    public void applyIconAndLabel_whenDisplay_DISPLAY_SEARCH_RESULT_SMALL_noBadge() {
-        // apply the WORK bitmap flag to show work badge
-        mGmailAppInfo.bitmap = mGmailAppInfo.bitmap.withFlags(i -> WORK_FLAG);
-        mBubbleTextView.setDisplay(DISPLAY_SEARCH_RESULT_SMALL);
-
-        mBubbleTextView.applyIconAndLabel(mGmailAppInfo);
-
-        assertThat(mBubbleTextView.getIcon().hasBadge()).isEqualTo(false);
     }
 
     @Test

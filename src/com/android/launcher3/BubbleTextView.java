@@ -19,6 +19,7 @@ package com.android.launcher3;
 import static android.graphics.fonts.FontStyle.FONT_WEIGHT_BOLD;
 import static android.graphics.fonts.FontStyle.FONT_WEIGHT_NORMAL;
 import static android.text.Layout.Alignment.ALIGN_NORMAL;
+
 import static com.android.launcher3.BubbleTextView.RunningAppState.MINIMIZED;
 import static com.android.launcher3.BubbleTextView.RunningAppState.NOT_RUNNING;
 import static com.android.launcher3.BubbleTextView.RunningAppState.RUNNING;
@@ -672,8 +673,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // Set nonPendingIcon acts as a restart which should refresh the flag state when applicable.
         int flags = shouldUseTheme() ? FLAG_THEMED : 0;
         // Remove badge on icons smaller than 48dp.
-        // TODO(b/497923081): allow small icon badging
-        if ((mHideBadge || mDisplay == DISPLAY_SEARCH_RESULT_SMALL)) {
+        if (mHideBadge) {
             flags |= FLAG_NO_BADGE;
         }
         if (mSkipUserBadge) {
