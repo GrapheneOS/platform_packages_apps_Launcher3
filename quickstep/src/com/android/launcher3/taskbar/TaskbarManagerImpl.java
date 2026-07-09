@@ -24,6 +24,8 @@ import static com.android.launcher3.Flags.enableGrowthNudge;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_DESKTOP_MODE_KEY;
+import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE_KEY;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY;
 import static com.android.launcher3.display.LauncherDisplayInfo.getChangeFlagsString;
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
@@ -362,6 +364,9 @@ public class TaskbarManagerImpl {
         LauncherPrefChangeListener prefChangeListener = key -> {
             if (TASKBAR_PINNING_IN_TOUCH_FIRST_MODE_KEY.equals(key)) {
                 getTaskbarUiThread().execute(this::recreateTaskbars);
+            } else if (TASKBAR_PINNING_DESKTOP_MODE_KEY.equals(key)
+                    || TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE_KEY.equals(key)) {
+                getTaskbarUiThread().execute(this::onDesktopTaskbarPinningPrefChanged);
             }
         };
         launcherPrefs.addListener(prefChangeListener, TASKBAR_PINNING_IN_TOUCH_FIRST_MODE,
@@ -534,6 +539,16 @@ public class TaskbarManagerImpl {
             }
         });
         return Unit.INSTANCE;
+    }
+
+    private void onDesktopTaskbarPinningPrefChanged() {
+        mResources.forEach(resource -> {
+            TaskbarActivityContext taskbar = resource.getTaskbar();
+            if (taskbar != null) {
+                taskbar.getControllers().taskbarStashController
+                        .updateStashStateForDesktopTaskbar(/* applyState= */ true);
+            }
+        });
     }
 
     /**

@@ -175,6 +175,7 @@ public class QuickstepModelDelegate extends ModelDelegate {
     private void registerSnapshotLoggingCallback() {
         if (mStatsManager == null) {
             Log.d(TAG, "Skipping snapshot logging");
+            return;
         }
         if (!mActive) return;
 

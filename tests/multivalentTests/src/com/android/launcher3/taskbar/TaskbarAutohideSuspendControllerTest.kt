@@ -213,8 +213,13 @@ class TaskbarAutohideSuspendControllerTest {
     fun testHoverExit_desktopTaskbarMode_hoveringIconsFlag_setsTimeoutToZero() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         com.android.launcher3.LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        // Simulate hover enter on icon
         runOnTaskbarUiThreadSync {
+            // Updating the preference will trigger the taskbar stash.
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+
+            // Simulate hover enter on icon
+            stashController.updateAndAnimatePinnedTaskbar(false)
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
             autohideSuspendController.updateFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, true)
         }
 
@@ -244,8 +249,12 @@ class TaskbarAutohideSuspendControllerTest {
     fun testHoverExit_desktopTaskbarMode_pinnedTaskbarFlag_setsTimeoutToZero() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         com.android.launcher3.LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-
         runOnTaskbarUiThreadSync {
+            // Updating the preference will trigger the taskbar stash.
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+
+            stashController.updateAndAnimatePinnedTaskbar(false)
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
             autohideSuspendController.updateFlag(
                 FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
                 true,

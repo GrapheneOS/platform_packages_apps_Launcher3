@@ -16,6 +16,7 @@
 
 package com.android.launcher3.homescreenfiles
 
+import android.content.ClipDescription
 import android.content.ClipDescription.MIMETYPE_UNKNOWN
 import android.content.ContentResolver
 import android.content.ContentResolver.NOTIFY_DELETE
@@ -56,15 +57,11 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.HOME_SCREEN_FOLDER_RELATIVE_PATH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.COMPLETE_SUCCESS
-import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_EMPTY_BATCH
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_FILE_OPERATION_SERVICE_PROXY
-import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_MAX_BATCH_SIZE
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_TEMP_DIR
-import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_UNSUPPORTED_URIS
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.PARTIAL_SUCCESS
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_BACKING_FILE_QUERY
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_EXCEPTION
@@ -341,12 +338,26 @@ constructor(
             }
     }
 
-    override fun canCopyOrMoveToHomeScreen(uriList: List<Uri>?): CanCopyOrMoveToHomeScreen =
+    override fun canCopyOrMoveToHomeScreen(
+        clipDescription: ClipDescription?,
+        uriList: List<Uri>?,
+    ): CanCopyOrMoveToHomeScreen = canCopyOrMoveToHomeScreen(COPY_OR_MOVE, clipDescription, uriList)
+
+    private fun canCopyOrMoveToHomeScreen(
+        method: Method,
+        clipDescription: ClipDescription?,
+        uriList: List<Uri>?,
+    ): CanCopyOrMoveToHomeScreen =
         when {
-            uriList.isNullOrEmpty() -> CanCopyOrMoveToHomeScreen.FALSE_UNSPECIFIED
+            uriList.isNullOrEmpty() -> CanCopyOrMoveToHomeScreen.FALSE_EMPTY_BATCH
             enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE ->
                 CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
-            uriList.all(::canCopyOrMoveToHomeScreen) -> CanCopyOrMoveToHomeScreen.TRUE
+            !fileOperationServiceProxy.isHomeScreenSupportedDestinationUntrusted(clipDescription) ->
+                CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION
+            when (method) {
+                COPY -> uriList.all(::canCopyToHomeScreen)
+                COPY_OR_MOVE -> uriList.all(::canCopyOrMoveToHomeScreen)
+            } -> CanCopyOrMoveToHomeScreen.TRUE
             else -> CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_SOURCE
         }
 
@@ -358,12 +369,19 @@ constructor(
         isExternalPrimaryStorageProviderUri(uri) || isExternalPrimaryMediaStoreUri(uri)
 
     override fun copyOrMoveToHomeScreen(
+        clipDescription: ClipDescription?,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
         metaState: Int?,
     ): List<CompletableFuture<Boolean>> =
         if (canCopyToHomeScreen()) {
-            copyOrMoveToHomeScreen(COPY_OR_MOVE, uriList, relativeFolderPath, metaState)
+            copyOrMoveToHomeScreen(
+                COPY_OR_MOVE,
+                clipDescription,
+                uriList,
+                relativeFolderPath,
+                metaState,
+            )
         } else {
             List(uriList.size) { CompletableFuture<Boolean>() }
                 .also { futures ->
@@ -402,6 +420,7 @@ constructor(
 
     private fun copyOrMoveToHomeScreen(
         method: Method,
+        clipDescription: ClipDescription?,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
         metaState: Int? = null,
@@ -411,14 +430,12 @@ constructor(
                 Log.d(TAG, "Attempting to copy or move batch to home screen")
                 stats.logCopyOrMoveToHomeScreenAttempt(method, batchSize = futures.size)
 
-                if (uriList.isEmpty()) {
-                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_EMPTY_BATCH)
-                    return@also
-                }
+                val (uris, extras) = uriList.unzip()
 
-                // Immediately reject oversized batches.
-                if (enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE) {
-                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_MAX_BATCH_SIZE)
+                // Immediately reject operation if not allowed.
+                val canCopyOrMove = canCopyOrMoveToHomeScreen(method, clipDescription, uris)
+                if (!canCopyOrMove.allowed) {
+                    stats.logCopyOrMoveToHomeScreenFailure(method, canCopyOrMove)
                     futures.forEach { it.complete(false) }
                     return@also
                 }
@@ -430,23 +447,11 @@ constructor(
                     val user: UserHandle = Process.myUserHandle(),
                 )
 
-                // Cache supported URIs and immediately reject unsupported URIs.
-                val supportedSubList: List<Entry> = buildList {
-                    uriList.forEachIndexed { index, (uri, extras) ->
-                        val isSupported =
-                            when (method) {
-                                COPY -> canCopyToHomeScreen(uri)
-                                COPY_OR_MOVE -> canCopyToHomeScreen(uri) || canMoveToHomeScreen(uri)
-                            }
-                        if (isSupported) add(Entry(uri, extras, futures[index]))
-                        else futures[index].complete(false)
+                // Cache entries.
+                val entryList: List<Entry> =
+                    futures.mapIndexed { index, future ->
+                        Entry(uris[index], extras[index], future)
                     }
-                }
-
-                if (supportedSubList.isEmpty()) {
-                    stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_UNSUPPORTED_URIS)
-                    return@also
-                }
 
                 runAsync(
                     {
@@ -456,7 +461,7 @@ constructor(
                         val tempDir = createTempDir()
                         if (tempDir == null) {
                             stats.logCopyOrMoveToHomeScreenResult(method, FAILURE_DUE_TO_TEMP_DIR)
-                            supportedSubList.forEach { it.future.complete(false) }
+                            entryList.forEach { it.future.complete(false) }
                             return@runAsync
                         }
 
@@ -493,8 +498,8 @@ constructor(
                             )
 
                         // Create/update placeholders as needed.
-                        val supportedSubList =
-                            supportedSubList.map { entry ->
+                        val entryList =
+                            entryList.map { entry ->
                                 entry
                                     .copy(
                                         extras =
@@ -517,13 +522,13 @@ constructor(
                         fileOperationServiceProxy
                             .copyOrMoveToHomeScreen(
                                 method,
-                                supportedSubList.map(Entry::uri),
+                                entryList.map(Entry::uri),
                                 relativeFolderPath = tempDir.name,
                                 finalDestination = relativeFolderPath ?: "",
                                 metaState,
                             )
                             .forEachIndexed { index, it ->
-                                val entry = supportedSubList[index]
+                                val entry = entryList[index]
                                 val uri = entry.uri
                                 val extras = entry.extras
                                 val future = entry.future
@@ -589,21 +594,19 @@ constructor(
 
     override fun canCopyToHomeScreen(): Boolean = fileOperationServiceProxy.isEnabled
 
-    override fun canCopyToHomeScreen(uriList: List<Uri>?): CanCopyToHomeScreen =
-        when {
-            uriList.isNullOrEmpty() -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
-            enableHomeScreenFilesPerfMitigations() && uriList.size > MAX_BATCH_SIZE ->
-                CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
-            uriList.all(::canCopyToHomeScreen) -> CanCopyToHomeScreen.TRUE
-            else -> CanCopyToHomeScreen.FALSE_UNSPECIFIED
-        }
+    override fun canCopyToHomeScreen(
+        clipDescription: ClipDescription?,
+        uriList: List<Uri>?,
+    ): CanCopyOrMoveToHomeScreen = canCopyOrMoveToHomeScreen(COPY, clipDescription, uriList)
 
     private fun canCopyToHomeScreen(uri: Uri): Boolean = canCopyToHomeScreen() && isContentUri(uri)
 
     override fun copyToHomeScreen(
+        clipDescription: ClipDescription?,
         uriList: List<Pair<Uri, HomeScreenFilesUpdate.Extras>>,
         relativeFolderPath: String?,
-    ): List<CompletableFuture<Boolean>> = copyOrMoveToHomeScreen(COPY, uriList, relativeFolderPath)
+    ): List<CompletableFuture<Boolean>> =
+        copyOrMoveToHomeScreen(COPY, clipDescription, uriList, relativeFolderPath)
 
     @WorkerThread
     private fun createPlaceholderIfNecessary(

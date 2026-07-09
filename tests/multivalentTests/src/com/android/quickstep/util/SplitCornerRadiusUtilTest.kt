@@ -38,7 +38,7 @@ class SplitCornerRadiusUtilTest {
 
     @Test
     fun getDividerInnerCornerRadius_returnsDimension() {
-        setFlagsRule.enableFlags(com.android.launcher3.Flags.FLAG_SPLIT_TIGHTER_INNER_CORNER_RADIUS)
+        setFlagsRule.enableFlags(com.android.wm.shell.Flags.FLAG_SPLIT_TIGHTER_INNER_CORNER_RADIUS)
         val mockResources: Resources = mock()
         whenever(mockResources.getDimension(R.dimen.split_divider_inner_corner_radius))
             .thenReturn(10f)

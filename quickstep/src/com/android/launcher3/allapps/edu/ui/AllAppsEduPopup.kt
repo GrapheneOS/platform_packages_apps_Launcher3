@@ -17,6 +17,7 @@
 package com.android.launcher3.allapps.edu.ui
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -85,6 +86,8 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.compose.textStyleFromResource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Popup that displays educational content for the All Apps gesture on the launcher. */
 @Composable
@@ -161,7 +164,7 @@ fun AllAppsEduPopup(
             EduContent(
                 modifier = Modifier.align(Alignment.TopCenter),
                 contentAlpha = animState.contentAlpha,
-                contentTranslationX = animState.contentTranslationX,
+                contentTranslationY = animState.contentTranslationY,
                 positiveFeedbackSelected = positiveFeedbackSelected,
                 negativeFeedbackSelected = negativeFeedbackSelected,
                 onThumbsUpClick = {
@@ -210,7 +213,7 @@ private class EduAnimationState(
     val backgroundShapeAlpha: Float,
     val backgroundShapeScale: Float,
     val contentAlpha: Float,
-    val contentTranslationX: Float,
+    val contentTranslationY: Float,
     val touchAlpha: Float,
     val touchTranslationY: Float,
 )
@@ -293,7 +296,7 @@ private fun rememberEduAnimations(transition: Transition<EduScreenState>): EduAn
             }
         }
 
-    val contentTranslationX by
+    val contentTranslationY by
         transition.animateFloat(
             transitionSpec = {
                 if (targetState == EduScreenState.VISIBLE) {
@@ -306,67 +309,77 @@ private fun rememberEduAnimations(transition: Transition<EduScreenState>): EduAn
                     tween(EduMotionSpecs.ContentExitDuration, easing = FastOutLinearInEasing)
                 }
             },
-            label = "ContentTranslationX",
+            label = "ContentTranslationY",
         ) { s ->
             when (s) {
-                EduScreenState.INITIAL -> -8f
+                EduScreenState.INITIAL -> 8f
                 EduScreenState.VISIBLE -> 0f
-                EduScreenState.DISMISSING -> -8f
+                EduScreenState.DISMISSING -> 8f
             }
         }
 
-    val touchAlpha by
-        transition.animateFloat(
-            transitionSpec = {
-                if (targetState == EduScreenState.VISIBLE) {
-                    tween(
-                        durationMillis = EduMotionSpecs.TouchEnterDuration,
-                        delayMillis = EduMotionSpecs.TouchEnterDelay,
-                        easing = LinearEasing,
-                    )
-                } else {
-                    tween(EduMotionSpecs.TouchExitDuration, easing = FastOutLinearInEasing)
-                }
-            },
-            label = "TouchAlpha",
-        ) { s ->
-            when (s) {
-                EduScreenState.INITIAL -> 0f
-                EduScreenState.VISIBLE -> 1f
-                EduScreenState.DISMISSING -> 0f
-            }
-        }
+    val touchAlpha = remember { Animatable(0f) }
+    val touchTranslationY = remember { Animatable(0f) }
+    LaunchedEffect(transition.targetState) {
+        val state = transition.targetState
+        if (state == EduScreenState.VISIBLE) {
+            while (true) {
+                touchAlpha.snapTo(0f)
+                touchTranslationY.snapTo(0f)
 
-    val touchTranslationY by
-        transition.animateFloat(
-            transitionSpec = {
-                if (targetState == EduScreenState.VISIBLE) {
-                    tween(
-                        durationMillis = EduMotionSpecs.TouchTranslationDuration,
-                        delayMillis = EduMotionSpecs.TouchTranslationDelay,
-                        easing = FastOutSlowInEasing,
-                    )
-                } else {
-                    tween(0)
-                }
-            },
-            label = "TouchTranslationY",
-        ) { s ->
-            when (s) {
-                EduScreenState.INITIAL -> 0f
-                EduScreenState.VISIBLE -> 1f
-                EduScreenState.DISMISSING -> 1f
+                delay(EduMotionSpecs.TouchEnterDelay.toLong())
+
+                touchAlpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec =
+                        tween(
+                            durationMillis = EduMotionSpecs.TouchEnterDuration,
+                            easing = LinearEasing,
+                        ),
+                )
+
+                touchTranslationY.animateTo(
+                    targetValue = 1f,
+                    animationSpec =
+                        tween(
+                            durationMillis = EduMotionSpecs.TouchTranslationDuration,
+                            easing = FastOutSlowInEasing,
+                        ),
+                )
+
+                delay(EduMotionSpecs.TouchRepeatDelay.toLong())
+
+                touchAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec =
+                        tween(
+                            durationMillis = EduMotionSpecs.TouchExitDuration,
+                            easing = FastOutLinearInEasing,
+                        ),
+                )
+            }
+        } else if (state == EduScreenState.DISMISSING) {
+            launch {
+                touchAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec =
+                        tween(
+                            durationMillis = EduMotionSpecs.TouchExitDuration,
+                            easing = FastOutLinearInEasing,
+                        ),
+                )
             }
         }
+    }
 
     return EduAnimationState(
         backgroundShapeRotation = backgroundShapeRotation,
         backgroundShapeAlpha = backgroundShapeAlpha,
         backgroundShapeScale = backgroundShapeScale,
         contentAlpha = contentAlpha,
-        contentTranslationX = contentTranslationX,
-        touchAlpha = touchAlpha,
-        touchTranslationY = touchTranslationY,
+        contentTranslationY = contentTranslationY,
+        touchAlpha = touchAlpha.value,
+        touchTranslationY = touchTranslationY.value,
     )
 }
 
@@ -374,7 +387,7 @@ private fun rememberEduAnimations(transition: Transition<EduScreenState>): EduAn
 private fun EduContent(
     modifier: Modifier = Modifier,
     contentAlpha: Float,
-    contentTranslationX: Float,
+    contentTranslationY: Float,
     positiveFeedbackSelected: Boolean,
     negativeFeedbackSelected: Boolean,
     onThumbsUpClick: (Boolean) -> Unit,
@@ -390,7 +403,7 @@ private fun EduContent(
             modifier
                 .graphicsLayer {
                     alpha = contentAlpha
-                    translationX = contentTranslationX
+                    translationY = contentTranslationY
                 }
                 .width(EduScreenDimens.ContentWidth)
                 .padding(top = EduScreenDimens.ContentMarginTop)
@@ -561,6 +574,7 @@ private object EduMotionSpecs {
 
     const val TouchTranslationDelay = 1000
     const val TouchTranslationDuration = 850
+    const val TouchRepeatDelay = 3000
 }
 
 private object EduScreenDimens {

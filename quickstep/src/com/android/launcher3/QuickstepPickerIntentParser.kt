@@ -84,6 +84,8 @@ class QuickstepPickerIntentParser {
         var uiSurface = WidgetPickerConfig.HOMESCREEN_WIDGETS_UI_SURFACE
         if (uiSurfaceParam != null && UI_SURFACE_PATTERN.matcher(uiSurfaceParam).matches()) {
             uiSurface = uiSurfaceParam
+        } else if (AppWidgetManager.ACTION_APPWIDGET_PICK == intent.action) {
+            uiSurface = WidgetPickerConfig.EXTERNAL_WIDGETS_UI_SURFACE
         }
 
         var filteredUsers = listOf<UserHandle>()

@@ -130,10 +130,16 @@ constructor(
         }
 
     override fun onDrag(event: DragEvent): Boolean {
-        // NOTE: Meta state may be updated multiple times over the course of a single drag-and-drop
-        // operation, so always ensure we have cached the most recent value.
         val systemDragItemInfo = params?.dragInfo as? SystemDragItemInfo
-        systemDragItemInfo?.metaState = apiWrapper.getMetaState(event)
+
+        systemDragItemInfo?.run {
+            // NOTE: Clip description is immutable.
+            clipDescription = clipDescription ?: event.clipDescription
+
+            // NOTE: Meta state may be updated multiple times over the course of a single
+            // drag-and-drop operation, so always ensure we have cached the most recent value.
+            metaState = apiWrapper.getMetaState(event)
+        }
 
         when (event.action) {
             // NOTE: When drag started is received [params] may not yet have been initialized so it

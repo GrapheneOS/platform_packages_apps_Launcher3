@@ -33,9 +33,13 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FI
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
-import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyToHomeScreen
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED
+import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.CanCopyOrMoveToHomeScreen.FALSE_UNSUPPORTED_DESTINATION
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils.Companion.LAUNCH_INTENT_EXTRA_IS_PLACEHOLDER
+import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_DESTINATION
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_UNSPECIFIED
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_NOT_READY
@@ -159,26 +163,38 @@ class HomeScreenFilesUtils {
                 return false
             }
 
+            val clipDescription = ClipboardUtil.getClipDescription(context)
             val provider = HomeScreenFilesProvider.INSTANCE[context]
-            val canCopyToHomeScreen = provider.canCopyToHomeScreen(contentUriList)
+            val canCopyToHomeScreen = provider.canCopyToHomeScreen(clipDescription, contentUriList)
+
+            // TODO(b/530390325): Make error logging easier to scale.
             if (!canCopyToHomeScreen.allowed) {
-                if (canCopyToHomeScreen == CanCopyToHomeScreen.FALSE_MAX_BATCH_SIZE_EXCEEDED) {
-                    Log.e(TAG, "Cannot paste due to max batch size exceeded")
-                    showToast(
-                        activityContext,
+                val log: String
+                val toast: String
+                val event: StatsLogManager.EventEnum
+                if (canCopyToHomeScreen == FALSE_MAX_BATCH_SIZE_EXCEEDED) {
+                    log = "Cannot paste due to max batch size exceeded"
+                    toast =
                         PluralMessageFormat.getIcuPluralString(
                             context,
                             R.string.home_screen_files_paste_max_batch_size_exceeded,
                             HomeScreenFilesProvider.MAX_BATCH_SIZE,
-                        ),
-                    )
-                    activityContext.statsLogManager
-                        .logger()
-                        .log(LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED)
+                        )
+                    event = LAUNCHER_HOME_SCREEN_FILES_PASTE_MAX_BATCH_SIZE_EXCEEDED
+                } else if (canCopyToHomeScreen == FALSE_UNSUPPORTED_DESTINATION) {
+                    log = "Cannot paste due to unsupported destination"
+                    toast =
+                        context.getString(R.string.home_screen_files_paste_unsupported_destination)
+                    event = LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_DESTINATION
                 } else {
-                    Log.e(TAG, "Cannot paste due to unspecified reason")
-                    showToast(activityContext, R.string.something_went_wrong)
+                    log = "Cannot paste due to unspecified reason"
+                    toast = context.getString(R.string.something_went_wrong)
+                    event = LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_UNSPECIFIED
                 }
+
+                Log.e(TAG, log)
+                showToast(activityContext, toast)
+                activityContext.statsLogManager.logger().log(event)
                 return false
             }
 
@@ -198,6 +214,7 @@ class HomeScreenFilesUtils {
 
             provider
                 .copyToHomeScreen(
+                    clipDescription,
                     contentUriList.map { uri -> uri to extras },
                     relativeFolderPath = item?.homeScreenFile?.displayName,
                 )

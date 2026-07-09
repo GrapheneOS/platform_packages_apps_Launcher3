@@ -32,6 +32,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.UserHandle
+import android.provider.DocumentsContract
 import android.view.DragAndDropPermissions
 import android.view.DragEvent
 import android.view.SurfaceControlViewHost
@@ -194,4 +195,7 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
     override fun getInputSource(event: DragEvent) = event.inputSource
 
     override fun getMetaState(event: DragEvent) = event.metaState
+
+    override fun getExternalStorageProviderAuthority() =
+        DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY
 }

@@ -197,6 +197,29 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
     }
 
     @Test
+    fun testDragEventUpdatesClipDescription() {
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DRAG_STARTED, mock())
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DRAG_ENTERED, mock())
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DRAG_LOCATION, mock())
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DRAG_EXITED, mock())
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DRAG_ENDED, mock())
+        testDragEventUpdatesClipDescription(DragEvent.ACTION_DROP, mock())
+    }
+
+    private fun testDragEventUpdatesClipDescription(action: Int, clipDescription: ClipDescription) {
+        Assume.assumeTrue(params?.dragInfo is SystemDragItemInfo)
+
+        val systemDragItemInfo = params?.dragInfo as SystemDragItemInfo
+        systemDragItemInfo.clipDescription = null
+
+        whenever(mockDragEvent.action).thenReturn(action)
+        whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
+
+        listener.onDrag(mockDragEvent)
+        assertEquals(clipDescription, systemDragItemInfo.clipDescription)
+    }
+
+    @Test
     fun testDragEventUpdatesItemTypeHint() {
         // Case: Drag start, empty payload.
         testDragEventUpdatesItemTypeHint(
@@ -620,6 +643,12 @@ class SystemDragListenerTest(val name: String, private val params: SystemDragPar
 
     // TODO(b/479852246): Stop mocking [SystemDragItemInfo].
     private fun initMock(mockSystemDragItemInfo: SystemDragItemInfo) {
+        val clipDescription = AtomicReference<ClipDescription>()
+        whenever(mockSystemDragItemInfo.clipDescription).thenAnswer { clipDescription.get() }
+        whenever(mockSystemDragItemInfo::clipDescription.setter.invoke(anyOrNull())).thenAnswer {
+            clipDescription.set(it.getArgument(0))
+        }
+
         val itemTypeHint = AtomicReference<Int>()
         whenever(mockSystemDragItemInfo.itemTypeHint).thenAnswer { itemTypeHint.get() }
         whenever(mockSystemDragItemInfo::itemTypeHint.setter.invoke(anyOrNull())).thenAnswer {

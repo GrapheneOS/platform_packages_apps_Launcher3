@@ -3,9 +3,9 @@
     <specs launcher:maxAspectRatio="@dimen/aspect_ratio_landscape">
         <workspaceSpec
             launcher:dimensionType="height"
-            launcher:maxAvailableSize="1368dp">
-            <startPadding launcher:fixedSize="20dp" />
-            <endPadding launcher:fixedSize="20dp" />
+            launcher:maxAvailableSize="880dp">
+            <startPadding launcher:fixedSize="32dp" />
+            <endPadding launcher:fixedSize="48dp" />
             <gutter launcher:ofRemainderSpace="1" />
             <cellSize launcher:fixedSize="96dp" />
         </workspaceSpec>
@@ -21,9 +21,9 @@
 
         <workspaceSpec
             launcher:dimensionType="width"
-            launcher:maxAvailableSize="2776dp">
-            <startPadding launcher:fixedSize="20dp" />
-            <endPadding launcher:fixedSize="20dp" />
+            launcher:maxAvailableSize="1024dp">
+            <startPadding launcher:fixedSize="24dp" />
+            <endPadding launcher:fixedSize="24dp" />
             <gutter launcher:ofRemainderSpace="1" />
             <cellSize launcher:fixedSize="96dp" />
         </workspaceSpec>
