@@ -148,7 +148,6 @@ import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.PredictedContainerInfo;
-import com.android.launcher3.organizer.ui.view.OrganizerActivity;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.proxy.ProxyActivityStarter;
 import com.android.launcher3.splitscreen.SplitShortcut;
@@ -587,6 +586,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         TASKBAR_VISIBILITY
     }
 
+    // Deduplication variables to prevent repeatedly processing redundant keep-clear area calls.
+    private boolean mLastKeepClearAreaVisible = false;
+    private int mLastKeepClearAreaHeight = -1;
+
     /**
      * Updates the keep clear area height for the hotseat.
      */
@@ -617,9 +620,15 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             return;
         }
 
-        SystemUiProxy.INSTANCE.get(this)
-                .setLauncherKeepClearAreaHeight(visible,
-                        profile.getHotseatProfile().getBarSizePx());
+        int height = profile.getHotseatProfile().getBarSizePx();
+        if (visible == mLastKeepClearAreaVisible
+                && (!visible || height == mLastKeepClearAreaHeight)) {
+            return;
+        }
+        mLastKeepClearAreaVisible = visible;
+        mLastKeepClearAreaHeight = height;
+
+        SystemUiProxy.INSTANCE.get(this).setLauncherKeepClearAreaHeight(visible, height);
     }
 
     private void updateHotseatVisibilityForDesktopFirstMode() {
