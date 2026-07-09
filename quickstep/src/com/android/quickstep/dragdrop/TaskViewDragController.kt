@@ -26,6 +26,8 @@ import android.os.UserHandle
 import android.util.Log
 import android.view.DragEvent
 import android.view.View
+import androidx.annotation.VisibleForTesting
+import com.android.launcher3.Alarm
 import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
 import com.android.launcher3.Utilities.getTrimmedStackTrace
 import com.android.quickstep.views.RecentsView
@@ -38,10 +40,16 @@ import dagger.assisted.AssistedInject
 /** Controller to handle dragging tasks within Overview. */
 class TaskViewDragController
 @AssistedInject
-constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragListener {
+constructor(@Assisted private val recentsView: RecentsView<*, *>, private val hoverAlarm: Alarm) :
+    View.OnDragListener {
+
+    init {
+        hoverAlarm.setOnAlarmListener { activeTarget?.onDragHovered() }
+    }
 
     private var draggableView: View? = null
     private var draggedTaskId: Int? = null
+    private var activeTarget: DropTarget? = null
 
     private val attachListener =
         object : View.OnAttachStateChangeListener {
@@ -118,6 +126,16 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
                 event.clipDescription.hasMimeType(MIME_TYPE)
             }
 
+            DragEvent.ACTION_DRAG_ENTERED -> {
+                onDragEntered(v)
+                true
+            }
+
+            DragEvent.ACTION_DRAG_EXITED -> {
+                onDragExited(v)
+                true
+            }
+
             DragEvent.ACTION_DRAG_ENDED -> {
                 onDragEnded(event)
                 true
@@ -127,11 +145,33 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
         }
     }
 
+    private fun onDragEntered(v: View) {
+        if (v !is DropTarget) return
+        activeTarget = v
+        v.onDragEntered()
+        hoverAlarm.setAlarm(ENTER_ALARM_DELAY_MS)
+    }
+
+    /**
+     * Resets the active target state and clears any pending alarms.
+     *
+     * This is called when the drag leaves a target or when the drag session ends.
+     */
+    private fun onDragExited(v: View) {
+        if (v !is DropTarget) return
+        hoverAlarm.cancelAlarm()
+        v.onDragExited()
+        activeTarget = null
+    }
+
+    @VisibleForTesting
+    fun getDraggedTaskId(event: DragEvent): Int? =
+        draggedTaskId
+            ?: (event.localState as? Task)?.key?.id
+            ?: event.clipData?.getItemAt(0)?.intent?.getIntExtra(Intent.EXTRA_TASK_ID, -1)
+
     private fun onDragEnded(event: DragEvent) {
-        val taskId =
-            draggedTaskId
-                ?: (event.localState as? Task)?.key?.id
-                ?: event.clipData?.getItemAt(0)?.intent?.getIntExtra(Intent.EXTRA_TASK_ID, -1)
+        val taskId = getDraggedTaskId(event)
         Log.d(TAG, "onDragEnded() called with: task = $taskId")
         reset()
     }
@@ -154,6 +194,9 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
      */
     fun reset() {
         Log.d(TAG, "reset()")
+        hoverAlarm.cancelAlarm()
+        activeTarget?.onDragEnded()
+        activeTarget = null
         draggableView?.removeOnAttachStateChangeListener(attachListener)
         draggableView?.visibility = View.VISIBLE
         draggableView = null
@@ -180,6 +223,21 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
         }
     }
 
+    /** Interface for views that can receive dropped tasks. */
+    interface DropTarget {
+        /** Called immediately when a drag enters the target's bounds. */
+        fun onDragEntered()
+
+        /** Called when a drag has hovered over the target's bounds for a delay. */
+        fun onDragHovered()
+
+        /** Called when a drag exits the target's bounds. */
+        fun onDragExited()
+
+        /** Called when a drag ends. */
+        fun onDragEnded()
+    }
+
     /** Dagger assisted factory for creating [TaskViewDragController]. */
     @AssistedFactory
     interface Factory {
@@ -189,5 +247,6 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>) : View.OnDragL
     companion object {
         private const val TAG = "TaskViewDragController"
         const val MIME_TYPE = "application/x-launcher-overview-task"
+        private const val ENTER_ALARM_DELAY_MS = 500L
     }
 }

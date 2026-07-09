@@ -58,6 +58,7 @@ import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.ViewUtils.addAccessibleChildToList
+import com.android.quickstep.dragdrop.TaskViewDragController
 import com.android.quickstep.recents.domain.model.TaskLayoutConfig.DesktopLayoutConfig
 import com.android.quickstep.recents.domain.model.TaskLayoutState.DesktopTaskLayoutState
 import com.android.quickstep.recents.domain.model.TaskPosition.Hidden
@@ -82,7 +83,9 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         attrs,
         type = TaskViewType.DESKTOP,
         thumbnailFullscreenParams = DesktopFullscreenDrawParams(context),
-    ) {
+    ),
+    TaskViewDragController.DropTarget {
+
     private val boundDesktopTask: DesktopTask?
         get() = boundGroupTask as? DesktopTask
 
@@ -438,6 +441,40 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 )
             }
         onBind(orientedState, taskOverlayFactory)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (enableTasksDragAndDropInOverview()) {
+            setOnDragListener(recentsView?.taskViewDragController)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        if (enableTasksDragAndDropInOverview()) {
+            setOnDragListener(null)
+        }
+    }
+
+    override fun onDragEntered() {
+        hoverBorderVisible = true
+    }
+
+    override fun onDragHovered() {
+        val recentsView = recentsView ?: return
+        val index = recentsView.indexOfChild(this)
+        if (index != -1) {
+            recentsView.snapToPage(index)
+        }
+    }
+
+    override fun onDragExited() {
+        hoverBorderVisible = false
+    }
+
+    override fun onDragEnded() {
+        hoverBorderVisible = false
     }
 
     override fun onRecycle() {

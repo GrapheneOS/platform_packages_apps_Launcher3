@@ -539,7 +539,7 @@ constructor(
      * Used to cache the hover border state so we don't repeatedly call the border animator with
      * every hover event when the user hasn't crossed the threshold of the [thumbnailBounds].
      */
-    private var hoverBorderVisible = false
+    protected var hoverBorderVisible = false
         set(value) {
             if (field == value) {
                 return
