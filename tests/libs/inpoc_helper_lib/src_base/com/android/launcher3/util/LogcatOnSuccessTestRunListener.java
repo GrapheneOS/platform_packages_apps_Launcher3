@@ -61,6 +61,12 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
                     TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
                     "com.android.launcher3.taskbar.bubbles.BubbleBarControllerTest#"
                         + "testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "com.android.launcher3.taskbar.allapps."
+                            + "TaskbarAllAppsViewControllerTest#testHide_transientMode_"
+                            + "unstashesTaskbar"
             )
     ).map(t -> t.testName).collect(Collectors.toSet());
 
