@@ -136,6 +136,9 @@ interface BubbleStashController {
      * bubble bar based on the controller implementation.
      */
     fun stashBubbleBar() {
+        if (isStashed) {
+            return
+        }
         stashBubbleBar(forced = false)
     }
 
