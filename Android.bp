@@ -17,7 +17,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-min_launcher3_sdk_version = "31"
+min_launcher3_sdk_version = "current"
 
 // Targets that don't inherit framework aconfig libs (i.e., those that don't set
 // `platform_apis: true`) must manually link them.
@@ -92,15 +92,6 @@ filegroup {
     ],
 }
 
-// Alternate source when quickstep is not included
-filegroup {
-    name: "launcher-src_no_quickstep",
-    srcs: [
-        "src_no_quickstep/**/*.java",
-        "src_no_quickstep/**/*.kt",
-    ],
-}
-
 // Proguard files for Launcher3
 filegroup {
     name: "launcher-proguard-rules",
@@ -115,35 +106,15 @@ java_library_static {
     name: "launcher_log_protos_lite",
     srcs: [
         "protos/*.proto",
-        "protos_overrides/*.proto",
     ],
     sdk_version: "current",
     proto: {
         type: "lite",
         local_include_dirs: [
             "protos",
-            "protos_overrides",
         ],
     },
     static_libs: ["libprotobuf-java-lite"],
-}
-
-java_library_static {
-    name: "launcher_quickstep_log_protos_lite",
-    srcs: [
-        "quickstep/protos_overrides/*.proto",
-    ],
-    sdk_version: "current",
-    proto: {
-        type: "lite",
-        local_include_dirs: [
-            "quickstep/protos_overrides",
-        ],
-    },
-    static_libs: [
-        "libprotobuf-java-lite",
-        "launcher_log_protos_lite",
-    ],
 }
 
 java_library {
@@ -165,11 +136,18 @@ android_library {
         true: ["src_build_config/debug/**/*.java"],
         default: ["src_build_config/release/**/*.java"],
     }),
-    resource_dirs: ["res"],
+    resource_dirs: [
+        "res",
+        "quickstep/res",
+
+    ],
+    libs: [
+        "framework-statsd.stubs.module_lib",
+    ],
     static_libs: [
         "dynamiccolors",
         "LauncherPluginLib",
-        "launcher_quickstep_log_protos_lite",
+        "launcher_log_protos_lite",
         "androidx-constraintlayout_constraintlayout",
         "androidx.recyclerview_recyclerview",
         "androidx.dynamicanimation_dynamicanimation",
@@ -211,88 +189,6 @@ android_library {
         "androidx.compose.ui_ui-tooling-preview",
         "androidx.compose.ui_ui-tooling",
         "androidx.navigation_navigation-compose",
-    ],
-    manifest: "AndroidManifest-common.xml",
-    sdk_version: "current",
-    min_sdk_version: min_launcher3_sdk_version,
-    flags_packages: [
-        "com_android_launcher3_flags",
-        "android.security.flags-aconfig",
-        "mediaprovider_flags",
-    ],
-}
-
-// For code that is only to be compiled in Launcher3.
-// @TODO(b/501176198)
-filegroup {
-    name: "launcher-dagger-overridable",
-    srcs: ["dagger_overridable/**/*.kt"],
-}
-
-//
-// Build rule for Launcher3 app.
-//
-android_app {
-    name: "Launcher3",
-    defaults: [
-        "launcher-non-platform-apis-defaults",
-        "launcher-lint-defaults",
-    ],
-
-    static_libs: [
-        "Launcher3ResLib",
-        // Compose dep
-        "androidx.compose.runtime_runtime",
-    ],
-    srcs: [
-        ":launcher-src",
-        ":launcher-src_no_quickstep",
-        ":launcher-dagger-overridable",
-    ],
-
-    optimize: {
-        proguard_flags_files: [":launcher-proguard-rules"],
-        // Proguard is disable for testing. Derivarive prjects to keep proguard enabled
-        enabled: false,
-    },
-
-    sdk_version: "current",
-    min_sdk_version: min_launcher3_sdk_version,
-    target_sdk_version: "current",
-    enable_ksp: true,
-    plugins: ["dagger2-compiler"],
-    privileged: true,
-    system_ext_specific: true,
-
-    overrides: [
-        "Home",
-        "Launcher2",
-    ],
-    required: ["privapp_whitelist_com.android.launcher3"],
-
-    jacoco: {
-        include_filter: ["com.android.launcher3.**"],
-    },
-    additional_manifests: [
-        "AndroidManifest-common.xml",
-    ],
-    kotlincflags: [
-        "-Xjvm-default=all",
-    ],
-}
-
-// Library with all the dependencies for building quickstep
-android_library {
-    name: "QuickstepResLib",
-    srcs: [],
-    resource_dirs: [
-        "quickstep/res",
-    ],
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
-    static_libs: [
-        "Launcher3ResLib",
         "lottie",
         "SystemUISharedLib",
         "SettingsLibSettingsTheme",
@@ -314,15 +210,26 @@ android_library {
         "PlatformComposeSceneTransitionLayout",
         "cuebarlib",
     ],
-    manifest: "quickstep/AndroidManifest.xml",
-    min_sdk_version: "current",
+    manifest: "AndroidManifest-common.xml",
+    min_sdk_version: min_launcher3_sdk_version,
+
     lint: {
         disabled_checks: ["MissingClass"],
     },
     flags_packages: [
+        "com_android_launcher3_flags",
+        "android.security.flags-aconfig",
+        "mediaprovider_flags",
         "com.android.window.flags.window-aconfig",
         "uilatencystats_flags",
     ],
+}
+
+// For code that is only to be compiled in Launcher3.
+// @TODO(b/501176198)
+filegroup {
+    name: "launcher-dagger-overridable",
+    srcs: ["dagger_overridable/**/*.kt"],
 }
 
 // Library with all the source code and dependencies for building Launcher Go
@@ -342,10 +249,10 @@ android_library {
     ],
     // Note the ordering here is important when it comes to resource
     // overriding. We want the most specific resource overrides defined
-    // in QuickstepResLib to take precendece, so it should be the final
+    // in Launcher3ResLib to take precendece, so it should be the final
     // dependency. See b/205278434 for how this can go wrong.
     static_libs: [
-        "QuickstepResLib",
+        "Launcher3ResLib",
         "androidx.room_room-runtime",
         // Compose dep
         "androidx.compose.runtime_runtime",
@@ -355,11 +262,7 @@ android_library {
         "androidx.room_room-compiler-plugin",
         "dagger2-compiler",
     ],
-    manifest: "quickstep/AndroidManifest.xml",
-    additional_manifests: [
-        "go/AndroidManifest.xml",
-        "AndroidManifest-common.xml",
-    ],
+    manifest: "go/AndroidManifest.xml",
     min_sdk_version: "current",
     // TODO(b/319712088): re-enable use_resource_processor
     use_resource_processor: false,
@@ -385,18 +288,18 @@ android_library {
     ],
     // Note the ordering here is important when it comes to resource
     // overriding. We want the most specific resource overrides defined
-    // in QuickstepResLib to take precendece, so it should be the final
+    // in Launcher3ResLib to take precendece, so it should be the final
     // dependency. See b/208647810 for how this can go wrong.
     static_libs: [
         "SystemUI-statsd",
-        "QuickstepResLib",
+        "Launcher3ResLib",
         "launcher-quickstep_protolog-groups",
         // Compose dep
         "androidx.compose.runtime_runtime",
         "androidx.slice_slice-core",
         "kotlinx_atomicfu",
     ],
-    manifest: "quickstep/AndroidManifest.xml",
+    manifest: "AndroidManifest-common.xml",
     platform_apis: true,
     enable_ksp: true,
     plugins: ["dagger2-compiler"],
@@ -436,18 +339,16 @@ android_app {
         "launcher.quickstep.protolog.pb",
     ],
 
-    resource_dirs: ["quickstep/res"],
-
-    additional_manifests: [
-        "quickstep/AndroidManifest-launcher.xml",
-        "AndroidManifest-common.xml",
-    ],
-
-    manifest: "quickstep/AndroidManifest.xml",
+    resource_dirs: [],
+    manifest: "AndroidManifest.xml",
     jacoco: {
         include_filter: ["com.android.launcher3.*"],
     },
+}
 
+phony {
+    name: "Launcher3",
+    required: ["Launcher3QuickStep"],
 }
 
 // Build rule for Launcher3 Go app with quickstep for Android Go devices.
@@ -480,53 +381,13 @@ android_app {
     ],
     required: ["privapp_whitelist_com.android.launcher3"],
 
-    additional_manifests: [
-        "go/AndroidManifest.xml",
-        "go/AndroidManifest-launcher.xml",
-        "AndroidManifest-common.xml",
-    ],
-
-    manifest: "quickstep/AndroidManifest.xml",
+    manifest: "go/AndroidManifest.xml",
     jacoco: {
         include_filter: ["com.android.launcher3.*"],
     },
 }
 
-android_app {
+phony {
     name: "Launcher3QuickStepGo",
-    defaults: ["launcher-lint-defaults"],
-    static_libs: ["Launcher3GoLib"],
-    resource_dirs: [],
-
-    platform_apis: true,
-    min_sdk_version: "current",
-    target_sdk_version: "current",
-
-    optimize: {
-        proguard_flags_files: ["proguard.flags"],
-        enabled: true,
-        shrink_resources: true,
-        ignore_warnings: false,
-    },
-
-    privileged: true,
-    system_ext_specific: true,
-    overrides: [
-        "Home",
-        "Launcher2",
-        "Launcher3",
-        "Launcher3QuickStep",
-    ],
-    required: ["privapp_whitelist_com.android.launcher3"],
-
-    additional_manifests: [
-        "go/AndroidManifest.xml",
-        "go/AndroidManifest-launcher.xml",
-        "AndroidManifest-common.xml",
-    ],
-
-    manifest: "quickstep/AndroidManifest.xml",
-    jacoco: {
-        include_filter: ["com.android.launcher3.*"],
-    },
+    required: ["Launcher3Go"],
 }

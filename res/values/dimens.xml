@@ -406,14 +406,12 @@
     <dimen name="dialogCornerRadius">@dimen/default_dialog_corner_radius</dimen>
 
     <!-- Taskbar related (placeholders to compile in Launcher3 without Quickstep) -->
-    <dimen name="taskbar_size">0dp</dimen>
     <dimen name="taskbar_phone_size">@*android:dimen/navigation_bar_frame_height</dimen>
     <dimen name="taskbar_phone_home_button_size">80dp</dimen>
     <dimen name="taskbar_phone_content_padding">8dp</dimen>
     <dimen name="taskbar_phone_rounded_corner_content_margin">
         @*android:dimen/rounded_corner_content_padding
     </dimen>
-    <dimen name="taskbar_stashed_size">0dp</dimen>
     <dimen name="qsb_widget_height">63dp</dimen>
     <dimen name="qsb_shadow_height">6dp</dimen>
     <dimen name="qsb_default_widget_height">52dp</dimen>
@@ -423,42 +421,17 @@
     <dimen name="min_hotseat_icon_space">18dp</dimen>
     <dimen name="max_hotseat_icon_space">50dp</dimen>
     <dimen name="min_hotseat_qsb_width">0dp</dimen>
-    <dimen name="taskbar_running_app_indicator_height">0dp</dimen>
-    <dimen name="taskbar_running_app_indicator_width">0dp</dimen>
-    <dimen name="taskbar_running_app_indicator_top_margin">0dp</dimen>
-    <dimen name="taskbar_minimized_app_indicator_width">0dp</dimen>
-    <dimen name="taskbar_line_indicator_width_spring">0dp</dimen>
-    <dimen name="taskbar_app_translate_y_spring">0dp</dimen>
-    <dimen name="persistent_taskbar_icon_size">0dp</dimen>
-    <dimen name="transient_taskbar_icon_size">0dp</dimen>
     <dimen name="taskbar_unpinned_hit_rect_buffer">100dp</dimen>
     <dimen name="taskbar_pinned_hit_rect_buffer">20dp</dimen>
 
     <!-- Transient taskbar (placeholders to compile in Launcher3 without Quickstep) -->
-    <dimen name="transient_taskbar_padding">0dp</dimen>
-    <dimen name="transient_taskbar_bottom_margin">0dp</dimen>
-    <dimen name="transient_taskbar_shadow_blur">0dp</dimen>
-    <dimen name="transient_taskbar_key_shadow_distance">0dp</dimen>
-    <dimen name="transient_taskbar_stashed_height">0dp</dimen>
-    <dimen name="transient_taskbar_clamped_offset_bound">0dp</dimen>
-    <dimen name="taskbar_icon_spacing">0dp</dimen>
-    <dimen name="taskbar_nav_buttons_size">0dp</dimen>
-    <dimen name="taskbar_contextual_button_suw_margin">0dp</dimen>
-    <dimen name="taskbar_hotseat_nav_spacing">0dp</dimen>
-    <dimen name="taskbar_button_margin_default">0dp</dimen>
-    <dimen name="taskbar_button_space_inbetween">0dp</dimen>
-    <dimen name="taskbar_button_space_inbetween_phone">0dp</dimen>
-    <dimen name="taskbar_button_margin_split">0dp</dimen>
-    <dimen name="taskbar_button_margin_6_5">0dp</dimen>
     <dimen name="taskbar_a11y_more_options_pill_horizontal_margin">5dp</dimen>
     <dimen name="taskbar_button_space_inbetween_a11y">10dp</dimen>
 
     <!--- The minimum insets size for the IME to be considered docked (placeholders to compile in
     Launcher3 without Quickstep). -->
-    <dimen name="ime_docked_threshold">0dp</dimen>
 
     <!-- Bubble bar (placeholders to compile in Launcher3 without Quickstep) -->
-    <dimen name="bubblebar_hotseat_adjustment_threshold">0dp</dimen>
 
     <!-- Size of the radius for the rounded corners of Persistent Taskbar. -->
     <dimen name="persistent_taskbar_corner_radius">16dp</dimen>
@@ -467,24 +440,14 @@
     <dimen name="base_swift_detector_fling_release_velocity">1dp</dimen>
 
     <!-- Overview placeholder to compile in Launcher3 without Quickstep -->
-    <dimen name="task_thumbnail_icon_size">0dp</dimen>
-    <dimen name="task_thumbnail_icon_drawable_size">0dp</dimen>
-    <dimen name="task_thumbnail_splash_icon_size">0dp</dimen>
     <dimen name="task_thumbnail_icon_drawable_size_grid">0dp</dimen>
-    <dimen name="task_thumbnail_icon_menu_drawable_touch_size">0dp</dimen>
-    <dimen name="task_menu_edge_padding">0dp</dimen>
-    <dimen name="overview_task_margin">0dp</dimen>
-    <dimen name="overview_actions_height">0dp</dimen>
     <dimen name="overview_actions_margin_gesture">0dp</dimen>
-    <dimen name="overview_actions_top_margin">0dp</dimen>
     <dimen name="overview_grid_side_margin">0dp</dimen>
     <dimen name="overview_grid_row_spacing">0dp</dimen>
-    <dimen name="overview_page_spacing">0dp</dimen>
 
     <dimen name="split_placeholder_size">72dp</dimen>
     <dimen name="split_placeholder_inset">16dp</dimen>
     <dimen name="split_placeholder_icon_size">44dp</dimen>
-    <dimen name="task_menu_width_grid">216dp</dimen>
     <dimen name="split_instructions_radius">22dp</dimen>
     <dimen name="split_instructions_elevation">1dp</dimen>
     <dimen name="split_instructions_horizontal_padding">24dp</dimen>
