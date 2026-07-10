@@ -20,7 +20,9 @@ import android.content.Context
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.provider.Settings
 import android.view.Display
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.NavigationMode
@@ -85,6 +87,54 @@ class SystemWindowManagerProxyTest {
         assertThat(mode).isEqualTo(NavigationMode.THREE_BUTTONS)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_3BUTTON_NAV_ON_EXTERNAL_DISPLAY)
+    fun systemWindowManagerProxy_getNavigationMode_flagEnabled_externalDisplay_settingNever_returnsNoButton() {
+        val mockTrackpadList = setUpMockTrackpad(connected = true)
+        val proxy = SystemWindowManagerProxy(desktopState, mockTrackpadList)
+        val mockContext = setUpMockContextWithDisplay(displayId = 10)
+        Settings.Secure.putInt(
+            mockContext.contentResolver,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER,
+        )
+
+        val mode = proxy.getNavigationMode(mockContext)
+        assertThat(mode).isEqualTo(NavigationMode.NO_BUTTON)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_3BUTTON_NAV_ON_EXTERNAL_DISPLAY)
+    fun systemWindowManagerProxy_getNavigationMode_flagEnabled_externalDisplay_settingAlways_returnsThreeButtons() {
+        val mockTrackpadList = setUpMockTrackpad(connected = true)
+        val proxy = SystemWindowManagerProxy(desktopState, mockTrackpadList)
+        val mockContext = setUpMockContextWithDisplay(displayId = 10)
+        Settings.Secure.putInt(
+            mockContext.contentResolver,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS,
+        )
+
+        val mode = proxy.getNavigationMode(mockContext)
+        assertThat(mode).isEqualTo(NavigationMode.THREE_BUTTONS)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_3BUTTON_NAV_ON_EXTERNAL_DISPLAY)
+    fun systemWindowManagerProxy_getNavigationMode_flagEnabled_externalDisplay_settingAuto_returnsTrackpadMode() {
+        val mockTrackpadList = setUpMockTrackpad(connected = true)
+        val proxy = SystemWindowManagerProxy(desktopState, mockTrackpadList)
+        val mockContext = setUpMockContextWithDisplay(displayId = 10)
+        Settings.Secure.putInt(
+            mockContext.contentResolver,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO,
+        )
+
+        val mode = proxy.getNavigationMode(mockContext)
+        assertThat(mode).isEqualTo(NavigationMode.NO_BUTTON)
+    }
+
     private fun setUpMockTrackpad(connected: Boolean): ActiveTrackpadList {
         val mockTrackpadList: ActiveTrackpadList = mock()
         val trackpadConnectedRef: ListenableRef<Boolean> = mock()
@@ -100,6 +150,13 @@ class SystemWindowManagerProxyTest {
         whenever(mockContext.display).doReturn(mockDisplay)
         val mockResources: android.content.res.Resources = mock()
         whenever(mockContext.resources).doReturn(mockResources)
+        val contentResolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        whenever(mockContext.contentResolver).doReturn(contentResolver)
+        Settings.Secure.putInt(
+            contentResolver,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO,
+        )
 
         return mockContext
     }
