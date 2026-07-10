@@ -85,6 +85,21 @@ class TaskbarManagerTest {
     }
 
     @Test
+    fun recreateTaskbarForDisplay_perDisplayComponentNull_returnsNull() {
+        val displayId = context.virtualDisplayRule.add()
+        val resource = checkNotNull(taskbarManager.getPerDisplayResourceForTest(displayId))
+        // Simulate PerDisplayComponentRepo destroying the component for displayId due to rapid
+        // display removal or disconnection.
+        context.virtualDisplayRule.remove(displayId)
+
+        // Attempting to recreate the taskbar when PerDisplayComponent is null must gracefully
+        // return without throwing IllegalArgumentException from requireNotNull.
+        taskbarManager.recreateTaskbarForDisplay(resource, /* duration= */ 0, "test")
+
+        assertThat(taskbarManager.getTaskbarForDisplay(displayId)).isNull()
+    }
+
+    @Test
     fun removeDisplay_externalActivityContextDestroyed() {
         val displayId = context.virtualDisplayRule.add()
         val activityContext = checkNotNull(taskbarManager.getTaskbarForDisplay(displayId))

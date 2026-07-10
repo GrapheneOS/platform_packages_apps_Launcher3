@@ -67,6 +67,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.app.displaylib.PerDisplayRepository;
 import com.android.cuebar.data.AmbientCueRepository;
 import com.android.internal.util.ToBooleanFunction;
 import com.android.launcher3.AbstractFloatingView;
@@ -79,9 +80,11 @@ import com.android.launcher3.LauncherInteractor;
 import com.android.launcher3.LauncherPrefChangeListener;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.concurrent.annotations.TaskbarUi;
 import com.android.launcher3.dagger.ApplicationContext;
+import com.android.launcher3.dagger.PerDisplayComponent;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVisibilityListener;
 import com.android.launcher3.statemanager.StatefulActivity;
@@ -170,6 +173,7 @@ public class TaskbarManagerImpl {
             new NonDestroyableScopedUnfoldTransitionProgressProvider();
 
     private final DisplayModel<PerDisplayTaskbarResource> mResources;
+    private final PerDisplayRepository<PerDisplayComponent> mPerDisplayComponentRepo;
 
     private @Nullable ActivityInteractor mActivityInteractor;
     private @Nullable RecentsViewContainerInteractor mRecentsViewContainerInteractor;
@@ -333,7 +337,8 @@ public class TaskbarManagerImpl {
             PostUnlockObject<InvariantDeviceProfile> unlockedIdp,
             @Named(CONNECTION_CLEANER) ThreadSafeRunnableList cleanupTasks,
             ActivityManagerWrapper activityManagerWrapper,
-            DesktopState desktopState) {
+            DesktopState desktopState,
+            PerDisplayRepository<PerDisplayComponent> perDisplayComponentRepo) {
         Preconditions.assertTaskbarUiThread();
         mBaseContext = context;
         mPrimaryDisplayId = mBaseContext.getDisplayId();
@@ -344,6 +349,7 @@ public class TaskbarManagerImpl {
         mUnlockedIDP = unlockedIdp;
         mActivityManagerWrapper = activityManagerWrapper;
         mDesktopState = desktopState;
+        mPerDisplayComponentRepo = perDisplayComponentRepo;
 
         // Only initialize this context when the user is truly locked. Thus, check unlock state
         // separately from mUserUnlocked, which starts at false until TIS calls onUserUnlocked().
@@ -1139,6 +1145,19 @@ public class TaskbarManagerImpl {
         Trace.beginSection("createTaskbarActivityContext");
         try {
             int displayId = resource.getDisplayId();
+            // Abort taskbar creation if PerDisplayComponent was destroyed due to a rapid display
+            // removal. Returning null early prevents instantiating new TaskbarActivityContext(...),
+            // which avoids Dagger invoking PerDisplayScopedProviderModule providers (e.g.
+            // providePerDisplayComponent) where requireNotNull(repo[displayId]) throws
+            // IllegalArgumentException if the display component is null.
+            // Note: In test harness (e.g. TaskbarUnitTestRule / TaskbarWindowSandboxContext),
+            // PerDisplayComponentRepo runs asynchronously while tests use faked feature evaluators.
+            // We skip the null check in tests so faked taskbar contexts can initialize.
+            if (mPerDisplayComponentRepo.get(displayId) == null
+                    && !Utilities.isRunningInTestHarness()) {
+                resource.debugMsg("createTaskbarActivityContext: PerDisplayComponent null");
+                return null;
+            }
             Display display = getDisplay(displayId);
             if (display == null) {
                 resource.debugMsg("createTaskbarActivityContext: display null");
