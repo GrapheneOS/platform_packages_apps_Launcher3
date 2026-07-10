@@ -30,6 +30,13 @@ flag {
 }
 
 flag {
+    name: "enable_seamless_widget_transition"
+    namespace: "launcher"
+    description: "Added smooth fade in/out animation for the widgets transition."
+    bug: "509991870"
+}
+
+flag {
     name: "enable_twoline_allapps"
     namespace: "launcher"
     description: "Enables two line label inside all apps."
