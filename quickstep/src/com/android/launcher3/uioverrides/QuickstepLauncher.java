@@ -148,7 +148,6 @@ import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.PredictedContainerInfo;
-import com.android.launcher3.organizer.ui.view.OrganizerActivity;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.proxy.ProxyActivityStarter;
 import com.android.launcher3.splitscreen.SplitShortcut;
@@ -1023,11 +1022,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     (FloatingSurfaceView) AbstractFloatingView.getTopOpenViewWithType(
                             /* activity= */ this, TYPE_ICON_SURFACE);
 
-            floatingSurfaceView.updateGestureContractAnimationStateForFlag(
-                    LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ true);
-            anim.getAnimators().addListener(forEndCallback(
-                    () -> floatingSurfaceView.updateGestureContractAnimationStateForFlag(
-                            LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ false)));
+            if (floatingSurfaceView != null) {
+                floatingSurfaceView.updateGestureContractAnimationStateForFlag(
+                        LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ true);
+                anim.getAnimators().addListener(forEndCallback(
+                        () -> floatingSurfaceView.updateGestureContractAnimationStateForFlag(
+                                LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ false)));
+            }
 
             anim.start();
         }
