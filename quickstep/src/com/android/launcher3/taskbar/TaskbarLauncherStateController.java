@@ -450,24 +450,22 @@ public class TaskbarLauncherStateController {
         AnimatorSet animatorSet = new AnimatorSet();
         mRecentsAnimationCallbacks = callbacks;
 
-        // Update stashed flags first to ensure goingToUnstashedLauncherState() returns correctly.
+        TaskbarActivityContext context = mControllers.taskbarActivityContext;
+        boolean isInOverview = toState == LauncherState.OVERVIEW;
+        boolean isAnyDeskActive = context.isInDesktopMode();
+        boolean homeShownBehindDesktop = context.shouldShowHomeBehindDesktop();
         TaskbarStashController stashController = mControllers.taskbarStashController;
+
+        updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, true);
         stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE,
-                toState.isTaskbarStashed(mLauncherUiState));
+                !shouldShowTaskbar(context, isInLauncher(), isInOverview));
         if (DEBUG) {
             Log.d(TAG, "createAnimToLauncher - FLAG_IN_APP: " + false);
         }
-
-        TaskbarActivityContext context = mControllers.taskbarActivityContext;
-        boolean isAnyDeskActive = context.isInDesktopMode();
-        boolean homeShownBehindDesktop = context.shouldShowHomeBehindDesktop();
-
         stashController.updateStateForFlag(FLAG_IN_APP, false);
         stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
                 homeShownBehindDesktop && isAnyDeskActive);
-        stashController.updateStateForFlag(FLAG_IN_OVERVIEW, toState == LauncherState.OVERVIEW);
-
-        updateStateForFlag(FLAG_TRANSITION_TO_ACTIVE, true);
+        stashController.updateStateForFlag(FLAG_IN_OVERVIEW, isInOverview);
         mLauncherState = toState;
         animatorSet.play(stashController.createApplyStateAnimator(duration));
         animatorSet.play(applyState(duration, false));
