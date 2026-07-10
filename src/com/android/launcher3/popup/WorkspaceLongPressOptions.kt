@@ -212,6 +212,10 @@ object WorkspaceLongPressOptions {
                     SYSTEM_SHORTCUT,
                     LAUNCHER_SETTINGS_BUTTON_TAP_OR_LONGPRESS,
                 ) { ac, _, _ ->
+                    val launcher = ac as? Launcher
+                    val currentScreenId =
+                        launcher?.workspace?.let { it.getScreenIdForPageIndex(it.currentPage) }
+                            ?: -1
                     ac.asContext()
                         .startActivity(
                             Intent(ac.asContext(), OrganizerActivity::class.java)
@@ -219,6 +223,10 @@ object WorkspaceLongPressOptions {
                                 .putExtra(
                                     OrganizerActivity.EXTRA_MODE,
                                     OrganizerActivity.MODE_WORKSPACE,
+                                )
+                                .putExtra(
+                                    OrganizerActivity.EXTRA_CURRENT_SCREEN_ID,
+                                    currentScreenId,
                                 )
                         )
                 }

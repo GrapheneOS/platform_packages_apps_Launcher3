@@ -16,12 +16,12 @@
 
 package com.android.launcher3.organizer.ui.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import android.content.Context
 import com.android.launcher3.ModelReloader
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
@@ -35,9 +35,9 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.scheduleTransactionSuspending
+import com.android.launcher3.organizer.OrganizerScope
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.ui.view.WorkspacePreviewLoader
-import com.android.launcher3.organizer.OrganizerScope
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -60,8 +60,8 @@ constructor(
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
 ) : ViewModel() {
-    private val statsLogManager = statsLogManagerFactory.create(context)
-        .withDefaultInstanceId(sessionInstanceId)
+    private val statsLogManager =
+        statsLogManagerFactory.create(context).withDefaultInstanceId(sessionInstanceId)
     var uiState: WorkspaceOrganizerUiState by mutableStateOf(WorkspaceOrganizerUiState())
         private set
 
@@ -84,13 +84,14 @@ constructor(
                 }
             }
 
-        uiState = uiState.copy(pages = pages)
+        val targetPageId =
+            if (pages.indexOfFirst { it.pageId == uiState.selectedPageId } > 0) {
+                uiState.selectedPageId
+            } else {
+                pages.getOrNull(1)?.pageId ?: -1
+            }
 
-        if (pages.isNotEmpty() && pages.none { it.pageId == uiState.selectedPageId }) {
-            // Default to the second page (index 1) if available, as the first page is fixed and non-selectable.
-            val defaultSelection = if (pages.size > 1) pages[1].pageId else -1
-            selectPage(defaultSelection)
-        }
+        uiState = uiState.copy(pages = pages, selectedPageId = targetPageId)
     }
 
     /**
@@ -194,12 +195,10 @@ constructor(
                     }
                 }
                 modelReloader.reloadIfActive()
-                statsLogManager.logger()
-                    .log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
+                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
             } catch (e: Exception) {
                 uiState = uiState.copy(pages = originalPages)
-                statsLogManager.logger()
-                    .log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED)
+                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE_FAILED)
             }
         }
     }
@@ -250,12 +249,10 @@ constructor(
                     }
                 }
                 modelReloader.reloadIfActive()
-                statsLogManager.logger()
-                    .log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
             } catch (e: Exception) {
                 uiState = uiState.copy(pages = originalPages, selectedPageId = pageToRemove.pageId)
-                statsLogManager.logger()
-                    .log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED)
+                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED)
             }
         }
     }
