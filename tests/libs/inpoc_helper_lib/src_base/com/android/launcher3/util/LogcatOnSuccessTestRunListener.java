@@ -16,7 +16,6 @@
 
 package com.android.launcher3.util;
 
-import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -29,7 +28,6 @@ import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
 import java.io.File;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -52,12 +50,23 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
 
     private static final Set<String> TARGET_TESTS = Stream.of(
             new TargetTest(
-                    TestProtocol.LAYOUT_EXPORT_WIDGET_FAIL,
-                    "com.android.launcher3.util.LayoutImportExportHelperTest#exportWidgetFromWorkspace"
-            ),
-            new TargetTest(
                     TestProtocol.TAG_PS_LOCK_FLAKY,
                     "com.android.quickstep.TaplPrivateSpaceTest#testPrivateSpaceLockingBehaviour"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_REMOVE_OBSERVER_CRASH,
+                    "com.android.launcher3.widget.AddWidgetConfigTest#testConfigCancelled"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "com.android.launcher3.taskbar.bubbles.BubbleBarControllerTest#"
+                        + "testUpdateStateForSysuiFlags_quickSettingsExpanded_pinned"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "com.android.launcher3.taskbar.allapps."
+                            + "TaskbarAllAppsViewControllerTest#testHide_transientMode_"
+                            + "unstashesTaskbar"
             )
     ).map(t -> t.testName).collect(Collectors.toSet());
 

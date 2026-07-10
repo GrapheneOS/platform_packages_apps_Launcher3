@@ -440,10 +440,11 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         // Add extra spacing of mDotRadius on all sides so than entry animation could be run
         int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY ?
                 MeasureSpec.getSize(widthMeasureSpec) :
-                (int) getExpectedWidth(mNumPages, mDotRadius, mGapWidth);
+                (int) getExpectedWidth(mNumPages, mDotRadius, mGapWidth) + getPaddingLeft()
+                        + getPaddingRight();
         int height = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY
                 ? MeasureSpec.getSize(heightMeasureSpec)
-                : (int) getExpectedHeight(mDotRadius);
+                : (int) getExpectedHeight(mDotRadius) + getPaddingTop() + getPaddingBottom();
         setMeasuredDimension(width, height);
     }
 

@@ -40,11 +40,22 @@ import kotlin.math.abs
 @SuppressLint("AppCompatCustomView")
 class PaginationArrow(context: Context, attrs: AttributeSet) : ImageButton(context, attrs) {
     private val bgCircle =
-        ContextCompat.getDrawable(context, R.drawable.ic_circle)?.let {
-            val inset =
-                abs(resources.getDimensionPixelSize(R.dimen.folder_arrow_margin_compensation))
-            InsetDrawable(it, inset)
-        }
+        android.graphics.drawable
+            .GradientDrawable()
+            .apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(
+                    com.android.launcher3.util.Themes.getAttrColor(
+                        context,
+                        R.attr.pageIndicatorArrowBgColor,
+                    )
+                )
+            }
+            .let {
+                val inset =
+                    abs(resources.getDimensionPixelSize(R.dimen.folder_arrow_margin_compensation))
+                InsetDrawable(it, inset)
+            }
 
     init {
         foreground = ContextCompat.getDrawable(context, R.drawable.ic_chevron_left_rounded_700)

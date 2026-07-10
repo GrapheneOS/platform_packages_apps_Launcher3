@@ -364,7 +364,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     }
 
     protected void addArrow() {
-        getPopupContainer().addView(mArrow);
+        if (mArrow.getParent() == null) {
+            getPopupContainer().addView(mArrow);
+        }
         mArrow.setX(getX() + getArrowLeft());
 
         if (Gravity.isVertical(mGravity)) {

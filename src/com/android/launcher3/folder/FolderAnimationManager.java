@@ -326,7 +326,9 @@ public class FolderAnimationManager implements FolderAnimationCreator {
                 super.onAnimationEnd(animation);
                 mFolder.setTranslationX(0.0f);
                 mFolder.setTranslationY(0.0f);
-                mFolder.setTranslationZ(0.0f);
+                if (mIsOpening) {
+                    mFolder.setTranslationZ(0.0f);
+                }
                 mFolder.mContent.setScaleX(1f);
                 mFolder.mContent.setScaleY(1f);
                 mFolder.mFooter.setScaleX(1f);

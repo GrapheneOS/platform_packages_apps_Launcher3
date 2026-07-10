@@ -49,6 +49,7 @@ import com.android.launcher3.icons.cache.IconLoadRequest
 import com.android.launcher3.model.WidgetsModel
 import com.android.launcher3.model.data.PackageItemInfo
 import com.android.launcher3.pm.ShortcutConfigActivityInfo
+import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
@@ -113,6 +114,7 @@ class WidgetsRepositoryImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
+    @Mock private lateinit var lifecycle: DaggerSingletonTracker
     @Mock private lateinit var iconCacheMock: IconCache
     @Mock private lateinit var iconLoadRequest: IconLoadRequest<Any>
 
@@ -139,7 +141,7 @@ class WidgetsRepositoryImplTest {
     @Before
     fun setup() {
         idp = InvariantDeviceProfile.INSTANCE[uiContext]
-        mWidgetCreatorAppPackageProvider = WidgetCreatorAppPackageProviderImpl(context)
+        mWidgetCreatorAppPackageProvider = WidgetCreatorAppPackageProviderImpl(context, lifecycle)
 
         underTest =
             WidgetsRepositoryImpl(
@@ -618,13 +620,20 @@ class WidgetsRepositoryImplTest {
                             name = "ConfigActivity"
                         }
                 }
-            } ?: return
+            }
 
-        doReturn(listOf(resolveInfo))
+        doReturn(if (resolveInfo != null) listOf(resolveInfo) else emptyList<ResolveInfo>())
             .whenever(this)
             .queryIntentActivities(
                 argThat<Intent> { action == WIDGET_CREATE_ACTION },
                 ArgumentMatchers.eq(PackageManager.MATCH_SYSTEM_ONLY),
             )
+        if (::mWidgetCreatorAppPackageProvider.isInitialized) {
+            TestUtil.runOnExecutorSync(Executors.UI_HELPER_EXECUTOR) {
+                (mWidgetCreatorAppPackageProvider as? WidgetCreatorAppPackageProviderImpl)
+                    ?.receiver
+                    ?.onReceive(context, Intent(Intent.ACTION_PACKAGE_CHANGED))
+            }
+        }
     }
 }

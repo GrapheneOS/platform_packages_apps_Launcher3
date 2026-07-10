@@ -202,7 +202,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                     mControllers.bubbleControllers.ifPresent(controllers -> {
                         if (shouldStashTaskbar) {
                             controllers.bubbleStashController.stashBubbleBar(true /* forced */);
-                        } else {
+                        } else if (controllers.bubbleStashController.isStashed()) {
                             controllers.bubbleStashController
                                     .showBubbleBar(false /* expandBubbles */);
                         }

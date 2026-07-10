@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -90,7 +91,7 @@ fun PaginationArrowCompose(
         }
 
     val touchboxSize = ArrowDimens.touchboxSize
-    val compensation = ArrowDimens.compensation
+    val compensation = dimensionResource(id = R.dimen.folder_arrow_margin_compensation)
     // The background pill should be inset by the compensation (legacy InsetDrawable parity)
     val backgroundSize = touchboxSize + compensation + compensation
 
@@ -108,7 +109,7 @@ fun PaginationArrowCompose(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        // Background feedback (32dp pill in 48dp touchbox)
+        // Background feedback (32dp pill on non-desktop, 24dp on desktop in 48dp touchbox)
         Box(
             modifier =
                 Modifier.size(backgroundSize)
@@ -126,6 +127,5 @@ fun PaginationArrowCompose(
 
 private object ArrowDimens {
     val touchboxSize: Dp = 48.dp
-    val compensation: Dp = (-8).dp
     val iconLength: Dp = 24.dp
 }

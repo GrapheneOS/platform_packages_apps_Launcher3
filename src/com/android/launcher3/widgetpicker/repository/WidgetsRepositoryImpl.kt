@@ -124,7 +124,8 @@ constructor(
         val widgetsMap = widgetsModel.widgetsByComponentKey
         if (widgetsMap.isEmpty()) return null
 
-        val customWidgetAppPackage = widgetCreatorAppPackageProvider.get()?.packageName
+        val customWidgetAppPackage =
+            widgetCreatorAppPackageProvider.componentChanges.value?.packageName
         if (!customWidgetAppPackage.isNullOrBlank()) {
             val widget =
                 widgetsMap.entries

@@ -15,4 +15,5 @@
 <resources>
     <dimen name="page_indicator_dot_size">6dp</dimen>
     <dimen name="page_indicator_gap_width">8dp</dimen>
+    <dimen name="folder_arrow_margin_compensation">-8dp</dimen>
 </resources>
