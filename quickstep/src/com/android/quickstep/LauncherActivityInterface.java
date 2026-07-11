@@ -359,6 +359,8 @@ public final class LauncherActivityInterface extends
                 .getParallelAnimationToGestureEndTarget(endTarget, duration, callbacks);
         if (superAnimator == null) {
             return taskbarAnimator;
+        } else if (taskbarAnimator == null) {
+            return superAnimator;
         } else {
             return new JoinedAnimator(superAnimator, taskbarAnimator);
         }
