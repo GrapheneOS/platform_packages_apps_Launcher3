@@ -879,3 +879,14 @@ flag {
   is_fixed_read_only: true
 }
 
+flag {
+  name: "enable_keyboard_quick_switch_thumbnail_loading_fix"
+  namespace: "launcher"
+  description: "Offloads takeTaskThumbnail() to a background thread to prevent janking the Launcher Main UI Thread."
+  bug: "532726997"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+
