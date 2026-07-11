@@ -1591,8 +1591,10 @@ public abstract class AbsSwipeUpHandler<
                     ? null : mRecentsView.getRunningTaskIndex();
             Integer homeTaskIndex = mRecentsView == null
                     ? null : mRecentsView.getHomeTaskIndex();
+            Integer centeredTaskIndex = mRecentsView == null
+                    ? null : mRecentsView.getPageNearestToCenterOfScreen();
             final boolean isCenteredOnHomeTask = homeTaskIndex != null
-                    && homeTaskIndex.equals(runningTaskIndex);
+                    && homeTaskIndex.equals(centeredTaskIndex);
             final boolean isCenteredOnNewTask = destinationPage != null
                     && runningTaskIndex != null
                     && !destinationPage.equals(runningTaskIndex);
@@ -1691,16 +1693,18 @@ public abstract class AbsSwipeUpHandler<
         int runningTaskIndex = mRecentsView.getRunningTaskIndex();
         int nextPageIndex = mRecentsView.getNextPage();
         int homeTaskIndex = mRecentsView.getHomeTaskIndex();
+        int centeredPage = mRecentsView.getPageNearestToCenterOfScreen();
 
         reasonString.append(
-                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d",
+                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d, centeredPage = %d",
                 runningTaskIndex,
                 nextPageIndex,
-                homeTaskIndex);
+                homeTaskIndex,
+                centeredPage);
 
         return runningTaskIndex >= 0
                 && runningTaskIndex != nextPageIndex
-                && runningTaskIndex != homeTaskIndex;
+                && (homeTaskIndex == INVALID_PAGE || homeTaskIndex != centeredPage);
     }
 
     /**

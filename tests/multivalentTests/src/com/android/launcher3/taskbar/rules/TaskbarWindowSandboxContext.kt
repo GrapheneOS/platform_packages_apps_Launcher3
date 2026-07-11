@@ -32,6 +32,7 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.app.displaylib.fakes.FakePerDisplayRepository
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -195,9 +196,11 @@ class TaskbarWindowSandboxContext private constructor(private var params: Sandbo
                 base.init()
                 setupSpyServices()
 
+                Utilities.enableRunningInTestHarnessForTests()
                 try {
                     baseStatement.evaluate()
                 } finally {
+                    runCatching { Utilities.disableRunningInTestHarnessForTests() }
                     val wmProxy = runCatching { base.appComponent.wmProxy }.getOrNull()
                     val dvc = runCatching { base.appComponent.desktopVisibilityController }.getOrNull()
 

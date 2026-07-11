@@ -17,8 +17,10 @@ package com.android.launcher3.taskbar;
 
 import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 
+import static com.android.launcher3.Flags.enableKeyboardQuickSwitchThumbnailLoadingFix;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 
@@ -397,18 +399,41 @@ public final class KeyboardQuickSwitchController implements
                         task.thumbnail = thumbnailData;
                         callback.accept(thumbnailData);
                     });
-            MAIN_EXECUTOR.execute(() -> {
+            if (enableKeyboardQuickSwitchThumbnailLoadingFix()) {
                 if (!isTaskRunning) {
-                    mModel.getThumbnailCache().getThumbnailInBackground(task, wrappedCallback);
+                    // The ThumbnailCache must be accessed on the Main Thread.
+                    MAIN_EXECUTOR.execute(() -> mModel.getThumbnailCache()
+                            .getThumbnailInBackground(task, wrappedCallback));
                     return;
                 }
-                ThumbnailData thumbnailData =
-                        ActivityManagerWrapper.getInstance().takeTaskThumbnail(task.key.id);
 
-                mModel.getThumbnailCache().updateTaskSnapShot(task.key.id, thumbnailData);
+                // ActivityManagerWrapper.takeTaskThumbnail() is a synchronous Binder IPC call.
+                // We execute it on UI_HELPER_EXECUTOR to prevent blocking the
+                // Launcher Main UI thread.
+                UI_HELPER_EXECUTOR.execute(() -> {
+                    ThumbnailData thumbnailData =
+                            ActivityManagerWrapper.getInstance().takeTaskThumbnail(task.key.id);
 
-                wrappedCallback.accept(thumbnailData);
-            });
+                    // The ThumbnailCache must be updated on the Main Thread.
+                    MAIN_EXECUTOR.execute(() -> {
+                        mModel.getThumbnailCache().updateTaskSnapShot(task.key.id, thumbnailData);
+                        wrappedCallback.accept(thumbnailData);
+                    });
+                });
+            } else {
+                MAIN_EXECUTOR.execute(() -> {
+                    if (!isTaskRunning) {
+                        mModel.getThumbnailCache().getThumbnailInBackground(task, wrappedCallback);
+                        return;
+                    }
+                    ThumbnailData thumbnailData =
+                            ActivityManagerWrapper.getInstance().takeTaskThumbnail(task.key.id);
+
+                    mModel.getThumbnailCache().updateTaskSnapShot(task.key.id, thumbnailData);
+
+                    wrappedCallback.accept(thumbnailData);
+                });
+            }
         }
 
         void updateIconInBackground(Task task, Consumer<Task> callback) {
