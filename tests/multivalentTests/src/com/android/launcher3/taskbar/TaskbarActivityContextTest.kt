@@ -264,12 +264,18 @@ class TaskbarActivityContextTest {
         // processes the request.
         UI_HELPER_EXECUTOR.waitForIdleSync()
 
-        val taskKeyCaptor = argumentCaptor<TaskKey>()
-        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
-        verify(activityManagerWrapper)
-            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
-        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
-        assertThat(activityOptionsCaptor.lastValue.remoteTransition).isNull()
+        val taskKeyCaptor = argumentCaptor<Int>()
+        val remoteTransitionCaptor = argumentCaptor<RemoteTransition>()
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+        verify(systemUiProxy)
+            .moveToFullscreen(
+                taskKeyCaptor.capture(),
+                eq(DesktopModeTransitionSource.TASKBAR),
+                remoteTransitionCaptor.capture(),
+            )
+        assertSame(singleFullscreenTask.task.key.id, taskKeyCaptor.lastValue)
+        assertThat(remoteTransitionCaptor.lastValue).isNull()
     }
 
     @Test
@@ -326,12 +332,18 @@ class TaskbarActivityContextTest {
         // processes the request.
         UI_HELPER_EXECUTOR.waitForIdleSync()
 
-        val taskKeyCaptor = argumentCaptor<TaskKey>()
-        val activityOptionsCaptor = argumentCaptor<ActivityOptions>()
-        verify(activityManagerWrapper)
-            .startActivityFromRecents(taskKeyCaptor.capture(), activityOptionsCaptor.capture())
-        assertSame(singleFullscreenTask.task.key, taskKeyCaptor.lastValue)
-        assertThat(activityOptionsCaptor.lastValue.remoteTransition).isNull()
+        val taskKeyCaptor = argumentCaptor<Int>()
+        val remoteTransitionCaptor = argumentCaptor<RemoteTransition>()
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+        verify(systemUiProxy)
+            .moveToFullscreen(
+                taskKeyCaptor.capture(),
+                eq(DesktopModeTransitionSource.TASKBAR),
+                remoteTransitionCaptor.capture(),
+            )
+        assertSame(singleFullscreenTask.task.key.id, taskKeyCaptor.lastValue)
+        assertThat(remoteTransitionCaptor.lastValue).isNull()
     }
 
     /**
@@ -412,12 +424,12 @@ class TaskbarActivityContextTest {
 
     /**
      * Verifies that clicking a taskbar icon with a [TaskItemInfo] tag for an app already running in
-     * fullscreen while in desktop mode correctly uses the startActivityFromRecents API.
+     * fullscreen while in desktop mode correctly uses the moveToFullscreen API.
      */
     @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
-    fun onTaskbarIconClicked_runningFullscreenTaskItemInfo_startsFromRecents() {
+    fun onTaskbarIconClicked_runningFullscreenTaskItemInfo_movedToFullscreen() {
         val task = createTask("fullscreenapppackage", WINDOWING_MODE_FULLSCREEN)
         val singleFullscreenTask = SingleTask(task)
         val workspaceItemInfo = WorkspaceItemInfo().apply { intent = task.key.baseIntent }
@@ -436,18 +448,20 @@ class TaskbarActivityContextTest {
         // processes the request.
         UI_HELPER_EXECUTOR.waitForIdleSync()
 
-        verify(activityManagerWrapper).startActivityFromRecents(eq(task.key), any())
-        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+        verify(systemUiProxy)
+            .moveToFullscreen(eq(task.key.id), eq(DesktopModeTransitionSource.TASKBAR), anyOrNull())
     }
 
     /**
      * Verifies that clicking a taskbar icon for an app already running in fullscreen while in
-     * desktop mode correctly uses the startActivityFromRecents API.
+     * desktop mode correctly uses the moveToFullscreen API.
      */
     @Test
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
-    fun onTaskbarIconClicked_runningFullscreenTask_startsFromRecents() {
+    fun onTaskbarIconClicked_runningFullscreenTask_movedToFullscreen() {
         val task = createTask("fullscreenapppackage", WINDOWING_MODE_FULLSCREEN)
         val singleFullscreenTask = SingleTask(task)
         val icon = View(context).apply { tag = singleFullscreenTask }
@@ -464,8 +478,10 @@ class TaskbarActivityContextTest {
         // processes the request.
         UI_HELPER_EXECUTOR.waitForIdleSync()
 
-        verify(activityManagerWrapper).startActivityFromRecents(eq(task.key), any())
-        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+        verify(systemUiProxy)
+            .moveToFullscreen(eq(task.key.id), eq(DesktopModeTransitionSource.TASKBAR), anyOrNull())
     }
 
     /**
