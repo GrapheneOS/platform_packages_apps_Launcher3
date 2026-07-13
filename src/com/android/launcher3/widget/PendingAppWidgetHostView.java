@@ -16,13 +16,19 @@
 
 package com.android.launcher3.widget;
 
+import static com.android.app.animation.Interpolators.STANDARD_ACCELERATE;
+import static com.android.app.animation.Interpolators.STANDARD_DECELERATE;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
 import static com.android.launcher3.model.data.LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -44,12 +50,14 @@ import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.View.OnClickListener;
+import android.view.ViewGroup;
 import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
@@ -242,17 +250,90 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
             return;
         }
         if (mActivityContext instanceof Launcher launcher) {
-            // Remove and rebind the current widget (which was inflated in the wrong
-            // orientation), but don't delete it from the database
+            Drawable snapshot = captureSnapshotOfCurrentView();
             launcher.getActivityComponent().getItemDeleteHandler().removeItem(
                     info,
                     false  /* deleteFromDb */,
                     "widget removed because of configuration change");
             launcher.bindAppWidget(info);
-            animateShowReinflatedWidget(
-                    launcher.getWorkspace().getWidgetForAppWidgetId(info.appWidgetId));
 
+            View reInflatedWidget = launcher.getWorkspace()
+                    .getWidgetForAppWidgetId(info.appWidgetId);
+            if (reInflatedWidget != null) {
+                if (Flags.enableSeamlessWidgetTransition() && snapshot != null) {
+                    animateCrossFadeToNewWidget(reInflatedWidget, snapshot);
+                } else {
+                    animateShowReinflatedWidget(reInflatedWidget);
+                }
+            }
         }
+    }
+
+    private Drawable captureSnapshotOfCurrentView() {
+        Drawable snapshot = null;
+        if (Flags.enableSeamlessWidgetTransition()) {
+            snapshot = ViewEx.captureSnapshotAsDrawable(
+                    this, "PendingWidgetFadeOut",
+                    getWidth(), getHeight());
+            snapshot.setBounds(0, 0, getWidth(), getHeight());
+            snapshot.setAlpha(255);
+        }
+        return snapshot;
+    }
+
+    private void animateCrossFadeToNewWidget(@NonNull View reInflatedWidget,
+                                             @NonNull Drawable snapshot) {
+        // 1. Add loader snapshot to the PARENT's overlay so it doesn't get scaled
+        ViewGroup parent = (ViewGroup) reInflatedWidget.getParent();
+        if (parent == null) return;
+
+        // Offset the bounds to match the OLD widget's position within the parent
+        snapshot.setBounds(
+                getLeft(),
+                getTop(),
+                getRight(),
+                getBottom()
+        );
+        parent.getOverlay().add(snapshot);
+
+
+        // 2. Fade out the loader snapshot
+        ObjectAnimator fadeOutLoader = ObjectAnimator
+                .ofInt(snapshot, "alpha", 255, 0);
+        fadeOutLoader.setDuration(200);
+        fadeOutLoader.setInterpolator(STANDARD_ACCELERATE);
+        fadeOutLoader.addUpdateListener(animation -> parent.invalidate());
+        fadeOutLoader.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                parent.getOverlay().remove(snapshot);
+            }
+        });
+
+        // 3. Animate the ACTUAL new widget (Scale 0.8 -> 1.0, Alpha 0 -> 1)
+        reInflatedWidget.setAlpha(0f);
+        reInflatedWidget.setScaleX(0.8f);
+        reInflatedWidget.setScaleY(0.8f);
+
+        ObjectAnimator alphaIn = ObjectAnimator.ofFloat(reInflatedWidget, View.ALPHA, 0f, 1f);
+        alphaIn.setDuration(200);
+
+        PropertyValuesHolder scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.8f, 1f);
+        PropertyValuesHolder scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.8f, 1f);
+        ObjectAnimator scaleIn = ObjectAnimator
+                .ofPropertyValuesHolder(reInflatedWidget, scaleX, scaleY);
+        scaleIn.setDuration(300);
+
+        // Play the widget reveal animations together
+        AnimatorSet widgetInSet = new AnimatorSet();
+        widgetInSet.playTogether(alphaIn, scaleIn);
+        widgetInSet.setInterpolator(STANDARD_DECELERATE);
+
+        // 4. Play overlapping: Fade out loader, THEN scale/fade in new widget
+        AnimatorSet animSet = new AnimatorSet();
+        animSet.playSequentially(fadeOutLoader, widgetInSet);
+        animSet.start();
+
     }
 
     private void animateShowReinflatedWidget(View reInflatedWidget) {
