@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.ui.viewmodel
 
+import android.app.WallpaperColors
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -45,15 +46,17 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.scheduleTransactionSuspending
+import com.android.launcher3.organizer.OrganizerScope
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
-import com.android.launcher3.organizer.OrganizerScope
 import com.android.launcher3.organizer.domain.interactor.CreationSession
-import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.interactor.TopicProvider
+import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
 import com.android.launcher3.organizer.domain.model.TemplateArchetype
+import com.android.launcher3.util.OnColorHintListener
+import com.android.launcher3.util.WallpaperColorHints
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
@@ -82,9 +85,18 @@ constructor(
     @ApplicationContext private val context: Context,
     private val statsLogManagerFactory: StatsLogManager.StatsLogManagerFactory,
     private val sessionInstanceId: InstanceId,
+    private val wallpaperColorHints: WallpaperColorHints,
 ) : ViewModel() {
     private val statsLogManager =
         statsLogManagerFactory.create(context).withDefaultInstanceId(sessionInstanceId)
+
+    private val colorHintListener =
+        object : OnColorHintListener {
+            override fun onColorHintsChanged(colorHints: Int) {
+                val supportsDarkText = (colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0
+                chooseLayoutState = chooseLayoutState.copy(isWorkspaceDarkText = supportsDarkText)
+            }
+        }
 
     var chooseLayoutState: ChooseLayoutState by mutableStateOf(ChooseLayoutState())
         private set
@@ -108,6 +120,9 @@ constructor(
     init {
         statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_ENTER)
         viewModelScope.launch(lightweightBackgroundContext) {
+            wallpaperColorHints.registerOnColorHintsChangedListener(colorHintListener)
+            colorHintListener.onColorHintsChanged(wallpaperColorHints.hints)
+
             updateGridSize(ChooseLayoutGridSize(idp.numColumns, idp.numRows))
             loadingClassification = true
             val availableTopics = topicProvider.getTopics()
@@ -305,6 +320,11 @@ constructor(
      */
     suspend fun getWidgetPreviewInfo(id: WidgetId): DatabaseWidgetPreviewLoader.WidgetPreviewInfo? {
         return widgetsRepository.getWidgetPreviewInfo(id)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        wallpaperColorHints.unregisterOnColorsChangedListener(colorHintListener)
     }
 
     companion object {

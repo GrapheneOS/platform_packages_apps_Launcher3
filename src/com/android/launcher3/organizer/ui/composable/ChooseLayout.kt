@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -51,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,20 +69,17 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
-import com.android.launcher3.composelib.components.HorizontalPagerDotsWithArrows
-import com.android.launcher3.composelib.components.PagerState as LibPagerState
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutState
 import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutMath
+import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutState
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widget.util.WidgetSizes
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import com.android.launcher3.widgetpicker.shared.model.WidgetSizeInfo
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -203,7 +198,7 @@ fun ChooseLayout(
                         )
                     }
                     Spacer(modifier = Modifier.height(renderConfig.spacerBelowPager))
-                    PaginationDots(pagerState)
+                    PaginationDots(pagerState, state.isWorkspaceDarkText)
                     if (renderConfig.showAddButtonAtBottom) {
                         Spacer(modifier = Modifier.height(ChooseLayoutDimens.spacerBelowDots))
                         AddButton(onAdd, height = renderConfig.addButtonHeight)
@@ -426,46 +421,6 @@ fun FolderPreviewIcon(item: FolderInfo, width: Dp, height: Dp) {
             val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()
             FolderIcon.inflateFolderAndIcon(R.layout.folder_icon, launcher, null, item)
         },
-    )
-}
-
-@Composable
-fun PaginationDots(pagerState: PagerState) {
-    val scope = rememberCoroutineScope()
-    val composelibPagerState =
-        remember(
-            pagerState.currentPage,
-            pagerState.currentPageOffsetFraction,
-            pagerState.settledPage,
-            pagerState.targetPage,
-        ) {
-            LibPagerState(
-                previousPosition = pagerState.settledPage,
-                finalPosition = pagerState.targetPage,
-                currentPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-            )
-        }
-
-    HorizontalPagerDotsWithArrows(
-        numPages = pagerState.pageCount,
-        pagerState = composelibPagerState,
-        onPrevClick = {
-            scope.launch {
-                if (pagerState.currentPage > 0) {
-                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                }
-            }
-        },
-        onNextClick = {
-            scope.launch {
-                if (pagerState.currentPage < pagerState.pageCount - 1) {
-                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                }
-            }
-        },
-        arrowColor = colorResource(R.color.materialColorPrimary),
-        showArrows = pagerState.pageCount > 1,
-        modifier = Modifier.wrapContentSize().height(ChooseLayoutDimens.paginationDotsHeight),
     )
 }
 
