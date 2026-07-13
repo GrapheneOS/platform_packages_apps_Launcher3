@@ -30,6 +30,7 @@ import android.os.UserHandle;
 import android.view.LayoutInflater;
 import android.view.View;
 
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
 
@@ -172,6 +173,13 @@ public abstract class BaseTaskbarContext extends BaseContext
     }
 
     public void onDestroy() {
+        // Force synchronous lifecycle destruction. When the taskbar UI thread is enabled,
+        // the view detach event (which normally triggers onViewDestroyed()) is posted to
+        // that thread and can be delayed, causing leak detectors in tests to run before
+        // the lifecycle is destroyed and closeOnDestroy listeners are unregistered.
+        if (getLifecycle().getCurrentState() != Lifecycle.State.DESTROYED) {
+            onViewDestroyed();
+        }
         // Since TaskbarDragLayer is removed from view hierarchy AFTER onDestroy() and it holds ref
         // to TaskbarActivityContext, we add 1s delay to check leaks in order to avoid false
         // positive leak alarms.
