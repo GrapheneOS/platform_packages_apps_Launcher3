@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
  *   provided, the default preview will be loaded for that widget.
  * @param widgetsInteractor interactor to get widget info from data sources / repository
  * @param hostInfo info provided by the host to control how and what is shown picker view
+ * @param supportsDragAndDrop whether drag and drop is supported in the picker
  */
 class PinAppWidgetCatalogViewModel
 @AssistedInject
@@ -58,6 +59,7 @@ constructor(
     val showDragShadow: Boolean = hostInfo.showDragShadow
     val enableSwipeUpToClose: Boolean = hostInfo.enableSwipeUpToDismiss
     val closeBehavior: CloseBehavior = hostInfo.closeBehavior
+    val supportsDragAndDrop: Boolean = hostInfo.supportsDragAndDrop
 
     var widgetApp by mutableStateOf<DisplayableWidgetApp?>(null)
     var widgetsPreviewsState by mutableStateOf(PreviewsState())

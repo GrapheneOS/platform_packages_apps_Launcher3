@@ -90,6 +90,7 @@ fun WidgetPreview(
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     onClick: (WidgetId) -> Unit,
     onHoverChange: (Boolean) -> Unit,
+    supportsDragAndDrop: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
@@ -136,6 +137,7 @@ fun WidgetPreview(
                     showDragShadow = showDragShadow,
                     widgetInteractionSource = widgetInteractionSource,
                     onWidgetInteraction = onWidgetInteraction,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
 
             is WidgetPreview.RemoteViewsWidgetPreview -> {
@@ -148,6 +150,7 @@ fun WidgetPreview(
                     showDragShadow = showDragShadow,
                     widgetInteractionSource = widgetInteractionSource,
                     onWidgetInteraction = onWidgetInteraction,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
 
@@ -161,6 +164,7 @@ fun WidgetPreview(
                     showDragShadow = showDragShadow,
                     widgetInteractionSource = widgetInteractionSource,
                     onWidgetInteraction = onWidgetInteraction,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
         }
@@ -184,6 +188,7 @@ private fun BitmapWidgetPreview(
     showDragShadow: Boolean,
     widgetInteractionSource: WidgetInteractionSource,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
+    supportsDragAndDrop: Boolean,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -227,44 +232,50 @@ private fun BitmapWidgetPreview(
                 // Preview can be dragged / clicked. But we don't support keyboard focus as
                 // the details is focusable.
                 .focusProperties { canFocus = false }
-                .pointerInput(bitmap) {
-                    val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
-                        change.consume()
-                    }
-                    val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                .then(
+                    if (supportsDragAndDrop) {
+                        Modifier.pointerInput(bitmap) {
+                            val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
+                                change.consume()
+                            }
+                            val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
-                        dragState.startDrag(dragView)
+                                dragState.startDrag(dragView)
 
-                        val bounds =
-                            calculateImageDragBounds(
-                                scaledBitmapDimensions = scaledBitmapDimensions,
-                                imagePositionInParent = imagePositionInParent,
-                                offset = offset,
-                            )
-                        onWidgetInteraction(
-                            WidgetInteractionInfo.WidgetDragInfo(
-                                source = widgetInteractionSource,
-                                mimeType = dragState.pickerMimeType,
-                                widgetInfo = widgetInfo,
-                                bounds = bounds,
-                                widthPx = scaledBitmapDimensions.scaledSizePx.width,
-                                heightPx = scaledBitmapDimensions.scaledSizePx.height,
-                                previewInfo = WidgetPreview.BitmapWidgetPreview(bitmap = bitmap),
-                                isMouseDrag = isMouse,
-                            )
-                        )
-                    }
+                                val bounds =
+                                    calculateImageDragBounds(
+                                        scaledBitmapDimensions = scaledBitmapDimensions,
+                                        imagePositionInParent = imagePositionInParent,
+                                        offset = offset,
+                                    )
+                                onWidgetInteraction(
+                                    WidgetInteractionInfo.WidgetDragInfo(
+                                        source = widgetInteractionSource,
+                                        mimeType = dragState.pickerMimeType,
+                                        widgetInfo = widgetInfo,
+                                        bounds = bounds,
+                                        widthPx = scaledBitmapDimensions.scaledSizePx.width,
+                                        heightPx = scaledBitmapDimensions.scaledSizePx.height,
+                                        previewInfo = WidgetPreview.BitmapWidgetPreview(bitmap = bitmap),
+                                        isMouseDrag = isMouse,
+                                    )
+                                )
+                            }
 
-                    if (Flags.enableCursorDrivenWorkflows()) {
-                        detectDragGesturesByPointerType(onDragStart = onDragStart, onDrag = onDrag)
+                            if (Flags.enableCursorDrivenWorkflows()) {
+                                detectDragGesturesByPointerType(onDragStart = onDragStart, onDrag = onDrag)
+                            } else {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { offset -> onDragStart(offset, false) },
+                                    onDrag = onDrag,
+                                )
+                            }
+                        }
                     } else {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { offset -> onDragStart(offset, false) },
-                            onDrag = onDrag,
-                        )
+                        Modifier
                     }
-                }
+                )
                 .width(scaledBitmapDimensions.scaledSizeDp.width)
                 .height(scaledBitmapDimensions.scaledSizeDp.height)
                 .clip(shape = RoundedCornerShape(scaledBitmapDimensions.scaledRadiusDp)),
@@ -331,6 +342,7 @@ private fun RemoteViewsWidgetPreview(
     widgetInteractionSource: WidgetInteractionSource,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -367,56 +379,62 @@ private fun RemoteViewsWidgetPreview(
                     // Preview can be dragged / clicked. But we don't support keyboard focus as
                     // the details is focusable.
                     .focusProperties { canFocus = false }
-                    .pointerInput(appWidgetHostView) {
-                        val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
-                            change.consume()
-                        }
-                        val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            dragState.startDrag(appWidgetHostView)
+                    .then(
+                        if (supportsDragAndDrop) {
+                            Modifier.pointerInput(appWidgetHostView) {
+                                val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
+                                    change.consume()
+                                }
+                                val onDragStart: (Offset, Boolean) -> Unit = { offset, isMouse ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    dragState.startDrag(appWidgetHostView)
 
-                            onWidgetInteraction(
-                                WidgetInteractionInfo.WidgetDragInfo(
-                                    source = widgetInteractionSource,
-                                    mimeType = dragState.pickerMimeType,
-                                    widgetInfo = widgetInfo,
-                                    bounds = appWidgetHostView.getDragBoundsForOffset(offset),
-                                    widthPx = appWidgetHostView.measuredWidth,
-                                    heightPx = appWidgetHostView.measuredHeight,
-                                    previewInfo =
-                                        when {
-                                            remoteViews != null ->
-                                                WidgetPreview.RemoteViewsWidgetPreview(
-                                                    remoteViews = remoteViews
-                                                )
+                                    onWidgetInteraction(
+                                        WidgetInteractionInfo.WidgetDragInfo(
+                                            source = widgetInteractionSource,
+                                            mimeType = dragState.pickerMimeType,
+                                            widgetInfo = widgetInfo,
+                                            bounds = appWidgetHostView.getDragBoundsForOffset(offset),
+                                            widthPx = appWidgetHostView.measuredWidth,
+                                            heightPx = appWidgetHostView.measuredHeight,
+                                            previewInfo =
+                                                when {
+                                                    remoteViews != null ->
+                                                        WidgetPreview.RemoteViewsWidgetPreview(
+                                                            remoteViews = remoteViews
+                                                        )
 
-                                            previewLayoutProviderInfo != null ->
-                                                WidgetPreview.ProviderInfoWidgetPreview(
-                                                    providerInfo = previewLayoutProviderInfo
-                                                )
+                                                    previewLayoutProviderInfo != null ->
+                                                        WidgetPreview.ProviderInfoWidgetPreview(
+                                                            providerInfo = previewLayoutProviderInfo
+                                                        )
 
-                                            else ->
-                                                throw IllegalStateException(
-                                                    "No preview during drag"
-                                                )
-                                        },
-                                    isMouseDrag = isMouse,
-                                )
-                            )
-                        }
+                                                    else ->
+                                                        throw IllegalStateException(
+                                                            "No preview during drag"
+                                                        )
+                                                },
+                                            isMouseDrag = isMouse,
+                                        )
+                                    )
+                                }
 
-                        if (Flags.enableCursorDrivenWorkflows()) {
-                            detectDragGesturesByPointerType(
-                                onDragStart = onDragStart,
-                                onDrag = onDrag,
-                            )
+                                if (Flags.enableCursorDrivenWorkflows()) {
+                                    detectDragGesturesByPointerType(
+                                        onDragStart = onDragStart,
+                                        onDrag = onDrag,
+                                    )
+                                } else {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { offset -> onDragStart(offset, false) },
+                                        onDrag = onDrag,
+                                    )
+                                }
+                            }
                         } else {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { offset -> onDragStart(offset, false) },
-                                onDrag = onDrag,
-                            )
+                            Modifier
                         }
-                    }
+                    )
                     .wrapContentSize()
                     .clip(RoundedCornerShape(widgetRadius)),
             factory = { appWidgetHostView },

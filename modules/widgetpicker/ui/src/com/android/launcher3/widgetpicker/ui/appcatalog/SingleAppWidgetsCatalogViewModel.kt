@@ -52,6 +52,7 @@ constructor(
     val showDragShadow: Boolean = hostInfo.showDragShadow
     val enableSwipeUpToClose: Boolean = hostInfo.enableSwipeUpToDismiss
     val closeBehavior: CloseBehavior = hostInfo.closeBehavior
+    val supportsDragAndDrop: Boolean = hostInfo.supportsDragAndDrop
 
     var widgetApp by mutableStateOf<DisplayableWidgetApp?>(null)
     var widgetsPreviewsState by mutableStateOf(PreviewsState())
