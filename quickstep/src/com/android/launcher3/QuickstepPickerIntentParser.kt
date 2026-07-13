@@ -107,6 +107,7 @@ class QuickstepPickerIntentParser {
         }
 
         val deviceProfile = LauncherComponentProvider.get(context).idp.getDeviceProfile(context)
+        val supportsDragAndDrop = appWidgetToBind == null
 
         return WidgetPickerConfig(
             uiSurface = uiSurface,
@@ -122,6 +123,7 @@ class QuickstepPickerIntentParser {
             enableCursorDrivenWorkflows =
                 Utilities.shouldEnableCursorDrivenWorkflows(context.applicationContext),
             appWidgetToBind = appWidgetToBind,
+            supportsDragAndDrop = supportsDragAndDrop,
         )
     }
 

@@ -43,6 +43,7 @@ import android.os.UserHandle
  *   usage.
  * @param appWidgetToBind the details of the app widget to bind, passed by the external host.
  *   If present, represents that a widget needs to be bound.
+ * @param supportsDragAndDrop indicates whether the host supports drag and drop.
  */
 data class WidgetPickerConfig(
     val uiSurface: String = HOMESCREEN_WIDGETS_UI_SURFACE,
@@ -55,6 +56,7 @@ data class WidgetPickerConfig(
     val isDesktopFormFactor: Boolean = false,
     val enableCursorDrivenWorkflows: Boolean = false,
     val appWidgetToBind: AppWidgetToBind? = null,
+    val supportsDragAndDrop: Boolean = true,
 ) {
     /**
      * Indicates if the intent request is for picking home screen widgets. If false, implies its for

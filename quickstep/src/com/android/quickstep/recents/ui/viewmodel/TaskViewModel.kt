@@ -29,6 +29,7 @@ import com.android.quickstep.recents.domain.model.TaskLayoutState.DesktopTaskLay
 import com.android.quickstep.recents.domain.model.TaskModel
 import com.android.quickstep.recents.domain.usecase.GetDesktopTaskLayoutStateUseCase
 import com.android.quickstep.recents.domain.usecase.GetSysUiStatusNavFlagsUseCase
+import com.android.quickstep.recents.domain.usecase.GetTaskByIdUseCase
 import com.android.quickstep.recents.domain.usecase.GetTaskUseCase
 import com.android.quickstep.recents.domain.usecase.GetThumbnailPositionUseCase
 import com.android.quickstep.recents.domain.usecase.IsThumbnailValidUseCase
@@ -61,6 +62,7 @@ class TaskViewModel
 constructor(
     recentsViewData: RecentsViewData,
     private val getTaskUseCase: GetTaskUseCase,
+    private val getTaskByIdUseCase: GetTaskByIdUseCase,
     private val getSysUiStatusNavFlagsUseCase: GetSysUiStatusNavFlagsUseCase,
     private val isThumbnailValidUseCase: IsThumbnailValidUseCase,
     private val getThumbnailPositionUseCase: GetThumbnailPositionUseCase,
@@ -210,6 +212,9 @@ constructor(
             }
         }
     }
+
+    /** Asynchronously queries the [Task] associated with [taskId] from [RecentTasksRepository]. */
+    suspend fun getTaskById(taskId: Int): Task? = getTaskByIdUseCase(taskId)
 
     private fun mapToTaskTile(
         tasks: List<TaskData>,

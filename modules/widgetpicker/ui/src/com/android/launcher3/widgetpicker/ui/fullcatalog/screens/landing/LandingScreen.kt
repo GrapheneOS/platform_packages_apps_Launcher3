@@ -51,6 +51,7 @@ import com.android.launcher3.widgetpicker.ui.fullcatalog.screens.landing.Landing
  *   widget to drag it.
  * @param createButtonProvider can be invoked to inject a button for widget creation.
  * @param viewModel the view model backing the state and data for the landing screen.
+ * @param supportsDragAndDrop indicates whether drag and drop is supported.
  */
 @Composable
 fun LandingScreen(
@@ -60,6 +61,7 @@ fun LandingScreen(
     showDragShadow: Boolean,
     createButtonProvider: CreateButtonProvider,
     viewModel: LandingScreenViewModel,
+    supportsDragAndDrop: Boolean = true,
 ) {
     val browseState = viewModel.browseWidgetsState
 
@@ -100,6 +102,7 @@ fun LandingScreen(
             onWorkWidgetAppToggle = viewModel::onSelectedWorkAppToggle,
             onWidgetInteraction = onWidgetInteraction,
             showDragShadow = showDragShadow,
+            supportsDragAndDrop = supportsDragAndDrop,
             onSelectedSubSectionChange = viewModel::onSelectedSubSectionChange,
         )
     }
@@ -162,6 +165,7 @@ private fun LandingScreen(
     onWorkWidgetAppToggle: (WidgetAppId?) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean = true,
     onSelectedSubSectionChange: (LandingScreenSubSection) -> Unit,
 ) {
     val featuredWidgetsContent: @Composable () -> Unit = {
@@ -177,6 +181,7 @@ private fun LandingScreen(
                 appIcons = widgetAppIconsState.icons,
                 onWidgetInteraction = onWidgetInteraction,
                 showDragShadow = showDragShadow,
+                supportsDragAndDrop = supportsDragAndDrop,
                 widgetInteractionSource = WidgetInteractionSource.FEATURED,
             )
         }
@@ -198,6 +203,7 @@ private fun LandingScreen(
                 onWorkWidgetAppToggle = onWorkWidgetAppToggle,
                 onWidgetInteraction = onWidgetInteraction,
                 showDragShadow = showDragShadow,
+                supportsDragAndDrop = supportsDragAndDrop,
                 onSelectedSubSectionChange = onSelectedSubSectionChange,
             )
 
@@ -218,6 +224,7 @@ private fun LandingScreen(
                 onWorkWidgetAppToggle = onWorkWidgetAppToggle,
                 onWidgetInteraction = onWidgetInteraction,
                 showDragShadow = showDragShadow,
+                supportsDragAndDrop = supportsDragAndDrop,
                 onSelectedSubSectionChange = onSelectedSubSectionChange,
             )
     }

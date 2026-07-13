@@ -169,4 +169,25 @@ class QuickstepPickerIntentParserTest {
         assertThat(appWidgetToBind?.appWidgetOptions?.getString("test_key")).isEqualTo("test_value")
     }
 
+    @Test
+    fun intentWithAppWidgetToBind_disablesDragAndDrop() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent().apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
+        }
+
+        val config = parseIntentExtras(intent, context)
+
+        assertThat(config.supportsDragAndDrop).isFalse()
+    }
+
+    @Test
+    fun intentWithoutAppWidgetToBind_enablesDragAndDrop() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent()
+
+        val config = parseIntentExtras(intent, context)
+
+        assertThat(config.supportsDragAndDrop).isTrue()
+    }
 }

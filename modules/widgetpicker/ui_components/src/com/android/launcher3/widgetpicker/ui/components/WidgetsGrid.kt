@@ -68,6 +68,7 @@ import kotlin.math.max
  * @param onWidgetInteraction callback invoked when a widget is being dragged and picker has started
  *   global drag and drop session.
  * @param modifier modifier with parent constraints and additional modifications
+ * @param supportsDragAndDrop whether the host supports drag and drop.
  */
 @Composable
 fun WidgetsGrid(
@@ -79,6 +80,7 @@ fun WidgetsGrid(
     showDragShadow: Boolean,
     widgetInteractionSource: WidgetInteractionSource,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
+    supportsDragAndDrop: Boolean = true,
 ) {
     // `selectedWidgetId` indicates the currently selected widget.
     // `hoveredWidgetPreviewId` and `hoveredWidgetDetailsId` indicate the widget that is being
@@ -105,6 +107,7 @@ fun WidgetsGrid(
                 hoveredWidgetId = hoveredWidgetPreviewId ?: hoveredWidgetDetailsId,
                 widgetInteractionSource = widgetInteractionSource,
                 onWidgetInteraction = onWidgetInteraction,
+                supportsDragAndDrop = supportsDragAndDrop,
                 onWidgetClick = { id ->
                     selectedWidgetId =
                         if (id != selectedWidgetId) {
@@ -156,6 +159,7 @@ private fun WidgetsFlowRow(
     onWidgetClick: (WidgetId) -> Unit,
     onWidgetPreviewHover: (WidgetId, Boolean) -> Unit,
     onWidgetDetailsHover: (WidgetId, Boolean) -> Unit,
+    supportsDragAndDrop: Boolean = true,
     cellHorizontalPadding: Dp = WidgetGridDimensions.cellHorizontalPadding,
     rowVerticalSpacing: Dp = WidgetGridDimensions.rowVerticalSpacing,
     minItemWidth: Dp = WidgetGridDimensions.minItemWidth,
@@ -172,6 +176,7 @@ private fun WidgetsFlowRow(
                 onWidgetInteraction = onWidgetInteraction,
                 onClick = onWidgetClick,
                 onHoverChange = onWidgetPreviewHover,
+                supportsDragAndDrop = supportsDragAndDrop,
             )
         },
         widgetDetails = {
@@ -203,6 +208,7 @@ private fun Previews(
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     onClick: (WidgetId) -> Unit,
     onHoverChange: (WidgetId, Boolean) -> Unit,
+    supportsDragAndDrop: Boolean = true,
 ) {
     widgets.forEach { widgetItem ->
         val id = widgetItem.id
@@ -229,6 +235,7 @@ private fun Previews(
                 onWidgetInteraction = onWidgetInteraction,
                 onClick = onClick,
                 onHoverChange = { isHovered -> onHoverChange(id, isHovered) },
+                supportsDragAndDrop = supportsDragAndDrop,
             )
         }
     }

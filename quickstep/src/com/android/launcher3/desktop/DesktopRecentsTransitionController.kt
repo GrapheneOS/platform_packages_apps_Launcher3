@@ -33,6 +33,7 @@ import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.TaskContainer
+import com.android.wm.shell.desktopmode.MoveToDeskResult
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import java.util.function.Consumer
 
@@ -95,6 +96,22 @@ class DesktopRecentsTransitionController(
             transitionSource,
             /* transition = */ null,
             successCallback,
+        )
+    }
+
+    /** Moves a task with [taskId] to a specific desk with [deskId] without launching the desk. */
+    fun moveTaskToDesk(
+        taskId: Int,
+        deskId: Int,
+        transitionSource: DesktopModeTransitionSource,
+        resultCallback: Consumer<MoveToDeskResult>,
+    ) {
+        systemUiProxy.moveToDesk(
+            taskId,
+            deskId,
+            transitionSource,
+            /* transition = */ null,
+            resultCallback,
         )
     }
 

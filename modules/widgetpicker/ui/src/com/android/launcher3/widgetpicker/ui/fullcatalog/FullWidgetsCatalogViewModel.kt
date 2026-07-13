@@ -53,6 +53,7 @@ constructor(
     val enableSwipeUpToClose: Boolean = hostInfo.enableSwipeUpToDismiss
     val closeBehavior: CloseBehavior = hostInfo.closeBehavior
     val sheetStyle: SheetStyle = hostInfo.sheetStyle
+    val supportsDragAndDrop: Boolean = hostInfo.supportsDragAndDrop
     var activeScreen by mutableStateOf(Screen.LANDING)
         private set
 

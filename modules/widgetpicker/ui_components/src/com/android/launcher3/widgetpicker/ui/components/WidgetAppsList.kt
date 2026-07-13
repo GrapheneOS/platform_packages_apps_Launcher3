@@ -65,6 +65,7 @@ fun WidgetAppsList(
     widgetInteractionSource: WidgetInteractionSource,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean = true,
     bottomContentSpacing: Dp = 0.dp,
     headerDescriptionStyle: AppHeaderDescriptionStyle = AppHeaderDescriptionStyle.WIDGETS_COUNT,
     emptyWidgetsErrorMessage: String? = null,
@@ -122,6 +123,7 @@ fun WidgetAppsList(
                             widgetInteractionSource = widgetInteractionSource,
                             onWidgetInteraction = onWidgetInteraction,
                             showDragShadow = showDragShadow,
+                            supportsDragAndDrop = supportsDragAndDrop,
                         )
                     }
 
@@ -189,6 +191,7 @@ private fun ExpandableWidgetAppHeader(
     widgetInteractionSource: WidgetInteractionSource,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean = true,
 ) {
     val expandedContent: @Composable () -> Unit =
         remember(widgetApp, widgetPreviews) {
@@ -201,6 +204,7 @@ private fun ExpandableWidgetAppHeader(
                     widgetInteractionSource = widgetInteractionSource,
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
         }

@@ -708,8 +708,13 @@ constructor(
     }
 
     override fun startHome(animated: Boolean, onHomeAnimationComplete: Runnable?) {
-        // Home is already running underneath the recents surface, so we only need to hide the
-        // surface
+        // Start the home intent so that the underlying launcher can clean up its state
+        OverviewComponentObserver.startHomeIntentSafely(
+            /* context= */ this,
+            /* options= */ null,
+            TAG,
+            displayId,
+        )
         stateManager.moveToRestState(
             animated,
             if (onHomeAnimationComplete == null) null
