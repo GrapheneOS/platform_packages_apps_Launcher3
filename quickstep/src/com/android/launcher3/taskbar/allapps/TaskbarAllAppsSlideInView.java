@@ -226,6 +226,11 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "TaskbarAllAppsSlideInView.onAttachedToWindow: " + this.hashCode()
+                            + ", parent=" + getParent());
+        }
         mActivityContext.addOnDeviceProfileChangeListener(this);
         mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(mViewOutlineProvider);
         mAppsView.getAppsRecyclerViewContainer().setClipToOutline(true);
@@ -241,6 +246,12 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
+                    "TaskbarAllAppsSlideInView.onDetachedFromWindow: " + this.hashCode()
+                            + ", parent=" + getParent()
+                            + ", stack=" + TestProtocol.getStackTrace());
+        }
         mActivityContext.removeOnDeviceProfileChangeListener(this);
         mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(null);
         mAppsView.getAppsRecyclerViewContainer().setClipToOutline(false);

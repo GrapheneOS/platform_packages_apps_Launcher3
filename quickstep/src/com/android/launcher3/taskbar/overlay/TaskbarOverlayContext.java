@@ -167,7 +167,10 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         TaskbarAllAppsContainerView appsView = mDragLayer.findViewById(R.id.apps_view);
         if (TestProtocol.sDebugTracing && appsView == null) {
             Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-                    "TaskbarOverlayContext.getAppsView returned null");
+                    "TaskbarOverlayContext.getAppsView returned null. "
+                            + "dragLayer=" + mDragLayer.hashCode()
+                            + ", childCount=" + mDragLayer.getChildCount()
+                            + ", stack=" + TestProtocol.getStackTrace());
         }
         return appsView;
     }
