@@ -1218,6 +1218,12 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mItemInflater = new ItemInflater<>(this, mAppWidgetHolder, getItemOnClickListener(),
                 mFocusHandler, new CellLayout(mWorkspace.getContext(), mWorkspace));
+
+        View a11yActionView = getAccessibilityActionView();
+        if (a11yActionView instanceof StateManager.StateListener) {
+            mStateManager.addStateListener(
+                    (StateManager.StateListener<LauncherState>) a11yActionView);
+        }
     }
 
     /**
