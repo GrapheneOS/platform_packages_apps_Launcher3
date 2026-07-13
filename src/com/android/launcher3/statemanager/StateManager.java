@@ -488,15 +488,15 @@ public class StateManager<S extends BaseState<S>, T extends StatefulContainer<S>
      * Cancels the current animation.
      */
     public void cancelAnimation() {
-        StateManagerProtoLogProxy.logCancelAnimation(
-                mConfig.currentAnimation != null,
-                getTrimmedStackTrace("StateManager.cancelAnimation"));
-        mConfig.reset();
+        if (mConfig.currentAnimation != null || mConfig.playbackController != null) {
+            StateManagerProtoLogProxy.logCancelAnimation(
+                    getTrimmedStackTrace("StateManager.cancelAnimation"));
+        }
         // It could happen that a new animation is set as a result of an endListener on the
         // existing animation.
-        while (mConfig.currentAnimation != null || mConfig.playbackController != null) {
+        do {
             mConfig.reset();
-        }
+        } while (mConfig.currentAnimation != null || mConfig.playbackController != null);
     }
 
     /**

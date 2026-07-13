@@ -154,3 +154,13 @@ flag {
   description: "Enhances overview scroll animation for handheld, introduced dynamic card scaling, app label visible only on highlighted taskview and snap spring animation"
   bug: "521222376"
 }
+
+flag {
+    name: "skip_recents_reset_for_state_animation_cancel"
+    namespace: "launcher_overview"
+    description: "Skip RecentesView.reset() when state animation is canceled."
+    bug: "534204808"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
