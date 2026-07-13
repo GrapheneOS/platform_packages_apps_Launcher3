@@ -202,6 +202,7 @@ import com.android.quickstep.InputConsumer;
 import com.android.quickstep.NavHandle;
 import com.android.quickstep.RecentsModel;
 import com.android.quickstep.SystemUiProxy;
+import com.android.quickstep.split.SplitScreenUtils;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.SingleTask;
@@ -2213,6 +2214,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return Pair.create(UI_HELPER_EXECUTOR,
                     () -> SystemUiProxy.INSTANCE.get(this).showDesktopApps(getDisplayId(),
                             remoteTransition, /* taskIdReorderToFront */ null, transitionSource));
+        }
+
+        if (SplitScreenUtils.isTaskPartOfRunningSplitTask(this, task)) {
+            Log.d(TAG, "inferGroupTaskLaunch -> Task already running in split screen, "
+                    + "ignoring click");
+            return Pair.create(UI_HELPER_EXECUTOR, () -> {});
         }
 
         if (task instanceof SingleTask singleTask) {
