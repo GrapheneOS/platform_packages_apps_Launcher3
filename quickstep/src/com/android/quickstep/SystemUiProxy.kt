@@ -90,7 +90,9 @@ import com.android.wm.shell.bubbles.IBubblesListener
 import com.android.wm.shell.common.pip.IPip
 import com.android.wm.shell.common.pip.IPipAnimationListener
 import com.android.wm.shell.desktopmode.IDesktopTaskListener
+import com.android.wm.shell.desktopmode.IMoveToDeskCallback
 import com.android.wm.shell.desktopmode.IMoveToDesktopCallback
+import com.android.wm.shell.desktopmode.MoveToDeskResult
 import com.android.wm.shell.desktopmode.api.IDesktopMode
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.draganddrop.IDragAndDrop
@@ -120,6 +122,7 @@ import com.android.wm.shell.startingsurface.IStartingWindowListener
 import java.io.PrintWriter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
+import java.util.function.Consumer
 import javax.inject.Inject
 
 /** Holds the reference to SystemUI. */
@@ -1323,6 +1326,28 @@ constructor(
                 object : IMoveToDesktopCallback.Stub() {
                     override fun onTaskMovedToDesktop() {
                         successCallback.run()
+                    }
+                },
+            )
+        }
+
+    /** Call shell to move a task with given `taskId` to specific desk `deskId` */
+    fun moveToDesk(
+        taskId: Int,
+        deskId: Int,
+        transitionSource: DesktopModeTransitionSource?,
+        transition: RemoteTransition?,
+        resultCallback: Consumer<MoveToDeskResult>,
+    ) =
+        executeWithErrorLog({ "Failed call moveToDesk(taskId=$taskId, deskId=$deskId)" }) {
+            desktopMode?.moveToDesk(
+                taskId,
+                deskId,
+                transitionSource,
+                transition,
+                object : IMoveToDeskCallback.Stub() {
+                    override fun onMoveToDeskResult(result: MoveToDeskResult) {
+                        resultCallback.accept(result)
                     }
                 },
             )
