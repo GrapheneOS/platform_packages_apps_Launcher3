@@ -633,9 +633,14 @@ public class LoaderTask implements Runnable {
             UserHandle user = iconInfo.user;
 
             // Query for the set of apps
-            final List<LauncherActivityInfo> apps = mLauncherApps.getActivityList(null, user);
-            // Fail if we don't have any apps
-            // TODO: Fix this. Only fail for the current user.
+            List<LauncherActivityInfo> apps = null;
+            try {
+                apps = mLauncherApps.getActivityList(null, user);
+            } catch (Exception e) {
+                // E.g. SecurityException / UnavailableProfileException when querying work or
+                // quiet profile across cross-profile boundaries without permission.
+                Log.e(TAG, "Failed to get launcher activity list for user " + user, e);
+            }
             if (apps == null || apps.isEmpty()) {
                 return allActivityList;
             }
