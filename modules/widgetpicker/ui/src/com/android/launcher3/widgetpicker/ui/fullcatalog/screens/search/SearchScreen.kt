@@ -51,6 +51,7 @@ fun SearchScreen(
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
     viewModel: SearchScreenViewModel,
+    supportsDragAndDrop: Boolean = true,
 ) {
     SearchScreen(
         isCompact = isCompact,
@@ -64,6 +65,7 @@ fun SearchScreen(
         onExitSearchMode = onExitSearchMode,
         onWidgetInteraction = onWidgetInteraction,
         showDragShadow = showDragShadow,
+        supportsDragAndDrop = supportsDragAndDrop,
     )
 }
 
@@ -80,6 +82,7 @@ private fun SearchScreen(
     onExitSearchMode: () -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
 ) {
     val emptyWidgetsErrorMessage =
         if (input.isNotEmpty()) {
@@ -111,6 +114,7 @@ private fun SearchScreen(
             onSelectedWidgetAppChange = onSelectedWidgetAppToggle,
             onWidgetInteraction = onWidgetInteraction,
             showDragShadow = showDragShadow,
+            supportsDragAndDrop = supportsDragAndDrop,
             emptyWidgetsErrorMessage = emptyWidgetsErrorMessage,
         )
     } else {
@@ -123,6 +127,7 @@ private fun SearchScreen(
             onSelectedWidgetAppChange = onSelectedWidgetAppToggle,
             onWidgetInteraction = onWidgetInteraction,
             showDragShadow = showDragShadow,
+            supportsDragAndDrop = supportsDragAndDrop,
             emptyWidgetsErrorMessage = emptyWidgetsErrorMessage,
         )
     }
@@ -138,6 +143,7 @@ private fun SearchScreenSinglePane(
     onSelectedWidgetAppChange: (id: WidgetAppId) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
     emptyWidgetsErrorMessage: String,
 ) {
     SinglePaneLayout(
@@ -156,6 +162,7 @@ private fun SearchScreenSinglePane(
                     widgetInteractionSource = WidgetInteractionSource.SEARCH,
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                     emptyWidgetsErrorMessage = emptyWidgetsErrorMessage,
                     autoScrollToTopOnChange = true,
                 )
@@ -174,6 +181,7 @@ fun SearchScreenTwoPane(
     onSelectedWidgetAppChange: (id: WidgetAppId) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
     emptyWidgetsErrorMessage: String,
 ) {
     TwoPaneLayout(
@@ -194,6 +202,7 @@ fun SearchScreenTwoPane(
                     widgetInteractionSource = WidgetInteractionSource.SEARCH,
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                     emptyWidgetsErrorMessage = emptyWidgetsErrorMessage,
                     autoScrollToTopOnChange = true,
                 )
@@ -218,6 +227,7 @@ fun SearchScreenTwoPane(
                     onWidgetInteraction = onWidgetInteraction,
                     widgetInteractionSource = WidgetInteractionSource.SEARCH,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
         },

@@ -118,6 +118,7 @@ fun SingleAppWidgetsCatalogContent(
                             showDragShadow = viewModel.showDragShadow,
                             widgetInteractionSource = WidgetInteractionSource.APP_SPECIFIC_PICKER,
                             onWidgetInteraction = eventListeners::onWidgetInteraction,
+                            supportsDragAndDrop = viewModel.supportsDragAndDrop,
                         )
                     }
                 }

@@ -268,6 +268,7 @@ constructor(
                             if (widgetPickerConfig.enableCursorDrivenWorkflows)
                                 SheetStyle.FLOATING_SHEET
                             else SheetStyle.BOTTOM_SHEET,
+                        supportsDragAndDrop = widgetPickerConfig.supportsDragAndDrop,
                     ),
                 backgroundContext = backgroundContext,
                 createButtonProvider = createButtonProvider,

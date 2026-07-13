@@ -95,6 +95,7 @@ fun LandingScreenTwoPane(
     onWorkWidgetAppToggle: (WidgetAppId?) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean = true,
     onSelectedSubSectionChange: (LandingScreenSubSection) -> Unit,
 ) {
     val hasWorkProfile = remember(browseWidgetsState) { browseWidgetsState.workProfile != null }
@@ -145,6 +146,7 @@ fun LandingScreenTwoPane(
                     },
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             },
             rightPaneTitle =
@@ -167,6 +169,7 @@ fun LandingScreenTwoPane(
                     workWidgetPreviewsState = workWidgetPreviewsState,
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             },
         )
@@ -232,6 +235,7 @@ private fun RightPaneContent(
     workWidgetPreviewsState: PreviewsState,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
 ) {
     when {
         isFeaturedSectionSelected -> featuredWidgets()
@@ -255,6 +259,7 @@ private fun RightPaneContent(
                     widgetInteractionSource = WidgetInteractionSource.BROWSE,
                     onWidgetInteraction = onWidgetInteraction,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
         }
@@ -278,6 +283,7 @@ private fun RightPaneContent(
                     onWidgetInteraction = onWidgetInteraction,
                     widgetInteractionSource = WidgetInteractionSource.BROWSE,
                     showDragShadow = showDragShadow,
+                    supportsDragAndDrop = supportsDragAndDrop,
                 )
             }
         }
@@ -302,6 +308,7 @@ private fun LeftPaneContent(
     onWorkWidgetAppToggle: (WidgetAppId) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
 ) {
     val leftPaneContentBottomEdgeSpacing =
         leftPaneContentBottomEdgeSpacing(hasFloatingToolbar = hasWorkProfile)
@@ -333,6 +340,7 @@ private fun LeftPaneContent(
                             onPersonalWidgetAppToggle = onPersonalWidgetAppToggle,
                             onWidgetInteraction = onWidgetInteraction,
                             showDragShadow = showDragShadow,
+                            supportsDragAndDrop = supportsDragAndDrop,
                             bottomContentSpacing = leftPaneContentBottomEdgeSpacing,
                         )
                     }
@@ -347,6 +355,7 @@ private fun LeftPaneContent(
                                 onWorkWidgetAppToggle = onWorkWidgetAppToggle,
                                 onWidgetInteraction = onWidgetInteraction,
                                 showDragShadow = showDragShadow,
+                                supportsDragAndDrop = supportsDragAndDrop,
                                 bottomContentSpacing = leftPaneContentBottomEdgeSpacing,
                             )
                         }
@@ -373,6 +382,7 @@ private fun PersonalSection(
     onPersonalWidgetAppToggle: (WidgetAppId) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
     bottomContentSpacing: Dp,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -387,6 +397,7 @@ private fun PersonalSection(
             onWidgetAppClick = { widgetApp -> onPersonalWidgetAppToggle(widgetApp.id) },
             onWidgetInteraction = onWidgetInteraction,
             showDragShadow = showDragShadow,
+            supportsDragAndDrop = supportsDragAndDrop,
             widgetInteractionSource = WidgetInteractionSource.BROWSE,
             bottomContentSpacing = bottomContentSpacing,
         )
@@ -402,6 +413,7 @@ private fun WorkSection(
     onWorkWidgetAppToggle: (WidgetAppId) -> Unit,
     onWidgetInteraction: (WidgetInteractionInfo) -> Unit,
     showDragShadow: Boolean,
+    supportsDragAndDrop: Boolean,
     bottomContentSpacing: Dp,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -416,6 +428,7 @@ private fun WorkSection(
             onWidgetAppClick = { widgetApp -> onWorkWidgetAppToggle(widgetApp.id) },
             onWidgetInteraction = onWidgetInteraction,
             showDragShadow = showDragShadow,
+            supportsDragAndDrop = supportsDragAndDrop,
             bottomContentSpacing = bottomContentSpacing,
             widgetInteractionSource = WidgetInteractionSource.BROWSE,
             emptyWidgetsErrorMessage =

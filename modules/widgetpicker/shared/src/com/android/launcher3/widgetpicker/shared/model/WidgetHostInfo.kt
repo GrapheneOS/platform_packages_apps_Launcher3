@@ -32,6 +32,7 @@ import android.os.UserHandle
  *   from bottom gesture to the picker UI. It is responsibility of activity to disable gesture nav
  *   for this to be effective.
  * @param closeBehavior indicates the how the picker is closed.
+ * @param supportsDragAndDrop indicates whether the host supports drag and drop.
  */
 data class WidgetHostInfo(
     val title: String? = null,
@@ -41,6 +42,7 @@ data class WidgetHostInfo(
     val enableSwipeUpToDismiss: Boolean = false,
     val closeBehavior: CloseBehavior = CloseBehavior.DRAG_HANDLE,
     val sheetStyle: SheetStyle = SheetStyle.BOTTOM_SHEET,
+    val supportsDragAndDrop: Boolean = true,
 )
 
 /** Various constraints for the widget host. */

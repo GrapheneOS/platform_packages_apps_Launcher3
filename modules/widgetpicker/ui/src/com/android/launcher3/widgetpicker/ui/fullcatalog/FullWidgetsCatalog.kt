@@ -171,6 +171,7 @@ constructor(
                     showDragShadow = viewModel.showDragShadow,
                     viewModel = viewModel.landingScreenViewModel,
                     createButtonProvider = createButtonProvider,
+                    supportsDragAndDrop = viewModel.supportsDragAndDrop,
                 )
             }
 
@@ -181,6 +182,7 @@ constructor(
                     onWidgetInteraction = eventListeners::onWidgetInteraction,
                     showDragShadow = viewModel.showDragShadow,
                     viewModel = viewModel.searchScreenViewModel,
+                    supportsDragAndDrop = viewModel.supportsDragAndDrop,
                 )
             }
         }
