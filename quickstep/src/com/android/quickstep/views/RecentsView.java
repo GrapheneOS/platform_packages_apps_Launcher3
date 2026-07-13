@@ -226,6 +226,7 @@ import com.android.systemui.shared.system.TaskStackChangeListener;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
 import com.android.wm.shell.common.pip.IPipAnimationListener;
 import com.android.wm.shell.common.pip.IPipAnimationListener.PipResources;
+import com.android.wm.shell.desktopmode.MoveToDeskResult;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
@@ -5774,6 +5775,20 @@ public abstract class RecentsView<
                 post(() -> recentsWindowManager.getStateManager().moveToRestState());
             }
         });
+    }
+
+    /**
+     * Moves the provided task to a specific desk without leaving recents UI, and invokes
+     * {@code resultCallback} upon transition completion with the result.
+     */
+    public void moveTaskToDesk(int taskId, int deskId,
+            DesktopModeTransitionSource transitionSource,
+            Consumer<MoveToDeskResult> resultCallback) {
+        if (mDesktopRecentsTransitionController == null) {
+            return;
+        }
+        mDesktopRecentsTransitionController.moveTaskToDesk(taskId, deskId, transitionSource,
+                resultCallback);
     }
 
     /**

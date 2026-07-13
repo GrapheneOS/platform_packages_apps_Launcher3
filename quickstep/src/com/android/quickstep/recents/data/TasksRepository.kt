@@ -99,6 +99,8 @@ constructor(
 
     override fun getTaskDataById(taskId: Int) = tasks.map { it[taskId] }
 
+    override suspend fun getTaskById(taskId: Int) = recentsModel.getTaskById(taskId)
+
     override fun getThumbnailById(taskId: Int) =
         getTaskDataById(taskId).map { it?.thumbnail }.distinctUntilChangedBy { it?.snapshotId }
 

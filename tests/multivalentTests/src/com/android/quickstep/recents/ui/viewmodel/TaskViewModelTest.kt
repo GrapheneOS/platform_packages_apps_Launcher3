@@ -34,6 +34,7 @@ import com.android.quickstep.recents.domain.model.TaskModel
 import com.android.quickstep.recents.domain.model.TaskPosition
 import com.android.quickstep.recents.domain.usecase.GetDesktopTaskLayoutStateUseCase
 import com.android.quickstep.recents.domain.usecase.GetSysUiStatusNavFlagsUseCase
+import com.android.quickstep.recents.domain.usecase.GetTaskByIdUseCase
 import com.android.quickstep.recents.domain.usecase.GetTaskUseCase
 import com.android.quickstep.recents.domain.usecase.GetThumbnailPositionUseCase
 import com.android.quickstep.recents.domain.usecase.IsThumbnailValidUseCase
@@ -72,6 +73,7 @@ class TaskViewModelTest {
 
     private val recentsViewData = RecentsViewData()
     private val getTaskUseCase = mock<GetTaskUseCase>()
+    private val getTaskByIdUseCase = mock<GetTaskByIdUseCase>()
     private val getThumbnailPositionUseCase = mock<GetThumbnailPositionUseCase>()
     private val isThumbnailValidUseCase =
         spy(IsThumbnailValidUseCase(FakeRecentsRotationStateRepository()))
@@ -122,6 +124,7 @@ class TaskViewModelTest {
                     TaskViewModel(
                         recentsViewData = recentsViewData,
                         getTaskUseCase = getTaskUseCase,
+                        getTaskByIdUseCase = getTaskByIdUseCase,
                         getSysUiStatusNavFlagsUseCase = GetSysUiStatusNavFlagsUseCase(),
                         isThumbnailValidUseCase = isThumbnailValidUseCase,
                         getThumbnailPositionUseCase = getThumbnailPositionUseCase,
@@ -514,6 +517,17 @@ class TaskViewModelTest {
         assertThat(sut.taskLayoutStateMap).isEqualTo(expectedResult)
     }
 
+    @Test
+    fun getTaskById_returnsTaskFromUseCase() =
+        testScope.runTest {
+            val task = createTask(TASK_MODEL_1.id, appBounds = null)
+            whenever(getTaskByIdUseCase.invoke(TASK_MODEL_1.id)).thenReturn(task)
+
+            val result = sut.getTaskById(TASK_MODEL_1.id)
+
+            assertThat(result).isEqualTo(task)
+        }
+
     private fun createTask(
         id: Int,
         appBounds: Rect?,
@@ -548,6 +562,7 @@ class TaskViewModelTest {
         TaskViewModel(
             recentsViewData = recentsViewData,
             getTaskUseCase = getTaskUseCase,
+            getTaskByIdUseCase = getTaskByIdUseCase,
             getSysUiStatusNavFlagsUseCase = GetSysUiStatusNavFlagsUseCase(),
             isThumbnailValidUseCase = isThumbnailValidUseCase,
             getThumbnailPositionUseCase = getThumbnailPositionUseCase,

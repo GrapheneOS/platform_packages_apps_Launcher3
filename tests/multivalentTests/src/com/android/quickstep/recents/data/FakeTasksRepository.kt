@@ -58,6 +58,9 @@ class FakeTasksRepository : RecentTasksRepository {
                 }
             }
 
+    override suspend fun getTaskById(taskId: Int): Task? =
+        tasks.value.firstOrNull { it.key.id == taskId }
+
     override fun getThumbnailById(taskId: Int): Flow<ThumbnailData?> =
         getTaskDataById(taskId).map { it?.thumbnail }
 
