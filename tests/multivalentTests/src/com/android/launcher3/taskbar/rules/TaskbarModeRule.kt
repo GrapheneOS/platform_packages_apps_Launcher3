@@ -136,6 +136,18 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                             )
                             .whenever(it)
                             .supportsTransitionToTransientTaskbar
+
+                        doReturn(
+                                when (mode) {
+                                    Mode.TRANSIENT,
+                                    Mode.PINNED,
+                                    Mode.DESKTOP_TASKBAR -> true
+
+                                    Mode.THREE_BUTTONS -> false
+                                }
+                            )
+                            .whenever(it)
+                            .imeDrawsImeNavBar
                     }
                 }
 
