@@ -423,7 +423,13 @@ public class TaskbarLauncherStateController {
 
         mIconAlignment.finishAnimation();
 
-        updateHotseatIconAlpha(1f, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
+        // Don't update hotseat visibility when destroying taskbar while in desktop mode with home
+        // visible behind desktop windows - in this case the taskbar is expected to be recreated and
+        // hide hotseat again. Showing hotseat here would cause it to flash for split moment.
+        if (mControllers != null && !(mControllers.taskbarActivityContext.isInDesktopMode()
+                && mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop())) {
+            updateHotseatIconAlpha(1f, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
+        }
 
         if (mStateListenerClosable != null) {
             mStateListenerClosable.close();
