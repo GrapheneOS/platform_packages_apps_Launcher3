@@ -64,18 +64,20 @@ object OseWidgetController {
 
         targetView.registerLifecycleTask {
             oseWidgetManager.providerInfo.forEach(activityContext.uiExecutor) {
-                targetView.setAppWidget(INVALID_APPWIDGET_ID, it)
-                // We will get valid updateAppWidget remoteview call from OseWidgetManager again.
-                // This is only for resetting the remoteviews using a broken remote view.
-                targetView.updateAppWidget(RemoteViews(context.packageName, 0))
-                if (autoUpdateTag) targetView.tag = getTagInfo(it)
-                Log.i(TAG, "setAppWidget providerInfo=$it")
+                if (targetView.appWidgetInfo !== it) {
+                    targetView.setAppWidget(INVALID_APPWIDGET_ID, it)
+                    // We will get valid updateAppWidget remoteview call from OseWidgetManager
+                    // again. This is only for resetting the remoteviews using a broken remote view.
+                    targetView.updateAppWidget(RemoteViews(context.packageName, 0))
+                    if (autoUpdateTag) targetView.tag = getTagInfo(it)
+                    Log.i(TAG, "setAppWidget providerInfo=$it")
+                }
             }
         }
 
         targetView.registerLifecycleTask {
             oseWidgetManager.views.forEach(activityContext.uiExecutor) {
-                targetView.updateAppWidget(it)
+                if (targetView.lastRemoteViews !== it) targetView.updateAppWidget(it)
                 Log.i(TAG, "updateAppWidget view=$it")
             }
         }
@@ -83,6 +85,10 @@ object OseWidgetController {
         // Delay the ripple effect on the widget view when swiping up from home screen
         // to go to all apps.
         targetView.setShouldDelayChildPressedState(true)
+
+        targetView.setAppWidget(INVALID_APPWIDGET_ID, oseWidgetManager.providerInfo.value)
+        targetView.updateAppWidget(oseWidgetManager.views.value)
+        if (autoUpdateTag) targetView.tag = getTagInfo(targetView.appWidgetInfo)
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")
@@ -101,50 +107,48 @@ object OseWidgetController {
 
         val appsStore = activityContext.activityComponent.appsStore
         val title = context.getText(R.string.abandoned_search)
-        val updateListener =
-            AllAppsStore.OnUpdateListener {
-                val appInfo =
-                    osePkg
-                        ?.let {
-                            appsStore.getApp(
-                                ComponentKey(ComponentName(osePkg, ""), myUserHandle()),
-                                AppInfo.PACKAGE_KEY_COMPARATOR,
-                            )
-                        }
-                        ?.clone()
+        val updateListener = AllAppsStore.OnUpdateListener {
+            val appInfo =
+                osePkg
+                    ?.let {
+                        appsStore.getApp(
+                            ComponentKey(ComponentName(osePkg, ""), myUserHandle()),
+                            AppInfo.PACKAGE_KEY_COMPARATOR,
+                        )
+                    }
+                    ?.clone()
 
-                if (appInfo == null) {
-                    view.tag = null
-                    view.applyIconAndLabel(
-                        context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
-                            setTint(context.getColor(R.color.materialColorOnSurface))
-                        },
-                        title,
-                        null,
-                    )
-                    // Since we don't have a valid appInfo, just open the default browser
-                    // Set the data to a blank page uri
-                    view.setOnClickIntent(
-                        targetView,
-                        context.appComponent.oseWidgetOptionsProvider
-                            .getSearchEngineConfigurationIntent()
-                            ?: Intent(Intent.ACTION_WEB_SEARCH),
-                    )
-                } else {
-                    appInfo.title = title
-                    view.applyFromApplicationInfo(appInfo)
-                    view.setOnClickIntent(
-                        targetView,
-                        when {
-                            // Launch search intent.
-                            oseInfo.supportsSearchIntent ->
-                                Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
-                            // Launch main activity
-                            else -> appInfo.intent
-                        },
-                    )
-                }
+            if (appInfo == null) {
+                view.tag = null
+                view.applyIconAndLabel(
+                    context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
+                        setTint(context.getColor(R.color.materialColorOnSurface))
+                    },
+                    title,
+                    null,
+                )
+                // Since we don't have a valid appInfo, just open the default browser
+                // Set the data to a blank page uri
+                view.setOnClickIntent(
+                    targetView,
+                    context.appComponent.oseWidgetOptionsProvider
+                        .getSearchEngineConfigurationIntent() ?: Intent(Intent.ACTION_WEB_SEARCH),
+                )
+            } else {
+                appInfo.title = title
+                view.applyFromApplicationInfo(appInfo)
+                view.setOnClickIntent(
+                    targetView,
+                    when {
+                        // Launch search intent.
+                        oseInfo.supportsSearchIntent ->
+                            Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
+                        // Launch main activity
+                        else -> appInfo.intent
+                    },
+                )
             }
+        }
 
         updateListener.onAppsUpdated()
         view.registerLifecycleTask {
