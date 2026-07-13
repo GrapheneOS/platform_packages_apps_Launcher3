@@ -16,19 +16,13 @@
 
 package com.android.launcher3.widget;
 
-import static com.android.app.animation.Interpolators.STANDARD_ACCELERATE;
-import static com.android.app.animation.Interpolators.STANDARD_DECELERATE;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
 import static com.android.launcher3.model.data.LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
-import android.animation.PropertyValuesHolder;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -71,6 +65,7 @@ import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.widget.ListenableAppWidgetHost.ProviderChangedListener;
+import com.android.launcher3.widget.util.WidgetAnimations;
 
 import java.util.List;
 
@@ -287,6 +282,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
         ViewGroup parent = (ViewGroup) reInflatedWidget.getParent();
         if (parent == null) return;
 
+        WidgetAnimations widgetAnimator = new WidgetAnimations();
         // Offset the bounds to match the OLD widget's position within the parent
         snapshot.setBounds(
                 getLeft(),
@@ -294,45 +290,13 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
                 getRight(),
                 getBottom()
         );
-        parent.getOverlay().add(snapshot);
 
-
-        // 2. Fade out the loader snapshot
-        ObjectAnimator fadeOutLoader = ObjectAnimator
-                .ofInt(snapshot, "alpha", 255, 0);
-        fadeOutLoader.setDuration(200);
-        fadeOutLoader.setInterpolator(STANDARD_ACCELERATE);
-        fadeOutLoader.addUpdateListener(animation -> parent.invalidate());
-        fadeOutLoader.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                parent.getOverlay().remove(snapshot);
-            }
-        });
-
-        // 3. Animate the ACTUAL new widget (Scale 0.8 -> 1.0, Alpha 0 -> 1)
-        reInflatedWidget.setAlpha(0f);
-        reInflatedWidget.setScaleX(0.8f);
-        reInflatedWidget.setScaleY(0.8f);
-
-        ObjectAnimator alphaIn = ObjectAnimator.ofFloat(reInflatedWidget, View.ALPHA, 0f, 1f);
-        alphaIn.setDuration(200);
-
-        PropertyValuesHolder scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.8f, 1f);
-        PropertyValuesHolder scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.8f, 1f);
-        ObjectAnimator scaleIn = ObjectAnimator
-                .ofPropertyValuesHolder(reInflatedWidget, scaleX, scaleY);
-        scaleIn.setDuration(300);
-
-        // Play the widget reveal animations together
-        AnimatorSet widgetInSet = new AnimatorSet();
-        widgetInSet.playTogether(alphaIn, scaleIn);
-        widgetInSet.setInterpolator(STANDARD_DECELERATE);
-
-        // 4. Play overlapping: Fade out loader, THEN scale/fade in new widget
-        AnimatorSet animSet = new AnimatorSet();
-        animSet.playSequentially(fadeOutLoader, widgetInSet);
-        animSet.start();
+        widgetAnimator.animateCrossFadeToNewWidget(
+                parent,
+                reInflatedWidget,
+                snapshot,
+                null /* onComplete */
+        );
 
     }
 
