@@ -29,7 +29,6 @@ import com.android.launcher3.Flags.FLAG_ALL_APPS_SURFACE
 import com.android.launcher3.Flags.FLAG_BIND_MODEL_USING_REPOSITORY
 import com.android.launcher3.Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
-
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
@@ -65,7 +64,6 @@ import com.android.systemui.shared.recents.model.Task
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -343,8 +341,7 @@ class TaskbarPopupControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    fun getShortcuts_bubblesEnabled() {
+    fun getShortcuts_hasBubbleShortcut() {
         val itemInfo = hotseatIcon.getTag() as ItemInfo
         val systemShortcuts =
             popupController
@@ -357,21 +354,6 @@ class TaskbarPopupControllerTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    fun getShortcuts_bubblesDisabled() {
-        val itemInfo = hotseatIcon.getTag() as ItemInfo
-        val systemShortcuts =
-            popupController
-                .getSystemShortcuts()
-                .map { it.getShortcut(taskbarContext, itemInfo, hotseatIcon) }
-                .toList()
-
-        val hasBubble = systemShortcuts.any { it is BubbleShortcut }
-        assertThat(hasBubble).isFalse()
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun getShortcuts_bubblesNotSupported() {
         val bubbleFeatureConfig = FakeBubbleFeatureConfig()
         bubbleFeatureConfig.areAppBubblesSupported = false
@@ -466,11 +448,7 @@ class TaskbarPopupControllerTest {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ALL_APPS_SURFACE,
-        FLAG_BIND_MODEL_USING_REPOSITORY,
-
-    )
+    @EnableFlags(FLAG_ALL_APPS_SURFACE, FLAG_BIND_MODEL_USING_REPOSITORY)
     fun getAllAppsItemShortcuts_hasWidgetsShortcut() {
         val itemInfo =
             (hotseatIcon.tag as WorkspaceItemInfo).clone().apply {
