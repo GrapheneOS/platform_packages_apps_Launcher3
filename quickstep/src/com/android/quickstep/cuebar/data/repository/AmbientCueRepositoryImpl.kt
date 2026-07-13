@@ -27,7 +27,6 @@ import android.app.appfunctions.ExecuteAppFunctionRequest
 import android.app.appfunctions.ExecuteAppFunctionResponse
 import android.app.assist.ActivityId
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -116,6 +115,7 @@ constructor(
     @Background private val bgExecutor: Executor,
     @Ui private val uiExecutor: Executor,
     private val cueBarInsightProvider: CueBarInsightProvider,
+    private val liveDataIntentCreator: LiveDataIntentCreator,
 ) : AmbientCueRepository {
 
     // Repository should not hold strong ref to TaskbarActivityContext to avoid leak.
@@ -567,13 +567,10 @@ constructor(
                 }
                 if (liveDataQueryBundle != null) {
                     onLiveDataRequested = { hintId ->
-                        liveDataQueryBundle
-                            .getParcelable(EXTRA_INTENT_KEY, Intent::class.java)
-                            ?.apply {
-                                putExtra(CLIENT_SESSION_ID_KEY, hintId)
-                                putExtra(EXTRA_LIVE_DATA_METADATA, BYPASS_DELAY_METADATA)
-                            }
+                        liveDataIntentCreator
+                            .createLiveDataIntent(liveDataQueryBundle, hintId)
                             ?.let { intent ->
+                                Log.i(TAG, "ClientActionInsight ActionModel onLiveDataRequested.")
                                 try {
                                     val options =
                                         BroadcastOptions.makeBasic().apply {
@@ -585,8 +582,7 @@ constructor(
                                 } catch (e: Exception) {
                                     Log.e(TAG, "Failed to launch; broadcast failed", e)
                                 }
-                            }
-                        Log.i(TAG, "ClientActionInsight ActionModel onLiveDataRequested.")
+                            } ?: Log.w(TAG, "Failed to create Live Data Intent")
                     }
                 }
             }
@@ -872,13 +868,6 @@ constructor(
         @VisibleForTesting const val CARD_ACTION_TYPE_NAME = "richcard"
 
         private const val ATTRIBUTION_INTENT_HINT_TYPE = "attributionIntentHint"
-
-        // Keys for unpackaging the live data bundle
-        @VisibleForTesting const val EXTRA_INTENT_KEY = "extra_intent"
-        @VisibleForTesting const val CLIENT_SESSION_ID_KEY = "client_session_id"
-        @VisibleForTesting const val EXTRA_LIVE_DATA_METADATA = "live_data_metadata"
-        @VisibleForTesting const val KEY_BYPASS_DELAY = "bypass_delay"
-        @VisibleForTesting const val BYPASS_DELAY_METADATA = "{\"$KEY_BYPASS_DELAY\":true}"
     }
 }
 
