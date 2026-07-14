@@ -292,7 +292,8 @@ public final class TaskbarAllAppsController {
         if (TestProtocol.sDebugTracing) {
             Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
                     "TaskbarAllAppsController.cleanUpOverlay: mAppsView="
-                            + TestProtocol.getSafeString(() -> mAppsView));
+                            + TestProtocol.getSafeString(() -> mAppsView)
+                            + ", stack=" + TestProtocol.getStackTrace());
         }
         if (Flags.allAppsSurface() && mControllers != null) {
             mControllers.uiController.onTaskbarAllAppsClosed();

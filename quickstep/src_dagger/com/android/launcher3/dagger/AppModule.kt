@@ -22,6 +22,7 @@ import com.android.launcher3.model.QuickstepModelDelegate
 import com.android.launcher3.util.BaseDefaultsValueProvider
 import com.android.launcher3.util.DefaultsValueProvider
 import com.android.quickstep.QuickstepProcessInitializer
+import com.android.quickstep.cuebar.data.repository.LiveDataIntentCreator
 import dagger.Binds
 import dagger.Module
 
@@ -43,6 +44,11 @@ abstract class AppModule {
     abstract fun bindMainProcessInitializer(
         impl: QuickstepProcessInitializer
     ): MainProcessInitializer
+
+    @Binds
+    abstract fun bindLiveDataIntentCreator(
+        impl: LiveDataIntentCreator.Default
+    ): LiveDataIntentCreator
 }
 
 @Module abstract class ProductionAppModule

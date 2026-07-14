@@ -42,6 +42,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.reset
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -80,6 +81,7 @@ class OseWidgetControllerTest {
     @Test
     fun when_view_attachedToWindow() {
         OseWidgetController.applyTo(mockView)
+        reset(mockView)
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
 
         verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
@@ -89,6 +91,7 @@ class OseWidgetControllerTest {
     @Test
     fun when_providerInfo_changes() {
         OseWidgetController.applyTo(mockView)
+        reset(mockView)
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
         verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
 
@@ -102,6 +105,7 @@ class OseWidgetControllerTest {
     @Test
     fun when_providerInfo_changesToNull() {
         OseWidgetController.applyTo(mockView)
+        reset(mockView)
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
         verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
 
@@ -115,6 +119,7 @@ class OseWidgetControllerTest {
     @Test
     fun when_remoteView_changes() {
         OseWidgetController.applyTo(mockView)
+        reset(mockView)
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
         verify(mockView).updateAppWidget(remoteView)
 
@@ -129,6 +134,7 @@ class OseWidgetControllerTest {
     @Test
     fun when_providerInfo_changes_after_view_detachedFromWindow() {
         OseWidgetController.applyTo(mockView)
+        reset(mockView)
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
 
         verify(mockView, times(1)).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
@@ -148,21 +154,22 @@ class OseWidgetControllerTest {
     @Test
     fun when_remoteView_changes_after_view_detachedFromWindow() {
         OseWidgetController.applyTo(mockView)
+        verify(mockView, times(1)).updateAppWidget(any())
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
 
-        verify(mockView, times(2)).updateAppWidget(any())
+        verify(mockView, times(3)).updateAppWidget(any())
         attachListeners.allValues.forEach { it.onViewDetachedFromWindow(mockView) }
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(newRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mockView, times(2)).updateAppWidget(any())
+        verify(mockView, times(3)).updateAppWidget(any())
 
         val anotherWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val anotherRemoteView = RemoteViews(anotherWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(anotherRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mockView, times(2)).updateAppWidget(any())
+        verify(mockView, times(3)).updateAppWidget(any())
     }
 }

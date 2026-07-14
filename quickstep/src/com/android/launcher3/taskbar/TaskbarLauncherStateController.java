@@ -82,7 +82,7 @@ import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
+
 
 import kotlin.Unit;
 
@@ -423,7 +423,13 @@ public class TaskbarLauncherStateController {
 
         mIconAlignment.finishAnimation();
 
-        updateHotseatIconAlpha(1f, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
+        // Don't update hotseat visibility when destroying taskbar while in desktop mode with home
+        // visible behind desktop windows - in this case the taskbar is expected to be recreated and
+        // hide hotseat again. Showing hotseat here would cause it to flash for split moment.
+        if (mControllers != null && !(mControllers.taskbarActivityContext.isInDesktopMode()
+                && mControllers.taskbarActivityContext.shouldShowHomeBehindDesktop())) {
+            updateHotseatIconAlpha(1f, ALPHA_CHANNEL_TASKBAR_ALIGNMENT);
+        }
 
         if (mStateListenerClosable != null) {
             mStateListenerClosable.close();
@@ -805,8 +811,7 @@ public class TaskbarLauncherStateController {
                     public void onAnimationEnd(Animator animation) {
                         // If we're awake when the animation ends (e.g. quick power button double
                         // tap), then we should no longer stash the taskbar.
-                        if (BubbleFlagHelper.enableCreateAnyBubble()
-                                && hasAnyFlag(FLAG_AWAKE)) {
+                        if (hasAnyFlag(FLAG_AWAKE)) {
                             if (DEBUG) {
                                 Log.d(TAG, "Skip stashing taskbar, it's visible again.");
                             }
