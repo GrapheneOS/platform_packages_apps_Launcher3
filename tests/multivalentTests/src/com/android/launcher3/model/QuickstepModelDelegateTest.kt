@@ -23,7 +23,10 @@ import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDI
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_WALLPAPERS
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.model.data.WorkspaceData.MutableWorkspaceData
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
@@ -122,5 +125,18 @@ class QuickstepModelDelegateTest {
         verify(allAppsPredictor, never()).destroy()
         verify(hotseatPredictor, never()).destroy()
         assertSame(underTest.mHotseatPredictionState.predictor, hotseatPredictor)
+    }
+
+    @Test
+    fun getContainer_withInvalidNonCollectionContainer_returnsNull() {
+        val invalidContainerItem = WorkspaceItemInfo().apply { id = 100 }
+        val item = WorkspaceItemInfo().apply { container = 100 }
+        val itemsMap = MutableWorkspaceData().apply {
+            modifyItems { put(invalidContainerItem.id, invalidContainerItem) }
+        }
+
+        val container = QuickstepModelDelegate.getContainer(item, itemsMap)
+
+        assertNull(container)
     }
 }
