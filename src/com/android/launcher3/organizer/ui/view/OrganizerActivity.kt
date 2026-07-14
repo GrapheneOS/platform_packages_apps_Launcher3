@@ -23,13 +23,6 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -49,20 +42,9 @@ import com.android.launcher3.organizer.ui.composable.CreateScreen
 import com.android.launcher3.organizer.ui.composable.GenerationLoader
 import com.android.launcher3.organizer.ui.composable.OrganizerTheme
 import com.android.launcher3.organizer.ui.composable.WorkspaceOrganizer
+import com.android.launcher3.organizer.ui.composable.rememberSharedAxisXTransitions
 import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerViewModel
-
-private val ExitTransition =
-    slideOutHorizontally(
-        targetOffsetX = { -it / 3 },
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    ) + fadeOut(animationSpec = tween(durationMillis = 100, easing = LinearEasing))
-
-private val EnterTransition =
-    slideInHorizontally(
-        initialOffsetX = { -it / 3 },
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing))
 
 /** Activity that handles workspace organizer and space creation flows. */
 class OrganizerActivity : ComponentActivity() {
@@ -89,6 +71,7 @@ class OrganizerActivity : ComponentActivity() {
         setContent {
             val navController = rememberNavController()
             val activity = this@OrganizerActivity
+            val sharedAxisTransitions = rememberSharedAxisXTransitions()
 
             OrganizerTheme {
                 Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
@@ -96,10 +79,10 @@ class OrganizerActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = startMode,
                         modifier = Modifier.fillMaxSize(),
-                        enterTransition = { EnterTransition },
-                        exitTransition = { ExitTransition },
-                        predictivePopEnterTransition = { EnterTransition },
-                        predictivePopExitTransition = { ExitTransition },
+                        enterTransition = { sharedAxisTransitions.enter },
+                        exitTransition = { sharedAxisTransitions.exit },
+                        popEnterTransition = { sharedAxisTransitions.popEnter },
+                        popExitTransition = { sharedAxisTransitions.popExit },
                     ) {
                         composable(route = MODE_WORKSPACE) {
                             val workspaceViewModel: WorkspaceOrganizerViewModel =
