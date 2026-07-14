@@ -148,6 +148,7 @@ import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.PredictedContainerInfo;
+import com.android.launcher3.organizer.ui.view.OrganizerActivity;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.proxy.ProxyActivityStarter;
 import com.android.launcher3.splitscreen.SplitShortcut;
@@ -1393,17 +1394,29 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         }
     }
 
+    private static boolean isHomeOrganizerOpenIntent(View v, @Nullable ItemInfo item) {
+        Intent intent = item != null ? item.getIntent() : null;
+        if (intent == null && v != null && v.getTag() instanceof ItemInfo) {
+            intent = ((ItemInfo) v.getTag()).getIntent();
+        }
+        return intent != null && intent.getComponent() != null
+                && OrganizerActivity.class.getName().equals(intent.getComponent().getClassName());
+    }
+
     @NonNull
     @Override
     public ActivityOptionsWrapper getActivityLaunchOptions(View v, @Nullable ItemInfo item) {
-        ActivityOptionsWrapper activityOptions = mAppTransitionManager.getActivityLaunchOptions(
-                v, item != null ? item : (ItemInfo) v.getTag());
+        ActivityOptionsWrapper activityOptions = isHomeOrganizerOpenIntent(v, item)
+                ? new ActivityOptionsWrapper(ActivityOptions.makeCustomAnimation(this,
+                android.R.anim.fade_in, 0), new RunnableList())
+                : mAppTransitionManager.getActivityLaunchOptions(
+                    v, item != null ? item : (ItemInfo) v.getTag());
         if (mLastTouchUpTimeNs > 0) {
             activityOptions.options.setSourceInfoNanos(ActivityOptions.SourceInfo.TYPE_LAUNCHER,
                     mLastTouchUpTimeNs);
         }
-        if (item != null && (item.animationType == DEFAULT_NO_ICON
-                || item.animationType == VIEW_BACKGROUND)) {
+        if ((item != null && (item.animationType == DEFAULT_NO_ICON
+                || item.animationType == VIEW_BACKGROUND)) || isHomeOrganizerOpenIntent(v, item)) {
             activityOptions.options.setSplashScreenStyle(
                     SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR);
         } else {
