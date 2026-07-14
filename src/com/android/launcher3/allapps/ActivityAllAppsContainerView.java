@@ -362,7 +362,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /** Invoke when the current search session is finished. */
     public void onClearSearchResult() {
         getMainAdapterProvider().clearHighlightedItem();
-        animateToSearchState(false);
+        if (mActivityContext.getDeviceProfile().inv.deviceType
+                == InvariantDeviceProfile.TYPE_DESKTOP) {
+            // Perform jump cut on desktop devices to prevent animation issues.
+            animateToSearchState(false, 0);
+        } else {
+            animateToSearchState(false);
+        }
         rebindAdapters();
     }
 
