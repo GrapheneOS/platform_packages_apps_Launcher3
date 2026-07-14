@@ -104,7 +104,9 @@ class OrganizerActivity : ComponentActivity() {
                         composable(route = MODE_WORKSPACE) {
                             val workspaceViewModel: WorkspaceOrganizerViewModel =
                                 viewModel(activity) {
-                                    organizerComponent.getWorkspaceOrganizerViewModel()
+                                    organizerComponent.getWorkspaceOrganizerViewModel().apply {
+                                        selectPage(intent.getIntExtra(EXTRA_CURRENT_SCREEN_ID, -1))
+                                    }
                                 }
                             WorkspaceOrganizer(
                                 uiState = workspaceViewModel.uiState,
@@ -224,6 +226,7 @@ class OrganizerActivity : ComponentActivity() {
     companion object {
         private const val TAG = "OrganizerActivity"
         const val EXTRA_MODE = "organizer_mode"
+        const val EXTRA_CURRENT_SCREEN_ID = "current_screen_id"
         const val MODE_WORKSPACE = "workspace"
         const val MODE_SPACE = "space"
         const val MODE_LOADING_CLASSIFICATION = "loading_classification"
