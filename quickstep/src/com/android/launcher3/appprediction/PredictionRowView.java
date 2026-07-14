@@ -200,6 +200,8 @@ public class PredictionRowView<T extends Context & ActivityContext>
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
         mNumPredictedAppsPerRow = dp.getAllAppsProfile().getNumShownAllAppsColumns();
+        // Clear any pause to prevent the view tree being permanently wiped by removeAllViews().
+        mPredictionUiUpdatePaused = false;
         removeAllViews();
         applyPredictionApps();
     }
