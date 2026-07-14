@@ -201,9 +201,11 @@ public abstract class BaseDragLayer<T extends Context & ActivityContext>
             return topView;
         }
 
-        for (TouchController controller : mControllers) {
-            if (controller.onControllerInterceptTouchEvent(ev)) {
-                return controller;
+        if (mControllers != null) {
+            for (TouchController controller : mControllers) {
+                if (controller.onControllerInterceptTouchEvent(ev)) {
+                    return controller;
+                }
             }
         }
         return null;
