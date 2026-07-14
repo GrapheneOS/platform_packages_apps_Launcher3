@@ -1975,6 +1975,10 @@ class BubbleBarViewAnimatorTest {
             _isStashed = true
         }
 
+        override fun stashBubbleBar(forced: Boolean) {
+            _isStashed = true
+        }
+
         override fun showBubbleBar(expandBubbles: Boolean, bubbleBarGesture: Boolean) {
             _isStashed = false
         }
