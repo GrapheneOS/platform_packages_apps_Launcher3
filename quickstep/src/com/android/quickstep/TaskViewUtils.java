@@ -646,17 +646,13 @@ public final class TaskViewUtils {
             @NonNull Runnable finishCallback
     ) {
         AnimatorSet animatorSet = new AnimatorSet();
+        // Apply the transaction before any other callbacks.
         animatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
                 if (t != null) {
                     t.apply();
                 }
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                finishCallback.run();
             }
         });
 
@@ -676,6 +672,13 @@ public final class TaskViewUtils {
                 true /* launcherClosing */, stateManager, launchingTaskView.getRecentsView(),
                 depthController, transitionInfo, /* appearedTaskId= */ INVALID_TASK_ID);
 
+        // Call `finishCallback` after all other callbacks.
+        animatorSet.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                finishCallback.run();
+            }
+        });
         return animatorSet;
     }
 
