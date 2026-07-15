@@ -368,6 +368,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 v -> mContent.snapToPage(mContent.getCurrentPage() - 1));
 
         View oldPageIndicator = findViewById(R.id.folder_page_indicator);
+        if (oldPageIndicator != null) {
+            int spacing = getResources().getDimensionPixelSize(
+                    R.dimen.page_indicator_dots_horizontal_padding);
+            oldPageIndicator.setPadding(
+                    spacing,
+                    oldPageIndicator.getPaddingTop(),
+                    spacing,
+                    oldPageIndicator.getPaddingBottom());
+        }
         mPageIndicator = replaceWithComposeIfNeeded(oldPageIndicator, true);
         mPageIndicator.setArrowClickListener(
                 direction -> {
