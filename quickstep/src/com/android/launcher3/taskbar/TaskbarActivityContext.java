@@ -2014,11 +2014,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         }
 
         return () -> {
-            ActivityOptions activityOptions = makeDefaultActivityOptions(
-                    SPLASH_SCREEN_STYLE_UNDEFINED).options;
-            activityOptions.setRemoteTransition(remoteTransition);
-            Log.d(TAG, "createToggleTaskRunnable -> startActivityFromRecents");
-            mActivityManagerWrapper.startActivityFromRecents(task.key, activityOptions);
+            Log.d(TAG, "createToggleTaskRunnable -> moveToFullscreen");
+            SystemUiProxy.INSTANCE.get(this).moveToFullscreen(taskId, transitionSource,
+                    remoteTransition);
         };
     }
 
