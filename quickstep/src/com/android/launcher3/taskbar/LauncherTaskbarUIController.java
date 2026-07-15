@@ -200,6 +200,19 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                             FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP, shouldStashTaskbar);
                     mControllers.taskbarStashController.applyState();
                     mControllers.bubbleControllers.ifPresent(controllers -> {
+                        // this lambda is invoked each time the launcher activity pauses or resumes.
+                        // when translucent apps become visible, this is the only trigger we have
+                        // to react and stash bubbles, but this will also be called in other cases,
+                        // e.g. when swiping up to show taskbar in an app, in which case we don't
+                        // want to stash bubbles. so if we're collapsed in an app, just bail.
+                        boolean inApp = mControllers.taskbarStashController.isInApp();
+                        boolean bubblesExpanded = controllers.bubbleBarViewController.isExpanded();
+                        boolean bubblesStashed = controllers.bubbleStashController.isStashed();
+                        boolean bubblesCollapsed = !bubblesExpanded && !bubblesStashed;
+                        boolean skip = inApp && bubblesCollapsed;
+                        if (skip) {
+                            return;
+                        }
                         if (shouldStashTaskbar) {
                             controllers.bubbleStashController.stashBubbleBar(true /* forced */);
                         } else if (controllers.bubbleStashController.isStashed()) {
