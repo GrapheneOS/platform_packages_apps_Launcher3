@@ -326,6 +326,7 @@ public class TaskbarModelCallbacks implements
             List<HandoffSuggestion> handoffSuggestions,
             boolean forceUpdateHotseat) {
         Preconditions.assertTaskbarUiThread();
+        mControllers.taskbarViewController.beginDelayedTransition();
         mContainer.updateItems(
                 hotseatItemInfos, recentTasks, handoffSuggestions, forceUpdateHotseat);
         mControllers.taskbarViewController.updateIconViewsRunningStates();

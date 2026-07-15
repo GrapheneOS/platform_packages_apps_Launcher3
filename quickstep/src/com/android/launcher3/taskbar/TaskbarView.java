@@ -1734,7 +1734,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         ? navSpaceNeeded > (iconEnd - spaceNeeded)
                         : iconEnd > (right - navSpaceNeeded);
                 if (needMoreSpaceForNav) {
-                    // Add offset to account for nav bar when taskbar is centered
+                    // Add offset to account for nav bar when tskbar is centered
                     int offset = layoutRtl
                             ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)
                             : (right - navSpaceNeeded) - centerAlignIconEnd;
