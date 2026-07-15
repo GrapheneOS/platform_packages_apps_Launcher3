@@ -60,6 +60,7 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
+import com.android.launcher3.Flags.useLauncherInputTokenInRecentsWindow
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAnimationRunner
 import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory
@@ -176,7 +177,7 @@ constructor(
     lifeCycle: PerDisplayCleanupTask,
     @Named(WindowBlurStateConstants.WINDOW_BLUR_STATE)
     private val blurState: ListenableRef<Boolean>,
-    private val overviewComponentObserver: Lazy<OverviewComponentObserver>,
+    private val overviewComponentObserver: Lazy<OverviewComponentObserver?>,
     private val taskStackChangeListeners: TaskStackChangeListeners,
     private val taskViewUtils: TaskViewUtils,
 ) :
@@ -310,7 +311,7 @@ constructor(
                 )
                     return
                 // The state will be cleaned by QuickstepLauncher.onNewIntent
-                if (overviewComponentObserver.get()?.isHomeAndOverviewSame != false) return
+                if (is1PLauncher()) return
                 // Only hide the recents surface if we receive the home intent while in overview,
                 // otherwise gestures will appear to stop responding when the home intent is
                 // received while in BACKGROUND_APP state.
@@ -391,9 +392,36 @@ constructor(
             }
         }
 
+    private val onWindowRootViewAttachStateChangeListener: View.OnAttachStateChangeListener =
+        object : View.OnAttachStateChangeListener {
+
+            override fun onViewAttachedToWindow(v: View) {
+                windowRootView
+                    .findOnBackInvokedDispatcher()
+                    ?.registerOnBackInvokedCallback(
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                        onBackInvokedCallback,
+                    )
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                windowRootView
+                    .findOnBackInvokedDispatcher()
+                    ?.unregisterOnBackInvokedCallback(onBackInvokedCallback)
+            }
+        }
+
     private var activityLaunchAnimationRunner: RemoteAnimationFactory? = null
 
     private var displayChangesSafeCloseable: SafeCloseable? = null
+
+    private var pendingHostToken: InputTransferToken? = null
+    private var currentHostToken: InputTransferToken? = null
+    private var hostTokenChangeListener: AutoCloseable? = null
+        set(value) {
+            field?.close()
+            field = value
+        }
 
     init {
         fallbackWindowInterface.setRecentsWindowManager(this)
@@ -419,6 +447,10 @@ constructor(
         lifeCycle.addTask { destroy() }
 
         TraceStateLoggerHelper(this).startTraceStateLogger()
+    }
+
+    private fun is1PLauncher(): Boolean {
+        return overviewComponentObserver.get()?.isHomeAndOverviewSame == true
     }
 
     @SuppressLint("InflateParams")
@@ -491,6 +523,8 @@ constructor(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                     onBackInvokedCallback,
                 )
+            windowRootView.addOnAttachStateChangeListener(onWindowRootViewAttachStateChangeListener)
+
             updateDisallowBack()
 
             recentsWindowTracker.handleCreate(this)
@@ -510,8 +544,13 @@ constructor(
         recentsView?.post { requestInputFocus(focused = false) }
         uiExecutor.execute {
             onViewDestroyed()
+            pendingHostToken = null
+            hostTokenChangeListener = null
             hideRecentsWindow()
             cleanUpSurfaceControlViewHostInternal()
+            windowRootView.removeOnAttachStateChangeListener(
+                onWindowRootViewAttachStateChangeListener
+            )
             windowRootView
                 .findOnBackInvokedDispatcher()
                 ?.unregisterOnBackInvokedCallback(onBackInvokedCallback)
@@ -526,7 +565,38 @@ constructor(
     }
 
     private fun createSurfaceControlViewHost() {
-        if (surfaceControlViewHost != null) return
+        if (
+            useLauncherInputTokenInRecentsWindow() &&
+                (displayId != DEFAULT_DISPLAY || is1PLauncher())
+        ) {
+            hostTokenChangeListener =
+                fallbackWindowInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
+                    if (surfaceControlViewHost != null) {
+                        if (currentHostToken == it) return@forEach
+                        if (isShowing()) {
+                            pendingHostToken = it
+                            return@forEach
+                        }
+                        cleanUpSurfaceControlViewHostInternal()
+                    }
+                    createSurfaceControlViewHostInternal(it)
+                }
+            return
+        }
+        if (this.surfaceControlViewHost != null) return
+
+        createSurfaceControlViewHostInternal(hostToken = null)
+    }
+
+    private fun createSurfaceControlViewHostInternal(hostToken: InputTransferToken?) {
+        RecentsWindowProtoLogProxy.logCreateSurfaceControlViewHostInternal(
+            displayId,
+            surfaceControlViewHost,
+            currentHostToken,
+            hostToken,
+        )
+        currentHostToken =
+            hostToken ?: windowRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) }
 
         val recentsWindowSurface =
             SurfaceControl.Builder()
@@ -540,7 +610,7 @@ constructor(
             WindowlessWindowManager(
                     windowContext.resources.configuration,
                     recentsWindowSurface,
-                    windowRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) },
+                    currentHostToken,
                 )
                 .also { this.windowlessWindowManager = it }
 
@@ -590,6 +660,8 @@ constructor(
         surfaceControlViewHost = null
         windowlessWindowManager = null
         recentsWindowSurface = null
+        currentHostToken = null
+        pendingHostToken = null
     }
 
     @UiThread
@@ -627,6 +699,11 @@ constructor(
         callbacks?.removeListener(recentsAnimationListener)
         callbacks = null
         screenOnTracker.removeListener(screenChangedListener)
+        pendingHostToken?.let {
+            pendingHostToken = null
+            cleanUpSurfaceControlViewHostInternal()
+            createSurfaceControlViewHostInternal(it)
+        }
     }
 
     override fun handleConfigurationChanged(newConfiguration: Configuration?) {

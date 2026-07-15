@@ -32,8 +32,6 @@ import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
-import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,37 +43,52 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
-class LauncherActivityInterfaceTest {
+class LauncherActivityInterfaceTestCase :
+    BaseContainerInterfaceTestCase<
+        LauncherState,
+        Launcher,
+        LauncherActivityInterface,
+        ActivityTracker<Launcher>,
+    >() {
+
     @get:Rule val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
 
     private val fakeDesktopState = FakeDesktopState()
-    private val mockTopTaskTracker = mock<TopTaskTracker>()
-    private val mockSystemUiProxy = mock<SystemUiProxy>()
-    private val mockDesktopVisibilityController = mock<DesktopVisibilityController>()
     private val mockTaskAnimationManagerRepo = mock<PerDisplayRepository<TaskAnimationManager>>()
     private val activityTracker = ActivityTracker<Launcher>()
     private val mockLauncher = mock<QuickstepLauncher>()
     private val mockStateManager = mock<StateManager<LauncherState, Launcher>>()
+    private val mockTopTaskTracker = mock<TopTaskTracker>()
+    private val mockSystemUiProxy = mock<SystemUiProxy>()
+    private val mockDesktopVisibilityController = mock<DesktopVisibilityController>()
     private val mockCachedTaskInfo = mock<TopTaskTracker.CachedTaskInfo>()
 
-    private lateinit var launcherActivityInterface: LauncherActivityInterface
+    override fun createContainerInterface(displayId: Int) =
+        LauncherActivityInterface(
+            fakeDesktopState,
+            mockTopTaskTracker,
+            mockSystemUiProxy,
+            mockTaskAnimationManagerRepo,
+            mockDesktopVisibilityController,
+            activityTracker,
+        )
 
-    @Before
-    fun setUp() {
-        whenever(mockTaskAnimationManagerRepo.get(DEFAULT_DISPLAY)).thenReturn(mock())
-        launcherActivityInterface =
-            LauncherActivityInterface(
-                fakeDesktopState,
-                mockTopTaskTracker,
-                mockSystemUiProxy,
-                mockTaskAnimationManagerRepo,
-                mockDesktopVisibilityController,
-                activityTracker,
-            )
+    override fun getContainer(displayId: Int) = mockLauncher
+
+    override fun getContainerStateManager() = mockStateManager
+
+    override fun getContextTracker(displayId: Int) = activityTracker
+
+    override fun getOverviewState(): LauncherState = LauncherState.OVERVIEW
+
+    override fun getHiddenOverviewState(): LauncherState = LauncherState.NORMAL
+
+    override fun setUp() {
+        super.setUp()
+        whenever(mockTaskAnimationManagerRepo[DEFAULT_DISPLAY]).thenReturn(mock())
 
         whenever(mockLauncher.isStarted).thenReturn(true)
         whenever(mockLauncher.hasBeenResumed()).thenReturn(true)
-        whenever(mockLauncher.stateManager).thenReturn(mockStateManager)
         whenever(mockLauncher.displayId).thenReturn(DEFAULT_DISPLAY)
         whenever(mockLauncher.overlayManager).thenReturn(mock())
 
@@ -83,110 +96,84 @@ class LauncherActivityInterfaceTest {
         whenever(mockSystemUiProxy.homeVisibilityState).thenReturn(mock())
     }
 
-    @After
-    fun tearDown() {
-        activityTracker.onContextDestroyed(mockLauncher)
+    override fun setupContainer(isContainerCreated: Boolean, displayId: Int) {
+        setupContainerAndDesktop(
+            isContainerCreated,
+            displayId,
+            isTopTaskDesktop = false,
+            isInDesktopMode = false,
+        )
     }
 
-    private fun setupLauncher(
-        isLauncherVisible: Boolean = true,
+    private fun setupContainerAndDesktop(
+        isContainerCreated: Boolean = true,
+        displayId: Int = DEFAULT_DISPLAY,
         isTopTaskDesktop: Boolean = false,
         isInDesktopMode: Boolean = false,
     ) {
-        if (isLauncherVisible) {
-            activityTracker.handleCreate(mockLauncher)
-        }
+        super.setupContainer(isContainerCreated, displayId)
 
         whenever(mockCachedTaskInfo.isDesktopTask()).thenReturn(isTopTaskDesktop)
-        whenever(mockDesktopVisibilityController.isInDesktopMode(DEFAULT_DISPLAY))
+        whenever(mockDesktopVisibilityController.isInDesktopMode(displayId))
             .thenReturn(isInDesktopMode)
     }
 
     @Test
     fun switchToRecents_launcherNotVisible_returnsFalse() {
-        setupLauncher(isLauncherVisible = false)
+        setupContainer(isContainerCreated = false)
 
-        val result = launcherActivityInterface.switchToRecentsIfLauncherIsVisible(null)
+        val result = containerInterface.switchToRecentsIfLauncherIsVisible(null)
 
         assertThat(result).isFalse()
-        verify(mockStateManager, never())
-            .goToState(any<LauncherState>(), any<Boolean>(), anyOrNull<AnimatorListener>())
+        verify(getContainerStateManager(), never())
+            .goToState(any(), any<Boolean>(), anyOrNull<AnimatorListener>())
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_AS_DEFAULT_DESK_FOR_RECENTS)
     fun switchToRecents_flagEnabled_isDesktopTask_returnsFalse() {
-        setupLauncher(isLauncherVisible = true, isTopTaskDesktop = true)
+        setupContainerAndDesktop(isContainerCreated = true, isTopTaskDesktop = true)
 
-        val result = launcherActivityInterface.switchToRecentsIfLauncherIsVisible(null)
+        val result = containerInterface.switchToRecentsIfLauncherIsVisible(null)
 
         assertThat(result).isFalse()
-        verify(mockStateManager, never())
-            .goToState(any<LauncherState>(), any<Boolean>(), anyOrNull<AnimatorListener>())
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_HOME_AS_DEFAULT_DESK_FOR_RECENTS)
-    fun switchToRecents_flagEnabled_notDesktopTask_returnsTrue() {
-        setupLauncher(isLauncherVisible = true, isTopTaskDesktop = false)
-
-        val result = launcherActivityInterface.switchToRecentsIfLauncherIsVisible(null)
-
-        assertThat(result).isTrue()
-        verify(mockStateManager)
-            .goToState(any<LauncherState>(), any<Boolean>(), anyOrNull<AnimatorListener>())
+        verify(getContainerStateManager(), never())
+            .goToState(any(), any<Boolean>(), anyOrNull<AnimatorListener>())
     }
 
     @Test
     @DisableFlags(FLAG_ENABLE_HOME_AS_DEFAULT_DESK_FOR_RECENTS)
     fun switchToRecents_flagDisabled_inDesktopMode_returnsFalse() {
-        setupLauncher(isLauncherVisible = true, isInDesktopMode = true)
+        setupContainerAndDesktop(isContainerCreated = true, isInDesktopMode = true)
 
-        val result = launcherActivityInterface.switchToRecentsIfLauncherIsVisible(null)
+        val result = containerInterface.switchToRecentsIfLauncherIsVisible(null)
 
         assertThat(result).isFalse()
-        verify(mockStateManager, never())
-            .goToState(any<LauncherState>(), any<Boolean>(), anyOrNull<AnimatorListener>())
+        verify(getContainerStateManager(), never())
+            .goToState(any(), any<Boolean>(), anyOrNull<AnimatorListener>())
     }
 
     @Test
     @DisableFlags(FLAG_ENABLE_HOME_AS_DEFAULT_DESK_FOR_RECENTS)
     fun switchToRecents_flagDisabled_notInDesktopMode_returnsTrue() {
-        setupLauncher(isLauncherVisible = true, isInDesktopMode = false)
+        setupContainerAndDesktop(isContainerCreated = true, isInDesktopMode = false)
 
-        val result = launcherActivityInterface.switchToRecentsIfLauncherIsVisible(null)
-
-        assertThat(result).isTrue()
-        verify(mockStateManager)
-            .goToState(any<LauncherState>(), any<Boolean>(), anyOrNull<AnimatorListener>())
-    }
-
-    @Test
-    fun isInOverview_launcherNotVisible_returnsFalse() {
-        setupLauncher(isLauncherVisible = false)
-
-        val result = launcherActivityInterface.isInOverview()
-
-        assertThat(result).isFalse()
-    }
-
-    @Test
-    fun isInOverview_launcherVisible_inOverviewState_returnsTrue() {
-        setupLauncher(isLauncherVisible = true)
-        whenever(mockStateManager.state).thenReturn(LauncherState.OVERVIEW)
-
-        val result = launcherActivityInterface.isInOverview()
+        val result = containerInterface.switchToRecentsIfLauncherIsVisible(null)
 
         assertThat(result).isTrue()
+        verify(getContainerStateManager())
+            .goToState(any(), any<Boolean>(), anyOrNull<AnimatorListener>())
     }
 
     @Test
-    fun isInOverview_launcherVisible_notInOverviewState_returnsFalse() {
-        setupLauncher(isLauncherVisible = true)
-        whenever(mockStateManager.state).thenReturn(LauncherState.NORMAL)
+    @EnableFlags(FLAG_ENABLE_HOME_AS_DEFAULT_DESK_FOR_RECENTS)
+    fun switchToRecents_flagEnabled_notDesktopTask_returnsTrue() {
+        setupContainerAndDesktop(isContainerCreated = true, isTopTaskDesktop = false)
 
-        val result = launcherActivityInterface.isInOverview()
+        val result = containerInterface.switchToRecentsIfLauncherIsVisible(null)
 
-        assertThat(result).isFalse()
+        assertThat(result).isTrue()
+        verify(getContainerStateManager())
+            .goToState(any(), any<Boolean>(), anyOrNull<AnimatorListener>())
     }
 }
