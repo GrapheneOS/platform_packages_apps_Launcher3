@@ -220,8 +220,9 @@ constructor(
     @WorkerThread
     private fun getBitmapInfoCacheEntry(task: Task): TaskBitmapInfoCacheEntry {
         val key = task.key
+        val component = key.sourceComponent ?: key.component
         val activityInfo =
-            PackageManagerWrapper.getInstance().getActivityInfo(key.component, key.userId)
+            PackageManagerWrapper.getInstance().getActivityInfo(component, key.userId)
         val bitmapInfo = getBitmapInfo(task)
 
         return (if (activityInfo == null) {
