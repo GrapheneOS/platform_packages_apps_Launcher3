@@ -968,7 +968,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
-                createHotseatItems(taskbarView.maxNumIconViews),
+                createHotseatItems(maxShownHotseat + 1),
                 createRecents(recentsSize),
                 emptyList(),
             )
