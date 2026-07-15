@@ -90,14 +90,14 @@ public class StateManagerProtoLogProxy {
         logToLogcatIfNeeded("StateManager.onRepeatStateSetAborted: state: %s", state);
     }
 
-    public static void logCancelAnimation(boolean animationOngoing, @NonNull String trace) {
+    public static void logCancelAnimation(@NonNull String trace) {
         if (willProtoLog()) {
             ProtoLog.d(LAUNCHER_STATE_MANAGER,
-                    "StateManager.cancelAnimation: animation ongoing: %b, partial trace:\n%s",
-                    animationOngoing, trace);
+                    "StateManager.cancelAnimation: canceling ongoing animation, partial trace:\n%s",
+                    trace);
         }
         logToLogcatIfNeeded(
-                "StateManager.cancelAnimation: animation ongoing: %b, partial trace:\n%s",
-                animationOngoing, trace);
+                "StateManager.cancelAnimation: canceling ongoing animation, partial trace:\n%s",
+                trace);
     }
 }

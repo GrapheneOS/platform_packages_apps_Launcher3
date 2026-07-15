@@ -22,6 +22,7 @@ import com.android.app.animation.Interpolators.INSTANT
 import com.android.app.animation.Interpolators.LINEAR
 import com.android.launcher3.LauncherState
 import com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning
+import com.android.launcher3.OverviewFlags.skipRecentsResetForStateAnimationCancel
 import com.android.launcher3.anim.AnimatorListeners.forSuccessCallback
 import com.android.launcher3.anim.PendingAnimation
 import com.android.launcher3.anim.PropertySetter
@@ -209,9 +210,11 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
             )
         }
 
-        builder.addEndListener { success: Boolean ->
-            if (!success && !toState.isRecentsViewVisible) {
-                recentsView.reset()
+        if (!skipRecentsResetForStateAnimationCancel()) {
+            builder.addEndListener { success: Boolean ->
+                if (!success && !toState.isRecentsViewVisible) {
+                    recentsView.reset()
+                }
             }
         }
     }
