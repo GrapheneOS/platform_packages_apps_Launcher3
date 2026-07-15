@@ -22,6 +22,7 @@ import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.provider.Settings.Secure;
 import android.util.ArrayMap;
 import android.view.DisplayCutout;
 import android.view.Surface;
@@ -127,10 +128,19 @@ public class SystemWindowManagerProxy extends WindowManagerProxy {
             return super.getNavigationMode(displayInfoContext);
         }
 
-        // TODO(b/515378779): Need to add a listener for future changes to dispatch the navigation
-        // mode changes.
-        return mActiveTrackPadList.getConnected().getValue()
-                ? NavigationMode.NO_BUTTON
-                : NavigationMode.THREE_BUTTONS;
+        // TODO(b/515378779): Using Secure directly to avoid risky changes to SettingsCache to adapt
+        // integer setting value. This should be updated to use SettingsCache in a future cleanup.
+        int navMode =
+                Secure.getInt(
+                        displayInfoContext.getContentResolver(),
+                        Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+                        Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO);
+        return switch (navMode) {
+            case Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER -> NavigationMode.NO_BUTTON;
+            case Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS -> NavigationMode.THREE_BUTTONS;
+            default -> mActiveTrackPadList.getConnected().getValue()
+                    ? NavigationMode.NO_BUTTON
+                    : NavigationMode.THREE_BUTTONS;
+        };
     }
 }
