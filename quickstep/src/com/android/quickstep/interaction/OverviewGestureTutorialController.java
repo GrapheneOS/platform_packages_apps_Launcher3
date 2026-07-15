@@ -27,7 +27,6 @@ import androidx.annotation.ColorInt;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.R;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.quickstep.SwipeUpAnimationLogic;
@@ -58,12 +57,8 @@ final class OverviewGestureTutorialController extends SwipeUpGestureTutorialCont
 
         LottieAnimationColorUtils.updateToArgbColors(
                 mCheckmarkAnimation,
-                Map.of(".onCheckmarkContainer", Utilities.isDarkTheme(mContext)
-                                ? fragment.mRootView.mColorOnContainerOverview
-                                : fragment.mRootView.mColorContainerOverview,
-                        ".checkmarkContainer", Utilities.isDarkTheme(mContext)
-                                ? fragment.mRootView.mColorContainerOverview
-                                : fragment.mRootView.mColorOnContainerOverview));
+                Map.of(".onCheckmarkContainer", fragment.mRootView.mColorOnPrimaryOverview,
+                        ".checkmarkContainer", fragment.mRootView.mColorPrimaryOverview));
     }
     @Override
     public int getIntroductionTitle() {
@@ -114,9 +109,7 @@ final class OverviewGestureTutorialController extends SwipeUpGestureTutorialCont
 
     @Override
     public int getDoneButtonColor() {
-        return Utilities.isDarkTheme(mContext)
-                ? mTutorialFragment.mRootView.mColorContainerOverview
-                : mTutorialFragment.mRootView.mColorOnContainerOverview;
+        return mTutorialFragment.mRootView.mColorPrimaryOverview;
     }
 
     @Override
@@ -162,9 +155,7 @@ final class OverviewGestureTutorialController extends SwipeUpGestureTutorialCont
 
     @Override
     protected int getHotseatIconColor() {
-        return Utilities.isDarkTheme(mContext)
-                ? mTutorialFragment.mRootView.mColorContainerOverview
-                : mTutorialFragment.mRootView.mColorOnContainerOverview;
+        return mTutorialFragment.mRootView.mColorPrimaryContainerOverview;
     }
 
     @Override
