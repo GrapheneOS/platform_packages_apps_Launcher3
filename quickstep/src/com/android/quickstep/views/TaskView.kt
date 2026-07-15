@@ -1320,6 +1320,14 @@ constructor(
             .log(LauncherEvent.LAUNCHER_TASK_LAUNCH_TAP)
     }
 
+    protected fun recordLaunchTaskEvent() {
+        TestLogging.recordEvent(
+            TestProtocol.SEQUENCE_MAIN,
+            "launchTasksFromRecents",
+            taskIds.contentToString(),
+        )
+    }
+
     /** Launch of the current task (both live and inactive tasks) with an animation. */
     fun launchWithAnimation(): RunnableList? {
         Log.d(
@@ -1361,14 +1369,12 @@ constructor(
                 if (remoteTargetHandles.size == 1) {
                     remoteTargetHandles[0].transformParams.targetSet
                 } else {
-                    val apps =
-                        remoteTargetHandles.flatMap {
-                            it.transformParams.targetSet.apps.asIterable()
-                        }
-                    val wallpapers =
-                        remoteTargetHandles.flatMap {
-                            it.transformParams.targetSet.wallpapers.asIterable()
-                        }
+                    val apps = remoteTargetHandles.flatMap {
+                        it.transformParams.targetSet.apps.asIterable()
+                    }
+                    val wallpapers = remoteTargetHandles.flatMap {
+                        it.transformParams.targetSet.wallpapers.asIterable()
+                    }
                     RemoteAnimationTargets(
                         apps.toTypedArray(),
                         wallpapers.toTypedArray(),
@@ -1392,11 +1398,7 @@ constructor(
             isClickableAsLiveTile = true
             return runnableList
         }
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "composeRecentsLaunchAnimator",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val runnableList = RunnableList()
         with(AnimatorSet()) {
             taskViewUtils.composeRecentsLaunchAnimator(
@@ -1445,11 +1447,7 @@ constructor(
      */
     open fun launchAsStaticTile(): RunnableList? {
         val firstTaskContainer = firstTaskContainer ?: return null
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "startActivityFromRecentsAsync",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val opts =
             container.getActivityLaunchOptions(this, null).apply {
                 options.launchDisplayId = displayId
@@ -1498,11 +1496,7 @@ constructor(
             callback(launchSuccess)
         }
         val firstTaskContainer = firstTaskContainer ?: return
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "startActivityFromRecentsAsync",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val failureListener = TaskRemovedDuringLaunchListener(context.applicationContext)
         if (isQuickSwitch) {
             // We only listen for failures to launch in quickswitch because the during this
@@ -1898,7 +1892,9 @@ constructor(
     }
 
     protected open fun getContainerForIconView(appChip: IconAppChipView) =
-        taskContainers.firstOrNull { it.iconView === appChip }
+        taskContainers.firstOrNull {
+            it.iconView === appChip
+        }
 
     override fun setAlpha(alpha: Float) {
         super.setAlpha(alpha)
