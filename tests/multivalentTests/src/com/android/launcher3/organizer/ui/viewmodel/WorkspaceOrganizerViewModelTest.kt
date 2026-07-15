@@ -21,6 +21,8 @@ import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.ModelReloader
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.TransactionContext
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
@@ -40,8 +42,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import com.android.launcher3.logging.InstanceId
-import com.android.launcher3.logging.StatsLogManager
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -158,7 +158,8 @@ class WorkspaceOrganizerViewModelTest {
             viewModel.moveWorkspacePage(1, 2)
             advanceUntilIdle()
 
-            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
+            verify(statsLogger)
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
 
             val pages = viewModel.uiState.pages
             assertThat(pages[0].pageId).isEqualTo(0)
@@ -261,7 +262,8 @@ class WorkspaceOrganizerViewModelTest {
             viewModel.removeSelectedWorkspacePage()
             advanceUntilIdle()
 
-            verify(statsLogger).log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+            verify(statsLogger)
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
 
             val pages = viewModel.uiState.pages
             assertThat(pages).hasSize(2)
@@ -371,5 +373,73 @@ class WorkspaceOrganizerViewModelTest {
             assertThat(twoPageViewModel.uiState.pages).hasSize(1)
             assertThat(twoPageViewModel.uiState.pages[0].pageId).isEqualTo(0)
             assertThat(twoPageViewModel.uiState.selectedPageId).isEqualTo(-1)
+        }
+
+    @Test
+    fun init_withPreSelectedPage_preservesSelection() =
+        runTest(testDispatcher) {
+            // Select page 2 (index 2) before loadPages() finishes
+            viewModel.selectPage(2)
+
+            // Let loadPages() run to completion
+            advanceUntilIdle()
+
+            // The selectedPageId should remain 2
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(2)
+        }
+
+    @Test
+    fun init_withPreSelectedFirstPage_defaultsToSecondPage() =
+        runTest(testDispatcher) {
+            // Select page 0 (index 0, fixed page)
+            viewModel.selectPage(0)
+
+            // Let loadPages() run to completion
+            advanceUntilIdle()
+
+            // Should default to page 1
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun init_withPreSelectedNonExistentPage_defaultsToSecondPage() =
+        runTest(testDispatcher) {
+            // Select page 999 (non-existent)
+            viewModel.selectPage(999)
+
+            // Let loadPages() run to completion
+            advanceUntilIdle()
+
+            // Should default to page 1
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+        }
+
+    @Test
+    fun init_onePage_withPreSelectedPage_defaultsToMinusOne() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("1 page load"),
+            )
+
+            val onePageViewModel =
+                WorkspaceOrganizerViewModel(
+                    context,
+                    statsLogManagerFactory,
+                    InstanceId.fakeInstanceId(0),
+                    homeScreenRepository,
+                    fakeModelWriter,
+                    modelReloader,
+                    organizerTransactionContextFactory,
+                    previewLoader,
+                    testDispatcher,
+                )
+
+            onePageViewModel.selectPage(0)
+
+            advanceUntilIdle()
+            assertThat(onePageViewModel.uiState.selectedPageId).isEqualTo(-1)
         }
 }

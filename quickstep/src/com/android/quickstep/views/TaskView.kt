@@ -50,6 +50,7 @@ import com.android.app.animation.Interpolators
 import com.android.app.tracing.traceSection
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Flags.enableImprovedRecentsLifecycle
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.getTrimmedStackTrace
@@ -853,18 +854,6 @@ constructor(
             ?.inflate()
     }
 
-    override fun onAttachedToWindow() =
-        traceSection("TaskView.onAttachedToWindow") {
-            super.onAttachedToWindow()
-            // TaskView binds the ViewModel during onBind, and unbinds it in onRecycle. So it
-            // should start listening here.
-            // TV Lifecycle: onBind -> onAttachedToWindow -> onDetachFromWindow -> onRecycle
-            coroutineJobs +=
-                coroutineScope.launch(mainDispatcher) {
-                    viewModel.state.collectLatest(::updateTaskViewState)
-                }
-        }
-
     protected open fun updateTaskViewState(state: TaskTileUiState) =
         traceSection("TaskView.updateTaskViewState") {
             sysUiStatusNavFlags = state.sysUiStatusNavFlags
@@ -990,11 +979,33 @@ constructor(
             return thumbnailPosition
         }
 
-    override fun onDetachedFromWindow() =
-        traceSection("TaskView.onDetachedFromWindow") {
-            super.onDetachedFromWindow()
-            cancelJobs()
+    override fun onAttachedToWindow() {
+        if (enableImprovedRecentsLifecycle()) {
+            super.onAttachedToWindow()
+        } else {
+            traceSection("TaskView.onAttachedToWindow") {
+                super.onAttachedToWindow()
+                // TaskView binds the ViewModel during onBind, and unbinds it in onRecycle. So it
+                // should start listening here.
+                // TV Lifecycle: onBind -> onAttachedToWindow -> onDetachFromWindow -> onRecycle
+                coroutineJobs +=
+                    coroutineScope.launch(mainDispatcher) {
+                        viewModel.state.collectLatest(::updateTaskViewState)
+                    }
+            }
         }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (enableImprovedRecentsLifecycle()) {
+            super.onDetachedFromWindow()
+        } else {
+            traceSection("TaskView.onDetachedFromWindow") {
+                super.onDetachedFromWindow()
+                cancelJobs()
+            }
+        }
+    }
 
     fun cancelJobs() {
         // The jobs are being cancelled in the background thread. So we make a copy of the
@@ -1061,6 +1072,12 @@ constructor(
             traceSection("TaskView.onBind.bindViewModel") {
                 Log.d(TAG, "onBind $context ${orientedState.containerInterface}")
                 viewModel.onBind(type, *taskIds)
+                if (enableImprovedRecentsLifecycle()) {
+                    coroutineJobs +=
+                        coroutineScope.launch(mainDispatcher) {
+                            viewModel.state.collectLatest(::updateTaskViewState)
+                        }
+                }
             }
 
             taskContainers.forEach { container ->
@@ -1081,6 +1098,9 @@ constructor(
         }
 
     override fun onUnbind() {
+        if (enableImprovedRecentsLifecycle()) {
+            cancelJobs()
+        }
         isBeingDraggedForDismissal = false
         isBeingDismissed = false
         resetPersistentViewTransforms()

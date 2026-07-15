@@ -194,6 +194,7 @@ import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.dragdrop.TaskViewDragController;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
+import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderableUpdater;
 import com.android.quickstep.recents.viewmodel.RecentsViewModel;
 import com.android.quickstep.split.SplitAnimationController.Companion.SplitAnimInitProps;
 import com.android.quickstep.split.SplitAnimationTimings;
@@ -815,9 +816,12 @@ public abstract class RecentsView<
     @Inject RecentsDismissUtils.Factory mDismissUtilsFactory;
     @VisibleForTesting
     @Inject TaskViewDragController.Factory mTaskViewDragControllerFactory;
+    @VisibleForTesting
+    @Inject RecentsViewRenderableUpdater.Factory mRenderableUpdaterFactory;
 
     protected final RecentsViewUtils mUtils;
     protected final RecentsDismissUtils mDismissUtils;
+    protected final RecentsViewRenderableUpdater mRenderableUpdater;
     @Nullable private TaskViewDragController mTaskViewDragController;
 
     private final Matrix mTmpMatrix = new Matrix();
@@ -842,6 +846,7 @@ public abstract class RecentsView<
         initialiseInjectables();
         mUtils = mUtilsFactory.create(this);
         mDismissUtils = mDismissUtilsFactory.create(this);
+        mRenderableUpdater = mRenderableUpdaterFactory.create(this, mUtils);
         if (enableTasksDragAndDropInOverview()) {
             mTaskViewDragController = mTaskViewDragControllerFactory.create(this);
         }
@@ -1832,9 +1837,11 @@ public abstract class RecentsView<
         // TaskIds will no longer be valid after remove and re-add, clearing mTopRowIdSet.
         mAnyTaskHasBeenDismissed = false;
         mTopRowIdSet.clear();
-        traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.removeAllViews");
-        removeAllViews();
-        traceEnd(Trace.TRACE_TAG_APP);
+        if (!enableImprovedRecentsLifecycle()) {
+            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.removeAllViews");
+            removeAllViews();
+            traceEnd(Trace.TRACE_TAG_APP);
+        }
         // If we are entering Overview as a result of initiating a split from somewhere else
         // (e.g. split from Home), we need to make sure the staged app is not drawn as a thumbnail.
         int stagedTaskIdToBeRemoved;
@@ -1845,62 +1852,69 @@ public abstract class RecentsView<
             stagedTaskIdToBeRemoved = INVALID_TASK_ID;
         }
 
-        // Clear out desktop view if it is set
+        if (enableImprovedRecentsLifecycle()) {
+            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.updateRenderables");
+            mRenderableUpdater.update(taskGroups, stagedTaskIdToBeRemoved);
+            traceEnd(Trace.TRACE_TAG_APP);
+        } else {
+            // Clear out desktop view if it is set
 
-        // Move Desktop Tasks to the end of the list
-        taskGroups = mUtils.sortDesktopTasksToFront(taskGroups);
+            // Move Desktop Tasks to the end of the list
+            taskGroups = mUtils.sortDesktopTasksToFront(taskGroups);
 
-        if (mAddDesktopButton != null) {
-            // Add `mAddDesktopButton` as the first child.
-            addView(mAddDesktopButton);
-        }
-        traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop");
-
-        // Add views as children based on whether it's grouped or single task. Looping through
-        // taskGroups backwards populates the thumbnail grid from least recent to most recent.
-        for (int i = taskGroups.size() - 1; i >= 0; i--) {
-            GroupTask groupTask = taskGroups.get(i);
-            boolean containsStagedTask = stagedTaskIdToBeRemoved != INVALID_TASK_ID
-                    && groupTask.containsTask(stagedTaskIdToBeRemoved);
-            boolean shouldSkipGroupTask = containsStagedTask && groupTask instanceof SingleTask;
-
-            if ((isSplitSelectionActive() && groupTask.taskViewType == TaskViewType.DESKTOP)
-                    || shouldSkipGroupTask) {
-                // To avoid these tasks from being chosen as the app pair, the creation of a
-                // TaskView is bypassed. The staged task is already selected for the app pair,
-                // and the Desktop task should be hidden when selecting a pair.
-                continue;
+            if (mAddDesktopButton != null) {
+                // Add `mAddDesktopButton` as the first child.
+                addView(mAddDesktopButton);
             }
+            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop");
 
-            // If we need to remove half of a pair of tasks, force a TaskView with Type.SINGLE
-            // to be a temporary container for the remaining task.
-            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.createTaskView");
-            TaskView taskView = getTaskViewFromPool(
-                    containsStagedTask ? TaskViewType.SINGLE : groupTask.taskViewType);
-            traceEnd(Trace.TRACE_TAG_APP);
-            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.bind");
-            if (taskView instanceof GroupedTaskView groupedTaskView) {
-                groupedTaskView.bind((SplitTask) groupTask, mOrientationState, mTaskOverlayFactory);
-            } else if (taskView instanceof DesktopTaskView desktopTaskView) {
-                desktopTaskView.bind((DesktopTask) groupTask, mOrientationState,
-                        mTaskOverlayFactory);
-            } else if (groupTask instanceof SplitTask splitTask) {
-                Task task = splitTask.getTopLeftTask().key.id == stagedTaskIdToBeRemoved
-                        ? splitTask.getBottomRightTask()
-                        : splitTask.getTopLeftTask();
-                taskView.bind(new SingleTask(task), mOrientationState, mTaskOverlayFactory);
-            } else {
-                taskView.bind((SingleTask) groupTask, mOrientationState, mTaskOverlayFactory);
+            // Add views as children based on whether it's grouped or single task. Looping through
+            // taskGroups backwards populates the thumbnail grid from least recent to most recent.
+            for (int i = taskGroups.size() - 1; i >= 0; i--) {
+                GroupTask groupTask = taskGroups.get(i);
+                boolean containsStagedTask = stagedTaskIdToBeRemoved != INVALID_TASK_ID
+                        && groupTask.containsTask(stagedTaskIdToBeRemoved);
+                boolean shouldSkipGroupTask = containsStagedTask && groupTask instanceof SingleTask;
+
+                if ((isSplitSelectionActive() && groupTask.taskViewType == TaskViewType.DESKTOP)
+                        || shouldSkipGroupTask) {
+                    // To avoid these tasks from being chosen as the app pair, the creation of a
+                    // TaskView is bypassed. The staged task is already selected for the app pair,
+                    // and the Desktop task should be hidden when selecting a pair.
+                    continue;
+                }
+
+                // If we need to remove half of a pair of tasks, force a TaskView with Type.SINGLE
+                // to be a temporary container for the remaining task.
+                traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.createTaskView");
+                TaskView taskView = getTaskViewFromPool(
+                        containsStagedTask ? TaskViewType.SINGLE : groupTask.taskViewType);
+                traceEnd(Trace.TRACE_TAG_APP);
+                traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.bind");
+                if (taskView instanceof GroupedTaskView groupedTaskView) {
+                    groupedTaskView
+                            .bind((SplitTask) groupTask, mOrientationState, mTaskOverlayFactory);
+                } else if (taskView instanceof DesktopTaskView desktopTaskView) {
+                    desktopTaskView.bind((DesktopTask) groupTask, mOrientationState,
+                            mTaskOverlayFactory);
+                } else if (groupTask instanceof SplitTask splitTask) {
+                    Task task = splitTask.getTopLeftTask().key.id == stagedTaskIdToBeRemoved
+                            ? splitTask.getBottomRightTask()
+                            : splitTask.getTopLeftTask();
+                    taskView.bind(new SingleTask(task), mOrientationState, mTaskOverlayFactory);
+                } else {
+                    taskView.bind((SingleTask) groupTask, mOrientationState, mTaskOverlayFactory);
+                }
+                traceEnd(Trace.TRACE_TAG_APP);
+                traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.addTaskView");
+                addView(taskView);
+                traceEnd(Trace.TRACE_TAG_APP);
             }
+            // For loop end trace
             traceEnd(Trace.TRACE_TAG_APP);
-            traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.forLoop.addTaskView");
-            addView(taskView);
-            traceEnd(Trace.TRACE_TAG_APP);
-        }
-        // For loop end trace
-        traceEnd(Trace.TRACE_TAG_APP);
 
-        addView(mClearAllButton);
+            addView(mClearAllButton);
+        }
 
         traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.layouts");
         updateTaskSize();
@@ -2496,12 +2510,13 @@ public abstract class RecentsView<
         setEnableDrawingLiveTile(false);
         mBlurUtils.setDrawLiveTileBelowRecents(false);
         mClearAllButton.setSplitSelectionActive(false);
-
-        // TODO(b/391842220): This should not need to be explicitly called from here. When TVs
-        //  are added and removed with the RecentsView lifecycle, this can be removed.
-        //  This is was added because without it cancelling jobs was happening after work was
-        //  scheduled for those jobs resulting in delays.
-        mUtils.getTaskViews().forEach(TaskView::cancelJobs);
+        if (!enableImprovedRecentsLifecycle()) {
+            // TODO(b/391842220): This should not need to be explicitly called from here. When TVs
+            //  are added and removed with the RecentsView lifecycle, this can be removed.
+            //  This is was added because without it cancelling jobs was happening after work was
+            //  scheduled for those jobs resulting in delays.
+            mUtils.getTaskViews().forEach(TaskView::cancelJobs);
+        }
 
         mUtils.setLaunchingTaskView(null);
 

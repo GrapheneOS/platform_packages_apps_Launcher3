@@ -21,6 +21,7 @@ import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.enableRecentsEmptyMessageFadeAnim;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
+import static com.android.launcher3.OverviewFlags.skipRecentsResetForStateAnimationCancel;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_FADE;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_MODAL;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_SCALE;
@@ -91,11 +92,13 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
         }
         // While animating into recents, update the visible task data as needed
         setter.addOnFrameCallback(() -> mRecentsView.loadVisibleTaskData());
-        setter.addEndListener(success -> {
-            if (!success && !toState.isRecentsViewVisible()) {
-                mRecentsView.reset();
-            }
-        });
+        if (!skipRecentsResetForStateAnimationCancel()) {
+            setter.addEndListener(success -> {
+                if (!success && !toState.isRecentsViewVisible()) {
+                    mRecentsView.reset();
+                }
+            });
+        }
         mRecentsView.updateEmptyMessage();
 
         setProperties(toState, config, setter);

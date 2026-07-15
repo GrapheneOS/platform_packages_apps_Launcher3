@@ -57,4 +57,7 @@ object OverviewFlags {
     fun finishSyntheticTransitionInOverview() = Flags.finishSyntheticTransitionInOverview()
 
     @JvmStatic fun enableHomeAsDefaultDeskForRecents() = Flags.enableHomeAsDefaultDeskForRecents()
+
+    @JvmStatic
+    fun skipRecentsResetForStateAnimationCancel() = Flags.skipRecentsResetForStateAnimationCancel()
 }

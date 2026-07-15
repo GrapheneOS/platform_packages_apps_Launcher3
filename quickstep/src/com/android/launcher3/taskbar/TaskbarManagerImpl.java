@@ -38,6 +38,7 @@ import static com.android.launcher3.util.SimpleBroadcastReceiver.actionsFilter;
 import static com.android.quickstep.dagger.SysUIConnectionComponentKt.CONNECTION_CLEANER;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
+import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 import static com.android.window.flags.Flags.newAppWindowAnimationsFullOpacity;
 
 import static java.util.Objects.requireNonNull;
@@ -85,6 +86,7 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.concurrent.annotations.TaskbarUi;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.PerDisplayComponent;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVisibilityListener;
 import com.android.launcher3.statemanager.StatefulActivity;
@@ -147,6 +149,9 @@ public class TaskbarManagerImpl {
 
     private static final Uri NAV_BAR_KIDS_MODE = Settings.Secure.getUriFor(
             Settings.Secure.NAV_BAR_KIDS_MODE);
+
+    private static final Uri EXTERNAL_DISPLAY_NAVBAR_MODE = Settings.Secure.getUriFor(
+            Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE);
 
     private final Context mBaseContext;
     private final int mPrimaryDisplayId;
@@ -383,6 +388,16 @@ public class TaskbarManagerImpl {
                         TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, TASKBAR_PINNING_IN_DESKTOP_MODE,
                         TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE));
 
+        if (hide3buttonNavOnExternalDisplay()) {
+            var externalDisplayNavbarModeSafeCloseable =
+                    settingsCache
+                            .getListenableRef(EXTERNAL_DISPLAY_NAVBAR_MODE)
+                            .forEach(
+                                    getTaskbarUiThread(),
+                                    this::onExternalDisplayNavbarModeChanged);
+            cleanupTasks.addCloseable(getTaskbarUiThread(), externalDisplayNavbarModeSafeCloseable);
+        }
+
         desktopVisibilityController.registerDesktopVisibilityListener(mDesktopVisibilityListener);
         cleanupTasks.addTask(getTaskbarUiThread(), () -> desktopVisibilityController
                 .unregisterDesktopVisibilityListener(mDesktopVisibilityListener));
@@ -555,6 +570,26 @@ public class TaskbarManagerImpl {
                         .updateStashStateForDesktopTaskbar(/* applyState= */ true);
             }
         });
+    }
+
+    private Unit onExternalDisplayNavbarModeChanged(boolean newValue) {
+        mResources.forEach(
+                resource -> {
+                    if (resource.isExternalDisplay()) {
+                        resource.debugMsg("onExternalDisplayNavbarModeChanged");
+                        // Calling recreateTaskbarForDisplay directly would recreate
+                        // TaskbarActivityContext using DisplayController's stale cached
+                        // LauncherDisplayInfo. Instead, we notify DisplayController of the config
+                        // change and the PerDisplayTaskbarResource will invoke
+                        // recreateTaskbarForDisplay with the updated NavigationMode accordingly.
+                        DisplayController displayController =
+                                DisplayController.INSTANCE.get(mBaseContext);
+                        if (displayController != null) {
+                            displayController.notifyConfigChange(resource.getDisplayId());
+                        }
+                    }
+                });
+        return Unit.INSTANCE;
     }
 
     /**

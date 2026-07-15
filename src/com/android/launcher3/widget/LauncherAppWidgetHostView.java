@@ -18,9 +18,13 @@ package com.android.launcher3.widget;
 
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 
+import static com.android.launcher3.util.ViewEx.captureSnapshotAsDrawable;
+
+import android.animation.Animator;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Parcelable;
 import android.os.SystemClock;
@@ -55,6 +59,7 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener;
 import com.android.launcher3.views.UpdateDeferrableView;
+import com.android.launcher3.widget.util.WidgetAnimations;
 
 import javax.inject.Inject;
 
@@ -91,6 +96,11 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     private long mDeferUpdatesUntilMillis = 0;
     private RemoteViews mLastRemoteViews;
+    private Animator mWidgetTransitionAnimation = null;
+    private Drawable mLastTransitionSnapshot = null;
+    private View mAnimatingView = null;
+    private boolean mPlayedWidgetLoadedAnim = false;
+
     private boolean mReapplyOnResumeUpdates = false;
 
     private boolean mTrackingWidgetUpdate = false;
@@ -178,6 +188,62 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     public void onViewRemoved(View child) {
         super.onViewRemoved(child);
         mReapplyOnResumeUpdates |= isDeferringUpdates();
+    }
+
+    @Override
+    protected void prepareView(View newView) {
+        super.prepareView(newView);
+        if (Flags.enableSeamlessWidgetTransition()
+                && getChildCount() > 0 && getWidth() > 0 && getHeight() > 0
+                && mLastRemoteViews != null && !mPlayedWidgetLoadedAnim) {
+            mPlayedWidgetLoadedAnim = true;
+            Drawable snapshot = captureSnapshotAsDrawable(
+                    this, "WidgetUpdateSnapshot", getWidth(), getHeight());
+            startTransitionAnimation(newView, snapshot);
+        }
+    }
+
+    private void startTransitionAnimation(View newView, Drawable snapshot) {
+        newView.setAlpha(0f);
+        newView.setScaleX(0.8f);
+        newView.setScaleY(0.8f);
+        animateWidgetTransition(newView, snapshot);
+    }
+
+    private void animateWidgetTransition(View newView, Drawable snapshot) {
+        cancelTransitionAnimation();
+
+        mAnimatingView = newView;
+        mLastTransitionSnapshot = snapshot;
+
+        WidgetAnimations widgetAnimator = new WidgetAnimations();
+        mWidgetTransitionAnimation = widgetAnimator.animateCrossFadeToNewWidget(
+                this,
+                newView,
+                snapshot,
+                () -> {
+                    mWidgetTransitionAnimation = null;
+                    mLastTransitionSnapshot = null;
+                    mAnimatingView = null;
+                }
+        );
+    }
+
+    private void cancelTransitionAnimation() {
+        if (mWidgetTransitionAnimation != null) {
+            mWidgetTransitionAnimation.cancel();
+            mWidgetTransitionAnimation = null;
+        }
+        if (mAnimatingView != null) {
+            mAnimatingView.setAlpha(1f);
+            mAnimatingView.setScaleX(1f);
+            mAnimatingView.setScaleY(1f);
+            mAnimatingView = null;
+        }
+        if (mLastTransitionSnapshot != null) {
+            getOverlay().remove(mLastTransitionSnapshot);
+            mLastTransitionSnapshot = null;
+        }
     }
 
     private boolean checkScrollableRecursively(ViewGroup viewGroup) {
@@ -305,6 +371,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         // state is updated. So isAttachedToWindow() will return true until next frame.
         mIsAttachedToWindow = false;
         checkIfAutoAdvance();
+        cancelTransitionAnimation();
     }
 
     @Override

@@ -16,9 +16,14 @@
 
 package com.android.launcher3.organizer.ui.composable
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +33,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,8 +53,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,7 +108,11 @@ fun WorkspaceOrganizer(
     onMoveSelectedWorkspacePage: (Int) -> Unit,
     onRemoveSelectedWorkspacePage: () -> Unit,
 ) {
-    val gridState = rememberLazyGridState()
+    val selectedPageIndex =
+        remember(uiState.selectedPageId, uiState.pages) {
+            uiState.pages.indexOfFirst { it.pageId == uiState.selectedPageId }.coerceAtLeast(0)
+        }
+    val gridState = rememberLazyGridState(selectedPageIndex)
     val density = LocalDensity.current
     val maxOffsetPx = with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() }
 
@@ -121,8 +131,28 @@ fun WorkspaceOrganizer(
         }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    val transitionState = remember {
+        MutableTransitionState(initialState = false).apply { targetState = true }
+    }
+    val transition = rememberTransition(transitionState, label = "Organizer Entry")
+    val entryProgress by
+        transition.animateFloat(
+            transitionSpec = {
+                tween(durationMillis = ENTRY_ANIMATION_DURATION_MS, easing = FastOutSlowInEasing)
+            },
+            label = "Entry Progress",
+        ) { state ->
+            if (state) 1f else 0f
+        }
+
     Scaffold(
         containerColor = Color.Transparent,
+        modifier =
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = MIN_SCALE + (SCALE_RANGE * entryProgress)
+                scaleY = MIN_SCALE + (SCALE_RANGE * entryProgress)
+                alpha = entryProgress
+            },
         floatingActionButton = {
             if (uiState.pages.size > 1) {
                 FloatingMenu(
@@ -165,6 +195,7 @@ fun WorkspaceOrganizer(
             onUnloadPageBitmap = onUnloadPageBitmap,
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
+            progress = { entryProgress },
         )
     }
 
@@ -189,56 +220,102 @@ private fun WorkspaceOrganizerContent(
     onUnloadPageBitmap: (Int) -> Unit,
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
+    progress: () -> Float,
 ) {
-    val pages = uiState.pages
-    val dragAndDropState = remember { DragAndDropWorkspaceState() }
-
-    LazyVerticalGrid(
-        state = gridState,
-        columns = GridCells.Fixed(2),
-        horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
-        verticalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
-        contentPadding =
-            PaddingValues(
-                start = WorkspaceOrganizerDimens.contentHorizontalPadding,
-                top =
-                    padding.calculateTopPadding() + WorkspaceOrganizerDimens.contentVerticalPadding,
-                end = WorkspaceOrganizerDimens.contentHorizontalPadding,
-                bottom =
-                    padding.calculateBottomPadding() +
-                        WorkspaceOrganizerDimens.floatingMenuHeight +
-                        WorkspaceOrganizerDimens.contentVerticalPadding +
-                        WorkspaceOrganizerDimens.floatingMenuPadding.calculateTopPadding() +
-                        WorkspaceOrganizerDimens.floatingMenuPadding.calculateBottomPadding(),
-            ),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        val selectedPageId = uiState.selectedPageId
-        val displayPages = dragAndDropState.getDisplayPages(pages)
-        itemsIndexed(displayPages, key = { _, item -> item.pageId }) { index, item ->
-            WorkspaceOrganizerPage(
-                page = item,
-                isSelected = item.pageId == selectedPageId,
-                isSelectable = index > 0,
-                onLoadBitmap = { onLoadPageBitmap(item.pageId) },
-                onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
-                onClick = { onSelectPage(item.pageId) },
-                modifier =
-                    if (index == 0) {
-                        Modifier
-                    } else {
-                        reorderableItem(
-                            state = dragAndDropState,
-                            gridState = gridState,
-                            page = item,
-                            originalPages = pages,
-                            onDragStart = { onSelectPage(item.pageId) },
-                            onDragEnd = { toIndex -> onMoveWorkspacePage(item.pageId, toIndex) },
-                        )
-                    },
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val containerSizePx =
+            Size(
+                width = with(density) { maxWidth.toPx() },
+                height = with(density) { maxHeight.toPx() },
             )
+        val topPaddingPx = with(density) { padding.calculateTopPadding().toPx() }
+        val layoutMetrics =
+            remember(density) {
+                LayoutMetrics(
+                    pageWidth =
+                        with(density) { WorkspaceOrganizerDimens.workspacePageWidth.toPx() },
+                    pageHeight =
+                        with(density) { WorkspaceOrganizerDimens.workspacePageHeight.toPx() },
+                    contentHorizontalPadding =
+                        with(density) { WorkspaceOrganizerDimens.contentHorizontalPadding.toPx() },
+                    contentVerticalPadding =
+                        with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() },
+                    spacing =
+                        with(density) { WorkspaceOrganizerDimens.workspaceOrganizerSpacing.toPx() },
+                )
+            }
+        val dragAndDropState = remember { DragAndDropWorkspaceState() }
+
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(2),
+            horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
+            verticalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
+            contentPadding =
+                PaddingValues(
+                    start = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                    top =
+                        padding.calculateTopPadding() +
+                            WorkspaceOrganizerDimens.contentVerticalPadding,
+                    end = WorkspaceOrganizerDimens.contentHorizontalPadding,
+                    bottom =
+                        padding.calculateBottomPadding() +
+                            WorkspaceOrganizerDimens.floatingMenuHeight +
+                            WorkspaceOrganizerDimens.contentVerticalPadding +
+                            WorkspaceOrganizerDimens.floatingMenuPadding.calculateTopPadding() +
+                            WorkspaceOrganizerDimens.floatingMenuPadding.calculateBottomPadding(),
+                ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val selectedPageId = uiState.selectedPageId
+            val displayPages = dragAndDropState.getDisplayPages(uiState.pages)
+            itemsIndexed(displayPages, key = { _, item -> item.pageId }) { index, item ->
+                WorkspaceOrganizerPage(
+                    page = item,
+                    isSelected = item.pageId == selectedPageId,
+                    isSelectable = index > 0,
+                    onLoadBitmap = { onLoadPageBitmap(item.pageId) },
+                    onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
+                    onClick = { onSelectPage(item.pageId) },
+                    modifier =
+                        Modifier.carouselToGridTransition(
+                                index = index,
+                                focusedPageIndex = {
+                                    uiState.pages
+                                        .indexOfFirst { it.pageId == selectedPageId }
+                                        .coerceAtLeast(0)
+                                },
+                                progress = progress,
+                                containerSizePx = containerSizePx,
+                                topPaddingPx = topPaddingPx,
+                                layoutMetrics = layoutMetrics,
+                            )
+                            .then(
+                                if (index == 0) {
+                                    Modifier
+                                } else {
+                                    reorderableItem(
+                                        state = dragAndDropState,
+                                        gridState = gridState,
+                                        page = item,
+                                        originalPages = uiState.pages,
+                                        onDragStart = { onSelectPage(item.pageId) },
+                                        onDragEnd = { toIndex ->
+                                            onMoveWorkspacePage(item.pageId, toIndex)
+                                        },
+                                    )
+                                }
+                            ),
+                )
+            }
+            item {
+                WorkspaceOrganizerAddPage(
+                    progress = progress,
+                    onAddClick = onNavigateToSpaceCreator,
+                )
+            }
         }
-        item { WorkspaceOrganizerAddPage(onNavigateToSpaceCreator) }
     }
 }
 
@@ -370,18 +447,19 @@ private fun WorkspaceOrganizerPage(
         modifier =
             modifier
                 .workspacePageContainer(
-                    backgroundColor = if (isSelectable) {
-                        WorkspaceOrganizerDimens.workspacePageBackgroundColor
-                    } else {
-                        Color.Transparent
-                    }
+                    backgroundColor =
+                        if (isSelectable) {
+                            WorkspaceOrganizerDimens.workspacePageBackgroundColor
+                        } else {
+                            Color.Transparent
+                        }
                 )
                 .then(
                     if (!isSelectable) {
                         Modifier.border(
                             width = 1.dp,
                             color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
-                            shape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)
+                            shape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize),
                         )
                     } else {
                         Modifier
@@ -419,11 +497,21 @@ private fun WorkspaceOrganizerPage(
 }
 
 @Composable
-private fun WorkspaceOrganizerAddPage(onAddClick: () -> Unit) {
+private fun WorkspaceOrganizerAddPage(progress: () -> Float, onAddClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.workspacePageContainer(
+            Modifier.graphicsLayer {
+                    val currentProgress = progress()
+                    alpha =
+                        if (currentProgress > ADD_PAGE_FADE_IN_START_PROGRESS) {
+                            (currentProgress - ADD_PAGE_FADE_IN_START_PROGRESS) /
+                                ADD_PAGE_FADE_IN_DURATION
+                        } else {
+                            0f
+                        }
+                }
+                .workspacePageContainer(
                     backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor
                 )
                 .clickable { onAddClick() },
@@ -647,7 +735,7 @@ private fun DoubleArrowButtons(
     }
 }
 
-private object WorkspaceOrganizerDimens {
+object WorkspaceOrganizerDimens {
     val workspaceCornerSize = 24.dp
     val IconButtonIconContainerRadius: Dp = 360.dp
     val SpaceExtraSmallNone: Dp = 12.dp
@@ -664,3 +752,113 @@ private object WorkspaceOrganizerDimens {
     val floatingMenuPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
     val navigationArrowsSpacing = 4.dp
 }
+
+/**
+ * Custom layout modifier to calculate and apply spatial coordinates mapping for the transition.
+ * Interpolates size scale, translation offsets, and alpha curves between horizontal carousel
+ * layouts (start) and vertical grid slots (end) without triggering recompositions.
+ */
+fun Modifier.carouselToGridTransition(
+    index: Int,
+    focusedPageIndex: () -> Int,
+    progress: () -> Float,
+    containerSizePx: Size,
+    topPaddingPx: Float,
+    layoutMetrics: LayoutMetrics,
+): Modifier {
+    return this.graphicsLayer {
+        val currentProgress = progress()
+        val currentFocusedPageIndex = focusedPageIndex()
+
+        val screenWidth = containerSizePx.width
+        val screenHeight = containerSizePx.height
+        val topPadding = topPaddingPx + layoutMetrics.contentVerticalPadding
+
+        // 1. Grid coordinates computation
+        // The columns are fixed to 2. Determine column/row based on the items index.
+        val col = index % 2
+        val row = index / 2
+
+        val gridWidth = screenWidth - layoutMetrics.contentHorizontalPadding * 2
+        val columnWidth = (gridWidth - layoutMetrics.spacing) / 2
+
+        // Grid target top-left position
+        val slotLeftX =
+            layoutMetrics.contentHorizontalPadding + col * (columnWidth + layoutMetrics.spacing)
+        val slotTopY = topPadding + row * (layoutMetrics.pageHeight + layoutMetrics.spacing)
+
+        // Grid target center position (where the card should anchor when fully transitioned)
+        val slotCenterX = slotLeftX + layoutMetrics.pageWidth / 2
+        val slotCenterY = slotTopY + layoutMetrics.pageHeight / 2
+
+        // 2. Carousel coordinates computation
+        // At progress = 0, the pages are arranged side-by-side in a horizontal carousel layout.
+        // We align the current focused page at the screen center, offset other pages horizontally.
+        val screenCenterX = screenWidth / 2
+        val screenCenterY = screenHeight / 2
+
+        val carouselCenterX = screenCenterX + (index - currentFocusedPageIndex) * screenWidth
+        val carouselCenterY = screenCenterY
+
+        // 3. Size scale calculation
+        // Pages zoom out from matching the full screen dimensions to grid cell dimensions.
+        val targetScaleX = lerp(screenWidth / layoutMetrics.pageWidth, 1f, currentProgress)
+        val targetScaleY = lerp(screenHeight / layoutMetrics.pageHeight, 1f, currentProgress)
+
+        // 4. Position translation interpolation
+        // Linear interpolation of page centers between carousel mode (0f) and grid mode (1f).
+        val targetCenterX = lerp(carouselCenterX, slotCenterX, currentProgress)
+        val targetCenterY = lerp(carouselCenterY, slotCenterY, currentProgress)
+
+        // Convert the target center coordinates to layout translation offsets relative to the grid
+        // slot.
+        val translationX = targetCenterX - slotCenterX
+        val translationY = targetCenterY - slotCenterY
+
+        // 5. Alpha curve calculations
+        // The focused page remains opaque (1f) throughout. Other pages fade out quickly during
+        // the initial stage, and fade in slowly at the end when the grid takes shape.
+        val alpha =
+            if (index == currentFocusedPageIndex) {
+                1f
+            } else {
+                if (currentProgress < NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS) {
+                    1f - (currentProgress / NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS)
+                } else if (currentProgress < NON_FOCUS_PAGE_FADE_IN_START_PROGRESS) {
+                    0f
+                } else {
+                    (currentProgress - NON_FOCUS_PAGE_FADE_IN_START_PROGRESS) /
+                        NON_FOCUS_PAGE_FADE_IN_DURATION
+                }
+            }
+
+        this.scaleX = targetScaleX
+        this.scaleY = targetScaleY
+        this.translationX = translationX
+        this.translationY = translationY
+        this.alpha = alpha
+    }
+}
+
+private fun lerp(start: Float, stop: Float, fraction: Float): Float {
+    return start + fraction * (stop - start)
+}
+
+/** Pre-calculated pixel dimensions used to optimize transition modifier rendering. */
+data class LayoutMetrics(
+    val pageWidth: Float,
+    val pageHeight: Float,
+    val contentHorizontalPadding: Float,
+    val contentVerticalPadding: Float,
+    val spacing: Float,
+)
+
+// Private transition constants
+const val ENTRY_ANIMATION_DURATION_MS = 350
+private const val MIN_SCALE = 0.95f
+private const val SCALE_RANGE = 0.05f
+private const val ADD_PAGE_FADE_IN_START_PROGRESS = 0.70f
+private const val ADD_PAGE_FADE_IN_DURATION = 0.30f
+private const val NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS = 0.30f
+private const val NON_FOCUS_PAGE_FADE_IN_START_PROGRESS = 0.70f
+private const val NON_FOCUS_PAGE_FADE_IN_DURATION = 0.30f

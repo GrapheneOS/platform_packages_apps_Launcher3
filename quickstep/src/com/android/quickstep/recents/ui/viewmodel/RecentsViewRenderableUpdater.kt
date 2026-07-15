@@ -21,15 +21,29 @@ import com.android.quickstep.util.GroupTask
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewUtils
 
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+
 /**
  * Coordinator that drives list diffing and layout updates for [RecentsView]. Ensures that the
  * underlying [GroupTask] data and [RecentsViewRenderable] view models are processed and bound in a
  * single atomic transaction, preventing mismatches.
  */
-class RecentsViewRenderableUpdater(
-    private val recentsView: RecentsView<*, *>,
-    private val recentsViewUtils: RecentsViewUtils,
+class RecentsViewRenderableUpdater
+@AssistedInject
+constructor(
+    @Assisted private val recentsView: RecentsView<*, *>,
+    @Assisted private val recentsViewUtils: RecentsViewUtils,
 ) {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            recentsView: RecentsView<*, *>,
+            recentsViewUtils: RecentsViewUtils,
+        ): RecentsViewRenderableUpdater
+    }
 
     /**
      * Updates the RecentsView to display the given [taskGroups] with split filtering. Calculates
