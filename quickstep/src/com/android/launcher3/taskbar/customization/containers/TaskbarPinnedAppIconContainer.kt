@@ -29,7 +29,6 @@ import android.widget.LinearLayout
 import androidx.core.graphics.withTranslation
 import androidx.core.view.children
 import androidx.core.view.contains
-import androidx.core.view.get
 import androidx.core.view.isEmpty
 import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
@@ -282,6 +281,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             taskbarIconsContainerOverflowHelper.setUpCallbacks(
                 hoverListener = this,
                 overflowClickListeners = this,
+                focusChangeListener = activityContext.dragLayer.focusIndicatorHelper,
             )
         }
 
