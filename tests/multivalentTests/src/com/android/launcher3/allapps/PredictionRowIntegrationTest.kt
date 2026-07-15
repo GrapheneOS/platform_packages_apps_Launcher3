@@ -35,7 +35,7 @@ class PredictionRowIntegrationTest {
     @get:Rule var launcherActivity = LauncherActivityScenarioRule<Launcher>()
 
     @Test
-    fun testPredictionRow() {
+    fun predictionRow_presentAndMatchingColumns() {
         launcherActivity.initializeActivity()
         launcherActivity.goToState(LauncherState.ALL_APPS)
         launcherActivity.executeOnLauncher { launcher ->
@@ -50,6 +50,68 @@ class PredictionRowIntegrationTest {
                     "columns",
                 predictionRowView?.childCount ==
                     launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns,
+            )
+        }
+    }
+
+    @Test
+    fun onDeviceProfileChanged_whenPreviouslyPaused_recreatesViews() {
+        launcherActivity.initializeActivity()
+        launcherActivity.goToState(LauncherState.ALL_APPS)
+        launcherActivity.executeOnLauncher { launcher ->
+            val predictionRowView: PredictionRowView<*>? =
+                findViewByPredicate(launcher.dragLayer, { it is PredictionRowView<*> })
+            Assert.assertNotNull(
+                "Prediction row is not present in the hierarchy",
+                predictionRowView,
+            )
+
+            // Simulate the pausing of UI updates (e.g. during an app launch transition)
+            predictionRowView!!.setPredictionUiUpdatePaused(true)
+
+            // Simulate a device profile change (e.g., folding/unfolding, rotation,
+            // or split-screen)
+            predictionRowView.onDeviceProfileChanged(launcher.deviceProfile)
+
+            // Verify that the view tree was NOT permanently wiped and instead
+            // successfully recreated
+            Assert.assertEquals(
+                "Prediction row view tree should be recreated on device profile " +
+                    "changes even if UI updates were paused",
+                launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns,
+                predictionRowView.childCount,
+            )
+        }
+    }
+
+    @Test
+    fun setPredictionUiUpdatePaused_false_unpausesAndRecreatesViews() {
+        launcherActivity.initializeActivity()
+        launcherActivity.goToState(LauncherState.ALL_APPS)
+        launcherActivity.executeOnLauncher { launcher ->
+            val predictionRowView: PredictionRowView<*>? =
+                findViewByPredicate(launcher.dragLayer, { it is PredictionRowView<*> })
+            Assert.assertNotNull(
+                "Prediction row is not present in the hierarchy",
+                predictionRowView,
+            )
+
+            // Pause UI updates and wipe child views to simulate an interrupted state
+            predictionRowView!!.setPredictionUiUpdatePaused(true)
+            predictionRowView.removeAllViews()
+            Assert.assertEquals(
+                "Child views should be empty after calling removeAllViews()",
+                0,
+                predictionRowView.childCount,
+            )
+
+            // Unpause UI updates and verify the views were successfully recreated
+            predictionRowView.setPredictionUiUpdatePaused(false)
+            Assert.assertEquals(
+                "Prediction row view tree should be recreated successfully when " +
+                    "unpausing UI updates",
+                launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns,
+                predictionRowView.childCount,
             )
         }
     }
