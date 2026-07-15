@@ -44,12 +44,14 @@ import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.View.OnClickListener;
+import android.view.ViewGroup;
 import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
@@ -63,6 +65,7 @@ import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.widget.ListenableAppWidgetHost.ProviderChangedListener;
+import com.android.launcher3.widget.util.WidgetAnimations;
 
 import java.util.List;
 
@@ -242,17 +245,59 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
             return;
         }
         if (mActivityContext instanceof Launcher launcher) {
-            // Remove and rebind the current widget (which was inflated in the wrong
-            // orientation), but don't delete it from the database
+            Drawable snapshot = captureSnapshotOfCurrentView();
             launcher.getActivityComponent().getItemDeleteHandler().removeItem(
                     info,
                     false  /* deleteFromDb */,
                     "widget removed because of configuration change");
             launcher.bindAppWidget(info);
-            animateShowReinflatedWidget(
-                    launcher.getWorkspace().getWidgetForAppWidgetId(info.appWidgetId));
 
+            View reInflatedWidget = launcher.getWorkspace()
+                    .getWidgetForAppWidgetId(info.appWidgetId);
+            if (reInflatedWidget != null) {
+                if (Flags.enableSeamlessWidgetTransition() && snapshot != null) {
+                    animateCrossFadeToNewWidget(reInflatedWidget, snapshot);
+                } else {
+                    animateShowReinflatedWidget(reInflatedWidget);
+                }
+            }
         }
+    }
+
+    private Drawable captureSnapshotOfCurrentView() {
+        Drawable snapshot = null;
+        if (Flags.enableSeamlessWidgetTransition()) {
+            snapshot = ViewEx.captureSnapshotAsDrawable(
+                    this, "PendingWidgetFadeOut",
+                    getWidth(), getHeight());
+            snapshot.setBounds(0, 0, getWidth(), getHeight());
+            snapshot.setAlpha(255);
+        }
+        return snapshot;
+    }
+
+    private void animateCrossFadeToNewWidget(@NonNull View reInflatedWidget,
+                                             @NonNull Drawable snapshot) {
+        // 1. Add loader snapshot to the PARENT's overlay so it doesn't get scaled
+        ViewGroup parent = (ViewGroup) reInflatedWidget.getParent();
+        if (parent == null) return;
+
+        WidgetAnimations widgetAnimator = new WidgetAnimations();
+        // Offset the bounds to match the OLD widget's position within the parent
+        snapshot.setBounds(
+                getLeft(),
+                getTop(),
+                getRight(),
+                getBottom()
+        );
+
+        widgetAnimator.animateCrossFadeToNewWidget(
+                parent,
+                reInflatedWidget,
+                snapshot,
+                null /* onComplete */
+        );
+
     }
 
     private void animateShowReinflatedWidget(View reInflatedWidget) {

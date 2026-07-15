@@ -16,15 +16,26 @@
 
 package com.android.launcher3.widget;
 
+import static com.android.app.animation.Interpolators.STANDARD_ACCELERATE;
+import static com.android.app.animation.Interpolators.STANDARD_DECELERATE;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.annotation.TargetApi;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
@@ -180,5 +191,72 @@ public class WidgetManagerHelper {
                         .stream()
                         .flatMap(u -> awm.getInstalledProvidersForProfile(u).stream()),
                 CustomWidgetManager.INSTANCE.get(context).stream());
+    }
+
+    /**
+     * Animates the transition from the old widget state (captured as a snapshot)
+     * to the new widget layout.
+     *
+     * @param hostView the host container view (e.g. LauncherAppWidgetHostView)
+     * @param newView the new view being bound
+     * @param snapshot a snapshot of the previous layout/state
+     * @param onComplete callback executed when the animation finishes
+     * @return the Animator set representing the transition animation
+     */
+    public static Animator animateCrossFadeToNewWidget(
+            @NonNull ViewGroup hostView,
+            @NonNull View newView,
+            @NonNull Drawable snapshot,
+            @Nullable Runnable onComplete) {
+        if (snapshot.getBounds().isEmpty()) {
+            snapshot.setBounds(0, 0, hostView.getWidth(), hostView.getHeight());
+        }
+        snapshot.setAlpha(255);
+        hostView.getOverlay().add(snapshot);
+
+        float initialScaleDuringRevealAnim = 0.8f;
+        newView.setAlpha(0f);
+        newView.setScaleX(initialScaleDuringRevealAnim);
+        newView.setScaleY(initialScaleDuringRevealAnim);
+
+        // 1. Fade out the snapshot of the old layout
+        ObjectAnimator fadeOut = ObjectAnimator.ofInt(snapshot, "alpha", 255, 0);
+        fadeOut.setDuration(200);
+        fadeOut.setInterpolator(STANDARD_ACCELERATE);
+        fadeOut.addUpdateListener(animation -> hostView.invalidate());
+        fadeOut.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                hostView.getOverlay().remove(snapshot);
+            }
+        });
+
+        // 2. Fade in and scale up the new view
+        ObjectAnimator alphaIn = ObjectAnimator.ofFloat(newView, View.ALPHA, 0f, 1f);
+        alphaIn.setDuration(200);
+        PropertyValuesHolder scaleX = PropertyValuesHolder
+                .ofFloat(View.SCALE_X, initialScaleDuringRevealAnim, 1f);
+        PropertyValuesHolder scaleY = PropertyValuesHolder
+                .ofFloat(View.SCALE_Y, initialScaleDuringRevealAnim, 1f);
+        ObjectAnimator scaleIn = ObjectAnimator.ofPropertyValuesHolder(newView, scaleX, scaleY);
+        scaleIn.setDuration(300);
+
+        AnimatorSet widgetInSet = new AnimatorSet();
+        widgetInSet.playTogether(alphaIn, scaleIn);
+        widgetInSet.setInterpolator(STANDARD_DECELERATE);
+        widgetInSet.setStartDelay(200);
+
+        AnimatorSet animSet = new AnimatorSet();
+        animSet.playTogether(fadeOut, widgetInSet);
+        animSet.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (onComplete != null) {
+                    onComplete.run();
+                }
+            }
+        });
+        animSet.start();
+        return animSet;
     }
 }
