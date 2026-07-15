@@ -16,6 +16,7 @@
 
 package com.android.quickstep.recents.domain.usecase
 
+import android.app.ActivityManager.TaskDescription
 import android.content.ComponentName
 import android.graphics.Color
 import android.graphics.drawable.ShapeDrawable
@@ -113,6 +114,7 @@ class GetTaskUseCaseTest {
                         isMinimized = false,
                         remainingAppDuration = ROUNDED_REMAINING_APP_DURATION,
                         isAppLocked = false,
+                        systemBarsAppearance = TASK_1_SYSTEM_BARS_APPEARANCE,
                     )
                 )
         }
@@ -139,6 +141,7 @@ class GetTaskUseCaseTest {
                         isMinimized = false,
                         remainingAppDuration = null,
                         isAppLocked = false,
+                        systemBarsAppearance = TASK_1_SYSTEM_BARS_APPEARANCE,
                     )
                 )
             verify(getRemainingAppTimerDurationUseCase, times(1))
@@ -181,6 +184,7 @@ class GetTaskUseCaseTest {
     private companion object {
         const val NOT_FOUND_TASK_ID = 404
         private const val TASK_1_ID = 1
+        private const val TASK_1_SYSTEM_BARS_APPEARANCE = 0
         private const val PACKAGE_1 = "com.test.1"
         private const val USER_1 = 1
         private val TASK_1_ICON = ShapeDrawable()
@@ -204,6 +208,10 @@ class GetTaskUseCaseTest {
                     isMinimized = false
                     topActivity = ComponentName(PACKAGE_1, "SomeClass")
                     isAppLockEnabled = false
+                    taskDescription =
+                        TaskDescription().apply {
+                            systemBarsAppearance = TASK_1_SYSTEM_BARS_APPEARANCE
+                        }
                 }
         private val TASK_2_APP_LOCK_ENABLED =
             Task(TaskKeyUtil.createTaskKey(taskId = 2, userId = USER_1, lastActiveTime = 2000))
