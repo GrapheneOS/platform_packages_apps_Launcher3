@@ -29,15 +29,9 @@ final class HomeGestureTutorialController extends SwipeUpGestureTutorialControll
 
     HomeGestureTutorialController(HomeGestureTutorialFragment fragment, TutorialType tutorialType) {
         super(fragment, tutorialType);
-
-        // Set the Lottie animation colors specifically for the Home gesture
-        LottieAnimationColorUtils.updateToArgbColors(
-                mAnimatedGestureDemonstration,
-                Map.of(".primaryContainer", fragment.mRootView.mColorContainerHome,
-                        ".onPrimaryContainer", fragment.mRootView.mColorOnContainerHome));
-
         mAnimatedGestureDemonstration.setBackgroundColor(fragment.mRootView.mColorContainerHome);
 
+        // Set the Lottie animation colors to match the Home tutorial colors
         LottieAnimationColorUtils.updateToArgbColors(
                 mCheckmarkAnimation,
                 Map.of(".onCheckmarkContainer", fragment.mRootView.mColorOnPrimaryHome,

@@ -42,19 +42,13 @@ final class OverviewGestureTutorialController extends SwipeUpGestureTutorialCont
 
     private static final float LAUNCHER_COLOR_BLENDING_RATIO = 0.4f;
 
-    OverviewGestureTutorialController(OverviewGestureTutorialFragment fragment,
-            TutorialType tutorialType) {
+    OverviewGestureTutorialController(
+            OverviewGestureTutorialFragment fragment, TutorialType tutorialType) {
         super(fragment, tutorialType);
-
-        // Set the Lottie animation colors specifically for the Overview gesture
-        LottieAnimationColorUtils.updateToArgbColors(
-                mAnimatedGestureDemonstration,
-                Map.of(".secondaryContainer", fragment.mRootView.mColorContainerOverview,
-                        ".onSecondaryContainer", fragment.mRootView.mColorOnContainerOverview));
-
         mAnimatedGestureDemonstration.setBackgroundColor(
                 fragment.mRootView.mColorContainerOverview);
 
+        // Set the Lottie animation colors to match the Overview tutorial colors
         LottieAnimationColorUtils.updateToArgbColors(
                 mCheckmarkAnimation,
                 Map.of(".onCheckmarkContainer", fragment.mRootView.mColorOnPrimaryOverview,
