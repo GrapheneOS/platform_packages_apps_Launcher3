@@ -38,15 +38,9 @@ final class BackGestureTutorialController extends TutorialController {
 
     BackGestureTutorialController(BackGestureTutorialFragment fragment, TutorialType tutorialType) {
         super(fragment, tutorialType);
-
-        // Set the Lottie animation colors specifically for the Back gesture
-        LottieAnimationColorUtils.updateToArgbColors(
-                mAnimatedGestureDemonstration,
-                Map.of(".tertiaryContainer", fragment.mRootView.mColorContainerBack,
-                        ".onTertiaryContainer", fragment.mRootView.mColorOnContainerBack));
-
         mAnimatedGestureDemonstration.setBackgroundColor(fragment.mRootView.mColorContainerBack);
 
+        // Set the Lottie animation colors to match the Back tutorial colors
         LottieAnimationColorUtils.updateToArgbColors(
                 mCheckmarkAnimation,
                 Map.of(".onCheckmarkContainer", fragment.mRootView.mColorContainerBack,
