@@ -63,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,7 @@ import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
 @OptIn(ExperimentalMaterial3Api::class)
 fun WorkspaceOrganizer(
     uiState: WorkspaceOrganizerUiState,
+    onTransitionProgress: (Float) -> Unit = {},
     onArrowBack: () -> Unit,
     onNavigateToSpaceCreator: () -> Unit,
     onLoadPageBitmap: (Int) -> Unit,
@@ -144,6 +146,10 @@ fun WorkspaceOrganizer(
         ) { state ->
             if (state) 1f else 0f
         }
+
+    SideEffect {
+        onTransitionProgress(entryProgress)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,

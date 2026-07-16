@@ -68,6 +68,8 @@ class OrganizerActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
+        val blurController = BlurController(this)
+
         setContent {
             val navController = rememberNavController()
             val activity = this@OrganizerActivity
@@ -93,6 +95,7 @@ class OrganizerActivity : ComponentActivity() {
                                 }
                             WorkspaceOrganizer(
                                 uiState = workspaceViewModel.uiState,
+                                onTransitionProgress = blurController::updateBlurAndDim,
                                 onArrowBack = { activity.finish() },
                                 onNavigateToSpaceCreator = {
                                     navController.navigate(MODE_LOADING_CLASSIFICATION)
@@ -194,11 +197,6 @@ class OrganizerActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        BlurController(this).apply()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
