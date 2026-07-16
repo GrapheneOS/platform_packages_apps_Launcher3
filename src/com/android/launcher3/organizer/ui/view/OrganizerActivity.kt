@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.ui.view
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
@@ -35,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_MARKET_REDIRECT_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_ENTER
@@ -66,6 +68,19 @@ class OrganizerActivity : ComponentActivity() {
         statsLogManager = StatsLogManager.newInstance(this).withDefaultInstanceId(sessionInstanceId)
         if (startMode == MODE_WORKSPACE) {
             statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_ENTER)
+        }
+
+        // Disable platform window transition animations to let custom Compose transitions handle
+        // entry.
+        if (Utilities.ATLEAST_U) {
+            overrideActivityTransition(
+                Activity.OVERRIDE_TRANSITION_OPEN,
+                0,
+                0,
+                android.graphics.Color.TRANSPARENT,
+            )
+        } else {
+            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
         }
 
         super.onCreate(savedInstanceState)
@@ -213,6 +228,17 @@ class OrganizerActivity : ComponentActivity() {
             workspace?.alpha = 1f
             dragLayer?.alpha = 1f
         }
+    }
+
+    override fun finish() {
+        // Disable default OS window transitions so they don't overlap with our Compose exit
+        // transition.
+        if (Utilities.ATLEAST_U) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        } else {
+            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+        }
+        super.finish()
     }
 
     companion object {
