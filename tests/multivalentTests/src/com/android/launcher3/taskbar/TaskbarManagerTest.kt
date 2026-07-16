@@ -17,6 +17,7 @@
 package com.android.launcher3.taskbar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.Utilities
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
@@ -86,17 +87,27 @@ class TaskbarManagerTest {
 
     @Test
     fun recreateTaskbarForDisplay_perDisplayComponentNull_returnsNull() {
-        val displayId = context.virtualDisplayRule.add()
-        val resource = checkNotNull(taskbarManager.getPerDisplayResourceForTest(displayId))
-        // Simulate PerDisplayComponentRepo destroying the component for displayId due to rapid
-        // display removal or disconnection.
-        context.virtualDisplayRule.remove(displayId)
+        val wasInTestHarness = Utilities.isRunningInTestHarness()
+        if (wasInTestHarness) {
+            Utilities.disableRunningInTestHarnessForTests()
+        }
+        try {
+            val displayId = context.virtualDisplayRule.add()
+            val resource = checkNotNull(taskbarManager.getPerDisplayResourceForTest(displayId))
+            // Simulate PerDisplayComponentRepo destroying the component for displayId due to rapid
+            // display removal or disconnection.
+            context.virtualDisplayRule.remove(displayId)
 
-        // Attempting to recreate the taskbar when PerDisplayComponent is null must gracefully
-        // return without throwing IllegalArgumentException from requireNotNull.
-        taskbarManager.recreateTaskbarForDisplay(resource, /* duration= */ 0, "test")
+            // Attempting to recreate the taskbar when PerDisplayComponent is null must gracefully
+            // return without throwing IllegalArgumentException from requireNotNull.
+            taskbarManager.recreateTaskbarForDisplay(resource, /* duration= */ 0, "test")
 
-        assertThat(taskbarManager.getTaskbarForDisplay(displayId)).isNull()
+            assertThat(taskbarManager.getTaskbarForDisplay(displayId)).isNull()
+        } finally {
+            if (wasInTestHarness) {
+                Utilities.enableRunningInTestHarnessForTests()
+            }
+        }
     }
 
     @Test

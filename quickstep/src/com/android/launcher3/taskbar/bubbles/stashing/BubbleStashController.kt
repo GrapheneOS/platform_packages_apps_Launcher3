@@ -146,9 +146,7 @@ interface BubbleStashController {
      * Stashes the bubble bar, forcing it to stash even if auto-stashing is disabled if [forced] is
      * true.
      */
-    fun stashBubbleBar(forced: Boolean) {
-        stashBubbleBar()
-    }
+    fun stashBubbleBar(forced: Boolean)
 
     /**
      * Animates the bubble bar to the handle at provided location. Does not update bubble bar

@@ -24,6 +24,7 @@ import android.graphics.Insets
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.Size
+import com.android.launcher3.Flags.enableFocusRings
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
@@ -100,5 +101,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         setOnClickListener(callbacks?.taskbarDividerOnClickListener)
         setOnLongClickListener(callbacks?.taskbarDividerLongClickListener)
         setOnTouchListener(callbacks?.taskbarDividerRightClickListener)
+        if (enableFocusRings()) {
+            setOnFocusChangeListener(activityContext.dragLayer.focusIndicatorHelper)
+        }
     }
 }

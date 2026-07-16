@@ -743,12 +743,21 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateItemsWithIconContainers(ItemInfo[] hotseatItemInfos,
             List<GroupTask> recentTasks, List<HandoffSuggestion> handoffSuggestions,
             boolean forceUpdateHotseat) {
+        if (mHotseatIconsContainer != null) {
+            mHotseatIconsContainer.prepareForOverflow(Arrays.asList(hotseatItemInfos));
+        }
+        if (mRecentsAppIconContainer != null) {
+            mRecentsAppIconContainer.prepareForOverflow(recentTasks);
+        }
+        if (mTaskbarIconContainersCoordinator != null) {
+            mTaskbarIconContainersCoordinator.coordinateOverflow(mNumbersOfTaskbarIconsOverflowing);
+        }
         boolean hasRecentsOrHandoff = !recentTasks.isEmpty() || !handoffSuggestions.isEmpty();
         if (!mIsRtl) {
             addAllAppsButtonContainer();
             addRemoteAppsButtonContainer();
             addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
-            addHotseatContainer(hotseatItemInfos, recentTasks.size(), forceUpdateHotseat);
+            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
             addRecentsDividerButtonContainer(hasRecentsOrHandoff);
             addRecentsContainer(recentTasks);
             addHandoffSuggestionsContainer(handoffSuggestions);
@@ -756,7 +765,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             addHandoffSuggestionsContainer(handoffSuggestions);
             addRecentsContainer(recentTasks.reversed());
             addRecentsDividerButtonContainer(hasRecentsOrHandoff);
-            addHotseatContainer(hotseatItemInfos, recentTasks.size(), forceUpdateHotseat);
+            addHotseatContainer(hotseatItemInfos, forceUpdateHotseat);
             addAllAppsDividerButtonContainer(hasRecentsOrHandoff);
             addRemoteAppsButtonContainer();
             addAllAppsButtonContainer();
@@ -803,23 +812,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     }
 
-    private void addHotseatContainer(ItemInfo[] hotseatItemInfos, int recentIconsCount,
-            boolean forceUpdateHotseat) {
+    private void addHotseatContainer(ItemInfo[] hotseatItemInfos, boolean forceUpdateHotseat) {
         if (mHotseatIconsContainer.getParent() == null) {
             addView(mHotseatIconsContainer);
         }
-        // If taskbar icons are overflowing, the overflow needs to be split between pinned apps
-        // and recents apps sections. Pinned apps are prioritized, so move as much as possible of
-        // overflow to recents apps container.
-        // TODO(315355128): Generalize this into a TaskbarIconsContainerCoordinator that calculates
-        // number of icons per container based on their declared priority and capacity.
-        int minRecentAppIcons =
-                mRecentsAppIconContainer != null
-                        ? mRecentsAppIconContainer.getMinimumIconsToShowWithOverflow() : 0;
-        int numRecentAppsEligibleForOverflow = Math.max(recentIconsCount - minRecentAppIcons, 0);
-        mHotseatIconsContainer.updateIcons(Arrays.asList(hotseatItemInfos),
-                Math.max(0, mNumbersOfTaskbarIconsOverflowing - numRecentAppsEligibleForOverflow),
-                forceUpdateHotseat);
+
+        mHotseatIconsContainer.updateIcons(Arrays.asList(hotseatItemInfos), forceUpdateHotseat);
     }
 
     private void addAllAppsDividerButtonContainer(boolean hasRecents) {
@@ -1736,7 +1734,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         ? navSpaceNeeded > (iconEnd - spaceNeeded)
                         : iconEnd > (right - navSpaceNeeded);
                 if (needMoreSpaceForNav) {
-                    // Add offset to account for nav bar when taskbar is centered
+                    // Add offset to account for nav bar when tskbar is centered
                     int offset = layoutRtl
                             ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)
                             : (right - navSpaceNeeded) - centerAlignIconEnd;
@@ -2004,6 +2002,22 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         for (int i = 0; i < getChildCount(); i++) {
             if (getChildAt(i) instanceof TaskbarContainer container
                     && getChildAt(i).getVisibility() != GONE) {
+                containers.add(container);
+            }
+        }
+        return containers;
+    }
+
+    /**
+     * Returns all group icon containers created by TaskbarView.
+     */
+    public List<TaskbarContainer> getGroupIconContainers() {
+        final List<TaskbarContainer> containers = new ArrayList<>();
+        if (!enableTaskbarIconContainer()) return containers;
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child instanceof TaskbarContainer container
+                    && container.isGroupIconContainer()) {
                 containers.add(container);
             }
         }

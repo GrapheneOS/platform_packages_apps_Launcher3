@@ -559,7 +559,12 @@ public class TaskbarLauncherStateController {
 
         }
 
-        updateStateForFlag(FLAG_DEVICE_LOCKED, SystemUiFlagUtils.isLocked(systemUiStateFlags));
+        boolean isLocked = SystemUiFlagUtils.isLocked(systemUiStateFlags);
+        updateStateForFlag(FLAG_DEVICE_LOCKED, isLocked);
+        if (isLocked) {
+            updateStateForFlag(FLAG_ACTIVE, false);
+            updateStateForFlag(FLAG_VISIBLE_BEHIND_DESKTOP, false);
+        }
 
         updateStateForFlag(FLAG_TASKBAR_HIDDEN, isTaskbarHidden(systemUiStateFlags));
 

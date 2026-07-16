@@ -49,8 +49,8 @@ final class BackGestureTutorialController extends TutorialController {
 
         LottieAnimationColorUtils.updateToArgbColors(
                 mCheckmarkAnimation,
-                Map.of(".onCheckmarkContainer", fragment.mRootView.mColorContainerBack,
-                        ".checkmarkContainer", fragment.mRootView.mColorOnContainerBack));
+                Map.of(".onCheckmarkContainer", fragment.mRootView.mColorOnPrimaryBack,
+                        ".checkmarkContainer", fragment.mRootView.mColorPrimaryBack));
     }
 
     @Override
@@ -102,7 +102,7 @@ final class BackGestureTutorialController extends TutorialController {
 
     @Override
     public int getDoneButtonColor() {
-        return mTutorialFragment.mRootView.mColorOnContainerBack;
+        return mTutorialFragment.mRootView.mColorPrimaryBack;
     }
 
     @Override

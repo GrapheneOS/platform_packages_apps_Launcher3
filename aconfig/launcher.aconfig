@@ -897,3 +897,13 @@ flag {
 }
 
 
+
+flag {
+  name: "use_launcher_input_token_in_recents_window"
+  namespace: "launcher"
+  description: "Enables using the Launcher Root View's Input Transfer Token in the recents window"
+  bug: "438610161"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

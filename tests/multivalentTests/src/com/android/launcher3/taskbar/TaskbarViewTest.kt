@@ -968,7 +968,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
-                createHotseatItems(taskbarView.maxNumIconViews),
+                createHotseatItems(maxShownHotseat + 1),
                 createRecents(recentsSize),
                 emptyList(),
             )
@@ -1371,6 +1371,7 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testUpdateItems_nonDesktopRecentsChange_viewForRemovedTaskIsRecycledForNewTask() {
         val prevTasks = listOf(createRecentTask(0), createRecentTask(1))
         runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), prevTasks, emptyList()) }
@@ -1385,9 +1386,17 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
         assertThat(nextIcons.first()).isSameInstanceAs(prevIcons.last())
         assertThat(nextIcons.first().tag).isEqualTo(nextTasks.first())
 
-        // Icon for Task 2 should be recycled from Task 0.
-        assertThat(nextIcons.last()).isSameInstanceAs(prevIcons.first())
-        assertThat(nextIcons.last().tag).isEqualTo(nextTasks.last())
+        // Icon for Task 2 is not recycled in the same pass (Task 0 view is committed after layout).
+        assertThat(nextIcons.last()).isNotSameInstanceAs(prevIcons.first())
+
+        // Task 1 removed and Task 3 added in next pass.
+        val nextTasks2 = listOf(createRecentTask(2), createRecentTask(3))
+        runOnTaskbarUiThreadSync { taskbarView.updateItems(emptyArray(), nextTasks2, emptyList()) }
+        val nextIcons2 = taskbarView.iconViews.toList().takeLast(2)
+
+        // Icon for Task 3 in next pass should be recycled from Task 0 view.
+        assertThat(nextIcons2.last()).isSameInstanceAs(prevIcons.first())
+        assertThat(nextIcons2.last().tag).isEqualTo(nextTasks2.last())
     }
 
     @Test
@@ -1466,6 +1475,11 @@ class TaskbarViewTest(deviceName: String, flags: FlagsParameterization) {
             taskbarView.updateItems(emptyArray(), listOf(task1), emptyList())
         }
         val icon1 = taskbarView.iconViews.last()
+
+        // Ensure the icon is cached before creating the new task.
+        runOnTaskbarUiThreadSync {
+            taskbarView.updateItems(emptyArray(), emptyList(), emptyList())
+        }
 
         val task2 = createRecentTask(id = 1)
         runOnTaskbarUiThreadSync {

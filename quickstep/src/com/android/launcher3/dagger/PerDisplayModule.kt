@@ -38,7 +38,9 @@ import com.android.launcher3.concurrent.annotations.Background
 import com.android.launcher3.concurrent.annotations.BackgroundContext
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.concurrent.annotations.UiContext
+import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
+import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.launcher3.util.LooperExecutor
 import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.quickstep.RotationTouchHelper
@@ -94,6 +96,11 @@ object PerDisplayObjectsModule {
             context.createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
         }
     }
+
+    @Provides
+    @PerDisplaySingleton
+    fun provideSecondaryDisplayLauncherTracker(): ActivityTracker<SecondaryDisplayLauncher> =
+        ActivityTracker()
 }
 
 @Module
@@ -237,6 +244,11 @@ object PerDisplayScopedProviderModule {
     @Provides
     fun provideWidgetPickerTracker(component: PerDisplayComponent): WidgetPickerTracker =
         component.widgetPickerTracker
+
+    @Provides
+    fun provideSecondaryDisplayLauncherTracker(
+        component: PerDisplayComponent
+    ): ActivityTracker<SecondaryDisplayLauncher> = component.secondaryDisplayLauncherTracker
 
     @Provides
     fun provideTaskbarFeatureEvaluator(

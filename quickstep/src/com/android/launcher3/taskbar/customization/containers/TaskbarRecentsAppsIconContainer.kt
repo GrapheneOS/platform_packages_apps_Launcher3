@@ -113,6 +113,8 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
     override val minimumIconsToShowWithOverflow: Int = 3
 
     override val isGroupIconContainer: Boolean = true
+    override val supportsOverflow: Boolean = true
+    override var assignedOverflowingItems: Int = 0
 
     private val itemViewFactory = TaskbarRecentsAppsIconsViewFactory(activityContext, this)
 
@@ -129,7 +131,7 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             viewId = R.id.taskbar_overflow_view,
         )
 
-    private val isOverflowEnabled
+    override val isOverflowEnabled
         get() = ENABLE_TASKBAR_OVERFLOW.isTrue && activityContext.isTaskbarShowingDesktopTasks
 
     val overflowView: TaskbarOverflowView =
@@ -151,6 +153,10 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         this.taskbarViewCallbacks = taskbarViewCallbacks
     }
 
+    fun prepareForOverflow(items: List<GroupTask>) {
+        itemCount = items.size
+    }
+
     /** Updates the icons inside the container based on the provided [GroupTask]. */
     fun updateIcons(items: List<GroupTask>) {
         traceSection("TaskbarRecentsAppIconContainer#updateIcons") { updateIconsInternal(items) }
@@ -160,7 +166,7 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         val numMaxIcons =
             getMaxIconCount(
                 items.size,
-                activityContext.numbersOfTaskbarIconsOverflowing,
+                assignedOverflowingItems,
                 isOverflowEnabled,
                 minimumIconsToShowWithOverflow,
             )
@@ -240,10 +246,12 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             taskbarIconsContainerOverflowHelper.setUpCallbacks(
                 hoverListener = this,
                 overflowClickListeners = this,
+                focusChangeListener = activityContext.dragLayer.focusIndicatorHelper,
             )
         }
 
         shownItemCount = childCount
+        itemViewFactory.commitRecycledViews()
     }
 
     private fun updateItem(itemView: View, item: GroupTask) {

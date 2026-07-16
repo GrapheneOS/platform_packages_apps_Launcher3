@@ -44,12 +44,11 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
     View.OnDragListener {
 
     init {
-        hoverAlarm.setOnAlarmListener { activeTarget?.onDragHovered() }
+        hoverAlarm.setOnAlarmListener { dropSession?.activeTarget?.onDragHovered() }
     }
 
-    private var draggableView: View? = null
-    private var draggedTaskId: Int? = null
-    private var activeTarget: DropTarget? = null
+    private var dragSession: DragSession? = null
+    private var dropSession: DropSession? = null
 
     private val attachListener =
         object : View.OnAttachStateChangeListener {
@@ -61,17 +60,14 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
         }
 
     /** Initiates drag and drop for the specified [task] starting from [taskContentView]. */
-    fun startDrag(task: Task, taskContentView: View) {
-        if (!enableTasksDragAndDropInOverview()) {
-            return
-        }
-        if (draggableView != null) {
+    fun startDrag(task: Task, taskContentView: View, sourceView: DragSource) {
+        if (!enableTasksDragAndDropInOverview()) return
+        if (dragSession != null || dropSession != null) {
             Log.d(TAG, "Can't start drag, drag operation in progress (task = ${task.key.id})")
             return
         }
         Log.d(TAG, "startDrag() called with: task = ${task.key.id}")
-        draggableView = taskContentView
-        draggedTaskId = task.key.id
+        dragSession = DragSession(taskContentView, task.key.id, sourceView)
         taskContentView.addOnAttachStateChangeListener(attachListener)
 
         val clipDescription = ClipDescription(task.titleDescription, arrayOf(MIME_TYPE))
@@ -120,36 +116,29 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
         }
     }
 
-    override fun onDrag(v: View, event: DragEvent): Boolean {
-        return when (event.action) {
-            DragEvent.ACTION_DRAG_STARTED -> {
-                event.clipDescription.hasMimeType(MIME_TYPE)
-            }
-
-            DragEvent.ACTION_DRAG_ENTERED -> {
-                onDragEntered(v)
-                true
-            }
-
-            DragEvent.ACTION_DRAG_EXITED -> {
-                onDragExited(v)
-                true
-            }
-
-            DragEvent.ACTION_DRAG_ENDED -> {
-                onDragEnded(event)
-                true
-            }
-            // TODO(b/434939081) handle the remaining events
+    override fun onDrag(v: View, event: DragEvent): Boolean =
+        when (event.action) {
+            DragEvent.ACTION_DRAG_STARTED -> handleDragStarted(event)
+            DragEvent.ACTION_DRAG_ENTERED -> handleDragEntered(v)
+            DragEvent.ACTION_DRAG_EXITED -> handleDragExited(v)
+            DragEvent.ACTION_DROP -> handleDrop(v, event)
+            DragEvent.ACTION_DRAG_ENDED -> handleDragEnded(event)
             else -> false
         }
-    }
 
-    private fun onDragEntered(v: View) {
-        if (v !is DropTarget) return
-        activeTarget = v
+    private fun handleDragStarted(event: DragEvent): Boolean =
+        event.clipDescription.hasMimeType(MIME_TYPE)
+
+    private fun handleDragEntered(v: View): Boolean {
+        if (v !is DropTarget) return true
+        val session = dropSession ?: DropSession().also { dropSession = it }
+        session.apply {
+            activeTarget = v
+            lastActiveTarget = v
+        }
         v.onDragEntered()
         hoverAlarm.setAlarm(ENTER_ALARM_DELAY_MS)
+        return true
     }
 
     /**
@@ -157,33 +146,62 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
      *
      * This is called when the drag leaves a target or when the drag session ends.
      */
-    private fun onDragExited(v: View) {
-        if (v !is DropTarget) return
+    private fun handleDragExited(v: View): Boolean {
+        if (v !is DropTarget) return true
         hoverAlarm.cancelAlarm()
         v.onDragExited()
-        activeTarget = null
+        dropSession?.activeTarget = null
+        return true
+    }
+
+    private fun handleDrop(v: View, event: DragEvent): Boolean {
+        hoverAlarm.cancelAlarm()
+        val target = v as? DropTarget ?: return false
+        val taskId = getTaskIdFromClipData(event) ?: return false
+        dropSession?.dropTarget = target
+        if (target != dragSession?.sourceView) {
+            target.onDrop(taskId)
+        }
+        return true
     }
 
     @VisibleForTesting
-    fun getDraggedTaskId(event: DragEvent): Int? =
-        draggedTaskId
-            ?: (event.localState as? Task)?.key?.id
-            ?: event.clipData?.getItemAt(0)?.intent?.getIntExtra(Intent.EXTRA_TASK_ID, -1)
+    fun getTaskIdFromClipData(event: DragEvent): Int? {
+        val clipData = event.clipData ?: return null
+        if (clipData.itemCount <= 0) return null
 
-    private fun onDragEnded(event: DragEvent) {
-        val taskId = getDraggedTaskId(event)
-        Log.d(TAG, "onDragEnded() called with: task = $taskId")
+        val intent = clipData.getItemAt(0).intent ?: return null
+        val taskId = intent.getIntExtra(Intent.EXTRA_TASK_ID, -1)
+        if (taskId == -1) return null
+
+        return taskId
+    }
+
+    @VisibleForTesting
+    fun getTaskIdFromLocalState(event: DragEvent): Int? =
+        (event.localState as? Task)?.key?.id
+
+    private fun handleDragEnded(event: DragEvent): Boolean {
+        if (event.result) {
+            handleSuccessfulDrop(event)
+        }
         reset()
+        return true
+    }
+
+    private fun handleSuccessfulDrop(event: DragEvent) {
+        val taskId = getTaskIdFromLocalState(event) ?: return
+        val source = dragSession?.sourceView
+        if (source == null || dropSession?.dropTarget == source) return
+
+        source.onTaskRemoved(taskId)
     }
 
     /** Cancels any ongoing drag operation and returns the dragged view to its original desk. */
     fun cancelDrag() {
-        if (draggableView != null) {
-            Log.d(
-                TAG,
-                "cancelDrag() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}",
-            )
-            draggableView?.cancelDragAndDrop()
+        dragSession?.let { session ->
+            Log.d(TAG, "cancelDrag() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}")
+            session.draggableView.cancelDragAndDrop()
             reset()
         }
     }
@@ -193,16 +211,31 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
      * detachment.
      */
     fun reset() {
-        Log.d(TAG, "reset()")
+        Log.d(TAG, "reset() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}")
         hoverAlarm.cancelAlarm()
-        activeTarget?.onDragEnded()
-        activeTarget = null
-        draggableView?.removeOnAttachStateChangeListener(attachListener)
-        draggableView?.visibility = View.VISIBLE
-        draggableView = null
-        draggedTaskId = null
+        dropSession?.activeTarget?.onDragEnded()
+        dragSession?.draggableView?.let { draggableView ->
+            draggableView.removeOnAttachStateChangeListener(attachListener)
+            draggableView.visibility = View.VISIBLE
+        }
+        dragSession = null
+        dropSession = null
         recentsView.setOnDragListener(null)
     }
+
+    /** Encapsulates source-specific state of an ongoing drag session. */
+    private data class DragSession(
+        val draggableView: View,
+        val taskId: Int,
+        val sourceView: DragSource,
+    )
+
+    /** Encapsulates target hover/drop state on the receiving display controller. */
+    private data class DropSession(
+        var activeTarget: DropTarget? = null,
+        var lastActiveTarget: DropTarget? = null,
+        var dropTarget: DropTarget? = null,
+    )
 
     /** Custom Shadow Builder that handles precise window-relative touch offsets. */
     private class DesktopTaskDragShadowBuilder(view: View, private val localTouchPoint: PointF) :
@@ -226,16 +259,25 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
     /** Interface for views that can receive dropped tasks. */
     interface DropTarget {
         /** Called immediately when a drag enters the target's bounds. */
-        fun onDragEntered()
+        fun onDragEntered() {}
 
         /** Called when a drag has hovered over the target's bounds for a delay. */
-        fun onDragHovered()
+        fun onDragHovered() {}
 
         /** Called when a drag exits the target's bounds. */
-        fun onDragExited()
+        fun onDragExited() {}
 
         /** Called when a drag ends. */
-        fun onDragEnded()
+        fun onDragEnded() {}
+
+        /** Called when a task is dropped onto this target. */
+        fun onDrop(taskId: Int) {}
+    }
+
+    /** Interface for views that act as the source container of a dragged task. */
+    interface DragSource {
+        /** Called when a task has been removed from this source container due to a drop. */
+        fun onTaskRemoved(taskId: Int) {}
     }
 
     /** Dagger assisted factory for creating [TaskViewDragController]. */
