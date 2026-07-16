@@ -1468,8 +1468,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         applyState(duration, /* postApplyAction = */ null);
     }
 
-    private void applyState(long duration, @Nullable Runnable postApplyAction) {
+    private void updateTaskbarAutostashEligibility() {
+        mTaskbarUiState.setShouldAllowTaskbarToAutoStash(shouldAllowTaskbarToAutoStash());
+    }
 
+    private void applyState(long duration, @Nullable Runnable postApplyAction) {
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             if (postApplyAction != null) {
@@ -1484,7 +1487,6 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     public void applyState(long duration, long startDelay) {
-
         Animator animator = createApplyStateAnimator(duration);
         if (animator != null) {
             animator.setStartDelay(startDelay);
@@ -1498,6 +1500,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     @Nullable
     public Animator createApplyStateAnimator(long duration) {
+        updateTaskbarAutostashEligibility();
         if (mActivity.isPhoneMode()) {
             return null;
         }
