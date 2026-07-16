@@ -122,6 +122,11 @@ class TaskbarUnitTestRule(
                 try {
                     base.evaluate()
                 } finally {
+                    runOnTaskbarUiThreadSync {
+                        taskbarManager.currentActivityContext?.dragLayer?.let { dragLayer ->
+                            dragLayer.handler?.removeCallbacksAndMessages(null)
+                        }
+                    }
                     cleanup.complete()
                     runOnTaskbarUiThreadSync {}
                     PhysicsAnimatorTestUtils.tearDown()
