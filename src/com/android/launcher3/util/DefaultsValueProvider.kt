@@ -17,6 +17,7 @@
 package com.android.launcher3.util
 
 import android.content.Context
+import android.content.res.Resources
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -44,6 +45,9 @@ interface DefaultsValueProvider {
 
     /** Returns whether the device is currently in desktop mode. */
     val isOnDesktop: Boolean
+
+    /** Returns whether the desktop launcher should be forced into landscape mode. */
+    val forceDesktopForLandscape: Boolean
 
     /** Returns whether we should animate the popup menu. */
     val animatePopupMenu: Boolean
@@ -79,4 +83,13 @@ constructor(protected val displayController: DisplayController) : DefaultsValueP
 
     override val workspaceItemsLabelAlwaysVisible: Boolean
         get() = isOnDesktop
+
+    override val forceDesktopForLandscape: Boolean
+        get() {
+            if (!isOnDesktop) return false
+            val forceLandscapeResId =
+                Resources.getSystem()
+                    .getIdentifier("config_desktopForceLauncherLandscape", "bool", "android")
+            return forceLandscapeResId != 0 && Resources.getSystem().getBoolean(forceLandscapeResId)
+        }
 }
