@@ -586,7 +586,7 @@ constructor(
     lateinit var lightweightBackgroundDispatcher: CoroutineDispatcher
     @Inject @Ui lateinit var mainDispatcher: CoroutineDispatcher
     @Inject lateinit var coroutineScope: CoroutineScope
-    private val coroutineJobs = mutableListOf<Job>()
+    protected val coroutineJobs = mutableListOf<Job>()
     private var taskDismissButton: FrameLayout? = null
     private var taskDismissButtonAnimator: ObjectAnimator? = null
     private var taskDismissButtonEnabled: Boolean = false
@@ -1080,22 +1080,24 @@ constructor(
                 }
             }
 
-            taskContainers.forEach { container ->
-                container.onBind()
-                container.taskContentView.apply {
-                    if (!enableRectMaximizedWindows()) {
-                        cornerRadius = thumbnailFullscreenParams.currentCornerRadius
-                        taskCornerRadius = thumbnailFullscreenParams.taskCornerRadius
-                    }
-                    doOnSizeChange { width, height ->
-                        updateThumbnailValidity(container)
-                        val thumbnailPosition = updateThumbnailMatrix(container, width, height)
-                        container.refreshOverlay(thumbnailPosition)
-                    }
-                }
-            }
+            taskContainers.forEach { bindTaskContainer(it) }
             setOrientationState(orientedState)
         }
+
+    protected fun bindTaskContainer(container: TaskContainer) {
+        container.onBind()
+        container.taskContentView.apply {
+            if (!enableRectMaximizedWindows()) {
+                cornerRadius = thumbnailFullscreenParams.currentCornerRadius
+                taskCornerRadius = thumbnailFullscreenParams.taskCornerRadius
+            }
+            doOnSizeChange { width, height ->
+                updateThumbnailValidity(container)
+                val thumbnailPosition = updateThumbnailMatrix(container, width, height)
+                container.refreshOverlay(thumbnailPosition)
+            }
+        }
+    }
 
     override fun onUnbind() {
         if (enableImprovedRecentsLifecycle()) {
@@ -1183,9 +1185,16 @@ constructor(
         }
 
     protected open fun setThumbnailOrientation(orientationState: RecentsOrientedState) {
-        taskContainers.forEach {
-            it.overlay.updateOrientationState(orientationState)
-            it.onTaskViewDisplayConfigChanged()
+        taskContainers.forEach { setThumbnailOrientation(it, orientationState) }
+    }
+
+    protected fun setThumbnailOrientation(
+        container: TaskContainer,
+        orientationState: RecentsOrientedState,
+    ) {
+        container.apply {
+            overlay.updateOrientationState(orientationState)
+            onTaskViewDisplayConfigChanged()
         }
     }
 
@@ -1805,7 +1814,7 @@ constructor(
             SETTLED_PROGRESS_FAST_OUT_INTERPOLATOR.getInterpolation(1 - fullscreenProgress)
     }
 
-    protected open fun updateFullscreenParams() {
+    open fun updateFullscreenParams() {
         if (!enableRectMaximizedWindows()) {
             updateFullscreenParams(thumbnailFullscreenParams)
         }

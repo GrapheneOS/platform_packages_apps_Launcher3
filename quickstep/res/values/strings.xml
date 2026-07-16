@@ -36,6 +36,8 @@
 
     <!-- Title and content description for Desktop tile in Recents screen that contains apps opened inside desktop windowing mode [CHAR LIMIT=NONE] -->
     <string name="recent_task_desktop">Desktop</string>
+    <!-- Toast message shown when moving a task between desktop cards fails [CHAR LIMIT=NONE] -->
+    <string name="desktop_move_task_failed">Failed to move Task</string>
 
     <!-- Recents: The empty recents string. [CHAR LIMIT=NONE] -->
     <string name="recents_empty_message">No recent items</string>

@@ -5523,10 +5523,11 @@ public abstract class RecentsView<
     }
 
     /**
-     * Starts dragging a task from Overview.
+     * Starts dragging a task from Overview with source view.
      */
-    public void startTaskDrag(@NonNull Task task, @NonNull View taskContentView) {
-        mUtils.startTaskDrag(task, taskContentView);
+    public void startTaskDrag(@NonNull Task task, @NonNull View taskContentView,
+            @NonNull TaskViewDragController.DragSource sourceView) {
+        mUtils.startTaskDrag(task, taskContentView, sourceView);
     }
 
     /** Returns the last initial touch down position in RecentsView coordinates. */
