@@ -144,8 +144,14 @@ fun WorkspaceOrganizer(
             if (state) 1f else 0f
         }
 
-    SideEffect {
-        onTransitionProgress(entryProgress)
+    SideEffect { onTransitionProgress(entryProgress) }
+
+    val organizerChromeAlpha = {
+        if (entryProgress < ORGANIZER_CHROME_FADE_START_PROGRESS) {
+            0f
+        } else {
+            (entryProgress - ORGANIZER_CHROME_FADE_START_PROGRESS) / ORGANIZER_CHROME_FADE_DURATION
+        }
     }
 
     Scaffold(
@@ -158,17 +164,24 @@ fun WorkspaceOrganizer(
             },
         floatingActionButton = {
             if (uiState.pages.size > 1) {
-                FloatingMenu(
-                    pages = uiState.pages,
-                    selectedPageId = uiState.selectedPageId,
-                    onMoveSelectedWorkspacePage = onMoveSelectedWorkspacePage,
-                    onRemoveSelectedWorkspacePage = { showDeleteDialog = true },
-                )
+                Box(modifier = Modifier.graphicsLayer { alpha = organizerChromeAlpha() }) {
+                    FloatingMenu(
+                        pages = uiState.pages,
+                        selectedPageId = uiState.selectedPageId,
+                        onMoveSelectedWorkspacePage = onMoveSelectedWorkspacePage,
+                        onRemoveSelectedWorkspacePage = { showDeleteDialog = true },
+                    )
+                }
             }
         },
         floatingActionButtonPosition = FabPosition.Center,
         topBar = {
-            Box(modifier = Modifier.fillMaxWidth().background(topBarBackgroundColor)) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth().background(topBarBackgroundColor).graphicsLayer {
+                        alpha = organizerChromeAlpha()
+                    }
+            ) {
                 CenterAlignedTopAppBar(
                     modifier =
                         Modifier.padding(
@@ -199,6 +212,7 @@ fun WorkspaceOrganizer(
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
             progress = { entryProgress },
+            organizerChromeAlpha = organizerChromeAlpha,
         )
     }
 
@@ -224,6 +238,7 @@ private fun WorkspaceOrganizerContent(
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
     progress: () -> Float,
+    organizerChromeAlpha: () -> Float,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -281,6 +296,7 @@ private fun WorkspaceOrganizerContent(
                     onLoadBitmap = { onLoadPageBitmap(item.pageId) },
                     onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
                     onClick = { onSelectPage(item.pageId) },
+                    organizerChromeAlpha = organizerChromeAlpha,
                     modifier =
                         Modifier.carouselToGridTransition(
                                 index = index,
@@ -315,6 +331,7 @@ private fun WorkspaceOrganizerContent(
             item {
                 WorkspaceOrganizerAddPage(
                     progress = progress,
+                    organizerChromeAlpha = organizerChromeAlpha,
                     onAddClick = onNavigateToSpaceCreator,
                 )
             }
@@ -396,12 +413,13 @@ fun LazyGridItemScope.reorderableItem(
 
 /** Consolidates layout and visual styling for a workspace page container. */
 private fun Modifier.workspacePageContainer(
-    backgroundColor: Color = WorkspaceOrganizerDimens.workspacePageBackgroundColor
+    backgroundColor: Color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
+    organizerChromeAlpha: () -> Float = { 1f },
 ) =
     this.width(WorkspaceOrganizerDimens.workspacePageWidth)
         .height(WorkspaceOrganizerDimens.workspacePageHeight)
         .background(
-            color = backgroundColor,
+            color = backgroundColor.copy(alpha = backgroundColor.alpha * organizerChromeAlpha()),
             shape = RoundedCornerShape(size = WorkspaceOrganizerDimens.workspaceCornerSize),
         )
 
@@ -412,6 +430,7 @@ private fun Modifier.selectionBorder(
     borderWidth: Dp,
     gap: Dp,
     cornerRadius: Dp,
+    organizerChromeAlpha: () -> Float = { 1f },
 ): Modifier =
     if (isSelected) {
         this.drawBehind {
@@ -419,7 +438,7 @@ private fun Modifier.selectionBorder(
             val outerCornerRadiusPx = (cornerRadius + borderWidth + gap).toPx()
 
             drawRoundRect(
-                color = borderColor,
+                color = borderColor.copy(alpha = borderColor.alpha * organizerChromeAlpha()),
                 topLeft = Offset(-borderAndGapPx, -borderAndGapPx),
                 size = Size(size.width + borderAndGapPx * 2, size.height + borderAndGapPx * 2),
                 style = Stroke(width = borderWidth.toPx()),
@@ -438,6 +457,7 @@ private fun WorkspaceOrganizerPage(
     onLoadBitmap: () -> Unit,
     onUnloadBitmap: () -> Unit,
     onClick: () -> Unit,
+    organizerChromeAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -455,13 +475,19 @@ private fun WorkspaceOrganizerPage(
                             WorkspaceOrganizerDimens.workspacePageBackgroundColor
                         } else {
                             Color.Transparent
-                        }
+                        },
+                    organizerChromeAlpha = organizerChromeAlpha,
                 )
                 .then(
                     if (!isSelectable) {
                         Modifier.border(
                             width = 1.dp,
-                            color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
+                            color =
+                                WorkspaceOrganizerDimens.workspacePageBackgroundColor.copy(
+                                    alpha =
+                                        WorkspaceOrganizerDimens.workspacePageBackgroundColor
+                                            .alpha * organizerChromeAlpha()
+                                ),
                             shape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize),
                         )
                     } else {
@@ -474,6 +500,7 @@ private fun WorkspaceOrganizerPage(
                     borderWidth = 3.dp,
                     gap = 2.dp,
                     cornerRadius = WorkspaceOrganizerDimens.workspaceCornerSize,
+                    organizerChromeAlpha = organizerChromeAlpha,
                 )
                 .then(
                     if (isSelectable) {
@@ -500,22 +527,21 @@ private fun WorkspaceOrganizerPage(
 }
 
 @Composable
-private fun WorkspaceOrganizerAddPage(progress: () -> Float, onAddClick: () -> Unit) {
+private fun WorkspaceOrganizerAddPage(
+    progress: () -> Float,
+    organizerChromeAlpha: () -> Float,
+    onAddClick: () -> Unit,
+) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier.graphicsLayer {
                     val currentProgress = progress()
-                    alpha =
-                        if (currentProgress > ADD_PAGE_FADE_IN_START_PROGRESS) {
-                            (currentProgress - ADD_PAGE_FADE_IN_START_PROGRESS) /
-                                ADD_PAGE_FADE_IN_DURATION
-                        } else {
-                            0f
-                        }
+                    alpha = currentProgress
                 }
                 .workspacePageContainer(
-                    backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor
+                    backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor,
+                    organizerChromeAlpha = organizerChromeAlpha,
                 )
                 .clickable { onAddClick() },
     ) {
@@ -819,21 +845,9 @@ fun Modifier.carouselToGridTransition(
         val translationY = targetCenterY - slotCenterY
 
         // 5. Alpha curve calculations
-        // The focused page remains opaque (1f) throughout. Other pages fade out quickly during
-        // the initial stage, and fade in slowly at the end when the grid takes shape.
-        val alpha =
-            if (index == currentFocusedPageIndex) {
-                1f
-            } else {
-                if (currentProgress < NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS) {
-                    1f - (currentProgress / NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS)
-                } else if (currentProgress < NON_FOCUS_PAGE_FADE_IN_START_PROGRESS) {
-                    0f
-                } else {
-                    (currentProgress - NON_FOCUS_PAGE_FADE_IN_START_PROGRESS) /
-                        NON_FOCUS_PAGE_FADE_IN_DURATION
-                }
-            }
+        // The selected page remains opaque throughout the entry animation.
+        // Non-selected pages fade in 0% to 100% linearly over the entire transition duration
+        val alpha = if (index == currentFocusedPageIndex) 1f else currentProgress
 
         this.scaleX = targetScaleX
         this.scaleY = targetScaleY
@@ -865,8 +879,5 @@ private fun <T> organizerSpringSpec(): SpringSpec<T> =
 
 private const val MIN_SCALE = 0.95f
 private const val SCALE_RANGE = 0.05f
-private const val ADD_PAGE_FADE_IN_START_PROGRESS = 0.70f
-private const val ADD_PAGE_FADE_IN_DURATION = 0.30f
-private const val NON_FOCUS_PAGE_FADE_OUT_END_PROGRESS = 0.30f
-private const val NON_FOCUS_PAGE_FADE_IN_START_PROGRESS = 0.70f
-private const val NON_FOCUS_PAGE_FADE_IN_DURATION = 0.30f
+private const val ORGANIZER_CHROME_FADE_START_PROGRESS = 0.70f
+private const val ORGANIZER_CHROME_FADE_DURATION = 0.30f

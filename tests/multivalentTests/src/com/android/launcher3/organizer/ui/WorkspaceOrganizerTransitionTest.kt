@@ -127,13 +127,7 @@ class WorkspaceOrganizerTransitionTest(
 
     private fun getExpectedAlpha(index: Int, focusedPageIndex: Int, progress: Float): Float {
         if (index == focusedPageIndex) return 1f
-        return if (progress < 0.30f) {
-            1f - (progress / 0.30f)
-        } else if (progress < 0.70f) {
-            0f
-        } else {
-            (progress - 0.70f) / 0.30f
-        }
+        return progress
     }
 
     private fun lerp(start: Float, stop: Float, fraction: Float): Float {
