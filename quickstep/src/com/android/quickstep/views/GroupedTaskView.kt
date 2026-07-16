@@ -106,8 +106,8 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             ?.inflate()
     }
 
-    override fun onRecycle() {
-        super.onRecycle()
+    override fun onUnbind() {
+        super.onUnbind()
         splitBoundsConfig = null
     }
 

@@ -477,8 +477,8 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         hoverBorderVisible = false
     }
 
-    override fun onRecycle() {
-        super.onRecycle()
+    override fun onUnbind() {
+        super.onUnbind()
         explodeProgress = 0.0f
         if (enableRecentsTransitionTuning()) {
             desktopBackgroundAlpha = 1f
