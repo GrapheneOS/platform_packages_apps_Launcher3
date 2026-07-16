@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * ViewModel used for [com.android.quickstep.views.TaskView],
@@ -68,7 +69,7 @@ constructor(
     private val getThumbnailPositionUseCase: GetThumbnailPositionUseCase,
     private val getDesktopTaskLayoutStateUseCase: GetDesktopTaskLayoutStateUseCase,
     @LightweightBackground(LightweightBackgroundPriority.UI)
-    lightweightBackgroundDispatcher: CoroutineDispatcher,
+    private val lightweightBackgroundDispatcher: CoroutineDispatcher,
 ) {
     private lateinit var taskViewType: TaskViewType
     private val taskIds = MutableStateFlow(emptySet<Int>())
@@ -214,7 +215,9 @@ constructor(
     }
 
     /** Asynchronously queries the [Task] associated with [taskId] from [RecentTasksRepository]. */
-    suspend fun getTaskById(taskId: Int): Task? = getTaskByIdUseCase(taskId)
+    suspend fun getTaskById(taskId: Int): Task? = withContext(lightweightBackgroundDispatcher){
+         getTaskByIdUseCase(taskId)
+    }
 
     private fun mapToTaskTile(
         tasks: List<TaskData>,

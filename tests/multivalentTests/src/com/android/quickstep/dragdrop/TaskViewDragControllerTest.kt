@@ -28,12 +28,14 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.DragEvent
 import android.view.View
+import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Alarm
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.util.TaskKeyUtil.createTaskKey
 import com.android.launcher3.views.BaseDragLayer
+import com.android.quickstep.dragdrop.TaskViewDragController.Companion.MIME_TYPE
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.systemui.shared.recents.model.Task
@@ -43,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -63,6 +66,7 @@ class TaskViewDragControllerTest {
     private val taskKey = createTaskKey(1)
     private val task = Task(taskKey).apply { titleDescription = "Test Task" }
     private val taskContentView: View = mock()
+    private val dragSource: TaskViewDragController.DragSource = mock()
     private val clipDescription: ClipDescription = mock()
     private lateinit var hoverAlarm: Alarm
     private lateinit var controller: TaskViewDragController
@@ -86,7 +90,7 @@ class TaskViewDragControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun startDrag_flagEnabled_initiatesDrag() {
-        controller.startDrag(task, taskContentView)
+        controller.startDrag(task, taskContentView, dragSource)
 
         val clipDataCaptor = argumentCaptor<ClipData>()
         verify(taskContentView)
@@ -113,7 +117,7 @@ class TaskViewDragControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun onDrag_actionDragEnded_restoresVisibility() {
-        controller.startDrag(task, taskContentView)
+        controller.startDrag(task, taskContentView, dragSource)
 
         val dragEvent = mock<DragEvent> { on { action } doReturn DragEvent.ACTION_DRAG_ENDED }
 
@@ -151,6 +155,7 @@ class TaskViewDragControllerTest {
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun onDrag_alarmTriggered_callsOnDragHovered() {
         val dropTarget: TestDropTarget = mock()
+        controller.startDrag(task, taskContentView, dragSource)
         val dragEvent = mock<DragEvent> { on { action } doReturn DragEvent.ACTION_DRAG_ENTERED }
         controller.onDrag(dropTarget, dragEvent)
 
@@ -163,6 +168,7 @@ class TaskViewDragControllerTest {
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun onDrag_actionDragExited_dropTarget_cancelsAlarmAndCallsOnDragExited() {
         val dropTarget: TestDropTarget = mock()
+        controller.startDrag(task, taskContentView, dragSource)
         val enterEvent = mock<DragEvent> { on { action } doReturn DragEvent.ACTION_DRAG_ENTERED }
         controller.onDrag(dropTarget, enterEvent)
         assertThat(hoverAlarm.alarmPending()).isTrue()
@@ -178,8 +184,8 @@ class TaskViewDragControllerTest {
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun startDrag_alreadyInProgress_doesNotStartSecondDrag() {
         val secondView: View = mock()
-        controller.startDrag(task, taskContentView)
-        controller.startDrag(task, secondView)
+        controller.startDrag(task, taskContentView, dragSource)
+        controller.startDrag(task, secondView, dragSource)
 
         verify(secondView, never()).setVisibility(eq(View.INVISIBLE))
         verify(secondView, never()).startDragAndDrop(any(), any(), any(), any())
@@ -192,7 +198,7 @@ class TaskViewDragControllerTest {
         whenever(taskContentView.width).thenReturn(200)
         whenever(taskContentView.height).thenReturn(200)
 
-        controller.startDrag(task, taskContentView)
+        controller.startDrag(task, taskContentView, dragSource)
 
         verify(taskContentView).setVisibility(View.INVISIBLE)
     }
@@ -200,7 +206,7 @@ class TaskViewDragControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun onViewDetachedFromWindow_callsResetAndRestoresVisibility() {
-        controller.startDrag(task, taskContentView)
+        controller.startDrag(task, taskContentView, dragSource)
 
         val captor = argumentCaptor<View.OnAttachStateChangeListener>()
         verify(taskContentView).addOnAttachStateChangeListener(captor.capture())
@@ -257,6 +263,7 @@ class TaskViewDragControllerTest {
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
     fun onDrag_actionDragEnded_clearsActiveTargetAndCallsOnDragEnded() {
         val dropTarget: TestDropTarget = mock()
+        controller.startDrag(task, taskContentView, dragSource)
         val enterEvent = mock<DragEvent> { on { action } doReturn DragEvent.ACTION_DRAG_ENTERED }
         controller.onDrag(dropTarget, enterEvent)
 
@@ -269,21 +276,28 @@ class TaskViewDragControllerTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
-    fun onDrag_actionDragEnded_fallbackToClipDataIntentTaskId() {
+    fun getTaskIdFromClipData_returnsExtraTaskId() {
         val intent = Intent().apply { putExtra(Intent.EXTRA_TASK_ID, 123) }
         val clipData = ClipData(clipDescription, ClipData.Item(intent))
         val dragEvent =
             mock<DragEvent> {
-                on { action } doReturn DragEvent.ACTION_DRAG_ENDED
+                on { action } doReturn DragEvent.ACTION_DROP
                 on { this.clipData } doReturn clipData
             }
 
-        assertThat(controller.getDraggedTaskId(dragEvent)).isEqualTo(123)
+        assertThat(controller.getTaskIdFromClipData(dragEvent)).isEqualTo(123)
+    }
 
-        val result = controller.onDrag(taskContentView, dragEvent)
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun getTaskIdFromLocalState_returnsTaskKeyId() {
+        val dragEvent =
+            mock<DragEvent> {
+                on { action } doReturn DragEvent.ACTION_DRAG_ENDED
+                on { localState } doReturn task
+            }
 
-        assertThat(result).isTrue()
-        verify(recentsView).setOnDragListener(null)
+        assertThat(controller.getTaskIdFromLocalState(dragEvent)).isEqualTo(task.key.id)
     }
 
     @Test
@@ -304,7 +318,82 @@ class TaskViewDragControllerTest {
         verify(recentsView, never()).setOnDragListener(null)
     }
 
-    private abstract class TestDropTarget : View(null), TaskViewDragController.DropTarget
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun onDrag_actionDrop_withValidTaskIdAndDifferentTarget_callsOnDrop() {
+        val dropTarget: TestDropTarget = mock()
+        hoverAlarm.setAlarm(100L)
+        val intent = Intent().apply { putExtra(Intent.EXTRA_TASK_ID, task.key.id) }
+        val clipData = ClipData(ClipDescription("task", arrayOf(MIME_TYPE)), ClipData.Item(intent))
+        val dragEvent =
+            mock<DragEvent> {
+                on { action } doReturn DragEvent.ACTION_DROP
+                on { getClipData() } doReturn clipData
+            }
+
+        val result = controller.onDrag(dropTarget, dragEvent)
+
+        assertThat(result).isTrue()
+        assertThat(hoverAlarm.alarmPending()).isFalse()
+        verify(dropTarget).onDrop(task.key.id)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun onDrag_actionDrop_withValidTaskIdAndSameTarget_doesNotCallOnDrop() {
+        val dropTarget: TestDropTarget = mock()
+        whenever(taskContentView.parent).thenReturn(dropTarget)
+        controller.startDrag(task, taskContentView, sourceView = dropTarget)
+        hoverAlarm.setAlarm(100L)
+        val intent = Intent().apply { putExtra(Intent.EXTRA_TASK_ID, task.key.id) }
+        val clipData = ClipData(ClipDescription("task", arrayOf(MIME_TYPE)), ClipData.Item(intent))
+        val dragEvent =
+            mock<DragEvent> {
+                on { action } doReturn DragEvent.ACTION_DROP
+                on { getClipData() } doReturn clipData
+            }
+
+        val result = controller.onDrag(dropTarget, dragEvent)
+
+        assertThat(result).isTrue()
+        assertThat(hoverAlarm.alarmPending()).isFalse()
+        verify(dropTarget, never()).onDrop(any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun onDrag_actionDrop_withInvalidTaskId_returnsFalse() {
+        val dropTarget: TestDropTarget = mock()
+        val dragEvent = mock<DragEvent> { on { action } doReturn DragEvent.ACTION_DROP }
+
+        val result = controller.onDrag(dropTarget, dragEvent)
+
+        assertThat(result).isFalse()
+        verify(dropTarget, never()).onDrop(any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun cancelDrag_whenDragging_cancelsDragAndRestoresVisibility() {
+        controller.startDrag(task, taskContentView, dragSource)
+
+        controller.cancelDrag()
+
+        verify(taskContentView).cancelDragAndDrop()
+        verify(taskContentView).setVisibility(View.VISIBLE)
+        verify(recentsView).setOnDragListener(null)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun cancelDrag_whenNotDragging_doesNothing() {
+        controller.cancelDrag()
+
+        verify(taskContentView, never()).cancelDragAndDrop()
+    }
+
+    private abstract class TestDropTarget(context: Context) :
+        FrameLayout(context), TaskViewDragController.DropTarget, TaskViewDragController.DragSource
 
     private abstract class TestRecentsViewContainer : Context(), RecentsViewContainer
 }

@@ -63,6 +63,7 @@ import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager
+import com.android.quickstep.dragdrop.TaskViewDragController
 import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
@@ -1116,13 +1117,17 @@ constructor(
             recentsView.sideTaskLaunchCallback?.isDestroyed == false ||
             launchingTaskView != null
 
-    fun startTaskDrag(task: Task, taskContentView: View) {
+    fun startTaskDrag(
+        task: Task,
+        taskContentView: View,
+        sourceView: TaskViewDragController.DragSource,
+    ) {
         with(recentsView) {
             val dragController = taskViewDragController ?: return
             if (!isAttachedToWindow) return
             switchToScreenshot {
                 finishRecentsAnimation(true /* toHome */, false /* shouldPip */) {
-                    dragController.startDrag(task, taskContentView)
+                    dragController.startDrag(task, taskContentView, sourceView)
                 }
             }
         }
