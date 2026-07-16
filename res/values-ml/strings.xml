@@ -28,8 +28,7 @@
     <string name="shortcut_not_available" msgid="2536503539825726397">"കുറുക്കുവഴി ലഭ്യമല്ല"</string>
     <string name="home_screen" msgid="5629429142036709174">"ഹോം"</string>
     <string name="set_default_home_app" msgid="5808906607627586381">"ക്രമീകരണത്തിൽ <xliff:g id="LAUNCHER_NAME">%1$s</xliff:g> എന്നത് ഡിഫോൾട്ട് ഹോം ആപ്പായി സജ്ജീകരിക്കുക"</string>
-    <!-- no translation found for create_a_custom_widget (1320948418532661554) -->
-    <skip />
+    <string name="create_a_custom_widget" msgid="1320948418532661554">"ഒരു ഇഷ്ടാനുസൃത വിജറ്റ് സൃഷ്ടിക്കുക"</string>
     <string name="recent_task_option_split_screen" msgid="6690461455618725183">"സ്‌ക്രീൻ വിഭജന മോഡ്"</string>
     <string name="recent_task_option_aspect_ratio" msgid="7008605516391096989">"വീക്ഷണ അനുപാതം മാറ്റുക"</string>
     <string name="split_app_info_accessibility" msgid="5475288491241414932">"%1$s എന്നതിന്റെ ആപ്പ് വിവരങ്ങൾ"</string>
@@ -302,12 +301,10 @@
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ഫോൾഡറിന്റെ പേര് മാറ്റുക"</string>
     <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"പേരിന്റെ തുടക്കത്തിൽ . ഉള്ള ഫയലുകൾ മറച്ചിരിക്കുന്നു"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}other{ഒരേ സമയം #-ൽ ഫയലുകളിൽ കൂടുതൽ വലിച്ചിടാനാകില്ല}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_destination (6324604664589280359) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_destination" msgid="6324604664589280359">"ചില ഫയലുകൾ ഹോം സ്ക്രീനിലേക്ക് വലിച്ചിടാനാകുന്നില്ല"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"നിങ്ങളുടെ ഉപകരണത്തിലുള്ള ഫയലുകൾ മാത്രമേ ഹോം സ്ക്രീനിലേക്ക് വലിച്ചിടാനാകൂ"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ഒരേ സമയം # ഫയലിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}other{ഒരേ സമയം # ഫയലുകളിൽ കൂടുതൽ ഒട്ടിക്കാനാകില്ല}}"</string>
-    <!-- no translation found for home_screen_files_paste_unsupported_destination (6121582752083735573) -->
-    <skip />
+    <string name="home_screen_files_paste_unsupported_destination" msgid="6121582752083735573">"ചില ഫയലുകൾ ഹോം സ്ക്രീനിൽ പേസ്റ്റ് ചെയ്യാനാകുന്നില്ല"</string>
     <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"കൂടുതൽ ഫയലുകൾ ഹോം സ്ക്രീനിൽ കാണിക്കാനാകില്ല"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"എന്തോ കുഴപ്പമുണ്ടായി"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"സ്ക്രീൻ സൃഷ്ടിക്കുക"</string>

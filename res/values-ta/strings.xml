@@ -28,8 +28,7 @@
     <string name="shortcut_not_available" msgid="2536503539825726397">"ஷார்ட்கட் இல்லை"</string>
     <string name="home_screen" msgid="5629429142036709174">"முகப்பு"</string>
     <string name="set_default_home_app" msgid="5808906607627586381">"அமைப்புகளில் <xliff:g id="LAUNCHER_NAME">%1$s</xliff:g> என்பதை இயல்பு முகப்பு ஆப்ஸாக அமையுங்கள்"</string>
-    <!-- no translation found for create_a_custom_widget (1320948418532661554) -->
-    <skip />
+    <string name="create_a_custom_widget" msgid="1320948418532661554">"பிரத்தியேக விட்ஜெட்டை உருவாக்குதல்"</string>
     <string name="recent_task_option_split_screen" msgid="6690461455618725183">"திரைப் பிரிப்பு"</string>
     <string name="recent_task_option_aspect_ratio" msgid="7008605516391096989">"தோற்ற விகிதத்தை மாற்று"</string>
     <string name="split_app_info_accessibility" msgid="5475288491241414932">"%1$sக்கான ஆப்ஸ் தகவல்கள்"</string>
@@ -302,12 +301,10 @@
     <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"ஃபோல்டர் பெயரை மாற்றுதல்"</string>
     <string name="home_screen_files_rename_dialog_warning_hidden_file" msgid="5042662033890429193">"பெயரின் தொடக்கத்தில் புள்ளியை (.) கொண்டுள்ள ஃபைல்கள் மறைக்கப்படும்"</string>
     <string name="home_screen_files_drag_and_drop_max_batch_size_exceeded" msgid="189382688425440662">"{count,plural, =1{ஒரே நேரத்தில் # ஃபைலுக்கு மேல் இழுக்க முடியாது}other{ஒரே நேரத்தில் # ஃபைல்களுக்கு மேல் இழுக்க முடியாது}}"</string>
-    <!-- no translation found for home_screen_files_drag_and_drop_unsupported_destination (6324604664589280359) -->
-    <skip />
+    <string name="home_screen_files_drag_and_drop_unsupported_destination" msgid="6324604664589280359">"சில ஃபைல்களை முகப்புத் திரைக்கு இழுக்க முடியவில்லை"</string>
     <string name="home_screen_files_drag_and_drop_unsupported_source" msgid="5097361195965192656">"உங்கள் சாதனத்தில் உள்ள ஃபைல்களை மட்டுமே முகப்புத் திரைக்கு இழுக்க முடியும்"</string>
     <string name="home_screen_files_paste_max_batch_size_exceeded" msgid="7440426915936264227">"{count,plural, =1{ஒரே நேரத்தில் # ஃபைலுக்கு மேல் ஒட்ட முடியாது}other{ஒரே நேரத்தில் # ஃபைல்களுக்கு மேல் ஒட்ட முடியாது}}"</string>
-    <!-- no translation found for home_screen_files_paste_unsupported_destination (6121582752083735573) -->
-    <skip />
+    <string name="home_screen_files_paste_unsupported_destination" msgid="6121582752083735573">"சில ஃபைல்களை முகப்புத் திரையில் ஒட்ட முடியவில்லை"</string>
     <string name="home_screen_files_max_item_count_exceeded" msgid="8522012527005198607">"முகப்புத் திரையில் கூடுதல் ஃபைல்களைக் காட்ட முடியாது"</string>
     <string name="something_went_wrong" msgid="1492883246069060632">"ஏதோ தவறாகிவிட்டது"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"திரையை உருவாக்குதல்"</string>
