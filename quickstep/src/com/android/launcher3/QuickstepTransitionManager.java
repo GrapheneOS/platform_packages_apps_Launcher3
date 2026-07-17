@@ -2076,12 +2076,12 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         boolean playWorkspaceReveal = true;
         boolean skipAllAppsScale = false;
         boolean hadFallbackAnimation = false;
-        boolean startedScalingWorkspaceReveal = false;
+        boolean replacedCurrentAnimation = false;
 
         if (Flags.fallbackRevealAnimation()) {
             if (mFallbackRevealAnimation != null) {
                 mLauncher.getStateManager().cancelAnimation();
-                hadFallbackAnimation = true;
+                replacedCurrentAnimation = true;
                 mFallbackRevealAnimation = null;
             }
         }
@@ -2097,13 +2097,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 // layout bounds.
                 skipAllAppsScale = true;
             } else {
+                if (mLauncher.getStateManager().isInTransition()) {
+                    replacedCurrentAnimation = true;
+                }
                 anim.play(
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
                                 rectFSpringAnim.getTargetRect(), true /* startImmenint */,
                                 !fromPredictiveBack /* playAlphaReveal */,
                                 true /* playBlur */).getAnimators());
-                startedScalingWorkspaceReveal = true;
-
                 // We play StaggeredWorkspaceAnim as a part of the closing window animation.
                 playWorkspaceReveal = false;
             }
@@ -2114,13 +2115,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         // If the running state animation has potentially been canceled, register the new animation
         // as a launcher state transition animation to ensure that any previously registered state
         // animation success callback get run eventually.
-        boolean replacedCurrentAnimation = false;
-        if (hadFallbackAnimation || startedScalingWorkspaceReveal) {
+        // Note that for predictive back, the animation will be reset as current transition
+        // animation when the `AnimationBackState` starts.
+        if (replacedCurrentAnimation && !fromPredictiveBack) {
             mLauncher.getStateManager().setCurrentAnimation(anim, NORMAL);
-            replacedCurrentAnimation = true;
         }
 
-        if (hadFallbackAnimation) {
+        if (Flags.fallbackRevealAnimation()) {
             mIsLauncherAnimating = true;
         }
 
@@ -2186,7 +2187,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         }
 
-        return new AnimatorBackState(rectFSpringAnim, anim);
+        return new AnimatorBackState(rectFSpringAnim, anim, replacedCurrentAnimation);
     }
 
     /** Get animation duration for taskbar for going to home. */
