@@ -28,6 +28,7 @@ import com.android.launcher3.dagger.PerDisplaySingleton
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.testing.shared.ResourceUtils
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.NavigationMode.NO_BUTTON
 import com.android.launcher3.util.NavigationMode.THREE_BUTTONS
@@ -52,6 +53,11 @@ constructor(
     val hasBubbles = false
     val hasNavButtons: Boolean
         get() = displayInfo?.navigationMode == THREE_BUTTONS
+
+    val imeDrawsImeNavBar: Boolean
+        get() =
+            isPrimaryDisplay &&
+                ResourceUtils.getBoolByName("config_imeDrawsImeNavBar", context.resources, false)
 
     val isRecentsEnabled: Boolean
         get() = enableRecentsInTaskbar()
