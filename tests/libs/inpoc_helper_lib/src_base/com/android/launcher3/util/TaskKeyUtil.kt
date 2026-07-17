@@ -29,7 +29,8 @@ object TaskKeyUtil {
     fun createTaskKey(
         taskId: Int,
         windowingMode: Int = 0,
-        intent: Intent = Intent(),
+        intent: Intent =
+            Intent(Intent.ACTION_MAIN).setComponent(ComponentName("test.pkg", "test.cls")),
         sourceComponent: ComponentName = ComponentName("", ""),
         userId: Int = 0,
         lastActiveTime: Long = 0L,

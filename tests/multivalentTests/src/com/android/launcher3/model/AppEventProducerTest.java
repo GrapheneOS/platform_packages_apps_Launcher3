@@ -32,6 +32,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.model.data.AppInfo;
+import com.android.launcher3.util.AppInfoTestUtils;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.UserIconInfo;
 import com.android.launcher3.util.rule.MockUsersRule;
@@ -66,8 +67,9 @@ public class AppEventProducerTest {
     public void buildAppTarget_containsCorrectUser() {
         ComponentName gmailComponentName = new ComponentName(mContext,
                 "com.android.launcher3.tests.Activity" + "Gmail");
-        AppInfo gmailAppInfo = new
-                AppInfo(gmailComponentName, "Gmail", MAIN_HANDLE, new Intent());
+        AppInfo gmailAppInfo = AppInfoTestUtils.createAppInfo(
+                gmailComponentName,
+                "Gmail", MAIN_HANDLE);
         gmailAppInfo.container = CONTAINER_ALL_APPS;
         gmailAppInfo.itemType = ITEM_TYPE_APPLICATION;
 
@@ -79,8 +81,10 @@ public class AppEventProducerTest {
         assert gmailTarget != null;
         assertEquals(gmailTarget.getUser(), MAIN_HANDLE);
 
-        AppInfo gmailAppInfoPrivate = new
-                AppInfo(gmailComponentName, "Gmail", privateUserHandler, new Intent());
+        AppInfo gmailAppInfoPrivate = AppInfoTestUtils.createAppInfo(
+                gmailComponentName,
+                "Gmail",
+                privateUserHandler);
         gmailAppInfoPrivate.container = CONTAINER_ALL_APPS;
         gmailAppInfoPrivate.itemType = ITEM_TYPE_APPLICATION;
 
