@@ -26,6 +26,7 @@ import static com.android.launcher3.OverviewFlags.enableFallbackOverviewInWindow
 import static com.android.launcher3.OverviewFlags.enableLauncherOverviewInWindow;
 import static com.android.launcher3.allapps.AllAppsStore.DEFER_UPDATES_TEST;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
+import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.testing.shared.TestProtocol.REQUEST_INFO_DISPLAY_ID;
 import static com.android.launcher3.testing.shared.TestProtocol.TEST_INFO_RESPONSE_FIELD;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
@@ -256,7 +257,8 @@ public class TestInformationHandler {
 
             case TestProtocol.REQUEST_SHOULD_SHOW_HOME_BEHIND_DESKTOP: {
                 final Bundle bundle = getLauncherUIProperty(Bundle::putBoolean,
-                        launcher -> launcher.shouldShowHomeBehindDesktop());
+                        launcher -> getDesktopState(launcher).shouldShowHomeBehindDesktop(
+                                displayId));
                 if (bundle != null) return bundle;
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD, false);
                 return response;

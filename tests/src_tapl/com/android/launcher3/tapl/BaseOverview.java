@@ -19,6 +19,7 @@ package com.android.launcher3.tapl;
 import static android.view.KeyEvent.KEYCODE_ESCAPE;
 
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
+import static com.android.launcher3.tapl.LauncherInstrumentation.LAUNCH_TASKS_FROM_RECENTS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.EVENT_ON_BACK_INVOKED;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
@@ -59,13 +60,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ESCAPE.*?metaState=0");
     private static final Pattern EVENT_ENTER_DOWN = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_DOWN.*?keyCode=KEYCODE_ENTER");
-    private static final Pattern TASK_START_EVENT_DESKTOP = Pattern.compile(
-            "launchDesktopFromRecents");
-
 
     private static final int FLINGS_FOR_DISMISS_LIMIT = 40;
-
-    private final @Nullable UiObject2 mLiveTileTask;
 
 
     BaseOverview(LauncherInstrumentation launcher) {
@@ -76,11 +72,6 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         super(launcher);
         verifyActiveContainer();
         verifyActionsViewVisibility();
-        if (launchedFromApp) {
-            mLiveTileTask = getCurrentTaskUnchecked();
-        } else {
-            mLiveTileTask = null;
-        }
     }
 
     @Override
@@ -320,7 +311,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
             // For desktop, the expected event is TASK_START_EVENT_DESKTOP instead of NULL, so
             // update the expected event. (http://shortn/_nuARBXxYyD)
             if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
             }
 
             mLauncher.runToState(
@@ -733,7 +724,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     public Workspace dismissByEscKey(ToState toState) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
             if (toState == ToState.DESK) {
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
             }
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, EVENT_ALT_ESC_UP);
             mLauncher.executeAndWaitForOverviewExit(
@@ -755,7 +746,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
              LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "pressing back to workspace")) {
             if (mLauncher.getLauncherProcessInfo().isInDesktopFirstMode()) {
-                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+                mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
             }
             mLauncher.executeAndWaitForOverviewExit(
                     () -> mLauncher.pressBackImpl(),
@@ -848,11 +839,5 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 "stopping live tile")) {
             return new BaseOverview(mLauncher, /*launchedFromApp=*/ false);
         }
-    }
-
-    protected boolean isLiveTile(UiObject2 task) {
-        // UiObject2.equals returns false even when mLiveTileTask and task have the same node, hence
-        // compare only hashCode as a workaround.
-        return mLiveTileTask != null && mLiveTileTask.hashCode() == task.hashCode();
     }
 }

@@ -17,6 +17,7 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.BaseOverview.ToState;
+import static com.android.launcher3.tapl.LauncherInstrumentation.LAUNCH_TASKS_FROM_RECENTS;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DEFAULT;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DESKTOP;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.SPLIT_BOTTOM_OR_RIGHT;
@@ -52,11 +53,6 @@ public final class OverviewTask {
             "header_close_button";
     private static final Pattern EVENT_ENTER_UP = Pattern.compile(
             "Key event: KeyEvent.*?action=ACTION_UP.*?keyCode=KEYCODE_ENTER");
-
-    static final Pattern TASK_START_EVENT = Pattern.compile("startActivityFromRecentsAsync");
-    static final Pattern TASK_START_EVENT_DESKTOP = Pattern.compile("launchDesktopFromRecents");
-    static final Pattern TASK_START_EVENT_LIVE_TILE = Pattern.compile(
-            "composeRecentsLaunchAnimator");
     static final Pattern SPLIT_SELECT_EVENT = Pattern.compile("enterSplitSelect");
     static final Pattern SPLIT_START_EVENT = Pattern.compile("launchSplitTasks");
     private final LauncherInstrumentation mLauncher;
@@ -302,12 +298,6 @@ public final class OverviewTask {
             verifyActiveContainer();
             final boolean isDesktopTask = mType == TaskViewType.DESKTOP;
             final boolean hasDesktopTasks = hasDesktopTasks();
-            final boolean showHomeBehindDesk =
-                    mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop();
-            final boolean isLiveTile = mOverview.isLiveTile(mTask);
-            final boolean isSyntheticTransition =
-                    isLiveTile && isDesktopTask && showHomeBehindDesk && !hasDesktopTasks;
-
             for (Pattern preEvent : additionalPreEvents) {
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, preEvent);
             }
@@ -329,15 +319,7 @@ public final class OverviewTask {
                         return new LaunchedAppState(mLauncher);
                     }
                 } else {
-                    final Pattern event;
-                    if (isLiveTile && !isSyntheticTransition) {
-                        event = TASK_START_EVENT_LIVE_TILE;
-                    } else if (isDesktopTask) {
-                        event = TASK_START_EVENT_DESKTOP;
-                    } else {
-                        event = TASK_START_EVENT;
-                    }
-                    mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, event);
+                    mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
 
                     if (isDesktopTask) {
                         try (LauncherInstrumentation.Closable ignored =
@@ -448,7 +430,7 @@ public final class OverviewTask {
              LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "wanted to tap on the thumbnail view")) {
             UiObject2 thumbnailView = getDesktopThumbnailView(activityName);
-            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
             mLauncher.executeAndWaitForOverviewExit(
                     thumbnailView::click,
                     "clicking on a desktop thumbnail view",
@@ -470,7 +452,7 @@ public final class OverviewTask {
             // Start with a point in the bottom-right, just inside the container bounds. It should
             // not collide with any UI elements.
             final Point tapPoint = new Point(taskViewBounds.right - 1, taskViewBounds.bottom - 1);
-            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, TASK_START_EVENT_DESKTOP);
+            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
             mLauncher.executeAndWaitForOverviewExit(
                     () -> {
                         final long downTime = SystemClock.uptimeMillis();
