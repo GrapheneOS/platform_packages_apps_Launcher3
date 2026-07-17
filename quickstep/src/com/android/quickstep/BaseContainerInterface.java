@@ -496,9 +496,12 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
     public static void getTaskDimension(DeviceProfile dp, PointF out) {
         out.x = dp.getDeviceProperties().getWidthPx();
         out.y = dp.getDeviceProperties().getHeightPx();
-        if (dp.getDeviceProperties().isLargeScreen()
-                && !dp.getTaskbarProfile().isTransientTaskbar()) {
-            out.y -= dp.getTaskbarProfile().getHeight();
+
+        Context context = dp.getDisplayInfo().context;
+        if (context != null) {
+            TaskbarUiState uiState = TaskbarUiStateMonitor.INSTANCE.get(context)
+                    .getTaskbarUiState(context.getDisplayId());
+            out.y -= uiState.getStableTaskbarHeight();
         }
     }
 

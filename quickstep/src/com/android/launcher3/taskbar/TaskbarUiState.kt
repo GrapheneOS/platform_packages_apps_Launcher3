@@ -43,6 +43,7 @@ class TaskbarUiState {
     @Volatile var isTaskbarAllAppsOpen = false
     @Volatile var showTaskbarEduOnAppLaunch = false
     @Volatile var showDesktopTaskbarForFreeformDisplay = false
+    @Volatile var shouldAllowTaskbarToAutoStash = false
     @Volatile var taskbarUnstashAreaSizePx: Int = 0
     @Volatile var taskbarActionCornerPaddingPx: Int = 0
     @Volatile var taskbarNavThreshold: Int = 0
@@ -79,6 +80,8 @@ class TaskbarUiState {
         _deviceProfile?.deviceProperties ?: fallbackDeviceProperties
 
     fun getStashedTaskbarHeight(): Int = _deviceProfile?.taskbarProfile?.stashedTaskbarHeight ?: 0
+
+    fun getTaskbarHeight(): Int = _deviceProfile?.taskbarProfile?.height ?: 0
 
     fun setNavigationMode(navigationMode: NavigationMode) {
         _navigationMode = navigationMode
@@ -170,6 +173,17 @@ class TaskbarUiState {
 
     // Combined event checks
     fun isEventOverAnyTaskbarItem(ev: MotionEvent) = isEventOnTaskbarView(ev) || isEventOnNavbar(ev)
+
+    /**
+     * Returns the height of the taskbar that is always visible and should be subtracted from task
+     * dimensions. If the taskbar can autostash, this is 0.
+     */
+    fun getStableTaskbarHeight(): Int {
+        if (shouldAllowTaskbarToAutoStash) {
+            return 0
+        }
+        return getTaskbarHeight()
+    }
 
     companion object {
 
