@@ -241,10 +241,15 @@ constructor(
     }
 
     private fun isAmbientCueSettingEnabled(): Boolean {
+        val settingKey = appContext.resources.getString(R.string.ambientcue_setting_key)
+        if (settingKey.isEmpty()) {
+            Log.w(TAG, "settingKey not found, default to enabled")
+            return true
+        }
         return try {
-            Settings.Secure.getInt(appContext.contentResolver, AMBIENT_CUE_SETTING) == OPTED_IN
+            Settings.Secure.getInt(appContext.contentResolver, settingKey) == OPTED_IN
         } catch (e: Settings.SettingNotFoundException) {
-            Log.w(TAG, "$AMBIENT_CUE_SETTING not found, default to enabled")
+            Log.w(TAG, "$settingKey not found, default to enabled")
             true
         }
     }
@@ -859,7 +864,6 @@ constructor(
         private const val TAG = "AmbientCueRepository"
         private const val DEBUG = false
         private const val INVALID_TASK_ID = ActivityTaskManager.INVALID_TASK_ID
-        @VisibleForTesting const val AMBIENT_CUE_SETTING = "spoonBarOptedIn"
         @VisibleForTesting const val OPTED_IN = 0x10
         const val DEBOUNCE_DELAY_MS = 100L
         private const val AMBIENT_CUE_DEFAULT_TIMEOUT_MS = 30_000
