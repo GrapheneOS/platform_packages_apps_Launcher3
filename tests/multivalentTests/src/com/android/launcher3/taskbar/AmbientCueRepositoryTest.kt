@@ -130,6 +130,9 @@ class AmbientCueRepositoryTest {
         `when`(mockTaskbarContext.getSystemService(AppFunctionManager::class.java))
             .thenReturn(mockAppFunctionManager)
         val spiedContext = spy(context)
+        val spiedContextResources = spy(context.resources)
+        doReturn("").`when`(spiedContextResources).getString(R.string.ambientcue_setting_key)
+        doReturn(spiedContextResources).`when`(spiedContext).resources
         doReturn(mockAppFunctionManager)
             .`when`(spiedContext)
             .getSystemService(AppFunctionManager::class.java)

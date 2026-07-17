@@ -20,15 +20,19 @@ import android.annotation.UserIdInt
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Process
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
 import android.widget.OverScroller
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
 import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.Flags.FLAG_ENHANCE_OVERVIEW_SCROLL_ANIMATION_FOR_HANDHELD
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.automation.AutomationChange
 import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.desktop.DesktopRecentsTransitionController
@@ -64,6 +68,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +99,7 @@ class RecentsViewUtilsTest {
     private val abstractFloatingViewHelper = mock<AbstractFloatingViewHelper>()
     private val recentsViewContainer = mock<RecentsViewContainer>()
     private val desktopState = FakeDesktopState()
+    private val scrollEffects = mock<RecentsViewScrollEffects>()
 
     private lateinit var utils: RecentsViewUtils
 
@@ -104,9 +110,13 @@ class RecentsViewUtilsTest {
         whenever(automatedPackagesMock.changes).thenReturn(MutableListenableStream())
         whenever(automationRepository.automatedPackages).thenReturn(automatedPackagesMock)
         whenever(recentsView.container).thenReturn(recentsViewContainer)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
+        whenever(recentsViewContainer.deviceProfile).thenReturn(dp)
         utils =
             RecentsViewUtils(
                 recentsView,
+                scrollEffects,
                 displayController,
                 DISPLAY_ID,
                 taskAnimationManager,
@@ -521,6 +531,7 @@ class RecentsViewUtilsTest {
         val utilsWithDesktop =
             RecentsViewUtils(
                 recentsView,
+                scrollEffects,
                 displayController,
                 DISPLAY_ID,
                 taskAnimationManager,
@@ -571,6 +582,24 @@ class RecentsViewUtilsTest {
         whenever(recentsView.childCount).thenReturn(0)
 
         assertThat(utils.getCurrentRenderables()).isEmpty()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENHANCE_OVERVIEW_SCROLL_ANIMATION_FOR_HANDHELD)
+    fun updateCurvedProperties_flagDisabled_doesNotScaleTaskViews() {
+        utils.updateCurvedPropertiesForHandheld()
+
+        verify(scrollEffects, never()).applyCurveScaleToTaskViews(any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENHANCE_OVERVIEW_SCROLL_ANIMATION_FOR_HANDHELD)
+    fun updateCurvedProperties_flagEnabled_ScaleTaskViews() {
+        val isLargeScreen = recentsViewContainer.deviceProfile.deviceProperties.isLargeScreen
+        assumeFalse(isLargeScreen)
+        utils.updateCurvedPropertiesForHandheld()
+
+        verify(scrollEffects).applyCurveScaleToTaskViews(any())
     }
 
     private fun createTaskContainer(taskView: TaskView, task: Task): TaskContainer =

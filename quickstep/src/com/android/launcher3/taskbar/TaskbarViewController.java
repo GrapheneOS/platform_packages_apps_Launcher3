@@ -666,7 +666,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             return;
         }
 
-        float finalMarginScale = mapRange(scale, 0f, mTransientIconSize - mPersistentIconSize);
+        float finalMarginScale = mapRange(scale, 0f, getIconSpacingOffsetForPinnedNonDesktop());
 
         // The index of the "middle" icon which will be used as a index from which the icon margins
         // will be scaled. If number of icons is even, using the middle point between indices of two
@@ -701,6 +701,16 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                         allAppIconTranslateRange);
             }
         }
+    }
+
+    /**
+     * The icon spacing offset between transient and persistent icon sizes for.
+     * <p>
+     * Used to translate the icons when pinned outside desktop mode, so that it is possible to
+     * animate the icons smoothly during the transition to transient Taskbar.
+     */
+    int getIconSpacingOffsetForPinnedNonDesktop() {
+        return mTransientIconSize - mPersistentIconSize;
     }
 
     private boolean shouldTranslateTaskbarIconContainer() {

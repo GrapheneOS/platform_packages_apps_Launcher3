@@ -417,4 +417,7 @@
 
     <!-- Content description for running app in desktop mode if it is active or minimized. [CHAR_LIMIT=NONE] -->
     <string name="running_app_description"><xliff:g id="app_title" example="Gmail">%1$s</xliff:g> <xliff:g id="running_state" example="Active or Minimized">%2$s</xliff:g></string>
+
+    <!-- Setting key for AmbientCue to be overridden. -->
+    <string name="ambientcue_setting_key" translatable="false"></string>
 </resources>

@@ -66,6 +66,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.app.displaylib.PerDisplayRepository;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.DisplayId;
@@ -117,9 +118,7 @@ public class RecentsAnimationDeviceState implements ExclusionListener {
 
     /** The SysUI state ignores trackpad, touch gestures, and keyboard shortcuts. */
     private static final long GESTURE_OR_KB_SHORTCUT_DISABLING_STATES =
-            SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
-                    | SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
-                    | SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+            SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
                     | SYSUI_STATE_MAGNIFICATION_OVERLAP
                     | SYSUI_STATE_DEVICE_DREAMING
                     | SYSUI_STATE_DISABLE_GESTURE_SPLIT_INVOCATION
@@ -453,9 +452,7 @@ public class RecentsAnimationDeviceState implements ExclusionListener {
      * @return whether SystemUI is in a state that allows the overview command from being started.
      */
     public boolean canStartOverviewCommand() {
-        final long sysUiStateFlags = getSysuiStateFlags();
-        final boolean overviewEnabled = !isOverviewDisabled();
-        return overviewEnabled && (sysUiStateFlags & GESTURE_OR_KB_SHORTCUT_DISABLING_STATES) == 0;
+        return !isOverviewDisabled() && isGestureOrKbShortcutEnabled();
     }
 
     /**
@@ -464,8 +461,24 @@ public class RecentsAnimationDeviceState implements ExclusionListener {
     private boolean canStartAnyGesture() {
         boolean homeOrOverviewEnabled = (getSysuiStateFlags() & SYSUI_STATE_HOME_DISABLED) == 0
                 || (getSysuiStateFlags() & SYSUI_STATE_OVERVIEW_DISABLED) == 0;
-        return (GESTURE_OR_KB_SHORTCUT_DISABLING_STATES & getSysuiStateFlags()) == 0
-                && homeOrOverviewEnabled;
+        return isGestureOrKbShortcutEnabled() && homeOrOverviewEnabled;
+    }
+
+    /**
+     * @return true if SysUI is in a state that allows touch gestures, trackpad gestures, or
+     *         keyboard shortcuts to be enabled. On desktop displays, expanded notification and
+     *         quick settings panels do not disable gestures or shortcuts, allowing them to invoke
+     *         overview / home.
+     */
+    private boolean isGestureOrKbShortcutEnabled() {
+        long disablingStates = GESTURE_OR_KB_SHORTCUT_DISABLING_STATES;
+        LauncherDisplayInfo displayInfo = mDisplayController.getInfoForDisplay(mDisplayId);
+        if (displayInfo == null
+                || displayInfo.getDeviceType() != InvariantDeviceProfile.TYPE_DESKTOP) {
+            disablingStates |= SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
+                    | SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
+        }
+        return (disablingStates & getSysuiStateFlags()) == 0;
     }
 
     /**

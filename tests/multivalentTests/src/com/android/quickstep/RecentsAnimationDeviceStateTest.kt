@@ -6,6 +6,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.annotation.UiThreadTest
 import androidx.test.core.view.MotionEventBuilder
 import androidx.test.filters.SmallTest
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.MotionEventsUtils.CLASSIFICATION_MULTI_FINGER_SWIPE
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.dagger.PerDisplayComponent
@@ -164,7 +165,7 @@ class RecentsAnimationDeviceStateTest {
     @Test
     fun trackpadGesturesNotAllowedForSelectedStates() {
         val disablingStates =
-            GESTURE_DISABLING_SYSUI_STATES + SYSUI_STATE_TOUCHPAD_GESTURES_DISABLED
+            getGestureDisablingSysUIStates() + SYSUI_STATE_TOUCHPAD_GESTURES_DISABLED
 
         allSysUiStates().forEach { state ->
             val canStartGesture = !disablingStates.contains(state)
@@ -191,7 +192,7 @@ class RecentsAnimationDeviceStateTest {
 
     @Test
     fun systemGesturesNotAllowedForSelectedStates() {
-        val disablingStates = GESTURE_DISABLING_SYSUI_STATES + SYSUI_STATE_NAV_BAR_HIDDEN
+        val disablingStates = getGestureDisablingSysUIStates() + SYSUI_STATE_NAV_BAR_HIDDEN
 
         allSysUiStates().forEach { state ->
             val canStartGesture = !disablingStates.contains(state)
@@ -222,7 +223,7 @@ class RecentsAnimationDeviceStateTest {
 
     @Test
     fun startOverviewCommandForDisallowedSysUiState() {
-        val disallowedStates = GESTURE_DISABLING_SYSUI_STATES + SYSUI_STATE_OVERVIEW_DISABLED
+        val disallowedStates = getGestureDisablingSysUIStates() + SYSUI_STATE_OVERVIEW_DISABLED
 
         allSysUiStates().forEach { state ->
             underTest.setSysUIStateFlags(state)
@@ -292,6 +293,19 @@ class RecentsAnimationDeviceStateTest {
         assertThat(underTest.isInExclusionRegion(motionEvent)).isTrue()
     }
 
+    private fun getGestureDisablingSysUIStates(): List<Long> {
+        val displayInfo =
+            LauncherComponentProvider.get(context)
+                .displayController
+                .getInfoForDisplay(DEFAULT_DISPLAY)
+        if (displayInfo?.deviceType != InvariantDeviceProfile.TYPE_DESKTOP) {
+            return GESTURE_DISABLING_SYSUI_STATES +
+                    SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED +
+                    SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+        }
+        return GESTURE_DISABLING_SYSUI_STATES
+    }
+
     private fun allSysUiStates(): List<Long> {
         // SYSUI_STATES_* are binary flags
         return (0..SYSUI_STATES_COUNT).map { 1L shl it }
@@ -300,9 +314,7 @@ class RecentsAnimationDeviceStateTest {
     companion object {
         private val GESTURE_DISABLING_SYSUI_STATES =
             listOf(
-                SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED,
                 SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING,
-                SYSUI_STATE_QUICK_SETTINGS_EXPANDED,
                 SYSUI_STATE_MAGNIFICATION_OVERLAP,
                 SYSUI_STATE_DEVICE_DREAMING,
                 SYSUI_STATE_DISABLE_GESTURE_SPLIT_INVOCATION,

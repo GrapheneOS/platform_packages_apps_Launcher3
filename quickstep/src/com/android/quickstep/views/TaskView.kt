@@ -505,6 +505,13 @@ constructor(
             applyTranslationY()
         }
 
+    // Dynamic scale offset computed during scrolling or flinging in overview
+    var curveScale = 1f
+        set(value) {
+            field = value
+            applyScale()
+        }
+
     private val taskViewAlpha = MultiValueAlpha(this, Alpha.entries.size)
     protected var stableAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Stable)
     var attachAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Attach)
@@ -1361,14 +1368,12 @@ constructor(
                 if (remoteTargetHandles.size == 1) {
                     remoteTargetHandles[0].transformParams.targetSet
                 } else {
-                    val apps =
-                        remoteTargetHandles.flatMap {
-                            it.transformParams.targetSet.apps.asIterable()
-                        }
-                    val wallpapers =
-                        remoteTargetHandles.flatMap {
-                            it.transformParams.targetSet.wallpapers.asIterable()
-                        }
+                    val apps = remoteTargetHandles.flatMap {
+                        it.transformParams.targetSet.apps.asIterable()
+                    }
+                    val wallpapers = remoteTargetHandles.flatMap {
+                        it.transformParams.targetSet.wallpapers.asIterable()
+                    }
                     RemoteAnimationTargets(
                         apps.toTypedArray(),
                         wallpapers.toTypedArray(),
@@ -1770,7 +1775,8 @@ constructor(
             persistentScale *
                 dismissScale *
                 animateToIconScale *
-                Utilities.mapRange(modalness, 1f, modalScale)
+                Utilities.mapRange(modalness, 1f, modalScale) *
+                curveScale
         scaleX = scale
         scaleY = scale
         updateFullscreenParams()
@@ -1879,6 +1885,7 @@ constructor(
         animateToIconScale = 1f
         animateToIconTranslationX = 0f
         animateToIconTranslationY = 0f
+        curveScale = 1f
     }
 
     private fun getGridTrans(endTranslation: Float) =
@@ -1898,7 +1905,9 @@ constructor(
     }
 
     protected open fun getContainerForIconView(appChip: IconAppChipView) =
-        taskContainers.firstOrNull { it.iconView === appChip }
+        taskContainers.firstOrNull {
+            it.iconView === appChip
+        }
 
     override fun setAlpha(alpha: Float) {
         super.setAlpha(alpha)
