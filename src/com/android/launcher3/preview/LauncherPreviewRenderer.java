@@ -386,6 +386,9 @@ public class LauncherPreviewRenderer extends BaseContext
      */
     @UiThread
     public void hideBottomRow(boolean hide) {
+        if (mFakeTaskbar != null) {
+            mFakeTaskbar.setVisibility(hide ? View.GONE : View.VISIBLE);
+        }
         if (mDp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
             // hotseat icons on bottom
             mHotseat.setIconsAlpha(hide ? 0 : 1, ALPHA_CHANNEL_PREVIEW_RENDERER);
@@ -416,7 +419,21 @@ public class LauncherPreviewRenderer extends BaseContext
     @Nullable
     @Override
     public View mapOverItems(@NonNull ItemOperator op) {
-        return Workspace.mapOverCellLayouts(getAllLayouts().toArray(new CellLayout[0]), op);
+        View view = Workspace.mapOverCellLayouts(getAllLayouts().toArray(new CellLayout[0]), op);
+        if (view != null) {
+            return view;
+        }
+        if (mFakeHotseatContainer != null) {
+            int count = mFakeHotseatContainer.getChildCount();
+            for (int i = 0; i < count; i++) {
+                View child = mFakeHotseatContainer.getChildAt(i);
+                ItemInfo info = (ItemInfo) child.getTag();
+                if (op.evaluate(info, child)) {
+                    return child;
+                }
+            }
+        }
+        return null;
     }
 
     private void dispatchVisibilityAggregated(View view, boolean isVisible) {
@@ -438,6 +455,9 @@ public class LauncherPreviewRenderer extends BaseContext
 
     private void bindCompleteUI(@NonNull WorkspaceData itemIdMap) {
         getAllLayouts().forEach(CellLayout::removeAllViews);
+        if (mFakeHotseatContainer != null) {
+            mFakeHotseatContainer.removeAllViews();
+        }
 
         // Separate the items that are on the current screen, and the other remaining items.
         itemIdMap.stream()
@@ -467,6 +487,7 @@ public class LauncherPreviewRenderer extends BaseContext
     }
 
     private void populateHotseatPredictions(WorkspaceData itemIdMap) {
+        if (mIdp.deviceType == InvariantDeviceProfile.TYPE_DESKTOP) return;
         List<ItemInfo> predictions = itemIdMap.getPredictedContents(CONTAINER_HOTSEAT_PREDICTION);
         int predictionIndex = 0;
         for (int rank = 0; rank < mDp.getHotseatProfile().getNumShownIcons(); rank++) {
