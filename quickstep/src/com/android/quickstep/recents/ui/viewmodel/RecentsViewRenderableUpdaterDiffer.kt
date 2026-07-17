@@ -35,6 +35,11 @@ class RecentsViewRenderableUpdaterDiffer(
         val oldItem = oldList[oldItemPosition]
         val newItem = newList[newItemPosition]
         return when {
+            oldItem is RecentsViewRenderable.Single && newItem is RecentsViewRenderable.Single ->
+                oldItem.taskId == newItem.taskId
+            oldItem is RecentsViewRenderable.Split && newItem is RecentsViewRenderable.Split ->
+                oldItem.leftTopTask == newItem.leftTopTask &&
+                    oldItem.bottomRightTask == newItem.bottomRightTask
             oldItem is RecentsViewRenderable.Desktop && newItem is RecentsViewRenderable.Desktop ->
                 oldItem.deskId == newItem.deskId
             oldItem::class == newItem::class -> true

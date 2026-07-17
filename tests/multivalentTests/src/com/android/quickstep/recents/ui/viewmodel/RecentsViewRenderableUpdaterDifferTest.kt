@@ -28,14 +28,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RecentsViewRenderableUpdaterDifferTest {
     @Test
-    fun areItemsTheSame_singleVsSingle_returnsTrue() {
-        assertThat(areItemsTheSame(Single(TASK_ID_1), Single(TASK_ID_2))).isTrue()
+    fun areItemsTheSame_singleWithSameTaskId_returnsTrue() {
+        assertThat(areItemsTheSame(Single(TASK_ID_1), Single(TASK_ID_1))).isTrue()
     }
 
     @Test
-    fun areItemsTheSame_splitVsSplit_returnsTrue() {
-        assertThat(areItemsTheSame(Split(TASK_ID_1, TASK_ID_2), Split(TASK_ID_3, TASK_ID_4)))
+    fun areItemsTheSame_singleWithDifferentTaskId_returnsFalse() {
+        assertThat(areItemsTheSame(Single(TASK_ID_1), Single(TASK_ID_2))).isFalse()
+    }
+
+    @Test
+    fun areItemsTheSame_splitWithSameTaskIds_returnsTrue() {
+        assertThat(areItemsTheSame(Split(TASK_ID_1, TASK_ID_2), Split(TASK_ID_1, TASK_ID_2)))
             .isTrue()
+    }
+
+    @Test
+    fun areItemsTheSame_splitWithSwappedTaskIds_returnsFalse() {
+        assertThat(areItemsTheSame(Split(TASK_ID_1, TASK_ID_2), Split(TASK_ID_2, TASK_ID_1)))
+            .isFalse()
+    }
+
+    @Test
+    fun areItemsTheSame_splitWithDifferentTaskIds_returnsFalse() {
+        assertThat(areItemsTheSame(Split(TASK_ID_1, TASK_ID_2), Split(TASK_ID_3, TASK_ID_4)))
+            .isFalse()
     }
 
     @Test
