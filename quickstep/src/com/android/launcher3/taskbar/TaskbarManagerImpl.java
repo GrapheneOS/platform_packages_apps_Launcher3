@@ -109,6 +109,7 @@ import com.android.quickstep.RecentsActivity;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.cuebar.data.repository.AmbientCueRepositoryImpl;
 import com.android.quickstep.dagger.SysUIConnectionSingleton;
+import com.android.quickstep.util.ActiveTrackpadList;
 import com.android.quickstep.util.ContextualSearchInvoker;
 import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.quickstep.views.RecentsViewContainer;
@@ -343,7 +344,8 @@ public class TaskbarManagerImpl {
             @Named(CONNECTION_CLEANER) ThreadSafeRunnableList cleanupTasks,
             ActivityManagerWrapper activityManagerWrapper,
             DesktopState desktopState,
-            PerDisplayRepository<PerDisplayComponent> perDisplayComponentRepo) {
+            PerDisplayRepository<PerDisplayComponent> perDisplayComponentRepo,
+            ActiveTrackpadList activeTrackpadList) {
         Preconditions.assertTaskbarUiThread();
         mBaseContext = context;
         mPrimaryDisplayId = mBaseContext.getDisplayId();
@@ -396,6 +398,13 @@ public class TaskbarManagerImpl {
                                     getTaskbarUiThread(),
                                     this::onExternalDisplayNavbarModeChanged);
             cleanupTasks.addCloseable(getTaskbarUiThread(), externalDisplayNavbarModeSafeCloseable);
+            cleanupTasks.addCloseable(
+                    getTaskbarUiThread(),
+                    activeTrackpadList
+                            .getConnected()
+                            .forEach(
+                                    getTaskbarUiThread(),
+                                    this::onExternalDisplayNavbarModeChanged));
         }
 
         desktopVisibilityController.registerDesktopVisibilityListener(mDesktopVisibilityListener);
