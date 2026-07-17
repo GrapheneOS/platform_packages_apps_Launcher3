@@ -123,8 +123,9 @@ class TaskbarUnitTestRule(
                     base.evaluate()
                 } finally {
                     runOnTaskbarUiThreadSync {
-                        taskbarManager.currentActivityContext?.dragLayer?.let { dragLayer ->
-                            dragLayer.handler?.removeCallbacksAndMessages(null)
+                        taskbarManager.currentActivityContext?.let { activityContext ->
+                            activityContext.dragLayer?.handler?.removeCallbacksAndMessages(null)
+                            activityContext.controllers?.taskbarOverlayController?.onDestroy()
                         }
                     }
                     cleanup.complete()
