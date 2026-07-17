@@ -4982,7 +4982,7 @@ public abstract class RecentsView<
                 params.setHomeBuilderProxy((builder, app, transformParams) -> {
                     mTmpMatrix.setScale(
                             1f, 1f, app.localBounds.exactCenterX(), app.localBounds.exactCenterY());
-                    builder.setMatrix(mTmpMatrix).setAlpha(1f).setShow();
+                    builder.setMatrix(mTmpMatrix).setAlpha(0f).setShow();
                 });
             }
 
