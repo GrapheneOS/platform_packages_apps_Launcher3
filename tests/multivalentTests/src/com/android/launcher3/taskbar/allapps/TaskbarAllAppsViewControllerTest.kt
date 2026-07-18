@@ -70,9 +70,6 @@ class TaskbarAllAppsViewControllerTest {
     @Before
     fun setUp() {
         Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY, "TaskbarAllAppsViewControllerTest.setUp")
-        searchSessionController = getOnTaskbarUiThread {
-            TaskbarSearchSessionController.newInstance(overlayController.requestWindow())
-        }
     }
 
     @After
@@ -81,7 +78,9 @@ class TaskbarAllAppsViewControllerTest {
             TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
             "TaskbarAllAppsViewControllerTest.cleanUpSearchSessionController",
         )
-        runOnTaskbarUiThreadSync { searchSessionController.onDestroy() }
+        if (::searchSessionController.isInitialized) {
+            runOnTaskbarUiThreadSync { searchSessionController.onDestroy() }
+        }
         reset(desktopVisibilityController)
     }
 
@@ -177,6 +176,7 @@ class TaskbarAllAppsViewControllerTest {
     private fun createViewController(): TaskbarAllAppsViewController {
         return getOnTaskbarUiThread {
             val overlayContext = overlayController.requestWindow()
+            searchSessionController = TaskbarSearchSessionController.newInstance(overlayContext)
             TaskbarAllAppsViewController(
                 overlayContext,
                 TaskbarUiState(),
