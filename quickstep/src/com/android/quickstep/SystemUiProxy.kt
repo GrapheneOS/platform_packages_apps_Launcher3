@@ -151,8 +151,9 @@ constructor(
 
     private var taskbarIconPositionLocator: ITaskbarIconPositionLocator? = null
 
-    private val systemUiProxyDeathRecipient =
-        IBinder.DeathRecipient { uiExecutor.execute { clearProxy() } }
+    private val systemUiProxyDeathRecipient = IBinder.DeathRecipient {
+        uiExecutor.execute { clearProxy() }
+    }
 
     val pipAnimationListeners =
         OneWayBinderList.forNullableSetter(
@@ -436,6 +437,14 @@ constructor(
     fun onOverviewHidden(displayId: Int, tag: String = TAG) =
         executeWithErrorLog({ "Failed call onOverviewHidden in displayId=$displayId" }, tag = tag) {
             systemUiProxy?.onOverviewHidden(displayId)
+        }
+
+    fun onCueBarVisibilityChanged(visible: Boolean, tag: String = TAG) =
+        executeWithErrorLog(
+            { "Failed call onCueBarVisibilityChanged: visible=$visible" },
+            tag = tag,
+        ) {
+            systemUiProxy?.onCueBarVisibilityChanged(visible)
         }
 
     @MainThread
