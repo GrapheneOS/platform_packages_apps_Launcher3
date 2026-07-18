@@ -16,14 +16,13 @@
 
 package com.android.launcher3.organizer.ui.composable
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,9 +136,7 @@ fun WorkspaceOrganizer(
     val transition = rememberTransition(transitionState, label = "Organizer Entry")
     val entryProgress by
         transition.animateFloat(
-            transitionSpec = {
-                tween(durationMillis = ENTRY_ANIMATION_DURATION_MS, easing = FastOutSlowInEasing)
-            },
+            transitionSpec = { organizerSpringSpec() },
             label = "Entry Progress",
         ) { state ->
             if (state) 1f else 0f
@@ -336,7 +333,7 @@ fun LazyGridItemScope.reorderableItem(
     val animatedOffset by
         animateOffsetAsState(
             targetValue = if (isDragging) state.dragOffset else Offset.Zero,
-            animationSpec = spring(dampingRatio = 0.8f, stiffness = 800f),
+            animationSpec = organizerSpringSpec(),
             label = "dragOffset",
         )
 
@@ -347,7 +344,7 @@ fun LazyGridItemScope.reorderableItem(
                 Modifier.animateItem(
                         fadeInSpec = null,
                         fadeOutSpec = null,
-                        placementSpec = spring(dampingRatio = 0.8f, stiffness = 800f),
+                        placementSpec = organizerSpringSpec(),
                     )
                     .zIndex(0f)
             }
@@ -854,7 +851,12 @@ data class LayoutMetrics(
 )
 
 // Private transition constants
-const val ENTRY_ANIMATION_DURATION_MS = 350
+private const val ORGANIZER_SPRING_DAMPING = 0.8f
+private const val ORGANIZER_SPRING_STIFFNESS = 800f
+
+private fun <T> organizerSpringSpec(): SpringSpec<T> =
+    spring(dampingRatio = ORGANIZER_SPRING_DAMPING, stiffness = ORGANIZER_SPRING_STIFFNESS)
+
 private const val MIN_SCALE = 0.95f
 private const val SCALE_RANGE = 0.05f
 private const val ADD_PAGE_FADE_IN_START_PROGRESS = 0.70f

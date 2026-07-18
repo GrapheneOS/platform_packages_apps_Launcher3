@@ -1327,6 +1327,14 @@ constructor(
             .log(LauncherEvent.LAUNCHER_TASK_LAUNCH_TAP)
     }
 
+    protected fun recordLaunchTaskEvent() {
+        TestLogging.recordEvent(
+            TestProtocol.SEQUENCE_MAIN,
+            "launchTasksFromRecents",
+            taskIds.contentToString(),
+        )
+    }
+
     /** Launch of the current task (both live and inactive tasks) with an animation. */
     fun launchWithAnimation(): RunnableList? {
         Log.d(
@@ -1397,11 +1405,7 @@ constructor(
             isClickableAsLiveTile = true
             return runnableList
         }
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "composeRecentsLaunchAnimator",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val runnableList = RunnableList()
         with(AnimatorSet()) {
             taskViewUtils.composeRecentsLaunchAnimator(
@@ -1450,11 +1454,7 @@ constructor(
      */
     open fun launchAsStaticTile(): RunnableList? {
         val firstTaskContainer = firstTaskContainer ?: return null
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "startActivityFromRecentsAsync",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val opts =
             container.getActivityLaunchOptions(this, null).apply {
                 options.launchDisplayId = displayId
@@ -1503,11 +1503,7 @@ constructor(
             callback(launchSuccess)
         }
         val firstTaskContainer = firstTaskContainer ?: return
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "startActivityFromRecentsAsync",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val failureListener = TaskRemovedDuringLaunchListener(context.applicationContext)
         if (isQuickSwitch) {
             // We only listen for failures to launch in quickswitch because the during this

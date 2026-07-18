@@ -212,6 +212,7 @@ import com.android.launcher3.util.ActivityResultInfo;
 import com.android.launcher3.util.BackPressHandler;
 import com.android.launcher3.util.CannedAnimationCoordinator;
 import com.android.launcher3.util.ContextTracker;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ItemInflater;
 import com.android.launcher3.util.KeyboardShortcutsDelegate;
@@ -659,9 +660,16 @@ public class Launcher extends StatefulActivity<LauncherState>
             // Tablet do not use fixed landscape mode, make sure it can't be activated by mistake
             LauncherPrefs.get(this).put(FIXED_LANDSCAPE_MODE, false);
         }
-        getRotationHelper().setFixedLandscape(
-                Objects.requireNonNull(mDeviceProfile.inv).isFixedLandscape
-        );
+        // Some desktop devices have a grid optimized for landscape. Locking device to landscape to
+        // prevent bad portrait mode (if the device supports portrait, e.g. convertible).
+        // TODO: b/420970288 - Improve desktop grids to better handle switching between landscape
+        // and portrait.
+        boolean forceLandscapeForDesktop =
+                DefaultsValueProvider.get(this).getForceDesktopForLandscape();
+        getRotationHelper()
+                .setFixedLandscape(
+                        Objects.requireNonNull(mDeviceProfile.inv).isFixedLandscape
+                                || forceLandscapeForDesktop);
     }
 
     public void onAssistantVisibilityChanged(float visibility) {

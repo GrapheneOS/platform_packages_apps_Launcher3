@@ -45,10 +45,7 @@ import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ActivityContextComponent
 import com.android.launcher3.statehandlers.DesktopVisibilityController
-import com.android.launcher3.testing.TestLogging
-import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.touch.TransformingTouchDelegate
-import com.android.launcher3.util.Executors
 import com.android.launcher3.util.KFloatProperty
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SplitConfigurationOptions
@@ -112,21 +109,20 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
      * unminimizing or drag-and-drop operations.
      */
     override val groupTask: DesktopTask?
-        get() =
-            boundDesktopTask?.let { desktopTask ->
-                // TODO(b/535192106): Clean up taskIdReorderToFront and boundDesktopTask.
-                DesktopTask(
-                    desktopTask.deskId,
-                    desktopTask.displayId,
-                    desktopTask.tasks.map { task ->
-                        Task(task).apply {
-                            if (key.id == taskIdReorderToFront) {
-                                isMinimized = false
-                            }
+        get() = boundDesktopTask?.let { desktopTask ->
+            // TODO(b/535192106): Clean up taskIdReorderToFront and boundDesktopTask.
+            DesktopTask(
+                desktopTask.deskId,
+                desktopTask.displayId,
+                desktopTask.tasks.map { task ->
+                    Task(task).apply {
+                        if (key.id == taskIdReorderToFront) {
+                            isMinimized = false
                         }
-                    },
-                )
-            }
+                    }
+                },
+            )
+        }
 
     val selectedTaskId: Int?
         get() =
@@ -251,47 +247,38 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                     DesktopLayoutUtils.createPlaceholderBounds(getDesktopLayoutConfig())
                 }
 
-            val currentTaskBounds =
-                TEMP_OVERVIEW_TASK_POSITION.apply {
-                    // When removing a task, interpolate between its old organized bounds and
-                    // [overviewTaskBounds].
-                    val prevOverviewTaskBounds = (oldOverviewTaskPosition as? Rendered)?.bounds
+            val currentTaskBounds = TEMP_OVERVIEW_TASK_POSITION.apply {
+                // When removing a task, interpolate between its old organized bounds and
+                // [overviewTaskBounds].
+                val prevOverviewTaskBounds = (oldOverviewTaskPosition as? Rendered)?.bounds
 
-                    if (prevOverviewTaskBounds != null) {
-                        lerpRect(prevOverviewTaskBounds, overviewTaskBounds, taskRemoveProgress)
-                    } else {
-                        set(overviewTaskBounds)
-                    }
-
-                    // If the task is minimized but not being launched, we can just fade it in.
-                    // Otherwise, we need to translate it from its actual position on the
-                    // desktop.
-                    val shouldAnimateFromDesktop =
-                        (!isMinimized && !isObscured) || taskId == taskIdReorderToFront
-                    if (shouldAnimateFromDesktop) {
-                        lerpRect(fullScreenTaskBound, this, explodeProgress)
-                    }
+                if (prevOverviewTaskBounds != null) {
+                    lerpRect(prevOverviewTaskBounds, overviewTaskBounds, taskRemoveProgress)
+                } else {
+                    set(overviewTaskBounds)
                 }
 
+                // If the task is minimized but not being launched, we can just fade it in.
+                // Otherwise, we need to translate it from its actual position on the
+                // desktop.
+                val shouldAnimateFromDesktop =
+                    (!isMinimized && !isObscured) || taskId == taskIdReorderToFront
+                if (shouldAnimateFromDesktop) {
+                    lerpRect(fullScreenTaskBound, this, explodeProgress)
+                }
+            }
+
             remoteTargetHandles?.getRemoteTargetHandle(taskId)?.let { remoteTargetHandle ->
-                val fromRect =
-                    TEMP_FROM_RECTF.apply {
-                        set(fullScreenTaskBound)
-                        scale(widthScale)
-                        offset(
-                            lastComputedTaskSize.left.toFloat(),
-                            lastComputedTaskSize.top.toFloat(),
-                        )
-                    }
-                val toRect =
-                    TEMP_TO_RECTF.apply {
-                        set(currentTaskBounds)
-                        scale(widthScale)
-                        offset(
-                            lastComputedTaskSize.left.toFloat(),
-                            lastComputedTaskSize.top.toFloat(),
-                        )
-                    }
+                val fromRect = TEMP_FROM_RECTF.apply {
+                    set(fullScreenTaskBound)
+                    scale(widthScale)
+                    offset(lastComputedTaskSize.left.toFloat(), lastComputedTaskSize.top.toFloat())
+                }
+                val toRect = TEMP_TO_RECTF.apply {
+                    set(currentTaskBounds)
+                    scale(widthScale)
+                    offset(lastComputedTaskSize.left.toFloat(), lastComputedTaskSize.top.toFloat())
+                }
                 val transform = Matrix()
                 transform.setRectToRect(fromRect, toRect, Matrix.ScaleToFit.FILL)
                 remoteTargetHandle.taskViewSimulator.setTaskRectTransform(transform)
@@ -417,8 +404,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         iconTouchDelegate = TransformingTouchDelegate(iconView)
         setAppChipEnabled(false)
 
-        taskContainers =
-            tasks.map { createTaskContainer(it, taskOverlayFactory) }
+        taskContainers = tasks.map { createTaskContainer(it, taskOverlayFactory) }
         onBind(orientedState, taskOverlayFactory)
     }
 
@@ -482,10 +468,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         job.invokeOnCompletion { coroutineJobs.remove(job) }
     }
 
-    private fun handleMoveTaskToDeskResult(
-        result: MoveToDeskResult,
-        taskId: Int,
-    ) {
+    private fun handleMoveTaskToDeskResult(result: MoveToDeskResult, taskId: Int) {
         if (result.type == MoveToDeskResultType.SUCCESS) return
         uiExecutor.execute {
             removeTaskFromExplodedView(taskId)
@@ -536,11 +519,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         taskIdToReorderToFront: Int? = null,
     ): RunnableList? {
         val recentsView = recentsView ?: return null
-        TestLogging.recordEvent(
-            TestProtocol.SEQUENCE_MAIN,
-            "launchDesktopFromRecents",
-            taskIds.contentToString(),
-        )
+        recordLaunchTaskEvent()
         val endCallback = RunnableList()
         val desktopController = recentsView.desktopRecentsController
         checkNotNull(desktopController) { "recentsController is null" }
@@ -671,40 +650,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         updateTaskPositions(taskId)
     }
 
-    fun addTaskToExplodedView(task: Task) {
-        val backgroundViewIndex = contentView.indexOfChild(backgroundView)
-        val taskContentView = taskContentViewPool.view
-        contentView.addView(taskContentView, backgroundViewIndex + 1)
-        val snapshotView = findViewById<TaskThumbnailView>(R.id.snapshot)
-        taskContentView.setOnClickListener {
-            launchTaskWithDesktopController(animated = true, task.key.id)
-        }
-        if (enableTasksDragAndDropInOverview()) {
-            taskContentView.setOnLongClickListener {
-                recentsView?.startTaskDrag(task, taskContentView, this@DesktopTaskView)
-                true
-            }
-        }
-        taskContentView.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-
-        val container =
-            TaskContainer(
-                this,
-                task,
-                taskContentView,
-                snapshotView,
-                iconView,
-                iconTouchDelegate,
-                SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-                taskOverlayFactory,
-                createFullscreenDrawParams(context, task),
-            )
-        taskContainers = taskContainers + container
-        bindTaskContainer(container)
-        setThumbnailOrientation(container, orientedState)
-        updateTaskPositions(task.key.id)
-    }
-
     private fun removeAndRecycleThumbnailView(taskContainer: TaskContainer) {
         contentView.removeView(taskContainer.taskContentView)
         taskContentViewPool.recycle(taskContainer.taskContentView)
@@ -767,11 +712,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     private fun updateBoundGroupTask() {
         val current = boundDesktopTask ?: return
         boundGroupTask =
-            DesktopTask(
-                current.deskId,
-                current.displayId,
-                taskContainers.map { Task(it.task) },
-            )
+            DesktopTask(current.deskId, current.displayId, taskContainers.map { Task(it.task) })
     }
 
     private fun createTaskContainer(

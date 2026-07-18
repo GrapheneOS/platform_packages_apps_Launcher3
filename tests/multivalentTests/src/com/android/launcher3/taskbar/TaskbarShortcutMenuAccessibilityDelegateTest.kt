@@ -190,6 +190,7 @@ class TaskbarShortcutMenuAccessibilityDelegateTest {
         val deepShortcutItem =
             WorkspaceItemInfo().apply {
                 itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+                intent = Intent()
             }
         val view = BubbleTextView(taskbarContext).apply { tag = deepShortcutItem }
 
@@ -220,6 +221,7 @@ class TaskbarShortcutMenuAccessibilityDelegateTest {
         val deepShortcutItem =
             WorkspaceItemInfo().apply {
                 itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+                intent = Intent()
             }
         val view = BubbleTextView(taskbarContext).apply { tag = deepShortcutItem }
 

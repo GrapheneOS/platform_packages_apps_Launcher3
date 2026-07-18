@@ -17,6 +17,8 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.BaseOverview.getTaskSelector;
+import static com.android.launcher3.tapl.BaseOverview.ToState;
+import static com.android.launcher3.tapl.LauncherInstrumentation.LAUNCH_TASKS_FROM_RECENTS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 
@@ -43,9 +45,6 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
         implements KeyboardQuickSwitchSource {
     private static final int ZERO_BUTTON_SWIPE_UP_GESTURE_DURATION = 500;
     private static final Pattern SQUARE_BUTTON_EVENT = Pattern.compile("onOverviewToggle");
-    private static final Pattern QUICK_SWITCH_EVENT = Pattern.compile(
-            "startActivityFromRecentsAsync|launchDesktopFromRecents");
-
     Background(LauncherInstrumentation launcher) {
         super(launcher);
     }
@@ -215,14 +214,20 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                 MotionEvent.ACTION_UP, end,
                 LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
     }
-
     /**
      * Quick switching to the app with swiping to right.
      */
     @NonNull
     public LaunchedAppState quickSwitchToPreviousApp() {
-        quickSwitch(true /* toRight */);
-        return new LaunchedAppState(mLauncher);
+        return quickSwitch(true /* toRight */, ToState.APP);
+    }
+
+    /**
+     * Quick switching to the app with swiping to right.
+     */
+    @NonNull
+    public LaunchedAppState quickSwitchToPreviousApp(ToState toState) {
+        return quickSwitch(true /* toRight */, toState);
     }
 
     /**
@@ -230,17 +235,25 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
      */
     @NonNull
     public LaunchedAppState quickSwitchToPreviousAppSwipeLeft() {
-        quickSwitch(false /* toRight */);
-        return new LaunchedAppState(mLauncher);
+        return quickSwitch(false /* toRight */, ToState.APP);
+    }
+
+    /**
+     * Quick switching to the app with swiping to left.
+     */
+    @NonNull
+    public LaunchedAppState quickSwitchToPreviousAppSwipeLeft(ToState toState) {
+        return quickSwitch(false /* toRight */, toState);
     }
 
     /**
      * Making swipe gesture to quick-switch app tasks.
      *
      * @param toRight {@code true} means swiping right, {@code false} means swiping left.
+     * @param toState the exiting state
      * @throws {@link AssertionError} when failing to verify the visible UI in the container.
      */
-    private void quickSwitch(boolean toRight) {
+    private LaunchedAppState quickSwitch(boolean toRight, ToState toState) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck();
              LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                      "quick switch to the previous app")) {
@@ -257,20 +270,19 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                     startX = cornerRadius;
                     startY = getSwipeStartY();
                     endX = mLauncher.getDevice().getDisplayWidth() - cornerRadius;
-                    endY = startY;
                 } else {
                     // Swipe from the bottom right to the bottom left of the screen.
                     startX = mLauncher.getDevice().getDisplayWidth() - cornerRadius;
                     startY = getSwipeStartY();
                     endX = cornerRadius;
-                    endY = startY;
                 }
+                endY = startY;
 
-                mLauncher.executeAndWaitForLauncherStop(
+                mLauncher.executeAndWaitForOverviewExit(
                         () -> mLauncher.linearGesture(
                                 startX, startY, endX, endY, 20, false,
                                 LauncherInstrumentation.GestureScope.EXPECT_PILFER),
-                        "swiping");
+                        "swiping", toState);
             } else {
                 // Double press the recents button.
                 UiObject2 recentsButton = mLauncher.waitForNavigationUiObject("recent_apps");
@@ -279,11 +291,11 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                         "clicking Recents button for the first time");
                 mLauncher.getOverview();
                 mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, SQUARE_BUTTON_EVENT);
-                mLauncher.executeAndWaitForLauncherStop(
-                        () -> recentsButton.click(),
-                        "clicking Recents button for the second time");
+                mLauncher.executeAndWaitForOverviewExit(() -> recentsButton.click(),
+                        "clicking Recents button for the second time", toState);
             }
-            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, QUICK_SWITCH_EVENT);
+            mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, LAUNCH_TASKS_FROM_RECENTS);
+            return new LaunchedAppState(mLauncher, /* isDesktopMode= */ toState == ToState.DESK);
         }
     }
 

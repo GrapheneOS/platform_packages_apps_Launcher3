@@ -25,9 +25,8 @@ import androidx.test.uiautomator.Until
 import com.android.internal.R
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
+import com.android.launcher3.tapl.BaseOverview.ToState
 import com.android.launcher3.util.TestConstants
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
-import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape
@@ -41,7 +40,16 @@ import org.junit.Test
 
 /** Test Desktop windowing in Overview. */
 @AllowedDevices(
-    allowed = [DeviceProduct.CF_TABLET, DeviceProduct.TANGORPRO, DeviceProduct.CF_DESKTOP]
+    allowed =
+        [
+            DeviceProduct.CF_TABLET,
+            DeviceProduct.TANGORPRO,
+            DeviceProduct.CF_DESKTOP,
+            DeviceProduct.BRYA,
+            DeviceProduct.MOONSTONE,
+            DeviceProduct.REDRIX,
+            DeviceProduct.SAPPHIRE,
+        ]
 )
 @IgnoreLimit(ignoreLimit = BuildConfig.IS_STUDIO_BUILD)
 class TaplOverviewDesktopTest : AbstractQuickStepTest() {
@@ -208,7 +216,6 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL, bug = 489831995)
     fun testQuickSwitchBetweenDesksForwardAndBackward() {
         // Create two empty desks and 1 non-empty desk, and keep record of deskId.
         var overview =
@@ -236,21 +243,21 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
             .isEqualTo(desk3Id)
 
         // Quick switch backward
-        launchedDesk = launchedDesk.quickSwitchToPreviousApp()
+        launchedDesk = launchedDesk.quickSwitchToPreviousApp(ToState.DESK)
         assertWithMessage("The active desk should be Desk 2 after switching backward")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk2Id)
-        launchedDesk = launchedDesk.quickSwitchToPreviousApp()
+        launchedDesk = launchedDesk.quickSwitchToPreviousApp(ToState.DESK)
         assertWithMessage("The active desk should be Desk 1 after switching backward")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk1Id)
 
         // Quick switch forward
-        launchedDesk = launchedDesk.quickSwitchToPreviousAppSwipeLeft()
+        launchedDesk = launchedDesk.quickSwitchToPreviousAppSwipeLeft(ToState.DESK)
         assertWithMessage("The active desk should be Desk 2 after switching forward")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk2Id)
-        launchedDesk.quickSwitchToPreviousAppSwipeLeft()
+        launchedDesk.quickSwitchToPreviousAppSwipeLeft(ToState.DESK)
         assertWithMessage("The active desk should be Desk 3 after switching forward")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk3Id)

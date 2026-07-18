@@ -21,6 +21,7 @@ import static com.android.launcher3.tapl.LauncherInstrumentation.DESKTOP_MODE_CA
 import static com.android.launcher3.tapl.LauncherInstrumentation.SYSTEMUI_PACKAGE;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.WAIT_TIME_MS;
+import static com.android.launcher3.tapl.LauncherInstrumentation.WORKSPACE_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 
 import android.graphics.Point;
@@ -38,7 +39,6 @@ import androidx.test.uiautomator.Condition;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 
-import com.android.launcher3.tapl.Taskbar.TaskbarLocation;
 import com.android.launcher3.testing.shared.ResourceUtils;
 
 /**
@@ -73,6 +73,9 @@ public final class LaunchedAppState extends Background {
         if (inDesktopMode) {
             mLauncher.assertTrue("Taskbar should be persistent in desktop mode",
                     !mLauncher.getLauncherProcessInfo().isTransientTaskbar());
+            if (mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop()) {
+                mLauncher.waitForLauncherObject(WORKSPACE_RES_ID);
+            }
         }
     }
 
