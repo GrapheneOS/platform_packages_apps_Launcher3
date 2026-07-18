@@ -650,40 +650,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         updateTaskPositions(taskId)
     }
 
-    fun addTaskToExplodedView(task: Task) {
-        val backgroundViewIndex = contentView.indexOfChild(backgroundView)
-        val taskContentView = taskContentViewPool.view
-        contentView.addView(taskContentView, backgroundViewIndex + 1)
-        val snapshotView = findViewById<TaskThumbnailView>(R.id.snapshot)
-        taskContentView.setOnClickListener {
-            launchTaskWithDesktopController(animated = true, task.key.id)
-        }
-        if (enableTasksDragAndDropInOverview()) {
-            taskContentView.setOnLongClickListener {
-                recentsView?.startTaskDrag(task, taskContentView, this@DesktopTaskView)
-                true
-            }
-        }
-        taskContentView.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-
-        val container =
-            TaskContainer(
-                this,
-                task,
-                taskContentView,
-                snapshotView,
-                iconView,
-                iconTouchDelegate,
-                SplitConfigurationOptions.STAGE_POSITION_UNDEFINED,
-                taskOverlayFactory,
-                createFullscreenDrawParams(context, task),
-            )
-        taskContainers = taskContainers + container
-        bindTaskContainer(container)
-        setThumbnailOrientation(container, orientedState)
-        updateTaskPositions(task.key.id)
-    }
-
     private fun removeAndRecycleThumbnailView(taskContainer: TaskContainer) {
         contentView.removeView(taskContainer.taskContentView)
         taskContentViewPool.recycle(taskContainer.taskContentView)
