@@ -26,6 +26,8 @@
     <string name="recent_task_option_external_display" msgid="4533840664313389484">"बाहरी डिसप्ले पर जाएं"</string>
     <string name="recent_task_option_remove_task" msgid="803559928027541555">"मिटाएं"</string>
     <string name="recent_task_desktop" msgid="8081113562549637334">"डेस्कटॉप"</string>
+    <!-- no translation found for desktop_move_task_failed (3604872113388427313) -->
+    <skip />
     <string name="recents_empty_message" msgid="7040467240571714191">"हाल ही में कोई ऐप्लिकेशन खोला नहीं गया"</string>
     <string name="accessibility_app_usage_settings" msgid="6312864233673544149">"ऐप्लिकेशन इस्तेमाल की सेटिंग"</string>
     <string name="recents_clear_all" msgid="5328176793634888831">"सभी हटाएं"</string>
