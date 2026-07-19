@@ -38,7 +38,9 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Choreographer;
 import android.view.Display;
@@ -163,6 +165,9 @@ public class InputConsumerUtilsTest {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule public TestStabilityRule mTestStabilityRule = new TestStabilityRule();
+
+    @Rule public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setupDaggerGraphOverrides() {
@@ -431,7 +436,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_MOUSE_INTERACTION_CHANGES)
+    @RequiresFlagsEnabled(FLAG_ENABLE_MOUSE_INTERACTION_CHANGES)
     public void testNewBaseConsumer_nonTrackpadMouseEvent_desktop_returnsDefaultInputConsumer() {
         Resources res = spy(mContext.getResources());
         doReturn(true).when(res).getBoolean(R.bool.desktop_form_factor);
@@ -468,7 +473,7 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_MOUSE_INTERACTION_CHANGES)
+    @RequiresFlagsEnabled(FLAG_ENABLE_MOUSE_INTERACTION_CHANGES)
     @DesktopStability(flavors = LOCAL, bug = 486280960)
     public void testNewBaseConsumer_nonTrackpadMouseEvent_nonDesktop_returnsDefaultInputConsumer() {
         when(mCurrentGestureState.isTrackpadGesture()).thenReturn(false);
