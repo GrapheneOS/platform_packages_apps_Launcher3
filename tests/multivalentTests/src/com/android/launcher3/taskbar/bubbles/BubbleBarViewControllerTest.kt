@@ -17,10 +17,13 @@ package com.android.launcher3.taskbar.bubbles
 
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.R
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
@@ -29,8 +32,12 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -41,10 +48,12 @@ class BubbleBarViewControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 2) val animatorTestRule = TaskbarAnimatorTestRule(this)
-    @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
+    @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
+    @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
-    private val controller by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
+    private val controller by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleBarViewController
+    }
 
     @Test
     fun setHiddenForSysui_true_hidesContainer() {
@@ -213,5 +222,76 @@ class BubbleBarViewControllerTest {
         runOnTaskbarUiThreadSync { controller.moveBubbleToFullscreen(bubbleView) }
 
         verify(context.systemUiProxy).moveBubbleToFullscreen("key")
+    }
+
+    @Test
+    fun setHiddenForBubbles_false_updatesWindowSize_3Button() {
+        val wmSpy = context.windowManagerSpy
+        val activityContext = taskbarUnitTestRule.activityContext
+        val bubbleBarView =
+            activityContext.dragLayer.findViewById<BubbleBarView>(R.id.taskbar_bubbles)
+
+        runOnTaskbarUiThreadSync {
+            // Add a dummy view to simulate having bubbles
+            bubbleBarView.addView(BubbleView(activityContext))
+
+            // GIVEN the bubble bar is hidden
+            controller.setHiddenForBubbles(true)
+
+            // Artificially set size to 0 to force an update when shown
+            activityContext.setTaskbarWindowSize(0)
+        }
+
+        runOnTaskbarUiThreadSync {
+            reset(wmSpy)
+            // WHEN bubbles are shown (hidden=false)
+            controller.setHiddenForBubbles(false)
+        }
+
+        // THEN the window size is updated to a non-zero height
+        val captureParams = argumentCaptor<WindowManager.LayoutParams>()
+        verify(wmSpy, atLeastOnce()).updateViewLayout(any(), captureParams.capture())
+        val newHeight = captureParams.lastValue.height
+        assertThat(newHeight).isGreaterThan(0)
+    }
+
+    @Test
+    fun setHiddenForBubbles_true_updatesWindowSize_3Button() {
+        val wmSpy = context.windowManagerSpy
+        val activityContext = taskbarUnitTestRule.activityContext
+        val bubbleBarView =
+            activityContext.dragLayer.findViewById<BubbleBarView>(R.id.taskbar_bubbles)
+
+        runOnTaskbarUiThreadSync {
+            // Add a dummy view to simulate having bubbles
+            bubbleBarView.addView(BubbleView(activityContext))
+
+            // GIVEN the bubble bar is showing
+            controller.setHiddenForBubbles(false)
+
+            // Artificially set size to 0 to force an update when hidden
+            activityContext.setTaskbarWindowSize(0)
+        }
+
+        runOnTaskbarUiThreadSync {
+            reset(wmSpy)
+
+            // Simulates removing bubbles
+            bubbleBarView.removeAllViews()
+
+            // WHEN bubbles are removed (hidden=true)
+            controller.setHiddenForBubbles(true)
+
+            // Advance time to allow the dismiss animation to complete and trigger the callback
+            animatorTestRule.advanceTimeBy(
+                BubbleBarViewController.TASKBAR_FADE_OUT_DURATION_MS + 100L
+            )
+        }
+
+        // THEN the window size is updated to a non-zero height
+        val captureParams = argumentCaptor<WindowManager.LayoutParams>()
+        verify(wmSpy, atLeastOnce()).updateViewLayout(any(), captureParams.capture())
+        val newHeight = captureParams.lastValue.height
+        assertThat(newHeight).isGreaterThan(0)
     }
 }

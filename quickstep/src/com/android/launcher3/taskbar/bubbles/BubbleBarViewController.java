@@ -350,14 +350,7 @@ public class BubbleBarViewController {
         }
     }
 
-    /**
-     * Called when initial state from shell is applied and the initial state added bubbles.
-     */
-    public void onInitialBubblesAdded() {
-        // Default taskbar window size includes bubble bar size if bubbles are present.
-        // Bubbles are now added, make sure the taskbar window accounts for them.
-        mActivity.setTaskbarWindowSize(mActivity.getDefaultTaskbarWindowSize());
-    }
+
 
     /** Called when animations for new and updated bubbles ended. */
     private void onBubbleAnimationEnded() {
@@ -837,15 +830,18 @@ public class BubbleBarViewController {
         if (mHiddenForNoBubbles != hidden) {
             mHiddenForNoBubbles = hidden;
             if (hidden) {
-                mBarView.dismiss(() -> {
-                    updateVisibilityForStateChange();
-                    mBarView.animateExpanded(false);
-                    adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ false);
-                    mActivity.bubbleBarVisibilityChanged(/* isVisible= */ false);
-                });
+                mBarView.dismiss(
+                        () -> {
+                            updateVisibilityForStateChange();
+                            mBarView.animateExpanded(false);
+                            adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ false);
+                            mActivity.bubbleBarVisibilityChanged(/* isVisible= */ false);
+                            mActivity.setTaskbarWindowSize(mActivity.getDefaultTaskbarWindowSize());
+                        });
             } else {
                 updateVisibilityForStateChange();
                 mActivity.bubbleBarVisibilityChanged(/* isVisible= */ true);
+                mActivity.setTaskbarWindowSize(mActivity.getDefaultTaskbarWindowSize());
             }
         }
     }
