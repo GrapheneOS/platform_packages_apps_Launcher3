@@ -42,6 +42,7 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.createAppInfo
 import com.android.launcher3.util.ModelTestExtensions.preloadAppList
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.TestUtil
@@ -322,14 +323,14 @@ class TaskbarAllAppsControllerTest {
     companion object {
         val TEST_APPS =
             Array(16) {
-                AppInfo(
-                    ComponentName(
-                        getInstrumentation().context,
-                        "com.android.launcher3.tests.Activity$it",
-                    ),
+                val cmp = ComponentName(
+                    getInstrumentation().context,
+                    "com.android.launcher3.tests.Activity$it",
+                )
+                createAppInfo(
+                    cmp,
                     "Test App $it",
-                    Process.myUserHandle(),
-                    Intent(),
+                    Process.myUserHandle()
                 )
             }
 
