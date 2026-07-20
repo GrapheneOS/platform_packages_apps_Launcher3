@@ -20,6 +20,7 @@ import static com.android.app.animation.Interpolators.FINAL_FRAME;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.enableRecentsEmptyMessageFadeAnim;
+import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
 import static com.android.launcher3.OverviewFlags.skipRecentsResetForStateAnimationCancel;
 import static com.android.launcher3.states.StateAnimationConfig.ANIM_OVERVIEW_FADE;
@@ -43,6 +44,7 @@ import static com.android.quickstep.views.RecentsView.TASK_SECONDARY_SPLIT_TRANS
 import static com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION;
 import static com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_HEADER_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
 
 import android.util.FloatProperty;
@@ -147,6 +149,13 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
         setter.setFloat(mRecentsView, DESK_EXPLODE_PROGRESS,
                 state.showExplodedDesktopView() ? 1f : 0f,
                 getOverviewInterpolator(state));
+
+        if (updateTrackpadGestureOverviewTransition()) {
+            // Ensures desktop window headers and desk name buttons transition correctly
+            setter.setFloat(mRecentsView, DESKTOP_HEADER_ALPHA,
+                    state.showExplodedDesktopView() ? 1f : 0f,
+                    LINEAR);
+        }
 
         setter.setViewBackgroundColor(mRecentsViewContainer.getScrimView(),
                 state.getScrimColor(mRecentsViewContainer.asContext()),

@@ -174,7 +174,16 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
     public interface AnimationFactory<STATE_TYPE extends BaseState<STATE_TYPE>,
             CONTAINER_TYPE extends RecentsViewContainer & StatefulContainer<STATE_TYPE>> {
 
-        void createContainerInterface(long transitionLength, boolean runningOverHome);
+        /**
+         * Creates the animation controller and state machine interface for the transition
+         * between the active task/workspace and the Overview (Recents) container.
+         *
+         * @param transitionLength The total length/duration of the transition in milliseconds.
+         * @param runningOverHome True if current gesture transition is running over Home screen.
+         * @param isTrackpad True if gesture was initiated by a multi-finger trackpad swipe.
+         */
+        void createContainerInterface(
+                long transitionLength, boolean runningOverHome, boolean isTrackpad);
 
         /**
          * @param attached Whether to show RecentsView alongside the app window. If false, recents

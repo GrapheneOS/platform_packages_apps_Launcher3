@@ -255,7 +255,8 @@ public abstract class BaseWindowInterface extends
         }
 
         @Override
-        public void createContainerInterface(long transitionLength, boolean runningOverHome) {
+        public void createContainerInterface(
+                long transitionLength, boolean runningOverHome, boolean isTrackpad) {
             PendingAnimation pa = new PendingAnimation(transitionLength * 2);
             createBackgroundToOverviewAnim(mRecentsWindowManager, pa);
             AnimatorPlaybackController controller = pa.createPlaybackController();
@@ -280,7 +281,8 @@ public abstract class BaseWindowInterface extends
                             RECENTS_SCALE_PROPERTY,
                             recentsView,
                             TASK_SECONDARY_TRANSLATION,
-                            runningOverHome);
+                            runningOverHome,
+                            isTrackpad);
             mCallback.accept(controllerWithResistance);
 
             // Creating the activity controller animation sometimes reapplies the launcher state

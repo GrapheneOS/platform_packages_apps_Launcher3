@@ -20,6 +20,7 @@ import com.android.app.animation.Interpolators.AGGRESSIVE_EASE_IN_OUT
 import com.android.app.animation.Interpolators.FINAL_FRAME
 import com.android.app.animation.Interpolators.INSTANT
 import com.android.app.animation.Interpolators.LINEAR
+import com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition
 import com.android.launcher3.LauncherState
 import com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning
 import com.android.launcher3.OverviewFlags.skipRecentsResetForStateAnimationCancel
@@ -52,6 +53,7 @@ import com.android.quickstep.views.RecentsView.TASK_SECONDARY_SPLIT_TRANSLATION
 import com.android.quickstep.views.RecentsView.TASK_SECONDARY_TRANSLATION
 import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
 import com.android.quickstep.views.RecentsViewUtils.Companion.DESKTOP_BACKGROUND_ALPHA
+import com.android.quickstep.views.RecentsViewUtils.Companion.DESKTOP_HEADER_ALPHA
 import com.android.quickstep.views.RecentsViewUtils.Companion.DESK_EXPLODE_PROGRESS
 
 /**
@@ -76,6 +78,9 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
             if (state.displayOverviewTasksAsGrid(launcher.deviceProfile)) 1f else 0f,
         )
         DESK_EXPLODE_PROGRESS.set(recentsView, if (state.showExplodedDesktopView()) 1f else 0f)
+        if (updateTrackpadGestureOverviewTransition()) {
+            DESKTOP_HEADER_ALPHA.set(recentsView, if (state.showExplodedDesktopView()) 1f else 0f)
+        }
 
         TASK_THUMBNAIL_SPLASH_ALPHA.set(
             recentsView,
@@ -169,6 +174,16 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
             if (toState.showExplodedDesktopView()) 1f else 0f,
             getOverviewInterpolator(fromState, toState),
         )
+
+        if (updateTrackpadGestureOverviewTransition()) {
+            // Ensures desktop window headers and desk name buttons transition correctly
+            builder.setFloat(
+                recentsView,
+                DESKTOP_HEADER_ALPHA,
+                if (toState.showExplodedDesktopView()) 1f else 0f,
+                LINEAR,
+            )
+        }
 
         builder.setFloat(
             recentsView,
