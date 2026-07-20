@@ -31,6 +31,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.model.data.AppInfo;
+import com.android.launcher3.util.AppInfoTestUtils;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -42,10 +43,10 @@ public class BaseAllAppsAdapterTest {
     @Test
     public void testAdapterItemIsSameAs_DifferentApps() {
         UserHandle user = Process.myUserHandle();
-        AppInfo app1 =
-                new AppInfo(new ComponentName("com.pkg1", "Cls1"), "App1", user, new Intent());
-        AppInfo app2 =
-                new AppInfo(new ComponentName("com.pkg2", "Cls2"), "App2", user, new Intent());
+        ComponentName cn1 = new ComponentName("com.pkg1", "Cls1");
+        AppInfo app1 = AppInfoTestUtils.createAppInfo(cn1, "App1", user);
+        ComponentName cn2 = new ComponentName("com.pkg2", "Cls2");
+        AppInfo app2 = AppInfoTestUtils.createAppInfo(cn2, "App2", user);
 
         AdapterItem item1 = AdapterItem.asApp(app1);
         AdapterItem item2 = AdapterItem.asApp(app2);
@@ -56,8 +57,8 @@ public class BaseAllAppsAdapterTest {
     @Test
     public void testAdapterItemIsSameAs_SameApp() {
         UserHandle user = Process.myUserHandle();
-        AppInfo app1 =
-                new AppInfo(new ComponentName("com.pkg1", "Cls1"), "App1", user, new Intent());
+        ComponentName cn1 = new ComponentName("com.pkg1", "Cls1");
+        AppInfo app1 = AppInfoTestUtils.createAppInfo(cn1, "App1", user);
 
         AdapterItem item1 = AdapterItem.asApp(app1);
         AdapterItem item2 = AdapterItem.asApp(app1);
@@ -68,8 +69,8 @@ public class BaseAllAppsAdapterTest {
     @Test
     public void testAdapterItemIsSameAs_DifferentViewTypes() {
         UserHandle user = Process.myUserHandle();
-        AppInfo app =
-                new AppInfo(new ComponentName("com.pkg1", "Cls1"), "App1", user, new Intent());
+        ComponentName cn1 = new ComponentName("com.pkg1", "Cls1");
+        AppInfo app = AppInfoTestUtils.createAppInfo(cn1, "App1", user);
 
         AdapterItem item1 = AdapterItem.asApp(app);
         AdapterItem item2 = new AdapterItem(VIEW_TYPE_ALL_APPS_DIVIDER);
@@ -80,8 +81,8 @@ public class BaseAllAppsAdapterTest {
     @Test
     public void testAdapterItemIsSameAs_PrivateSpaceAppIcon() {
         UserHandle user = Process.myUserHandle();
-        AppInfo app1 =
-                new AppInfo(new ComponentName("com.pkg1", "Cls1"), "App1", user, new Intent());
+        ComponentName cn1 = new ComponentName("com.pkg1", "Cls1");
+        AppInfo app1 = AppInfoTestUtils.createAppInfo(cn1, "App1", user);
 
         AdapterItem item1 = new AdapterItem(VIEW_TYPE_PRIVATE_SPACE_APP_ICON);
         item1.itemInfo = app1;
@@ -91,8 +92,8 @@ public class BaseAllAppsAdapterTest {
 
         assertTrue("Same private space app should be same", item1.isSameAs(item2));
 
-        AppInfo app2 =
-                new AppInfo(new ComponentName("com.pkg2", "Cls2"), "App2", user, new Intent());
+        ComponentName cn2 = new ComponentName("com.pkg2", "Cls2");
+        AppInfo app2 = AppInfoTestUtils.createAppInfo(cn2, "App2", user);
         AdapterItem item3 = new AdapterItem(VIEW_TYPE_PRIVATE_SPACE_APP_ICON);
         item3.itemInfo = app2;
 

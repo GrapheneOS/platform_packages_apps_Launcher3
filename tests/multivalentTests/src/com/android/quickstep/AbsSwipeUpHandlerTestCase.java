@@ -271,7 +271,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 toTaskIdArray(mCurrentPageTasks));
         when(mGestureState.getHomeIntent()).thenReturn(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .setComponent(new ComponentName("test.home", "test.home.Class")));
         doReturn(mActivityInterface).when(mGestureState).getContainerInterface();
         when(mGestureState.getDisplayId()).thenAnswer(invocation -> mDisplayId);
         when(mGestureState.getPreviouslyAppearedTaskIds()).thenReturn(Set.of(0));
@@ -621,8 +622,12 @@ public abstract class AbsSwipeUpHandlerTestCase<
     public void test_noActivityInit_doesNotThrowException() {
         // Do not trigger onActivityInit to ensure AbsSwipeUpHandler.mRecentsView and
         // AbsSwipeUpHandler.mContainer are null
-        createSwipeUpHandlerForGesture(
+        SWIPE_HANDLER swipeHandler = createSwipeUpHandlerForGesture(
                 GestureState.GestureEndTarget.HOME, /* triggerOnActivityInit= */ false);
+        // Forcefully invalidate the handler to stop RectFSpringAnim from generating infinite
+        // fChoreographer rames which prevents Robolectric's tearDownApplication from hanging
+        // indefinitely.
+        runOnMainSync(() -> swipeHandler.mStateCallback.setState(STATE_HANDLER_INVALIDATED));
     }
 
     @Test

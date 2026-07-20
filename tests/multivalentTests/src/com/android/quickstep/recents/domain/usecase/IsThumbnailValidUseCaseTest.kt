@@ -30,9 +30,12 @@ import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
 class IsThumbnailValidUseCaseTest {
     private val recentsRotationStateRepository = FakeRecentsRotationStateRepository()
     private val systemUnderTest = IsThumbnailValidUseCase(recentsRotationStateRepository)
@@ -176,9 +179,7 @@ class IsThumbnailValidUseCaseTest {
         width: Int = THUMBNAIL_WIDTH,
         height: Int = THUMBNAIL_HEIGHT,
     ): ThumbnailData {
-        val bitmap = mock<Bitmap>()
-        whenever(bitmap.width).thenReturn(width)
-        whenever(bitmap.height).thenReturn(height)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         return ThumbnailData(thumbnail = bitmap, rotation = rotation)
     }
 

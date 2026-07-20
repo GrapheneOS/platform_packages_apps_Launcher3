@@ -32,6 +32,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.util.createAppInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -51,14 +52,14 @@ class TaskbarHandoffControllerTest {
 
     @Before
     fun setUp() {
+        val cmp = ComponentName("com.example.first", "Activity")
         taskbarUnitTestRule.activityContext.appComponent.testableModelState.appsRepo.dispatchChange(
             AppsListData(
                 arrayOf(
-                    AppInfo(
-                        ComponentName("com.example.first", "Activity"),
+                    createAppInfo(
+                        cmp,
                         "Second App",
-                        taskbarUnitTestRule.activityContext.user,
-                        Intent(),
+                        taskbarUnitTestRule.activityContext.user
                     )
                 ),
                 0,

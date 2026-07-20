@@ -72,6 +72,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.pm.PackageInstallInfo;
 import com.android.launcher3.search.StringMatcherUtility;
+import com.android.launcher3.util.AppInfoTestUtils;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxApplication;
 import com.android.launcher3.util.TestActivityContext;
@@ -164,7 +165,10 @@ public class BubbleTextViewTest {
         };
         ComponentName componentName = new ComponentName(mContext,
                 "com.android.launcher3.tests.Activity" + "Gmail");
-        mGmailAppInfo = new AppInfo(componentName, "Gmail", WORK_HANDLE, new Intent());
+        mGmailAppInfo = AppInfoTestUtils.createAppInfo(
+                componentName,
+                "Gmail",
+                WORK_HANDLE);
     }
 
     @Test
