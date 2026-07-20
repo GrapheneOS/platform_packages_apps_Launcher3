@@ -27,6 +27,10 @@ import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.BaseOverview.ToState
 import com.android.launcher3.util.TestConstants
+import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
+import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
+import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
+import com.android.launcher3.util.rule.TestStabilityRule.PLATFORM_POSTSUBMIT
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape
@@ -216,6 +220,8 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
+    @DesktopStability(flavors = LOCAL or PLATFORM_POSTSUBMIT, bug = 536778687)
+    @ScreenRecord // b/536778687
     fun testQuickSwitchBetweenDesksForwardAndBackward() {
         // Create two empty desks and 1 non-empty desk, and keep record of deskId.
         var overview =
