@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.compose.theme.PlatformTheme
 import com.android.cuebar.domain.interactor.AmbientCueInteractor
 import com.android.cuebar.logger.AmbientCueAceLogger
@@ -136,7 +138,13 @@ class CueBarController(private val activity: TaskbarActivityContext) :
                     return ambientCueViewModel
                 }
             }
-        val composeView = ComposeView(activity)
+        val composeView = ComposeView(activity).apply {
+            setViewTreeLifecycleOwner(activity)
+            setViewTreeSavedStateRegistryOwner(activity)
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+        }
         val ambientCueJankMonitor =
             AmbientCueJankMonitor(InteractionJankMonitor.getInstance(), composeView)
         cueBar = composeView.apply {
@@ -151,7 +159,6 @@ class CueBarController(private val activity: TaskbarActivityContext) :
                     }
                 }
             )
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 PlatformTheme {
                     AmbientCueContainer(
