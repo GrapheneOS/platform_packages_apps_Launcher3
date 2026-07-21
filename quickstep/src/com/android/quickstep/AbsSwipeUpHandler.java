@@ -223,6 +223,8 @@ public abstract class AbsSwipeUpHandler<
     private static final float MAX_ANGLE_FOR_QUICK_SWITCH = 30.0f;
     private static final float MAX_ANGLE_FOR_RECENTS_FALLBACK = 45.0f;
 
+    private static final long FADE_OUT_DURATION = 250;
+
     protected final RecentsAnimationDeviceState mDeviceState;
     protected final BaseContainerInterface<STATE, RECENTS_CONTAINER> mContainerInterface;
     protected final InputConsumerProxy mInputConsumerProxy;
@@ -1963,8 +1965,11 @@ public abstract class AbsSwipeUpHandler<
             TaskStackChangeListeners.getInstance().registerTaskStackListener(
                     mActivityRestartListener);
 
+            final long parallelDuration =
+                    gesturePapercutsPart1()
+                            ? Math.max(duration, FADE_OUT_DURATION) : duration;
             mParallelRunningAnim = mContainerInterface.getParallelAnimationToGestureEndTarget(
-                    mGestureState.getEndTarget(), duration,
+                    mGestureState.getEndTarget(), parallelDuration,
                     mTaskAnimationManager.getCurrentCallbacks());
             if (mParallelRunningAnim != null) {
                 mParallelRunningAnim.addListener(new AnimatorListenerAdapter() {

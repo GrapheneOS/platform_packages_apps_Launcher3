@@ -65,6 +65,7 @@ public abstract class BaseActivityInterface<STATE_TYPE extends BaseState<STATE_T
     @Nullable
     public abstract ACTIVITY_TYPE getCreatedContainer();
 
+    @Override
     @Nullable
     public DepthController<STATE_TYPE, ACTIVITY_TYPE> getDepthController() {
         return null;

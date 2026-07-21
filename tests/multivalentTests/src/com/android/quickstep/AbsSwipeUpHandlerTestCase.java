@@ -29,6 +29,8 @@ import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_C
 import static com.android.wm.shell.shared.split.SplitBounds.KEY_EXTRA_SPLIT_BOUNDS;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static junit.framework.Assert.assertNotNull;
 import static junit.framework.TestCase.assertEquals;
 import static junit.framework.TestCase.assertFalse;
@@ -68,11 +70,9 @@ import android.os.Bundle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.util.Pair;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
-import android.window.WindowAnimationState;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -100,6 +100,7 @@ import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.rule.TestStabilityRule;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.util.GroupTask;
@@ -310,6 +311,10 @@ public abstract class AbsSwipeUpHandlerTestCase<
                     case 1 -> mNextPageTaskView;
                     default -> null;
                 });
+        when(recentsView.getLastComputedTaskSize())
+                .thenReturn(new Rect(0, 0, 1000, 1000));
+        when(recentsView.getPagedOrientationHandler())
+                .thenReturn(RecentsPagedOrientationHandler.PORTRAIT);
     }
 
     @Before
@@ -552,6 +557,44 @@ public abstract class AbsSwipeUpHandlerTestCase<
             parallelAnim.end();
             assertTrue(handler.mStateCallback.hasStates(STATE_HANDLER_INVALIDATED));
         });
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_GESTURE_PAPERCUTS_PART1)
+    public void testParallelAnimationDuration_flagsDisabled_notClamped() {
+        ValueAnimator parallelAnim = new ValueAnimator();
+        ArgumentCaptor<Long> durationCaptor = ArgumentCaptor.forClass(Long.class);
+
+        createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.HOME);
+        verify(mActivityInterface).getParallelAnimationToGestureEndTarget(
+                any(), durationCaptor.capture(), any());
+
+        runOnMainSync(() -> {
+            parallelAnim.start();
+            verifyRecentsAnimationFinishedAndCallCallback();
+            parallelAnim.end();
+        });
+
+        assertThat(durationCaptor.getValue()).isAtLeast(0L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GESTURE_PAPERCUTS_PART1)
+    public void testParallelAnimationDuration_flagsEnabled_clamped() {
+        ValueAnimator parallelAnim = new ValueAnimator();
+        ArgumentCaptor<Long> durationCaptor = ArgumentCaptor.forClass(Long.class);
+
+        createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.HOME);
+        verify(mActivityInterface).getParallelAnimationToGestureEndTarget(
+                any(), durationCaptor.capture(), any());
+
+        runOnMainSync(() -> {
+            parallelAnim.start();
+            verifyRecentsAnimationFinishedAndCallCallback();
+            parallelAnim.end();
+        });
+
+        assertThat(durationCaptor.getValue()).isAtLeast(250L);
     }
 
     @Test
