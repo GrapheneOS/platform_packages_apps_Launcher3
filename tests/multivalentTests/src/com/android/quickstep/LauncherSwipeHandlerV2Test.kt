@@ -138,8 +138,11 @@ class LauncherSwipeHandlerV2Test {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
-    fun goHomeFromAppByTrackpad_updateEduStats() {
+    @DisableFlags(
+        Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES,
+        Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION,
+    )
+    fun goHomeFromAppByTrackpad_legacyTrackpadGesture_updateEduStats() {
         gestureState.setTrackpadGestureType(GestureState.TrackpadGestureType.THREE_FINGER)
         underTest.onGestureEnded(flingSpeed, PointF(), /* horizontalTouchSlopPassed= */ false)
         verify(systemUiProxy)
