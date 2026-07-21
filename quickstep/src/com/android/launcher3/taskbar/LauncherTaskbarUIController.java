@@ -30,6 +30,7 @@ import static com.android.launcher3.taskbar.navbutton.SetupNavLayoutterKt.SUW_TH
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.quickstep.interaction.AllSetActivity.ALL_SET_SWIPE_THRESHOLD_FOR_WORKSPACE_ANIM;
+import static com.android.wm.shell.Flags.fixBubbleBarOverlapWithGeminiFloaty;
 
 import android.animation.Animator;
 import android.animation.AnimatorSet;
@@ -200,6 +201,9 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                             FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP, shouldStashTaskbar);
                     mControllers.taskbarStashController.applyState();
                     mControllers.bubbleControllers.ifPresent(controllers -> {
+                        if (!fixBubbleBarOverlapWithGeminiFloaty()) {
+                            return;
+                        }
                         // this lambda is invoked each time the launcher activity pauses or resumes.
                         // when translucent apps become visible, this is the only trigger we have
                         // to react and stash bubbles, but this will also be called in other cases,
