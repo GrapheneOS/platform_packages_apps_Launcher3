@@ -54,7 +54,6 @@ import static com.android.quickstep.util.AnimUtils.completeRunnableListCallback;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING;
 import static com.android.window.flags.Flags.enableDesktopTaskbarInFullscreenMode;
 import static com.android.window.flags.Flags.enableShellSlideInForRunningTaskFromTaskbar;
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
@@ -489,7 +488,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 new TaskbarOverlayController(this, launcherDp),
                 new TaskbarAllAppsController(),
                 new TaskbarInsetsController(this),
-                new VoiceInteractionWindowController(this),
                 new TaskbarTranslationController(this),
                 new TaskbarSpringOnStashController(this),
                 new TaskbarRecentAppsController(this, RecentsModel.INSTANCE.get(this),
@@ -1417,8 +1415,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.taskbarEduTooltipController.updateStateForSysuiFlags(systemUiStateFlags);
         mControllers.navButtonController.updateSysuiFlags(systemUiStateFlags);
         mControllers.taskbarForceVisibleImmersiveController.updateSysuiFlags(systemUiStateFlags);
-        mControllers.voiceInteractionWindowController.setIsVoiceInteractionWindowVisible(
-                (systemUiStateFlags & SYSUI_STATE_VOICE_INTERACTION_WINDOW_SHOWING) != 0, fromInit);
         mControllers.uiController.updateStateForSysuiFlags(systemUiStateFlags);
         mIsQuickActionsOverlayShowing =
                 (systemUiStateFlags & SYSUI_STATE_QUICK_ACTIONS_SHOWING) != 0;
