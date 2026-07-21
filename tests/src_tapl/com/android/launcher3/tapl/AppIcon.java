@@ -171,6 +171,17 @@ public abstract class AppIcon extends Launchable {
     }
 
     /**
+     * Wait for this {@link AppIcon} to become focused.
+     *
+     * @param waitReason a noun or a noun phrase indicating the reason why this {@link AppIcon}
+     *                   should become focused.
+     * @throws AssertionError when the wait times out
+     */
+    public void waitForFocus(String waitReason) {
+        mLauncher.waitForObjectFocused(getObject(), waitReason);
+    }
+
+    /**
      * Create a regular expression pattern that matches strings containing all of the non-whitespace
      * characters of the app name, with any amount of whitespace added between characters (e.g.
      * newline for multiline app labels).

@@ -16,11 +16,14 @@
 package com.android.quickstep;
 
 import static com.android.app.animation.Interpolators.ACCELERATE_2;
+import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
+import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
+import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.quickstep.AbsSwipeUpHandler.RECENTS_ATTACH_DURATION;
 import static com.android.quickstep.GestureState.GestureEndTarget.HOME;
 import static com.android.quickstep.GestureState.GestureEndTarget.LAST_TASK;
@@ -52,6 +55,7 @@ import androidx.annotation.UiThread;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulContainer;
@@ -101,6 +105,12 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
     @Nullable
     public abstract CONTAINER_TYPE getCreatedContainer();
+
+    /**
+     * Returns the depth controller associated with this container.
+     */
+    @Nullable
+    public abstract DepthController<?, ?> getDepthController();
 
     @Nullable
     protected Runnable mOnInitBackgroundStateUICallback = null;
@@ -174,7 +184,16 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
     public interface AnimationFactory<STATE_TYPE extends BaseState<STATE_TYPE>,
             CONTAINER_TYPE extends RecentsViewContainer & StatefulContainer<STATE_TYPE>> {
 
-        void createContainerInterface(long transitionLength, boolean runningOverHome);
+        /**
+         * Creates the animation controller and state machine interface for the transition
+         * between the active task/workspace and the Overview (Recents) container.
+         *
+         * @param transitionLength The total length/duration of the transition in milliseconds.
+         * @param runningOverHome True if current gesture transition is running over Home screen.
+         * @param isTrackpad True if gesture was initiated by a multi-finger trackpad swipe.
+         */
+        void createContainerInterface(
+                long transitionLength, boolean runningOverHome, boolean isTrackpad);
 
         /**
          * @param attached Whether to show RecentsView alongside the app window. If false, recents
@@ -329,9 +348,31 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             ScrimView scrimView = container.getScrimView();
             ObjectAnimator animScrim = ObjectAnimator.ofArgb(scrimView, VIEW_BACKGROUND_COLOR,
                     getOverviewScrimColorForState(container, state));
-            animScrim.setDuration(duration);
-            animScrim.setInterpolator(LINEAR);
-            return new ImmediateAnimator(animScrim);
+
+            if (!gesturePapercutsPart1()) {
+                // Original linear scrim animation
+                animScrim.setDuration(duration);
+                animScrim.setInterpolator(LINEAR);
+                return new ImmediateAnimator(animScrim);
+            } else {
+                // Synchronized decelerate scrim + depth animation
+                AnimatorSet animatorSet = new AnimatorSet();
+
+                DepthController<?, ?> depthController = getDepthController();
+                if (depthController != null) {
+                    ObjectAnimator animDepth = ObjectAnimator.ofFloat(
+                            depthController.getStateDepth(),
+                            MULTI_PROPERTY_VALUE,
+                            state.getDepth(container));
+                    animatorSet.playTogether(animScrim, animDepth);
+                } else {
+                    animatorSet.play(animScrim);
+                }
+
+                animatorSet.setDuration(duration);
+                animatorSet.setInterpolator(DECELERATE);
+                return new ImmediateAnimator(animatorSet);
+            }
         }
         return null;
     }

@@ -36,6 +36,7 @@ import static com.android.launcher3.BaseActivity.STATE_HANDLER_INVISIBILITY_FLAG
 import static com.android.launcher3.Flags.enableHomeTaskDismissHandling;
 import static com.android.launcher3.Flags.enableImprovedRecentsLifecycle;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
+import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
@@ -73,7 +74,9 @@ import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_RECENTS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_NO_TASKS;
 import static com.android.quickstep.views.OverviewActionsView.HIDDEN_SPLIT_SELECT_ACTIVE;
 import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_BACKGROUND_ALPHA;
+import static com.android.quickstep.views.RecentsViewUtils.DESKTOP_HEADER_ALPHA;
 import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS;
+import static com.android.quickstep.views.RecentsViewUtils.ICON_SETTLED_PROGRESS_GESTURE;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableDeskLm;
 
@@ -2079,6 +2082,9 @@ public abstract class RecentsView<
             desktopTaskView.setExplodeProgress(mUtils.getDeskExplodeProgress());
             if (enableRecentsTransitionTuning()) {
                 desktopTaskView.setDesktopBackgroundAlpha(mUtils.getDesktopBackgroundAlpha());
+            }
+            if (updateTrackpadGestureOverviewTransition()) {
+                desktopTaskView.setHeaderAlpha(mUtils.getDesktopHeaderAlpha());
             }
         }
     }
@@ -4677,12 +4683,23 @@ public abstract class RecentsView<
         }
         anim.play(ObjectAnimator.ofFloat(this, TASK_THUMBNAIL_SPLASH_ALPHA, 0, 1));
         ObjectAnimator desktopBgAlphaAnim = null;
+        ObjectAnimator desktopHeaderAlphaAnim = null;
+        ObjectAnimator iconSettledProgressGestureAnim = null;
         boolean isDesktopTask = taskView instanceof DesktopTaskView;
 
         if (isDesktopTask) {
             anim.play(ObjectAnimator.ofArgb(mContainer.getScrimView(), VIEW_BACKGROUND_COLOR,
                     Color.TRANSPARENT));
             anim.play(ObjectAnimator.ofFloat(this, DESK_EXPLODE_PROGRESS, 1f, 0f));
+            if (updateTrackpadGestureOverviewTransition()) {
+                desktopHeaderAlphaAnim = ObjectAnimator.ofFloat(this, DESKTOP_HEADER_ALPHA, 1f, 0f);
+                desktopHeaderAlphaAnim.setInterpolator(clampToProgress(interpolator, 0f, 0.1f));
+
+                iconSettledProgressGestureAnim =
+                        ObjectAnimator.ofFloat(this, ICON_SETTLED_PROGRESS_GESTURE, 1f, 0f);
+                iconSettledProgressGestureAnim.setInterpolator(
+                        clampToProgress(interpolator, 0f, 0.1f));
+            }
 
             if (enableRecentsTransitionTuning()) {
                 // The background needs a customized interpolator
@@ -4699,10 +4716,22 @@ public abstract class RecentsView<
         }
         anim.setInterpolator(interpolator);
 
-        if (desktopBgAlphaAnim != null) {
+        if (desktopBgAlphaAnim != null || desktopHeaderAlphaAnim != null
+                || iconSettledProgressGestureAnim != null) {
             // Play them together in a combined set to preserve different interpolators
             AnimatorSet combinedAnim = new AnimatorSet();
-            combinedAnim.playTogether(anim, desktopBgAlphaAnim);
+            List<Animator> animatorList = new ArrayList<>();
+            animatorList.add(anim);
+            if (desktopBgAlphaAnim != null) {
+                animatorList.add(desktopBgAlphaAnim);
+            }
+            if (desktopHeaderAlphaAnim != null) {
+                animatorList.add(desktopHeaderAlphaAnim);
+            }
+            if (iconSettledProgressGestureAnim != null) {
+                animatorList.add(iconSettledProgressGestureAnim);
+            }
+            combinedAnim.playTogether(animatorList);
             return combinedAnim;
         } else {
             return anim;

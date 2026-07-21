@@ -927,7 +927,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             onCompleteRunnable = () -> {
                 completeAddAppWidget(appWidgetId, requestArgs, layout, null, false, true, null);
                 if (!isInState(EDIT_MODE)) {
-                    mStateManager.goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+                    mStateManager.goToState(NORMAL);
                 }
             };
         } else if (resultCode == RESULT_CANCELED) {
