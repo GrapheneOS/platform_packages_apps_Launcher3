@@ -1545,7 +1545,8 @@ public abstract class AbsSwipeUpHandler<
         // If swiping at a diagonal, base end target on the faster velocity direction.
         ActiveGestureLog.CompoundString isScrollingToNewTaskReason =
                 ActiveGestureLog.CompoundString.newEmptyString();
-        final boolean isScrollingToNewTask = isScrollingToNewTask(isScrollingToNewTaskReason);
+        final boolean isScrollingToNewTask =
+                isScrollingToNewTask(velocity, isScrollingToNewTaskReason);
         final boolean isSwipeUp = endVelocity < 0;
 
         final float absVelocityX = Math.abs(velocity.x);
@@ -1642,7 +1643,8 @@ public abstract class AbsSwipeUpHandler<
             ActiveGestureLog.CompoundString reasonString) {
         ActiveGestureLog.CompoundString isScrollingToNewTaskReason =
                 ActiveGestureLog.CompoundString.newEmptyString();
-        final boolean isScrollingToNewTask = isScrollingToNewTask(isScrollingToNewTaskReason);
+        final boolean isScrollingToNewTask =
+                isScrollingToNewTask(velocity, isScrollingToNewTaskReason);
 
         final float thresholdSpeed =
                 mContext.getResources().getDimension(R.dimen.quickstep_fling_threshold_speed);
@@ -1684,7 +1686,9 @@ public abstract class AbsSwipeUpHandler<
         return velocity.y < 0 && mCanSlowSwipeGoHome ? getHomeTarget()  : LAST_TASK;
     }
 
-    private boolean isScrollingToNewTask(ActiveGestureLog.CompoundString reasonString) {
+    @VisibleForTesting
+    protected boolean isScrollingToNewTask(
+            @NonNull PointF velocity, ActiveGestureLog.CompoundString reasonString) {
         if (mRecentsView == null) {
             reasonString.append("mRecentsView is null");
             return false;
@@ -1698,18 +1702,26 @@ public abstract class AbsSwipeUpHandler<
         int runningTaskIndex = mRecentsView.getRunningTaskIndex();
         int nextPageIndex = mRecentsView.getNextPage();
         int homeTaskIndex = mRecentsView.getHomeTaskIndex();
-        int centeredPage = mRecentsView.getPageNearestToCenterOfScreen();
+        int centeredPageIndex = mRecentsView.getPageNearestToCenterOfScreen();
+        boolean isRtl = mRecentsView.isRtl();
 
         reasonString.append(
-                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d, centeredPage = %d",
+                "runningTaskIndex = %d, nextPageIndex = %d, homeTaskIndex = %d"
+                        + ", centeredPageIndex = %d, isRtl = %b, velocity.x = %.2f",
                 runningTaskIndex,
                 nextPageIndex,
                 homeTaskIndex,
-                centeredPage);
+                centeredPageIndex,
+                isRtl,
+                velocity.x);
 
         return runningTaskIndex >= 0
                 && runningTaskIndex != nextPageIndex
-                && (homeTaskIndex == INVALID_PAGE || homeTaskIndex != centeredPage);
+                && (homeTaskIndex == INVALID_PAGE
+                        || (homeTaskIndex == centeredPageIndex
+                                && (isRtl ? velocity.x > 0 : velocity.x < 0))
+                        || (nextPageIndex != INVALID_PAGE
+                                && nextPageIndex == centeredPageIndex));
     }
 
     /**
