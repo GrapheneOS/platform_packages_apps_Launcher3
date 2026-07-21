@@ -1,10 +1,12 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_ALL;
+import static com.android.launcher3.Flags.enableSmoothTaskbarTransitionOnUnlock;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BACK_DISABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DEVICE_DOZING;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_MASK;
@@ -48,8 +50,10 @@ public class TaskbarKeyguardController implements TaskbarControllers.LoggableTas
         mKeyguardSysuiFlags = interestingKeyguardFlags;
 
         boolean bouncerShowing = (systemUiStateFlags & SYSUI_STATE_BOUNCER_SHOWING) != 0;
-        boolean keyguardShowing = (systemUiStateFlags & SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING)
-                != 0;
+        boolean keyguardShowing =
+                (systemUiStateFlags & SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING) != 0;
+        boolean keyguardGoingAway =
+                (systemUiStateFlags & SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY) != 0;
         boolean keyguardOccluded =
                 (systemUiStateFlags & SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED) != 0;
         boolean dozing = (systemUiStateFlags & SYSUI_STATE_DEVICE_DOZING) != 0;
@@ -57,7 +61,9 @@ public class TaskbarKeyguardController implements TaskbarControllers.LoggableTas
 
         mBouncerShowing = bouncerShowing;
 
-        mNavbarButtonsViewController.setKeyguardVisible(keyguardShowing || dozing,
+        boolean isKeyguardVisible = enableSmoothTaskbarTransitionOnUnlock() ?
+                (keyguardShowing && !keyguardGoingAway) : keyguardShowing;
+        mNavbarButtonsViewController.setKeyguardVisible(isKeyguardVisible || dozing,
                 keyguardOccluded);
         updateIconsForBouncer();
 
