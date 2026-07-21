@@ -53,6 +53,10 @@ import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatItems
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
@@ -61,11 +65,12 @@ import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.ModelTestExtensions.preloadModelData
 import com.android.launcher3.util.RoboApiWrapper
-import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
+import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
@@ -119,7 +124,9 @@ class TaskbarOverflowTest {
             params = SandboxParams(builderBase = mutatedComponentBuilder())
         )
 
-    @get:Rule(order = 2)
+    @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
+
+    @get:Rule(order = 4)
     val desktopModeRule = TestRule { base, description ->
         object : Statement() {
             override fun evaluate() {
@@ -130,24 +137,20 @@ class TaskbarOverflowTest {
         }
     }
 
-    @get:Rule(order = 3) val animatorTestRule = TaskbarAnimatorTestRule(this)
+    @get:Rule(order = 5) val animatorTestRule = TaskbarAnimatorTestRule(this)
 
-    @get:Rule(order = 4)
+    @get:Rule(order = 6)
     val taskbarUnitTestRule = TaskbarUnitTestRule(context, this::onControllersInitialized)
 
     private val taskbarViewController by taskbarUnitTestRule.delegate { it.taskbarViewController }
-    private val recentAppsController by taskbarUnitTestRule.delegate {
-        it.taskbarRecentAppsController
-    }
-    private val bubbleBarViewController by taskbarUnitTestRule.delegate {
-        it.bubbleControllers.orElseThrow().bubbleBarViewController
-    }
-    private val bubbleStashController by taskbarUnitTestRule.delegate {
-        it.bubbleControllers.orElseThrow().bubbleStashController
-    }
-    private val keyboardQuickSwitchController by taskbarUnitTestRule.delegate {
-        it.keyboardQuickSwitchController
-    }
+    private val recentAppsController by
+        taskbarUnitTestRule.delegate { it.taskbarRecentAppsController }
+    private val bubbleBarViewController by
+        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
+    private val bubbleStashController by
+        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleStashController }
+    private val keyboardQuickSwitchController by
+        taskbarUnitTestRule.delegate { it.keyboardQuickSwitchController }
 
     private val desktopVisibilityController: DesktopVisibilityController
         get() = DesktopVisibilityController.INSTANCE[context]
@@ -190,7 +193,8 @@ class TaskbarOverflowTest {
     }
 
     @Test
-    fun testTaskbarWithMaxNumIcons() {
+    @TaskbarMode(PINNED)
+    fun testTaskbarWithMaxNumIcons_pinned() {
         addRunningAppsAndVerifyOverflowState(0)
 
         assertThat(taskbarIconsCentered).isTrue()
@@ -198,7 +202,17 @@ class TaskbarOverflowTest {
     }
 
     @Test
-    fun testOverflownTaskbar() {
+    @TaskbarMode(TRANSIENT)
+    fun testTaskbarWithMaxNumIcons_transient() {
+        addRunningAppsAndVerifyOverflowState(0)
+
+        assertThat(taskbarIconsCentered).isTrue()
+        assertThat(taskbarEndMargin).isAtLeast(navButtonEndSpacing)
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    fun testOverflownTaskbar_pinned() {
         addRunningAppsAndVerifyOverflowState(5)
 
         assertThat(taskbarIconsCentered).isTrue()
@@ -206,8 +220,18 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(TRANSIENT)
+    fun testOverflownTaskbar_transient() {
+        addRunningAppsAndVerifyOverflowState(5)
+
+        assertThat(taskbarIconsCentered).isTrue()
+        assertThat(taskbarEndMargin).isAtLeast(navButtonEndSpacing)
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
     @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
-    fun testOverflownTaskbarWithNoSpaceForRecentApps() {
+    fun testOverflownTaskbarWithNoSpaceForRecentApps_pinned() {
         val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
 
         val numberOfHotseatApps =
@@ -238,11 +262,12 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(
         FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS,
         FLAG_ENABLE_TASKBAR_ICON_CONTAINER,
     )
-    fun testOverflownTaskbarWithNoSpaceForRecentApps_withIconContainer() {
+    fun testOverflownTaskbarWithNoSpaceForRecentApps_pinned_withIconContainer() {
         val maxIconCount =
             taskbarUnitTestRule.activityContext.controllers.taskbarViewController.maxNumIconViews
 
@@ -269,8 +294,9 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
-    fun testOverflownTaskbarWithNoSpaceForRecentApps_singleRecent() {
+    fun testOverflownTaskbarWithNoSpaceForRecentApps_singleRecent_pinned() {
         val initialIconCount = currentNumberOfTaskbarIcons.coerceAtLeast(2)
 
         val numberOfHotseatApps =
@@ -304,7 +330,8 @@ class TaskbarOverflowTest {
     }
 
     @Test
-    fun testBubbleBarReducesTaskbarMaxNumIcons() {
+    @TaskbarMode(PINNED)
+    fun testBubbleBarReducesTaskbarMaxNumIcons_pinned() {
         var initialMaxNumIconViews = maxNumberOfTaskbarIcons
         assertThat(initialMaxNumIconViews).isGreaterThan(0)
 
@@ -317,9 +344,10 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
-    fun testTaskbarWithPinAppsOverflow() {
+    fun testTaskbarWithPinAppsOverflow_pinned() {
         val numHotseatIcons = taskbarContext.deviceProfile.inv.numShownHotseatIcons
 
         val taskbarView = getOnTaskbarUiThread {
@@ -339,8 +367,9 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
-    fun testTaskbarWithPinAppsOverflow_withIconContainer() {
+    fun testTaskbarWithPinAppsOverflow_pinned_withIconContainer() {
         val numHotseatIcons = taskbarContext.controllers.taskbarViewController.maxNumIconViews
 
         val taskbarView = getOnTaskbarUiThread {
@@ -360,6 +389,26 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(TRANSIENT)
+    fun testBubbleBarReducesTaskbarMaxNumIcons_transient() {
+        var initialMaxNumIconViews = maxNumberOfTaskbarIcons
+        assertThat(initialMaxNumIconViews).isGreaterThan(0)
+
+        currentControllerInitCallback = { bubbleBarViewController.setHiddenForBubbles(false) }
+
+        val maxNumIconViews = addRunningAppsAndVerifyOverflowState(2)
+        assertThat(maxNumIconViews).isLessThan(initialMaxNumIconViews)
+
+        assertThat(taskbarIconsCentered).isTrue()
+        assertThat(taskbarEndMargin)
+            .isAtLeast(
+                navButtonEndSpacing +
+                    bubbleBarViewController.collapsedWidthWithMaxVisibleBubbles.toInt()
+            )
+    }
+
+    @Test
+    @TaskbarMode(TRANSIENT)
     fun testBubbleBarReducesTaskbarMaxNumIcons_transientBubbleInitiallyStashed() {
         var initialMaxNumIconViews = maxNumberOfTaskbarIcons
         assertThat(initialMaxNumIconViews).isGreaterThan(0)
@@ -380,7 +429,8 @@ class TaskbarOverflowTest {
     }
 
     @Test
-    fun testStashingBubbleBarMaintainsMaxNumIcons() {
+    @TaskbarMode(TRANSIENT)
+    fun testStashingBubbleBarMaintainsMaxNumIcons_transient() {
         currentControllerInitCallback = { bubbleBarViewController.setHiddenForBubbles(false) }
 
         val initialNumIcons = currentNumberOfTaskbarIcons
@@ -393,7 +443,8 @@ class TaskbarOverflowTest {
     }
 
     @Test
-    fun testHidingBubbleBarIncreasesMaxNumIcons() {
+    @TaskbarMode(PINNED)
+    fun testHidingBubbleBarIncreasesMaxNumIcons_pinned() {
         currentControllerInitCallback = { bubbleBarViewController.setHiddenForBubbles(false) }
 
         val initialNumIcons = currentNumberOfTaskbarIcons
@@ -411,6 +462,26 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(TRANSIENT)
+    fun testHidingBubbleBarIncreasesMaxNumIcons_transient() {
+        currentControllerInitCallback = { bubbleBarViewController.setHiddenForBubbles(false) }
+
+        val initialNumIcons = currentNumberOfTaskbarIcons
+        val initialMaxNumIconViews = addRunningAppsAndVerifyOverflowState(5)
+
+        currentControllerInitCallback = { bubbleBarViewController.setHiddenForBubbles(true) }
+        runOnTaskbarUiThreadSync { animatorTestRule.advanceTimeBy(150) }
+
+        val maxNumIconViews = maxNumberOfTaskbarIcons
+        assertThat(maxNumIconViews).isGreaterThan(initialMaxNumIconViews)
+        assertThat(currentNumberOfTaskbarIcons).isEqualTo(maxNumIconViews)
+        assertThat(taskbarOverflowIconIndex).isEqualTo(initialNumIcons.coerceAtLeast(2))
+
+        assertThat(taskbarIconsCentered).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
     fun testPressingOverflowButtonOpensKeyboardQuickSwitch() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
@@ -455,6 +526,7 @@ class TaskbarOverflowTest {
 
     @Test
     @DisableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    @TaskbarMode(PINNED)
     fun testKeyboardQuickSwitchLaunchesTaskAsDesktopAppWithTransition() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
@@ -507,6 +579,7 @@ class TaskbarOverflowTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    @TaskbarMode(PINNED)
     fun testKeyboardQuickSwitchLaunchesTaskAsDesktopApp() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
@@ -557,6 +630,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun testHotseatItemTasksNotShownInRecents() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
@@ -590,6 +664,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun testHotseatItemTasksNotShownInKQS() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
         // Assume there are at least all apps and divider icon, as they would appear once running
@@ -627,6 +702,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     // We do not need to limit max taskbar icon for containers
     @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun testLimitMaxTaskbarIcons() {
@@ -643,6 +719,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testFullscreenTasksNotShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
@@ -685,6 +762,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testSplitTasksNotShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
@@ -729,6 +807,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testDuplicateSplitTasksNotShownInKQS_desktopTaskbarInFullscreenModeEnabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
@@ -769,6 +848,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testSplitTasksShownInKQS_desktopTaskbarInFullscreenModeDisabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
@@ -813,6 +893,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testFullscreenTasksShownInKQS_desktopTaskbarInFullscreenModeEnabled() {
         val maxNumIconViews = maxNumberOfTaskbarIcons
@@ -855,6 +936,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun pinToTaskbarShortcut_unpinPinnedItem() {
         // Create two tasks and two pinned items.
@@ -889,6 +971,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun pinToTaskbarShortcut_unpinPinnedItemWithTask() {
         // Create two hotseat items with a task for both of them respectively.
@@ -927,6 +1010,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun pinToTaskbarShortcut_pinRecentTask() {
         // Create two tasks and two pinned items.
@@ -971,6 +1055,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun recentTaskIconHasClosePopupOption() {
         // Create two tasks and two pinned items.
         createDesktopTask(2)
@@ -1003,6 +1088,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun pinnedAppIconWithDesktopTaskHasClosePopupOption() {
         // Create two hotseat items with a task for both of them respectively.
         var hotseatItems =
@@ -1026,6 +1112,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun pinnedAppIconWithFullscreenTaskClosePopupOption() {
         // Create two hotseat items with a task for both of them respectively.
         var hotseatItems =
@@ -1056,6 +1143,7 @@ class TaskbarOverflowTest {
     }
 
     @Test
+    @TaskbarMode(PINNED)
     fun pinnedAppIconWithoutDesktopTaskDoesNotHaveClosePopupOption() {
         // Create two hotseat items with a task for both of them respectively.
         var hotseatItems = createHotseatItems(2)
@@ -1081,6 +1169,7 @@ class TaskbarOverflowTest {
      * the overflow UI.
      */
     @Test
+    @TaskbarMode(PINNED)
     @DisableFlags(FLAG_ENABLE_TASKBAR_ICON_CONTAINER)
     fun desktopTaskOverflowShouldIncludeOnlySingleTasks() {
         val taskbarView = getOnTaskbarUiThread {
@@ -1116,12 +1205,11 @@ class TaskbarOverflowTest {
             taskbarUnitTestRule.activityContext.dragLayer.findViewById(R.id.taskbar_view)
         taskbarView.updateItems(hotseatItems, recentAppsController.shownTasks, emptyList())
 
-        val closeable =
-            context.appComponent.testableModelState.homeRepo.workspaceState.forEach(
-                getTaskbarUiThread()
-            ) {
-                recentAppsController?.updateHotseatItemInfos(getHotseatItems().toTypedArray())
-            }
+        val closeable = context.appComponent.testableModelState.homeRepo.workspaceState.forEach(
+            getTaskbarUiThread()
+        ) {
+            recentAppsController?.updateHotseatItemInfos(getHotseatItems().toTypedArray())
+        }
         testCleanup.add(closeable)
         return taskbarView
     }

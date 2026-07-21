@@ -16,6 +16,8 @@
 
 package com.android.launcher3.taskbar;
 
+import static android.view.View.GONE;
+
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_SUCCESSFUL_META;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_LONG_PRESS;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_TAP;
@@ -225,20 +227,9 @@ public class TaskbarViewCallbacks {
                 .orElse(0f);
     }
 
-    int getBubbleBarHorizontalMargin() {
-        return mControllers.bubbleControllers
-                .filter(c -> !c.bubbleBarViewController.isHiddenForNoBubbles())
-                .map(c -> c.bubbleBarViewController.getHorizontalMargin())
-                .orElse(0);
-    }
-
     /** Returns true if bubble bar controllers are present. */
     public boolean isBubbleBarEnabled() {
         return mControllers.bubbleControllers.isPresent();
-    }
-
-    int getIconSpacingOffsetForPinnedNonDesktop() {
-        return mControllers.taskbarViewController.getIconSpacingOffsetForPinnedNonDesktop();
     }
 
     /** Returns on click listener for the taskbar overflow view. */
