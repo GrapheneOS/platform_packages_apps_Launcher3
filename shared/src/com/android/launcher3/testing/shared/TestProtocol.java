@@ -55,7 +55,6 @@ public final class TestProtocol {
     // Tags for temporary debug tracing.
     public static final String TAG_PS_LOCK_FLAKY = "b/505883467";
     public static final String TAG_REMOVE_OBSERVER_CRASH = "b/531577713";
-    public static final String TAG_TASKBAR_ALL_APPS_FLAKY = "b/530356429";
 
     public static String stateOrdinalToString(int ordinal) {
         switch (ordinal) {

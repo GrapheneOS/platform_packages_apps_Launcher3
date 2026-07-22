@@ -18,7 +18,6 @@ package com.android.launcher3.taskbar.allapps;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_TASKBAR_ALL_APPS;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
-import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -35,7 +34,6 @@ import com.android.launcher3.taskbar.TaskbarStashController;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
-import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
 import java.util.Optional;
@@ -80,19 +78,11 @@ final class TaskbarAllAppsViewController {
 
     /** Starts the {@link TaskbarAllAppsSlideInView} enter transition. */
     void show(boolean animate) {
-        if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-                    "TaskbarAllAppsViewController.show: animate=" + animate);
-        }
         mSlideInView.show(animate);
     }
 
     /** Closes the {@link TaskbarAllAppsSlideInView}. */
     void close(boolean animate) {
-        if (TestProtocol.sDebugTracing) {
-            Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-                    "TaskbarAllAppsViewController.close: animate=" + animate);
-        }
         mSlideInView.close(animate);
     }
 
@@ -152,12 +142,6 @@ final class TaskbarAllAppsViewController {
 
         @Override
         public void onAllAppsTransitionStart(boolean toAllApps) {
-            if (TestProtocol.sDebugTracing) {
-                Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-                        "TaskbarAllAppsCallbacks.onAllAppsTransitionStart: toAllApps=" + toAllApps
-                                + ", appsView=" + TestProtocol.getSafeString(
-                                        () -> mContext.getAppsView()));
-            }
             updateAllAppsButtonState(toAllApps);
             mSearchSessionController.onAllAppsTransitionStart(toAllApps);
             if (toAllApps
@@ -169,12 +153,6 @@ final class TaskbarAllAppsViewController {
 
         @Override
         public void onAllAppsTransitionEnd(boolean toAllApps) {
-            if (TestProtocol.sDebugTracing) {
-                Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-                        "TaskbarAllAppsCallbacks.onAllAppsTransitionEnd: toAllApps=" + toAllApps
-                                + ", appsView=" + TestProtocol.getSafeString(
-                                        () -> mContext.getAppsView()));
-            }
             mSearchSessionController.onAllAppsTransitionEnd(toAllApps);
             if (toAllApps) {
                 InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_OPEN_ALL_APPS);
