@@ -712,7 +712,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         val container = createTaskContainer(task)
         taskContainers = taskContainers + container
         bindTaskContainer(container)
-        orientedState?.let { setThumbnailOrientation(container, it) }
+        container.onTaskViewDisplayConfigChanged()
         recentsView?.resetTaskVisuals(this@DesktopTaskView)
 
         updateBoundGroupTask()

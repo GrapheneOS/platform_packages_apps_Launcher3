@@ -32,6 +32,7 @@ import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_O
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_UNDEFINED
 import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.TaskOverlayFactory
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler
 import com.android.quickstep.recents.ui.viewmodel.GroupedTaskViewModel
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.RecentsOrientedState
@@ -142,10 +143,12 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         onBind(orientedState, taskOverlayFactory)
     }
 
-    override fun setOrientationState(orientationState: RecentsOrientedState) {
+    override fun onPagedOrientationHandlerChanged(
+        orientationHandler: RecentsPagedOrientationHandler
+    ) {
         splitBoundsConfig?.let {
             val groupedTaskViewSizes =
-                orientationState.orientationHandler.getGroupedTaskViewSizes(
+                orientationHandler.getGroupedTaskViewSizes(
                     container.deviceProfile,
                     it,
                     layoutParams.width,
@@ -161,14 +164,14 @@ class GroupedTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 )
             val iconMargins = (iconViewMarginStart + iconViewBackgroundMarginStart) * 2
             val spaceForTaskDismissButton = calculateSpaceForTaskDismissButton()
-            // setMaxWidth() needs to be called before mIconView.setIconOrientation which is
+            // setMaxWidth() needs to be called before mIconView.setIconOrientationHandler which is
             // called in the super below.
             leftTopTaskContainer.iconView.maxWidth =
                 groupedTaskViewSizes.first.x - iconMargins - spaceForTaskDismissButton
             rightBottomTaskContainer.iconView.maxWidth =
                 groupedTaskViewSizes.second.x - iconMargins - spaceForTaskDismissButton
         }
-        super.setOrientationState(orientationState)
+        super.onPagedOrientationHandlerChanged(orientationHandler)
         updateIconPlacement()
     }
 
