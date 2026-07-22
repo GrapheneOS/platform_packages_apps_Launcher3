@@ -123,16 +123,21 @@ class TaskbarStashControllerTest {
 
     private val stashController by taskbarUnitTestRule.delegate { it.taskbarStashController }
     private val viewController by taskbarUnitTestRule.delegate { it.taskbarViewController }
-    private val stashedHandleViewController by
-        taskbarUnitTestRule.delegate { it.stashedHandleViewController }
-    private val dragLayerController by
-        taskbarUnitTestRule.delegate { it.taskbarDragLayerController }
-    private val autohideSuspendController by
-        taskbarUnitTestRule.delegate { it.taskbarAutohideSuspendController }
-    private val bubbleBarViewController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
-    private val bubbleStashController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleStashController }
+    private val stashedHandleViewController by taskbarUnitTestRule.delegate {
+        it.stashedHandleViewController
+    }
+    private val dragLayerController by taskbarUnitTestRule.delegate {
+        it.taskbarDragLayerController
+    }
+    private val autohideSuspendController by taskbarUnitTestRule.delegate {
+        it.taskbarAutohideSuspendController
+    }
+    private val bubbleBarViewController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleBarViewController
+    }
+    private val bubbleStashController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleStashController
+    }
     private val insetsController by taskbarUnitTestRule.delegate { it.taskbarInsetsController }
 
     private val desktopVisibilityController: DesktopVisibilityController
@@ -710,6 +715,19 @@ class TaskbarStashControllerTest {
             stashController.updateAndAnimateTransientTaskbar(true, true)
         }
         assertThat(bubbleStashController.isStashed).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(TRANSIENT)
+    fun testUpdateAndAnimateTransientTaskbar_whileNewBubbleAnimating_bubblesDoNotStash() {
+        bubbleBarViewController.convertToSpy()
+        doReturn(true).whenever(bubbleBarViewController).isNewBubbleAnimationRunningOrPending()
+        runOnTaskbarUiThreadSync {
+            bubbleBarViewController.setHiddenForBubbles(false)
+            bubbleStashController.showBubbleBarImmediate()
+            stashController.updateAndAnimateTransientTaskbar(/* stash= */ true)
+        }
+        assertThat(bubbleStashController.isStashed).isFalse()
     }
 
     @Test

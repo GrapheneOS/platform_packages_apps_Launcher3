@@ -796,7 +796,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         }
 
         mControllers.bubbleControllers.ifPresent(controllers -> {
-            if (!shouldBubblesFollow || stash == controllers.bubbleStashController.isStashed()) {
+            if (!shouldBubblesFollow
+                    || stash == controllers.bubbleStashController.isStashed()
+                    || controllers.bubbleBarViewController.isNewBubbleAnimationRunningOrPending()) {
                 return;
             }
             if (stash) {
