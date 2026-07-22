@@ -21,7 +21,6 @@ import static com.android.launcher3.Flags.useLauncherInputTokenInRecentsWindow;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 import static com.android.window.flags.Flags.delegateEmbeddedWindowFocusToHost;
-import static com.android.window.flags.Flags.useInputReportedFocusForAccessibility;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -166,9 +165,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     @Override
     boolean dispatchKeyEvent(KeyEvent event) {
-        if (useInputReportedFocusForAccessibility()
-                && useLauncherInputTokenInRecentsWindow()
-                && delegateEmbeddedWindowFocusToHost()) {
+        if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) {
             return false;
         }
         RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
@@ -195,9 +192,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     @Override
     void onCreate(SecondaryDisplayLauncher secondaryDisplayLauncher) {
         mSecondaryDisplayLauncherTracker.handleCreate(secondaryDisplayLauncher);
-        if (useInputReportedFocusForAccessibility()
-                && useLauncherInputTokenInRecentsWindow()
-                && delegateEmbeddedWindowFocusToHost()) return;
+        if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) return;
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
@@ -208,9 +203,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     @Override
     void onDestroy(SecondaryDisplayLauncher secondaryDisplayLauncher) {
         mSecondaryDisplayLauncherTracker.onContextDestroyed(secondaryDisplayLauncher);
-        if (useInputReportedFocusForAccessibility()
-                && useLauncherInputTokenInRecentsWindow()
-                && delegateEmbeddedWindowFocusToHost()) return;
+        if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) return;
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
                     mOnBackInvokedCallback);
