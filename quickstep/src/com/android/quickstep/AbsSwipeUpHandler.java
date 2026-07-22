@@ -1281,17 +1281,39 @@ public abstract class AbsSwipeUpHandler<
                 /* isFling= */ false,
                 /* velocityPxPerMs= */ new PointF(),
                 /* isCancel= */ true,
-                /* horizontalTouchSlopPassed= */ false);
+                /* horizontalTouchSlopPassed= */ false,
+                /* gestureAngle= */ 0f);
+    }
+
+    /**
+     * @see #onGestureEnded(float, PointF, boolean, PointF)
+     */
+    @UiThread
+    public void onGestureEnded(
+            float endVelocityPxPerMs, PointF velocityPxPerMs, boolean horizontalTouchSlopPassed) {
+        onGestureEnded(endVelocityPxPerMs, velocityPxPerMs, horizontalTouchSlopPassed, null);
     }
 
     /**
      * @param endVelocityPxPerMs The velocity in the direction of the nav bar to the middle of the
      *                           screen.
      * @param velocityPxPerMs The x and y components of the velocity when the gesture ends.
+     * @param horizontalTouchSlopPassed Whether the horizontal touch slop was passed.
+     * @param totalDisplacement The total displacement vector of the gesture drag path.
      */
     @UiThread
     public void onGestureEnded(
-            float endVelocityPxPerMs, PointF velocityPxPerMs, boolean horizontalTouchSlopPassed) {
+            float endVelocityPxPerMs,
+            PointF velocityPxPerMs,
+            boolean horizontalTouchSlopPassed,
+            @Nullable PointF totalDisplacement) {
+        final float absVelocityX = Math.abs(velocityPxPerMs.x);
+        final float absVelocityY = Math.abs(endVelocityPxPerMs);
+        final float velocityAngle = (float) Math.toDegrees(Math.atan2(absVelocityY, absVelocityX));
+        final float gestureAngle = totalDisplacement != null
+                ? (float) Math.toDegrees(
+                        Math.atan2(Math.abs(totalDisplacement.y), Math.abs(totalDisplacement.x)))
+                : velocityAngle;
         float flingThreshold = mContext.getResources()
                 .getDimension(R.dimen.quickstep_fling_threshold_speed);
         boolean isFling = mGestureStarted && !mIsMotionPaused
@@ -1308,7 +1330,8 @@ public abstract class AbsSwipeUpHandler<
                 isFling,
                 velocityPxPerMs,
                 /* isCancel= */ false,
-                horizontalTouchSlopPassed);
+                horizontalTouchSlopPassed,
+                gestureAngle);
         if (mRecentsView != null) {
             mRecentsView.runOnPageScrollsInitialized(handleNormalGestureEndCallback);
         } else {
@@ -1436,7 +1459,8 @@ public abstract class AbsSwipeUpHandler<
             float endVelocityPxPerMs,
             boolean isFlingY,
             boolean isCancel,
-            boolean horizontalTouchSlopPassed) {
+            boolean horizontalTouchSlopPassed,
+            float gestureAngle) {
         ActiveGestureProtoLogProxy.logOnCalculateEndTarget(
                 dpiFromPx(velocityPxPerMs.x),
                 dpiFromPx(velocityPxPerMs.y),
@@ -1462,11 +1486,11 @@ public abstract class AbsSwipeUpHandler<
         } else if (isFlingY) {
             potentialReason.append("isFlingY = true -> used calculateEndTargetForFlingY -> ");
             endTarget = calculateEndTargetForFlingY(
-                    velocityPxPerMs, endVelocityPxPerMs, potentialReason);
+                    velocityPxPerMs, endVelocityPxPerMs, gestureAngle, potentialReason);
         } else {
             potentialReason.append("isFlingY = false -> used calculateEndTargetForNonFling -> ");
             endTarget = calculateEndTargetForNonFling(
-                    velocityPxPerMs, horizontalTouchSlopPassed, potentialReason);
+                    velocityPxPerMs, horizontalTouchSlopPassed, gestureAngle, potentialReason);
         }
 
         if (mDeviceState.isOverviewDisabled() && endTarget == RECENTS) {
@@ -1540,7 +1564,8 @@ public abstract class AbsSwipeUpHandler<
      * @param reasonString The log string to append the classification reason to.
      */
     private GestureEndTarget calculateEndTargetForFlingY(
-            PointF velocity, float endVelocity, ActiveGestureLog.CompoundString reasonString) {
+            PointF velocity, float endVelocity, float gestureAngle,
+            ActiveGestureLog.CompoundString reasonString) {
         // If swiping at a diagonal, base end target on the faster velocity direction.
         ActiveGestureLog.CompoundString isScrollingToNewTaskReason =
                 ActiveGestureLog.CompoundString.newEmptyString();
@@ -1553,25 +1578,21 @@ public abstract class AbsSwipeUpHandler<
         final boolean willGoToNewTask;
 
         if (gesturePapercutsPart1() && gestureNavFlingToRecents()) {
-            final float angle = (float) Math.toDegrees(Math.atan2(absVelocityY, absVelocityX));
-
             final float maxAngleForQuickSwitch = getMaxAngleForQuickSwitch();
             final float maxAngleForRecentsFallback = getMaxAngleForRecentsFallback();
 
             if (isScrollingToNewTask
-                    && isSwipeUp
-                    && angle > maxAngleForQuickSwitch
-                    && angle <= maxAngleForRecentsFallback) {
-                reasonString.append("isScrollingToNewTask = true, isSwipeUp = true, "
-                        + "diagonal fallback to RECENTS [angle=%f]", angle);
+                    && gestureAngle > maxAngleForQuickSwitch
+                    && gestureAngle <= maxAngleForRecentsFallback) {
+                reasonString.append("isScrollingToNewTask = true, "
+                        + "diagonal fallback to RECENTS [gestureAngle=%f]", gestureAngle);
                 return RECENTS;
             }
 
-            willGoToNewTask = isScrollingToNewTask && angle <= maxAngleForQuickSwitch;
+            willGoToNewTask = isScrollingToNewTask && gestureAngle <= maxAngleForQuickSwitch;
 
-            reasonString.append("willGoToNewTask = %b, "
-                            + "angle = %f, ",
-                    willGoToNewTask, angle);
+            reasonString.append("willGoToNewTask = %b, gestureAngle = %f, ", willGoToNewTask,
+                    gestureAngle);
         } else {
             willGoToNewTask = isScrollingToNewTask && absVelocityX > absVelocityY;
 
@@ -1639,6 +1660,7 @@ public abstract class AbsSwipeUpHandler<
     private GestureEndTarget calculateEndTargetForNonFling(
             PointF velocity,
             boolean horizontalTouchSlopPassed,
+            float gestureAngle,
             ActiveGestureLog.CompoundString reasonString) {
         ActiveGestureLog.CompoundString isScrollingToNewTaskReason =
                 ActiveGestureLog.CompoundString.newEmptyString();
@@ -1660,25 +1682,59 @@ public abstract class AbsSwipeUpHandler<
                         isFlingX,
                         Math.abs(velocity.x),
                         thresholdSpeed,
-                        horizontalTouchSlopPassed,
-                        mIsMotionPaused);
-        if (isScrollingToNewTask && isFlingX) {
-            // Flinging towards new task takes precedence over mIsMotionPaused (which only
-            // checks y-velocity).
-            return NEW_TASK;
-        } else if (mIsMotionPaused) {
-            if (enableSwipeUpMagneticDetach()) {
-                GestureEndTarget magneticEffectEndTarget =
-                        mMagneticEffectDisplacement.get(
-                                GestureMotionSpecUtils.getMagneticDetachStateKey());
-                reasonString.append(", magneticEffectEndTarget = " + magneticEffectEndTarget);
-                if (magneticEffectEndTarget != null) {
-                    return magneticEffectEndTarget;
+                        horizontalTouchSlopPassed, mIsMotionPaused);
+        final boolean isQuickSwitchCandidate =
+                isScrollingToNewTask && (isFlingX || !mIsMotionPaused);
+
+        if (gesturePapercutsPart1() && gestureNavFlingToRecents()) {
+            if (isQuickSwitchCandidate) {
+                final float maxAngleForQuickSwitch = getMaxAngleForQuickSwitch();
+                final float maxAngleForRecentsFallback = getMaxAngleForRecentsFallback();
+
+                if (gestureAngle <= maxAngleForQuickSwitch) {
+                    return NEW_TASK;
+                } else if (gestureAngle <= maxAngleForRecentsFallback) {
+                    reasonString.append(
+                            ", diagonal quick-switch intent fallback to RECENTS [angle=%f]",
+                            gestureAngle);
+                    return RECENTS;
+                } else {
+                    reasonString.append(
+                            ", vertical quick-switch intent fallback to vertical intent [angle=%f]",
+                            gestureAngle);
+                    // Fall through to vertical swipe logic below
                 }
             }
-            return RECENTS;
-        } else if (isScrollingToNewTask) {
-            return NEW_TASK;
+            if (mIsMotionPaused) {
+                if (enableSwipeUpMagneticDetach()) {
+                    GestureEndTarget magneticEffectEndTarget = mMagneticEffectDisplacement.get(
+                            GestureMotionSpecUtils.getMagneticDetachStateKey());
+                    reasonString.append(", magneticEffectEndTarget = " + magneticEffectEndTarget);
+                    if (magneticEffectEndTarget != null) {
+                        return magneticEffectEndTarget;
+                    }
+                }
+                return RECENTS;
+            }
+        } else {
+            if (isScrollingToNewTask && isFlingX) {
+                // Flinging towards new task takes precedence over mIsMotionPaused (which only
+                // checks y-velocity).
+                return NEW_TASK;
+            } else if (mIsMotionPaused) {
+                if (enableSwipeUpMagneticDetach()) {
+                    GestureEndTarget magneticEffectEndTarget =
+                            mMagneticEffectDisplacement.get(
+                                    GestureMotionSpecUtils.getMagneticDetachStateKey());
+                    reasonString.append(", magneticEffectEndTarget = " + magneticEffectEndTarget);
+                    if (magneticEffectEndTarget != null) {
+                        return magneticEffectEndTarget;
+                    }
+                }
+                return RECENTS;
+            } else if (isScrollingToNewTask) {
+                return NEW_TASK;
+            }
         }
         reasonString.append(", velocity.y = %fdp/ms, mCanSlowSwipeGoHome = %b",
                 velocity.y, mCanSlowSwipeGoHome);
@@ -1741,15 +1797,16 @@ public abstract class AbsSwipeUpHandler<
             boolean isFling,
             PointF velocityPxPerMs,
             boolean isCancel,
-            boolean horizontalTouchSlopPassed) {
+            boolean horizontalTouchSlopPassed,
+            float gestureAngle) {
         if (updateTrackpadGestureOverviewTransition()
                 && mGestureState.isThreeFingerTrackpadGesture()
                 && isFling) {
             mGestureState.setHandlingAtomicEvent(RECENTS);
         }
         float currentShift = getCurrentShiftValue();
-        final GestureEndTarget endTarget = calculateEndTarget(
-                velocityPxPerMs, endVelocityPxPerMs, isFling, isCancel, horizontalTouchSlopPassed);
+        final GestureEndTarget endTarget = calculateEndTarget(velocityPxPerMs, endVelocityPxPerMs,
+                isFling, isCancel, horizontalTouchSlopPassed, gestureAngle);
         boolean isLaunchingRecentsAtomically = enableRecentsTransitionTuning()
                 && endTarget == RECENTS && mGestureState.isHandlingAtomicEvent();
         final long maxDuration = isLaunchingRecentsAtomically

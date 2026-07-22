@@ -27,6 +27,7 @@ import static com.android.quickstep.AbsSwipeUpHandler.STATE_HANDLER_INVALIDATED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_LAUNCHER_PRESENT;
 import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
+import static com.android.window.flags.Flags.FLAG_GESTURE_NAV_FLING_TO_RECENTS;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 import static com.android.wm.shell.shared.split.SplitBounds.KEY_EXTRA_SPLIT_BOUNDS;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
@@ -75,6 +76,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
+import android.widget.OverScroller;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -111,6 +113,7 @@ import com.android.quickstep.util.RecentsOrientedState;
 import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
+import com.android.quickstep.views.RecentsViewUtils;
 import com.android.quickstep.views.TaskView;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InputConsumerController;
@@ -131,6 +134,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
@@ -282,14 +286,21 @@ public abstract class AbsSwipeUpHandlerTestCase<
         when(mGestureState.isTargetLastStarted(any())).then(
                 invocation -> invocation.getArgument(0, RemoteAnimationTarget.class).taskId
                         == mRemoteAnimationTarget.taskId);
+        doAnswer(invocation -> {
+            GestureState.GestureEndTarget target = invocation.getArgument(0);
+            when(mGestureState.getEndTarget()).thenReturn(target);
+            return null;
+        }).when(mGestureState).setEndTarget(any(), anyBoolean());
     }
 
     @Before
     public void setupTaskViews() {
         when(mCurrentPageTaskView.getTaskIds()).thenReturn(toTaskIdArray(mCurrentPageTasks));
         when(mCurrentPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mCurrentPageTasks));
+        when(mCurrentPageTaskView.getTaskViewId()).thenReturn(0);
         when(mNextPageTaskView.getTaskIds()).thenReturn(toTaskIdArray(mNextPageTasks));
         when(mNextPageTaskView.getTaskIdSet()).thenReturn(toTaskIdSet(mNextPageTasks));
+        when(mNextPageTaskView.getTaskViewId()).thenReturn(1);
         when(mTaskViewUtils.extractTargetsAndStates(any(), anyLong(), any())).thenCallRealMethod();
         when(mTaskViewUtils.isLaunchingHome(any())).thenReturn(false);
     }
@@ -313,10 +324,18 @@ public abstract class AbsSwipeUpHandlerTestCase<
                     case 1 -> mNextPageTaskView;
                     default -> null;
                 });
-        when(recentsView.getLastComputedTaskSize())
-                .thenReturn(new Rect(0, 0, 1000, 1000));
-        when(recentsView.getPagedOrientationHandler())
-                .thenReturn(RecentsPagedOrientationHandler.PORTRAIT);
+
+        RecentsViewUtils.TaskViewsIterable taskViews = mock(
+                RecentsViewUtils.TaskViewsIterable.class);
+        when(taskViews.iterator()).thenReturn(
+                List.of(mCurrentPageTaskView, mNextPageTaskView).iterator());
+        when(recentsView.getTaskViews()).thenReturn(taskViews);
+
+        when(recentsView.getLastComputedTaskSize()).thenReturn(new Rect(0, 0, 1000, 1000));
+        when(recentsView.getPagedOrientationHandler()).thenReturn(
+                RecentsPagedOrientationHandler.PORTRAIT);
+        OverScroller scroller = mock(OverScroller.class);
+        when(recentsView.getScroller()).thenReturn(scroller);
     }
 
     @Before
@@ -501,6 +520,8 @@ public abstract class AbsSwipeUpHandlerTestCase<
     @Test
     @DesktopStability(flavors = LOCAL, bug = 502379408)
     public void testRejectHomeGesture_finishesCorrectly() {
+        // Simulate a secondary display so getHomeTarget() returns REJECT_HOME
+        mDisplayId = DEFAULT_DISPLAY + 1;
         createSwipeUpHandlerForGesture(GestureState.GestureEndTarget.REJECT_HOME);
 
         runOnMainSync(() -> {
@@ -1070,6 +1091,77 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 handler, mNextPageTaskView, mCurrentPageTaskView, /* launchResult= */ true);
 
         runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_GESTURE_PAPERCUTS_PART1, FLAG_GESTURE_NAV_FLING_TO_RECENTS})
+    public void testCalculateEndTarget_diagonalFlingReleasingDownwards_fallsBackToRecents() {
+        // Diagonal displacement (displacementAngle = 35.0°) but downwards release
+        // (isSwipeUp = false)
+        // velocityX = 5.0 px/ms, velocityY = 3.5 px/ms (velocityAngle = 35.0°)
+        verifyCalculateEndTarget(
+                /* endVelocityPxPerMs= */ 3.5f,
+                /* velocityPxPerMs= */ new PointF(5.0f, 3.5f),
+                /* displacement= */ new PointF(500.0f, -350.1f),
+                GestureState.GestureEndTarget.RECENTS,
+                "Expected diagonal downwards release to fallback to RECENTS"
+        );
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_GESTURE_PAPERCUTS_PART1, FLAG_GESTURE_NAV_FLING_TO_RECENTS})
+    public void testCalculateEndTarget_diagonalFlingReleasingDownwards_commitsNewTask_disabled() {
+        // Diagonal displacement and velocity (absVelocityX > absVelocityY) with
+        // downwards release
+        // velocityX = 5.0 px/ms, velocityY = 3.5 px/ms
+        verifyCalculateEndTarget(
+                /* endVelocityPxPerMs= */ 3.5f,
+                /* velocityPxPerMs= */ new PointF(5.0f, 3.5f),
+                /* displacement= */ new PointF(500.0f, -350.1f),
+                GestureState.GestureEndTarget.NEW_TASK,
+                "Expected diagonal downwards release to commit to NEW_TASK when flag is disabled");
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_GESTURE_PAPERCUTS_PART1, FLAG_GESTURE_NAV_FLING_TO_RECENTS})
+    public void testCalculateEndTarget_horizontalFlingWithVerticalReleaseFlick_commitsNewTask() {
+        // Flat displacement (displacementAngle = 5.0° <= 30.0°) but with upward vertical release
+        // flick
+        // velocityX = 5.0 px/ms, velocityY = -5.96 px/ms (velocityAngle = 50.0° > 45.0°)
+        verifyCalculateEndTarget(
+                /* endVelocityPxPerMs= */ -5.96f,
+                /* velocityPxPerMs= */ new PointF(5.0f, -5.96f),
+                /* displacement= */ new PointF(500.0f, -43.7f),
+                GestureState.GestureEndTarget.NEW_TASK,
+                "Expected horizontal swipe with vertical flick to commit to NEW_TASK"
+        );
+    }
+
+    private void verifyCalculateEndTarget(
+            float endVelocityPxPerMs,
+            PointF velocityPxPerMs,
+            PointF displacement,
+            GestureState.GestureEndTarget expectedTarget,
+            String errorMessage) {
+        SWIPE_HANDLER handler = createSwipeHandler();
+
+        doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
+        when(getRecentsView().getRunningTaskIndex()).thenReturn(0);
+        when(getRecentsView().getNextPage()).thenReturn(1);
+        when(getRecentsView().getHomeTaskIndex()).thenReturn(-1);
+        when(getRecentsView().getPageNearestToCenterOfScreen()).thenReturn(0);
+
+        handler.onActivityInit(/* alreadyOnHome= */ false);
+        handler.onGestureStarted(/* isLikelyToStartNewTask= */ true);
+        onRecentsAnimationStart(handler);
+
+        runOnMainSync(() -> handler.onGestureEnded(endVelocityPxPerMs,
+                velocityPxPerMs, /* horizontalTouchSlopPassed= */ true, displacement));
+
+        ArgumentCaptor<GestureState.GestureEndTarget> targetCaptor = ArgumentCaptor.forClass(
+                GestureState.GestureEndTarget.class);
+        verify(mGestureState).setEndTarget(targetCaptor.capture(), eq(false));
+        assertEquals(errorMessage, expectedTarget, targetCaptor.getValue());
     }
 
     @Test

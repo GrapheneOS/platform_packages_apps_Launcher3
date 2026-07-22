@@ -509,9 +509,20 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                                 ? -velocityXPxPerMs
                                 : velocityYPxPerMs;
                 mInteractionHandler.updateDisplacement(getDisplacement(ev) - mStartDisplacement);
+                float totalDx = mLastPos.x - mDownPos.x;
+                float totalDy = mLastPos.y - mDownPos.y;
+                PointF displacement;
+                if (mNavBarPosition.isRightEdge()) {
+                    displacement = new PointF(totalDy, -totalDx);
+                } else if (mNavBarPosition.isLeftEdge()) {
+                    displacement = new PointF(-totalDy, totalDx);
+                } else {
+                    displacement = new PointF(totalDx, totalDy);
+                }
                 mInteractionHandler.onGestureEnded(velocityPxPerMs,
                         new PointF(velocityXPxPerMs, velocityYPxPerMs),
-                        Math.abs(mDownPos.x - mLastPos.x) > mTouchSlop);
+                        Math.abs(mDownPos.x - mLastPos.x) > mTouchSlop,
+                        displacement);
             }
         } else {
             // Since we start touch tracking on DOWN, we may reach this state without actually
