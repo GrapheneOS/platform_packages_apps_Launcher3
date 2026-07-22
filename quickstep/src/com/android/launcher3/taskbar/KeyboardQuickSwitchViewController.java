@@ -24,6 +24,7 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.content.res.Resources;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -44,6 +45,7 @@ import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayDragLayer;
+import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.quickstep.FocusState;
 import com.android.quickstep.SystemUiProxy;
@@ -110,6 +112,11 @@ public class KeyboardQuickSwitchViewController {
             int currentFocusIndexOverride,
             boolean onDesktop,
             boolean wasOpenedFromTaskbar) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                    "KeyboardQuickSwitchViewController.openQuickSwitchView: overrideIndex="
+                            + currentFocusIndexOverride);
+        }
         final boolean isTransientTaskBar = mContext.isTransientTaskbar();
         positionView(wasOpenedFromTaskbar, isTransientTaskBar);
 
@@ -187,6 +194,10 @@ public class KeyboardQuickSwitchViewController {
     }
 
     protected void closeQuickSwitchView(boolean animate) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                    "KeyboardQuickSwitchViewController.closeQuickSwitchView: animate=" + animate);
+        }
         if (isCloseAnimationRunning()) {
             if (!animate) {
                 // Intentionally call end() instead of cancel() to immediately fast-forward the
@@ -411,6 +422,10 @@ public class KeyboardQuickSwitchViewController {
         }
 
         void launchTaskAt(int index) {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                        "ViewCallbacks.launchTaskAt: index=" + index);
+            }
             mCurrentFocusIndex = index;
             mContext.launchKeyboardFocusedTask();
         }
@@ -434,6 +449,10 @@ public class KeyboardQuickSwitchViewController {
         }
 
         void onViewDetchedFromWindow() {
+            if (TestProtocol.sDebugTracing) {
+                Log.d(TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                        "ViewCallbacks.onViewDetchedFromWindow");
+            }
             mDetachingFromWindow = true;
             closeQuickSwitchView(false);
             mDetachingFromWindow = false;
