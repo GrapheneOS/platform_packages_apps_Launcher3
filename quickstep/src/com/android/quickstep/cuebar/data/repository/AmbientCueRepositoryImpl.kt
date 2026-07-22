@@ -29,6 +29,7 @@ import android.app.assist.ActivityId
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -63,6 +64,8 @@ import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import androidx.annotation.VisibleForTesting
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import com.android.cuebar.data.ActionModel
 import com.android.cuebar.data.AmbientCueActions
 import com.android.cuebar.data.AmbientCueRepository
@@ -783,48 +786,6 @@ constructor(
         cueBarInsightProvider.onInsightReceived(publishedInsight, token)
     }
 
-    private fun applyGradientToDrawable(
-        context: Context,
-        drawable: Drawable,
-        colors: IntArray,
-    ): Drawable {
-        if (colors.size < 2) {
-            return drawable
-        }
-        val width = drawable.intrinsicWidth
-        val height = drawable.intrinsicHeight
-        if (width <= 0 || height <= 0) {
-            return drawable
-        }
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        val mutated = drawable.mutate()
-        mutated.setTint(android.graphics.Color.WHITE)
-        mutated.setBounds(0, 0, width, height)
-        mutated.draw(canvas)
-
-        val paint =
-            Paint().apply {
-                shader =
-                    LinearGradient(
-                        0f,
-                        0f,
-                        width.toFloat(),
-                        height.toFloat(),
-                        colors,
-                        null,
-                        Shader.TileMode.CLAMP,
-                    )
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            }
-
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-
-        return BitmapDrawable(context.resources, bitmap)
-    }
-
     private fun executeAppFunctionAction(request: ExecuteAppFunctionRequest) {
         val appFunctionManager = appContext.getSystemService(AppFunctionManager::class.java)
         appFunctionManager?.executeAppFunction(
@@ -872,6 +833,50 @@ constructor(
         @VisibleForTesting const val CARD_ACTION_TYPE_NAME = "richcard"
 
         private const val ATTRIBUTION_INTENT_HINT_TYPE = "attributionIntentHint"
+
+        @VisibleForTesting
+        @JvmStatic
+        fun applyGradientToDrawable(
+            context: Context,
+            drawable: Drawable,
+            colors: IntArray,
+        ): Drawable {
+            if (colors.size < 2) {
+                return drawable
+            }
+            val width = drawable.intrinsicWidth
+            val height = drawable.intrinsicHeight
+            if (width <= 0 || height <= 0) {
+                return drawable
+            }
+
+            val bitmap = createBitmap(width, height)
+            val canvas = Canvas(bitmap)
+
+            val mutated = drawable.mutate()
+            mutated.setTint(Color.WHITE)
+            mutated.setBounds(0, 0, width, height)
+            mutated.draw(canvas)
+
+            val paint =
+                Paint().apply {
+                    shader =
+                        LinearGradient(
+                            0f,
+                            0f,
+                            width.toFloat(),
+                            height.toFloat(),
+                            colors,
+                            null,
+                            Shader.TileMode.CLAMP,
+                        )
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+                }
+
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+
+            return bitmap.toDrawable(context.resources)
+        }
     }
 }
 
