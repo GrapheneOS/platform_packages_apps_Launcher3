@@ -87,7 +87,10 @@ object OseWidgetController {
         targetView.setShouldDelayChildPressedState(true)
 
         targetView.setAppWidget(INVALID_APPWIDGET_ID, oseWidgetManager.providerInfo.value)
-        targetView.updateAppWidget(oseWidgetManager.views.value)
+        val views = oseWidgetManager.views.value
+        if (targetView.appWidgetInfo != null || views != null) {
+            targetView.updateAppWidget(views)
+        }
         if (autoUpdateTag) targetView.tag = getTagInfo(targetView.appWidgetInfo)
     }
 
