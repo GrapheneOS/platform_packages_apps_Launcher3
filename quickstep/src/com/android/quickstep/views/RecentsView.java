@@ -2193,6 +2193,7 @@ public abstract class RecentsView<
                 HIDDEN_NON_ZERO_ROTATION,
                 mOrientationState.shouldHideActionButtons()
         );
+        mActionsView.updateOrientationState(mOrientationState);
 
         // Recalculate DeviceProfile dependent layout.
         updateSizeAndPadding();

@@ -40,7 +40,6 @@ import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.Snackbar;
 import com.android.quickstep.recents.domain.usecase.ThumbnailPosition;
-import com.android.quickstep.util.RecentsOrientedState;
 import com.android.quickstep.views.DesktopTaskView;
 import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.OverviewActionsView;
@@ -327,12 +326,6 @@ public class TaskOverlayFactory {
             int bottomInset = container.getDeviceProfile().getDeviceProperties().isLargeScreen()
                     ? Math.round(bitmapRect.bottom - boundsInBitmapSpace.bottom) : 0;
             return Insets.of(0, 0, 0, bottomInset);
-        }
-
-        /**
-         * Called when the device rotated.
-         */
-        public void updateOrientationState(RecentsOrientedState state) {
         }
 
         protected void showBlockedByPolicyMessage() {

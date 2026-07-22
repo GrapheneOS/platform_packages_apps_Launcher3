@@ -767,7 +767,7 @@ constructor(
 
     fun updateChildTaskOrientations() {
         with(recentsView) {
-            taskViews.forEach { it.setOrientationState(mOrientationState) }
+            taskViews.forEach { it.pagedOrientationHandler = mOrientationState.orientationHandler }
             children.forEach {
                 it.layoutDirection = if (isRtl) LAYOUT_DIRECTION_LTR else LAYOUT_DIRECTION_RTL
             }

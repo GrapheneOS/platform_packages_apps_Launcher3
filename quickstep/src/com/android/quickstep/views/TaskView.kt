@@ -80,6 +80,7 @@ import com.android.quickstep.RemoteAnimationTargets
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
 import com.android.quickstep.TaskOverlayFactory
 import com.android.quickstep.TaskViewUtils
+import com.android.quickstep.orientation.PortraitPagedViewHandler
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler
 import com.android.quickstep.recents.domain.usecase.ThumbnailPosition
 import com.android.quickstep.recents.ui.mapper.TaskUiStateMapper
@@ -174,8 +175,21 @@ constructor(
     val recentsView: RecentsView<*, *>?
         get() = parent as? RecentsView<*, *>
 
-    val pagedOrientationHandler: RecentsPagedOrientationHandler
-        get() = orientedState.orientationHandler
+    private var _pagedOrientationHandler: RecentsPagedOrientationHandler =
+        PortraitPagedViewHandler()
+    var pagedOrientationHandler: RecentsPagedOrientationHandler
+        get() =
+            if (enableImprovedRecentsLifecycle()) {
+                _pagedOrientationHandler
+            } else {
+                orientedState.orientationHandler
+            }
+        set(value) {
+            if (!enableImprovedRecentsLifecycle() || _pagedOrientationHandler != value) {
+                _pagedOrientationHandler = value
+                onPagedOrientationHandlerChanged(value)
+            }
+        }
 
     val firstTaskContainer: TaskContainer?
         get() = taskContainers.firstOrNull()
@@ -325,7 +339,7 @@ constructor(
     lateinit var taskContainers: List<TaskContainer>
         protected set
 
-    lateinit var orientedState: RecentsOrientedState
+    @Deprecated("Use pagedOrientationHandler") lateinit var orientedState: RecentsOrientedState
     lateinit var taskOverlayFactory: TaskOverlayFactory
 
     var taskViewId = UNBOUND_TASK_VIEW_ID
@@ -1073,7 +1087,7 @@ constructor(
         taskOverlayFactory: TaskOverlayFactory,
     ) =
         traceSection("TaskView.onBind") {
-            this.orientedState = orientedState // Needed for dependencies
+            this.orientedState = orientedState
             this.taskOverlayFactory = taskOverlayFactory
 
             traceSection("TaskView.onBind.bindViewModel") {
@@ -1088,7 +1102,7 @@ constructor(
             }
 
             taskContainers.forEach { bindTaskContainer(it) }
-            setOrientationState(orientedState)
+            pagedOrientationHandler = orientedState.orientationHandler
         }
 
     protected fun bindTaskContainer(container: TaskContainer) {
@@ -1184,24 +1198,12 @@ constructor(
     /** Check if given `taskId` is tracked in this view */
     fun containsTaskId(taskId: Int) = getTaskContainerById(taskId) != null
 
-    open fun setOrientationState(orientationState: RecentsOrientedState) =
-        traceSection("TaskView.setOrientationState") {
-            this.orientedState = orientationState
-            getTaskIcons().forEach { (icon, _) -> icon.setIconOrientation(orientationState) }
-            setThumbnailOrientation(orientationState)
-        }
-
-    protected open fun setThumbnailOrientation(orientationState: RecentsOrientedState) {
-        taskContainers.forEach { setThumbnailOrientation(it, orientationState) }
-    }
-
-    protected fun setThumbnailOrientation(
-        container: TaskContainer,
-        orientationState: RecentsOrientedState,
-    ) {
-        container.apply {
-            overlay.updateOrientationState(orientationState)
-            onTaskViewDisplayConfigChanged()
+    open fun onPagedOrientationHandlerChanged(orientationHandler: RecentsPagedOrientationHandler) {
+        traceSection("TaskView.onPagedOrientationHandlerChanged") {
+            getTaskIcons().forEach { (icon, _) ->
+                icon.setIconOrientationHandler(orientationHandler)
+            }
+            taskContainers.forEach { it.onTaskViewDisplayConfigChanged() }
         }
     }
 

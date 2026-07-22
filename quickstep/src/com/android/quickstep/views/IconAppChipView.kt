@@ -48,9 +48,9 @@ import com.android.launcher3.util.MultiPropertyDelegate
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.MultiPropertyFactory.FloatBiFunction
 import com.android.launcher3.util.MultiValueAlpha
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler
 import com.android.quickstep.util.BorderAnimator
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
-import com.android.quickstep.util.RecentsOrientedState
 import com.google.android.msdl.data.model.MSDLToken
 import kotlin.math.max
 import kotlin.math.min
@@ -263,8 +263,7 @@ constructor(
 
     override fun getMinimumWidth(): Int = min(maxWidth, collapsedMenuDefaultWidth)
 
-    fun setIconOrientation(orientationState: RecentsOrientedState) {
-        val orientationHandler = orientationState.orientationHandler
+    fun setIconOrientationHandler(orientationHandler: RecentsPagedOrientationHandler) {
         isLayoutNaturalToLauncher = orientationHandler.isLayoutNaturalToLauncher
         // Layout params for anchor view
         val anchorLayoutParams = menuAnchorView!!.layoutParams as LayoutParams
