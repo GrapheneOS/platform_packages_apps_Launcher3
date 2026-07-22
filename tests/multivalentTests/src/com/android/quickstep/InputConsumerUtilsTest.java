@@ -380,6 +380,17 @@ public class InputConsumerUtilsTest {
     }
 
     @Test
+    @EnableFlags(FLAG_DISMISS_WIDGET_PICKER_AS_SYSTEM_DIALOG)
+    public void testNewBaseConsumer_widgetPickerOpen_gestureBlocked_returnsDefaultInputConsumer() {
+        when(mContainerInterface.isStarted()).thenReturn(true);
+        when(mWidgetPickerTracker.isWidgetPickerOpen()).thenReturn(true);
+        when(mDeviceState.isGestureBlockedTask(mRunningTask)).thenReturn(true);
+
+        assertEqualsDefaultInputConsumer(this::createBaseInputConsumer);
+    }
+
+
+    @Test
     public void testNewBaseConsumer_shellInDesktop_homeNotVisible_returnsLauncherInputConsumer() {
         when(mContainerInterface.isResumed()).thenReturn(true);
         mIsInDesktopModeAndNotInOverview = true;
