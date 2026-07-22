@@ -143,7 +143,7 @@ import com.android.systemui.animation.back.FlingOnBackAnimationCallback
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
-import com.android.window.flags.Flags.useInputReportedFocusForAccessibility
+import com.android.window.flags.Flags.delegateEmbeddedWindowFocusToHost
 import com.android.wm.shell.shared.IOverviewOverlayLeashInvalidationCallback
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.Lazy
@@ -353,7 +353,7 @@ constructor(
                 // requested after posting on the requested view in OverviewCommandHelper. We
                 // therefore also need to post this request onto the recents view.
                 // (see OverviewCommandHelper#updateRecentsViewFocus)
-                if (!useInputReportedFocusForAccessibility()) {
+                if (!delegateEmbeddedWindowFocusToHost()) {
                     return
                 }
                 if (recentsView?.keyboardFocusTaskView == null) {
@@ -684,7 +684,7 @@ constructor(
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
             recentsView?.viewRootImpl?.touchModeChanged(true)
             windowRootView.visibility = View.GONE
-            if (!useInputReportedFocusForAccessibility()) {
+            if (!delegateEmbeddedWindowFocusToHost()) {
                 surfaceControlViewHost?.requestInputFocus(/* focused= */ false)
             }
             AccessibilityManagerCompat.sendTestProtocolEventToTest(
@@ -768,7 +768,7 @@ constructor(
     }
 
     fun requestInputFocus(focused: Boolean) {
-        if (!useInputReportedFocusForAccessibility()) {
+        if (!delegateEmbeddedWindowFocusToHost()) {
             return
         }
         surfaceControlViewHost?.requestInputFocus(focused)
