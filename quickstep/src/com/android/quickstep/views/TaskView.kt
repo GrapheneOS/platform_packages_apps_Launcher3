@@ -915,8 +915,8 @@ constructor(
                         it.updateDisabledFlags(DISABLED_ROTATED, thumbnailPosition.isRotated)
                         it.updateDisabledFlags(
                             DISABLED_NO_THUMBNAIL,
-                            state.tasks.any { taskData ->
-                                (taskData as? TaskData.Data)?.thumbnailData?.thumbnail == null
+                            state.tasks.any {
+                                it !is TaskData.Data || it.shouldDisableActionsForNoThumbnail
                             },
                         )
                     }

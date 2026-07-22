@@ -62,6 +62,8 @@ sealed class TaskData {
      * @property isLiveTile Indicates whether the task is shown with a live tile or not.
      * @property remainingAppTimerDuration time remaining on the app timer for the application.
      * @property isAppLocked Indicates whether the task's app is locked by the App Lock feature.
+     * @property shouldDisableActionsForNoThumbnail Indicates whether actions should be disabled due
+     *   to a missing thumbnail.
      */
     data class Data(
         override val taskId: Int,
@@ -75,6 +77,7 @@ sealed class TaskData {
         val isLiveTile: Boolean,
         val remainingAppTimerDuration: Duration?,
         val isAppLocked: Boolean,
+        val shouldDisableActionsForNoThumbnail: Boolean = false,
         @Appearance val systemBarsAppearance: Int? = null,
     ) : TaskData()
 }
