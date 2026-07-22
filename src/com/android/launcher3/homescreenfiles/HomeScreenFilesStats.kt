@@ -28,6 +28,8 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_RESULT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_TO_HOME_SCREEN_ATTEMPT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_COPY_TO_HOME_SCREEN_RESULT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_ATTEMPT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_RESULT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_RENAME_ATTEMPT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_HOME_SCREEN_FILES_RENAME_RESULT
 import javax.inject.Inject
@@ -102,6 +104,31 @@ constructor(
                     COPY_OR_MOVE -> LAUNCHER_HOME_SCREEN_FILES_COPY_OR_MOVE_TO_HOME_SCREEN_RESULT
                 }
             )
+    }
+
+    /**
+     * Represents the result for an attempt to create a new folder. Note that cardinalities are
+     * logged so should only be appended to and their meanings should never change.
+     */
+    enum class CreateNewFolderResult(val cardinality: Int) {
+        SUCCESS(1),
+        FAILURE_DUE_TO_MEDIA_STORE_INSERT(-1),
+        FAILURE_DUE_TO_MEDIA_STORE_QUERY(-2),
+        FAILURE_DUE_TO_MKDIRS(-3),
+        FAILURE_DUE_TO_UNMET_PRECONDITIONS(-4),
+    }
+
+    /** Logs an attempt to create a new folder. */
+    fun logCreateNewFolderAttempt() {
+        statsLogManager.logger().log(LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_ATTEMPT)
+    }
+
+    /** Logs the result for an attempt to create a new folder. */
+    fun logCreateNewFolderResult(result: CreateNewFolderResult) {
+        statsLogManager
+            .logger()
+            .withCardinality(result.cardinality)
+            .log(LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_RESULT)
     }
 
     /**
