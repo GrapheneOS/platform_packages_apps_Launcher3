@@ -784,6 +784,10 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_RENAME_ATTEMPT(2905),
         @UiEvent(doc = "Result of a user attempt to rename a file on the home screen")
         LAUNCHER_HOME_SCREEN_FILES_RENAME_RESULT(2906),
+        @UiEvent(doc = "User attempted to create a new folder on the home screen")
+        LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_ATTEMPT(2917),
+        @UiEvent(doc = "Result of a user attempt to create a new folder on the home screen")
+        LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_RESULT(2918),
         @UiEvent(
             doc = "User enabled notification dot on app icon toggle in home screen context menu."
         )
