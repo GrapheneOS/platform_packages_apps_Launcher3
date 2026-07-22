@@ -40,6 +40,7 @@ import static com.android.quickstep.InputConsumerUtils.newConsumer;
 import static com.android.quickstep.InputConsumerUtils.tryCreateAssistantInputConsumer;
 import static com.android.quickstep.RecentsAnimationDeviceState.RESET_TO_DEFAULT_GESTURAL_HEIGHT;
 import static com.android.quickstep.dagger.SysUIConnectionComponentKt.CONNECTION_CLEANER;
+import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -279,16 +280,27 @@ public class TouchInteractionHandler extends ContextWrapper {
     public void initInputMonitor(String reason) {
         disposeEventHandlers("Initializing input monitor due to: " + reason);
         RecentsAnimationDeviceState deviceState = mDeviceStateRepository.get(DEFAULT_DISPLAY);
-        if (deviceState.isButtonNavMode()
+        boolean isButtonNavWithoutTrackpad = deviceState.isButtonNavMode()
                 && !deviceState.supportsAssistantGestureInButtonNav()
-                && (!mTrackpadsConnected.getConnected().getValue())) {
+                && !mTrackpadsConnected.getConnected().getValue();
+
+        if (!hide3buttonNavOnExternalDisplay() && isButtonNavWithoutTrackpad) {
             return;
         }
-        mInputResourceDisplayModel =
-                mDisplayModelFactory.newModel(mUiCoroutineDispatcher, InputResource::new);
-        mInputResourceDisplayModel.initializeDisplays();
 
-        mRotationTouchHelperRepository.get(DEFAULT_DISPLAY).updateGestureTouchRegions();
+        mInputResourceDisplayModel = mDisplayModelFactory.newModel(
+                mUiCoroutineDispatcher,
+                displayId -> {
+                    if (displayId == DEFAULT_DISPLAY) {
+                        if (isButtonNavWithoutTrackpad) {
+                            return null;
+                        }
+                        mRotationTouchHelperRepository.get(DEFAULT_DISPLAY)
+                                .updateGestureTouchRegions();
+                    }
+                    return new InputResource(displayId);
+                });
+        mInputResourceDisplayModel.initializeDisplays();
     }
 
     /**
