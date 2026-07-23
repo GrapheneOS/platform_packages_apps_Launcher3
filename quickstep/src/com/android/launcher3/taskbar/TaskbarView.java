@@ -337,13 +337,22 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int spaceForBubbleBar =
                 Math.round(mControllerCallbacks.getBubbleBarMaxCollapsedWidthIfVisible());
 
-        // Reserve space required for edge margins, or for navbar if shown. If task bar needs to be
-        // center aligned with nav bar shown, reserve space on both sides.
+        // TODO: b/535692818 - Revisit taking max of margin and bubble bar space for desktops.
+        int edgeMarginWithBubbleBar = mActivityContext.isTaskbarShowingDesktopTasks()
+                ? defaultEdgeMargin + spaceForBubbleBar
+                // For non-desktop bubble bar, allow it to be in the edge margins if it fits.
+                // Otherwise, its width and margin will replace the default.
+                : Math.max(
+                        defaultEdgeMargin,
+                        spaceForBubbleBar + mControllerCallbacks.getBubbleBarHorizontalMargin());
+
+        // Reserve space required for edge margins, or for navbar or bubble bar if shown.
+        // If Taskbar needs to be center aligned with nav bar shown, reserve space on both sides.
         availableWidth -= Math.max(
-                defaultEdgeMargin + spaceForBubbleBar,
+                edgeMarginWithBubbleBar,
                 deviceProfile.getHotseatProfile().getBarEndOffset());
         availableWidth -= Math.max(
-                defaultEdgeMargin + (mShouldTryStartAlign ? 0 : spaceForBubbleBar),
+                mShouldTryStartAlign ? defaultEdgeMargin : edgeMarginWithBubbleBar,
                 mShouldTryStartAlign ? 0 : deviceProfile.getHotseatProfile().getBarEndOffset());
 
         // The space taken by an item icon used during layout.
@@ -365,7 +374,14 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         forceTransientTaskbarSize || mActivityContext.isTransientTaskbar()));
         ++additionalIcons;
 
-        int maxIcons = Math.floorDiv(availableWidth, iconSize) + additionalIcons;
+        // Account for inward icon translation for pinned -> transient animation.
+        int iconSpacingOffset =
+                mActivityContext.isPinnedTaskbar() && canTransitionToTransientTaskbar()
+                        ? mControllerCallbacks.getIconSpacingOffsetForPinnedNonDesktop()
+                        : 0;
+        int effectiveIconSize = iconSize - iconSpacingOffset;
+
+        int maxIcons = Math.floorDiv(availableWidth, effectiveIconSize) + additionalIcons;
         return Math.min(maxIcons,
                 mMaxNumIconsLimitForTest > 0 ? mMaxNumIconsLimitForTest : maxIcons);
     }
