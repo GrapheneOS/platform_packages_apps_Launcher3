@@ -123,7 +123,9 @@ class TaskbarUnitTestRule(
                     base.evaluate()
                 } finally {
                     cleanup.complete()
-                    runOnTaskbarUiThreadSync {}
+                    runOnTaskbarUiThreadSync {
+                        taskbarManager.primaryResource.rootLayout.setOnHierarchyChangeListener(null)
+                    }
                     PhysicsAnimatorTestUtils.tearDown()
                 }
             }
