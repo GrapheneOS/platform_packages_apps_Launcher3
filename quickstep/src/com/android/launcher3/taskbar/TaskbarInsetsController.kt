@@ -44,7 +44,6 @@ import android.view.WindowInsets.Type.navigationBars
 import android.view.WindowInsets.Type.systemGestures
 import android.view.WindowInsets.Type.tappableElement
 import android.view.WindowManager
-import android.view.WindowManager.LayoutParams.TYPE_VOICE_INTERACTION
 import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.toRegion
 import com.android.app.tracing.traceSection
@@ -323,21 +322,6 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 if (context.isThreeButtonNav) 0
                 else gestureNavSettingsObserver.getRightSensitivityForCallingUser(res)
             provider.insetsSize = Insets.of(0, 0, rightIndexInset, 0)
-        }
-
-        // Use 0 tappableElement insets for the VoiceInteractionWindow when gesture nav is enabled.
-        val visInsetsSizeForTappableElement =
-            if (context.isGestureNav) getInsetsForGravity(0, gravity)
-            else getInsetsForGravity(tappableHeight, gravity)
-        val insetsSizeOverrideForTappableElement =
-            arrayOf(
-                InsetsFrameProvider.InsetsSizeOverride(
-                    TYPE_VOICE_INTERACTION,
-                    visInsetsSizeForTappableElement,
-                )
-            )
-        if (provider.type == tappableElement()) {
-            provider.insetsSizeOverrides = insetsSizeOverrideForTappableElement
         }
     }
 

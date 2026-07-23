@@ -176,7 +176,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * Flags where a UI could be over Taskbar surfaces, so the color override should be disabled.
      */
     private static final int FLAGS_ON_BACKGROUND_COLOR_OVERRIDE_DISABLED =
-            FLAG_NOTIFICATION_SHADE_EXPANDED | FLAG_VOICE_INTERACTION_WINDOW_SHOWING;
+            FLAG_NOTIFICATION_SHADE_EXPANDED;
 
     private static final String NAV_BUTTONS_SEPARATE_WINDOW_TITLE = "Taskbar Nav Buttons";
     private static final String SUW_THEME_SYSTEM_PROPERTY = "setupwizard.theme";
