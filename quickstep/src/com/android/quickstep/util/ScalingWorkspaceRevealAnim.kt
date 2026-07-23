@@ -56,15 +56,20 @@ const val TAG = "ScalingWorkspaceRevealAnim"
 /**
  * Creates an animation where the workspace and hotseat fade in while revealing from the center of
  * the screen outwards radially. This is used in conjunction with the swipe up to home animation.
- * `startImminent` should be set if the calling code will immininently call `start()`, and update
- * the current launcher state animation, thus replacing state animation potentially canceled while
- * creating this `ScalingWorkspaceRevealAnimation` instance.
+ *
+ * @param startImminent should be set if the calling code will imminently call `start()`, and update
+ *   the current launcher state animation, thus replacing state animation potentially canceled while
+ *   creating this `ScalingWorkspaceRevealAnimation` instance.
+ * @param forceScalingAnimation ensures that reveal animation has a scaling component by
+ *   initializing workspace scale to `MIN_SCALE` when the workspace scale is already at the target
+ *   value.
  */
 class ScalingWorkspaceRevealAnim(
     private val launcher: QuickstepLauncher,
     siblingAnimation: RectFSpringAnim?,
     windowTargetRect: RectF?,
     startImminent: Boolean,
+    forceScalingAnimation: Boolean,
     playAlphaReveal: Boolean,
     playBlur: Boolean,
 ) {
@@ -133,28 +138,30 @@ class ScalingWorkspaceRevealAnim(
         }
 
         val fromSize =
-            if (workspace.scaleX != MAX_SIZE) {
-                workspace.scaleX
-            } else {
+            if (forceScalingAnimation && workspace.scaleX == MAX_SIZE) {
                 MIN_SIZE
+            } else {
+                workspace.scaleX
             }
 
         // Scale the Workspace and Hotseat around the same pivot.
-        workspace.setPivotToScaleWithSelf(hotseat)
-        animation.addFloat(
-            workspace,
-            WORKSPACE_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
-            fromSize,
-            MAX_SIZE,
-            SCALE_INTERPOLATOR,
-        )
-        animation.addFloat(
-            hotseat,
-            HOTSEAT_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
-            fromSize,
-            MAX_SIZE,
-            SCALE_INTERPOLATOR,
-        )
+        if (fromSize != MAX_SIZE) {
+            workspace.setPivotToScaleWithSelf(hotseat)
+            animation.addFloat(
+                workspace,
+                WORKSPACE_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
+                fromSize,
+                MAX_SIZE,
+                SCALE_INTERPOLATOR,
+            )
+            animation.addFloat(
+                hotseat,
+                HOTSEAT_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
+                fromSize,
+                MAX_SIZE,
+                SCALE_INTERPOLATOR,
+            )
+        }
 
         if (playAlphaReveal) {
             // Fade in quickly at the beginning of the animation, so the content doesn't look like

@@ -63,6 +63,11 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHo
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_FILE_OPERATION_SERVICE_PROXY
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.FAILURE_DUE_TO_TEMP_DIR
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CopyOrMoveToHomeScreenResult.PARTIAL_SUCCESS
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CreateNewFolderResult
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CreateNewFolderResult.FAILURE_DUE_TO_MEDIA_STORE_INSERT
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CreateNewFolderResult.FAILURE_DUE_TO_MEDIA_STORE_QUERY
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CreateNewFolderResult.FAILURE_DUE_TO_MKDIRS
+import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.CreateNewFolderResult.FAILURE_DUE_TO_UNMET_PRECONDITIONS
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_BACKING_FILE_QUERY
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_EXCEPTION
 import com.android.launcher3.homescreenfiles.HomeScreenFilesStats.RenameResult.FAILURE_DUE_TO_MEDIA_PROVIDER
@@ -268,10 +273,14 @@ constructor(
 
     override fun createNewFolder(extras: HomeScreenFilesUpdate.Extras): CompletableFuture<Boolean> {
         Log.d(TAG, "Attempting to create new folder")
+        stats.logCreateNewFolderAttempt()
+
         if (!canCreateNewFolder()) {
             Log.e(TAG, "Unable to create folder due to unmet preconditions")
+            stats.logCreateNewFolderResult(FAILURE_DUE_TO_UNMET_PRECONDITIONS)
             return CompletableFuture.completedFuture(false)
         }
+
         return supplyAsync(
                 {
                     // NOTE: The media provider will create a disambiguated folder name if needed so
@@ -306,6 +315,7 @@ constructor(
                             TAG,
                             "Unable to create new folder due to failure to insert into media store",
                         )
+                        stats.logCreateNewFolderResult(FAILURE_DUE_TO_MEDIA_STORE_INSERT)
                         return@thenApplyAsync false
                     }
 
@@ -315,6 +325,7 @@ constructor(
                                 TAG,
                                 "Unable to create new folder due to failure to query media store",
                             )
+                            stats.logCreateNewFolderResult(FAILURE_DUE_TO_MEDIA_STORE_QUERY)
                             return@use false
                         }
 
@@ -324,9 +335,11 @@ constructor(
                         val folder = fileFactory.create(c.getString(c.getColumnIndexOrThrow(DATA)))
                         if (!folder.exists() && !folder.mkdirs()) {
                             Log.e(TAG, "Unable to create new folder due to 'File#mkdirs()' failure")
+                            stats.logCreateNewFolderResult(FAILURE_DUE_TO_MKDIRS)
                             return@use false
                         }
 
+                        stats.logCreateNewFolderResult(CreateNewFolderResult.SUCCESS)
                         return@use true
                     }
                 },

@@ -39,6 +39,7 @@ import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.NavigationMode;
 import com.android.quickstep.TaskOverlayFactory.OverlayUICallbacks;
 import com.android.quickstep.util.LayoutUtils;
+import com.android.quickstep.util.RecentsOrientedState;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -294,6 +295,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         actionParams.setMargins(
                 actionParams.leftMargin, mDp.getOverviewProfile().getActionsTopMarginPx(),
                 actionParams.rightMargin, getBottomMargin());
+    }
+
+    public void updateOrientationState(RecentsOrientedState orientedState) {
+        // Implemented in Launcher Go
     }
 
     private int getBottomMargin() {

@@ -904,10 +904,10 @@ public class BubbleBarViewController {
         }
 
         if (Flags.fixBubbleInsetsWhenInvisible()) {
-            // If bubble visibility changes, the insets need to update
+            // If bubble visibility changes, the default touch region needs to update
             if (mTaskbarControllers != null) {
-                mTaskbarControllers.runAfterInit(() ->
-                        mTaskbarInsetsController.onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
+                mTaskbarControllers.runAfterInit(
+                        () -> mTaskbarInsetsController.updateDefaultTouchableRegion());
             }
         }
     }

@@ -26,6 +26,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.util.ArrayMap
 import android.view.Display
@@ -40,6 +41,8 @@ import android.window.WindowContainerToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.util.NavigationMode
@@ -57,6 +60,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
 import org.mockito.Mockito.any
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
@@ -86,15 +90,21 @@ class DeskToFullscreenTransitionTest {
 
     private val directExecutor = Executor { command -> command.run() }
 
+    private val mockHandler = mock<Handler>()
+    private val mockInteractionJankMonitor = mock<InteractionJankMonitor>()
+
     private lateinit var transition: DeskToFullscreenTransition
 
     @Before
     fun setUp() {
         transition =
             DeskToFullscreenTransition(
+                context = InstrumentationRegistry.getInstrumentation().targetContext,
+                animHandler = mockHandler,
                 displayController = displayController,
                 onEndCallback = mockOnEndCallback,
                 mainExecutor = directExecutor,
+                interactionJankMonitor = mockInteractionJankMonitor,
                 transactionSupplier = Supplier { animatorTx },
             )
     }
@@ -114,8 +124,8 @@ class DeskToFullscreenTransitionTest {
 
     @Test
     fun testStartAnimation_validTransition_appliesStartTransaction() {
-        val fullscreenLeash = mock<SurfaceControl>()
-        val deskLeash = mock<SurfaceControl>()
+        val fullscreenLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
+        val deskLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
         val info =
             TransitionInfo(TRANSIT_OPEN, 0).apply {
                 addChange(
@@ -153,9 +163,55 @@ class DeskToFullscreenTransitionTest {
     }
 
     @Test
+    fun testStartAnimation_validTransition_startsJankMonitorAfterTransactionApplied() {
+        val fullscreenLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
+        val deskLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
+        val info =
+            TransitionInfo(TRANSIT_OPEN, 0).apply {
+                addChange(
+                    createChange(
+                        createTaskInfo(
+                            taskId = FULLSCREEN_ID1,
+                            windowingMode = WINDOWING_MODE_FULLSCREEN,
+                        ),
+                        transitMode = TRANSIT_OPEN,
+                        leash = fullscreenLeash,
+                    )
+                )
+                addChange(
+                    createChange(
+                        createTaskInfo(taskId = DESK_ID, windowingMode = WINDOWING_MODE_FREEFORM),
+                        leash = deskLeash,
+                    )
+                )
+                addChange(
+                    createChange(createTaskInfo(taskId = DESK_CHILD_ID1, parentTaskId = DESK_ID))
+                )
+            }
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            transition.startAnimation(mockToken, info, mockStartTransaction, mockFinishCallback)
+        }
+
+        val isAnimationEnded = onAnimEndLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
+        assertThat(isAnimationEnded).isTrue()
+
+        val inOrder = inOrder(mockStartTransaction, mockInteractionJankMonitor)
+        inOrder.verify(mockStartTransaction).apply()
+        inOrder
+            .verify(mockInteractionJankMonitor)
+            .begin(
+                fullscreenLeash,
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                mockHandler,
+                Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+            )
+    }
+
+    @Test
     fun testStartAnimation_validTransition_finishesSuccessfully() {
-        val fullscreenLeash = mock<SurfaceControl>()
-        val deskLeash = mock<SurfaceControl>()
+        val fullscreenLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
+        val deskLeash = mock<SurfaceControl>(defaultAnswer = Answers.RETURNS_SELF)
         val info =
             TransitionInfo(TRANSIT_OPEN, 0).apply {
                 addChange(
@@ -489,7 +545,7 @@ class DeskToFullscreenTransitionTest {
     private fun createChange(
         taskInfo: ActivityManager.RunningTaskInfo,
         transitMode: Int = TRANSIT_NONE,
-        leash: SurfaceControl = mock(),
+        leash: SurfaceControl = mock(defaultAnswer = Answers.RETURNS_SELF),
     ): TransitionInfo.Change {
         return TransitionInfo.Change(null as WindowContainerToken?, leash).apply {
             this.mode = transitMode

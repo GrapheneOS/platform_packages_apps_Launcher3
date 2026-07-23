@@ -750,6 +750,11 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (TestProtocol.sDebugTracing) {
+            Log.d(TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                    "KeyboardQuickSwitchView.dispatchKeyEvent: keyCode=" + event.getKeyCode()
+                            + ", action=" + event.getAction());
+        }
         TestLogging.recordKeyEvent(
                 TestProtocol.SEQUENCE_MAIN, "KeyboardQuickSwitchView key event", event);
         return super.dispatchKeyEvent(event);

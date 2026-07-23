@@ -16,7 +16,6 @@
 
 package com.android.launcher3.taskbar.allapps
 
-import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
@@ -37,14 +36,12 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,17 +64,8 @@ class TaskbarAllAppsViewControllerTest {
     private var allAppsVisitedCount by ALL_APPS_VISITED_COUNT.prefItem.asProperty(context)
     lateinit private var searchSessionController: TaskbarSearchSessionController
 
-    @Before
-    fun setUp() {
-        Log.d(TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY, "TaskbarAllAppsViewControllerTest.setUp")
-    }
-
     @After
     fun cleanUpSearchSessionController() {
-        Log.d(
-            TestProtocol.TAG_TASKBAR_ALL_APPS_FLAKY,
-            "TaskbarAllAppsViewControllerTest.cleanUpSearchSessionController",
-        )
         if (::searchSessionController.isInitialized) {
             runOnTaskbarUiThreadSync { searchSessionController.onDestroy() }
         }

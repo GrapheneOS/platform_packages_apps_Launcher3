@@ -60,7 +60,6 @@ public class TaskbarControllers {
     public final TaskbarForceVisibleImmersiveController taskbarForceVisibleImmersiveController;
     public final TaskbarAllAppsController taskbarAllAppsController;
     public final TaskbarInsetsController taskbarInsetsController;
-    public final VoiceInteractionWindowController voiceInteractionWindowController;
     public final TaskbarRecentAppsController taskbarRecentAppsController;
     public final TaskbarTranslationController taskbarTranslationController;
     public final TaskbarSpringOnStashController taskbarSpringOnStashController;
@@ -117,7 +116,6 @@ public class TaskbarControllers {
             TaskbarOverlayController taskbarOverlayController,
             TaskbarAllAppsController taskbarAllAppsController,
             TaskbarInsetsController taskbarInsetsController,
-            VoiceInteractionWindowController voiceInteractionWindowController,
             TaskbarTranslationController taskbarTranslationController,
             TaskbarSpringOnStashController taskbarSpringOnStashController,
             TaskbarRecentAppsController taskbarRecentAppsController,
@@ -151,7 +149,6 @@ public class TaskbarControllers {
         this.taskbarOverlayController = taskbarOverlayController;
         this.taskbarAllAppsController = taskbarAllAppsController;
         this.taskbarInsetsController = taskbarInsetsController;
-        this.voiceInteractionWindowController = voiceInteractionWindowController;
         this.taskbarTranslationController = taskbarTranslationController;
         this.taskbarSpringOnStashController = taskbarSpringOnStashController;
         this.taskbarRecentAppsController = taskbarRecentAppsController;
@@ -198,7 +195,6 @@ public class TaskbarControllers {
         bubbleControllers.ifPresentOrElse(controllers -> controllers.init(sharedState, this),
                 sharedState::clearBubbleData);
         taskbarInsetsController.init(this);
-        voiceInteractionWindowController.init(this);
         taskbarRecentAppsController.init(this, sharedState.recentTasksBeforeTaskbarRecreate);
         taskbarTranslationController.init(this);
         taskbarEduTooltipController.init(this, taskbarUiState, userUnlocked);
@@ -217,14 +213,13 @@ public class TaskbarControllers {
                 taskbarUnfoldAnimationController, taskbarKeyguardController,
                 stashedHandleViewController, taskbarStashController,
                 taskbarAutohideSuspendController, taskbarPopupController, taskbarInsetsController,
-                voiceInteractionWindowController, taskbarRecentAppsController,
+                taskbarRecentAppsController,
                 taskbarTranslationController, taskbarEduTooltipController,
                 keyboardQuickSwitchController, taskbarPinningController,
                 nudgeController, cueBarController, taskbarInteractionPolicyController
         };
         mBackgroundRendererControllers = new BackgroundRendererController[] {
-                taskbarDragLayerController, taskbarScrimViewController,
-                voiceInteractionWindowController
+                taskbarDragLayerController, taskbarScrimViewController
         };
 
         // TODO(b/401061748): get primary status from
@@ -312,7 +307,6 @@ public class TaskbarControllers {
         taskbarAllAppsController.onDestroy();
         navButtonController.onDestroy();
         taskbarInsetsController.onDestroy();
-        voiceInteractionWindowController.onDestroy();
         taskbarRecentAppsController.onDestroy();
         keyboardQuickSwitchController.onDestroy();
         taskbarStashController.onDestroy();

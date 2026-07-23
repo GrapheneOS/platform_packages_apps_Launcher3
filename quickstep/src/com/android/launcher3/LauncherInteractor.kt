@@ -72,6 +72,7 @@ class LauncherInteractor(private val launcher: QuickstepLauncher) : ActivityInte
                     null,
                     null,
                     /* startImminent= */ true,
+                    /* forceScalingAnimation= */ true,
                     playAlphaReveal,
                     playBlur,
                 )

@@ -411,7 +411,8 @@ public class SplitFromRunningTaskController {
         private AnimatorSet createHomeRevealAnimation() {
             return new ScalingWorkspaceRevealAnim(mLauncher, /* siblingAnimation= */ null,
                     /* windowTargetRect= */ null, false /* startImminent */,
-                    true /* playAlphaReveal */, true /* playBlur */)
+                    true /* forceScalingAnimation */, true /* playAlphaReveal */,
+                    true /* playBlur */)
                     .getAnimators();
         }
 

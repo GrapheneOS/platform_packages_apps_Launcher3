@@ -65,7 +65,6 @@ abstract class TaskbarBaseTestCase {
     lateinit var taskbarForceVisibleImmersiveController: TaskbarForceVisibleImmersiveController
     @Mock lateinit var taskbarAllAppsController: TaskbarAllAppsController
     @Mock lateinit var taskbarInsetsController: TaskbarInsetsController
-    @Mock lateinit var voiceInteractionWindowController: VoiceInteractionWindowController
     @Mock lateinit var taskbarRecentAppsController: TaskbarRecentAppsController
     @Mock lateinit var taskbarTranslationController: TaskbarTranslationController
     @Mock lateinit var taskbarSpringOnStashController: TaskbarSpringOnStashController
@@ -114,7 +113,6 @@ abstract class TaskbarBaseTestCase {
                 taskbarOverlayController,
                 taskbarAllAppsController,
                 taskbarInsetsController,
-                voiceInteractionWindowController,
                 taskbarTranslationController,
                 taskbarSpringOnStashController,
                 taskbarRecentAppsController,

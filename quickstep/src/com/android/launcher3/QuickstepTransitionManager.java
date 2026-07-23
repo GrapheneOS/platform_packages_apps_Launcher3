@@ -349,19 +349,22 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 @Override
                 public void onHomeVisibilityChanged(boolean isVisible,
                         boolean keyguardGoingAwayOrWaking, boolean behindDesktop) {
-                    if (disableHomeAnimationWhenSlidingToDesk() && behindDesktop) {
-                        // When sliding in to a desk (from fullscreen) we don't want to animate
-                        Log.v(TAG, "Skipping home reveal animation as home is behind the desktop");
-                        return;
-                    }
                     if (isVisible && mLauncher.isInState(NORMAL) && !mIsLauncherAnimating
                             && !keyguardGoingAwayOrWaking) {
                         mIsLauncherAnimating = true;
+                        final boolean skipScalingAnimation =
+                                disableHomeAnimationWhenSlidingToDesk() && behindDesktop;
+                        if (skipScalingAnimation) {
+                            // When sliding in to a desk (from fullscreen) we don't want to animate
+                            Log.v(TAG, "Skip home reveal scale animation - home behind desktop");
+                        }
+
                         mFallbackRevealAnimation =
                                 new ScalingWorkspaceRevealAnim(
                                         mLauncher, null /* siblingAnimation */,
                                         null /* windowTargetRect */,
                                         true /* startImminent */,
+                                        !skipScalingAnimation /* forceScalingAnimation */,
                                         true /* playAlphaReveal */,
                                         true /* playBlur */);
                         mFallbackRevealAnimation.getAnimators().addListener(
@@ -593,6 +596,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private IRemoteTransition createDeskToFullscreenRemoteTransition(
             Context context, Runnable onEndCallback) {
         return new DeskToFullscreenTransition(
+                context,
+                mHandler,
                 DisplayController.INSTANCE.get(context),
                 onEndCallback,
                 MAIN_EXECUTOR);
@@ -2103,6 +2108,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 anim.play(
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
                                 rectFSpringAnim.getTargetRect(), true /* startImmenint */,
+                                true /* forceScalingAnimation */,
                                 !fromPredictiveBack /* playAlphaReveal */,
                                 true /* playBlur */).getAnimators());
                 // We play StaggeredWorkspaceAnim as a part of the closing window animation.

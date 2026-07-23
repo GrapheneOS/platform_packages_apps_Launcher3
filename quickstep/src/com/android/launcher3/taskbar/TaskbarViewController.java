@@ -133,12 +133,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     public static final int ALPHA_INDEX_STASH = 2;
     public static final int ALPHA_INDEX_RECENTS_DISABLED = 3;
     public static final int ALPHA_INDEX_NOTIFICATION_EXPANDED = 4;
-    public static final int ALPHA_INDEX_ASSISTANT_INVOKED = 5;
-    public static final int ALPHA_INDEX_SMALL_SCREEN = 6;
-    public static final int ALPHA_INDEX_BUBBLE_BAR = 7;
-    public static final int ALPHA_INDEX_RECREATE = 8;
+    public static final int ALPHA_INDEX_SMALL_SCREEN = 5;
+    public static final int ALPHA_INDEX_BUBBLE_BAR = 6;
+    public static final int ALPHA_INDEX_RECREATE = 7;
 
-    private static final int NUM_ALPHA_CHANNELS = 9;
+    private static final int NUM_ALPHA_CHANNELS = 8;
 
     /** Only used for animation purposes, to position the divider between two item indices. */
     public static final float DIVIDER_VIEW_POSITION_OFFSET = 0.5f;
@@ -666,7 +665,7 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             return;
         }
 
-        float finalMarginScale = mapRange(scale, 0f, mTransientIconSize - mPersistentIconSize);
+        float finalMarginScale = mapRange(scale, 0f, getIconSpacingOffsetForPinnedNonDesktop());
 
         // The index of the "middle" icon which will be used as a index from which the icon margins
         // will be scaled. If number of icons is even, using the middle point between indices of two
@@ -701,6 +700,16 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                         allAppIconTranslateRange);
             }
         }
+    }
+
+    /**
+     * The icon spacing offset between transient and persistent icon sizes for.
+     * <p>
+     * Used to translate the icons when pinned outside desktop mode, so that it is possible to
+     * animate the icons smoothly during the transition to transient Taskbar.
+     */
+    int getIconSpacingOffsetForPinnedNonDesktop() {
+        return mTransientIconSize - mPersistentIconSize;
     }
 
     private boolean shouldTranslateTaskbarIconContainer() {
@@ -1677,7 +1686,6 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
                 "ALPHA_INDEX_STASH",
                 "ALPHA_INDEX_RECENTS_DISABLED",
                 "ALPHA_INDEX_NOTIFICATION_EXPANDED",
-                "ALPHA_INDEX_ASSISTANT_INVOKED",
                 "ALPHA_INDEX_SMALL_SCREEN");
 
         mModelCallbacks.dumpLogs(prefix + "\t", pw);
