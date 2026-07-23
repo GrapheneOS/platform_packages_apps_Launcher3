@@ -56,6 +56,11 @@ public class LogcatOnSuccessTestRunListener extends RunListener {
             new TargetTest(
                     TestProtocol.TAG_REMOVE_OBSERVER_CRASH,
                     "com.android.launcher3.widget.AddWidgetConfigTest#testConfigCancelled"
+            ),
+            new TargetTest(
+                    TestProtocol.TAG_KEYBOARD_QUICKSWITCH_FLAKY,
+                    "com.android.quickstep.TaplTestsKeyboardQuickSwitch"
+                            + "#testLaunchLastTask_fromHomeAllApps"
             )
     ).map(t -> t.testName).collect(Collectors.toSet());
 
