@@ -157,45 +157,7 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 }
             }
 
-            val bubbleControllers = controllers.bubbleControllers.getOrNull()
-            val taskbarTouchableHeight = taskbarStashController.touchableHeight
-            // reset touch bounds
-            defaultTouchableRegion.setEmpty()
-            // when the shade is expanded, it takes the touches
-            val validShadeState =
-                !context.isNotificationShadeExpanded ||
-                    context.isTaskbarTouchableBehindNotificationShade()
-            if (bubbleControllers != null && validShadeState) {
-                val bubbleBarViewController = bubbleControllers.bubbleBarViewController
-                val isBubbleBarVisible =
-                    if (Flags.fixBubbleInsetsWhenInvisible()) {
-                        bubbleBarViewController.isBubbleBarAndContainerVisible
-                    } else {
-                        bubbleControllers.bubbleStashController.isBubbleBarVisible()
-                    }
-                val isAnimatingNewBubble = bubbleBarViewController.isAnimatingNewBubble
-                // if bubble bar is visible or animating new bubble, add bar bounds to the touch
-                // region
-                if (isBubbleBarVisible || isAnimatingNewBubble) {
-                    defaultTouchableRegion.addBoundsToRegion(
-                        bubbleBarViewController.bubbleBarBounds
-                    )
-                    defaultTouchableRegion.addBoundsToRegion(bubbleBarViewController.flyoutBounds)
-                }
-            }
-            if (
-                validShadeState &&
-                    (taskbarStashController.isInApp ||
-                        controllers.uiController.isInOverviewUi ||
-                        context.showDesktopTaskbarForFreeformDisplay())
-            ) {
-                // only add the taskbar touch region if not on home, and when taskbar is not shown
-                // on home
-                val bottom = windowLayoutParams.height
-                val top = bottom - taskbarTouchableHeight
-                val right = context.deviceProfile.deviceProperties.widthPx
-                defaultTouchableRegion.addBoundsToRegion(Rect(/* left= */ 0, top, right, bottom))
-            }
+            updateDefaultTouchableRegion()
 
             val contentHeight = controllers.taskbarStashController.contentHeightToReportToApps
 
@@ -234,6 +196,47 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
 
             context.notifyUpdateLayoutParams(reportedInsetsChanged)
         }
+
+    public fun updateDefaultTouchableRegion() {
+        val bubbleControllers = controllers.bubbleControllers.getOrNull()
+        val taskbarStashController = controllers.taskbarStashController
+        val taskbarTouchableHeight = taskbarStashController.touchableHeight
+        // reset touch bounds
+        defaultTouchableRegion.setEmpty()
+        // when the shade is expanded, it takes the touches
+        val validShadeState =
+            !context.isNotificationShadeExpanded ||
+                context.isTaskbarTouchableBehindNotificationShade()
+        if (bubbleControllers != null && validShadeState) {
+            val bubbleBarViewController = bubbleControllers.bubbleBarViewController
+            val isBubbleBarVisible =
+                if (Flags.fixBubbleInsetsWhenInvisible()) {
+                    bubbleBarViewController.isBubbleBarAndContainerVisible
+                } else {
+                    bubbleControllers.bubbleStashController.isBubbleBarVisible()
+                }
+            val isAnimatingNewBubble = bubbleBarViewController.isAnimatingNewBubble
+            // if bubble bar is visible or animating new bubble, add bar bounds to the touch
+            // region
+            if (isBubbleBarVisible || isAnimatingNewBubble) {
+                defaultTouchableRegion.addBoundsToRegion(bubbleBarViewController.bubbleBarBounds)
+                defaultTouchableRegion.addBoundsToRegion(bubbleBarViewController.flyoutBounds)
+            }
+        }
+        if (
+            validShadeState &&
+                (taskbarStashController.isInApp ||
+                    controllers.uiController.isInOverviewUi ||
+                    context.showDesktopTaskbarForFreeformDisplay())
+        ) {
+            // only add the taskbar touch region if not on home, and when taskbar is not shown
+            // on home
+            val bottom = windowLayoutParams.height
+            val top = bottom - taskbarTouchableHeight
+            val right = context.deviceProfile.deviceProperties.widthPx
+            defaultTouchableRegion.addBoundsToRegion(Rect(/* left= */ 0, top, right, bottom))
+        }
+    }
 
     /**
      * This is for when ENABLE_TASKBAR_NO_RECREATION is enabled. We generate one instance of
