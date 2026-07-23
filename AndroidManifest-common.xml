@@ -76,6 +76,7 @@
     <uses-permission android:name="android.permission.ACCESS_SHORTCUTS"/>
     <uses-permission android:name="android.permission.READ_REMOTE_TASKS"/>
     <uses-permission android:name="android.permission.REQUEST_TASK_HANDOFF"/>
+    <uses-permission android:name="android.permission.DEVICE_POWER"/>
 
     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
                      android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
