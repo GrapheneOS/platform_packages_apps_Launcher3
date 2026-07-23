@@ -24,7 +24,17 @@ import android.view.DragEvent
 import android.view.InputDevice
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_TASK
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_ACTIVITY
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_GROUP
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_APP_SHORTCUT
+import com.android.launcher3.dragndrop.BaseItemDragListener.MIME_TYPE_INTERNAL_FOLDER
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
@@ -86,6 +96,31 @@ class BaseItemDragListenerTest() {
     @Test
     fun testDragStartPropagatesIsMouseDragWhenSourceIsUnknown() {
         testDragStartPropagatesIsMouseDrag(source = null, expectIsMouseDrag = false)
+    }
+
+    @Test
+    fun testGetInternalMimeTypeForItem_returnsExpectedMimeTypeForSupportedTypes() {
+        val appItem = ItemInfo().apply { itemType = ITEM_TYPE_APPLICATION }
+        assertThat(BaseItemDragListener.getInternalMimeTypeForItem(appItem))
+            .isEqualTo(MIME_TYPE_INTERNAL_APP_ACTIVITY)
+
+        val shortcutItem = ItemInfo().apply { itemType = ITEM_TYPE_DEEP_SHORTCUT }
+        assertThat(BaseItemDragListener.getInternalMimeTypeForItem(shortcutItem))
+            .isEqualTo(MIME_TYPE_INTERNAL_APP_SHORTCUT)
+
+        val folderItem = ItemInfo().apply { itemType = ITEM_TYPE_FOLDER }
+        assertThat(BaseItemDragListener.getInternalMimeTypeForItem(folderItem))
+            .isEqualTo(MIME_TYPE_INTERNAL_FOLDER)
+
+        val appGroupItem = ItemInfo().apply { itemType = ITEM_TYPE_APP_GROUP }
+        assertThat(BaseItemDragListener.getInternalMimeTypeForItem(appGroupItem))
+            .isEqualTo(MIME_TYPE_INTERNAL_APP_GROUP)
+    }
+
+    @Test
+    fun testGetInternalMimeTypeForItem_returnsNullForUnsupportedItemTypes() {
+        val taskItem = ItemInfo().apply { itemType = ITEM_TYPE_TASK }
+        assertThat(BaseItemDragListener.getInternalMimeTypeForItem(taskItem)).isNull()
     }
 
     private fun testDragStartPropagatesIsMouseDrag(source: Int?, expectIsMouseDrag: Boolean) {

@@ -582,8 +582,8 @@ public class TaskbarDragController extends DragController implements
 
             Task task = singleTask.getTask();
             String internalMimeType =
-                    startSystemDragForLauncher ? BaseItemDragListener.getInternalMimeTypeForItem(
-                            item) : null;
+                    startSystemDragForLauncher && item != null
+                            ? BaseItemDragListener.getInternalMimeTypeForItem(item) : null;
             String pendingIntentMimeType =
                     startSystemDragToWMShell ? ClipDescription.MIMETYPE_APPLICATION_TASK : null;
             clipDescription = createItemSystemDragClipDescription(task.titleDescription,
