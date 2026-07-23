@@ -19,8 +19,10 @@ package com.android.launcher3.desktop
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.util.Log
 import android.view.SurfaceControl
@@ -31,11 +33,14 @@ import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.launcher3.display.DisplayController
 import com.android.quickstep.util.DesksUtils
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.DeskToFullscreenBoundsChange
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.SlideInConfig
+import com.android.wm.shell.shared.animation.start
 import java.util.concurrent.Executor
 import java.util.function.Supplier
 
@@ -48,9 +53,13 @@ import java.util.function.Supplier
 class DeskToFullscreenTransition
 @JvmOverloads
 constructor(
+    private val context: Context,
+    private val animHandler: Handler,
     private val displayController: DisplayController,
     private val onEndCallback: Runnable?,
     private val mainExecutor: Executor,
+    private val interactionJankMonitor: InteractionJankMonitor =
+        InteractionJankMonitor.getInstance(),
     private val transactionSupplier: Supplier<SurfaceControl.Transaction> = Supplier {
         SurfaceControl.Transaction()
     },
@@ -77,6 +86,13 @@ constructor(
 
             applyStartTransaction(transaction, config)
 
+            interactionJankMonitor.begin(
+                changes.fullscreenChange.leash,
+                context,
+                animHandler,
+                Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+            )
+
             val onAnimEnd: () -> Unit = {
                 logD("startAnimation: all animators have finished.")
                 finishTransition(finishCallback, config)
@@ -91,7 +107,7 @@ constructor(
                     ::logD,
                 )
 
-            animator.start()
+            animator.start(interactionJankMonitor)
         }
 
     private fun applyStartTransaction(
