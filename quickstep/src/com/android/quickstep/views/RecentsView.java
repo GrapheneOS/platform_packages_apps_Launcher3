@@ -40,6 +40,7 @@ import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransitio
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
+import static com.android.launcher3.OverviewFlags.enableHomeAsDefaultDeskForRecents;
 import static com.android.launcher3.OverviewFlags.enableOverviewPagination;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
 import static com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview;
@@ -64,6 +65,7 @@ import static com.android.launcher3.util.SystemUiController.UI_STATE_FULLSCREEN_
 import static com.android.quickstep.BaseContainerInterface.getTaskDimension;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.TaskUtils.checkCurrentOrManagedUserId;
+import static com.android.quickstep.TopTaskTracker.isHomeTask;
 import static com.android.quickstep.fallback.RecentsStateUtilsKt.toRecentsState;
 import static com.android.quickstep.util.ExternalDisplaysKt.isExternalDisplay;
 import static com.android.quickstep.util.LogUtils.splitFailureMessage;
@@ -79,6 +81,7 @@ import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS
 import static com.android.quickstep.views.RecentsViewUtils.ICON_SETTLED_PROGRESS_GESTURE;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableDeskLm;
+import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 
 import static java.util.Objects.requireNonNull;
 
@@ -90,6 +93,7 @@ import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
+import android.app.TaskInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.LocusId;
@@ -2702,6 +2706,18 @@ public abstract class RecentsView<
     }
 
     /**
+     * Returns whether the current active gesture if any is a swipe up gesture from a desk that has
+     * home as the topmost task, e.g. empty desk, or home as default desk.
+     */
+    public boolean isActiveGestureFromDeskWithHomeOnTop() {
+        if (!enableHomeAsDefaultDeskForRecents()) return false;
+        GroupedTaskInfo activeGestureTask = mActiveGestureGroupedTaskInfo;
+        if (activeGestureTask == null || !activeGestureTask.isBaseType(TYPE_DESK)) return false;
+        TaskInfo topTask = activeGestureTask.getTaskInfo1();
+        return isHomeTask(topTask);
+    }
+
+    /**
      * Returns whether the running task's attach alpha should be updated during the attach animation
      */
     public boolean shouldUpdateRunningTaskAlpha() {
@@ -2859,7 +2875,7 @@ public abstract class RecentsView<
             boolean wasEmpty = getChildCount() == 0;
             // Add an empty view for now until the task plan is loaded and applied
             final TaskView taskView;
-            if (groupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_DESK)) {
+            if (groupedTaskInfo.isBaseType(TYPE_DESK)) {
                 taskView = mUtils.createDesktopTaskViewForActiveDesk(groupedTaskInfo);
             } else if (groupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_SPLIT)) {
                 taskView = getTaskViewFromPool(TaskViewType.GROUPED);
@@ -2897,7 +2913,7 @@ public abstract class RecentsView<
         setCurrentTask(runningTaskViewId);
 
         runOnPageScrollsInitialized(() -> setCurrentPage(getRunningTaskIndex()));
-        setRunningTaskViewShowScreenshot(false);
+        setRunningTaskViewShowScreenshot(isActiveGestureFromDeskWithHomeOnTop());
         setRunningTaskHidden(runningTaskTileHidden);
         // Update task size after setting current task.
         updateTaskSize();
@@ -4928,7 +4944,7 @@ public abstract class RecentsView<
         }
 
         boolean forDesktop = mActiveGestureGroupedTaskInfo != null
-                && mActiveGestureGroupedTaskInfo.isBaseType(GroupedTaskInfo.TYPE_DESK);
+                && mActiveGestureGroupedTaskInfo.isBaseType(TYPE_DESK);
         RemoteTargetGluer gluer = new RemoteTargetGluer(getContext(), getContainerInterface(),
                 recentsAnimationTargets, forDesktop);
         if (forDesktop) {

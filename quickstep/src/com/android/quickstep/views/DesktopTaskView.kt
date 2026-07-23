@@ -110,20 +110,21 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
      * unminimizing or drag-and-drop operations.
      */
     override val groupTask: DesktopTask?
-        get() = boundDesktopTask?.let { desktopTask ->
-            // TODO(b/535192106): Clean up taskIdReorderToFront and boundDesktopTask.
-            DesktopTask(
-                desktopTask.deskId,
-                desktopTask.displayId,
-                desktopTask.tasks.map { task ->
-                    Task(task).apply {
-                        if (key.id == taskIdReorderToFront) {
-                            isMinimized = false
+        get() =
+            boundDesktopTask?.let { desktopTask
+                -> // TODO(b/535192106): Clean up taskIdReorderToFront and boundDesktopTask.
+                DesktopTask(
+                    desktopTask.deskId,
+                    desktopTask.displayId,
+                    desktopTask.tasks.map { task ->
+                        Task(task).apply {
+                            if (key.id == taskIdReorderToFront) {
+                                isMinimized = false
+                            }
                         }
-                    }
-                },
-            )
-        }
+                    },
+                )
+            }
 
     val selectedTaskId: Int?
         get() =
@@ -239,7 +240,10 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             val oldOverviewTaskPosition = desktopTaskLayoutState.oldOverviewPosition
 
             val renderedInOverview: Boolean = overviewTaskPosition is Rendered
-            val renderedInFullscreen: Boolean = fullscreenPosition is Rendered
+            val isRunningTaskDesktopWithHomeOnTop =
+                isRunningTask && recentsView?.isActiveGestureFromDeskWithHomeOnTop() == true
+            val renderedInFullscreen: Boolean =
+                !isRunningTaskDesktopWithHomeOnTop && fullscreenPosition is Rendered
             val isObscured = fullscreenPosition is Hidden
             val isMinimized = taskContainer.task.isMinimized
             val fullScreenTaskBound =
