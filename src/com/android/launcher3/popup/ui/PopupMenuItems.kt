@@ -18,6 +18,7 @@ package com.android.launcher3.popup.ui
 
 import android.graphics.Rect
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -95,6 +96,9 @@ import com.android.launcher3.util.compose.textStyleFromResource
  * @param onLongClick An optional long click listener for the main item area.
  * @param trailingContent An optional Composable function for content aligned to the end of the
  *   item.
+ * @param isSingleTouchableTarget If true, the entire menu item act as a single touchable target.
+ * @param pressIndication Optional [Indication] to draw on interaction (e.g. ripple). Defaults to
+ *   null.
  */
 @Composable
 fun PopupMenuItem(
@@ -105,6 +109,8 @@ fun PopupMenuItem(
     onClick: () -> Unit,
     onLongClick: ((DeepShortcutPressEvent) -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = null,
+    isSingleTouchableTarget: Boolean = false,
+    pressIndication: Indication? = null,
 ) {
     val rowInteractionSource = remember { MutableInteractionSource() }
     val isRowHovered by rowInteractionSource.collectIsHoveredAsState()
@@ -114,6 +120,53 @@ fun PopupMenuItem(
     var lastTouchOffset by remember { mutableStateOf(Offset.Zero) }
     var lastPointerType by remember { mutableStateOf(PointerType.Touch) }
     val haptic = LocalHapticFeedback.current
+
+    // If isSingleTouchableTarget, the clickableModifier will be added to the whole Row.
+    // Otherwise, it will only be added to the leading clickable Box.
+    val clickableModifier =
+        Modifier.onGloballyPositioned { layoutCoordinates = it }
+            .hoverable(rowInteractionSource)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull()
+                        if (change != null && change.pressed) {
+                            lastTouchOffset = change.position
+                            lastPointerType = change.type
+                        }
+                    }
+                }
+            }
+            .combinedClickable(
+                interactionSource = rowInteractionSource,
+                indication = pressIndication,
+                onClick = onClick,
+                onLongClick = null,
+            )
+            .semantics { role = Role.Button }
+            .then(
+                if (onLongClick != null) {
+                    Modifier.pointerInput(Unit) {
+                        detectDragGesturesByPointerType(
+                            onDragStart = { offset, isMouseDrag ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val position = layoutCoordinates?.positionInWindow() ?: Offset.Zero
+                                onLongClick.invoke(
+                                    DeepShortcutPressEvent(
+                                        iconPosition = position,
+                                        touchPosition = offset,
+                                        isMouseDrag,
+                                    )
+                                )
+                            },
+                            shouldConsumeEvents = false,
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            )
 
     Surface(
         modifier = modifier.size(popupMenuItemWidth, popupMenuItemHeight),
@@ -128,57 +181,17 @@ fun PopupMenuItem(
                 null
             },
     ) {
-        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier =
+                Modifier.fillMaxSize()
+                    .then(if (isSingleTouchableTarget) clickableModifier else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier =
                     Modifier.weight(1f)
                         .fillMaxHeight()
-                        .onGloballyPositioned { layoutCoordinates = it }
-                        .hoverable(rowInteractionSource)
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    val change = event.changes.firstOrNull()
-                                    if (change != null && change.pressed) {
-                                        lastTouchOffset = change.position
-                                        lastPointerType = change.type
-                                    }
-                                }
-                            }
-                        }
-                        .combinedClickable(
-                            interactionSource = rowInteractionSource,
-                            indication = null,
-                            onClick = onClick,
-                            onLongClick = null,
-                        )
-                        .semantics { role = Role.Button }
-                        .then(
-                            if (onLongClick != null) {
-                                Modifier.pointerInput(Unit) {
-                                    detectDragGesturesByPointerType(
-                                        onDragStart = { offset, isMouseDrag ->
-                                            haptic.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
-                                            )
-                                            val position =
-                                                layoutCoordinates?.positionInWindow() ?: Offset.Zero
-                                            onLongClick.invoke(
-                                                DeepShortcutPressEvent(
-                                                    iconPosition = position,
-                                                    touchPosition = offset,
-                                                    isMouseDrag,
-                                                )
-                                            )
-                                        },
-                                        shouldConsumeEvents = false,
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .then(if (!isSingleTouchableTarget) clickableModifier else Modifier)
             ) {
                 Row(
                     modifier =
