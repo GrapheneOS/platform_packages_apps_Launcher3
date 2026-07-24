@@ -1345,7 +1345,6 @@ constructor(
         taskId: Int,
         deskId: Int,
         transitionSource: DesktopModeTransitionSource?,
-        transition: RemoteTransition?,
         resultCallback: Consumer<MoveToDeskResult>,
     ) =
         executeWithErrorLog({ "Failed call moveToDesk(taskId=$taskId, deskId=$deskId)" }) {
@@ -1353,7 +1352,6 @@ constructor(
                 taskId,
                 deskId,
                 transitionSource,
-                transition,
                 object : IMoveToDeskCallback.Stub() {
                     override fun onMoveToDeskResult(result: MoveToDeskResult) {
                         resultCallback.accept(result)
