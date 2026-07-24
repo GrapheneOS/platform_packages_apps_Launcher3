@@ -42,41 +42,28 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Operations on the Taskbar from LaunchedApp.
+ * Abstract interface of Taskbar.
  */
-public final class Taskbar {
+public abstract class Taskbar {
 
     /** The TaskbarLocation */
-    enum TaskbarLocation {
+    public enum TaskbarLocation {
         /** Launched application. */
         LAUNCHED_APP,
         /** Overview screen with recent apps. */
         OVERVIEW,
+        /** Home screen */
+        HOME,
     }
 
-    private final LauncherInstrumentation mLauncher;
-    // Only one of these will be non-null.
-    private final LaunchedAppState mLaunchedAppState;
-    private final BaseOverview mBasedOverview;
+    protected final LauncherInstrumentation mLauncher;
 
-    Taskbar(@NonNull LaunchedAppState launchedAppState) {
-        mLauncher = launchedAppState.getLauncher();
-        mLaunchedAppState = launchedAppState;
-        mBasedOverview = null;
-        verifyTaskbar();
-    }
-
-    Taskbar(@NonNull BaseOverview baseOverview) {
-        mLauncher = baseOverview.mLauncher;
-        mLaunchedAppState = null;
-        mBasedOverview = baseOverview;
+    protected Taskbar(LauncherInstrumentation launcher) {
+        mLauncher = launcher;
         verifyTaskbar();
     }
 
     private void verifyTaskbar() {
-        Assert.assertTrue("Exactly one of mLaunchedAppState or mBasedOverview must be non-null",
-                (mLaunchedAppState == null) != (mBasedOverview == null));
-
         try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "expect new taskbar to be visible")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
@@ -89,9 +76,7 @@ public final class Taskbar {
         }
     }
 
-    private TaskbarLocation getTaskbarLocation() {
-        return mLaunchedAppState != null ? TaskbarLocation.LAUNCHED_APP : TaskbarLocation.OVERVIEW;
-    }
+    protected abstract TaskbarLocation getTaskbarLocation();
 
     /**
      * Returns an app icon with the given name. This fails if the icon is not found.
@@ -171,17 +156,7 @@ public final class Taskbar {
     /**
      * Opens either Home all apps or Taskbar all apps depending on context.
      */
-    public AllApps openAllApps() {
-        // The HomeAllApps only appears in an empty desk with taskbar visible.
-        if (mLaunchedAppState != null &&
-            mLauncher.getLauncherProcessInfo().shouldShowHomeBehindDesktop() &&
-            mLauncher.getLauncherProcessInfo().getActiveDeskId() != -1 &&
-            mLaunchedAppState.getFreeformWindowCount() == 0) {
-            return openAllAppsOnHome();
-        } else {
-            return openAllAppsOnTaskbar();
-        }
-    }
+    public abstract AllApps openAllApps();
 
     /**
      * Toggles always show taskbar option

@@ -96,10 +96,20 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
 
     protected Taskbar getTaskbar() {
         Taskbar taskbar = mLauncher.getLaunchedAppState().getTaskbar();
-        if (!expectTaskbarIconsMatchHotseat()) {
-            return taskbar;
-        }
+        verifyTaskbarIconsMatchHotseat(taskbar);
+        return taskbar;
+    }
 
+    protected Taskbar getHomeTaskbar() {
+        Taskbar taskbar = mLauncher.getWorkspace().getTaskbar();
+        verifyTaskbarIconsMatchHotseat(taskbar);
+        return taskbar;
+    }
+
+    private void verifyTaskbarIconsMatchHotseat(Taskbar taskbar) {
+        if (!expectTaskbarIconsMatchHotseat()) {
+            return;
+        }
         LauncherProcessInfo launcherProcessInfo = mLauncher.getLauncherProcessInfo();
         if (enableRecentsInTaskbar()) {
             List<String> taskbarPinnedIcons = launcherProcessInfo.getTaskbarPinnedIconNames();
@@ -121,7 +131,5 @@ public class AbstractTaplTestsTaskbar extends AbstractQuickStepTest {
                         taskbarIconNames, hotseatIconNames);
             }
         }
-
-        return taskbar;
     }
 }
