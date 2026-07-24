@@ -100,7 +100,8 @@ class OrganizerActivity : ComponentActivity() {
                                 onNavigateToSpaceCreator = {
                                     navController.navigate(MODE_LOADING_CLASSIFICATION)
                                 },
-                                onLoadPagePreview = workspaceViewModel::loadPagePreview,
+                                onLoadPageBitmap = workspaceViewModel::loadPageBitmap,
+                                onUnloadPageBitmap = workspaceViewModel::unloadPageBitmap,
                                 onSelectPage = workspaceViewModel::selectPage,
                                 onMoveWorkspacePage = workspaceViewModel::moveWorkspacePage,
                                 onMoveSelectedWorkspacePage =

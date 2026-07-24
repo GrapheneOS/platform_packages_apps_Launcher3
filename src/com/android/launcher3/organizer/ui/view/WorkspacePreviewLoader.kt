@@ -16,17 +16,18 @@
 
 package com.android.launcher3.organizer.ui.view
 
-import android.graphics.RenderNode
+import android.graphics.Bitmap
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
+import com.android.launcher3.icons.BitmapRenderer
 import com.android.launcher3.organizer.OrganizerScope
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Loads preview graphics for a given workspace page. */
+/** Handles lazy loading of workspace page preview bitmaps. */
 @OrganizerScope
 class WorkspacePreviewLoader
 @Inject
@@ -35,31 +36,33 @@ constructor(
     private val lightweightBackgroundContext: CoroutineContext
 ) {
 
-    suspend fun loadPagePreview(pageId: Int): RenderNode? =
+    /**
+     * Loads the bitmap for the workspace page at the given [index].
+     *
+     * @param index The index of the page in the workspace.
+     * @return The rendered bitmap, or null if loading failed.
+     */
+    suspend fun loadPageBitmap(index: Int): Bitmap? =
         withContext(lightweightBackgroundContext) {
-            val page = getCellLayout(pageId) ?: return@withContext null
-            recordRenderNode(page, pageId)
-        }
+            val launcher =
+                Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>() ?: return@withContext null
 
-    private fun getCellLayout(pageId: Int): CellLayout? {
-        val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>() ?: return null
-        val workspace = launcher.workspace ?: return null
-        val page = workspace.getScreenWithId(pageId) ?: return null
-        if (page.width <= 0 || page.height <= 0) return null
-        return page
-    }
+            val workspace = launcher.workspace ?: return@withContext null
+            val page = workspace.getPageAt(index) as? CellLayout ?: return@withContext null
 
-    private fun recordRenderNode(page: CellLayout, pageId: Int): RenderNode {
-        val renderNode =
-            RenderNode("WorkspacePagePreview-$pageId").apply {
-                setPosition(0, 0, page.width, page.height)
+            if (page.width <= 0 || page.height <= 0) return@withContext null
+
+            BitmapRenderer.createHardwareBitmap(
+                page.width / BITMAP_SCALE_FACTOR,
+                page.height / BITMAP_SCALE_FACTOR,
+            ) { canvas ->
+                canvas.scale(CANVAS_SCALE_RATIO, CANVAS_SCALE_RATIO)
+                page.draw(canvas)
             }
-        val canvas = renderNode.beginRecording()
-        try {
-            page.draw(canvas)
-        } finally {
-            renderNode.endRecording()
         }
-        return renderNode
+
+    companion object {
+        private const val BITMAP_SCALE_FACTOR = 4
+        private const val CANVAS_SCALE_RATIO = 1f / BITMAP_SCALE_FACTOR
     }
 }

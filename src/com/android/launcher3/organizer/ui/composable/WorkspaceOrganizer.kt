@@ -23,7 +23,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +61,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -77,10 +77,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -103,7 +102,8 @@ fun WorkspaceOrganizer(
     onTransitionProgress: (Float) -> Unit = {},
     onArrowBack: () -> Unit,
     onNavigateToSpaceCreator: () -> Unit,
-    onLoadPagePreview: (Int) -> Unit,
+    onLoadPageBitmap: (Int) -> Unit,
+    onUnloadPageBitmap: (Int) -> Unit,
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
     onMoveSelectedWorkspacePage: (Int) -> Unit,
@@ -207,7 +207,8 @@ fun WorkspaceOrganizer(
             padding = padding,
             onNavigateToSpaceCreator = onNavigateToSpaceCreator,
             gridState = gridState,
-            onLoadPagePreview = onLoadPagePreview,
+            onLoadPageBitmap = onLoadPageBitmap,
+            onUnloadPageBitmap = onUnloadPageBitmap,
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
             progress = { entryProgress },
@@ -232,7 +233,8 @@ private fun WorkspaceOrganizerContent(
     padding: PaddingValues,
     onNavigateToSpaceCreator: () -> Unit,
     gridState: LazyGridState,
-    onLoadPagePreview: (Int) -> Unit,
+    onLoadPageBitmap: (Int) -> Unit,
+    onUnloadPageBitmap: (Int) -> Unit,
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
     progress: () -> Float,
@@ -291,7 +293,8 @@ private fun WorkspaceOrganizerContent(
                     page = item,
                     isSelected = item.pageId == selectedPageId,
                     isSelectable = index > 0,
-                    onLoadPreview = { onLoadPagePreview(item.pageId) },
+                    onLoadBitmap = { onLoadPageBitmap(item.pageId) },
+                    onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
                     onClick = { onSelectPage(item.pageId) },
                     organizerChromeAlpha = organizerChromeAlpha,
                     modifier =
@@ -446,19 +449,22 @@ private fun Modifier.selectionBorder(
         this
     }
 
-/** Renders an individual workspace page preview item within the organizer grid. */
 @Composable
 private fun WorkspaceOrganizerPage(
     page: WorkspacePage,
     isSelected: Boolean,
     isSelectable: Boolean,
-    onLoadPreview: () -> Unit,
+    onLoadBitmap: () -> Unit,
+    onUnloadBitmap: () -> Unit,
     onClick: () -> Unit,
     organizerChromeAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    LaunchedEffect(page.pageId) { onLoadPreview() }
+    DisposableEffect(page.pageId) {
+        onLoadBitmap()
+        onDispose { onUnloadBitmap() }
+    }
 
     Box(
         modifier =
@@ -508,24 +514,14 @@ private fun WorkspaceOrganizerPage(
                     }
                 )
     ) {
-        if (page.renderNode?.hasDisplayList() == true) {
-            Canvas(
+        page.bitmap?.let {
+            Image(
+                it.asImageBitmap(),
+                contentDescription = "Previous workspace",
                 modifier =
                     Modifier.fillMaxSize()
-                        .clip(RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize))
-            ) {
-                drawIntoCanvas { canvas ->
-                    page.renderNode.apply {
-                        if (width > 0 && height > 0) {
-                            setPivotX(0f)
-                            setPivotY(0f)
-                            setScaleX(size.width / width.toFloat())
-                            setScaleY(size.height / height.toFloat())
-                            canvas.nativeCanvas.drawRenderNode(this)
-                        }
-                    }
-                }
-            }
+                        .clip(RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)),
+            )
         }
     }
 }
