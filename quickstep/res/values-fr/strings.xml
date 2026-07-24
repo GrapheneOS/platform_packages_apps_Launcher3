@@ -26,8 +26,7 @@
     <string name="recent_task_option_external_display" msgid="4533840664313389484">"Déplacer vers l\'écran externe"</string>
     <string name="recent_task_option_remove_task" msgid="803559928027541555">"Effacer"</string>
     <string name="recent_task_desktop" msgid="8081113562549637334">"Mode ordinateur"</string>
-    <!-- no translation found for desktop_move_task_failed (3604872113388427313) -->
-    <skip />
+    <string name="desktop_move_task_failed" msgid="3604872113388427313">"Échec du déplacement de la tâche"</string>
     <string name="recents_empty_message" msgid="7040467240571714191">"Aucun élément récent"</string>
     <string name="accessibility_app_usage_settings" msgid="6312864233673544149">"Paramètres de consommation de l\'application"</string>
     <string name="recents_clear_all" msgid="5328176793634888831">"Tout effacer"</string>
@@ -96,7 +95,7 @@
     <string name="allset_subtitle_expressive" msgid="419688197551192358">"Profitez de votre nouveau <xliff:g id="DEVICE">%1$s</xliff:g> !"</string>
     <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"Balayez l\'écran vers le haut pour commencer à utiliser votre <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"Appuyez pour commencer à utiliser votre <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
-    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Choisissez un mode de navigation"</annotation></string>
+    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Choisir un mode de navigation"</annotation></string>
     <string name="allset_hint_expressive" msgid="756856423510976261">"Balayer l\'écran vers le haut"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Appuyer sur le bouton d\'accueil"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablette"</string>
