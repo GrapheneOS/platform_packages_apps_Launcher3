@@ -50,7 +50,9 @@ import org.mockito.Answers.RETURNS_DEEP_STUBS
 import org.mockito.Mock
 import org.mockito.Mockito.spy
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -163,6 +165,42 @@ class LauncherSwipeHandlerV2Test {
         underTest.onGestureEnded(flingSpeed, PointF(), /* horizontalTouchSlopPassed= */ false)
         verify(systemUiProxy)
             .updateContextualEduStats(/* isTrackpadGesture= */ eq(false), eq(GestureType.HOME))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    fun onGestureEnded_trackpadThreeFingerFling_flagEnabled_setsHandlingAtomicEvent() {
+        gestureState.setTrackpadGestureType(GestureState.TrackpadGestureType.THREE_FINGER)
+        underTest.onGestureEnded(flingSpeed, PointF(), /* horizontalTouchSlopPassed= */ false)
+        verify(gestureState).setHandlingAtomicEvent(GestureState.GestureEndTarget.RECENTS)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    fun onGestureEnded_trackpadThreeFingerNonFling_flagEnabled_doesNotSetHandlingAtomicEvent() {
+        gestureState.setTrackpadGestureType(GestureState.TrackpadGestureType.THREE_FINGER)
+        underTest.onGestureEnded(
+            /* endVelocityPxPerMs= */ 0f,
+            PointF(),
+            /* horizontalTouchSlopPassed= */ false,
+        )
+        verify(gestureState, never()).setHandlingAtomicEvent(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    fun onGestureEnded_touchGestureFling_flagEnabled_doesNotSetHandlingAtomicEvent() {
+        gestureState.setTrackpadGestureType(GestureState.TrackpadGestureType.NONE)
+        underTest.onGestureEnded(flingSpeed, PointF(), /* horizontalTouchSlopPassed= */ false)
+        verify(gestureState, never()).setHandlingAtomicEvent(any())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    fun onGestureEnded_trackpadThreeFingerFling_flagDisabled_doesNotSetHandlingAtomicEvent() {
+        gestureState.setTrackpadGestureType(GestureState.TrackpadGestureType.THREE_FINGER)
+        underTest.onGestureEnded(flingSpeed, PointF(), /* horizontalTouchSlopPassed= */ false)
+        verify(gestureState, never()).setHandlingAtomicEvent(any())
     }
 }
 

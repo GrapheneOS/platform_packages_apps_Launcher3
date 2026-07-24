@@ -25,6 +25,7 @@ import static com.android.quickstep.AbsSwipeUpHandler.STATE_GESTURE_CANCELLED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_HANDLER_INVALIDATED;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_LAUNCHER_PRESENT;
 import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
+import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
 import static com.android.wm.shell.shared.split.SplitBounds.KEY_EXTRA_SPLIT_BOUNDS;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
@@ -1070,6 +1071,70 @@ public abstract class AbsSwipeUpHandlerTestCase<
         runOnMainSync(this::verifyRecentsAnimationFinishedAndCallCallback);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    public void testOnGestureEnded_3FingerTrackpadFling_flagEnabled_handlingAtomicEventSet() {
+        doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
+        SWIPE_HANDLER handler = createSwipeHandler();
+        when(mGestureState.isThreeFingerTrackpadGesture()).thenReturn(true);
+        handler.onGestureStarted(/* isQuickSwitch= */ false);
+
+        runOnMainSync(() -> handler.onGestureEnded(
+                /* endVelocityPxPerMs= */ -100f,
+                new PointF(0, -100f),
+                /* horizontalTouchSlopPassed= */ false));
+
+        verify(mGestureState).setHandlingAtomicEvent(RECENTS);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    public void testOnGestureEnded_3FingerTrackpadNonFling_flagEnabled_handlingAtomicEventNotSet() {
+        doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
+        SWIPE_HANDLER handler = createSwipeHandler();
+        when(mGestureState.isThreeFingerTrackpadGesture()).thenReturn(true);
+        handler.onGestureStarted(/* isQuickSwitch= */ false);
+
+        runOnMainSync(() -> handler.onGestureEnded(
+                /* endVelocityPxPerMs= */ 0f,
+                new PointF(0, 0),
+                /* horizontalTouchSlopPassed= */ false));
+
+        verify(mGestureState, never()).setHandlingAtomicEvent(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    public void testOnGestureEnded_touchGestureFling_flagEnabled_handlingAtomicEventNotSet() {
+        doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
+        SWIPE_HANDLER handler = createSwipeHandler();
+        when(mGestureState.isThreeFingerTrackpadGesture()).thenReturn(false);
+        handler.onGestureStarted(/* isQuickSwitch= */ false);
+
+        runOnMainSync(() -> handler.onGestureEnded(
+                /* endVelocityPxPerMs= */ -100f,
+                new PointF(0, -100f),
+                /* horizontalTouchSlopPassed= */ false));
+
+        verify(mGestureState, never()).setHandlingAtomicEvent(any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_UPDATE_TRACKPAD_GESTURE_OVERVIEW_TRANSITION)
+    public void testOnGestureEnded_3FingerTrackpadFling_flagDisabled_handlingAtomicEventNotSet() {
+        doReturn(mState).when(mActivityInterface).stateFromGestureEndTarget(any());
+        SWIPE_HANDLER handler = createSwipeHandler();
+        when(mGestureState.isThreeFingerTrackpadGesture()).thenReturn(true);
+        handler.onGestureStarted(/* isQuickSwitch= */ false);
+
+        runOnMainSync(() -> handler.onGestureEnded(
+                /* endVelocityPxPerMs= */ -100f,
+                new PointF(0, -100f),
+                /* horizontalTouchSlopPassed= */ false));
+
+        verify(mGestureState, never()).setHandlingAtomicEvent(any());
+    }
+
     private void startNewTaskWithLaunchResult(
             SWIPE_HANDLER handler,
             @Nullable TaskView taskToLaunch,
@@ -1200,6 +1265,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
             throw new RuntimeException(e);
         }
     }
+
 
     @NonNull
     private SWIPE_HANDLER createSwipeHandler() {
