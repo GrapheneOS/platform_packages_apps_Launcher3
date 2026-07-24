@@ -20,14 +20,13 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.DisableAnimationsRule
 import com.android.launcher3.util.rule.ScreenRecordRule
 import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import com.google.android.apps.nexuslauncher.imagecomparison.goldenpathmanager.NexusLauncherGoldenPathManager
 import com.google.android.apps.nexuslauncher.imagecomparison.rules.ImageTestRules
 import org.junit.ClassRule
 import org.junit.Rule
 import org.junit.rules.TestRule
 import platform.test.screenshot.DeviceEmulationSpec
-import platform.test.screenshot.utils.compose.createComposeScreenshotTestRule
+import platform.test.screenshot.utils.compose.ComposeScreenshotTestRule
 
 abstract class ComposableBasedImageTest(deviceEmulationSpec: DeviceEmulationSpec) {
     @get:Rule(order = 0) val testStabilityRule = TestStabilityRule()
@@ -40,10 +39,9 @@ abstract class ComposableBasedImageTest(deviceEmulationSpec: DeviceEmulationSpec
 
     @get:Rule(order = 4)
     open val screenshotRule =
-        createComposeScreenshotTestRule(
+        ComposeScreenshotTestRule(
             deviceEmulationSpec,
             NexusLauncherGoldenPathManager(deviceEmulationSpec, this::class.java.simpleName),
-            dynamicColorsVersion = DynamicColorsVersion.V1,
         )
 
     companion object {

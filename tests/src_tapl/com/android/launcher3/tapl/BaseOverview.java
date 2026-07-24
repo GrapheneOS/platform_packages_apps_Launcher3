@@ -351,7 +351,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
      */
     public void touchTaskbarBottomCorner(boolean tapRight) {
         try (LauncherInstrumentation.Closable e = mLauncher.eventsCheck()) {
-            Taskbar taskbar = new Taskbar(this);
+            Taskbar taskbar = new OverviewTaskbar(this);
             if (mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
                 mLauncher.runToState(
                         () -> taskbar.touchBottomCorner(tapRight),
@@ -671,7 +671,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 "get the taskbar")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
 
-            return new Taskbar(this);
+            return new OverviewTaskbar(this);
         }
     }
 
@@ -838,6 +838,16 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
         try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
                 "stopping live tile")) {
             return new BaseOverview(mLauncher, /*launchedFromApp=*/ false);
+        }
+    }
+
+    /**
+     * Waits for the taskbar to be visible, or fails.
+     */
+    public void assertTaskbarVisible() {
+        try (LauncherInstrumentation.Closable c = mLauncher.getContextTracker().addContextLayer(
+                "waiting for taskbar to be visible")) {
+            mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
         }
     }
 }

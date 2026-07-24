@@ -106,13 +106,7 @@ class DesktopRecentsTransitionController(
         transitionSource: DesktopModeTransitionSource,
         resultCallback: Consumer<MoveToDeskResult>,
     ) {
-        systemUiProxy.moveToDesk(
-            taskId,
-            deskId,
-            transitionSource,
-            /* transition = */ null,
-            resultCallback,
-        )
+        systemUiProxy.moveToDesk(taskId, deskId, transitionSource, resultCallback)
     }
 
     /** Move task to external display from recents view */

@@ -657,7 +657,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             }
 
             if (Flags.enableAutohiddenDesktopTaskbarInsetsFix()
-                    && mTaskbarUiState.isPrimaryDisplay()
+                    && (mTaskbarUiState.isPrimaryDisplay() || hide3buttonNavOnExternalDisplay())
                     && shouldAllowTaskbarToAutoStash()) {
                 // Use non-zero size so WM can correctly infer that the taskbar/nav bar is present.
                 // This works around an issue where taskbar visibility was not correctly updated

@@ -26,8 +26,7 @@
     <string name="recent_task_option_external_display" msgid="4533840664313389484">"வெளிப்புற டிஸ்ப்ளேவிற்கு நகர்த்துதல்"</string>
     <string name="recent_task_option_remove_task" msgid="803559928027541555">"அழி"</string>
     <string name="recent_task_desktop" msgid="8081113562549637334">"டெஸ்க்டாப்"</string>
-    <!-- no translation found for desktop_move_task_failed (3604872113388427313) -->
-    <skip />
+    <string name="desktop_move_task_failed" msgid="3604872113388427313">"பணியை நகர்த்த முடியவில்லை"</string>
     <string name="recents_empty_message" msgid="7040467240571714191">"சமீபத்தியவை எதுவுமில்லை"</string>
     <string name="accessibility_app_usage_settings" msgid="6312864233673544149">"ஆப்ஸ் உபயோக அமைப்புகள்"</string>
     <string name="recents_clear_all" msgid="5328176793634888831">"எல்லாம் அழி"</string>

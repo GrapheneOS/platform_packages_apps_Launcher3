@@ -264,6 +264,10 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         mTaskbarLauncherStateController.onDestroy();
 
         mLauncher.setTaskbarInteractor(null);
+        if (mRecentsViewInteractor != null) {
+            mRecentsViewInteractor.clearSplitSelectionListener();
+            mRecentsViewInteractor = null;
+        }
         mRecentsViewContainer.setTaskbarInteractor(null);
         mHomeState.removeListener(mVisibilityChangeListener);
     }
@@ -747,8 +751,12 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     public RecentsViewInteractor getRecentsViewInteractor() {
-        mRecentsViewInteractor =
+        RecentsViewInteractor newInteractor =
                 mRecentsViewContainer.getRecentsViewInteractor(mRecentsViewInteractor);
+        if (mRecentsViewInteractor != null && mRecentsViewInteractor != newInteractor) {
+            mRecentsViewInteractor.clearSplitSelectionListener();
+        }
+        mRecentsViewInteractor = newInteractor;
         return mRecentsViewInteractor;
     }
 

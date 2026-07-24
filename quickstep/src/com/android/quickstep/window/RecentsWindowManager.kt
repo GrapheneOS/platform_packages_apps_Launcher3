@@ -537,6 +537,7 @@ constructor(
     override fun destroy() {
         Log.d(TAG, "destroy")
         super.destroy()
+        setTaskbarInteractor(null)
         splitSelectStateController.onDestroy()
         displayChangesSafeCloseable?.close()
         displayChangesSafeCloseable = null

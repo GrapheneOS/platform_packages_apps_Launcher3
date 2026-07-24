@@ -224,6 +224,7 @@ public final class LauncherInstrumentation {
     private boolean mWaitingForMotionUpEvent;
 
     private final int mDisplayId;
+    private final boolean mIsLauncherTest;
     private final String mTargetLauncherPackageName;
 
     private final LauncherProcessInfo mLauncherProcessInfo;
@@ -266,6 +267,7 @@ public final class LauncherInstrumentation {
     public LauncherInstrumentation(int displayId, boolean isLauncherTest) {
         mContextTracker = new ContextTracker();
         mDisplayId = displayId;
+        mIsLauncherTest = isLauncherTest;
         mUiModeManager = (UiModeManager) INSTRUMENTATION.getContext()
                 .getSystemService(Context.UI_MODE_SERVICE);
 
@@ -940,12 +942,16 @@ public final class LauncherInstrumentation {
                     return waitForSystemLauncherObject(OVERVIEW_RES_ID);
                 }
                 case LAUNCHED_APP: {
-                    // With home-behind-desk, Workspace is visible behind freeform tasks, except for
-                    // in the tiling mode.
-                    // -1 represents INACTIVE_DESK_ID, which is for within a fullscreen app or a
-                    // split screen app, where Workspace is not visible.
-                    if (!getLauncherProcessInfo().shouldShowHomeBehindDesktop()
-                            || getLauncherProcessInfo().getActiveDeskId() == -1) {
+                    // With home-behind-desk, Workspace is generally visible behind freeform tasks
+                    // when a desk is activated.
+                    if (getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                            && getLauncherProcessInfo().getActiveDeskId() != -1) {
+                        // Only verify in Launcher tests to avoid edge cases where freefrom tasks
+                        // fully cover workspace in tiling mode or maximized mode.
+                        if (mIsLauncherTest) {
+                            waitForLauncherObject(WORKSPACE_RES_ID);
+                        }
+                    } else {
                         waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
                     }
                     waitUntilLauncherObjectGone(APPS_RES_ID);

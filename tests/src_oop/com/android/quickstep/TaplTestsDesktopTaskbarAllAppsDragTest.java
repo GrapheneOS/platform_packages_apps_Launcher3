@@ -81,7 +81,7 @@ public class TaplTestsDesktopTaskbarAllAppsDragTest extends AbstractTaplTestsTas
         mDevice.pressHome();
         waitForResumed("Launcher internal state is still Background");
 
-        final HomeAllApps allApps = getTaskbar().openAllAppsOnHome();
+        final HomeAllApps allApps = getHomeTaskbar().openAllAppsOnHome();
         allApps.freeze();
         try {
             allApps.getAppIcon(TEST_APP_NAME).dragToWorkspace(false, false);

@@ -291,6 +291,9 @@ public class TaskbarControllers {
 
         taskbarDragController.onDestroy();
         navbarButtonsViewController.onDestroy();
+        // Must run before uiController.onDestroy() to unregister the split selection listener from
+        // RecentsView before uiController nulls out the RecentsViewContainer reference.
+        taskbarInteractionPolicyController.onDestroy();
         uiController.onDestroy();
         rotationButtonController.onDestroy();
         taskbarDragLayerController.onDestroy();
@@ -315,7 +318,6 @@ public class TaskbarControllers {
         bubbleControllers.ifPresent(controllers -> controllers.onDestroy());
         taskbarDesktopModeController.onDestroy();
         taskbarRemoteAppsController.ifPresent(TaskbarRemoteAppsController::onDestroy);
-        taskbarInteractionPolicyController.onDestroy();
         mControllersToLog = null;
         mBackgroundRendererControllers = null;
         mSharedState = null;

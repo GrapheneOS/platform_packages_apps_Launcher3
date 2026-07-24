@@ -701,6 +701,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         super.onDestroy();
         if (mViewCapture != null) mViewCapture.close();
         removeBackAnimationCallback(mSplitSelectStateController.getSplitBackHandler());
+        setTaskbarInteractor(null);
     }
 
     @Override
