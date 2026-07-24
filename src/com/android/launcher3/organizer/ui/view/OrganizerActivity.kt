@@ -25,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -68,9 +69,8 @@ class OrganizerActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
-        val blurController = BlurController(this)
-
         setContent {
+            val blurController = remember(this) { BlurController(this) }
             val navController = rememberNavController()
             val activity = this@OrganizerActivity
             val sharedAxisTransitions = rememberSharedAxisXTransitions()
