@@ -69,6 +69,7 @@ public final class LaunchedAppState extends Background {
 
     LaunchedAppState(LauncherInstrumentation launcher, boolean inDesktopMode) {
         super(launcher);
+        verifyActiveContainer();
         if (inDesktopMode) {
             mLauncher.assertTrue("Taskbar should be persistent in desktop mode",
                     !mLauncher.getLauncherProcessInfo().isTransientTaskbar());
@@ -110,7 +111,7 @@ public final class LaunchedAppState extends Background {
     public Taskbar getTaskbar() {
         try (LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("get the taskbar")) {
-            return new Taskbar(this);
+            return new AppTaskbar(this);
         }
     }
 
@@ -172,7 +173,7 @@ public final class LaunchedAppState extends Background {
                     "swiping");
             LauncherInstrumentation.log("swipeUpToUnstashTaskbar: sent linear swipe up gesture");
 
-            return new Taskbar(this);
+            return new AppTaskbar(this);
         } finally {
             mLauncher.getLauncherProcessInfo().enableBlockTimeout(false);
         }
@@ -354,7 +355,7 @@ public final class LaunchedAppState extends Background {
             if (taskbar == null) {
                 return null;
             } else {
-                return new Taskbar(this);
+                return new AppTaskbar(this);
             }
         }
     }
@@ -389,7 +390,7 @@ public final class LaunchedAppState extends Background {
                         InputDevice.SOURCE_MOUSE);
 
                 mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
-                return new Taskbar(this);
+                return new AppTaskbar(this);
             }
         }
     }

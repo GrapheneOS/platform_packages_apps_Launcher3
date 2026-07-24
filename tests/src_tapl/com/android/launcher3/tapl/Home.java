@@ -61,6 +61,18 @@ public abstract class Home extends Background {
         }
     }
 
+    /**
+     * Returns the taskbar.
+     *
+     * The taskbar must already be visible when calling this method.
+     */
+    public Taskbar getTaskbar() {
+        try (LauncherInstrumentation.Closable c =
+                     mLauncher.getContextTracker().addContextLayer("get the taskbar")) {
+            return new HomeTaskbar(this);
+        }
+    }
+
     @Override
     protected boolean zeroButtonToOverviewGestureStateTransitionWhileHolding() {
         return !isHomeBehindDesktopAndActiveDeskEnabled()

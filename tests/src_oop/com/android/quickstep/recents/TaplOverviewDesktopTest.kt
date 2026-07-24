@@ -28,9 +28,6 @@ import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.BaseOverview.ToState
 import com.android.launcher3.util.TestConstants
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
-import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
-import com.android.launcher3.util.rule.TestStabilityRule.PLATFORM_POSTSUBMIT
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
 import com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape
@@ -220,30 +217,22 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
 
     @Test
     @PortraitLandscape
-    @DesktopStability(flavors = LOCAL or PLATFORM_POSTSUBMIT, bug = 536778687)
     @ScreenRecord // b/536778687
     fun testQuickSwitchBetweenDesksForwardAndBackward() {
         // Create two empty desks and 1 non-empty desk, and keep record of deskId.
         var overview =
-            mLauncher.workspace
-                .switchToOverview()
-                .ensureOneDesk()
-                .apply { flingBackward() }
-                .currentTask
-                .open()
-                .switchToOverview()
+            mLauncher.workspace.switchToOverview().ensureOneDesk().apply { flingBackward() }
         val desk1Id = overview.currentTask.deskId
 
-        overview =
-            overview.createDesk().apply { flingBackward() }.currentTask.open().switchToOverview()
+        overview = overview.createDesk().apply { flingBackward() }
         val desk2Id = overview.currentTask.deskId
 
-        overview = overview.createAnNonEmptyDesk()
+        overview = overview.createDesk().apply { flingBackward() }
         val desk3Id = overview.currentTask.deskId
 
         // Start from Desk 3
-        overview = mLauncher.goHome().switchToOverview().apply { flingBackward() }
-        var launchedDesk = overview.currentTask.open()
+        var launchedDesk =
+            overview.currentTask.open().also { startTestActivity(TEST_ACTIVITY_EXTRA) }
         assertWithMessage("The active desk should be Desk 3")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk3Id)
@@ -267,9 +256,6 @@ class TaplOverviewDesktopTest : AbstractQuickStepTest() {
         assertWithMessage("The active desk should be Desk 3 after switching forward")
             .that(mLauncher.launcherProcessInfo.activeDeskId)
             .isEqualTo(desk3Id)
-
-        // Dismiss all tasks to prevent memory leak.
-        clearAllRecentTasks()
     }
 
     @Test

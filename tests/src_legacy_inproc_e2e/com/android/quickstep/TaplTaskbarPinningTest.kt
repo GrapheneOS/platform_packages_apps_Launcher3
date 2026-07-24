@@ -49,19 +49,21 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     fun testPinningUnpinningTransientTaskbar_whenInOverview() {
         assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
-        mLauncher.goHome().switchToOverview()
         // Pinning
-        mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
-        mLauncher.launchedAppState.assertTaskbarVisible()
+        mLauncher.goHome().switchToOverview().apply {
+            taskbar!!.toggleAlwaysShowTaskbarOption()
+            assertTaskbarVisible()
+        }
         mLauncher.goHome()
 
         assertThat(taskbarFeatureEvaluator.isTransient).isFalse()
         assertThat(taskbarFeatureEvaluator.isPinned).isTrue()
 
         // unpinning
-        mLauncher.goHome().switchToOverview()
-        mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
-        mLauncher.launchedAppState.assertTaskbarVisible()
+        mLauncher.goHome().switchToOverview().apply {
+            taskbar!!.toggleAlwaysShowTaskbarOption()
+            assertTaskbarVisible()
+        }
         mLauncher.goHome()
 
         assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
@@ -96,13 +98,15 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
         mLauncher.goHome().switchToOverview().currentTask.tapMenu().tapDesktopMenuItem()
         assertThat(taskbarFeatureEvaluator.isPinned).isTrue()
 
-        // unpinning
-        mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
-        mLauncher.launchedAppState.assertTaskbarHidden()
+        mLauncher.launchedAppState.apply {
+            // unpinning
+            taskbar.toggleAlwaysShowTaskbarOption()
+            assertTaskbarHidden()
 
-        // pinning
-        mLauncher.launchedAppState.hoverScreenBottomEdgeToUnstashTaskbar()
-        mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
-        mLauncher.launchedAppState.assertTaskbarVisible()
+            // pinning
+            hoverScreenBottomEdgeToUnstashTaskbar()
+            taskbar.toggleAlwaysShowTaskbarOption()
+            assertTaskbarVisible()
+        }
     }
 }
