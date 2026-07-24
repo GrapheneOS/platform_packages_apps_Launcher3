@@ -251,7 +251,6 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
         }
 
         shownItemCount = childCount
-        itemViewFactory.commitRecycledViews()
     }
 
     private fun updateItem(itemView: View, item: GroupTask) {
