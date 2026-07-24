@@ -42,7 +42,7 @@ import com.android.quickstep.split.SplitSelectStateController;
 /**
  * Interface to be implemented by the parent view of RecentsView
  */
-public interface RecentsViewContainer extends ActivityContext {
+public interface RecentsViewContainer extends ActivityContext, RecentsViewContainerInteractor {
 
     /**
      * Returns an instance of an implementation of RecentsViewContainer
@@ -72,13 +72,6 @@ public interface RecentsViewContainer extends ActivityContext {
      * Returns the Overview Panel as a View
      */
     <T extends View> T getOverviewPanel();
-
-
-    /**
-     * Sets or clears the taskbar interactor callback on the container.
-     */
-    @AnyThread
-    void setTaskbarInteractor(@Nullable TaskbarInteractor taskbarInteractor);
 
     @AnyThread
     default RecentsViewInteractor getRecentsViewInteractor(

@@ -209,11 +209,6 @@ public abstract class BaseActivity extends Activity implements ActivityContext {
     }
 
     @Override
-    public Context asContext() {
-        return this;
-    }
-
-    @Override
     public ViewCache getViewCache() {
         return mViewCache;
     }
