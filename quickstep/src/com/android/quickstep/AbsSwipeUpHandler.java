@@ -35,6 +35,7 @@ import static com.android.launcher3.Flags.enableSwipeHandlerStateManagerTransiti
 import static com.android.launcher3.Flags.enableSwipeUpMagneticDetach;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.Flags.msdlFeedback;
+import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition;
 import static com.android.launcher3.OverviewFlags.delayHandoffRecentsTargets;
 import static com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning;
 import static com.android.launcher3.PagedView.INVALID_PAGE;
@@ -1729,6 +1730,11 @@ public abstract class AbsSwipeUpHandler<
             PointF velocityPxPerMs,
             boolean isCancel,
             boolean horizontalTouchSlopPassed) {
+        if (updateTrackpadGestureOverviewTransition()
+                && mGestureState.isThreeFingerTrackpadGesture()
+                && isFling) {
+            mGestureState.setHandlingAtomicEvent(RECENTS);
+        }
         float currentShift = getCurrentShiftValue();
         final GestureEndTarget endTarget = calculateEndTarget(
                 velocityPxPerMs, endVelocityPxPerMs, isFling, isCancel, horizontalTouchSlopPassed);
