@@ -19,7 +19,6 @@ package com.android.launcher3.imagecomparison
 import android.platform.test.flag.junit.SetFlagsRule
 import com.android.launcher3.util.rule.ScreenRecordRule
 import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import com.google.android.apps.nexuslauncher.imagecomparison.goldenpathmanager.NexusLauncherGoldenPathManager
 import com.google.android.apps.nexuslauncher.imagecomparison.rules.ImageTestRules
 import org.junit.ClassRule
@@ -42,7 +41,6 @@ abstract class ViewBasedImageTest(deviceEmulationSpec: DeviceEmulationSpec) {
         ViewScreenshotTestRule(
             deviceEmulationSpec,
             NexusLauncherGoldenPathManager(deviceEmulationSpec, this::class.java.simpleName),
-            dynamicColorsVersion = DynamicColorsVersion.V1,
         )
 
     companion object {
