@@ -38,7 +38,6 @@ import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.OrganizerScope
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.ui.view.WorkspacePreviewLoader
-import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.launch
@@ -79,9 +78,7 @@ constructor(
         val pages =
             withContext(lightweightBackgroundContext) {
                 val screens = homeScreenRepository.workspaceState.value.collectWorkspaceScreens()
-                screens.map { screenId ->
-                    WorkspacePage(bitmap = null, screenId = screenId, pageId = screenId)
-                }
+                screens.map { screenId -> WorkspacePage(screenId = screenId, pageId = screenId) }
             }
 
         val targetPageId =
@@ -95,52 +92,23 @@ constructor(
     }
 
     /**
-     * Loads the bitmap for the workspace page with the given [pageId].
-     *
-     * @param pageId The stable ID of the page to load the bitmap for.
+     * Loads the preview for the workspace page with the given [pageId]. Will not reload page if it
+     * has already been loaded.
      */
-    fun loadPageBitmap(pageId: Int) {
-        val pages = uiState.pages
-        val index = pages.indexOfFirst { it.pageId == pageId }
-        if (index == -1 || pages[index].bitmap != null) return
-
-        val cachedBitmap = pages[index].lastGeneratedBitmap?.get()
-        if (cachedBitmap != null) {
-            val updatedPages = pages.toMutableList()
-            updatedPages[index] = updatedPages[index].copy(bitmap = cachedBitmap)
-            uiState = uiState.copy(pages = updatedPages)
-            return
-        }
+    fun loadPagePreview(pageId: Int) {
+        val page = uiState.pages.find { it.pageId == pageId } ?: return
+        if (page.renderNode != null) return
 
         viewModelScope.launch {
-            val bitmap = previewLoader.loadPageBitmap(index)
-
-            bitmap?.let {
-                val updatedPages = uiState.pages.toMutableList()
-                val currentIndex = updatedPages.indexOfFirst { it.pageId == pageId }
-                if (currentIndex != -1) {
-                    updatedPages[currentIndex] = updatedPages[currentIndex].copy(bitmap = it)
-                    uiState = uiState.copy(pages = updatedPages)
-                }
+            val renderNode = previewLoader.loadPagePreview(pageId) ?: return@launch
+            val updatedPages = uiState.pages.toMutableList()
+            val currentIndex = updatedPages.indexOfFirst { it.pageId == pageId }
+            if (currentIndex != -1) {
+                updatedPages[currentIndex] =
+                    updatedPages[currentIndex].copy(renderNode = renderNode)
+                uiState = uiState.copy(pages = updatedPages)
             }
         }
-    }
-
-    /**
-     * Unloads the bitmap for the workspace page with the given [pageId].
-     *
-     * @param pageId The stable ID of the page to unload the bitmap for.
-     */
-    fun unloadPageBitmap(pageId: Int) {
-        val pages = uiState.pages.toMutableList()
-        val index = pages.indexOfFirst { it.pageId == pageId }
-        if (index == -1 || pages[index].bitmap == null) return
-
-        pages[index] =
-            pages[index].run {
-                copy(bitmap = null, lastGeneratedBitmap = bitmap?.let { WeakReference(it) })
-            }
-        uiState = uiState.copy(pages = pages)
     }
 
     /**
