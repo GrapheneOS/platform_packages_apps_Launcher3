@@ -356,7 +356,7 @@ public class TaskbarUnstashInputConsumer extends DelegateInputConsumer {
     }
 
     private boolean isStashedTaskbarHovered(int x, int y) {
-        if (!isTaskbarStashed() || isTaskbarAllAppsOpen()) {
+        if (!mIsTransientTaskbar || !isTaskbarStashed() || isTaskbarAllAppsOpen()) {
             return false;
         }
         DeviceProperties dp = mTaskbarUiState.getDeviceProperties();
