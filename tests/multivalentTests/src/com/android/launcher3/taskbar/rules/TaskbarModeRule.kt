@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.rules
 
+import android.app.UiAutomation
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
@@ -153,6 +154,7 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                     }
                 }
 
+                var originalNavMode = NavigationMode.NO_BUTTON
                 runOnTaskbarUiThreadSync {
                     val navMode =
                         when (mode) {
@@ -163,15 +165,8 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                             Mode.THREE_BUTTONS -> NavigationMode.THREE_BUTTONS
                         }
 
-                    if (!isRunningInRobolectric) {
-                        val overlay = "com.android.internal.systemui.navbar.gestural"
-                        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-                        if (navMode == NavigationMode.NO_BUTTON) {
-                            uiAutomation.executeShellCommand("cmd overlay enable $overlay").close()
-                        } else {
-                            uiAutomation.executeShellCommand("cmd overlay disable $overlay").close()
-                        }
-                    }
+                    originalNavMode = DisplayController.getNavigationMode(context)
+                    setNavigationModeOverlay(navMode)
 
                     val wmProxy = context.appComponent.wmProxy
                     if (wmProxy is TestWindowManagerProxy) {
@@ -195,8 +190,40 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                     }
                 }
 
-                base.evaluate()
+                try {
+                    base.evaluate()
+                } finally {
+                    runOnTaskbarUiThreadSync {
+                        // Restore the original navigation mode to prevent polluting subsequent
+                        // tests
+                        setNavigationModeOverlay(originalNavMode)
+                    }
+                }
             }
         }
+    }
+
+    private fun setNavigationModeOverlay(navMode: NavigationMode) {
+        if (!isRunningInRobolectric) {
+            val gesturalOverlay = "com.android.internal.systemui.navbar.gestural"
+            val threeButtonOverlay = "com.android.internal.systemui.navbar.threebutton"
+            val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+
+            if (navMode == NavigationMode.NO_BUTTON) {
+                runCommand("cmd overlay disable $threeButtonOverlay", uiAutomation)
+                runCommand("cmd overlay enable $gesturalOverlay", uiAutomation)
+            } else {
+                runCommand("cmd overlay disable $gesturalOverlay", uiAutomation)
+                runCommand("cmd overlay enable $threeButtonOverlay", uiAutomation)
+            }
+            runCommand("am wait-for-broadcast-barrier", uiAutomation)
+        }
+    }
+
+    private fun runCommand(command: String, automation: UiAutomation) {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                automation.executeShellCommand("am wait-for-broadcast-barrier")
+            )
+            .readBytes()
     }
 }
