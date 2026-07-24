@@ -679,7 +679,7 @@ constructor(
         screenOnTracker.addListener(screenChangedListener)
     }
 
-    private fun hideRecentsWindow() {
+    fun hideRecentsWindow() {
         RecentsWindowProtoLogProxy.logCleanup(displayId, isShowing())
         if (isShowing()) {
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
