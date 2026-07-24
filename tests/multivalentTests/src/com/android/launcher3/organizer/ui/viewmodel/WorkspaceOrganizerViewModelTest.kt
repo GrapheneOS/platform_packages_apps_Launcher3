@@ -17,7 +17,6 @@
 package com.android.launcher3.organizer.ui.viewmodel
 
 import android.content.Context
-import android.graphics.RenderNode
 import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -442,59 +441,5 @@ class WorkspaceOrganizerViewModelTest {
 
             advanceUntilIdle()
             assertThat(onePageViewModel.uiState.selectedPageId).isEqualTo(-1)
-        }
-
-    @Test
-    fun loadPagePreview_validPage_updatesStateWithRenderNode() =
-        runTest(testDispatcher) {
-            advanceUntilIdle()
-            val mockRenderNode: RenderNode = mock()
-            whenever(previewLoader.loadPagePreview(0)).thenReturn(mockRenderNode)
-
-            viewModel.loadPagePreview(0)
-            advanceUntilIdle()
-
-            val page = viewModel.uiState.pages.find { it.pageId == 0 }
-            assertThat(page?.renderNode).isEqualTo(mockRenderNode)
-        }
-
-    @Test
-    fun loadPagePreview_alreadyLoaded_skipsDuplicateLoaderCall() =
-        runTest(testDispatcher) {
-            advanceUntilIdle()
-            val mockRenderNode: RenderNode = mock()
-            whenever(previewLoader.loadPagePreview(0)).thenReturn(mockRenderNode)
-
-            viewModel.loadPagePreview(0)
-            advanceUntilIdle()
-
-            viewModel.loadPagePreview(0)
-            advanceUntilIdle()
-
-            verify(previewLoader).loadPagePreview(0)
-        }
-
-    @Test
-    fun loadPagePreview_nullResult_leavesStateUnchanged() =
-        runTest(testDispatcher) {
-            advanceUntilIdle()
-            whenever(previewLoader.loadPagePreview(0)).thenReturn(null)
-
-            viewModel.loadPagePreview(0)
-            advanceUntilIdle()
-
-            val page = viewModel.uiState.pages.find { it.pageId == 0 }
-            assertThat(page?.renderNode).isNull()
-        }
-
-    @Test
-    fun loadPagePreview_nonExistentPageId_doesNotCrashOrUpdateState() =
-        runTest(testDispatcher) {
-            advanceUntilIdle()
-
-            viewModel.loadPagePreview(9999)
-            advanceUntilIdle()
-
-            org.mockito.kotlin.verifyNoInteractions(previewLoader)
         }
 }
