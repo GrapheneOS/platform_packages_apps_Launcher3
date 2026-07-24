@@ -230,7 +230,7 @@ class TaskbarLauncherStateControllerTest {
                 on { launcherUiState } doReturn mockedLauncherUiState
             }
         val launcherInteractor =
-            spy(LauncherInteractor(quickstepLauncher, mock())) {
+            spy(LauncherInteractor(quickstepLauncher)) {
                 doReturn(dp).whenever(mock).getDeviceProfile()
             }
         val controllers = taskbarUnitTestRule.activityContext.controllers

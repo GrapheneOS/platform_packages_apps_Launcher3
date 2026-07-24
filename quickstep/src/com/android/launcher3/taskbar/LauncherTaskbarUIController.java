@@ -60,10 +60,14 @@ import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
+import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.HomeVisibilityState;
 import com.android.quickstep.LauncherActivityInterface;
+import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsAnimationCallbacks;
+import com.android.quickstep.views.RecentsViewContainerInteractor;
+import com.android.quickstep.window.RecentsWindowManager;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 
@@ -143,8 +147,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     // Initialized in init.
     private final TaskbarLauncherStateController
             mTaskbarLauncherStateController = new TaskbarLauncherStateController();
-
-    private TaskbarRecentsViewContainerInteractor mRecentsViewContainerInteractor;
+    // When overview-in-a-window is enabled, that window is the container, else it is mLauncher.
+    private RecentsViewContainerInteractor mRecentsViewContainer;
     private @Nullable RecentsViewInteractor mRecentsViewInteractor;
 
     private boolean mIgnoreOverlayUpdateOnHomePress = false;
@@ -161,10 +165,17 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
         mTaskbarLauncherStateController.init(mControllers, mLauncher, mLauncherUiState,
                 mControllers.getSharedState().sysuiStateFlags, getTaskbarUiThread());
-
-        mRecentsViewContainerInteractor = mLauncher.getTaskbarRecentsViewContainerInteractor();
-        if (mRecentsViewContainerInteractor != null) {
-            mRecentsViewContainerInteractor.setTaskbarInteractor(new TaskbarInteractor(this));
+        final TaskbarActivityContext taskbarContext = mControllers.taskbarActivityContext;
+        int displayId = taskbarContext.getDisplayId();
+        BaseContainerInterface<?, ?> containerInterface = OverviewComponentObserver.INSTANCE.get(
+                taskbarContext).getContainerInterface(displayId);
+        if (containerInterface != null
+                && containerInterface.getCreatedContainer()
+                instanceof RecentsWindowManager recentsWindowManager) {
+            recentsWindowManager.setTaskbarInteractor(new TaskbarInteractor(this));
+            mRecentsViewContainer = recentsWindowManager;
+        } else {
+            mRecentsViewContainer = mLauncher.getRecentsViewContainerInteractor();
         }
         mLauncher.setTaskbarInteractor(new TaskbarInteractor(this));
 
@@ -257,10 +268,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
             mRecentsViewInteractor.clearSplitSelectionListener();
             mRecentsViewInteractor = null;
         }
-        if (mRecentsViewContainerInteractor != null) {
-            mRecentsViewContainerInteractor.setTaskbarInteractor(null);
-            mRecentsViewContainerInteractor.onDestroy();
-        }
+        mRecentsViewContainer.setTaskbarInteractor(null);
         mHomeState.removeListener(mVisibilityChangeListener);
     }
 
@@ -744,7 +752,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     @Override
     public RecentsViewInteractor getRecentsViewInteractor() {
         RecentsViewInteractor newInteractor =
-                mRecentsViewContainerInteractor.getRecentsViewInteractor(mRecentsViewInteractor);
+                mRecentsViewContainer.getRecentsViewInteractor(mRecentsViewInteractor);
         if (mRecentsViewInteractor != null && mRecentsViewInteractor != newInteractor) {
             mRecentsViewInteractor.clearSplitSelectionListener();
         }
@@ -772,8 +780,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 "WIDGETS_PAGE_PROGRESS_INDEX",
                 "SYSUI_SURFACE_PROGRESS_INDEX",
                 "LAUNCHER_PAUSE_PROGRESS_INDEX");
-        pw.println(String.format("%s\tmRecentsViewContainerInteractor=%s", prefix,
-                mRecentsViewContainerInteractor));
+        pw.println(String.format("%s\tmRecentsWindowContainer=%s", prefix, mRecentsViewContainer));
         pw.println(String.format("%s\tmIgnoreOverlayUpdateOnHomePress=%b", prefix,
                 mIgnoreOverlayUpdateOnHomePress));
 
