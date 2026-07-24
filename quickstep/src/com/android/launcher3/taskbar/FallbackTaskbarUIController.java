@@ -107,6 +107,11 @@ public class FallbackTaskbarUIController
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (mRecentsViewInteractor != null) {
+            mRecentsViewInteractor.clearSplitSelectionListener();
+            mRecentsViewInteractor.setTaskLaunchListener(null);
+            mRecentsViewInteractor = null;
+        }
         mRecentsContainer.setTaskbarInteractor(null);
         mRecentsContainer.getStateManager().removeStateListener(mStateListener);
     }
@@ -163,7 +168,13 @@ public class FallbackTaskbarUIController
 
     @Override
     public @Nullable RecentsViewInteractor getRecentsViewInteractor() {
-        mRecentsViewInteractor = mRecentsContainer.getRecentsViewInteractor(mRecentsViewInteractor);
+        RecentsViewInteractor newInteractor = mRecentsContainer
+                .getRecentsViewInteractor(mRecentsViewInteractor);
+        if (mRecentsViewInteractor != null && mRecentsViewInteractor != newInteractor) {
+            mRecentsViewInteractor.clearSplitSelectionListener();
+            mRecentsViewInteractor.setTaskLaunchListener(null);
+        }
+        mRecentsViewInteractor = newInteractor;
         return mRecentsViewInteractor;
     }
 

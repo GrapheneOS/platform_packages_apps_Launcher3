@@ -514,6 +514,7 @@ public final class RecentsActivity extends StatefulActivity<RecentsState> implem
         mActivityLaunchAnimationRunner = null;
         mSplitSelectStateController.onDestroy();
         InvariantDeviceProfile.INSTANCE.get(this).removeOnChangeListener(this);
+        setTaskbarInteractor(null);
     }
 
     @Override

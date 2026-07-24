@@ -42,6 +42,7 @@ import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.TaskView
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.shared.split.SplitScreenConstants
+import java.lang.ref.WeakReference
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.function.Consumer
@@ -72,15 +73,19 @@ class RecentsViewInteractor(private val recentsView: RecentsView<*, *>) {
     @AnyThread
     fun setSplitSelectionListener(listener: SplitSelectionListener) {
         val currentListener = splitSelectionListener
+        val weakListener = WeakReference(listener)
         val wrapperListener = object : SplitSelectionListener {
             override fun onSplitSelectionConfirmed() {
-                getTaskbarUiThread().execute { listener.onSplitSelectionConfirmed() }
+                val l = weakListener.get() ?: return
+                getTaskbarUiThread().execute { l.onSplitSelectionConfirmed() }
             }
             override fun onSplitSelectionActive() {
-                getTaskbarUiThread().execute { listener.onSplitSelectionActive() }
+                val l = weakListener.get() ?: return
+                getTaskbarUiThread().execute { l.onSplitSelectionActive() }
             }
             override fun onSplitSelectionExit(launchedSplit: Boolean) {
-                getTaskbarUiThread().execute { listener.onSplitSelectionExit(launchedSplit) }
+                val l = weakListener.get() ?: return
+                getTaskbarUiThread().execute { l.onSplitSelectionExit(launchedSplit) }
             }
         }
         splitSelectionListener = wrapperListener
