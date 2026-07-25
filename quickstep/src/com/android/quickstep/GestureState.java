@@ -18,7 +18,6 @@ package com.android.quickstep;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.view.Display.DEFAULT_DISPLAY;
 
-import static com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadFourFingerSwipe;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadThreeFingerSwipe;
 import static com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch;
@@ -372,9 +371,6 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      */
     public void setTrackpadGestureType(TrackpadGestureType trackpadGestureType) {
         mTrackpadGestureType = trackpadGestureType;
-        if (updateTrackpadGestureOverviewTransition() && isThreeFingerTrackpadGesture()) {
-            setHandlingAtomicEvent(GestureState.GestureEndTarget.RECENTS);
-        }
     }
 
     public boolean isTrackpadGesture() {

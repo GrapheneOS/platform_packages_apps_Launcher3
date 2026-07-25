@@ -106,6 +106,7 @@ public class SplitFromRunningTaskController {
     private ActivityManager.RunningTaskInfo mTaskInfo;
     private SafeCloseable mSplitSelectListenerCleanup;
     private Drawable mAppIcon;
+    private boolean mShowingRecentsWindow;
     @Nullable
     private RecentsAnimationController mRecentsAnimationController;
 
@@ -259,6 +260,11 @@ public class SplitFromRunningTaskController {
     public void resetState() {
         mTaskInfo = null;
         mAppIcon = null;
+        // TODO(b/535402537): Clean up this so RecentState does this automatically
+        if (mShowingRecentsWindow && mRecentsWindowManager != null) {
+            mRecentsWindowManager.hideRecentsWindow();
+            mShowingRecentsWindow = false;
+        }
     }
 
     /**
@@ -283,8 +289,10 @@ public class SplitFromRunningTaskController {
                 @NonNull Runnable finishController) {
             mSplitSelectStateController.setInitialTaskSelect(mTaskInfo, mSplitPosition,
                     null, mLogEvent);
-            if (mRecentsWindowManager != null) {
+            // TODO(b/535402537): Clean up this so RecentState does this automatically
+            if (mRecentsWindowManager != null && !mShowingRecentsWindow) {
                 mRecentsWindowManager.showRecentsWindow(null);
+                mShowingRecentsWindow = true;
             }
 
             final SurfaceTransactionApplier surfaceApplier =
