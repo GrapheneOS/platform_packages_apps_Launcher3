@@ -36,7 +36,6 @@ class TaskbarRecentsAppsIconsViewFactory(
     private val parentView: ViewGroup,
 ) : TaskbarIconsViewFactory<GroupTask> {
     private val viewCache = ViewCache()
-    private val viewsPendingRecycle = mutableListOf<View>()
 
     override fun getView(item: GroupTask, index: Int): View {
         val expectedLayoutResId = getExpectedLayoutResId(item)
@@ -97,7 +96,11 @@ class TaskbarRecentsAppsIconsViewFactory(
         val container = parentView as TaskbarRecentsAppsIconContainer
         while (currentIndex < parentView.childCount) {
             val itemView = parentView[currentIndex]
-            if (itemView.sourceLayoutResId == expectedLayoutResId && itemView.tag == item) {
+            if (
+                itemView.sourceLayoutResId == expectedLayoutResId &&
+                    itemView.tag == item &&
+                    itemView !is AppPairIcon
+            ) {
                 return itemView
             } else if (container.itemsBySection.nonOverflownItems.contains(itemView.tag)) {
                 return null
@@ -112,26 +115,7 @@ class TaskbarRecentsAppsIconsViewFactory(
         parentView.removeView(view)
         view.setOnClickListener(null)
         view.onLongClickListener = null
+        viewCache.recycleView(view.sourceLayoutResId, view)
         view.tag = null
-        if (view !is AppPairIcon) viewsPendingRecycle.add(view)
-    }
-
-    /**
-     * Caches all pending icons that were removed, to be called **after** updating the container.
-     *
-     * Adding icons that were recycled in the same layout pass confuses `TransitionManager` into
-     * thinking an icon was moved instead of removed. For instance, consider fullscreen recents
-     * where there are up to 2 icons. If the first icon is tapped, the following usually happens:
-     * 1. First icon is removed now that it is the current app.
-     * 2. Second icon moves to the first position.
-     * 3. A new icon appears in the second position for what is now the previous task.
-     *
-     * If we cache the first icon immediately, it becomes the same icon in step 3, so
-     * `TransitionManager` thinks it needs to slide the icon from the first to second position. But
-     * if we cache after the layout pass, the manager will correctly consider it a new icon.
-     */
-    fun commitRecycledViews() {
-        for (view in viewsPendingRecycle) viewCache.recycleView(view.sourceLayoutResId, view)
-        viewsPendingRecycle.clear()
     }
 }
