@@ -416,55 +416,51 @@ data class DeviceProfile(
 
     /** Calculate how much space the hotseat needs to be shown completely */
     private val hotseatRequiredWidth: Int
-        get() =
-            hotseatProfile.run {
-                val additionalQsbSpace = additionalQsbSpace
-                return (workspaceProfile.iconSizePx * numShownIcons +
-                    borderSpace * (numShownIcons - (if (areNavButtonsInline) 0 else 1)) +
-                    additionalQsbSpace)
-            }
+        get() = hotseatProfile.run {
+            val additionalQsbSpace = additionalQsbSpace
+            return (workspaceProfile.iconSizePx * numShownIcons +
+                borderSpace * (numShownIcons - (if (areNavButtonsInline) 0 else 1)) +
+                additionalQsbSpace)
+        }
 
     /** Returns the number of pixels the QSB is translated from the bottom of the screen. */
     val qsbOffsetY: Int
-        get() =
-            hotseatProfile.run {
-                if (isQsbInline) {
-                    (hotseatBarBottomPadding - ((qsbHeight - cellHeightPx) / 2))
-                } else if (deviceProperties.taskbarConfiguration.isTaskbarPresent) { // QSB on top
-                    (barSizePx - qsbHeight + qsbShadowHeight)
-                } else {
-                    barBottomSpacePx - qsbShadowHeight
-                }
+        get() = hotseatProfile.run {
+            if (isQsbInline) {
+                (hotseatBarBottomPadding - ((qsbHeight - cellHeightPx) / 2))
+            } else if (deviceProperties.taskbarConfiguration.isTaskbarPresent) { // QSB on top
+                (barSizePx - qsbHeight + qsbShadowHeight)
+            } else {
+                barBottomSpacePx - qsbShadowHeight
             }
+        }
 
     /** Returns the number of pixels the hotseat is translated from the bottom of the screen. */
     private val hotseatBarBottomPadding: Int
-        get() =
-            hotseatProfile.run {
-                // QSB on top or inline
-                if (deviceProperties.taskbarConfiguration.isTaskbarPresent || isQsbInline) {
-                    (barBottomSpacePx - (abs((cellHeightPx - workspaceProfile.iconSizePx)) / 2))
-                } else {
-                    barSizePx - cellHeightPx
-                }
+        get() = hotseatProfile.run {
+            // QSB on top or inline
+            if (deviceProperties.taskbarConfiguration.isTaskbarPresent || isQsbInline) {
+                (barBottomSpacePx - (abs((cellHeightPx - workspaceProfile.iconSizePx)) / 2))
+            } else {
+                barSizePx - cellHeightPx
             }
+        }
 
     /**
      * Returns the number of pixels the hotseat icons or QSB vertical center is translated from the
      * bottom of the screen.
      */
     val bubbleBarVerticalCenterForHome: Int
-        get() =
-            hotseatProfile.run {
-                if (shouldAlignBubbleBarWithHotseat()) {
-                    ((barSizePx -
-                        (if (isQsbInline) 0 else qsbVisualHeight) -
-                        qsbSpace -
-                        (cellHeightPx / 2)) + ((cellHeightPx - workspaceProfile.iconSizePx) / 2))
-                } else {
-                    barSizePx - (qsbVisualHeight / 2)
-                }
+        get() = hotseatProfile.run {
+            if (shouldAlignBubbleBarWithHotseat()) {
+                ((barSizePx -
+                    (if (isQsbInline) 0 else qsbVisualHeight) -
+                    qsbSpace -
+                    (cellHeightPx / 2)) + ((cellHeightPx - workspaceProfile.iconSizePx) / 2))
+            } else {
+                barSizePx - (qsbVisualHeight / 2)
             }
+        }
 
     /** Returns whether bubble bar should be aligned with the hotseat. */
     fun shouldAlignBubbleBarWithQSB(): Boolean = !shouldAlignBubbleBarWithHotseat()
@@ -671,6 +667,6 @@ data class DeviceProfile(
          */
         @JvmStatic
         fun shouldAdjustHotseatOnNavBarLocationUpdate(context: Context): Boolean =
-            com.android.wm.shell.Flags.enableBubbleBar() && !getNavigationMode(context).hasGestures
+            !getNavigationMode(context).hasGestures
     }
 }

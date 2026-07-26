@@ -16,14 +16,12 @@
 
 package com.android.launcher3.taskbar
 
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
-import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
@@ -34,7 +32,6 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_EXPANDED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BUBBLES_MANAGE_MENU_EXPANDED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXPANDED_SCRIM_ALPHA
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
@@ -49,15 +46,15 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class TaskbarScrimViewControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
-    @get:Rule(order = 1)
-    val context = TaskbarWindowSandboxContext.create()
+    @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
 
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 3) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
-    private val scrimViewController by
-        taskbarUnitTestRule.delegate { it.taskbarScrimViewController }
+    private val scrimViewController by taskbarUnitTestRule.delegate {
+        it.taskbarScrimViewController
+    }
 
     // Default animation duration.
     private val animationDuration: Long
@@ -86,7 +83,6 @@ class TaskbarScrimViewControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(PINNED)
     fun testOnTaskbarVisibilityChanged_pinnedTaskbarVisibleWithBubblesExpandedAndScrimDisabled_noScrim() {
         runOnTaskbarUiThreadSync {
@@ -104,7 +100,6 @@ class TaskbarScrimViewControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(PINNED)
     fun testOnTaskbarVisibilityChanged_pinnedTaskbarVisibleWithBubblesExpandedAndScrimEnabled_showsScrim() {
         runOnTaskbarUiThreadSync {
@@ -122,7 +117,6 @@ class TaskbarScrimViewControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(PINNED)
     fun testOnTaskbarVisibilityChanged_pinnedTaskbarHiddenDuringScrimFixFlagOn_hidesScrim() {
         runOnTaskbarUiThreadSync {
@@ -139,7 +133,6 @@ class TaskbarScrimViewControllerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(PINNED)
     fun testOnTaskbarVisibilityChanged_pinnedTaskbarOnHomeWithBubblesExpanded_noScrim() {
         runOnTaskbarUiThreadSync {

@@ -58,7 +58,6 @@ import static com.android.window.flags.Flags.enableShellSlideInForRunningTaskFro
 import static com.android.window.flags.Flags.enableTaskbarDeskToFullscreenSwitch;
 import static com.android.window.flags.Flags.hide3buttonNavOnExternalDisplay;
 import static com.android.window.flags.Flags.projectedModeAppDisplayMoveBugfix;
-import static com.android.wm.shell.Flags.enableBubbleBar;
 import static com.android.wm.shell.Flags.enableBubbleBarOnPhones;
 import static com.android.wm.shell.Flags.enableTinyTaskbar;
 
@@ -807,7 +806,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     public boolean isBubbleBarOnPhone() {
-        return enableBubbleBarOnPhones() && enableBubbleBar() && mDeviceProfile.getDeviceProperties().isPhone();
+        return enableBubbleBarOnPhones() && mDeviceProfile.getDeviceProperties().isPhone();
     }
 
     /**

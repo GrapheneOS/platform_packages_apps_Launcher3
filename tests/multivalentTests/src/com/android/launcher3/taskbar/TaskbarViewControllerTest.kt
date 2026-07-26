@@ -19,7 +19,6 @@ package com.android.launcher3.taskbar
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.LayoutInflater
 import android.view.View
@@ -58,7 +57,6 @@ import com.android.launcher3.util.rule.TestStabilityRule
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
 import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.users.UserType
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleInfo
 import com.google.common.truth.Truth.assertThat
@@ -436,7 +434,6 @@ class TaskbarViewControllerTest(deviceName: String) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(Mode.TRANSIENT)
     fun testPostLayoutUpdatesTranslationXForBubbleBar() {
         val activityContext = taskbarUnitTestRule.activityContext
@@ -478,7 +475,6 @@ class TaskbarViewControllerTest(deviceName: String) {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @TaskbarMode(Mode.TRANSIENT)
     fun testPostLayoutUpdatesTranslationXForBubbleBar_visibleBubbleBar_shiftsTransientTaskbar() {
         val activityContext = taskbarUnitTestRule.activityContext

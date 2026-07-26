@@ -37,7 +37,6 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.HomeVisibilityState
-import com.android.wm.shell.Flags as ShellFlags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +47,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(ShellFlags.FLAG_ENABLE_BUBBLE_BAR)
 class LauncherTaskbarUIControllerTest {
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
