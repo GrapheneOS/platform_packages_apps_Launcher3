@@ -60,4 +60,6 @@ object OverviewFlags {
 
     @JvmStatic
     fun skipRecentsResetForStateAnimationCancel() = Flags.skipRecentsResetForStateAnimationCancel()
+
+    @JvmStatic fun enableDesktopFourFingerQuickSwitch() = Flags.enableDesktopFourFingerQuickSwitch()
 }

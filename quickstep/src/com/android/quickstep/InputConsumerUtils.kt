@@ -865,6 +865,7 @@ object InputConsumerUtils {
             swipeUpHandlerFactory,
             rotationTouchHelper,
             isInDesktopMode,
+            DisplayController.INSTANCE.get(context),
         )
     }
 

@@ -27,6 +27,7 @@ import static com.android.launcher3.PagedView.ACTION_MOVE_ALLOW_EASY_FLING;
 import static com.android.launcher3.PagedView.DEBUG_FAILED_QUICKSWITCH;
 import static com.android.launcher3.Utilities.EDGE_NAV_BAR;
 import static com.android.launcher3.Utilities.squaredHypot;
+import static com.android.launcher3.OverviewFlags.enableDesktopFourFingerQuickSwitch;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.VelocityUtils.PX_PER_MS;
 import static com.android.quickstep.util.ActiveGestureLog.INTENT_EXTRA_LOG_TRACE_ID;
@@ -45,6 +46,8 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
+import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.Preconditions;
@@ -125,6 +128,8 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
     // Might be displacement in X or Y, depending on the direction we are swiping from the nav bar.
     private float mStartDisplacement;
 
+    private final DisplayController mDisplayController;
+
     // The callback called upon finishing the recents transition if it was force-canceled
     private Runnable mForceFinishRecentsTransitionCallback;
 
@@ -140,9 +145,11 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
             boolean disableHorizontalSwipe,
             Factory handlerFactory,
             RotationTouchHelper rotationTouchHelper,
-            boolean isInDesktopMode) {
+            boolean isInDesktopMode,
+            DisplayController displayController) {
         super(base);
         mDeviceState = deviceState;
+        mDisplayController = displayController;
         mNavBarPosition = mDeviceState.getNavBarPosition();
         mTaskAnimationManager = taskAnimationManager;
         mGestureState = gestureState;
@@ -356,8 +363,15 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                         //  angle
                         boolean noQuickSwitchForThreeFingerGesture = isLikelyToStartNewTask
                                 && mGestureState.isThreeFingerTrackpadGesture();
-                        boolean noQuickstepForFourFingerGesture = !isLikelyToStartNewTask
-                                && mGestureState.isFourFingerTrackpadGesture();
+                        LauncherDisplayInfo displayInfo =
+                                mDisplayController.getInfoForDisplay(mGestureState.getDisplayId());
+                        // TODO (b/538469191): Quick switch needs polish before enabling on desktop.
+                        boolean disableFourFingerQuickSwitch = displayInfo != null
+                                && displayInfo.isInDesktopFirstMode()
+                                && !enableDesktopFourFingerQuickSwitch();
+                        boolean noQuickstepForFourFingerGesture =
+                                (!isLikelyToStartNewTask || disableFourFingerQuickSwitch)
+                                        && mGestureState.isFourFingerTrackpadGesture();
                         if (isHorizontalSwipeWhenDisabled || noQuickSwitchForThreeFingerGesture
                                 || noQuickstepForFourFingerGesture) {
                             forceCancelGesture(ev);
