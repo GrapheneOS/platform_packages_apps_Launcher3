@@ -149,7 +149,20 @@ fun WorkspaceOrganizer(
             if (state) 1f else 0f
         }
 
-    SideEffect { onTransitionProgress(entryProgress) }
+    SideEffect {
+        onTransitionProgress(entryProgress)
+
+        // Hide the Launcher's elements during the entry / exit animations according to progress,
+        // and remain hidden while Organizer is on screen Drag layer linearly fades from 100%
+        // visible at 0% progress, and 0% at 30% progress onwards. Workspace is invisible as soon
+        // as home organizer entry animation begins until just before exit ends.
+        Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()?.apply {
+            dragLayer?.alpha =
+                ((LAUNCHER_ELEMENTS_FADE_END_PROGRESS - entryProgress) /
+                    LAUNCHER_ELEMENTS_FADE_DURATION)
+            workspace?.alpha = if (entryProgress <= 0.01) 1f else 0f
+        }
+    }
 
     val organizerChromeAlpha = {
         if (entryProgress < ORGANIZER_CHROME_FADE_START_PROGRESS) {
@@ -850,6 +863,8 @@ private fun <T> organizerSpringSpec(): SpringSpec<T> =
 
 private const val ORGANIZER_CHROME_FADE_START_PROGRESS = 0.70f
 private const val ORGANIZER_CHROME_FADE_DURATION = 0.30f
+private const val LAUNCHER_ELEMENTS_FADE_END_PROGRESS = 0.30f
+private const val LAUNCHER_ELEMENTS_FADE_DURATION = 0.30f
 
 /**
  * Resolves the target size and screen-space center coordinates of the visible workspace page.

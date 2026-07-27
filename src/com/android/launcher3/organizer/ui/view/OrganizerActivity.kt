@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
@@ -202,6 +203,17 @@ class OrganizerActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         organizerComponent.getDeviceProfileRepository().update(this)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        // We hide these elements while the home organizer is visible / animating. This fallback is
+        // here so the user doesn't end up with an invisible home screen if the organizer dies
+        Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()?.apply {
+            workspace?.alpha = 1f
+            dragLayer?.alpha = 1f
+        }
     }
 
     companion object {
