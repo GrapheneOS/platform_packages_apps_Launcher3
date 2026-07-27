@@ -907,3 +907,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_desktop_work_profile_education_card"
+  namespace: "launcher"
+  description: "Enable showing desktop specific work profile education card."
+  bug: "537619650"
+}
