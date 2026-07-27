@@ -73,6 +73,17 @@ class CustomActionsListenerTest {
     }
 
     @Test
+    fun performActions_actionLaunch_withBubbleTextHolderGrandparent_performsClickOnGrandparent() {
+        val parent = mock<ViewGroup>()
+        val grandparent = mock<TestBubbleTextHolderView>()
+        whenever(view.parent).thenReturn(parent)
+        whenever(parent.parent).thenReturn(grandparent)
+
+        baseListener.performActions(view, ACTION_LAUNCH)
+        verify(grandparent).performClick()
+    }
+
+    @Test
     fun performActions_actionPopupAndDrag_performsLongClick() {
         baseListener.performActions(view, ACTION_POPUP_MENU or ACTION_START_DRAG)
         verify(view).performLongClick()
@@ -85,6 +96,17 @@ class CustomActionsListenerTest {
 
         baseListener.performActions(view, ACTION_POPUP_MENU or ACTION_START_DRAG)
         verify(parent).performLongClick()
+    }
+
+    @Test
+    fun performActions_actionPopupAndDrag_withBubbleTextHolderGrandparent_performsLongClickOnGrandparent() {
+        val parent = mock<ViewGroup>()
+        val grandparent = mock<TestBubbleTextHolderView>()
+        whenever(view.parent).thenReturn(parent)
+        whenever(parent.parent).thenReturn(grandparent)
+
+        baseListener.performActions(view, ACTION_POPUP_MENU or ACTION_START_DRAG)
+        verify(grandparent).performLongClick()
     }
 
     @Test
