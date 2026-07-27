@@ -197,7 +197,11 @@ fun WorkspaceOrganizer(
                         ),
                     title = {},
                     navigationIcon = { OrganizerCloseButton(onArrowBack) },
-                    actions = { OrganizerAddScreenButton(onNavigateToSpaceCreator) },
+                    actions = {
+                        if (!Flags.isolateWorkspaceOrganizer()) {
+                            OrganizerAddScreenButton(onNavigateToSpaceCreator)
+                        }
+                    },
                 )
             }
         },
@@ -323,14 +327,16 @@ private fun WorkspaceOrganizerContent(
                             ),
                 )
             }
-            item {
-                WorkspaceOrganizerAddPage(
-                    progress = progress,
-                    organizerChromeAlpha = organizerChromeAlpha,
-                    onAddClick = onNavigateToSpaceCreator,
-                    pageWidth = pageWidth,
-                    pageHeight = pageHeight,
-                )
+            if (!Flags.isolateWorkspaceOrganizer()) {
+                item {
+                    WorkspaceOrganizerAddPage(
+                        progress = progress,
+                        organizerChromeAlpha = organizerChromeAlpha,
+                        onAddClick = onNavigateToSpaceCreator,
+                        pageWidth = pageWidth,
+                        pageHeight = pageHeight,
+                    )
+                }
             }
         }
     }

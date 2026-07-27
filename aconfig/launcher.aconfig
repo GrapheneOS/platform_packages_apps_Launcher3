@@ -914,3 +914,10 @@ flag {
   description: "Enable showing desktop specific work profile education card."
   bug: "537619650"
 }
+
+flag {
+  name: "isolate_workspace_organizer"
+  namespace: "launcher"
+  description: "Isolate workspace organizer by removing creation flows"
+  bug: "538239305"
+}

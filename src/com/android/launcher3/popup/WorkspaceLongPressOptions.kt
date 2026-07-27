@@ -185,7 +185,7 @@ object WorkspaceLongPressOptions {
     }
 
     private fun MutableList<PopupData>.addFolderCreationOption() {
-        if (Flags.condoPlanner()) {
+        if (Flags.condoPlanner() && !Flags.isolateWorkspaceOrganizer()) {
             add(
                 PopupData(
                     R.drawable.ic_create_app_groups,
