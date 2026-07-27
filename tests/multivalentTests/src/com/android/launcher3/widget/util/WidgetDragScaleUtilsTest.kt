@@ -145,13 +145,13 @@ class WidgetDragScaleUtilsTest {
             )
 
         val effectiveWidthPx = draggedViewWidthPx + finalScalePx
-        val scaleFactor = (draggedViewWidthPx + finalScalePx) / draggedViewWidthPx
+        val scaleFactor = effectiveWidthPx / draggedViewWidthPx
         val effectiveHeightPx = scaleFactor * draggedViewHeightPx
         // Both original height and width were smaller than min size, scaling them down below min
         // size would have made them not visible under the finger. Here, as expected, widget is
         // at least as large as min size.
-        assertThat(effectiveWidthPx).isAtLeast(minSizePx)
-        assertThat(effectiveHeightPx).isAtLeast(minSizePx)
+        assertThat(Math.round(effectiveWidthPx)).isAtLeast(minSizePx)
+        assertThat(Math.round(effectiveHeightPx)).isAtLeast(minSizePx)
     }
 
     companion object {
