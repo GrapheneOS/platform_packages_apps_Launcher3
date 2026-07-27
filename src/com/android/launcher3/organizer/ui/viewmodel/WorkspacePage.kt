@@ -16,16 +16,10 @@
 
 package com.android.launcher3.organizer.ui.viewmodel
 
-import android.graphics.Bitmap
-import java.lang.ref.WeakReference
+import android.graphics.RenderNode
 
 /** Holds the information needed to render the preview of the Workspace pages. */
-data class WorkspacePage(
-    val bitmap: Bitmap? = null,
-    val screenId: Int,
-    val pageId: Int,
-    val lastGeneratedBitmap: WeakReference<Bitmap>? = null,
-)
+data class WorkspacePage(val renderNode: RenderNode? = null, val screenId: Int, val pageId: Int)
 
 /**
  * Reorders the list by moving an item and re-syncing the [screenId] values to the provided
