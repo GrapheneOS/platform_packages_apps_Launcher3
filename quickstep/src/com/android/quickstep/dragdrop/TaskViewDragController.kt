@@ -29,7 +29,6 @@ import android.view.View
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.Alarm
 import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
-import com.android.launcher3.Utilities.getTrimmedStackTrace
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
 import com.android.systemui.shared.recents.model.Task
@@ -200,7 +199,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
     /** Cancels any ongoing drag operation and returns the dragged view to its original desk. */
     fun cancelDrag() {
         dragSession?.let { session ->
-            Log.d(TAG, "cancelDrag() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}")
+            Log.d(TAG, "cancelDrag() called")
             session.draggableView.cancelDragAndDrop()
             reset()
         }
@@ -211,7 +210,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
      * detachment.
      */
     fun reset() {
-        Log.d(TAG, "reset() called, partial trace:\n${getTrimmedStackTrace("cancelDrag")}")
+        Log.d(TAG, "reset() called")
         hoverAlarm.cancelAlarm()
         dropSession?.activeTarget?.onDragEnded()
         dragSession?.draggableView?.let { draggableView ->
