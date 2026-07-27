@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.ui.composable
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
@@ -65,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -100,6 +102,8 @@ import com.android.launcher3.composelib.components.detectDragGesturesByPointerTy
 import com.android.launcher3.organizer.ui.viewmodel.DragAndDropWorkspaceState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerUiState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,13 +145,16 @@ fun WorkspaceOrganizer(
         MutableTransitionState(initialState = false).apply { targetState = true }
     }
     val transition = rememberTransition(transitionState, label = "Organizer Entry")
-    val entryProgress by
+    val transitionProgress by
         transition.animateFloat(
             transitionSpec = { organizerSpringSpec() },
             label = "Entry Progress",
         ) { state ->
             if (state) 1f else 0f
         }
+
+    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    val entryProgress = transitionProgress * (1f - predictiveBackProgress)
 
     SideEffect {
         onTransitionProgress(entryProgress)
@@ -162,6 +169,24 @@ fun WorkspaceOrganizer(
                     LAUNCHER_ELEMENTS_FADE_DURATION)
             workspace?.alpha = if (entryProgress <= 0.01) 1f else 0f
         }
+    }
+
+    fun runExitAnimation() {
+        transitionState.targetState = false
+    }
+
+    PredictiveBackHandler(enabled = transitionState.currentState) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent -> predictiveBackProgress = backEvent.progress }
+            runExitAnimation()
+        } catch (e: CancellationException) {
+            predictiveBackProgress = 0f
+        }
+    }
+
+    // Finish OrganizerActivity after the exit animation finishes running.
+    if (!transitionState.targetState && !transitionState.currentState) {
+        SideEffect { onArrowBack() }
     }
 
     val organizerChromeAlpha = {
@@ -209,7 +234,7 @@ fun WorkspaceOrganizer(
                             scrolledContainerColor = Color.Transparent,
                         ),
                     title = {},
-                    navigationIcon = { OrganizerCloseButton(onArrowBack) },
+                    navigationIcon = { OrganizerCloseButton(::runExitAnimation) },
                     actions = {
                         if (!Flags.isolateWorkspaceOrganizer()) {
                             OrganizerAddScreenButton(onNavigateToSpaceCreator)
