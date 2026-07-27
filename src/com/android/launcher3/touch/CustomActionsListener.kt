@@ -79,7 +79,16 @@ interface CustomActionsListener {
 }
 
 private val View.logicalTarget: View
-    get() = (parent as? BubbleTextHolder)?.let { it as? View } ?: this
+    get() {
+        var current = parent
+        while (current is View) {
+            if (current is BubbleTextHolder) {
+                return current
+            }
+            current = current.getParent()
+        }
+        return this
+    }
 
 private val View.asBubbleTextView: BubbleTextView?
     get() = this as? BubbleTextView ?: (this as? BubbleTextHolder)?.bubbleText
