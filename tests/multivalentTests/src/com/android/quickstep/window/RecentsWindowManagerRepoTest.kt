@@ -19,6 +19,7 @@ package com.android.quickstep.window
 import android.view.Display.DEFAULT_DISPLAY
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -32,9 +33,12 @@ class RecentsWindowManagerRepoTest {
     @Test
     fun recentsWindowManager_not_created_preemptively() {
         val displayIds = mutableSetOf<Int>()
-        assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY]).isNotNull()
-        context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
-            displayIds.add(it.asContext().displayId)
+        TestUtil.getOnMainThread {
+            assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY])
+                .isNotNull()
+            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
+                displayIds.add(it.asContext().displayId)
+            }
         }
 
         assertThat(displayIds).isEmpty()
@@ -43,9 +47,12 @@ class RecentsWindowManagerRepoTest {
     @Test
     fun recentsWindowManager_available_when_already_created() {
         val displayIds = mutableSetOf<Int>()
-        assertThat(context.appComponent.recentsWindowManagerRepository[DEFAULT_DISPLAY]).isNotNull()
-        context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
-            displayIds.add(it.asContext().displayId)
+        TestUtil.getOnMainThread {
+            assertThat(context.appComponent.recentsWindowManagerRepository[DEFAULT_DISPLAY])
+                .isNotNull()
+            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
+                displayIds.add(it.asContext().displayId)
+            }
         }
 
         assertThat(displayIds).containsExactly(DEFAULT_DISPLAY)
@@ -54,9 +61,12 @@ class RecentsWindowManagerRepoTest {
     @Test
     fun recentsWindowManager_created_when_needed() {
         val displayIds = mutableSetOf<Int>()
-        assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY]).isNotNull()
-        context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = true) {
-            displayIds.add(it.asContext().displayId)
+        TestUtil.getOnMainThread {
+            assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY])
+                .isNotNull()
+            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = true) {
+                displayIds.add(it.asContext().displayId)
+            }
         }
 
         assertThat(displayIds).containsExactly(DEFAULT_DISPLAY)

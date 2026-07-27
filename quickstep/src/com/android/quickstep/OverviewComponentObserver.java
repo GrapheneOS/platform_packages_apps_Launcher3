@@ -22,8 +22,8 @@ import static android.content.Intent.ACTION_PACKAGE_REMOVED;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.GestureNavContract.EXTRA_GESTURE_CONTRACT;
+import static com.android.launcher3.OverviewFlags.enableEnforceMainThreadRecents;
 import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.SimpleBroadcastReceiver.actionsFilter;
 import static com.android.launcher3.util.SimpleBroadcastReceiver.packageFilter;
 import static com.android.quickstep.window.RecentsWindowFlags.enableFallbackOverviewInWindow;
@@ -38,6 +38,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
+import android.os.Looper;
 import android.util.Log;
 import android.util.SparseIntArray;
 
@@ -86,6 +87,7 @@ public final class OverviewComponentObserver {
     private final SimpleBroadcastReceiver mOtherHomeAppUpdateReceiver;
 
     private final PerDisplayRepository<RecentsWindowManager> mRecentsWindowManagerRepository;
+    private final PerDisplayRepository<FallbackWindowInterface> mFallbackWindowInterfaceRepository;
     private final LauncherActivityInterface mLauncherActivityInterface;
     private final FallbackActivityInterface mFallbackActivityInterface;
     private final LooperExecutor mMainExecutor;
@@ -112,6 +114,7 @@ public final class OverviewComponentObserver {
     public OverviewComponentObserver(
             @ApplicationContext Context context,
             PerDisplayRepository<RecentsWindowManager> recentsWindowManagerRepository,
+            PerDisplayRepository<FallbackWindowInterface> fallbackWindowInterfaceRepository,
             LauncherActivityInterface launcherActivityInterface,
             FallbackActivityInterface fallbackActivityInterface,
             DaggerSingletonTracker lifecycleTracker,
@@ -119,10 +122,11 @@ public final class OverviewComponentObserver {
         mContext = context;
         mMainExecutor = mainExecutor;
         mUserPreferenceChangeReceiver =
-                new SimpleBroadcastReceiver(context, MAIN_EXECUTOR, this::updateOverviewTargets);
+                new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
         mOtherHomeAppUpdateReceiver =
-                new SimpleBroadcastReceiver(context, MAIN_EXECUTOR, this::updateOverviewTargets);
+                new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
         mRecentsWindowManagerRepository = recentsWindowManagerRepository;
+        mFallbackWindowInterfaceRepository = fallbackWindowInterfaceRepository;
         mLauncherActivityInterface = launcherActivityInterface;
         mFallbackActivityInterface = fallbackActivityInterface;
         // Set up primary intents
@@ -372,11 +376,24 @@ public final class OverviewComponentObserver {
     @Nullable
     public BaseContainerInterface<?, ?> getContainerInterface(int displayId) {
         if (displayId != DEFAULT_DISPLAY) {
-            // TODO(b/525532382): Temporary fix to avoid CalledFromWrongThreadException by blocking
-            //  the taskbar UI thread. Proper decoupling is planned in future changes.
-            RecentsWindowManager recentsWindowManager = mMainExecutor.executeSynchronously(() ->
-                    mRecentsWindowManagerRepository.get(displayId)
-            );
+            RecentsWindowManager recentsWindowManager;
+            if (enableEnforceMainThreadRecents()) {
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    recentsWindowManager = mRecentsWindowManagerRepository.get(displayId);
+                } else {
+                    // If we are on a background thread, we must not trigger creation of
+                    // RecentsWindowManager as it must be created on the main thread.
+                    // We use FallbackWindowInterface to get the created container without
+                    // triggering creation.
+                    FallbackWindowInterface fallbackWindowInterface =
+                            mFallbackWindowInterfaceRepository.get(displayId);
+                    recentsWindowManager = fallbackWindowInterface != null
+                            ? fallbackWindowInterface.getCreatedContainer() : null;
+                }
+            } else {
+                recentsWindowManager = mMainExecutor.executeSynchronously(() ->
+                        mRecentsWindowManagerRepository.get(displayId));
+            }
             return recentsWindowManager != null ? recentsWindowManager.getContainerInterface()
                     : null;
         } else {
