@@ -608,7 +608,7 @@ constructor(
         val showBrandedIcon = (themeHint?.data ?: false) && insight is DisplayInsight
 
         val attribution = display.subtitle?.toString()
-        val contentDescription = display.contentDescription?.toString()
+        val contentDescription = display.contentDescription
         val providedDrawable =
             try {
                 display.icon?.loadDrawable(weakTaskbarActivityContext.get())
