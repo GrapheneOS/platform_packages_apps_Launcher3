@@ -23,6 +23,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Surface
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.R
 import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT
@@ -177,11 +178,13 @@ class TaskUiStateMapperTest {
                     isLocked = true,
                     thumbnailData = TASK_THUMBNAIL_DATA.copy(thumbnail = null),
                 ),
+                TASK_DATA.copy(isLocked = true, systemBarsAppearance = APPEARANCE_LIGHT_STATUS_BARS),
             )
         inputs.forEach { input ->
             val result = TaskUiStateMapper.toTaskThumbnailUiState(taskData = input)
 
-            val expected = TaskThumbnailUiState.AppLocked(TASK_BACKGROUND_COLOR)
+            val expected =
+                TaskThumbnailUiState.AppLocked(TASK_BACKGROUND_COLOR, input.systemBarsAppearance)
             assertThat(result).isEqualTo(expected)
         }
     }
@@ -217,11 +220,16 @@ class TaskUiStateMapperTest {
                     isAppLocked = true,
                     thumbnailData = TASK_THUMBNAIL_DATA.copy(thumbnail = null),
                 ),
+                TASK_DATA.copy(
+                    isAppLocked = true,
+                    systemBarsAppearance = APPEARANCE_LIGHT_STATUS_BARS,
+                ),
             )
         inputs.forEach { input ->
             val result = TaskUiStateMapper.toTaskThumbnailUiState(taskData = input)
 
-            val expected = TaskThumbnailUiState.AppLocked(TASK_BACKGROUND_COLOR)
+            val expected =
+                TaskThumbnailUiState.AppLocked(TASK_BACKGROUND_COLOR, input.systemBarsAppearance)
             assertThat(result).isEqualTo(expected)
         }
     }

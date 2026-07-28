@@ -17,6 +17,7 @@
 package com.android.quickstep.recents.ui.viewmodel
 
 import android.graphics.drawable.Drawable
+import android.view.WindowInsetsController.Appearance
 import com.android.systemui.shared.recents.model.ThumbnailData
 import java.time.Duration
 
@@ -74,5 +75,6 @@ sealed class TaskData {
         val isLiveTile: Boolean,
         val remainingAppTimerDuration: Duration?,
         val isAppLocked: Boolean,
+        @Appearance val systemBarsAppearance: Int? = null,
     ) : TaskData()
 }

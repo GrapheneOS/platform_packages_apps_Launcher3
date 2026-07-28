@@ -21,6 +21,7 @@ import android.graphics.Matrix
 import android.graphics.drawable.BitmapDrawable
 import android.view.LayoutInflater
 import android.view.Surface.ROTATION_0
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import com.android.launcher3.R
 import com.android.launcher3.imagecomparison.ViewBasedImageTest
 import com.android.quickstep.task.thumbnail.SplashHelper.createBitmap
@@ -212,7 +213,44 @@ class TaskThumbnailViewScreenshotTest(emulationSpec: DeviceEmulationSpec) :
     fun taskThumbnailView_appLocked() {
         screenshotRule.screenshotTest("appLocked") { activity ->
             createTaskThumbnailView(activity).apply {
-                setState(TaskThumbnailUiState.AppLocked(Color.YELLOW))
+                setState(TaskThumbnailUiState.AppLocked(Color.LTGRAY))
+            }
+        }
+    }
+
+    @Test
+    fun taskThumbnailView_appLocked_darkTheme() {
+        screenshotRule.screenshotTest("appLocked_darkTheme") { activity ->
+            createTaskThumbnailView(activity).apply {
+                setState(TaskThumbnailUiState.AppLocked(Color.DKGRAY))
+            }
+        }
+    }
+
+    @Test
+    fun taskThumbnailView_appLocked_lightSystemBars() {
+        screenshotRule.screenshotTest("appLocked_lightSystemBars") { activity ->
+            createTaskThumbnailView(activity).apply {
+                setState(
+                    TaskThumbnailUiState.AppLocked(
+                        backgroundColor = Color.DKGRAY,
+                        systemBarsAppearance = APPEARANCE_LIGHT_STATUS_BARS,
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
+    fun taskThumbnailView_appLocked_darkSystemBars() {
+        screenshotRule.screenshotTest("appLocked_darkSystemBars") { activity ->
+            createTaskThumbnailView(activity).apply {
+                setState(
+                    TaskThumbnailUiState.AppLocked(
+                        backgroundColor = Color.DKGRAY,
+                        systemBarsAppearance = 0,
+                    )
+                )
             }
         }
     }

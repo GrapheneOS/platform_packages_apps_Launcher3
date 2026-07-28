@@ -255,6 +255,7 @@ constructor(
                 isLiveTile = isLiveTile && !result.isMinimized,
                 remainingAppTimerDuration = result.remainingAppDuration,
                 isAppLocked = result.isAppLocked,
+                systemBarsAppearance = result.systemBarsAppearance,
             )
         } ?: TaskData.NoData(taskId)
 
