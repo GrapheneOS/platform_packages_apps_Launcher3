@@ -17,6 +17,7 @@
 package com.android.quickstep.util
 
 import android.hardware.input.InputManager
+import android.os.Handler
 import android.view.InputDevice
 import android.view.InputDevice.SOURCE_MOUSE
 import android.view.InputDevice.SOURCE_TOUCHPAD
@@ -24,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.model.tasks.ModelRepoTestEx.trackUpdate
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.IntArray
+import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
@@ -37,6 +39,7 @@ import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.whenever
@@ -152,6 +155,21 @@ class ActiveTrackpadListTest {
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
         assertThat(tracker).containsExactly(false).inOrder()
+    }
+
+    @Test
+    fun immediate_callback_does_not_crash() {
+        inputDeviceIds.add(1)
+        doAnswer {
+                val listener = it.getArgument<InputManager.InputDeviceListener>(0)
+                val handler = it.getArgument<Handler>(1)
+                TestUtil.runOnExecutorSync(LooperExecutor(handler.looper, 0)) {
+                    listener.onInputDeviceRemoved(1)
+                }
+            }
+            .whenever(inputManager)
+            .registerInputDeviceListener(any(), any())
+        createList()
     }
 
     private fun mockDevice(sources: Int) =
