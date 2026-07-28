@@ -54,6 +54,7 @@ import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.RecentsAnimationCallbacks;
 import com.android.quickstep.SystemUiProxy;
+import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.util.LogUtils;
 import com.android.quickstep.util.SplitTask;
@@ -356,7 +357,15 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
         target.onSplitScreenMenuButtonClicked();
         AbstractFloatingView.closeAllOpenViews(target);
 
-        if (getAllowInitialSplitSelection()) {
+        // TODO(b/538019049): revisit launcher state settings for `getAllowInitialSplitSelection`
+        TopTaskTracker.CachedTaskInfo topTask = TopTaskTracker.INSTANCE.get(target)
+                .getCachedTopTask(/* filterOnlyVisibleRecents= */ true, target.getDisplayId());
+        boolean hasRunningTask = topTask != null
+                && topTask.getLegacyBaseTask() != null
+                && !topTask.isHomeTask()
+                && !topTask.isRecentsTask();
+
+        if (getAllowInitialSplitSelection() || !hasRunningTask) {
             startInitialSplitSelection(splitSelectSource);
             return;
         }
