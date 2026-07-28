@@ -2081,6 +2081,12 @@ public abstract class RecentsView<
         taskView.setModalness(mTaskModalness);
         taskView.setTaskThumbnailSplashAlpha(mTaskThumbnailSplashAlpha);
         taskView.setBorderEnabled(mBorderEnabled);
+        taskView.getPrimarySplitTranslationProperty().set(
+                taskView, mTaskViewsPrimarySplitTranslation);
+        if (taskView != mSplitHiddenTaskView || taskView.containsMultipleTasks()) {
+            taskView.getSecondarySplitTranslationProperty().set(
+                    taskView, mTaskViewsSecondarySplitTranslation);
+        }
 
         if (taskView instanceof DesktopTaskView desktopTaskView) {
             desktopTaskView.setExplodeProgress(mUtils.getDeskExplodeProgress());
