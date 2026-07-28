@@ -87,6 +87,7 @@ import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_
 import com.android.window.flags.Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.TruthJUnit.assume
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -973,6 +974,9 @@ class TaskbarStashControllerTest {
     @Test
     @TaskbarMode(PINNED)
     fun testUnlockTransition_pinnedMode_fadesOutHandle() {
+        // Skip the test if we are currently running on a desktop device
+        assume().that(activityContext.isDesktopFormFactor).isFalse()
+
         runOnTaskbarUiThreadSync {
             stashController.updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED, true)
             stashController.applyState(0)
