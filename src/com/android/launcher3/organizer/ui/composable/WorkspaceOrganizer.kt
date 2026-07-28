@@ -23,7 +23,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +61,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -77,9 +77,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -107,8 +108,7 @@ fun WorkspaceOrganizer(
     onTransitionProgress: (Float) -> Unit = {},
     onArrowBack: () -> Unit,
     onNavigateToSpaceCreator: () -> Unit,
-    onLoadPageBitmap: (Int) -> Unit,
-    onUnloadPageBitmap: (Int) -> Unit,
+    onLoadPagePreview: (Int) -> Unit,
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
     onMoveSelectedWorkspacePage: (Int) -> Unit,
@@ -149,7 +149,20 @@ fun WorkspaceOrganizer(
             if (state) 1f else 0f
         }
 
-    SideEffect { onTransitionProgress(entryProgress) }
+    SideEffect {
+        onTransitionProgress(entryProgress)
+
+        // Hide the Launcher's elements during the entry / exit animations according to progress,
+        // and remain hidden while Organizer is on screen Drag layer linearly fades from 100%
+        // visible at 0% progress, and 0% at 30% progress onwards. Workspace is invisible as soon
+        // as home organizer entry animation begins until just before exit ends.
+        Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>()?.apply {
+            dragLayer?.alpha =
+                ((LAUNCHER_ELEMENTS_FADE_END_PROGRESS - entryProgress) /
+                    LAUNCHER_ELEMENTS_FADE_DURATION)
+            workspace?.alpha = if (entryProgress <= 0.01) 1f else 0f
+        }
+    }
 
     val organizerChromeAlpha = {
         if (entryProgress < ORGANIZER_CHROME_FADE_START_PROGRESS) {
@@ -207,8 +220,7 @@ fun WorkspaceOrganizer(
             padding = padding,
             onNavigateToSpaceCreator = onNavigateToSpaceCreator,
             gridState = gridState,
-            onLoadPageBitmap = onLoadPageBitmap,
-            onUnloadPageBitmap = onUnloadPageBitmap,
+            onLoadPagePreview = onLoadPagePreview,
             onSelectPage = onSelectPage,
             onMoveWorkspacePage = onMoveWorkspacePage,
             progress = { entryProgress },
@@ -233,8 +245,7 @@ private fun WorkspaceOrganizerContent(
     padding: PaddingValues,
     onNavigateToSpaceCreator: () -> Unit,
     gridState: LazyGridState,
-    onLoadPageBitmap: (Int) -> Unit,
-    onUnloadPageBitmap: (Int) -> Unit,
+    onLoadPagePreview: (Int) -> Unit,
     onSelectPage: (Int) -> Unit,
     onMoveWorkspacePage: (Int, Int) -> Unit,
     progress: () -> Float,
@@ -287,8 +298,7 @@ private fun WorkspaceOrganizerContent(
                     page = item,
                     isSelected = item.pageId == selectedPageId,
                     isSelectable = index > 0,
-                    onLoadBitmap = { onLoadPageBitmap(item.pageId) },
-                    onUnloadBitmap = { onUnloadPageBitmap(item.pageId) },
+                    onLoadPreview = { onLoadPagePreview(item.pageId) },
                     onClick = { onSelectPage(item.pageId) },
                     organizerChromeAlpha = organizerChromeAlpha,
                     pageWidth = pageWidth,
@@ -448,13 +458,13 @@ private fun Modifier.selectionBorder(
         this
     }
 
+/** Renders an individual workspace page preview item within the organizer grid. */
 @Composable
 private fun WorkspaceOrganizerPage(
     page: WorkspacePage,
     isSelected: Boolean,
     isSelectable: Boolean,
-    onLoadBitmap: () -> Unit,
-    onUnloadBitmap: () -> Unit,
+    onLoadPreview: () -> Unit,
     onClick: () -> Unit,
     organizerChromeAlpha: () -> Float,
     pageWidth: Dp,
@@ -462,10 +472,7 @@ private fun WorkspaceOrganizerPage(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    DisposableEffect(page.pageId) {
-        onLoadBitmap()
-        onDispose { onUnloadBitmap() }
-    }
+    LaunchedEffect(page.pageId) { onLoadPreview() }
 
     Box(
         modifier =
@@ -517,14 +524,24 @@ private fun WorkspaceOrganizerPage(
                     }
                 )
     ) {
-        page.bitmap?.let {
-            Image(
-                it.asImageBitmap(),
-                contentDescription = "Previous workspace",
+        if (page.renderNode?.hasDisplayList() == true) {
+            Canvas(
                 modifier =
                     Modifier.fillMaxSize()
-                        .clip(RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)),
-            )
+                        .clip(RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize))
+            ) {
+                drawIntoCanvas { canvas ->
+                    page.renderNode.apply {
+                        if (width > 0 && height > 0) {
+                            setPivotX(0f)
+                            setPivotY(0f)
+                            setScaleX(size.width / width.toFloat())
+                            setScaleY(size.height / height.toFloat())
+                            canvas.nativeCanvas.drawRenderNode(this)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -850,6 +867,8 @@ private fun <T> organizerSpringSpec(): SpringSpec<T> =
 
 private const val ORGANIZER_CHROME_FADE_START_PROGRESS = 0.70f
 private const val ORGANIZER_CHROME_FADE_DURATION = 0.30f
+private const val LAUNCHER_ELEMENTS_FADE_END_PROGRESS = 0.30f
+private const val LAUNCHER_ELEMENTS_FADE_DURATION = 0.30f
 
 /**
  * Resolves the target size and screen-space center coordinates of the visible workspace page.

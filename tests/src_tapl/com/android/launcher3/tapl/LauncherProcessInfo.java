@@ -334,7 +334,8 @@ public final class LauncherProcessInfo {
 
     /** Shows the taskbar if it is hidden, otherwise does nothing. */
     public boolean showTaskbarIfHidden() {
-        return getTestInfoBoolean(TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED);
+        return getTestInfo(TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED,
+                String.valueOf(mDisplayId)).getBoolean(TEST_INFO_RESPONSE_FIELD);
     }
 
     public boolean isTransientTaskbar() {

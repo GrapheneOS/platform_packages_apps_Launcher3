@@ -64,7 +64,8 @@
     <color name="page_indicator_arrow_bg_light">#000000</color>
     <color name="page_indicator_arrow_bg_dark">#FFFFFF</color>
 
-    <color name="page_indicator_rounded_background_color">#1AD6EAB4</color>
+    <color name="page_indicator_rounded_background_color">#4D000000</color>
+    <color name="workspace_page_indicator_arrow_color">#FFFFFFFF</color>
 
     <color name="text_color_primary_dark">#FFFFFFFF</color>
     <color name="text_color_secondary_dark">#FFFFFFFF</color>

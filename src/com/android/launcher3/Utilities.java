@@ -72,9 +72,11 @@ import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
 import com.android.launcher3.views.BaseDragLayer;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Various utilities shared amongst the Launcher's classes.
@@ -876,23 +878,13 @@ public final class Utilities {
     /**
      * Returns a partial, loggable stack trace.
      */
-    public static String getTrimmedStackTrace(@Nullable String callingMethodName) {
-        StackTraceElement[] elements = new Throwable().getStackTrace();
-        StringBuilder stringBuilder = new StringBuilder();
-        int count = 0;
-        // Start at index 2 (skips Throwable.<init> and getTrimmedStackTrace)
-        for (int i = 2; i < elements.length && count < 3; i++) {
-            String frameStr = elements[i].toString();
-            if (callingMethodName != null && frameStr.contains(callingMethodName)) {
-                continue;
-            }
-            if (count > 0) {
-                stringBuilder.append("\n");
-            }
-            stringBuilder.append("\t").append(frameStr);
-            count++;
-        }
-        return stringBuilder.toString();
+    public static String getTrimmedStackTrace(String callingMethodName) {
+        String stackTrace = Log.getStackTraceString(new Exception());
+        return Arrays.stream(stackTrace.split("\\n"))
+                .skip(2) // Removes the line "java.lang.Exception" and "getTrimmedStackTrace".
+                .filter(traceLine -> !traceLine.contains(callingMethodName))
+                .limit(3)
+                .collect(Collectors.joining("\n"));
     }
 
     /**
