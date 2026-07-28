@@ -183,7 +183,8 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
 
             case TestProtocol.REQUEST_UNSTASH_TASKBAR_IF_STASHED:
                 return getTaskbarProperty(
-                        Bundle::putBoolean, TaskbarManager::unstashTaskbarIfStashed);
+                        Bundle::putBoolean,
+                        taskbarManager -> taskbarManager.unstashTaskbarIfStashed(displayId));
 
             case TestProtocol.REQUEST_COLLAPSE_BUBBLE_BAR:
                 runOnTaskbar(TaskbarManager::removeAllBubbles);

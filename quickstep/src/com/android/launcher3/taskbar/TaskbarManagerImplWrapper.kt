@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.view.Display
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.ActivityInteractor
 import com.android.launcher3.AsyncAnimatorPlaybackController
@@ -231,8 +232,14 @@ class TaskbarManagerImplWrapper @Inject constructor(implProvider: Provider<Taskb
 
     @VisibleForTesting
     override fun unstashTaskbarIfStashed(): Boolean =
+        unstashTaskbarIfStashed(Display.DEFAULT_DISPLAY)
+
+    @VisibleForTesting
+    override fun unstashTaskbarIfStashed(displayId: Int): Boolean =
         getTaskbarUiThread()
-            .submit<Boolean> { impl.currentActivityContext!!.unstashTaskbarIfStashed() }
+            .submit<Boolean> {
+                impl.getTaskbarForDisplay(displayId)?.unstashTaskbarIfStashed() ?: false
+            }
             .get()
 
     @VisibleForTesting
