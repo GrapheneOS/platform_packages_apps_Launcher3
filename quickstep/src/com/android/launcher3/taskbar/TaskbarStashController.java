@@ -340,7 +340,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             boolean stashedInOverview = hasAnyFlag(flags, FLAGS_STASHED_IN_OVERVIEW);
             boolean forceStashed = hasAnyFlag(flags, FLAGS_FORCE_STASHED);
 
-            return (inApp && stashedInApp)
+            return (!inOverview && inApp && stashedInApp)
                     || (!inApp && stashedLauncherState)
                     || (isOnHome(flags) && allowAutoStashOnHome() && autoStashInApp)
                     || (inOverview && stashedInOverview)
@@ -1796,12 +1796,15 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Attempts to start timer to auto hide the taskbar based on time.
      */
     private void tryStartTaskbarTimeout(boolean immediate) {
-
         if (!shouldAllowTaskbarToAutoStash() || mIsStashed || mEnableBlockingTimeoutDuringTests) {
             return;
         }
 
         cancelTimeoutIfExists();
+
+        if (mControllers.taskbarAutohideSuspendController.isHoveredOnPinnedTaskbar()) {
+            return;
+        }
 
         mTimeoutAlarm.setOnAlarmListener(this::onTaskbarTimeout);
         mTimeoutAlarm.setAlarm(immediate ? 0 : getTaskbarAutoHideTimeout());

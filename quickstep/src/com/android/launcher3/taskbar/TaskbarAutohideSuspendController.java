@@ -61,6 +61,10 @@ public class TaskbarAutohideSuspendController implements
     public static final int FLAG_AUTOHIDE_SUSPEND_BUBBLES = 1 << 10;
     // User is hovering the pinned Taskbar.
     public static final int FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR = 1 << 11;
+    // User is hovering in the display area (bottom edge) where hover events are expected to unstash
+    // autohidden desktop taskbar - generally happens before taskbar itself receives hover events.
+    public static final int FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR = 1 << 12;
+
 
     @IntDef(flag = true, value = {
             FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
@@ -75,6 +79,7 @@ public class TaskbarAutohideSuspendController implements
             FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN,
             FLAG_AUTOHIDE_SUSPEND_BUBBLES,
             FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
+            FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutohideSuspendFlag {}
@@ -115,7 +120,6 @@ public class TaskbarAutohideSuspendController implements
      * Adds or removes the given flag, then notifies system UI proxy whether to suspend auto-hide.
      */
     public void updateFlag(@AutohideSuspendFlag int flag, boolean enabled) {
-
         boolean wasStashingSuspended = isTransientTaskbarStashingSuspended();
         int flagsBefore = mAutohideSuspendFlags;
 
@@ -157,7 +161,9 @@ public class TaskbarAutohideSuspendController implements
 
     private boolean shouldImmediateHideOnFlagChange(int changedFlag) {
         boolean immediate = (changedFlag & (FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR
-                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN | FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS)) != 0;
+                | FLAG_AUTOHIDE_SUSPEND_FULLSCREEN | FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS
+                | FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR)) != 0;
+
         return enableDesktopTaskbarInFullscreenMode() && immediate;
     }
 
@@ -192,8 +198,10 @@ public class TaskbarAutohideSuspendController implements
      * taskbar mode is enabled.
      */
     public boolean isHoveredOnPinnedTaskbar() {
+        int hoveredPinnedTaskbarMask = FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR
+                | FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
         return enableDesktopTaskbarInFullscreenMode()
-                && (mAutohideSuspendFlags & FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR) != 0;
+                && (mAutohideSuspendFlags & hoveredPinnedTaskbarMask) != 0;
     }
 
     @Override
@@ -236,6 +244,8 @@ public class TaskbarAutohideSuspendController implements
                 "FLAG_AUTOHIDE_SUSPEND_BUBBLES");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR,
                 "FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR");
+        appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR,
+                "FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR");
         return str.toString();
     }
 }
