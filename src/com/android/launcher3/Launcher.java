@@ -1219,8 +1219,13 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mWorkspace.getPageIndicator().setShouldAutoHide(
                 !shouldEnableMouseInteractionChanges(mWorkspace.getContext()));
-        mWorkspace.getPageIndicator().setPaintColor(Themes.getAttrBoolean(
-                this, R.attr.isWorkspaceDarkText) ? Color.BLACK : Color.WHITE);
+
+        // On desktop, page indicator is always white because it exists in a dark container.
+        int pageIndicatorColor = !DefaultsValueProvider.get(this).isOnDesktop()
+                && Themes.getAttrBoolean(this, R.attr.isWorkspaceDarkText)
+                ? Color.BLACK
+                : Color.WHITE;
+        mWorkspace.getPageIndicator().setPaintColor(pageIndicatorColor);
 
         mDepthBlurTargets = List.of(mWorkspace, mHotseat);
 
