@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,5 +60,27 @@ class KnownIssuesLoggerTest {
         KnownIssuesLogger.logRestoreDbFallback(restoreEventLogger)
 
         verify(restoreEventLogger).logGenericRestoreError(RestoreError.RESTORE_DB_ERROR)
+    }
+
+    @Test
+    fun logZombieWidget_handlesNullProvider_withoutError() {
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 10
+                providerName = null
+            }
+
+        KnownIssuesLogger.logZombieWidget(info)
+    }
+
+    @Test
+    fun logDisabledWidget_handlesNullProvider_withoutError() {
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 12
+                providerName = null
+            }
+
+        KnownIssuesLogger.logDisabledWidget(info)
     }
 }

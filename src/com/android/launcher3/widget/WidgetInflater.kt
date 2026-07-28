@@ -22,6 +22,7 @@ import com.android.launcher3.R
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.logging.KnownIssuesLogger
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.util.PackageManagerHelper
 import javax.inject.Inject
@@ -53,8 +54,21 @@ constructor(
                     removalReason = "widgets are disabled on go device."
                     logReason = RestoreError.WIDGETS_DISABLED
                 } else {
-                    removalReason = "WidgetManagerHelper cannot find a provider from provider info."
-                    logReason = RestoreError.MISSING_WIDGET_PROVIDER
+                    if (
+                        PackageManagerHelper.isComponentDisabled(
+                            context,
+                            item.providerName,
+                            item.user,
+                        )
+                    ) {
+                        KnownIssuesLogger.logDisabledWidget(item)
+                        removalReason = "Widget provider component is disabled."
+                        logReason = RestoreError.DISABLED_WIDGET
+                    } else {
+                        removalReason =
+                            "WidgetManagerHelper cannot find a provider from provider info."
+                        logReason = RestoreError.MISSING_WIDGET_PROVIDER
+                    }
                 }
             } else if (item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY)) {
                 // since appWidgetInfo is not null anymore, update the provider status
@@ -69,6 +83,12 @@ constructor(
                 if (item.appWidgetId <= LauncherAppWidgetInfo.CUSTOM_WIDGET_ID) {
                     removalReason = "CustomWidgetManager cannot find provider from that widget id."
                     logReason = RestoreError.INVALID_CUSTOM_WIDGET_ID
+                } else if (
+                    PackageManagerHelper.isComponentDisabled(context, item.providerName, item.user)
+                ) {
+                    KnownIssuesLogger.logDisabledWidget(item)
+                    removalReason = "Widget provider component is disabled."
+                    logReason = RestoreError.DISABLED_WIDGET
                 } else if (
                     !item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY) &&
                         PackageManagerHelper.isPackageEnabled(

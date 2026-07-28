@@ -27,8 +27,6 @@ constructor(
     protected val userCache: UserCache,
 ) {
 
-
-
     /** Enumeration of potential errors returned to calls of pause/resume app updates. */
     @Retention(AnnotationRetention.SOURCE)
     @StringDef(
@@ -57,6 +55,7 @@ constructor(
         RestoreError.BLANK_ICON_REGRESSION,
         RestoreError.WIDGET_ID_MAP_LATE,
         RestoreError.RESTORE_DB_ERROR,
+        RestoreError.DISABLED_WIDGET,
         RestoreError.ZOMBIE_WIDGET,
     )
     annotation class RestoreError {
@@ -86,6 +85,7 @@ constructor(
             const val BLANK_ICON_REGRESSION = "blank_icon_regression"
             const val WIDGET_ID_MAP_LATE = "widget_id_map_late"
             const val RESTORE_DB_ERROR = "restore_db_error"
+            const val DISABLED_WIDGET = "disabled_widget"
             const val ZOMBIE_WIDGET = "zombie_widget"
             const val FILE_SYSTEM_ITEM_FROM_BACKUP = "file_system_item_from_backup"
             const val FILE_SYSTEM_ITEM_FROM_PLACEHOLDER = "file_system_item_from_placeholder"
