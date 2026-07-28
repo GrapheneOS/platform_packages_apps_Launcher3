@@ -36,6 +36,7 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Flags.FLAG_CONDO_PLANNER
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Flags.FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES
+import com.android.launcher3.Flags.FLAG_ISOLATE_WORKSPACE_ORGANIZER
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherState
@@ -408,9 +409,9 @@ class WorkspaceLongPressOptionsTest {
 
     @Test
     // Disable the flag explicitly to test the legacy list.
-    @DisableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    @DisableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES, FLAG_ISOLATE_WORKSPACE_ORGANIZER)
     @EnableFlags(FLAG_CONDO_PLANNER)
-    fun testAllContextMenuItemLabels_flagDisabled() {
+    fun testAllContextMenuItemLabels_condoPlannerEnabled_isolateWorkspaceOrganizerDisabled() {
         whenever(homeScreenFilesProvider.canCreateNewFolder()).thenReturn(true)
 
         launcherActivity.executeOnLauncher { launcher ->
@@ -429,7 +430,39 @@ class WorkspaceLongPressOptionsTest {
                 )
 
             assertWithMessage(
-                    "Menu items should match legacy list exactly when the flag is disabled"
+                    "Menu items should match legacy list exactly when " +
+                        "isolate workspace organizer is disabled"
+                )
+                .that(options.map { it.label.getText(launcher) })
+                .containsExactlyElementsIn(expectedLabels)
+                .inOrder()
+        }
+    }
+
+    @Test
+    // Disable the flag explicitly to test the legacy list.
+    @DisableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
+    @EnableFlags(FLAG_CONDO_PLANNER, FLAG_ISOLATE_WORKSPACE_ORGANIZER)
+    fun testAllContextMenuItemLabels_condoPlannerEnabled_isolateWorkspaceOrganizerEnabled() {
+        whenever(homeScreenFilesProvider.canCreateNewFolder()).thenReturn(true)
+
+        launcherActivity.executeOnLauncher { launcher ->
+            val options = WorkspaceLongPressOptions.getAll(launcher)
+
+            // TODO(b/513324014): add paste option when [HomeScreenFilesUtils] can be mocked.
+            val expectedLabels =
+                listOf(
+                    launcher.getString(R.string.styles_wallpaper_button_text),
+                    launcher.getString(R.string.widget_button_text),
+                    launcher.getString(R.string.all_apps_button_label),
+                    launcher.getString(R.string.settings_home_organizer),
+                    launcher.getString(R.string.settings_button_text),
+                    launcher.getString(R.string.create_new_folder_button_text),
+                )
+
+            assertWithMessage(
+                    "Menu items should match legacy list exactly when " +
+                        "isolate workspace organizer is enabled"
                 )
                 .that(options.map { it.label.getText(launcher) })
                 .containsExactlyElementsIn(expectedLabels)
