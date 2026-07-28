@@ -18,15 +18,19 @@ package com.android.launcher3.organizer.ui.viewmodel
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.WorkerThread
 import androidx.lifecycle.ViewModel
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.InstanceId
+
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_COMPLETED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPIC_SELECTED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPIC_SURFACED
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
@@ -46,6 +50,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 class FolderCreatorViewModel
 @Inject
@@ -98,6 +105,14 @@ constructor(
                 statsLogManager.logger()
                     .withCardinality(topicDataList.size)
                     .log(LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT)
+
+                topicDataList.forEach { topicData ->
+                    statsLogManager.logger()
+                        .withTopicId(topicData.topic.id)
+                        .withTopicAppsCount(topicData.icons.size)
+                        .log(LAUNCHER_FOLDER_CREATOR_TOPIC_SURFACED)
+                }
+
                 if (topicDataList.isEmpty()) {
                     statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_CLASSIFICATION_FAILED)
                 }
@@ -145,28 +160,44 @@ constructor(
      * @param selectedTopics The list of topics selected by the user.
      */
     fun generateFolders(selectedTopics: List<Topic>) {
-        statsLogManager.logger()
-            .log(LAUNCHER_FOLDER_CREATOR_COMPLETED)
-
         viewModelScope.launch(lightweightBackgroundContext) {
             val result = folderCreationSession.startGeneration(classifiedItems, selectedTopics)
 
             if (result is CreationSession.GenerationResult.Folders) {
-                persistAndBindFolders(result.folders)
+                persistAndBindFolders(result.folders, selectedTopics)
             }
         }
     }
 
-    private suspend fun persistAndBindFolders(folders: List<FolderInfo>) {
-        try {
-            modelWriter.scheduleTransactionSuspending { context ->
-                organizerTransactionContextFactory
-                    .create(context)
-                    .addFolders(folders, state.value.removeDuplicates)
+    @WorkerThread
+    private suspend fun persistAndBindFolders(
+        folders: List<FolderInfo>,
+        selectedTopics: List<Topic>
+    ) {
+        withContext(NonCancellable) {
+            try {
+                modelWriter.scheduleTransactionSuspending { context ->
+                    organizerTransactionContextFactory
+                        .create(context)
+                        .addFolders(folders, state.value.removeDuplicates)
+                }
+
+                statsLogManager.logger()
+                    .withFolderCreatorRemoveDuplicates(state.value.removeDuplicates)
+                    .withCardinality(selectedTopics.size)
+                    .log(LAUNCHER_FOLDER_CREATOR_COMPLETED)
+
+                selectedTopics.forEach { topic ->
+                    val appsCount = classifiedItems.count { it.topic == topic }
+                    statsLogManager.logger()
+                        .withTopicId(topic.id)
+                        .withTopicAppsCount(appsCount)
+                        .log(LAUNCHER_FOLDER_CREATOR_TOPIC_SELECTED)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to persist folders", e)
+                statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to persist folders", e)
-            statsLogManager.logger().log(LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED)
         }
     }
 
