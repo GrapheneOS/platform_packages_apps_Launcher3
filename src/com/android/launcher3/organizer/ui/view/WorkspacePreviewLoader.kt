@@ -19,8 +19,7 @@ package com.android.launcher3.organizer.ui.view
 import android.graphics.RenderNode
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
-import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
-import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
+import com.android.launcher3.concurrent.annotations.UiContext
 import com.android.launcher3.organizer.OrganizerScope
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -30,16 +29,12 @@ import kotlinx.coroutines.withContext
 @OrganizerScope
 class WorkspacePreviewLoader
 @Inject
-constructor(
-    @LightweightBackgroundContext(priority = UI)
-    private val lightweightBackgroundContext: CoroutineContext
-) {
+constructor(@UiContext private val uiContext: CoroutineContext) {
 
-    suspend fun loadPagePreview(pageId: Int): RenderNode? =
-        withContext(lightweightBackgroundContext) {
-            val page = getCellLayout(pageId) ?: return@withContext null
-            recordRenderNode(page, pageId)
-        }
+    suspend fun loadPagePreview(pageId: Int): RenderNode? {
+        val page = getCellLayout(pageId) ?: return null
+        return withContext(uiContext) { recordRenderNode(page, pageId) }
+    }
 
     private fun getCellLayout(pageId: Int): CellLayout? {
         val launcher = Launcher.ACTIVITY_TRACKER.getCreatedContext<Launcher>() ?: return null
