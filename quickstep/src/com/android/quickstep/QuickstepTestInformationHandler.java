@@ -68,6 +68,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
     private final SysUIConnectionTracker mSysUIConnectionTracker;
     private final PerDisplayRepository<Context> mDisplayContextRepository;
     private final Map<Integer, DeviceProfile> mDisplayDeviceProfile = new HashMap();
+    private final TopTaskTracker mTopTaskTracker;
 
     @Inject
     public QuickstepTestInformationHandler(@ApplicationContext Context context,
@@ -77,7 +78,8 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
             DesktopVisibilityController desktopVisibilityController,
             ActiveTrackpadList activeTrackpadList,
             SysUIConnectionTracker sysUIConnectionTracker,
-            PerDisplayRepository<Context> displayContextRepository) {
+            PerDisplayRepository<Context> displayContextRepository,
+            TopTaskTracker topTaskTracker) {
         mContext = context;
         mRecentsModel = recentsModel;
         mSystemUiProxy = systemUiProxy;
@@ -86,6 +88,7 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
         mActiveTrackpadList = activeTrackpadList;
         mSysUIConnectionTracker = sysUIConnectionTracker;
         mDisplayContextRepository = displayContextRepository;
+        mTopTaskTracker = topTaskTracker;
     }
 
     @SuppressLint("VisibleForTests")
@@ -365,6 +368,16 @@ public class QuickstepTestInformationHandler extends TestInformationHandler {
 
                     return hotseatIconNames;
                 });
+            }
+            case TestProtocol.REQUEST_IS_RUNNING_TASK_DESKTOP: {
+                response.putBoolean(
+                        TestProtocol.TEST_INFO_RESPONSE_FIELD,
+                        mTopTaskTracker.getCachedTopTask(
+                                /* filterOnlyVisibleRecents = */false,
+                                displayId
+                        ).isDesktopTask()
+                );
+                return response;
             }
         }
 

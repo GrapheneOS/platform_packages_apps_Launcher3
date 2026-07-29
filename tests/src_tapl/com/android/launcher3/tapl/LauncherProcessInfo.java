@@ -375,6 +375,11 @@ public final class LauncherProcessInfo {
                 .getInt(TEST_INFO_RESPONSE_FIELD);
     }
 
+    public boolean isRunningTaskDesktop() {
+        return getTestInfoBoolean(TestProtocol.REQUEST_IS_RUNNING_TASK_DESKTOP);
+    }
+
+
     int getDeskId(Rect taskVisibleBounds) {
         Bundle extras = new Bundle();
         extras.putParcelable(TEST_INFO_RESPONSE_FIELD, taskVisibleBounds);
