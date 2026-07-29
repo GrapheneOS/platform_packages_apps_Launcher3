@@ -259,6 +259,10 @@
     <string name="toast_split_app_unsupported">Choose another app to use split screen</string>
     <!-- Message shown when an action is blocked by a policy enforced by the app or the organization managing the device. [CHAR_LIMIT=NONE] -->
     <string name="blocked_by_policy">This action isn\'t allowed by the app or your organization</string>
+    <!-- Message shown when an action is blocked by App Lock [CHAR_LIMIT=NONE] -->
+    <string name="blocked_by_app_lock">Disabled by app lock</string>
+    <!-- Message shown when a screenshot action is unavailable. [CHAR_LIMIT=NONE] -->
+    <string name="app_screenshot_unavailable">App screenshot unavailable</string>
     <string name="split_widgets_not_supported">Widgets not currently supported, please select another app</string>
     <!-- Label for the sharesheet Image copy action [CHAR LIMIT=32] -->
     <string name="action_image_copy">Copy</string>
