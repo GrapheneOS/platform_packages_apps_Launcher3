@@ -22,6 +22,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -205,6 +206,36 @@ public class PackageManagerHelper {
         }
         try {
             return context.getSystemService(LauncherApps.class).isPackageEnabled(packageName, user);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns true if the specified component exists in the package but is currently disabled
+     * (either programmatically or by default in the manifest).
+     */
+    public static boolean isComponentDisabled(@NonNull Context context,
+            @Nullable ComponentName componentName, @NonNull UserHandle user) {
+        if (componentName == null) {
+            return false;
+        }
+        try {
+            Context userContext = context.getUser().equals(user) ? context
+                    : context.createPackageContextAsUser(componentName.getPackageName(), 0, user);
+            PackageManager pm = userContext.getPackageManager();
+            int setting = pm.getComponentEnabledSetting(componentName);
+            if (setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    || setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                    || setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED) {
+                return true;
+            }
+            if (setting == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
+                ActivityInfo info = pm.getReceiverInfo(componentName,
+                        PackageManager.MATCH_DISABLED_COMPONENTS);
+                return info != null && !info.enabled;
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }

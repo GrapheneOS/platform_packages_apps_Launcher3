@@ -17,6 +17,7 @@ package com.android.quickstep;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 
+import static com.android.launcher3.Flags.enableRecentsWindowVisibleState;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.NavigationMode.NO_BUTTON;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
@@ -50,6 +51,7 @@ import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.taskbar.bubbles.BubbleHelper;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.quickstep.dagger.QuickstepBaseAppComponent;
+import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.SystemUiFlagUtils;
@@ -456,7 +458,16 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
 
         if (containerInterface.getCreatedContainer()
                 instanceof RecentsWindowManager recentsWindowManager) {
-            MAIN_EXECUTOR.execute(() -> recentsWindowManager.showRecentsWindow(mCallbacks));
+            MAIN_EXECUTOR.execute(() -> {
+                if (enableRecentsWindowVisibleState()) {
+                    recentsWindowManager.goToRecentsState(
+                            RecentsState.WINDOW_VISIBLE,
+                            /* animated= */ false,
+                            /* listener= */ null);
+                } else {
+                    recentsWindowManager.showRecentsWindow(null);
+                }
+            });
         }
 
         if (mRecentsAnimationStartPending) {

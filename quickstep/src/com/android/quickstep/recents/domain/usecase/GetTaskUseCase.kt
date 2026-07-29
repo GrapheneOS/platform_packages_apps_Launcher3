@@ -61,6 +61,7 @@ constructor(
                 isMinimized = task.isMinimized,
                 remainingAppDuration = remainingDuration,
                 isAppLocked = task.isAppLockEnabled,
+                systemBarsAppearance = task.taskDescription?.systemBarsAppearance,
             )
         }
 }

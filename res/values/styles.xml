@@ -83,8 +83,10 @@
         <item name="dropTargetHoverTextColor">@color/drop_target_hover_text_color_light</item>
         <item name="dropTargetHoverButtonColor">@color/drop_target_hover_button_color_light</item>
         <item name="overviewScrimColorFallback">@color/overview_scrim</item>
-        <item name="overviewScrimColorBlur">#80FFFFFF</item>
+        <item name="overviewScrimColorBlur">@color/overview_scrim_blur</item>
         <item name="overviewEmptyRecentsBackgroundColorBlur">@color/overview_empty_recents_background_color</item>
+        <item name="desktopTaskBackgroundColorFallback">@android:color/system_neutral2_300</item>
+        <item name="desktopTaskBackgroundColorBlur">@color/desktop_task_background</item>
         <item name="preloadIconAccentColor">@color/preload_icon_accent_color_light</item>
         <item name="preloadIconBackgroundColor">@color/preload_icon_background_color_light</item>
         <item name="android:windowTranslucentStatus">false</item>
@@ -148,8 +150,6 @@
         <item name="loadingIconColor">#99FFFFFF</item>
         <item name="iconOnlyShortcutColor">#B3FFFFFF</item>
         <item name="overviewScrimColorFallback">@color/overview_scrim_dark</item>
-        <item name="overviewScrimColorBlur">#80000000</item>
-        <item name="overviewEmptyRecentsBackgroundColorBlur">@color/overview_empty_recents_background_color_dark</item>
         <item name="preloadIconAccentColor">@color/preload_icon_accent_color_dark</item>
         <item name="preloadIconBackgroundColor">@color/preload_icon_background_color_dark</item>
     </style>

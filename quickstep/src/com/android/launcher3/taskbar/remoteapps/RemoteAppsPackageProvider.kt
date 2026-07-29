@@ -22,6 +22,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_VIEW
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackground
@@ -46,6 +47,7 @@ class RemoteAppsPackageProvider(
     daggerSingletonTracker: DaggerSingletonTracker,
     private val iconProvider: LauncherIconProvider,
     private val iconPool: IconPool,
+    idp: InvariantDeviceProfile,
     private val packageName: String?,
 ) {
     @Inject
@@ -56,6 +58,7 @@ class RemoteAppsPackageProvider(
         daggerSingletonTracker: DaggerSingletonTracker,
         iconProvider: LauncherIconProvider,
         iconPool: IconPool,
+        idp: InvariantDeviceProfile,
     ) : this(
         context,
         backgroundExecutor,
@@ -63,6 +66,7 @@ class RemoteAppsPackageProvider(
         daggerSingletonTracker,
         iconProvider,
         iconPool,
+        idp,
         context.getString(R.string.remote_apps_package_name).takeIf { it.isNotEmpty() },
     )
 
@@ -72,23 +76,40 @@ class RemoteAppsPackageProvider(
 
     init {
         if (packageName != null) {
-            val receiver =
-                simpleBroadcastReceiverFactory.create(
-                    executor = backgroundExecutor,
-                    intentConsumer = { updateResources() },
-                )
-            receiver.register(
-                SimpleBroadcastReceiver.packageFilter(
-                    packageName,
-                    Intent.ACTION_PACKAGE_ADDED,
-                    Intent.ACTION_PACKAGE_CHANGED,
-                    Intent.ACTION_PACKAGE_REMOVED,
-                    Intent.ACTION_PACKAGE_REPLACED,
-                )
-            )
-            daggerSingletonTracker.addCloseable(receiver)
+            initBroadcastReceiver(daggerSingletonTracker, simpleBroadcastReceiverFactory)
+            initInvariantDeviceProfileChangeListener(daggerSingletonTracker, idp)
             updateResources()
         }
+    }
+
+    private fun initBroadcastReceiver(
+        daggerSingletonTracker: DaggerSingletonTracker,
+        simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
+    ) {
+        val receiver =
+            simpleBroadcastReceiverFactory.create(
+                executor = backgroundExecutor,
+                intentConsumer = { updateResources() },
+            )
+        receiver.register(
+            SimpleBroadcastReceiver.packageFilter(
+                packageName,
+                Intent.ACTION_PACKAGE_ADDED,
+                Intent.ACTION_PACKAGE_CHANGED,
+                Intent.ACTION_PACKAGE_REMOVED,
+                Intent.ACTION_PACKAGE_REPLACED,
+            )
+        )
+        daggerSingletonTracker.addCloseable(receiver)
+    }
+
+    private fun initInvariantDeviceProfileChangeListener(
+        daggerSingletonTracker: DaggerSingletonTracker,
+        idp: InvariantDeviceProfile,
+    ) {
+        val listener = InvariantDeviceProfile.OnIDPChangeListener { updateResources() }
+        idp.addOnChangeListener(listener)
+        daggerSingletonTracker.addCloseable { idp.removeOnChangeListener(listener) }
     }
 
     fun updateResources() =

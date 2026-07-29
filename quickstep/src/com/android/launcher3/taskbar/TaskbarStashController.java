@@ -58,6 +58,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityManager;
 import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 import androidx.annotation.AnyThread;
 import androidx.annotation.IntDef;
@@ -69,10 +70,12 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.quickstep.SystemUiProxy;
@@ -177,6 +180,25 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     static final long TASKBAR_STASH_DURATION_FOR_IME = 80;
 
     /**
+     * How long to stash/unstash taskbar after device is unlocked.
+     */
+    @VisibleForTesting
+    static final long PINNED_TASKBAR_UNSTASH_DURATION_ON_UNLOCK = 375;
+
+    /**
+     * How long to delay the stash/unstash animation for the persistent taskbar after device is
+     * unlocked.
+     */
+    @VisibleForTesting
+    static final long PINNED_TASKBAR_UNSTASH_START_DELAY_ON_UNLOCK = 150;
+
+    /**
+     * Interpolator for the stash/unstash animation after device is unlocked.
+     */
+    private static final PathInterpolator EMPHASIZED_DECELERATE =
+            new PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f);
+
+    /**
      * The scale TaskbarView animates to when being stashed.
      */
     protected static final float STASHED_TASKBAR_SCALE = 0.5f;
@@ -253,6 +275,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     private static final int TRANSITION_UNSTASH_SUW_MANUAL = 3;
 
     /**
+     * Slide in animation for taskbar after the device is unlocked.
+     */
+    private static final int TRANSITION_UNSTASH_ON_UNLOCK = 4;
+
+    /**
      * total duration of entering dream state animation, which we use as start delay to
      * applyState() when SYSUI_STATE_DEVICE_DREAMING flag is present. Keep this in sync with
      * DreamAnimationController.TOTAL_ANIM_DURATION.
@@ -265,6 +292,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             TRANSITION_HOME_TO_APP,
             TRANSITION_HANDLE_FADE,
             TRANSITION_UNSTASH_SUW_MANUAL,
+            TRANSITION_UNSTASH_ON_UNLOCK,
     })
     private @interface StashAnimation {
     }
@@ -541,6 +569,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     public boolean isDeviceLocked() {
         return hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED);
+    }
+
+    private boolean isDesktopDevice() {
+        return DisplayController.getInfo(mActivity).getDeviceType()
+                == InvariantDeviceProfile.TYPE_DESKTOP;
     }
 
     /**
@@ -999,8 +1032,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         } else if (mActivity.isTransientTaskbar()) {
             createTransientAnimToIsStashed(mAnimator, isStashed, duration,
                     shouldDelayBackground, animationType);
+        } else if (animationType == TRANSITION_UNSTASH_ON_UNLOCK && !isStashed) {
+            createUnlockAnimToUnstashedForPinnedTaskbar(mAnimator, duration);
         } else if (shouldAllowTaskbarToAutoStash()) {
-                createAnimToIsStashedPinnedTaskbar(mAnimator, isStashed, duration);
+            createAnimToIsStashedPinnedTaskbar(mAnimator, isStashed, duration);
         } else {
             createAnimToIsStashedForCD(mAnimator, isStashed, duration, stashTranslation,
                     animationType);
@@ -1177,8 +1212,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             );
 
             float newStashedTaskbarStashedHandleAlpha = 1;
-            if (!mActivity.isPrimaryDisplay() && hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)) {
-                // On connected display, the Taskbar stashed handle remains hidden on lock screen.
+            if ((isDesktopDevice() || !mActivity.isPrimaryDisplay())
+                    && hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)) {
+                // On connected display or the device enabled smooth unlock animation, the
+                // Taskbar stashed handle remains hidden on lock screen.
                 newStashedTaskbarStashedHandleAlpha = 0;
             }
             secondHalfAnimatorSet.playTogether(
@@ -1231,6 +1268,28 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         as.playTogether(fullLengthAnimatorSet, firstHalfAnimatorSet,
                 secondHalfAnimatorSet);
 
+    }
+
+    private void createUnlockAnimToUnstashedForPinnedTaskbar(AnimatorSet as, long duration) {
+        AnimatorSet stashHandleFadeOut = new AnimatorSet();
+        stashHandleFadeOut.playTogether(
+                mTaskbarStashedHandleAlpha.animateToValue(0),
+                mControllers.stashedHandleViewController.createRevealAnimToIsStashed(false),
+                mTaskbarStashedHandleHintScale.animateToValue(1f));
+        stashHandleFadeOut.setInterpolator(INSTANT);
+
+        AnimatorSet iconFadeIn = new AnimatorSet();
+        iconFadeIn.playTogether(mIconScaleForStash.animateToValue(1),
+                mIconAlphaForStash.animateToValue(1));
+        iconFadeIn.setInterpolator(INSTANT);
+
+        AnimatorSet taskbarSlideIn = new AnimatorSet();
+        taskbarSlideIn.playTogether(mIconTranslationYForStash.animateToValue(0),
+                mTaskbarBackgroundOffset.animateToValue(0));
+        taskbarSlideIn.setDuration(duration);
+        taskbarSlideIn.setInterpolator(EMPHASIZED_DECELERATE);
+
+        as.playTogether(stashHandleFadeOut, iconFadeIn, taskbarSlideIn);
     }
 
     private void createTransientAnimToIsStashed(AnimatorSet as, boolean isStashed, long duration,
@@ -1569,8 +1628,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         updateStateForFlag(FLAG_STASHED_SYSUI,
                 hasAnyFlag(systemUiStateFlags, SYSUI_STATE_SCREEN_PINNING) || stashForBubbles);
 
-        updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED,
-                SystemUiFlagUtils.isLocked(systemUiStateFlags));
+        boolean isLocked = SystemUiFlagUtils.isLocked(systemUiStateFlags);
+        boolean lockedStateChanged = updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED, isLocked);
+        if (lockedStateChanged && !isLocked && isDesktopDevice()) {
+            animDuration = PINNED_TASKBAR_UNSTASH_DURATION_ON_UNLOCK;
+            startDelay = PINNED_TASKBAR_UNSTASH_START_DELAY_ON_UNLOCK;
+        }
 
         mIsImeVisible = hasAnyFlag(systemUiStateFlags, SYSUI_STATE_IME_VISIBLE);
         if (updateStateForFlag(FLAG_STASHED_IME, shouldStashForIme())) {
@@ -2001,6 +2064,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             boolean isUnlockTransition =
                     SystemClock.elapsedRealtime() < mLastUnlockTransitionTimeout;
             if (isUnlockTransition) {
+                if (isDesktopDevice() && !mActivity.isTransientTaskbar()) {
+                    return TRANSITION_UNSTASH_ON_UNLOCK;
+                }
                 // When transitioning to unlocked device, the  hotseat will already be visible on
                 // the homescreen, thus do not play an un-stash animation.
                 // Keep isUnlockTransition in sync with its counterpart in

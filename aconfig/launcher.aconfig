@@ -859,16 +859,6 @@ flag {
 }
 
 flag {
-  name: "enable_smooth_taskbar_transition_on_unlock"
-  namespace: "launcher"
-  description: "Enables a smooth transition for the taskbar when transitioning from the lock screen to the home screen."
-  bug: "525082045"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "enable_bubble_bar_in_app_display_progress_fix"
     namespace: "multitasking"
     description: "Exclude IME progress from Bubble Bar in-app display progress aggregator and fix state propagation to prevent Bubble Bar from getting stuck."
@@ -896,8 +886,6 @@ flag {
   }
 }
 
-
-
 flag {
   name: "use_launcher_input_token_in_recents_window"
   namespace: "launcher"
@@ -913,4 +901,21 @@ flag {
   namespace: "launcher"
   description: "Enable showing desktop specific work profile education card."
   bug: "537619650"
+}
+
+flag {
+  name: "isolate_workspace_organizer"
+  namespace: "launcher"
+  description: "Isolate workspace organizer by removing creation flows"
+  bug: "538239305"
+}
+
+flag {
+  name: "enable_recents_window_visible_state"
+  namespace: "launcher"
+  description: "Enables using RecentsState WINDOW_VISIBLE when we need to make the window root view visible, without showing the recents view"
+  bug: "535402537"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

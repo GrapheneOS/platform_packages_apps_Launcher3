@@ -135,6 +135,10 @@ constructor(
                     }
                 }
 
+                override fun onTaskMovedToBack(taskToBack: RunningTaskInfo) {
+                    mainThreadExecutor.execute { topTaskTracker.handleTaskMovedToBack(taskToBack) }
+                }
+
                 override fun onTaskInfoChanged(taskInfo: RunningTaskInfo) {
                     mainThreadExecutor.execute { topTaskTracker.onTaskChanged(taskInfo) }
                 }

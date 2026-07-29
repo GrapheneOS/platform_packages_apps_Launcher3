@@ -81,10 +81,32 @@ object KnownIssuesLogger {
      * provider app is installed and its widget receiver component exists, but AppWidgetManager
      * returns null AppWidgetInfo, causing Launcher to delete it.
      *
+     * Note: Restore metrics logging for [RestoreError.ZOMBIE_WIDGET] is handled downstream when
+     * [LoaderCursor.markDeleted] is invoked in [WorkspaceItemProcessor].
+     *
      * See b/483187133 for context.
      */
     fun logZombieWidget(info: LauncherAppWidgetInfo) {
         val provider = info.providerName?.flattenToShortString() ?: "unknown"
         FileLog.e(TAG, "Restored widget is a zombie! ID=${info.appWidgetId}, Provider=$provider")
+    }
+
+    /**
+     * Logs when a restored widget's provider component is disabled (either programmatically or by
+     * default in the manifest), causing AppWidgetManager to return null AppWidgetInfo and Launcher
+     * to delete it.
+     *
+     * Note: Restore metrics logging for [RestoreError.DISABLED_WIDGET] is handled downstream when
+     * [LoaderCursor.markDeleted] is invoked in [WorkspaceItemProcessor].
+     *
+     * See b/492828038 for context.
+     */
+    fun logDisabledWidget(info: LauncherAppWidgetInfo) {
+        val provider = info.providerName?.flattenToShortString() ?: "unknown"
+        FileLog.e(
+            TAG,
+            "Restored widget provider component is disabled! " +
+                "ID=${info.appWidgetId}, Provider=$provider",
+        )
     }
 }

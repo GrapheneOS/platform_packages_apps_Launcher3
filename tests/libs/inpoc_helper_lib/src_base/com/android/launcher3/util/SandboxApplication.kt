@@ -39,6 +39,7 @@ import android.util.ArrayMap
 import android.view.Display
 import androidx.test.core.app.ApplicationProvider
 import com.android.launcher3.dagger.LauncherBaseAppComponent.Builder
+import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.util.ContentProviderProxy.ProxyProvider
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -229,13 +230,27 @@ class SandboxApplication private constructor(private val base: SandboxApplicatio
                 override fun before() = init()
 
                 override fun after() {
-                    onDestroy()
-                    // Block test teardown until the background thread finishes its current task
-                    // so it doesn't try to access the context after it's destroyed.
-                    TestUtil.runOnExecutorSync(OSE_LOOPER) {}
+                    try {
+                        closeDaggerSingletonTracker()
+                        // Block test teardown until the background thread finishes its current task
+                        // so it doesn't try to access the context after it's destroyed.
+                        TestUtil.runOnExecutorSync(OSE_LOOPER) {}
+                        onDestroy()
+                    } catch (e: Throwable) {
+                        e.printStackTrace()
+                    }
                 }
             }
             .apply(statement, description)
+    }
+
+    private fun closeDaggerSingletonTracker() {
+        // If cleanUpObjects() gets skipped due to Robolectric policies, we MUST manually
+        // close the dagger tracker here, otherwise dangling receivers leak into the next test
+        if (!shouldCleanUpOnDestroy()) {
+            LauncherComponentProvider.get(this@SandboxApplication)
+                .daggerSingletonTracker.close()
+        }
     }
 }
 

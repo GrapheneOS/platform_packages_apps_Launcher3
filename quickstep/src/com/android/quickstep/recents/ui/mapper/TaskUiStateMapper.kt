@@ -78,12 +78,13 @@ object TaskUiStateMapper {
                     "Task id: ${taskData.taskId}, thumbnailData: ${taskData.thumbnailData}, isLocked: true",
                 )
                 if (appLockCore()) {
-                    AppLocked(taskData.backgroundColor)
+                    AppLocked(taskData.backgroundColor, taskData.systemBarsAppearance)
                 } else {
                     BackgroundOnly(taskData.backgroundColor)
                 }
             }
-            taskData.isAppLocked -> AppLocked(taskData.backgroundColor)
+            taskData.isAppLocked ->
+                AppLocked(taskData.backgroundColor, taskData.systemBarsAppearance)
             taskData.thumbnailData?.thumbnail == null ->
                 BackgroundOnly(taskData.backgroundColor).also {
                     Log.d(

@@ -47,6 +47,8 @@ import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsWindowManager;
 
+import dagger.Lazy;
+
 import javax.inject.Inject;
 
 /**
@@ -61,7 +63,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     private final Context mContext;
     private final SysUIConnectionTracker mSysUIConnectionTracker;
     private final OverviewComponentObserver mOverviewComponentObserver;
-    private final ActivityTracker<SecondaryDisplayLauncher> mSecondaryDisplayLauncherTracker;
+    private final Lazy<ActivityTracker<SecondaryDisplayLauncher>> mSecondaryDisplayLauncherTracker;
     private final OnBackAnimationCallback mOnBackInvokedCallback = new OnBackAnimationCallback() {
         @Override
         public void onBackInvoked() {
@@ -112,7 +114,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
     @Inject
     public SecondaryDisplayQuickstepDelegateImpl(ActivityContext activityContext,
             OverviewComponentObserver overviewComponentObserver,
-            ActivityTracker<SecondaryDisplayLauncher> secondaryDisplayLauncherTracker) {
+            Lazy<ActivityTracker<SecondaryDisplayLauncher>> secondaryDisplayLauncherTracker) {
         mContext = activityContext.asContext();
         mActivityContext = activityContext;
         mSysUIConnectionTracker = SysUIConnectionTracker.get(activityContext.asContext());
@@ -191,7 +193,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     @Override
     void onCreate(SecondaryDisplayLauncher secondaryDisplayLauncher) {
-        mSecondaryDisplayLauncherTracker.handleCreate(secondaryDisplayLauncher);
+        mSecondaryDisplayLauncherTracker.get().handleCreate(secondaryDisplayLauncher);
         if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) return;
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -202,7 +204,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     @Override
     void onDestroy(SecondaryDisplayLauncher secondaryDisplayLauncher) {
-        mSecondaryDisplayLauncherTracker.onContextDestroyed(secondaryDisplayLauncher);
+        mSecondaryDisplayLauncherTracker.get().onContextDestroyed(secondaryDisplayLauncher);
         if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) return;
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
