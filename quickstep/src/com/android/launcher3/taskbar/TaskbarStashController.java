@@ -70,10 +70,12 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.quickstep.SystemUiProxy;
@@ -567,6 +569,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     public boolean isDeviceLocked() {
         return hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED);
+    }
+
+    private boolean isDesktopDevice() {
+        return DisplayController.getInfo(mActivity).getDeviceType()
+                == InvariantDeviceProfile.TYPE_DESKTOP;
     }
 
     /**
@@ -1205,7 +1212,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             );
 
             float newStashedTaskbarStashedHandleAlpha = 1;
-            if ((Flags.enableSmoothTaskbarTransitionOnUnlock() || !mActivity.isPrimaryDisplay())
+            if ((isDesktopDevice() || !mActivity.isPrimaryDisplay())
                     && hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)) {
                 // On connected display or the device enabled smooth unlock animation, the
                 // Taskbar stashed handle remains hidden on lock screen.
@@ -1623,7 +1630,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         boolean isLocked = SystemUiFlagUtils.isLocked(systemUiStateFlags);
         boolean lockedStateChanged = updateStateForFlag(FLAG_STASHED_DEVICE_LOCKED, isLocked);
-        if (lockedStateChanged && !isLocked && Flags.enableSmoothTaskbarTransitionOnUnlock()) {
+        if (lockedStateChanged && !isLocked && isDesktopDevice()) {
             animDuration = PINNED_TASKBAR_UNSTASH_DURATION_ON_UNLOCK;
             startDelay = PINNED_TASKBAR_UNSTASH_START_DELAY_ON_UNLOCK;
         }
@@ -2057,8 +2064,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             boolean isUnlockTransition =
                     SystemClock.elapsedRealtime() < mLastUnlockTransitionTimeout;
             if (isUnlockTransition) {
-                if (Flags.enableSmoothTaskbarTransitionOnUnlock()
-                        && !mActivity.isTransientTaskbar()) {
+                if (isDesktopDevice() && !mActivity.isTransientTaskbar()) {
                     return TRANSITION_UNSTASH_ON_UNLOCK;
                 }
                 // When transitioning to unlocked device, the  hotseat will already be visible on

@@ -1,7 +1,6 @@
 package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_ALL;
-import static com.android.launcher3.Flags.enableSmoothTaskbarTransitionOnUnlock;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BACK_DISABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING;
@@ -15,6 +14,8 @@ import static com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_A
 import android.app.KeyguardManager;
 
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.InvariantDeviceProfile;
+import com.android.launcher3.display.DisplayController;
 import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
@@ -61,7 +62,9 @@ public class TaskbarKeyguardController implements TaskbarControllers.LoggableTas
 
         mBouncerShowing = bouncerShowing;
 
-        boolean isKeyguardVisible = enableSmoothTaskbarTransitionOnUnlock() ?
+        boolean isDesktopMode = DisplayController.getInfo(mContext).getDeviceType()
+                == InvariantDeviceProfile.TYPE_DESKTOP;
+        boolean isKeyguardVisible = isDesktopMode ?
                 (keyguardShowing && !keyguardGoingAway) : keyguardShowing;
         mNavbarButtonsViewController.setKeyguardVisible(isKeyguardVisible || dozing,
                 keyguardOccluded);
