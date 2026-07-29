@@ -512,7 +512,7 @@ private fun WorkspaceOrganizerPage(
                 )
                 .selectionBorder(
                     isSelected = isSelected && isSelectable,
-                    borderColor = colorResource(R.color.materialColorTertiaryFixed),
+                    borderColor = colorResource(R.color.materialColorSecondaryFixed),
                     borderWidth = 3.dp,
                     gap = 2.dp,
                     cornerRadius = WorkspaceOrganizerDimens.workspaceCornerSize,
@@ -570,7 +570,7 @@ private fun WorkspaceOrganizerAddPage(
                 .workspacePageContainer(
                     pageWidth = pageWidth,
                     pageHeight = pageHeight,
-                    backgroundColor = WorkspaceOrganizerDimens.workspaceAddPageBackgroundColor,
+                    backgroundColor = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
                     organizerChromeAlpha = organizerChromeAlpha,
                 )
                 .clickable { onAddClick() },
@@ -602,7 +602,7 @@ private fun FloatingMenu(
             Modifier.wrapContentWidth()
                 .height(WorkspaceOrganizerDimens.floatingMenuHeight)
                 .background(
-                    color = colorResource(R.color.materialColorOnTertiaryFixedVariant),
+                    color = colorResource(R.color.materialColorSurfaceContainer),
                     shape =
                         RoundedCornerShape(
                             size = WorkspaceOrganizerDimens.IconButtonIconContainerRadius
@@ -634,7 +634,7 @@ private fun DeleteWorkspace(onDeleteClick: () -> Unit) {
             Modifier.width(96.dp)
                 .height(40.dp)
                 .background(
-                    color = colorResource(R.color.materialColorTertiaryFixedDim),
+                    color = colorResource(R.color.materialColorPrimaryContainer),
                     shape = RoundedCornerShape(100.dp),
                 )
                 .clip(RoundedCornerShape(100.dp))
@@ -651,13 +651,13 @@ private fun DeleteWorkspace(onDeleteClick: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_workspace_organizer_delete_icon),
                 contentDescription = null,
-                tint = colorResource(R.color.materialColorOnTertiaryFixedVariant),
+                tint = colorResource(R.color.materialColorOnPrimaryContainer),
                 modifier = Modifier.size(WorkspaceOrganizerDimens.floatingMenuIconSize),
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = "Delete",
-                color = colorResource(R.color.materialColorOnTertiaryFixedVariant),
+                color = colorResource(R.color.materialColorOnPrimaryContainer),
                 style = MaterialTheme.typography.titleSmallEmphasized,
             )
         }
@@ -675,8 +675,8 @@ private fun NavigationArrows(
     if (isFirstPage && isLastPage) {
         return
     }
-    val tint = colorResource(R.color.materialColorOnTertiaryFixedVariant)
-    val iconBackground = colorResource(R.color.materialColorTertiaryFixedDim)
+    val tint = colorResource(R.color.materialColorOnPrimaryContainer)
+    val iconBackground = colorResource(R.color.materialColorPrimaryContainer)
 
     if (isFirstPage) {
         SingleArrowButton(
@@ -803,7 +803,6 @@ object WorkspaceOrganizerDimens {
     val workspacePageHeight = 278.dp
     val workspacePageWidth = 170.dp
     val workspacePageBackgroundColor = Color.White.copy(alpha = 0.24f)
-    val workspaceAddPageBackgroundColor = Color.White.copy(alpha = 0.10f)
     val workspaceOrganizerSpacing = 16.dp
     val workspaceAddButtonSize = 24.dp
     val floatingMenuIconSize = 24.dp
