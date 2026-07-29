@@ -49,6 +49,9 @@
     <attr name="overviewScrimColorBlur" format="color" />
     <attr name="overviewEmptyRecentsBackgroundColor" format="color" />
     <attr name="overviewEmptyRecentsBackgroundColorBlur" format="color" />
+    <attr name="desktopTaskBackgroundColor" format="color" />
+    <attr name="desktopTaskBackgroundColorFallback" format="color" />
+    <attr name="desktopTaskBackgroundColorBlur" format="color" />
     <attr name="overviewActionsContainerStyle" format="reference" />
     <attr name="overviewActionButtonStyle" format="reference" />
     <attr name="addDesktopButtonBackgroundDrawable" format="reference" />

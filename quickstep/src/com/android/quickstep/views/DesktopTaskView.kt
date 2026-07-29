@@ -34,7 +34,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
@@ -210,15 +209,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             findViewById<DesktopTaskContentView>(R.id.desktop_content).apply {
                 cornerRadius = contentViewFullscreenParams.currentCornerRadius
                 backgroundView = findViewById(R.id.background)
-                backgroundView.setBackgroundColor(
-                    ColorUtils.setAlphaComponent(
-                        resources.getColor(
-                            R.color.customColorSurfaceEffect0Fallback,
-                            context.theme,
-                        ),
-                        DESKTOP_BACKGROUND_ALPHA_INT,
-                    )
-                )
             }
     }
 
@@ -813,7 +803,6 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     companion object {
         private const val TAG = "DesktopTaskView"
         private const val DEBUG = false
-        private const val DESKTOP_BACKGROUND_ALPHA_INT = 204 // 80%
         private const val VIEW_POOL_MAX_SIZE = 5
 
         // As DesktopTaskView is inflated in background, use initialSize=0 to avoid initPool.

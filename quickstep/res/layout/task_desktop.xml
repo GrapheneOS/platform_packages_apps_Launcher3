@@ -38,7 +38,9 @@
         <View
             android:id="@+id/background"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="?attr/desktopTaskBackgroundColor"
+            android:foreground="@color/desktop_task_foreground" />
 
     </com.android.quickstep.views.DesktopTaskContentView>
 
