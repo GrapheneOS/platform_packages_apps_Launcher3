@@ -199,6 +199,8 @@ public final class TestProtocol {
 
     public static final String REQUEST_GET_ACTIVE_DESK_ID = "get-active-desk-id";
 
+    public static final String REQUEST_IS_RUNNING_TASK_DESKTOP = "is-running-task-desktop";
+
     public static final String REQUEST_GET_DESK_ID = "get-desk-id";
 
     public static final String REQUEST_IS_LAUNCHER_RECENTS_WINDOW_ENABLED =
