@@ -21,11 +21,13 @@ import static android.app.contextualsearch.ContextualSearchManager.FEATURE_CONTE
 import static androidx.test.core.app.ApplicationProvider.getApplicationContext;
 
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_ASSISTANT_FAILED_SERVICE_ERROR;
+import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_BIOMETRIC_PROMPT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_KEYGUARD;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_NOTIFICATION_SHADE;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_ATTEMPTED_SPLITSCREEN;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_FAILED_NOT_AVAILABLE;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_LAUNCH_OMNI_FAILED_SETTING_DISABLED;
+import static com.android.quickstep.util.ContextualSearchInvoker.BIOMETRIC_PROMPT_SHOWING_SYSUI_FLAGS;
 import static com.android.quickstep.util.ContextualSearchInvoker.KEYGUARD_SHOWING_SYSUI_FLAGS;
 import static com.android.quickstep.util.ContextualSearchInvoker.SHADE_EXPANDED_SYSUI_FLAGS;
 
@@ -47,6 +49,9 @@ import android.app.contextualsearch.ContextualSearchConfig;
 import android.app.contextualsearch.ContextualSearchManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -58,6 +63,7 @@ import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
+import com.android.systemui.shared.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -79,6 +85,10 @@ public class ContextualSearchInvokerTest {
 
     @Rule
     public MockitoRule mockitoRule = MockitoJUnit.rule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private @Mock PackageManager mMockPackageManager;
     private @Mock ContextualSearchStateManager mMockStateManager;
     private @Mock TopTaskTracker mMockTopTaskTracker;
@@ -159,6 +169,30 @@ public class ContextualSearchInvokerTest {
                 mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures());
 
         verify(mMockStatsLogger).log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_NOTIFICATION_SHADE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void runContextualSearchInvocationChecksAndLogFailures_biometricPromptIsShowing() {
+        when(mMockSystemUiProxy.getLastSystemUiStateFlags()).thenReturn(
+                BIOMETRIC_PROMPT_SHOWING_SYSUI_FLAGS);
+
+        assertFalse("Expected invocation checks to fail when biometric prompt is showing",
+                mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures());
+
+        verify(mMockStatsLogger).log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_BIOMETRIC_PROMPT);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void runContextualSearchInvocationChecks_biometricPromptShowing_disabled() {
+        when(mMockSystemUiProxy.getLastSystemUiStateFlags()).thenReturn(
+                BIOMETRIC_PROMPT_SHOWING_SYSUI_FLAGS);
+
+        assertTrue("Expected invocation checks to succeed when flag is disabled",
+                mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures());
+
+        verify(mMockStatsLogger, never()).log(LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_BIOMETRIC_PROMPT);
     }
 
     @Test
