@@ -60,6 +60,7 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
+import com.android.launcher3.Flags.enableRecentsWindowVisibleState
 import com.android.launcher3.Flags.useLauncherInputTokenInRecentsWindow
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAnimationRunner
@@ -665,6 +666,7 @@ constructor(
         pendingHostToken = null
     }
 
+    @Deprecated("This method will be made private. Use RecentsState.WINDOW_VISIBLE instead.")
     @UiThread
     fun showRecentsWindow(callbacks: RecentsAnimationCallbacks? = null) {
         RecentsWindowProtoLogProxy.logStartRecentsWindow(displayId, isShowing(), windowView == null)
@@ -679,6 +681,7 @@ constructor(
         screenOnTracker.addListener(screenChangedListener)
     }
 
+    @Deprecated("This method will be made private. Use RecentsState.HIDDEN instead.")
     fun hideRecentsWindow() {
         RecentsWindowProtoLogProxy.logCleanup(displayId, isShowing())
         if (isShowing()) {
@@ -948,17 +951,28 @@ constructor(
     override fun onStateSetStart(state: RecentsState) {
         super.onStateSetStart(state)
         RecentsWindowProtoLogProxy.logOnStateSetStart(displayId, state.toString())
+        if (enableRecentsWindowVisibleState() && state.isRecentsWindowVisible()) {
+            showRecentsWindow()
+        }
     }
 
     override fun onStateSetEnd(state: RecentsState) {
         super.onStateSetEnd(state)
         RecentsWindowProtoLogProxy.logOnStateSetEnd(displayId, state.toString())
-        state.applyRecentsWindowVisibility()
         AccessibilityManagerCompat.sendStateEventToTest(baseContext, state.toLauncherStateOrdinal())
+        if (enableRecentsWindowVisibleState()) {
+            if (!state.isRecentsWindowVisible()) {
+                hideRecentsWindow()
+            }
+            updateDisallowBack()
+        } else {
+            state.applyRecentsWindowVisibility()
+        }
     }
 
     override fun onRepeatStateSetAborted(state: RecentsState) {
         super.onRepeatStateSetAborted(state)
+        if (enableRecentsWindowVisibleState()) return
         RecentsWindowProtoLogProxy.logOnRepeatStateSetAborted(displayId, state.toString())
         state.applyRecentsWindowVisibility()
     }

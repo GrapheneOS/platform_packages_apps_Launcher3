@@ -896,8 +896,6 @@ flag {
   }
 }
 
-
-
 flag {
   name: "use_launcher_input_token_in_recents_window"
   namespace: "launcher"
@@ -920,4 +918,14 @@ flag {
   namespace: "launcher"
   description: "Isolate workspace organizer by removing creation flows"
   bug: "538239305"
+}
+
+flag {
+  name: "enable_recents_window_visible_state"
+  namespace: "launcher"
+  description: "Enables using RecentsState WINDOW_VISIBLE when we need to make the window root view visible, without showing the recents view"
+  bug: "535402537"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

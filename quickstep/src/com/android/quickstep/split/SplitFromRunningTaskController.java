@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN;
+import static com.android.launcher3.Flags.enableRecentsWindowVisibleState;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_SPLIT_LEFT_TOP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DESKTOP_MODE_SPLIT_RIGHT_BOTTOM;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_KEYBOARD_SHORTCUT_SPLIT_LEFT_TOP;
@@ -64,6 +65,7 @@ import com.android.quickstep.RecentsAnimationController;
 import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.RemoteAnimationTargets;
 import com.android.quickstep.SystemUiProxy;
+import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ExternalDisplaysKt;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
@@ -260,10 +262,16 @@ public class SplitFromRunningTaskController {
     public void resetState() {
         mTaskInfo = null;
         mAppIcon = null;
-        // TODO(b/535402537): Clean up this so RecentState does this automatically
-        if (mShowingRecentsWindow && mRecentsWindowManager != null) {
-            mRecentsWindowManager.hideRecentsWindow();
-            mShowingRecentsWindow = false;
+        if (mRecentsWindowManager != null) {
+            if (enableRecentsWindowVisibleState()) {
+                mRecentsWindowManager.goToRecentsState(
+                        RecentsState.HIDDEN,
+                        /* animated= */ false,
+                        /* listener= */ null);
+            } else if (mShowingRecentsWindow) {
+                mRecentsWindowManager.hideRecentsWindow();
+                mShowingRecentsWindow = false;
+            }
         }
     }
 
@@ -289,10 +297,16 @@ public class SplitFromRunningTaskController {
                 @NonNull Runnable finishController) {
             mSplitSelectStateController.setInitialTaskSelect(mTaskInfo, mSplitPosition,
                     null, mLogEvent);
-            // TODO(b/535402537): Clean up this so RecentState does this automatically
-            if (mRecentsWindowManager != null && !mShowingRecentsWindow) {
-                mRecentsWindowManager.showRecentsWindow(null);
-                mShowingRecentsWindow = true;
+            if (mRecentsWindowManager != null) {
+                if (enableRecentsWindowVisibleState()) {
+                    mRecentsWindowManager.goToRecentsState(
+                            RecentsState.WINDOW_VISIBLE,
+                            /* animated= */ false,
+                            /* listener= */ null);
+                } else if (!mShowingRecentsWindow) {
+                    mRecentsWindowManager.showRecentsWindow(null);
+                    mShowingRecentsWindow = true;
+                }
             }
 
             final SurfaceTransactionApplier surfaceApplier =
