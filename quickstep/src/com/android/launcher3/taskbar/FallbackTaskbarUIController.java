@@ -17,6 +17,7 @@ package com.android.launcher3.taskbar;
 
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
+import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_OVERVIEW;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_STASHED_LAUNCHER_STATE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
@@ -155,6 +156,7 @@ public class FallbackTaskbarUIController
         // For all other states, just use the current stashed-in-app setting (e.g. if long clicked).
         stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, forceStash);
         stashController.updateStateForFlag(FLAG_IN_APP, !forceStash);
+        stashController.updateStateForFlag(FLAG_IN_OVERVIEW, isInOverviewUi());
         return stashController.createApplyStateAnimator(duration);
     }
 
