@@ -185,6 +185,17 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         }
     }
 
+    void handleTaskMovedToBack(TaskInfo taskInfo) {
+        if (enableShellTopTaskTracking()) {
+            return;
+        }
+
+        final boolean removed = mOrderedTaskList.removeIf(rto -> rto.taskId == taskInfo.taskId);
+        if (removed) {
+            mOrderedTaskList.addLast(taskInfo);
+        }
+    }
+
     /**
      * Called when the set of visible tasks have changed.
      */
