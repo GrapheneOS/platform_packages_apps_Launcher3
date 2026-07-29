@@ -191,3 +191,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_workspace_animation_for_overview_transition_from_desk"
+    namespace: "launcher_overview"
+    description: "Enables workspace animation during Overview transitions when starting from desk."
+    bug: "498604149"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
