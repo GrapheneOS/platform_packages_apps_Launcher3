@@ -41,8 +41,10 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.shortcuts.ShortcutKey
+import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
+import com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP
 import com.android.launcher3.taskbar.rules.MockedRecentsModelHelper
 import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
@@ -107,6 +109,7 @@ class TaskbarActivityContextTest {
     @BindValue val desktopState: DesktopState = fakeDesktopState
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
+
     @get:Rule(order = 1)
     val context =
         TaskbarWindowSandboxContext.create(
@@ -124,6 +127,9 @@ class TaskbarActivityContextTest {
     private val uiController: TaskbarUIController = mock {
         on { recentsViewInteractor } doReturn mockRecentsViewInteractor
     }
+    private val desktopVisibilityController: DesktopVisibilityController
+        get() = DesktopVisibilityController.INSTANCE[context]
+
     private lateinit var spiedActivityContext: Context
     private lateinit var launcherAppsService: LauncherApps
 
@@ -1051,5 +1057,39 @@ class TaskbarActivityContextTest {
             checkNotNull(taskbarUnitTestRule.taskbarManager.getTaskbarForDisplay(externalDisplayId))
                 .shouldStartAlignTaskbar()
         )
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
+    fun testSuspendAutohideOnDesktopTaskbarHover() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+
+        var stashController = activityContext.controllers.taskbarStashController
+        stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
+        stashController.applyState(0)
+
+        runOnTaskbarUiThreadSync {
+            activityContext.onUnstashTaskbar(true)
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+
+        var autohideSuspendController = activityContext.controllers.taskbarAutohideSuspendController
+        assertThat(autohideSuspendController.isSuspended).isTrue()
+        assertThat(autohideSuspendController.isHoveredOnPinnedTaskbar).isTrue()
+        assertThat(stashController.isStashed).isFalse()
+
+        runOnTaskbarUiThreadSync { activityContext.onClearDesktopTaskbarPreHoverUnstashState() }
+
+        assertThat(autohideSuspendController.isSuspended).isFalse()
+        assertThat(autohideSuspendController.isHoveredOnPinnedTaskbar).isFalse()
+
+        assertThat(stashController.timeoutAlarm.lastSetTimeout).isEqualTo(0)
+        runOnTaskbarUiThreadSync {
+            stashController.timeoutAlarm.finishAlarm()
+            animatorTestRule.advanceTimeBy(stashController.stashDuration)
+        }
+
+        assertThat(stashController.isStashed).isTrue()
     }
 }
