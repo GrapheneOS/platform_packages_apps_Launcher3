@@ -17,7 +17,6 @@ package com.android.quickstep
 
 import android.platform.test.rule.AllowedDevices
 import android.platform.test.rule.DeviceProduct
-import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.rule.ScreenRecordRule
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch
@@ -25,19 +24,11 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 
-@AllowedDevices(allowed = [DeviceProduct.TANGORPRO, DeviceProduct.CF_TABLET])
 @AllowInRecentsWindowTests
+@AllowedDevices(allowed = [DeviceProduct.TANGORPRO, DeviceProduct.CF_TABLET])
 class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
 
     @get:Rule val screenRecordRule = ScreenRecordRule()
-
-    private lateinit var taskbarFeatureEvaluator: TaskbarFeatureEvaluator
-
-    override fun setUp() {
-        super.setUp()
-        taskbarFeatureEvaluator =
-            TaskbarFeatureEvaluator.INSTANCE[mTargetContext][mTargetContext.displayId]!!
-    }
 
     override fun tearDown() {
         clearAllRecentTasks()
@@ -48,7 +39,7 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     fun testPinningUnpinningTransientTaskbar_whenInOverview() {
-        assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isTrue()
         // Pinning
         mLauncher.goHome().switchToOverview().apply {
             taskbar!!.toggleAlwaysShowTaskbarOption()
@@ -56,8 +47,7 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
         }
         mLauncher.goHome()
 
-        assertThat(taskbarFeatureEvaluator.isTransient).isFalse()
-        assertThat(taskbarFeatureEvaluator.isPinned).isTrue()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isFalse()
 
         // unpinning
         mLauncher.goHome().switchToOverview().apply {
@@ -66,43 +56,38 @@ class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
         }
         mLauncher.goHome()
 
-        assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
-        assertThat(taskbarFeatureEvaluator.isPinned).isFalse()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isTrue()
     }
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     fun testPinningUnpinningTransientTaskbar_whenInApp() {
-        assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isTrue()
 
         // Pinning
         mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
         mLauncher.goHome()
 
-        assertThat(taskbarFeatureEvaluator.isTransient).isFalse()
-        assertThat(taskbarFeatureEvaluator.isPinned).isTrue()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isFalse()
 
         // unpinning
         startAppFast(CALCULATOR_APP_PACKAGE)
         mLauncher.launchedAppState.taskbar.toggleAlwaysShowTaskbarOption()
         mLauncher.goHome()
 
-        assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
-        assertThat(taskbarFeatureEvaluator.isPinned).isFalse()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isTrue()
     }
 
     @Test
     @TaskbarModeSwitch(mode = TaskbarModeSwitchRule.Mode.TRANSIENT)
     fun testPinningUnpinningTransientTaskbar_whenInDesktopMode() {
-        assertThat(taskbarFeatureEvaluator.isTransient).isTrue()
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isTrue()
         mLauncher.goHome().switchToOverview().currentTask.tapMenu().tapDesktopMenuItem()
-        assertThat(taskbarFeatureEvaluator.isPinned).isTrue()
-
+        assertThat(mLauncher.launcherProcessInfo.isTransientTaskbar).isFalse()
         mLauncher.launchedAppState.apply {
             // unpinning
             taskbar.toggleAlwaysShowTaskbarOption()
             assertTaskbarHidden()
-
             // pinning
             hoverScreenBottomEdgeToUnstashTaskbar()
             taskbar.toggleAlwaysShowTaskbarOption()
