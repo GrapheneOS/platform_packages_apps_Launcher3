@@ -27,6 +27,7 @@ import static org.junit.Assume.assumeTrue;
 import android.app.Instrumentation;
 import android.platform.systemui_tapl.ui.Root;
 import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
@@ -133,6 +134,7 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
 
     @Test
     @NavigationModeSwitch
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_FOUR_FINGER_QUICK_SWITCH)
     public void testQuickSwitchFromApp() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
@@ -149,6 +151,7 @@ public class TaplTestsTrackpad extends AbstractQuickStepTest {
     @Test
     @NavigationModeSwitch
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_NEW_TOUCHPAD_GESTURES)
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_FOUR_FINGER_QUICK_SWITCH)
     public void testQuickSwitchFromHome() throws Exception {
         assumeTrue("Ignoring test because device does not have a large screen",
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
