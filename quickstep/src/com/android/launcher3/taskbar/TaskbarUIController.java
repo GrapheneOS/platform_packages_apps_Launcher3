@@ -147,6 +147,9 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * Manually closes the overlay window.
      */
     public void hideOverlayWindow() {
+        if (mControllers == null) {
+            return;
+        }
         mControllers.keyboardQuickSwitchController.closeQuickSwitchView();
         boolean isTransientTaskbar = mControllers.taskbarActivityContext.isTransientTaskbar();
         if (!isTransientTaskbar || mControllers.taskbarAllAppsController.isOpen()) {
