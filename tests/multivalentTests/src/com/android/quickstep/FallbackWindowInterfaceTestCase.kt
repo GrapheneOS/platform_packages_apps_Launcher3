@@ -31,7 +31,7 @@ import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.quickstep.window.RecentsWindowTracker
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -47,15 +47,15 @@ import org.mockito.kotlin.whenever
 class FallbackWindowInterfaceTestCase :
     BaseContainerInterfaceTestCase<
         RecentsState,
-        RecentsWindowManager,
+        RecentsSurfaceManager,
         FallbackWindowInterface,
         RecentsWindowTracker,
     >() {
 
     private val mockRecentsWindowTracker = mock<RecentsWindowTracker>()
-    private val mockWindowManager = mock<RecentsWindowManager>()
+    private val mockWindowManager = mock<RecentsSurfaceManager>()
     private val mockLauncher = mock<Launcher>()
-    private val mockStateManager = mock<StateManager<RecentsState, RecentsWindowManager>>()
+    private val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
     private val mockTaskAnimationManager = mock<TaskAnimationManager>()
     private val mockCleanupTask = mock<PerDisplayCleanupTask>()
     private val launcherActivityTracker = ActivityTracker<Launcher>()
@@ -85,7 +85,7 @@ class FallbackWindowInterfaceTestCase :
     override fun setupContainer(isContainerCreated: Boolean, displayId: Int) {
         super.setupContainer(isContainerCreated, displayId)
         if (isContainerCreated) {
-            containerInterface.setRecentsWindowManager(getContainer(displayId))
+            containerInterface.setRecentsSurfaceManager(getContainer(displayId))
         }
     }
 

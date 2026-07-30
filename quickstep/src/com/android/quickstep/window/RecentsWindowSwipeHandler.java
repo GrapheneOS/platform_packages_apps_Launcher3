@@ -100,7 +100,7 @@ import java.util.function.Consumer;
  *
  * Bugs: b/365775417
  */
-public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowManager,
+public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceManager,
         FallbackWindowRecentsView, RecentsState> {
 
     private static final String TAG = "RecentsWindowSwipeHandler";
@@ -117,7 +117,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
     private static StaticMessageReceiver sMessageReceiver = null;
 
     private FallbackHomeAnimationFactory mActiveAnimationFactory;
-    private final RecentsWindowManager mRecentsWindowManager;
+    private final RecentsSurfaceManager mRecentsSurfaceManager;
 
     private final boolean mRunningOverHome;
 
@@ -126,17 +126,17 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
     private boolean mAppCanEnterPip;
 
     public RecentsWindowSwipeHandler(Context context,
-            TaskAnimationManager taskAnimationManager,
-            RecentsAnimationDeviceState deviceState,
-            RotationTouchHelper rotationTouchHelper,
-            RecentsWindowManager recentsWindowManager,
-            GestureState gestureState,
-            boolean continuingLastGesture,
-            InputConsumerController inputConsumer,
-            MSDLPlayerWrapper msdlPlayerWrapper,
-            int displayId,
-            DesktopVisibilityController desktopVisibilityController,
-            TaskViewUtils taskViewUtils) {
+             TaskAnimationManager taskAnimationManager,
+             RecentsAnimationDeviceState deviceState,
+             RotationTouchHelper rotationTouchHelper,
+             RecentsSurfaceManager recentsSurfaceManager,
+             GestureState gestureState,
+             boolean continuingLastGesture,
+             InputConsumerController inputConsumer,
+             MSDLPlayerWrapper msdlPlayerWrapper,
+             int displayId,
+             DesktopVisibilityController desktopVisibilityController,
+             TaskViewUtils taskViewUtils) {
         super(context,
                 taskAnimationManager,
                 deviceState,
@@ -149,7 +149,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
                 desktopVisibilityController,
                 taskViewUtils);
 
-        mRecentsWindowManager = recentsWindowManager;
+        mRecentsSurfaceManager = recentsSurfaceManager;
         mRunningOverHome = mGestureState.getRunningTask() != null
                 && mGestureState.getRunningTask().isHomeTask();
 
@@ -283,7 +283,8 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
         if (mAppCanEnterPip) {
             // Make sure Launcher is resumed after auto-enter-pip transition to actually trigger
             // the PiP task appearing.
-            recentsCallback = () -> mRecentsWindowManager.startHome(/* animated= */ true, callback);
+            recentsCallback =
+                    () -> mRecentsSurfaceManager.startHome(/* animated= */ true, callback);
         } else {
             recentsCallback = callback;
         }
@@ -331,7 +332,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
             // copied from {@link LauncherSwipeHandlerV2.LauncherHomeAnimationFactory}
             long accuracy = 2 * Math.max(mDp.getDeviceProperties().getWidthPx(),
                     mDp.getDeviceProperties().getHeightPx());
-            return mRecentsWindowManager
+            return mRecentsSurfaceManager
                     .getStateManager()
                     .createAnimationToNewWorkspace(
                             HIDDEN,
@@ -390,19 +391,19 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsWindowMa
         @NonNull
         @Override
         public AnimatorPlaybackController createActivityAnimationToHome() {
-            // TODO(b/377678992): Implement a new AtomicAnimationFactory for RecentsWindowManager
+            // TODO(b/377678992): Implement a new AtomicAnimationFactory for RecentsSurfaceManager
             PendingAnimation pa = new PendingAnimation(mDuration);
             pa.setFloat(mRecentsAlpha, AnimatedFloat.VALUE, 0, ACCELERATE);
             pa.setFloat(mHomeAlpha, AnimatedFloat.VALUE, 1, ACCELERATE);
             pa.addStartListener(() -> {
                 // Cancel any ongoing state manager animations since this is a non-user
                 // controlled animation to home.
-                mRecentsWindowManager.getStateManager().cancelAnimation();
+                mRecentsSurfaceManager.getStateManager().cancelAnimation();
             });
             pa.addListener(new AnimationSuccessListener() {
                 @Override
                 public void onAnimationSuccess(Animator animator) {
-                    mRecentsWindowManager
+                    mRecentsSurfaceManager
                             .getStateManager()
                             .moveToRestState(/* isAnimated= */ false);
                 }

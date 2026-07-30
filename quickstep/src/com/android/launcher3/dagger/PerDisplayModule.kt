@@ -49,7 +49,7 @@ import com.android.quickstep.RecentsAnimationDeviceState
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.util.WidgetPickerTracker
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.quickstep.window.RecentsWindowTracker
 import dagger.Binds
 import dagger.Module
@@ -167,12 +167,12 @@ object PerDisplayRepositoriesModule {
 
     @Provides
     @LauncherAppSingleton
-    fun provideRecentsWindowManagerRepo(
-        repositoryFactory: PerDisplayComponentRepository.Factory<RecentsWindowManager>
-    ): PerDisplayRepository<RecentsWindowManager> =
+    fun provideRecentsSurfaceManagerRepo(
+        repositoryFactory: PerDisplayComponentRepository.Factory<RecentsSurfaceManager>
+    ): PerDisplayRepository<RecentsSurfaceManager> =
         repositoryFactory.createOptional(
-            "RecentsWindowManagerRepo",
-            objectGetter = { it.recentsWindowManager },
+            "RecentsSurfaceManagerRepo",
+            objectGetter = { it.recentsSurfaceManager },
             optionalObjectGetter = { it.fallbackWindowInterface.createdContainer },
         )
 
@@ -253,8 +253,8 @@ object PerDisplayScopedProviderModule {
         component.rotationTouchHelper
 
     @Provides
-    fun provideRecentsWindowManager(component: PerDisplayComponent): RecentsWindowManager =
-        component.recentsWindowManager
+    fun provideRecentsSurfaceManager(component: PerDisplayComponent): RecentsSurfaceManager =
+        component.recentsSurfaceManager
 
     @Provides
     fun provideRecentsWindowTracker(component: PerDisplayComponent): RecentsWindowTracker =

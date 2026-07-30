@@ -24,11 +24,11 @@ import com.android.quickstep.dagger.QuickstepBaseAppComponent
 import javax.inject.Inject
 
 @PerDisplaySingleton
-class RecentsWindowTracker @Inject constructor() : ContextTracker<RecentsWindowManager?>() {
+class RecentsWindowTracker @Inject constructor() : ContextTracker<RecentsSurfaceManager?>() {
 
     // Always return true since the recents window is meant to be agnostic of the launcher and
     // will not receive start callbacks.
-    override fun isHomeStarted(context: RecentsWindowManager?) = true
+    override fun isHomeStarted(context: RecentsSurfaceManager?) = true
 
     companion object {
 

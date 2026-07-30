@@ -78,7 +78,7 @@ import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.SystemUiFlagUtils;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
@@ -386,9 +386,9 @@ public class TaskbarLauncherStateController {
         if (shouldReactToLauncherStateChange()) {
             mStateListenerClosable =
                     mLauncher.addStateListener(mStateListener, getTaskbarUiThread());
-            RecentsState recentsState = getFromRecentsWindowManager(recentsWindowManager -> {
-                StateManager<RecentsState, RecentsWindowManager> stateManager =
-                        recentsWindowManager.getStateManager();
+            RecentsState recentsState = getFromRecentsSurfaceManager(recentsSurfaceManager -> {
+                StateManager<RecentsState, RecentsSurfaceManager> stateManager =
+                        recentsSurfaceManager.getStateManager();
                 stateManager.addStateListener(mRecentsStateListener);
                 return stateManager.getState();
             });
@@ -434,8 +434,8 @@ public class TaskbarLauncherStateController {
         if (mStateListenerClosable != null) {
             mStateListenerClosable.close();
         }
-        runForRecentsWindowManager(recentsWindowManager ->
-                recentsWindowManager.getStateManager().removeStateListener(mRecentsStateListener));
+        runForRecentsSurfaceManager(recentsSurfaceManager ->
+                recentsSurfaceManager.getStateManager().removeStateListener(mRecentsStateListener));
 
         mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode();
         if (mOnDeviceProfileChangeListenerCloseable != null) {
@@ -1482,27 +1482,27 @@ public class TaskbarLauncherStateController {
     }
 
     /**
-     * Helper function to run a callback on the RecentsWindowManager (if it exists).
+     * Helper function to run a callback on the RecentsSurfaceManager (if it exists).
      */
-    private void runForRecentsWindowManager(Consumer<RecentsWindowManager> callback) {
-        getFromRecentsWindowManager(recentsWindowManager -> {
-            callback.accept(recentsWindowManager);
+    private void runForRecentsSurfaceManager(Consumer<RecentsSurfaceManager> callback) {
+        getFromRecentsSurfaceManager(recentsSurfaceManager -> {
+            callback.accept(recentsSurfaceManager);
             return null;
         });
     }
 
-    private <T> @Nullable T getFromRecentsWindowManager(
-            Function<RecentsWindowManager, T> function) {
+    private <T> @Nullable T getFromRecentsSurfaceManager(
+            Function<RecentsSurfaceManager, T> function) {
         final TaskbarActivityContext taskbarContext = mControllers.taskbarActivityContext;
         int displayId = taskbarContext.getDisplayId();
         BaseContainerInterface<?, ?> containerInterface = OverviewComponentObserver.INSTANCE.get(
                 taskbarContext).getContainerInterface(displayId);
         if (containerInterface == null
-                || !(containerInterface.getCreatedContainer() instanceof RecentsWindowManager
-                recentsWindowManager)) {
+                || !(containerInterface.getCreatedContainer() instanceof RecentsSurfaceManager
+                recentsSurfaceManager)) {
             return null;
         }
-        return function.apply(recentsWindowManager);
+        return function.apply(recentsSurfaceManager);
     }
 
     private DeviceProfile getDeviceProfile() {

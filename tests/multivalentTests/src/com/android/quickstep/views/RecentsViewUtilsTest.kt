@@ -62,7 +62,7 @@ import com.android.quickstep.task.thumbnail.TaskThumbnailView
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
 import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -227,7 +227,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(HIDDEN)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -240,7 +240,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -257,7 +257,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -275,7 +275,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -291,7 +291,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -308,7 +308,7 @@ class RecentsViewUtilsTest {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
         whenever(recentsView.scroller).thenReturn(scroller)
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -388,7 +388,7 @@ class RecentsViewUtilsTest {
     @Test
     fun isRecentsViewInteractive_returnsFalseWhenGestureIsActive() {
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -400,7 +400,7 @@ class RecentsViewUtilsTest {
     @Test
     fun isInteractive_returnsTrueWhenInteractiveAndNoGesture() {
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)
@@ -412,7 +412,7 @@ class RecentsViewUtilsTest {
     @Test
     fun isInteractive_returnsFalseWhenStateNotInteractive() {
         val stateManager =
-            mock<StateManager<RecentsState, RecentsWindowManager>>().apply {
+            mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(HIDDEN)
             }
         whenever(recentsView.getStateManager()).thenReturn(stateManager)

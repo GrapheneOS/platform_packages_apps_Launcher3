@@ -45,7 +45,7 @@ import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 
 import dagger.Lazy;
 
@@ -68,18 +68,18 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
         @Override
         public void onBackInvoked() {
             Log.d(TAG, "onBackInvoked, displayId=" + mContext.getDisplayId());
-            RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
-            if (recentsWindowManager != null) {
-                recentsWindowManager.getOnBackInvokedCallback().onBackInvoked();
+            RecentsSurfaceManager recentsSurfaceManager = getVisibleRecentsSurfaceManager();
+            if (recentsSurfaceManager != null) {
+                recentsSurfaceManager.getOnBackInvokedCallback().onBackInvoked();
             }
         }
 
         @Override
         public void onBackStarted(@NonNull BackEvent event) {
             Log.d(TAG, "onBackStarted, displayId=" + mContext.getDisplayId());
-            RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
-            if (recentsWindowManager != null) {
-                if (recentsWindowManager.getOnBackInvokedCallback()
+            RecentsSurfaceManager recentsSurfaceManager = getVisibleRecentsSurfaceManager();
+            if (recentsSurfaceManager != null) {
+                if (recentsSurfaceManager.getOnBackInvokedCallback()
                         instanceof OnBackAnimationCallback onBackAnimationCallback) {
                     onBackAnimationCallback.onBackStarted(event);
                 }
@@ -89,9 +89,9 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
         @Override
         public void onBackProgressed(@NonNull BackEvent event) {
             Log.d(TAG, "onBackProgressed, displayId=" + mContext.getDisplayId());
-            RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
-            if (recentsWindowManager != null) {
-                if (recentsWindowManager.getOnBackInvokedCallback()
+            RecentsSurfaceManager recentsSurfaceManager = getVisibleRecentsSurfaceManager();
+            if (recentsSurfaceManager != null) {
+                if (recentsSurfaceManager.getOnBackInvokedCallback()
                         instanceof OnBackAnimationCallback onBackAnimationCallback) {
                     onBackAnimationCallback.onBackProgressed(event);
                 }
@@ -100,9 +100,9 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
         @Override
         public void onBackCancelled() {
             Log.d(TAG, "onBackCancelled, displayId=" + mContext.getDisplayId());
-            RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
-            if (recentsWindowManager != null) {
-                if (recentsWindowManager.getOnBackInvokedCallback()
+            RecentsSurfaceManager recentsSurfaceManager = getVisibleRecentsSurfaceManager();
+            if (recentsSurfaceManager != null) {
+                if (recentsSurfaceManager.getOnBackInvokedCallback()
                         instanceof OnBackAnimationCallback onBackAnimationCallback) {
                     onBackAnimationCallback.onBackCancelled();
                 }
@@ -170,22 +170,22 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
         if (useLauncherInputTokenInRecentsWindow() && delegateEmbeddedWindowFocusToHost()) {
             return false;
         }
-        RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
-        if (recentsWindowManager != null) {
-            return recentsWindowManager.dispatchKeyEvent(event);
+        RecentsSurfaceManager recentsSurfaceManager = getVisibleRecentsSurfaceManager();
+        if (recentsSurfaceManager != null) {
+            return recentsSurfaceManager.dispatchKeyEvent(event);
         }
         return false;
     }
 
     @Nullable
-    RecentsWindowManager getVisibleRecentsWindowManager() {
+    RecentsSurfaceManager getVisibleRecentsSurfaceManager() {
         BaseContainerInterface<?, ?> baseContainerInterface =
                 mOverviewComponentObserver.getContainerInterface(mContext.getDisplayId());
         if (baseContainerInterface != null) {
             RecentsViewContainer container = baseContainerInterface.getCreatedContainer();
-            if (container instanceof RecentsWindowManager recentsWindowManager
-                    && recentsWindowManager.isRecentsViewVisible()) {
-                return recentsWindowManager;
+            if (container instanceof RecentsSurfaceManager recentsSurfaceManager
+                    && recentsSurfaceManager.isRecentsViewVisible()) {
+                return recentsSurfaceManager;
             }
         }
         return null;

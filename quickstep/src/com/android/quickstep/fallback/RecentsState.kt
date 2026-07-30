@@ -321,10 +321,10 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_TASK_THUMBNAIL_SPLASH),
             )
-        @Deprecated("Use HIDDEN instead for RecentsWindowManager")
+        @Deprecated("Use HIDDEN instead for RecentsSurfaceManager")
         @JvmField
         val HOME: RecentsState = RecentsState(HOME_STATE_ORDINAL, 0)
-        @Deprecated("Use HIDDEN instead for RecentsWindowManager")
+        @Deprecated("Use HIDDEN instead for RecentsSurfaceManager")
         @JvmField
         val BG_LAUNCHER: RecentsState = BgLauncherState(BG_LAUNCHER_ORDINAL, 0)
         @JvmField
@@ -342,9 +342,12 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
             )
         @JvmField val HIDDEN: RecentsState = HiddenState(HIDDEN_ORDINAL, flags = 0)
 
-        @JvmField val WINDOW_VISIBLE: RecentsState =
-            RecentsState(WINDOW_VISIBLE_ORDINAL,
-                (FLAG_RECENTS_WINDOW_VISIBLE or FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE));
+        @JvmField
+        val WINDOW_VISIBLE: RecentsState =
+            RecentsState(
+                WINDOW_VISIBLE_ORDINAL,
+                (FLAG_RECENTS_WINDOW_VISIBLE or FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE),
+            )
 
         private val SYSTEM_OVERVIEW_BLUR_ENABLED =
             SystemProperties.getBoolean("ro.launcher.depth.overview", true)

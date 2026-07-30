@@ -21,12 +21,12 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.view.isVisible
 import com.android.launcher3.statehandlers.DepthController
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 
 class FallbackWindowRecentsView
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0) :
-    FallbackRecentsView<RecentsWindowManager>(context, attrs, defStyleAttr) {
+    FallbackRecentsView<RecentsSurfaceManager>(context, attrs, defStyleAttr) {
     override fun initialiseInjectables() {
         mContainer.activityComponent.inject(this)
     }
@@ -38,6 +38,6 @@ constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         }
     }
 
-    override fun getDepthController(): DepthController<RecentsState, RecentsWindowManager>? =
+    override fun getDepthController(): DepthController<RecentsState, RecentsSurfaceManager>? =
         mContainer.depthController
 }

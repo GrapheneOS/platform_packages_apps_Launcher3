@@ -75,7 +75,7 @@ import com.android.quickstep.views.FloatingDesktopTaskView;
 import com.android.quickstep.views.FloatingTaskView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.wm.shell.splitscreen.ISplitSelectListener;
 
@@ -98,7 +98,7 @@ public class SplitFromRunningTaskController {
     private static final boolean SPLIT_SELECT_ON_EXTERNAL_DISPLAY_ENABLED =
             DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue();
     private final QuickstepLauncher mLauncher;
-    private final RecentsWindowManager mRecentsWindowManager;
+    private final RecentsSurfaceManager mRecentsSurfaceManager;
     private final Lazy<OverviewComponentObserver> mOverviewComponentObserver;
     private final int mSplitPlaceholderSize;
     private final int mSplitPlaceholderInset;
@@ -120,13 +120,13 @@ public class SplitFromRunningTaskController {
         mOverviewComponentObserver = overviewComponentObserver;
         if (recentsViewContainer instanceof QuickstepLauncher) {
             mLauncher = (QuickstepLauncher) recentsViewContainer;
-            mRecentsWindowManager = null;
-        } else if (recentsViewContainer instanceof RecentsWindowManager) {
-            mRecentsWindowManager = (RecentsWindowManager) recentsViewContainer;
+            mRecentsSurfaceManager = null;
+        } else if (recentsViewContainer instanceof RecentsSurfaceManager) {
+            mRecentsSurfaceManager = (RecentsSurfaceManager) recentsViewContainer;
             mLauncher = null;
         } else {
             // Unsupported for 3P launcher, no-op and we don't register the listener (below)
-            mRecentsWindowManager = null;
+            mRecentsSurfaceManager = null;
             mLauncher = null;
         }
 
@@ -135,7 +135,7 @@ public class SplitFromRunningTaskController {
                 .getDimensionPixelSize(R.dimen.split_placeholder_size);
         mSplitPlaceholderInset = mContext.getResources()
                 .getDimensionPixelSize(R.dimen.split_placeholder_inset);
-        if (mRecentsWindowManager == null && mLauncher == null) {
+        if (mRecentsSurfaceManager == null && mLauncher == null) {
             return;
         }
         mSplitSelectListenerCleanup = SystemUiProxy.INSTANCE.get(mContext).getSplitSelectListeners()
@@ -262,14 +262,14 @@ public class SplitFromRunningTaskController {
     public void resetState() {
         mTaskInfo = null;
         mAppIcon = null;
-        if (mRecentsWindowManager != null) {
+        if (mRecentsSurfaceManager != null) {
             if (enableRecentsWindowVisibleState()) {
-                mRecentsWindowManager.goToRecentsState(
+                mRecentsSurfaceManager.goToRecentsState(
                         RecentsState.HIDDEN,
                         /* animated= */ false,
                         /* listener= */ null);
             } else if (mShowingRecentsWindow) {
-                mRecentsWindowManager.hideRecentsWindow();
+                mRecentsSurfaceManager.hideRecentsSurface();
                 mShowingRecentsWindow = false;
             }
         }
@@ -297,14 +297,14 @@ public class SplitFromRunningTaskController {
                 @NonNull Runnable finishController) {
             mSplitSelectStateController.setInitialTaskSelect(mTaskInfo, mSplitPosition,
                     null, mLogEvent);
-            if (mRecentsWindowManager != null) {
+            if (mRecentsSurfaceManager != null) {
                 if (enableRecentsWindowVisibleState()) {
-                    mRecentsWindowManager.goToRecentsState(
+                    mRecentsSurfaceManager.goToRecentsState(
                             RecentsState.WINDOW_VISIBLE,
                             /* animated= */ false,
                             /* listener= */ null);
                 } else if (!mShowingRecentsWindow) {
-                    mRecentsWindowManager.showRecentsWindow(null);
+                    mRecentsSurfaceManager.showRecentsSurface(null);
                     mShowingRecentsWindow = true;
                 }
             }

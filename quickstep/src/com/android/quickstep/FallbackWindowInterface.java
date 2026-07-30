@@ -71,7 +71,7 @@ import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.views.RecentsView;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsWindowTracker;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
@@ -83,11 +83,11 @@ import java.util.function.Predicate;
 import javax.inject.Inject;
 
 /**
- * {@link BaseContainerInterface} for the {@link RecentsWindowManager}.
+ * {@link BaseContainerInterface} for the {@link RecentsSurfaceManager}.
  */
 @PerDisplaySingleton
 public final class FallbackWindowInterface extends
-        BaseContainerInterface<RecentsState, RecentsWindowManager> {
+        BaseContainerInterface<RecentsState, RecentsSurfaceManager> {
 
     private static final String TAG = "RecentsWindowInterface";
 
@@ -99,7 +99,7 @@ public final class FallbackWindowInterface extends
 
     @NonNull private RecentsState mTargetState = BACKGROUND_APP;
 
-    @Nullable private RecentsWindowManager mRecentsWindowManager = null;
+    @Nullable private RecentsSurfaceManager mRecentsSurfaceManager = null;
 
     @Nullable private MutableListenableRef<InputTransferToken> mHostInputTransferTokenRef;
 
@@ -142,14 +142,14 @@ public final class FallbackWindowInterface extends
 
     /** 6 */
     @Override
-    public AnimationFactory<RecentsState, RecentsWindowManager> prepareRecentsUI(
+    public AnimationFactory<RecentsState, RecentsSurfaceManager> prepareRecentsUI(
             boolean activityVisible, Consumer<AnimatorControllerWithResistance> callback) {
         notifyRecentsOfOrientation();
         DefaultAnimationFactory factory =
                 new DefaultAnimationFactory(callback) {
                     @Override
-                    protected void createBackgroundToOverviewAnim(RecentsWindowManager container,
-                            PendingAnimation pa) {
+                    protected void createBackgroundToOverviewAnim(
+                            RecentsSurfaceManager container, PendingAnimation pa) {
                         super.createBackgroundToOverviewAnim(container, pa);
                         if (container.getDepthController() == null) {
                             return;
@@ -169,7 +169,7 @@ public final class FallbackWindowInterface extends
     }
 
     @Override
-    public ContextInitListener<RecentsWindowManager> createActivityInitListener(
+    public ContextInitListener<RecentsSurfaceManager> createActivityInitListener(
             Predicate<Boolean> onInitListener) {
         return new ContextInitListener<>(
                 (activity, alreadyOnHome) -> onInitListener.test(alreadyOnHome),
@@ -178,14 +178,15 @@ public final class FallbackWindowInterface extends
 
     @Nullable
     @Override
-    public RecentsWindowManager getCreatedContainer() {
-        return mRecentsWindowManager;
+    public RecentsSurfaceManager getCreatedContainer() {
+        return mRecentsSurfaceManager;
     }
 
 
     @Override
     public TaskbarInteractor getTaskbarInteractor() {
-        return mRecentsWindowManager == null ? null : mRecentsWindowManager.getTaskbarInteractor();
+        return mRecentsSurfaceManager == null
+                ? null : mRecentsSurfaceManager.getTaskbarInteractor();
     }
 
     @Override
@@ -197,10 +198,10 @@ public final class FallbackWindowInterface extends
     @Nullable
     @Override
     public <T extends RecentsView<?, ?>> T getVisibleRecentsView() {
-        if (mRecentsWindowManager == null || !mRecentsWindowManager.isStarted()) {
+        if (mRecentsSurfaceManager == null || !mRecentsSurfaceManager.isStarted()) {
             return null;
         }
-        return mRecentsWindowManager.getOverviewPanel();
+        return mRecentsSurfaceManager.getOverviewPanel();
     }
 
     @Override
@@ -209,15 +210,15 @@ public final class FallbackWindowInterface extends
     }
 
     @Override
-    protected int getOverviewScrimColorForState(RecentsWindowManager container,
-            RecentsState state) {
+    protected int getOverviewScrimColorForState(RecentsSurfaceManager container,
+                                                RecentsState state) {
         return state.getScrimColor(container.asContext());
     }
 
     @Override
     public void onExitOverview(Runnable exitRunnable) {
-        final StateManager<RecentsState, RecentsWindowManager> stateManager =
-                mRecentsWindowManager != null ? mRecentsWindowManager.getStateManager() : null;
+        final StateManager<RecentsState, RecentsSurfaceManager> stateManager =
+                mRecentsSurfaceManager != null ? mRecentsSurfaceManager.getStateManager() : null;
         if (stateManager == null || stateManager.getState() == HIDDEN) {
             exitRunnable.run();
             notifyRecentsOfOrientation();
@@ -240,10 +241,10 @@ public final class FallbackWindowInterface extends
 
     @Override
     public void onLaunchTaskFailed() {
-        if (mRecentsWindowManager == null) {
+        if (mRecentsSurfaceManager == null) {
             return;
         }
-        mRecentsWindowManager.getStateManager().goToState(DEFAULT);
+        mRecentsSurfaceManager.getStateManager().goToState(DEFAULT);
     }
 
     @Override
@@ -280,11 +281,11 @@ public final class FallbackWindowInterface extends
 
     @Override
     @Nullable
-    public DepthController<RecentsState, RecentsWindowManager> getDepthController() {
-        if (mRecentsWindowManager == null) {
+    public DepthController<RecentsState, RecentsSurfaceManager> getDepthController() {
+        if (mRecentsSurfaceManager == null) {
             return null;
         }
-        return mRecentsWindowManager.getDepthController();
+        return mRecentsSurfaceManager.getDepthController();
     }
 
     @Override
@@ -308,7 +309,7 @@ public final class FallbackWindowInterface extends
 
     @Override
     public boolean shouldHandleBackGesture() {
-        return mRecentsWindowManager != null && mRecentsWindowManager.isStarted();
+        return mRecentsSurfaceManager != null && mRecentsSurfaceManager.isStarted();
     }
 
     public boolean isResumed() {
@@ -316,27 +317,27 @@ public final class FallbackWindowInterface extends
     }
 
     public boolean isStarted() {
-        return mRecentsWindowManager != null && mRecentsWindowManager.isStarted();
+        return mRecentsSurfaceManager != null && mRecentsSurfaceManager.isStarted();
     }
 
-    public void setRecentsWindowManager(@Nullable RecentsWindowManager recentsWindowManager) {
-        mRecentsWindowManager = recentsWindowManager;
+    public void setRecentsSurfaceManager(@Nullable RecentsSurfaceManager recentsSurfaceManager) {
+        mRecentsSurfaceManager = recentsSurfaceManager;
     }
 
     @Nullable
     public SurfaceControl getOverviewOverlay() {
-        if (mRecentsWindowManager == null) {
+        if (mRecentsSurfaceManager == null) {
             return null;
         }
-        return mRecentsWindowManager.getOverviewOverlay();
+        return mRecentsSurfaceManager.getOverviewOverlay();
     }
 
     private void notifyRecentsOfOrientation() {
-        if (mRecentsWindowManager == null) {
+        if (mRecentsSurfaceManager == null) {
             return;
         }
         // reset layout on swipe to home
-        ((RecentsView) mRecentsWindowManager.getOverviewPanel()).reapplyActiveRotation();
+        ((RecentsView) mRecentsSurfaceManager.getOverviewPanel()).reapplyActiveRotation();
     }
 
     /**
@@ -349,10 +350,10 @@ public final class FallbackWindowInterface extends
 
     public void switchRunningTaskViewToScreenshot(
             HashMap<Integer, ThumbnailData> thumbnailDatas, Runnable runnable) {
-        if (mRecentsWindowManager == null) {
+        if (mRecentsSurfaceManager == null) {
             return;
         }
-        RecentsView recentsView = mRecentsWindowManager.getOverviewPanel();
+        RecentsView recentsView = mRecentsSurfaceManager.getOverviewPanel();
         if (recentsView == null) {
             if (runnable != null) {
                 runnable.run();
@@ -425,7 +426,7 @@ public final class FallbackWindowInterface extends
      * todo: move new factory into BaseContainerInterface and cleanup.
      */
 
-    class DefaultAnimationFactory implements AnimationFactory<RecentsState, RecentsWindowManager> {
+    class DefaultAnimationFactory implements AnimationFactory<RecentsState, RecentsSurfaceManager> {
 
         private final RecentsState mStartState;
         private final Consumer<AnimatorControllerWithResistance> mCallback;
@@ -436,16 +437,16 @@ public final class FallbackWindowInterface extends
         DefaultAnimationFactory(Consumer<AnimatorControllerWithResistance> callback) {
             mCallback = callback;
 
-            mStartState = mRecentsWindowManager.getStateManager().getState();
+            mStartState = mRecentsSurfaceManager.getStateManager().getState();
         }
 
         protected void initBackgroundStateUI() {
             RecentsState resetState = mStartState;
             if (mStartState.shouldDisableRestore()) {
-                resetState = mRecentsWindowManager.getStateManager().getRestState();
+                resetState = mRecentsSurfaceManager.getStateManager().getRestState();
             }
-            mRecentsWindowManager.getStateManager().setRestState(resetState);
-            mRecentsWindowManager.getStateManager().goToState(mBackgroundState, false);
+            mRecentsSurfaceManager.getStateManager().setRestState(resetState);
+            mRecentsSurfaceManager.getStateManager().goToState(mBackgroundState, false);
             onInitBackgroundStateUI();
         }
 
@@ -453,25 +454,25 @@ public final class FallbackWindowInterface extends
         public void createContainerInterface(
                 long transitionLength, boolean runningOverHome, boolean isTrackpad) {
             PendingAnimation pa = new PendingAnimation(transitionLength * 2);
-            createBackgroundToOverviewAnim(mRecentsWindowManager, pa);
+            createBackgroundToOverviewAnim(mRecentsSurfaceManager, pa);
             AnimatorPlaybackController controller = pa.createPlaybackController();
-            mRecentsWindowManager.getStateManager().setCurrentUserControlledAnimation(controller);
+            mRecentsSurfaceManager.getStateManager().setCurrentUserControlledAnimation(controller);
 
             // Since we are changing the start position of the UI, reapply the state, at the end
             controller.setEndAction(() -> {
-                mRecentsWindowManager.getStateManager().goToState(
+                mRecentsSurfaceManager.getStateManager().goToState(
                         controller.getInterpolatedProgress() > 0.5 ? mTargetState
                                 : mBackgroundState,
                         /* animated= */ false);
             });
 
-            RecentsView recentsView = mRecentsWindowManager.getOverviewPanel();
+            RecentsView recentsView = mRecentsSurfaceManager.getOverviewPanel();
             AnimatorControllerWithResistance controllerWithResistance =
                     AnimatorControllerWithResistance.createForRecents(
                             controller,
-                            mRecentsWindowManager,
+                            mRecentsSurfaceManager,
                             recentsView.getPagedViewOrientedState(),
-                            mRecentsWindowManager.getDeviceProfile(),
+                            mRecentsSurfaceManager.getDeviceProfile(),
                             recentsView,
                             RECENTS_SCALE_PROPERTY,
                             recentsView,
@@ -483,15 +484,15 @@ public final class FallbackWindowInterface extends
             // Creating the activity controller animation sometimes reapplies the launcher state
             // (because we set the animation as the current state animation), so we reapply the
             // attached state here as well to ensure recents is shown/hidden appropriately.
-            if (DisplayController.getNavigationMode(mRecentsWindowManager)
+            if (DisplayController.getNavigationMode(mRecentsSurfaceManager)
                     == NavigationMode.NO_BUTTON) {
                 setRecentsAttachedToAppWindow(mIsAttachedToWindow, false, false);
             }
         }
 
         @Override
-        public RecentsWindowManager getContainer() {
-            return mRecentsWindowManager;
+        public RecentsSurfaceManager getContainer() {
+            return mRecentsSurfaceManager;
         }
 
         @Override
@@ -517,7 +518,7 @@ public final class FallbackWindowInterface extends
             mTargetState = stateFromGestureEndTarget(endTarget);
         }
 
-        protected void createBackgroundToOverviewAnim(RecentsWindowManager container,
+        protected void createBackgroundToOverviewAnim(RecentsSurfaceManager container,
                                                       PendingAnimation pa) {
             //  Scale down recents from being full screen to being in overview.
             RecentsView recentsView = container.getOverviewPanel();

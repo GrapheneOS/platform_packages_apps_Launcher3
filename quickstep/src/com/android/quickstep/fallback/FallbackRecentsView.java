@@ -57,7 +57,7 @@ import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskContainer;
 import com.android.quickstep.views.TaskView;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 
@@ -90,7 +90,7 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
                 desktopRecentsTransitionController,
                 surfaceTransactionApplier,
                 emptyRecentsMessageView);
-        if (mContainer instanceof RecentsWindowManager) {
+        if (mContainer instanceof RecentsSurfaceManager) {
             // These will be set during the state transition to DEFAULT
             return;
         }
@@ -338,9 +338,9 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
 
     @Override
     public boolean canLaunchFullscreenTask() {
-        // On external displays, the container is RecentsWindowManager and its state can be stale.
+        // On external displays, the container is RecentsSurfaceManager and its state can be stale.
         // Query `isSplitSelectionActive` directly for the current split selection status.
-        if (mContainer instanceof RecentsWindowManager) {
+        if (mContainer instanceof RecentsSurfaceManager) {
             return !isSplitSelectionActive();
         }
         return !mContainer.isInState(OVERVIEW_SPLIT_SELECT);

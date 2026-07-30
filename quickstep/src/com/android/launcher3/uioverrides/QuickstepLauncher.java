@@ -227,7 +227,7 @@ import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.animation.back.FlingOnBackAnimationCallback;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
@@ -998,11 +998,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                             DEFAULT_DISPLAY);
             if (defaultDisplayContainerInterface != null
                     && defaultDisplayContainerInterface.getCreatedContainer()
-                    instanceof RecentsWindowManager recentsWindowManager) {
+                    instanceof RecentsSurfaceManager recentsSurfaceManager) {
                 // Forcibly reset state so the recents surface doesn't get stuck in background app
                 // state
-                recentsWindowManager.getStateManager().moveToRestState(
-                        /* isAnimated= */ recentsWindowManager.isStarted());
+                recentsSurfaceManager.getStateManager().moveToRestState(
+                        /* isAnimated= */ recentsSurfaceManager.isStarted());
             }
         }
     }

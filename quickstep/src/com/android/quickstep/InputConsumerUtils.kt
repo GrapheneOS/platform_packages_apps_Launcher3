@@ -50,7 +50,7 @@ import com.android.quickstep.util.ActiveGestureLog.CompoundString
 import com.android.quickstep.util.ActiveGestureProtoLogProxy
 import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.views.RecentsViewContainer
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.system.InputChannelCompat
 import com.android.systemui.shared.system.InputMonitorCompat
 import com.android.wm.shell.Flags
@@ -852,7 +852,7 @@ object InputConsumerUtils {
                 (taskbarManager.getTaskbarForDisplay(event.displayId)?.isTaskbarStashed == true))
         val disableHorizontalSwipe =
             deviceState.isInExclusionRegion(event) &&
-                (containerInterface.getCreatedContainer() !is RecentsWindowManager || !isHomeTask)
+                (containerInterface.getCreatedContainer() !is RecentsSurfaceManager || !isHomeTask)
         return OtherActivityInputConsumer(
             /* base= */ context,
             deviceState,
