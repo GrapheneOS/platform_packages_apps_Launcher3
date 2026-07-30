@@ -40,10 +40,7 @@ constructor(
     @LightweightBackground(priority = UI) private val executor: LooperExecutor,
 ) : InputManager.InputDeviceListener {
 
-    private val inputManager =
-        ctx.getSystemService(InputManager::class.java)!!.also {
-            it.registerInputDeviceListener(this, executor.handler)
-        }
+    private val inputManager = ctx.getSystemService(InputManager::class.java)!!
 
     private val connectedDevices =
         IntSet.wrap(inputManager.inputDeviceIds.filter(this::isTrackpadDevice))
@@ -52,6 +49,7 @@ constructor(
     val connected = _isConnected.asListenable()
 
     init {
+        inputManager.registerInputDeviceListener(this, executor.handler)
         lifecycle.addCloseable(executor) { inputManager.unregisterInputDeviceListener(this) }
     }
 
