@@ -166,6 +166,16 @@ flag {
 }
 
 flag {
+    name: "enable_enforce_main_thread_recents"
+    namespace: "launcher_overview"
+    description: "Enforces main-thread creation and resolution of RecentsWindowManager and WindowContext"
+    bug: "528383288"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_four_finger_quick_switch"
     namespace: "launcher_overview"
     description: "Enables 4-finger quick switch gesture on desktop touchpad."
