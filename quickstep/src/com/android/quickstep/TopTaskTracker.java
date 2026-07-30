@@ -45,6 +45,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.taskbar.bubbles.BubbleHelper;
 import com.android.launcher3.util.DaggerSingletonObject;
@@ -106,11 +107,13 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
     private final Context mContext;
     private final DesktopVisibilityController mDesktopVisibilityController;
     private final DesktopState mDesktopState;
+    private final DisplayController mDisplayController;
 
     @Inject
     public TopTaskTracker(@ApplicationContext Context context, DaggerSingletonTracker tracker,
             SystemUiProxy systemUiProxy, DesktopVisibilityController desktopVisibilityController,
-            DesktopState desktopState) {
+            DesktopState desktopState,
+            DisplayController displayController) {
         if (!enableShellTopTaskTracking()) {
             mMainStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_MAIN;
             mSideStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_SIDE;
@@ -125,6 +128,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         mContext = context;
         mDesktopVisibilityController = desktopVisibilityController;
         mDesktopState = desktopState;
+        mDisplayController = displayController;
     }
 
     @Override
@@ -432,6 +436,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
     private boolean isOnHomeAsDefaultDesk(TaskInfo topTask, int displayId) {
         return isHomeTask(topTask)
                 && mDesktopState.shouldShowHomeBehindDesktop(displayId)
+                && mDisplayController.getInfoForDisplay(displayId).isInDesktopFirstMode()
                 && enableHomeAsDefaultDeskForRecents();
     }
 
