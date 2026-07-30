@@ -109,7 +109,7 @@
     <string name="disable_app_lock" msgid="2252606435270354961">"Noņemt lietotņu bloķēšanu"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Iestatījumi"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Pievienot uzdevumu joslai"</string>
-    <string name="remove_from_taskbar" msgid="5817026706030273018">"Noņemt no uzdevumu joslas"</string>
+    <string name="remove_from_taskbar" msgid="5817026706030273018">"Noņemt no uzd. joslas"</string>
     <string name="no_room_in_taskbar" msgid="6885243748717395469">"Uzdevumu joslā nav vietas."</string>
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"Lietotne ir pievienota uzdevumu joslai"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"Lietotne ir noņemta no uzdevumu joslas"</string>
