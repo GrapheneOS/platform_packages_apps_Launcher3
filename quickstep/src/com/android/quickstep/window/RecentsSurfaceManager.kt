@@ -107,13 +107,13 @@ import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.ScrimView
 import com.android.quickstep.BaseContainerInterface
-import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsAnimationCallbacks
 import com.android.quickstep.RecentsAnimationCallbacks.RecentsAnimationListener
 import com.android.quickstep.RecentsAnimationController
 import com.android.quickstep.RecentsAnimationTargets
 import com.android.quickstep.RecentsModel
+import com.android.quickstep.RecentsSurfaceInterface
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.fallback.FallbackRecentsStateController
@@ -163,7 +163,7 @@ class RecentsSurfaceManager
 @Inject
 constructor(
     @WindowContext private val windowContext: Context,
-    private val fallbackWindowInterface: FallbackWindowInterface,
+    private val recentsSurfaceInterface: RecentsSurfaceInterface,
     private val recentsWindowTracker: RecentsWindowTracker,
     wallpaperColorHints: WallpaperColorHints,
     private val systemUiProxy: SystemUiProxy,
@@ -322,7 +322,7 @@ constructor(
                 )
                     return
                 // The state will be cleaned up by RecentsAnimationCallbacks.onTasksAppeared
-                if (fallbackWindowInterface.isInLiveTileMode) return
+                if (recentsSurfaceInterface.isInLiveTileMode) return
                 // The state will be cleaned up by the task launch callbacks
                 if (recentsView?.hasOngoingTaskViewLaunch() == true) return
                 if (!isStarted) return
@@ -416,7 +416,7 @@ constructor(
         }
 
     init {
-        fallbackWindowInterface.setRecentsSurfaceManager(this)
+        recentsSurfaceInterface.setRecentsSurfaceManager(this)
         if (
             DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue &&
                 displayId != DEFAULT_DISPLAY &&
@@ -535,7 +535,7 @@ constructor(
         splitSelectStateController.onDestroy()
         displayChangesSafeCloseable?.close()
         displayChangesSafeCloseable = null
-        fallbackWindowInterface.setRecentsSurfaceManager(null)
+        recentsSurfaceInterface.setRecentsSurfaceManager(null)
         recentsView?.post { requestInputFocus(focused = false) }
         uiExecutor.execute {
             onViewDestroyed()
@@ -565,7 +565,7 @@ constructor(
                 (displayId != DEFAULT_DISPLAY || is1PLauncher())
         ) {
             hostTokenChangeListener =
-                fallbackWindowInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
+                recentsSurfaceInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
                     if (surfaceControlViewHost != null) {
                         if (currentHostToken == it) return@forEach
                         if (isShowing()) {
@@ -740,7 +740,7 @@ constructor(
     }
 
     private fun updateDisallowBack() {
-        fallbackWindowInterface.updateDisallowBack()
+        recentsSurfaceInterface.updateDisallowBack()
     }
 
     private fun onDisplayInfoChanged() {
@@ -999,7 +999,7 @@ constructor(
     override fun getBackgroundAppState() = BACKGROUND_APP
 
     override fun <T : BaseContainerInterface<*, *>?> getContainerInterface() =
-        fallbackWindowInterface as T
+        recentsSurfaceInterface as T
 
     override fun <T : View?> getOverviewPanel() = recentsView as T
 

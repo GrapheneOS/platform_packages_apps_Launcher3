@@ -44,11 +44,11 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
-class FallbackWindowInterfaceTestCase :
+class RecentsSurfaceInterfaceTestCase :
     BaseContainerInterfaceTestCase<
         RecentsState,
         RecentsSurfaceManager,
-        FallbackWindowInterface,
+        RecentsSurfaceInterface,
         RecentsWindowTracker,
     >() {
 
@@ -63,7 +63,7 @@ class FallbackWindowInterfaceTestCase :
     private val secondaryDisplayContainerInterface = createContainerInterface(displayId = 1)
 
     override fun createContainerInterface(displayId: Int) =
-        FallbackWindowInterface(
+        RecentsSurfaceInterface(
             mockRecentsWindowTracker,
             mockTaskAnimationManager,
             launcherActivityTracker,

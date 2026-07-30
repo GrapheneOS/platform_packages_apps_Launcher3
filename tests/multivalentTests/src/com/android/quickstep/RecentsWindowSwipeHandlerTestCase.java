@@ -36,7 +36,7 @@ public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase
         RecentsSurfaceManager,
         FallbackWindowRecentsView,
         RecentsWindowSwipeHandler,
-        FallbackWindowInterface> {
+        RecentsSurfaceInterface> {
 
     @Mock private FallbackWindowRecentsView mRecentsView;
     @Mock private RecentsSurfaceManager mRecentsSurfaceManager;

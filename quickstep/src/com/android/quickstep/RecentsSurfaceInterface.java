@@ -86,10 +86,10 @@ import javax.inject.Inject;
  * {@link BaseContainerInterface} for the {@link RecentsSurfaceManager}.
  */
 @PerDisplaySingleton
-public final class FallbackWindowInterface extends
+public final class RecentsSurfaceInterface extends
         BaseContainerInterface<RecentsState, RecentsSurfaceManager> {
 
-    private static final String TAG = "RecentsWindowInterface";
+    private static final String TAG = "RecentsSurfaceInterface";
 
     @NonNull private final ActivityTracker<BaseActivity> mLauncherActivityTracker;
     private final PerDisplayCleanupTask mCleanupTask;
@@ -104,7 +104,7 @@ public final class FallbackWindowInterface extends
     @Nullable private MutableListenableRef<InputTransferToken> mHostInputTransferTokenRef;
 
     @Inject
-    public FallbackWindowInterface(
+    public RecentsSurfaceInterface(
             @NonNull RecentsWindowTracker recentsWindowTracker,
             @NonNull TaskAnimationManager taskAnimationManager,
             @NonNull ActivityTracker<Launcher> launcherActivityTracker,

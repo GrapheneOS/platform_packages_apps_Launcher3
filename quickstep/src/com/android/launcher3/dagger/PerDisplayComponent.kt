@@ -21,8 +21,8 @@ import android.view.Display
 import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.ContextTracker.ActivityTracker
-import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.RecentsAnimationDeviceState
+import com.android.quickstep.RecentsSurfaceInterface
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.util.WidgetPickerTracker
@@ -51,7 +51,7 @@ interface PerDisplayComponent {
     val recentsWindowTracker: RecentsWindowTracker
     val widgetPickerTracker: WidgetPickerTracker
     val secondaryDisplayLauncherTracker: ActivityTracker<SecondaryDisplayLauncher>
-    val fallbackWindowInterface: FallbackWindowInterface
+    val recentsSurfaceInterface: RecentsSurfaceInterface
 
     @WindowContext fun getWindowContext(): Context
 

@@ -778,7 +778,7 @@ public class TouchInteractionHandler extends ContextWrapper {
     public AbsSwipeUpHandler.Factory getSwipeUpHandlerFactory(int displayId) {
         BaseContainerInterface<?, ?> containerInterface =
                 mOverviewComponentObserver.get().getContainerInterface(displayId);
-        if (containerInterface instanceof FallbackWindowInterface) {
+        if (containerInterface instanceof RecentsSurfaceInterface) {
             return mRecentsWindowSwipeHandlerFactory;
         } else if (containerInterface instanceof LauncherActivityInterface) {
             return mLauncherSwipeHandlerFactory;

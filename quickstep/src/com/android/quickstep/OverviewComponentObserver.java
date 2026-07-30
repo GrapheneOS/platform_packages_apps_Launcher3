@@ -87,7 +87,7 @@ public final class OverviewComponentObserver {
     private final SimpleBroadcastReceiver mOtherHomeAppUpdateReceiver;
 
     private final PerDisplayRepository<RecentsSurfaceManager> mRecentsSurfaceManagerRepository;
-    private final PerDisplayRepository<FallbackWindowInterface> mFallbackWindowInterfaceRepository;
+    private final PerDisplayRepository<RecentsSurfaceInterface> mRecentsSurfaceInterfaceRepository;
     private final LauncherActivityInterface mLauncherActivityInterface;
     private final FallbackActivityInterface mFallbackActivityInterface;
     private final LooperExecutor mMainExecutor;
@@ -114,7 +114,7 @@ public final class OverviewComponentObserver {
     public OverviewComponentObserver(
             @ApplicationContext Context context,
             PerDisplayRepository<RecentsSurfaceManager> recentsSurfaceManagerRepository,
-            PerDisplayRepository<FallbackWindowInterface> fallbackWindowInterfaceRepository,
+            PerDisplayRepository<RecentsSurfaceInterface> recentsSurfaceInterfaceRepository,
             LauncherActivityInterface launcherActivityInterface,
             FallbackActivityInterface fallbackActivityInterface,
             DaggerSingletonTracker lifecycleTracker,
@@ -126,7 +126,7 @@ public final class OverviewComponentObserver {
         mOtherHomeAppUpdateReceiver =
                 new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
         mRecentsSurfaceManagerRepository = recentsSurfaceManagerRepository;
-        mFallbackWindowInterfaceRepository = fallbackWindowInterfaceRepository;
+        mRecentsSurfaceInterfaceRepository = recentsSurfaceInterfaceRepository;
         mLauncherActivityInterface = launcherActivityInterface;
         mFallbackActivityInterface = fallbackActivityInterface;
         // Set up primary intents
@@ -381,12 +381,12 @@ public final class OverviewComponentObserver {
                 } else {
                     // If we are on a background thread, we must not trigger creation of
                     // RecentsSurfaceManager as it must be created on the main thread.
-                    // We use FallbackWindowInterface to get the created container without
+                    // We use RecentsSurfaceInterface to get the created container without
                     // triggering creation.
-                    FallbackWindowInterface fallbackWindowInterface =
-                            mFallbackWindowInterfaceRepository.get(displayId);
-                    recentsSurfaceManager = fallbackWindowInterface != null
-                            ? fallbackWindowInterface.getCreatedContainer() : null;
+                    RecentsSurfaceInterface recentsSurfaceInterface =
+                            mRecentsSurfaceInterfaceRepository.get(displayId);
+                    recentsSurfaceManager = recentsSurfaceInterface != null
+                            ? recentsSurfaceInterface.getCreatedContainer() : null;
                 }
             } else {
                 recentsSurfaceManager = mMainExecutor.executeSynchronously(() ->
