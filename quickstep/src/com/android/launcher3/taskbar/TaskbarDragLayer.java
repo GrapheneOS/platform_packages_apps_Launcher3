@@ -316,4 +316,17 @@ public class TaskbarDragLayer extends BaseDragLayer<TaskbarActivityContext> {
         mBackgroundRenderer.setBackgroundHorizontalInsets(insetPercentage);
         invalidate();
     }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (!hasWindowFocus) {
+            return;
+        }
+        if (isInTouchMode()) {
+            requestFocusFromTouch();
+        } else {
+            restoreDefaultFocus();
+        }
+    }
 }
