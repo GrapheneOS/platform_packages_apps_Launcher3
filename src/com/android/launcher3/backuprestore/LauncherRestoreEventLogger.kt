@@ -54,6 +54,7 @@ constructor(
         RestoreError.INVALID_CUSTOM_WIDGET_ID,
         RestoreError.BLANK_ICON_REGRESSION,
         RestoreError.WIDGET_ID_MAP_LATE,
+        RestoreError.WIDGET_ID_MAP_DUPLICATE,
         RestoreError.RESTORE_DB_ERROR,
         RestoreError.DISABLED_WIDGET,
         RestoreError.ZOMBIE_WIDGET,
@@ -84,6 +85,7 @@ constructor(
             const val INVALID_CUSTOM_WIDGET_ID = "invalid_custom_widget_id"
             const val BLANK_ICON_REGRESSION = "blank_icon_regression"
             const val WIDGET_ID_MAP_LATE = "widget_id_map_late"
+            const val WIDGET_ID_MAP_DUPLICATE = "widget_id_map_duplicate"
             const val RESTORE_DB_ERROR = "restore_db_error"
             const val DISABLED_WIDGET = "disabled_widget"
             const val ZOMBIE_WIDGET = "zombie_widget"

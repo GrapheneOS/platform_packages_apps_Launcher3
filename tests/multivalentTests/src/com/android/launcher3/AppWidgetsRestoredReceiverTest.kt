@@ -107,6 +107,26 @@ class AppWidgetsRestoredReceiverTest {
     }
 
     @Test
+    fun `When broadcast has duplicate widget ids it logs a generic restore error`() {
+        // Given
+        val oldIds = intArrayOf(7, 11, 14, 12, 11, 10, 7, 14)
+        val newIds = intArrayOf(7, 8, 9, 10, 11, 12, 13, 14)
+        val intent =
+            Intent().apply {
+                action = ACTION_APPWIDGET_HOST_RESTORED
+                putExtra(EXTRA_APPWIDGET_OLD_IDS, oldIds)
+                putExtra(EXTRA_APPWIDGET_IDS, newIds)
+                putExtra(EXTRA_HOST_ID, APPWIDGET_HOST_ID)
+            }
+
+        // When
+        receiverUnderTest.onReceive(mSandboxContext, intent)
+
+        // Then
+        verify(mRestoreEventLogger).logGenericRestoreError(RestoreError.WIDGET_ID_MAP_DUPLICATE)
+    }
+
+    @Test
     fun `AppWidgetsRestoredReceiver does not set widget ids when Intent action is invalid`() {
         // Given
         val oldIds = intArrayOf(1, 2, 10)
