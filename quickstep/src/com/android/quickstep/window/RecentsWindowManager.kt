@@ -68,6 +68,7 @@ import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory
 import com.android.launcher3.LauncherRootView
 import com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview
 import com.android.launcher3.OverviewFlags.enableRecentsWindowBlur
+import com.android.launcher3.OverviewFlags.reparentOverviewOverlayOnHomeTaskOverlay
 import com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_DURATION
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_PRE_DELAY
@@ -631,13 +632,17 @@ constructor(
         Transaction().apply {
             reparent(recentsWindowSurface, overviewOverlay)
             show(recentsWindowSurface)
-            val homeTaskOverlay = getHomeTaskOverlay()
-            if (homeTaskOverlay != null) {
-                // Use an arbitrarily large z-order since the home task can have multiple children
-                setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000)
-            } else {
-                // Use largest possible z-order to make sure it's on top in DefaultTaskDisplayArea
-                setLayer(overviewOverlay, Integer.MAX_VALUE)
+            if (!reparentOverviewOverlayOnHomeTaskOverlay()) {
+                val homeTaskOverlay = getHomeTaskOverlay()
+                if (homeTaskOverlay != null) {
+                    // Use an arbitrarily large z-order since the home task can have multiple
+                    // children
+                    setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000)
+                } else {
+                    // Use largest possible z-order to make sure it's on top in
+                    // DefaultTaskDisplayArea
+                    setLayer(overviewOverlay, Integer.MAX_VALUE)
+                }
             }
             apply(true)
         }
