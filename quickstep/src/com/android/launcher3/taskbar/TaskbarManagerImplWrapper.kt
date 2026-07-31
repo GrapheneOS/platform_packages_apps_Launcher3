@@ -42,8 +42,12 @@ import javax.inject.Provider
  */
 @ThreadSafe
 @SysUIConnectionSingleton
-class TaskbarManagerImplWrapper @Inject constructor(implProvider: Provider<TaskbarManagerImpl>) :
-    TaskbarManager {
+class TaskbarManagerImplWrapper
+@Inject
+constructor(
+    implProvider: Provider<TaskbarManagerImpl>,
+    private val interactorFactory: TaskbarRecentsViewContainerInteractor.Factory,
+) : TaskbarManager {
 
     private lateinit var impl: TaskbarManagerImpl
 
@@ -58,15 +62,17 @@ class TaskbarManagerImplWrapper @Inject constructor(implProvider: Provider<Taskb
     override fun setActivity(activity: StatefulActivity<*>) {
         getTaskbarUiThread().execute {
             impl.setActivityInteractor(
-                if (activity is QuickstepLauncher) LauncherInteractor(activity)
-                else ActivityInteractor(activity)
+                if (activity is QuickstepLauncher) LauncherInteractor(activity, interactorFactory)
+                else ActivityInteractor(activity, interactorFactory)
             )
         }
     }
 
     override fun setRecentsViewContainer(recentsViewContainer: RecentsViewContainer) {
         getTaskbarUiThread().execute {
-            impl.setRecentsViewContainerInteractor(recentsViewContainer)
+            impl.setRecentsViewContainerInteractor(
+                interactorFactory.create(displayId = null, recentsViewContainer)
+            )
         }
     }
 

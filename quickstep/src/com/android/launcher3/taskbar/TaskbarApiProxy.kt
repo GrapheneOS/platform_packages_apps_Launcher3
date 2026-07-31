@@ -72,6 +72,13 @@ class TaskbarApiProxy(private val taskbarActivityContext: TaskbarActivityContext
         getTaskbarUiThread().execute { taskbarActivityContext.onUnstashTaskbar(fromHoverEvent) }
     }
 
+    @AnyThread
+    fun clearDesktopTaskbarPreHoverUnstashState() {
+        getTaskbarUiThread().execute {
+            taskbarActivityContext.onClearDesktopTaskbarPreHoverUnstashState()
+        }
+    }
+
     /** Called on ACTION_DOWN. */
     @AnyThread
     fun onTransitionActionDown() {

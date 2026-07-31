@@ -18,9 +18,11 @@ package com.android.quickstep.split
 
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.util.DaggerSingletonObject
 import com.android.quickstep.TopTaskTracker
 import com.android.quickstep.util.GroupTask
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,10 +37,18 @@ class SplitScreenUtilsTest {
     private val mockTopTaskTracker = mock<TopTaskTracker>()
     private val mockGroupTask = mock<GroupTask>()
 
+    private var originalTopTaskTrackerInstance: DaggerSingletonObject<TopTaskTracker>? = null
+
     @Before
     fun setup() {
+        originalTopTaskTrackerInstance = TopTaskTracker.INSTANCE
         TopTaskTracker.INSTANCE = mock { on { get(mockContext) } doReturn mockTopTaskTracker }
         whenever(mockGroupTask.displayId).thenReturn(0)
+    }
+
+    @After
+    fun tearDown() {
+        originalTopTaskTrackerInstance?.let { TopTaskTracker.INSTANCE = it }
     }
 
     @Test

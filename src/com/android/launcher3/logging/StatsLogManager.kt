@@ -808,6 +808,8 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_ATTEMPT(2917),
         @UiEvent(doc = "Result of a user attempt to create a new folder on the home screen")
         LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_RESULT(2918),
+        @UiEvent(doc = "Contextual Search invocation was attempted over the biometric prompt")
+        LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_BIOMETRIC_PROMPT(2919),
         // ADD MORE
     }
 

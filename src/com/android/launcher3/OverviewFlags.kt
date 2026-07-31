@@ -60,4 +60,12 @@ object OverviewFlags {
 
     @JvmStatic
     fun skipRecentsResetForStateAnimationCancel() = Flags.skipRecentsResetForStateAnimationCancel()
+
+    @JvmStatic fun enableEnforceMainThreadRecents() = Flags.enableEnforceMainThreadRecents()
+
+    @JvmStatic fun enableDesktopFourFingerQuickSwitch() = Flags.enableDesktopFourFingerQuickSwitch()
+
+    @JvmStatic
+    fun reparentOverviewOverlayOnHomeTaskOverlay() =
+        Flags.reparentOverviewOverlayOnHomeTaskOverlay()
 }

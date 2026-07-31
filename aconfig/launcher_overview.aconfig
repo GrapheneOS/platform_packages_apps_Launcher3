@@ -164,3 +164,30 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_enforce_main_thread_recents"
+    namespace: "launcher_overview"
+    description: "Enforces main-thread creation and resolution of RecentsWindowManager and WindowContext"
+    bug: "528383288"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_desktop_four_finger_quick_switch"
+    namespace: "launcher_overview"
+    description: "Enables 4-finger quick switch gesture on desktop touchpad."
+    bug: "538469191"
+}
+
+flag {
+    name: "reparent_overview_overlay_on_home_task_overlay"
+    namespace: "launcher_overview"
+    description: "Reparent OverviewOverlayContaienr on HomeTaskOverlay"
+    bug: "538140791"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

@@ -27,6 +27,7 @@ import com.android.launcher3.Flags.FLAG_TRANSLATE_IMESWITCHER_3BUTTONS_WITH_BUBB
 import com.android.launcher3.R
 import com.android.launcher3.taskbar.NavbarButtonsViewController.ALPHA_INDEX_KEYGUARD_OR_DISABLE
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
@@ -36,6 +37,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE
@@ -43,6 +45,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISI
 import com.android.users.UserType
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,8 +74,16 @@ class NavbarButtonsViewControllerTest {
     @get:Rule(order = 4) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 5) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
-    private val navbarButtonsViewController by
-        taskbarUnitTestRule.delegate { it.navbarButtonsViewController }
+    @After
+    fun tearDown() {
+        // Idle the main looper to execute any queued runnables (e.g. state listeners
+        // registered by FallbackTaskbarUIController) to prevent UnExecutedRunnablesException.
+        MAIN_EXECUTOR.waitForIdleSync()
+    }
+
+    private val navbarButtonsViewController by taskbarUnitTestRule.delegate {
+        it.navbarButtonsViewController
+    }
     private val dragLayer by taskbarUnitTestRule.delegate { it.taskbarActivityContext.dragLayer }
 
     private val taskbarActivityContext by taskbarUnitTestRule.delegate { it.taskbarActivityContext }
@@ -273,7 +284,12 @@ class NavbarButtonsViewControllerTest {
         }
         val imeBgAlpha =
             taskbarActivityContext.controllers.taskbarDragLayerController.imeBgTaskbar.value
-        assertThat(imeBgAlpha).isZero()
+        // Hide Taskbar background only if Taskbar is persistent, IME is docked, and IME draws
+        // its own navigation bar (config_imeDrawsImeNavBar is true). In environments where
+        // config_imeDrawsImeNavBar is false (like default Robolectric), the taskbar remains
+        // visible to draw the nav buttons, so alpha should be 1f.
+        val expectedAlpha = if (taskbarActivityContext.imeDrawsImeNavBar()) 0f else 1f
+        assertThat(imeBgAlpha).isEqualTo(expectedAlpha)
     }
 
     @Test

@@ -40,7 +40,7 @@ import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_OPEN;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_FULLSCREEN;
-import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
+import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR;
 import static com.android.launcher3.taskbar.TaskbarIconPositionLocator.createTaskbarIconLocator;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_SECONDARY_LAUNCHER_ON_CD;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO;
@@ -2705,7 +2705,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
         if (enableDesktopTaskbarInFullscreenMode() && isTaskbarShowingDesktopTasks()
                 && fromHoverEvent) {
-            setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR, true);
+            setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR, true);
         }
 
         boolean wasStashed = mControllers.taskbarStashController.isStashed();
@@ -2720,6 +2720,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             VibratorWrapper.INSTANCE.get(this).vibrateForTaskbarUnstash();
         }
         mControllers.taskbarEduTooltipController.hide();
+    }
+
+    /**
+     * Called when taskbar unstashing for hover events observed by `TaskbarUnstashInputConsumer`
+     * should be cancelled.
+     */
+    public void onClearDesktopTaskbarPreHoverUnstashState() {
+        if (enableDesktopTaskbarInFullscreenMode() && isTaskbarShowingDesktopTasks()) {
+            setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_PRE_HOVER_PINNED_TASKBAR, false);
+        }
     }
 
     public void openTaskbarAllApps() {

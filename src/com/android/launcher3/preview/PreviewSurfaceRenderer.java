@@ -30,6 +30,7 @@ import android.app.WallpaperColors;
 import android.appwidget.AppWidgetHost;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -54,6 +55,7 @@ import com.android.launcher3.graphics.GridCustomizationsProxy;
 import com.android.launcher3.preview.PreviewContext.PreviewAppComponent;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
+import com.android.launcher3.views.ShaderAnimView;
 import com.android.launcher3.widget.ColorsOverride;
 import com.android.launcher3.widget.LocalColorExtractor;
 
@@ -68,6 +70,7 @@ import java.util.concurrent.TimeUnit;
 public class PreviewSurfaceRenderer {
 
     public static final long FADE_IN_ANIMATION_DURATION = 200;
+    public static final long LOADER_HIDE_ANIMATION_DURATION = 300;
     public static final String KEY_HOST_TOKEN = "host_token";
     public static final String KEY_VIEW_WIDTH = "width";
     public static final String KEY_VIEW_HEIGHT = "height";
@@ -93,7 +96,6 @@ public class PreviewSurfaceRenderer {
     private final PreviewContext mPreviewContext;
     private final PreviewAppComponent mAppComponent;
 
-
     private SparseIntArray mPreviewColorOverride;
 
     @Nullable private Boolean mDarkMode;
@@ -101,10 +103,12 @@ public class PreviewSurfaceRenderer {
     private boolean mHideQsb;
 
     private final FrameLayout mViewRoot;
+    private final FrameLayout mContent;
+    private ShaderAnimView mShaderAnimView;
+
     private final IBinder mHostToken;
     private final int mWidth;
     private final int mHeight;
-    private final boolean mSkipAnimations;
     private final int mDisplayId;
     private final WallpaperColors mWallpaperColors;
     private final RunnableList mLifeCycleTracker;
@@ -134,7 +138,6 @@ public class PreviewSurfaceRenderer {
         mHostToken = bundle.getBinder(KEY_HOST_TOKEN);
         mWidth = bundle.getInt(KEY_VIEW_WIDTH);
         mHeight = bundle.getInt(KEY_VIEW_HEIGHT);
-        mSkipAnimations = skipAnimations;
         mDisplayId = bundle.getInt(KEY_DISPLAY_ID);
         Display display = context.getSystemService(DisplayManager.class)
                 .getDisplay(mDisplayId);
@@ -176,6 +179,7 @@ public class PreviewSurfaceRenderer {
         );
 
         mViewRoot = new FrameLayout(mPreviewContext);
+        mContent = new FrameLayout(mPreviewContext);
         mAppComponent = (PreviewAppComponent) LauncherComponentProvider.get(mPreviewContext);
         mLifeCycleTracker.add(mPreviewContext::onDestroy);
 
@@ -194,8 +198,15 @@ public class PreviewSurfaceRenderer {
         }
 
         MAIN_EXECUTOR.submit(() -> {
+            mViewRoot.addView(mContent, mWidth, mHeight);
             mSurfaceControlViewHost.setView(mViewRoot, mWidth, mHeight);
-            if (!skipAnimations) mViewRoot.setAlpha(0);
+            if (!skipAnimations) {
+                mContent.setAlpha(0);
+                mShaderAnimView = new ShaderAnimView(mPreviewContext,
+                        Color.TRANSPARENT /* shaderBgColor */,
+                        false /* waitUntilFocus */);
+                mViewRoot.addView(mShaderAnimView, mWidth, mHeight);
+            }
 
             mAppComponent.getIDP().addOnChangeListener(mOnIDPChangeListener);
             recreatePreviewRenderer();
@@ -367,15 +378,17 @@ public class PreviewSurfaceRenderer {
         LayoutParams lp = new LayoutParams(view.getMeasuredWidth(), view.getMeasuredHeight());
         lp.gravity = Gravity.CENTER;
         view.setLayoutParams(lp);
-        if (mViewRoot.getChildCount() == 0) {
-            mViewRoot.addView(view);
-            mViewRoot.animate().alpha(1)
+        mContent.removeAllViews();
+        mContent.addView(view);
+
+        if (mShaderAnimView != null) {
+            mShaderAnimView.finish(LOADER_HIDE_ANIMATION_DURATION,
+                    () -> mViewRoot.removeView(mShaderAnimView));
+            mContent.animate().alpha(1)
                     .setInterpolator(new AccelerateDecelerateInterpolator())
                     .setDuration(FADE_IN_ANIMATION_DURATION)
                     .start();
-        } else {
-            mViewRoot.removeAllViews();
-            mViewRoot.addView(view);
+            mShaderAnimView = null;
         }
     }
 
