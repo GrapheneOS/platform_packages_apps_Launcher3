@@ -207,7 +207,7 @@ constructor(
     // order
     private var homeOverlay: SurfaceControl? = null
     private var dragLayer: RecentsDragLayer<RecentsSurfaceManager>? = null
-    private val windowRootView = RecentsWindowRootView(this)
+    private val surfaceRootView = RecentsSurfaceRootView(this)
     private var surfaceView: LauncherRootView? = null
     private var actionsView: OverviewActionsView<*>? = null
     private var scrimView: ScrimView? = null
@@ -388,7 +388,7 @@ constructor(
         object : View.OnAttachStateChangeListener {
 
             override fun onViewAttachedToWindow(v: View) {
-                windowRootView
+                surfaceRootView
                     .findOnBackInvokedDispatcher()
                     ?.registerOnBackInvokedCallback(
                         OnBackInvokedDispatcher.PRIORITY_DEFAULT,
@@ -397,7 +397,7 @@ constructor(
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                windowRootView
+                surfaceRootView
                     .findOnBackInvokedDispatcher()
                     ?.unregisterOnBackInvokedCallback(onBackInvokedCallback)
             }
@@ -507,17 +507,19 @@ constructor(
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
 
-            windowRootView.addView(it)
+            surfaceRootView.addView(it)
 
             createSurfaceControlViewHost()
 
-            windowRootView
+            surfaceRootView
                 .findOnBackInvokedDispatcher()
                 ?.registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                     onBackInvokedCallback,
                 )
-            windowRootView.addOnAttachStateChangeListener(onWindowRootViewAttachStateChangeListener)
+            surfaceRootView.addOnAttachStateChangeListener(
+                onWindowRootViewAttachStateChangeListener
+            )
 
             updateDisallowBack()
 
@@ -543,10 +545,10 @@ constructor(
             hostTokenChangeListener = null
             hideRecentsSurface()
             cleanUpSurfaceControlViewHostInternal()
-            windowRootView.removeOnAttachStateChangeListener(
+            surfaceRootView.removeOnAttachStateChangeListener(
                 onWindowRootViewAttachStateChangeListener
             )
-            windowRootView
+            surfaceRootView
                 .findOnBackInvokedDispatcher()
                 ?.unregisterOnBackInvokedCallback(onBackInvokedCallback)
             callbacks?.removeListener(recentsAnimationListener)
@@ -591,7 +593,7 @@ constructor(
             hostToken,
         )
         currentHostToken =
-            hostToken ?: windowRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) }
+            hostToken ?: surfaceRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) }
 
         val recentsWindowSurface =
             SurfaceControl.Builder()
@@ -613,7 +615,7 @@ constructor(
             SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
                 this.surfaceControlViewHost = it
             }
-        surfaceControlViewHost.setView(windowRootView, getWindowLayoutParams())
+        surfaceControlViewHost.setView(surfaceRootView, getWindowLayoutParams())
 
         val overviewOverlay = getOverviewOverlay()
         if (overviewOverlay == null) {
@@ -675,7 +677,7 @@ constructor(
             return
         }
         createSurfaceView()
-        windowRootView.visibility = View.VISIBLE
+        surfaceRootView.visibility = View.VISIBLE
 
         this.callbacks = callbacks
         callbacks?.addListener(recentsAnimationListener)
@@ -688,7 +690,7 @@ constructor(
         if (isShowing()) {
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
             recentsView?.viewRootImpl?.touchModeChanged(true)
-            windowRootView.visibility = View.GONE
+            surfaceRootView.visibility = View.GONE
             if (!delegateEmbeddedWindowFocusToHost()) {
                 surfaceControlViewHost?.requestInputFocus(/* focused= */ false)
             }
@@ -911,7 +913,7 @@ constructor(
         return animatorSet
     }
 
-    private fun isShowing() = surfaceView?.parent != null && windowRootView.isVisible
+    private fun isShowing() = surfaceView?.parent != null && surfaceRootView.isVisible
 
     private fun onRecentAnimationStopped() {
         if (isInState(BACKGROUND_APP)) {
@@ -1013,14 +1015,14 @@ constructor(
         stateManager.goToState(recentsState, animated, listener)
     }
 
-    override fun getRootView(): View = windowRootView
+    override fun getRootView(): View = surfaceRootView
 
     override fun getDragLayer(): BaseDragLayer<RecentsSurfaceManager>? = dragLayer
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent?) =
-        windowRootView.dispatchGenericMotionEvent(ev)
+        surfaceRootView.dispatchGenericMotionEvent(ev)
 
-    override fun dispatchKeyEvent(ev: KeyEvent?) = windowRootView.dispatchKeyEvent(ev)
+    override fun dispatchKeyEvent(ev: KeyEvent?) = surfaceRootView.dispatchKeyEvent(ev)
 
     override fun onRootViewDispatchKeyEvent(event: KeyEvent?): Boolean {
         TestLogging.recordKeyEvent(SEQUENCE_MAIN, "Key event", event)

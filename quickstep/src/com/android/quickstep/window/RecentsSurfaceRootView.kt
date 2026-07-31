@@ -28,7 +28,7 @@ import com.android.internal.policy.PhoneWindow
  * A root view for the Recents Window that can be used to intercept events that would otherwise go
  * to the Launcher activity.
  */
-class RecentsWindowRootView(private val recentsWindowContext: RecentsWindowContext) :
+class RecentsSurfaceRootView(private val recentsWindowContext: RecentsWindowContext) :
     FrameLayout(recentsWindowContext.asContext()) {
 
     private val actionMode =
