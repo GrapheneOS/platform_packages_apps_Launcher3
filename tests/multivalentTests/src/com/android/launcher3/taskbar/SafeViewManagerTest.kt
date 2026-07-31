@@ -19,6 +19,7 @@ package com.android.launcher3.taskbar
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.BadTokenException
+import android.view.WindowManager.InvalidDisplayException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.util.RetryingExecutor
 import com.google.common.truth.Truth.assertThat
@@ -88,6 +89,17 @@ class SafeViewManagerTest {
         viewManager.removeView()
         // No new calls
         verify(windowManager, times(1)).removeViewImmediate(any())
+    }
+
+    @Test
+    fun addView_returns_false_on_invalid_display_exception() {
+        doThrow(InvalidDisplayException()).whenever(windowManager).addView(any(), any())
+
+        viewManager.addView(params)
+        verify(retryingExecutor, times(1)).execute(taskCaptor.capture())
+
+        assertThat(taskCaptor.firstValue.invoke(0)).isFalse()
+        verify(windowManager, times(1)).addView(rootLayout, params)
     }
 
     @Test
