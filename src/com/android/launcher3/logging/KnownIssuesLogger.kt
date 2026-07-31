@@ -67,6 +67,19 @@ object KnownIssuesLogger {
         restoreEventLogger?.logGenericRestoreError(RestoreError.WIDGET_ID_MAP_LATE)
     }
 
+    /**
+     * Logs when the widget ID mapping broadcast contains duplicate old or new widget IDs.
+     *
+     * See b/540166925 for context.
+     */
+    fun logWidgetIdMapDuplicate(restoreEventLogger: LauncherRestoreEventLogger?) {
+        FileLog.e(
+            TAG,
+            "Restored App Widget Ids broadcast contains duplicate widget IDs in old or new IDs mapping.",
+        )
+        restoreEventLogger?.logGenericRestoreError(RestoreError.WIDGET_ID_MAP_DUPLICATE)
+    }
+
     /** Logs when Launcher fails to restore the database and falls back to a default layout. */
     fun logRestoreDbFallback(restoreEventLogger: LauncherRestoreEventLogger?) {
         FileLog.e(
