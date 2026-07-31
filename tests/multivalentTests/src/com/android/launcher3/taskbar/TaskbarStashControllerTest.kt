@@ -285,13 +285,15 @@ class TaskbarStashControllerTest {
     }
 
     @Test
-    @TaskbarMode(PINNED)
+    @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(
         FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testIsStashed_stashedInAppAutoOnHome_isStashed() {
         whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        LauncherPrefs.get(context).putSync(TASKBAR_PINNING_IN_DESKTOP_MODE.to(false))
+
         runOnTaskbarUiThreadSync {
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, true)
