@@ -29,6 +29,8 @@ import com.android.launcher3.organizer.domain.interactor.ScreenCreationSession
 import com.android.launcher3.organizer.domain.interactor.FolderCreationSession
 import com.android.launcher3.organizer.domain.interactor.ScreenSession
 import com.android.launcher3.organizer.domain.interactor.FolderSession
+import com.android.launcher3.organizer.domain.interactor.UserSignalProvider
+import dagger.multibindings.Multibinds
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -63,6 +65,9 @@ abstract class GeneratorModule {
     @OrganizerScope
     abstract fun bindFolderCreationSession(impl: FolderCreationSession): CreationSession
 
+
+    @Multibinds
+    abstract fun multibindUserSignalProviders(): Set<@JvmSuppressWildcards UserSignalProvider>
     companion object {
         @Provides
         @LauncherGenerator
