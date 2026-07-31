@@ -37,6 +37,8 @@ import android.widget.TextView
 import androidx.core.animation.addListener
 import androidx.core.view.updateLayoutParams
 import com.android.app.animation.Interpolators
+import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y
@@ -614,6 +616,28 @@ constructor(
         if (event.action != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event)
 
         val currentFocus = findFocus() ?: return super.dispatchKeyEvent(event)
+
+        val taskMenuView =
+            AbstractFloatingView.getOpenView<TaskMenuView>(
+                RecentsViewContainer.containerFromContext(context),
+                TYPE_TASK_MENU,
+            )
+
+        if (taskMenuView != null) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> taskMenuView.focusFirstOption()
+                KeyEvent.KEYCODE_DPAD_UP -> taskMenuView.focusLastOption()
+                KeyEvent.KEYCODE_TAB -> {
+                    if (event.isShiftPressed) {
+                        taskMenuView.focusLastOption()
+                    } else {
+                        taskMenuView.focusFirstOption()
+                    }
+                }
+                KeyEvent.KEYCODE_ESCAPE -> taskMenuView.close(/* animate= */ true)
+            }
+            return true
+        }
 
         val nextFocus =
             when (event.keyCode) {

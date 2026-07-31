@@ -504,6 +504,14 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         }
     }
 
+    fun focusFirstOption() {
+        optionLayout.getChildAt(0)?.requestFocus()
+    }
+
+    fun focusLastOption() {
+        optionLayout.getChildAt(optionLayout.childCount - 1)?.requestFocus()
+    }
+
     companion object {
         private const val REVEAL_OPEN_DURATION = 417L
         private const val REVEAL_CLOSE_DURATION = 333L
