@@ -1248,7 +1248,7 @@ public class SplitSelectStateController {
                 if (mRecentsSurfaceManager != null) {
                     if (enableRecentsWindowVisibleState()) {
                         mRecentsSurfaceManager.goToRecentsState(
-                                RecentsState.WINDOW_VISIBLE,
+                                RecentsState.RECENTS_SURFACE_VISIBLE,
                                 /* animated= */ false,
                                 /* listener= */ null);
                     } else if (!mShowingRecentsWindow) {

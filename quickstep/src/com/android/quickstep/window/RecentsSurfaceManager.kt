@@ -156,7 +156,7 @@ import javax.inject.Named
  * todo: b/365776320,b/365777482
  *
  * To add new protologs, see [RecentsSurfaceProtoLogProxy]. To enable logging to logcat, see
- * [QuickstepProtoLogGroup.Constants.DEBUG_RECENTS_WINDOW]
+ * [QuickstepProtoLogGroup.Constants.DEBUG_RECENTS_SURFACE]
  */
 @PerDisplaySingleton
 class RecentsSurfaceManager
@@ -954,7 +954,7 @@ constructor(
     override fun onStateSetStart(state: RecentsState) {
         super.onStateSetStart(state)
         RecentsSurfaceProtoLogProxy.logOnStateSetStart(displayId, state.toString())
-        if (enableRecentsWindowVisibleState() && state.isRecentsWindowVisible()) {
+        if (enableRecentsWindowVisibleState() && state.isRecentsSurfaceVisible()) {
             showRecentsSurface()
         }
     }
@@ -964,12 +964,12 @@ constructor(
         RecentsSurfaceProtoLogProxy.logOnStateSetEnd(displayId, state.toString())
         AccessibilityManagerCompat.sendStateEventToTest(baseContext, state.toLauncherStateOrdinal())
         if (enableRecentsWindowVisibleState()) {
-            if (!state.isRecentsWindowVisible()) {
+            if (!state.isRecentsSurfaceVisible()) {
                 hideRecentsSurface()
             }
             updateDisallowBack()
         } else {
-            state.applyRecentsWindowVisibility()
+            state.applyRecentsSurfaceVisibility()
         }
     }
 
@@ -977,10 +977,10 @@ constructor(
         super.onRepeatStateSetAborted(state)
         if (enableRecentsWindowVisibleState()) return
         RecentsSurfaceProtoLogProxy.logOnRepeatStateSetAborted(displayId, state.toString())
-        state.applyRecentsWindowVisibility()
+        state.applyRecentsSurfaceVisibility()
     }
 
-    private fun RecentsState.applyRecentsWindowVisibility() {
+    private fun RecentsState.applyRecentsSurfaceVisibility() {
         if (isRecentsViewVisible()) {
             showRecentsSurface()
         } else {
