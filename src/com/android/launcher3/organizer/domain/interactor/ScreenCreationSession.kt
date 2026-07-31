@@ -28,6 +28,7 @@ import com.android.launcher3.model.repository.AppsListRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
+import com.android.launcher3.organizer.domain.model.Template
 import com.android.launcher3.organizer.domain.model.TemplateGenerationParams
 import javax.inject.Inject
 
@@ -124,7 +125,10 @@ constructor(
                 )
             )
         val pages = placer.place(filteredItems, templates)
-        return CreationSession.GenerationResult.Screens(pages)
+        val tailoredPageIndices = templates.mapIndexedNotNull { index, template ->
+            if (template.archetype == Template.ARCHETYPE_TAILORED) index else null
+        }
+        return CreationSession.GenerationResult.Screens(pages, tailoredPageIndices)
     }
 
     override suspend fun cancelSession() {

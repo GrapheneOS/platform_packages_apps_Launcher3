@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -42,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -59,6 +61,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -196,6 +199,7 @@ fun ChooseLayout(
                             state.cellSize,
                             state.widgetPadding,
                             getWidgetPreviewInfo = getWidgetPreviewInfo,
+                            isTailored = state.tailoredPageIndices.contains(i),
                         )
                     }
                     Spacer(modifier = Modifier.height(renderConfig.spacerBelowPager))
@@ -252,6 +256,7 @@ fun LayoutPreview(
     cellSize: Point,
     widgetPadding: Rect,
     getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
+    isTailored: Boolean = false,
 ) {
     Row(
         Modifier.wrapContentSize()
@@ -260,75 +265,107 @@ fun LayoutPreview(
                 shape = RoundedCornerShape(size = ChooseLayoutDimens.previewCornerSize),
             )
     ) {
-        CellLayoutCompose(
-            width = width,
-            height = height,
-            gridSize = gridSize,
-            spacing = spacing,
-            modifier = Modifier.padding(horizontal = spacing.x, vertical = spacing.y),
-        ) {
-            for (itemInfo in itemsInScreen) {
-                when (itemInfo) {
-                    is LauncherAppWidgetInfo -> {
-                        item(
-                            cellAndSpan =
-                                ItemLocation(
-                                    itemInfo.cellX,
-                                    itemInfo.cellY,
-                                    spanX = itemInfo.spanX,
-                                    spanY = itemInfo.spanY,
-                                )
-                        ) { size ->
-                            Box(
-                                Modifier.width(size.width).height(size.height),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val idealSize =
-                                    remember(
-                                        cellLayoutBorderSpacePxX,
-                                        cellLayoutBorderSpacePxY,
-                                        cellSize,
-                                        widgetPadding,
-                                        itemInfo.spanX,
-                                        itemInfo.spanY,
-                                    ) {
-                                        WidgetSizes.getWidgetSizePx(
+        Box(contentAlignment = Alignment.TopStart) {
+            CellLayoutCompose(
+                width = width,
+                height = height,
+                gridSize = gridSize,
+                spacing = spacing,
+                modifier = Modifier.padding(horizontal = spacing.x, vertical = spacing.y),
+            ) {
+                for (itemInfo in itemsInScreen) {
+                    when (itemInfo) {
+                        is LauncherAppWidgetInfo -> {
+                            item(
+                                cellAndSpan =
+                                    ItemLocation(
+                                        itemInfo.cellX,
+                                        itemInfo.cellY,
+                                        spanX = itemInfo.spanX,
+                                        spanY = itemInfo.spanY,
+                                    )
+                            ) { size ->
+                                Box(
+                                    Modifier.width(size.width).height(size.height),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val idealSize =
+                                        remember(
                                             cellLayoutBorderSpacePxX,
                                             cellLayoutBorderSpacePxY,
                                             cellSize,
                                             widgetPadding,
                                             itemInfo.spanX,
                                             itemInfo.spanY,
-                                        )
-                                    }
-                                WidgetItemPreview(
-                                    itemInfo,
-                                    cardSize = DpSize(size.width, size.height),
-                                    idealSize = idealSize,
-                                    getWidgetPreviewInfo,
-                                )
+                                        ) {
+                                            WidgetSizes.getWidgetSizePx(
+                                                cellLayoutBorderSpacePxX,
+                                                cellLayoutBorderSpacePxY,
+                                                cellSize,
+                                                widgetPadding,
+                                                itemInfo.spanX,
+                                                itemInfo.spanY,
+                                            )
+                                        }
+                                    WidgetItemPreview(
+                                        itemInfo,
+                                        cardSize = DpSize(size.width, size.height),
+                                        idealSize = idealSize,
+                                        getWidgetPreviewInfo,
+                                    )
+                                }
+                            }
+                        }
+                        is WorkspaceItemInfo -> {
+                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
+                                Box(
+                                    Modifier.width(size.width).height(size.height),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AppIcon(itemInfo, size.width, size.height)
+                                }
+                            }
+                        }
+                        is FolderInfo -> {
+                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
+                                Box(
+                                    Modifier.width(size.width).height(size.height),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    FolderPreviewIcon(itemInfo, size.width, size.height)
+                                }
                             }
                         }
                     }
-                    is WorkspaceItemInfo -> {
-                        item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
-                            Box(
-                                Modifier.width(size.width).height(size.height),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AppIcon(itemInfo, size.width, size.height)
-                            }
-                        }
-                    }
-                    is FolderInfo -> {
-                        item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
-                            Box(
-                                Modifier.width(size.width).height(size.height),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                FolderPreviewIcon(itemInfo, size.width, size.height)
-                            }
-                        }
+                }
+            }
+            if (isTailored) {
+                val contentColor = colorResource(R.color.materialColorOnPrimaryContainer)
+                Box(
+                    modifier = Modifier
+                        .padding(ChooseLayoutDimens.tailoredBadgeOuterPadding)
+                        .background(
+                            colorResource(R.color.materialColorPrimaryContainer),
+                            RoundedCornerShape(ChooseLayoutDimens.tailoredBadgeCornerRadius)
+                        )
+                        .padding(
+                            horizontal = ChooseLayoutDimens.tailoredBadgeHorizontalPadding,
+                            vertical = ChooseLayoutDimens.tailoredBadgeVerticalPadding
+                        )
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sparkle),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(ChooseLayoutDimens.tailoredBadgeIconSize)
+                        )
+                        Spacer(modifier = Modifier.width(ChooseLayoutDimens.tailoredBadgeSpacing))
+                        Text(
+                            text = stringResource(R.string.organizer_tailored_badge_text),
+                            color = contentColor,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
@@ -473,6 +510,12 @@ object ChooseLayoutDimens {
     val landscapeSpacerBelowPager = 8.dp
     val titleBarHeight = 64.dp
     val titleBarTopPadding = 8.dp
+    val tailoredBadgeOuterPadding = 16.dp
+    val tailoredBadgeHorizontalPadding = 12.dp
+    val tailoredBadgeVerticalPadding = 6.dp
+    val tailoredBadgeIconSize = 12.dp
+    val tailoredBadgeSpacing = 4.dp
+    val tailoredBadgeCornerRadius = 100.dp
 }
 
 /**
