@@ -201,3 +201,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "use_taskbar_ui_state_for_task_dimension"
+    namespace: "launcher_overview"
+    description: "Use TaskbarUiState to calculate Overview task dimension"
+    bug: "532280202"
+}
