@@ -165,7 +165,9 @@ import com.android.launcher3.util.ObjectWrapper;
 import com.android.launcher3.util.OverlayEdgeEffect;
 import com.android.launcher3.util.PluralMessageFormat;
 import com.android.launcher3.util.RunnableList;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.Thunk;
+import com.android.launcher3.util.TraceHelper;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.util.WallpaperOffsetInterpolator;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
@@ -226,6 +228,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public static final int DEFAULT_PAGE = 0;
 
     private final int mAllAppsIconSize;
+
+    private SafeCloseable mPageTransitionTraceToken = null;
 
     private LayoutTransition mLayoutTransition;
     @Thunk
@@ -1422,12 +1426,17 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             | TYPE_FOLDER);
 
         super.onPageBeginTransition();
+        endPageTransitionTrace();
+        mPageTransitionTraceToken =
+                TraceHelper.INSTANCE.beginAsyncSection("Workspace#pageTransition");
         updateChildrenLayersEnabled();
     }
 
     protected void onPageEndTransition() {
         super.onPageEndTransition();
         updateChildrenLayersEnabled();
+
+        endPageTransitionTrace();
 
         if (mDragController.isDragging()) {
             if (workspaceInModalState()) {
@@ -1652,6 +1661,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mLauncher.getStateManager().removeStateListener(mAccessibilityDropListener);
         if (mLayoutTransition != null) {
             mLayoutTransition.removeTransitionListener(mTransitionListener);
+        }
+        endPageTransitionTrace();
+    }
+
+    private void endPageTransitionTrace() {
+        if (mPageTransitionTraceToken != null) {
+            mPageTransitionTraceToken.close();
+            mPageTransitionTraceToken = null;
         }
     }
 

@@ -26,6 +26,7 @@ import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_WIDGET_CEN
 
 import android.app.WallpaperManager;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -265,6 +266,16 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         }
     }
 
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        Trace.beginSection("ShortcutAndWidgetContainer#dispatchDraw");
+        try {
+            super.dispatchDraw(canvas);
+        } finally {
+            Trace.endSection();
+        }
+    }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
