@@ -16,8 +16,8 @@
 package com.android.launcher3.uioverrides.states;
 
 import static com.android.app.animation.Interpolators.DECELERATE_2;
-import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
 import static com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview;
+import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
 
 import android.graphics.Rect;
 import android.os.SystemProperties;
@@ -81,6 +81,10 @@ public class OverviewState extends LauncherState {
 
     @Override
     public ScaleAndTranslation getWorkspaceScaleAndTranslation(Launcher launcher) {
+        if (((QuickstepLauncher) launcher).shouldUseWorkspaceFadeAnimation()) {
+            return NORMAL.getWorkspaceScaleAndTranslation(launcher);
+        }
+
         RecentsView recentsView = launcher.getOverviewPanel();
         recentsView.getTaskSize(sTempRect);
         float scale;
