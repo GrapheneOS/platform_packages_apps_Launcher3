@@ -164,7 +164,7 @@ class RecentsSurfaceManager
 constructor(
     @WindowContext private val windowContext: Context,
     private val recentsSurfaceInterface: RecentsSurfaceInterface,
-    private val recentsWindowTracker: RecentsWindowTracker,
+    private val recentsSurfaceTracker: RecentsSurfaceTracker,
     wallpaperColorHints: WallpaperColorHints,
     private val systemUiProxy: SystemUiProxy,
     recentsModel: RecentsModel,
@@ -523,7 +523,7 @@ constructor(
 
             updateDisallowBack()
 
-            recentsWindowTracker.handleCreate(this)
+            recentsSurfaceTracker.handleCreate(this)
             onViewCreated()
         }
         systemUiController = SystemUiController(surfaceView)
@@ -553,7 +553,7 @@ constructor(
                 ?.unregisterOnBackInvokedCallback(onBackInvokedCallback)
             callbacks?.removeListener(recentsAnimationListener)
             unregisterComponentCallbacks(this)
-            recentsWindowTracker.onContextDestroyed(this)
+            recentsSurfaceTracker.onContextDestroyed(this)
             recentsView?.destroy()
             recentsView = null
             surfaceView = null

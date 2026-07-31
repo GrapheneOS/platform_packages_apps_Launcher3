@@ -27,7 +27,7 @@ import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.window.RecentsSurfaceManager
-import com.android.quickstep.window.RecentsWindowTracker
+import com.android.quickstep.window.RecentsSurfaceTracker
 import dagger.BindsInstance
 import dagger.Subcomponent
 
@@ -48,7 +48,7 @@ interface PerDisplayComponent {
     val recentsAnimationDeviceState: RecentsAnimationDeviceState
     val taskAnimationManager: TaskAnimationManager
     val rotationTouchHelper: RotationTouchHelper
-    val recentsWindowTracker: RecentsWindowTracker
+    val recentsSurfaceTracker: RecentsSurfaceTracker
     val widgetPickerTracker: WidgetPickerTracker
     val secondaryDisplayLauncherTracker: ActivityTracker<SecondaryDisplayLauncher>
     val recentsSurfaceInterface: RecentsSurfaceInterface

@@ -72,7 +72,7 @@ import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.window.RecentsSurfaceManager;
-import com.android.quickstep.window.RecentsWindowTracker;
+import com.android.quickstep.window.RecentsSurfaceTracker;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
 import java.util.HashMap;
@@ -95,7 +95,7 @@ public final class RecentsSurfaceInterface extends
     private final PerDisplayCleanupTask mCleanupTask;
     private final int mDisplayId;
 
-    @NonNull private final RecentsWindowTracker mRecentsWindowTracker;
+    @NonNull private final RecentsSurfaceTracker mRecentsSurfaceTracker;
 
     @NonNull private RecentsState mTargetState = BACKGROUND_APP;
 
@@ -105,7 +105,7 @@ public final class RecentsSurfaceInterface extends
 
     @Inject
     public RecentsSurfaceInterface(
-            @NonNull RecentsWindowTracker recentsWindowTracker,
+            @NonNull RecentsSurfaceTracker recentsSurfaceTracker,
             @NonNull TaskAnimationManager taskAnimationManager,
             @NonNull ActivityTracker<Launcher> launcherActivityTracker,
             @NonNull ActivityTracker<SecondaryDisplayLauncher> secondaryDisplayLauncherTracker,
@@ -116,7 +116,7 @@ public final class RecentsSurfaceInterface extends
                 ? launcherActivityTracker : secondaryDisplayLauncherTracker);
         mCleanupTask = cleanupTask;
         mDisplayId = displayId;
-        mRecentsWindowTracker = recentsWindowTracker;
+        mRecentsSurfaceTracker = recentsSurfaceTracker;
     }
 
     /** 2 */
@@ -173,7 +173,7 @@ public final class RecentsSurfaceInterface extends
             Predicate<Boolean> onInitListener) {
         return new ContextInitListener<>(
                 (activity, alreadyOnHome) -> onInitListener.test(alreadyOnHome),
-                mRecentsWindowTracker);
+                mRecentsSurfaceTracker);
     }
 
     @Nullable
