@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -62,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -80,7 +82,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
@@ -407,14 +408,7 @@ private fun EduContent(
                 }
                 .width(EduScreenDimens.ContentWidth)
                 .padding(top = EduScreenDimens.ContentMarginTop)
-                .heightIn(max = EduScreenDimens.ContentMaxHeight)
-                .fadingEdges(scrollState, fadeHeight = EduScreenDimens.FadeHeight)
-                .verticalScroll(scrollState)
-                .padding(
-                    bottom = EduScreenDimens.ContentMarginBottom,
-                    start = EduScreenDimens.ContentMarginHorizontal,
-                    end = EduScreenDimens.ContentMarginHorizontal,
-                ),
+                .heightIn(max = EduScreenDimens.ContentMaxHeight),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -426,36 +420,46 @@ private fun EduContent(
 
         Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
 
-        Text(
-            text = stringResource(R.string.triggering_launcher_all_apps_title_text),
-            color = colorResource(R.color.materialColorOnSurface),
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            style = EduTextStyles.titleTextStyle,
-            modifier = Modifier.focusRequester(focusRequester).focusable(),
-        )
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .fadingEdges(scrollState, fadeHeight = EduScreenDimens.FadeHeight)
+                    .verticalScroll(scrollState)
+                    .padding(
+                        bottom = EduScreenDimens.ContentMarginBottom,
+                        start = EduScreenDimens.ContentMarginHorizontal,
+                        end = EduScreenDimens.ContentMarginHorizontal,
+                    ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.triggering_launcher_all_apps_title_text),
+                color = colorResource(R.color.materialColorOnSurface),
+                textAlign = TextAlign.Center,
+                style = EduTextStyles.titleTextStyle,
+                modifier = Modifier.focusRequester(focusRequester).focusable(),
+            )
 
-        Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
+            Spacer(modifier = Modifier.size(EduScreenDimens.TitleSpacing))
 
-        Text(
-            text = stringResource(R.string.triggering_launcher_all_apps_description_text),
-            color = colorResource(R.color.materialColorOnSurfaceVariant),
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            style = EduTextStyles.descriptionTextStyle,
-            modifier = Modifier.focusRequester(focusRequester).focusable(),
-        )
+            Text(
+                text = stringResource(R.string.triggering_launcher_all_apps_description_text),
+                color = colorResource(R.color.materialColorOnSurfaceVariant),
+                textAlign = TextAlign.Center,
+                style = EduTextStyles.descriptionTextStyle,
+                modifier = Modifier.focusRequester(focusRequester).focusable(),
+            )
 
-        Spacer(modifier = Modifier.size(EduScreenDimens.FeedbackSpacing))
+            Spacer(modifier = Modifier.size(EduScreenDimens.FeedbackSpacing))
 
-        FeedbackBar(
-            positiveFeedbackSelected = positiveFeedbackSelected,
-            negativeFeedbackSelected = negativeFeedbackSelected,
-            onThumbsUpClick = onThumbsUpClick,
-            onThumbsDownClick = onThumbsDownClick,
-        )
+            FeedbackBar(
+                positiveFeedbackSelected = positiveFeedbackSelected,
+                negativeFeedbackSelected = negativeFeedbackSelected,
+                onThumbsUpClick = onThumbsUpClick,
+                onThumbsDownClick = onThumbsDownClick,
+            )
+        }
     }
 }
 
@@ -509,7 +513,8 @@ private fun FeedbackIconButton(
 
 private fun Modifier.fadingEdges(scrollState: ScrollState, fadeHeight: Dp): Modifier =
     this.then(
-        Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        Modifier.clipToBounds()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
                 val fadeHeightPx = fadeHeight.toPx()
