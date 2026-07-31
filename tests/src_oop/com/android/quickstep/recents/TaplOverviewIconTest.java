@@ -15,20 +15,15 @@
  */
 package com.android.quickstep.recents;
 
-import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
-import static com.android.launcher3.util.ui.ActivityStartUtils.resolveSystemApp;
-
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.content.Intent;
 import android.platform.test.annotations.PlatinumTest;
 
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer;
 import com.android.launcher3.tapl.OverviewTaskMenu;
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 import com.android.quickstep.AbstractQuickStepTest;
 import com.android.quickstep.util.SplitScreenTestUtils;
 
@@ -38,7 +33,7 @@ import org.junit.Test;
  * This test run in both Out of process (Oop) and in-process (Ipc).
  * Tests the app Icon in overview.
  */
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 public class TaplOverviewIconTest extends AbstractQuickStepTest {
 
     @PlatinumTest(focusArea = "launcher")

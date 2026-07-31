@@ -32,7 +32,7 @@ import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.tapl.SelectModeButtons;
 import com.android.launcher3.tapl.Workspace;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 import com.android.quickstep.AbstractQuickStepTest;
 
 import org.junit.Before;
@@ -40,7 +40,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @LargeTest
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewKeyboardTest extends AbstractQuickStepTest {
 

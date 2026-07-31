@@ -25,7 +25,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.launcher3.tapl.KeyboardQuickSwitch;
 import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability;
 import com.android.launcher3.util.ui.ActivityStartUtils;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 
 import org.junit.Assume;
 import org.junit.Ignore;
@@ -33,7 +33,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @LargeTest
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @RunWith(AndroidJUnit4.class)
 public class TaplTestsKeyboardQuickSwitch extends AbstractQuickStepTest {
 
