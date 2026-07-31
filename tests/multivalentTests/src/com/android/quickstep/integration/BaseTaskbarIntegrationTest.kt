@@ -83,6 +83,7 @@ open class BaseTaskbarIntegrationTest {
             "Ignoring test because device is not a tablet",
             deviceProfile.deviceProperties.isLargeScreen,
         )
+        clearAllRecentTasks()
         targetContext.setModelLayout(
             LauncherLayoutBuilder()
                 .atHotseat(0)
