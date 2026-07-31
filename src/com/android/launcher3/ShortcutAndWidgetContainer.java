@@ -43,6 +43,7 @@ import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.views.ActivityContext;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.NavigableAppWidgetHostView;
 
 public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.FolderIconParent {
@@ -275,6 +276,24 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         } finally {
             Trace.endSection();
         }
+    }
+
+    /**
+     * Enables or disables hardware layer caching on all widget views in this container.
+     * @return the number of widget views updated with a hardware layer
+     */
+    public int setWidgetLayersEnabled(boolean enabled) {
+        int widgetCount = 0;
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child instanceof LauncherAppWidgetHostView) {
+                child.setLayerType(enabled ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, null);
+                if (enabled) {
+                    widgetCount++;
+                }
+            }
+        }
+        return widgetCount;
     }
 
     @Override
