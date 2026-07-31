@@ -167,12 +167,11 @@ class AmbientCueRepositoryTest {
     /** Mocks a ContextInsight with the given ContextHints. */
     private fun mockInsight(vararg hints: ContextHint): ContextInsight {
         val insight = mock(ActionableInsight::class.java)
-        val originHintList =
-            hints.map { contextHint ->
-                mock(PublishedContextHint::class.java).apply {
-                    `when`(this.contextHint).thenReturn(contextHint)
-                }
+        val originHintList = hints.map { contextHint ->
+            mock(PublishedContextHint::class.java).apply {
+                `when`(this.contextHint).thenReturn(contextHint)
             }
+        }
         `when`(insight.originHints).thenReturn(originHintList.toSet())
         return insight
     }
@@ -182,14 +181,8 @@ class AmbientCueRepositoryTest {
         val displayDetails = mock(InsightDisplayDetails::class.java)
         val mockIcon = mock(android.graphics.drawable.Icon::class.java)
         `when`(displayDetails.icon).thenReturn(mockIcon)
-
-        val titleSequence = mock(CharSequence::class.java)
-        `when`(titleSequence.toString()).thenReturn(TITLE)
-        `when`(displayDetails.title).thenReturn(titleSequence)
-
-        val subtitleSequence = mock(CharSequence::class.java)
-        `when`(subtitleSequence.toString()).thenReturn(SUBTITLE)
-        `when`(displayDetails.subtitle).thenReturn(subtitleSequence)
+        `when`(displayDetails.title).thenReturn(TITLE)
+        `when`(displayDetails.subtitle).thenReturn(SUBTITLE)
 
         return displayDetails
     }
@@ -1188,9 +1181,7 @@ class AmbientCueRepositoryTest {
     fun mapContextInsightToAction_mapsContentDescription() {
         val renderHint = createBundleHint(true)
         val insight = mockDisplayInsight()
-        val contentDescSequence = mock(CharSequence::class.java)
-        `when`(contentDescSequence.toString()).thenReturn(CONTENT_DESCRIPTION)
-        `when`(insight.details.contentDescription).thenReturn(contentDescSequence)
+        `when`(insight.details.contentDescription).thenReturn(CONTENT_DESCRIPTION)
 
         val result = repository.mapContextInsightToAction(dummyLoggingContext, insight, renderHint)
         val actionModel = result.first()
@@ -1199,9 +1190,9 @@ class AmbientCueRepositoryTest {
     }
 
     private companion object {
-        const val TITLE = "title"
-        const val SUBTITLE = "subtitle"
-        const val CONTENT_DESCRIPTION = "test content description"
+        val TITLE: CharSequence = "title"
+        val SUBTITLE: CharSequence = "subtitle"
+        val CONTENT_DESCRIPTION: CharSequence = "test content description"
         const val DEFAULT_DRAWABLE_SIZE = 20
         const val CLIENT_SESSION_ID = "test_session_id"
         const val LIVE_DATA_INTENT_ACTION = "com.example.QUERY"
