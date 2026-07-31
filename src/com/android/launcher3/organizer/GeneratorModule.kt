@@ -30,10 +30,12 @@ import com.android.launcher3.organizer.domain.interactor.FolderCreationSession
 import com.android.launcher3.organizer.domain.interactor.ScreenSession
 import com.android.launcher3.organizer.domain.interactor.FolderSession
 import com.android.launcher3.organizer.domain.interactor.UserSignalProvider
-import dagger.multibindings.Multibinds
+import com.android.launcher3.organizer.data.WorkspaceSignalProvider
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.IntoSet
+import dagger.multibindings.Multibinds
 
 @Module
 abstract class GeneratorModule {
@@ -65,6 +67,10 @@ abstract class GeneratorModule {
     @OrganizerScope
     abstract fun bindFolderCreationSession(impl: FolderCreationSession): CreationSession
 
+    @Binds
+    @IntoSet
+    @OrganizerScope
+    abstract fun bindWorkspaceSignalProvider(impl: WorkspaceSignalProvider): UserSignalProvider
 
     @Multibinds
     abstract fun multibindUserSignalProviders(): Set<@JvmSuppressWildcards UserSignalProvider>
@@ -77,5 +83,6 @@ abstract class GeneratorModule {
         ): ItemInfoClassifier {
             return packageManagerItemInfoClassifier
         }
+
     }
 }
