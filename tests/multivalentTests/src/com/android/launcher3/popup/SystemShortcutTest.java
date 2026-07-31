@@ -26,6 +26,7 @@ import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APP
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DISMISS_PREDICTION_UNDO;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DISABLE_APP_LOCK_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP;
@@ -189,6 +190,20 @@ public class SystemShortcutTest {
                 .getShortcut(mTestContext, appInfo, mView);
         verify(appInfo, times(2)).getTargetComponent();
         assertNull(systemShortcut);
+    }
+
+    @Test
+    public void testWidgetsShortcut_withDeepShortcutItemInfo_startsWidgetPicker() {
+        WorkspaceItemInfo itemInfo = new WorkspaceItemInfo();
+        itemInfo.itemType = ITEM_TYPE_DEEP_SHORTCUT;
+        itemInfo.intent = new Intent(Intent.ACTION_MAIN).setPackage("com.example.app");
+
+        LauncherApps launcherApps = mSandboxContext.spyService(LauncherApps.class);
+        doNothing().when(launcherApps).startShortcut(any(), any(), any(), any(), any());
+        new SystemShortcut.Widgets<>(mTestContext, itemInfo, mView).onClick(mView);
+
+        verify(mSandboxContext).startActivity(any(), any());
+        verify(launcherApps, never()).startShortcut(any(), any(), any(), any(), any());
     }
 
     @Test
