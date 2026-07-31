@@ -35,8 +35,8 @@ import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.quickstep.util.ExternalDisplayTestRule;
 import com.android.quickstep.views.RecentsView;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsWindowFlags;
-import com.android.quickstep.window.RecentsWindowManager;
 import com.android.quickstep.window.RecentsWindowTracker;
 
 import org.junit.Rule;
@@ -78,7 +78,7 @@ public abstract class AbstractQuickStepTest
     }
 
     @Nullable
-    private RecentsWindowManager getRecentsWindowManager() {
+    private RecentsSurfaceManager getRecentsSurfaceManager() {
         RecentsWindowTracker recentsWindowTracker =
                 RecentsWindowTracker.REPOSITORY_INSTANCE.get(mTargetContext).get(mDisplayId);
         return recentsWindowTracker == null ? null : recentsWindowTracker.getCreatedContext();
@@ -87,34 +87,34 @@ public abstract class AbstractQuickStepTest
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide
     // flakiness.
     protected void waitForRecentsWindowCondition(String
-            message, Function<RecentsWindowManager, Boolean> condition) {
+            message, Function<RecentsSurfaceManager, Boolean> condition) {
         waitForRecentsWindowCondition(message, condition, TestConstants.DEFAULT_UI_TIMEOUT);
     }
 
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide
     // flakiness.
     protected void waitForRecentsWindowCondition(
-            String message, Function<RecentsWindowManager, Boolean> condition, long timeout) {
+            String message, Function<RecentsSurfaceManager, Boolean> condition, long timeout) {
         verifyKeyguardInvisible();
         if (!TestHelpers.isInLauncherProcess()) return;
         mLauncher.waitForCondition(message, timeout, () -> getFromRecentsWindow(condition));
     }
 
-    protected <T> T getFromRecentsWindowIfPresent(Function<RecentsWindowManager, T> f) {
+    protected <T> T getFromRecentsWindowIfPresent(Function<RecentsSurfaceManager, T> f) {
         if (!TestHelpers.isInLauncherProcess()) return null;
-        return getFromRecentsWindow(recentsWindowManager ->
-                recentsWindowManager == null ? null : f.apply(recentsWindowManager));
+        return getFromRecentsWindow(recentsSurfaceManager ->
+                recentsSurfaceManager == null ? null : f.apply(recentsSurfaceManager));
     }
 
-    protected <T> T getFromRecentsWindow(Function<RecentsWindowManager, T> f) {
+    protected <T> T getFromRecentsWindow(Function<RecentsSurfaceManager, T> f) {
         if (!TestHelpers.isInLauncherProcess()) return null;
-        return getOnUiThread(() -> f.apply(getRecentsWindowManager()));
+        return getOnUiThread(() -> f.apply(getRecentsSurfaceManager()));
     }
 
-    protected void executeOnRecentsWindowIfPresent(Consumer<RecentsWindowManager> f) {
+    protected void executeOnRecentsWindowIfPresent(Consumer<RecentsSurfaceManager> f) {
         if (!TestHelpers.isInLauncherProcess()) return;
-        getFromRecentsWindowIfPresent(recentsWindowManager -> {
-            f.accept(recentsWindowManager);
+        getFromRecentsWindowIfPresent(recentsSurfaceManager -> {
+            f.accept(recentsSurfaceManager);
             return null;
         });
     }
@@ -126,9 +126,9 @@ public abstract class AbstractQuickStepTest
                 || !hasEquivalentRecentsState(state.get())) {
             return super.isInState(state);
         }
-        return getFromRecentsWindow(recentsWindowManager ->
-                recentsWindowManager != null && toLauncherState(
-                        recentsWindowManager.getStateManager().getState()) == state.get());
+        return getFromRecentsWindow(recentsSurfaceManager ->
+                recentsSurfaceManager != null && toLauncherState(
+                        recentsSurfaceManager.getStateManager().getState()) == state.get());
     }
 
     @Override
@@ -138,13 +138,13 @@ public abstract class AbstractQuickStepTest
         if (!RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()
                 || !hasEquivalentRecentsState(state.get())
                 || (forInitialization
-                && getRecentsWindowManager() == null)) {
+                && getRecentsSurfaceManager() == null)) {
             super.waitForState(forInitialization, message, state);
             return;
         }
-        waitForRecentsWindowCondition(message, recentsWindowManager ->
-                recentsWindowManager != null && toLauncherState(
-                        recentsWindowManager.getStateManager().getState()) == state.get());
+        waitForRecentsWindowCondition(message, recentsSurfaceManager ->
+                recentsSurfaceManager != null && toLauncherState(
+                        recentsSurfaceManager.getStateManager().getState()) == state.get());
     }
 
     @Override

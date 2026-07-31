@@ -33,7 +33,7 @@ import com.android.quickstep.TopTaskTracker.CachedTaskInfo
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.FakeTaskFactory.newTaskInfo
 import com.android.quickstep.util.SingleTask
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -110,7 +110,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -125,7 +125,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -140,7 +140,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = THIRD_PARTY_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = FALLBACK_OVERVIEW_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)

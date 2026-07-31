@@ -113,7 +113,7 @@ import com.android.quickstep.util.ActiveTrackpadList;
 import com.android.quickstep.util.ContextualSearchInvoker;
 import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.statusbar.phone.BarTransitions;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
@@ -760,7 +760,7 @@ public class TaskbarManagerImpl {
         }
         if (mActivityInteractor != null && mRecentsViewContainerInteractor != null
                 && mRecentsViewContainerInteractor.isSameContainer(mActivityInteractor)) {
-            // When switching to RecentsWindowManager (not an Activity), the old mActivity is not
+            // When switching to RecentsSurfaceManager (not an Activity), the old mActivity is not
             // destroyed, nor is there a new Activity to replace it. Thus if we don't clear it here,
             // it will not get re-set properly if we return to the Activity (e.g. NexusLauncher).
             mActivityOnDestroyCallback.run();
@@ -809,7 +809,7 @@ public class TaskbarManagerImpl {
                             .getContainerInterface(displayId);
             if (containerInterface != null) {
                 RecentsViewContainer container = containerInterface.getCreatedContainer();
-                if (container instanceof RecentsWindowManager) {
+                if (container instanceof RecentsSurfaceManager) {
                     TaskbarRecentsViewContainerInteractor interactor = mInteractorFactory.create(
                             displayId, container);
                     return new FallbackTaskbarUIController(interactor);
@@ -830,7 +830,7 @@ public class TaskbarManagerImpl {
         if (!isExternalDisplay(displayId)
                 && mActivityInteractor instanceof LauncherInteractor launcherInteractor) {
             // If 1P Launcher is default, always use LauncherTaskbarUIController, regardless of
-            // whether the recents container is NexusLauncherActivity or RecentsWindowManager. This
+            // whether the recents container is NexusLauncherActivity or RecentsSurfaceManager. This
             // is only applicable for primary displays. In case of foldables both displays have
             // primary display ID and only one of them is primary at a given time, the other one is
             // inactive or has limited functionality (has different display ID in that case).

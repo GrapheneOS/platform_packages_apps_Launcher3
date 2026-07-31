@@ -23,7 +23,7 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.LauncherMultivalentJUnit;
 import com.android.quickstep.fallback.FallbackWindowRecentsView;
 import com.android.quickstep.fallback.RecentsState;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsWindowSwipeHandler;
 
 import org.junit.runner.RunWith;
@@ -33,13 +33,13 @@ import org.mockito.Mock;
 @RunWith(LauncherMultivalentJUnit.class)
 public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
         RecentsState,
-        RecentsWindowManager,
+        RecentsSurfaceManager,
         FallbackWindowRecentsView,
         RecentsWindowSwipeHandler,
-        FallbackWindowInterface> {
+        RecentsSurfaceInterface> {
 
     @Mock private FallbackWindowRecentsView mRecentsView;
-    @Mock private RecentsWindowManager mRecentsWindowManager;
+    @Mock private RecentsSurfaceManager mRecentsSurfaceManager;
     @Mock private DesktopVisibilityController mDesktopVisibilityController;
 
     @NonNull
@@ -50,7 +50,7 @@ public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase
                 mTaskAnimationManager,
                 mDeviceState,
                 mRotationTouchHelper,
-                mRecentsWindowManager,
+                mRecentsSurfaceManager,
                 mGestureState,
                 continuingLastGesture,
                 mInputConsumerController,
@@ -63,8 +63,8 @@ public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase
 
     @NonNull
     @Override
-    protected RecentsWindowManager getRecentsContainer() {
-        return mRecentsWindowManager;
+    protected RecentsSurfaceManager getRecentsContainer() {
+        return mRecentsSurfaceManager;
     }
 
     @NonNull

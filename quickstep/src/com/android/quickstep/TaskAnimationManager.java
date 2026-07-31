@@ -57,7 +57,7 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.systemui.shared.system.TaskStackChangeListener;
@@ -457,15 +457,15 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
                 mDisplayId);
 
         if (containerInterface.getCreatedContainer()
-                instanceof RecentsWindowManager recentsWindowManager) {
+                instanceof RecentsSurfaceManager recentsSurfaceManager) {
             MAIN_EXECUTOR.execute(() -> {
                 if (enableRecentsWindowVisibleState()) {
-                    recentsWindowManager.goToRecentsState(
+                    recentsSurfaceManager.goToRecentsState(
                             RecentsState.WINDOW_VISIBLE,
                             /* animated= */ false,
                             /* listener= */ null);
                 } else {
-                    recentsWindowManager.showRecentsWindow(null);
+                    recentsSurfaceManager.showRecentsSurface(null);
                 }
             });
         }

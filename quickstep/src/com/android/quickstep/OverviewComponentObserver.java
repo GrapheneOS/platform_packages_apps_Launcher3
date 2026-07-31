@@ -60,7 +60,7 @@ import com.android.launcher3.util.SimpleBroadcastReceiver;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.system.PackageManagerWrapper;
 
 import java.io.PrintWriter;
@@ -86,8 +86,8 @@ public final class OverviewComponentObserver {
     private final SimpleBroadcastReceiver mUserPreferenceChangeReceiver;
     private final SimpleBroadcastReceiver mOtherHomeAppUpdateReceiver;
 
-    private final PerDisplayRepository<RecentsWindowManager> mRecentsWindowManagerRepository;
-    private final PerDisplayRepository<FallbackWindowInterface> mFallbackWindowInterfaceRepository;
+    private final PerDisplayRepository<RecentsSurfaceManager> mRecentsSurfaceManagerRepository;
+    private final PerDisplayRepository<RecentsSurfaceInterface> mRecentsSurfaceInterfaceRepository;
     private final LauncherActivityInterface mLauncherActivityInterface;
     private final FallbackActivityInterface mFallbackActivityInterface;
     private final LooperExecutor mMainExecutor;
@@ -113,8 +113,8 @@ public final class OverviewComponentObserver {
     @Inject
     public OverviewComponentObserver(
             @ApplicationContext Context context,
-            PerDisplayRepository<RecentsWindowManager> recentsWindowManagerRepository,
-            PerDisplayRepository<FallbackWindowInterface> fallbackWindowInterfaceRepository,
+            PerDisplayRepository<RecentsSurfaceManager> recentsSurfaceManagerRepository,
+            PerDisplayRepository<RecentsSurfaceInterface> recentsSurfaceInterfaceRepository,
             LauncherActivityInterface launcherActivityInterface,
             FallbackActivityInterface fallbackActivityInterface,
             DaggerSingletonTracker lifecycleTracker,
@@ -125,8 +125,8 @@ public final class OverviewComponentObserver {
                 new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
         mOtherHomeAppUpdateReceiver =
                 new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
-        mRecentsWindowManagerRepository = recentsWindowManagerRepository;
-        mFallbackWindowInterfaceRepository = fallbackWindowInterfaceRepository;
+        mRecentsSurfaceManagerRepository = recentsSurfaceManagerRepository;
+        mRecentsSurfaceInterfaceRepository = recentsSurfaceInterfaceRepository;
         mLauncherActivityInterface = launcherActivityInterface;
         mFallbackActivityInterface = fallbackActivityInterface;
         // Set up primary intents
@@ -244,11 +244,10 @@ public final class OverviewComponentObserver {
         if (!mIsHomeDisabled && (defaultHome == null || mIsDefaultHome)) {
             // User default home is same as our home app. Use Overview integrated in Launcher.
             if (enableLauncherOverviewInWindow.isTrue()) {
-                RecentsWindowManager recentsWindowManager = mRecentsWindowManagerRepository.get(
+                RecentsSurfaceManager recentsSurfaceManager = mRecentsSurfaceManagerRepository.get(
                         DEFAULT_DISPLAY);
-                mDefaultDisplayContainerInterface =
-                        recentsWindowManager != null ? recentsWindowManager.getContainerInterface()
-                                : null;
+                mDefaultDisplayContainerInterface = recentsSurfaceManager != null
+                        ? recentsSurfaceManager.getContainerInterface() : null;
             } else {
                 mDefaultDisplayContainerInterface = mLauncherActivityInterface;
             }
@@ -261,11 +260,10 @@ public final class OverviewComponentObserver {
         } else {
             // The default home app is a different launcher. Use the fallback Overview instead.
             if (enableFallbackOverviewInWindow.isTrue()) {
-                RecentsWindowManager recentsWindowManager = mRecentsWindowManagerRepository.get(
+                RecentsSurfaceManager recentsSurfaceManager = mRecentsSurfaceManagerRepository.get(
                         DEFAULT_DISPLAY);
-                mDefaultDisplayContainerInterface =
-                        recentsWindowManager != null ? recentsWindowManager.getContainerInterface()
-                                : null;
+                mDefaultDisplayContainerInterface = recentsSurfaceManager != null
+                        ? recentsSurfaceManager.getContainerInterface() : null;
             } else {
                 mDefaultDisplayContainerInterface = mFallbackActivityInterface;
             }
@@ -376,25 +374,25 @@ public final class OverviewComponentObserver {
     @Nullable
     public BaseContainerInterface<?, ?> getContainerInterface(int displayId) {
         if (displayId != DEFAULT_DISPLAY) {
-            RecentsWindowManager recentsWindowManager;
+            RecentsSurfaceManager recentsSurfaceManager;
             if (enableEnforceMainThreadRecents()) {
                 if (Looper.myLooper() == Looper.getMainLooper()) {
-                    recentsWindowManager = mRecentsWindowManagerRepository.get(displayId);
+                    recentsSurfaceManager = mRecentsSurfaceManagerRepository.get(displayId);
                 } else {
                     // If we are on a background thread, we must not trigger creation of
-                    // RecentsWindowManager as it must be created on the main thread.
-                    // We use FallbackWindowInterface to get the created container without
+                    // RecentsSurfaceManager as it must be created on the main thread.
+                    // We use RecentsSurfaceInterface to get the created container without
                     // triggering creation.
-                    FallbackWindowInterface fallbackWindowInterface =
-                            mFallbackWindowInterfaceRepository.get(displayId);
-                    recentsWindowManager = fallbackWindowInterface != null
-                            ? fallbackWindowInterface.getCreatedContainer() : null;
+                    RecentsSurfaceInterface recentsSurfaceInterface =
+                            mRecentsSurfaceInterfaceRepository.get(displayId);
+                    recentsSurfaceManager = recentsSurfaceInterface != null
+                            ? recentsSurfaceInterface.getCreatedContainer() : null;
                 }
             } else {
-                recentsWindowManager = mMainExecutor.executeSynchronously(() ->
-                        mRecentsWindowManagerRepository.get(displayId));
+                recentsSurfaceManager = mMainExecutor.executeSynchronously(() ->
+                        mRecentsSurfaceManagerRepository.get(displayId));
             }
-            return recentsWindowManager != null ? recentsWindowManager.getContainerInterface()
+            return recentsSurfaceManager != null ? recentsSurfaceManager.getContainerInterface()
                     : null;
         } else {
             return mDefaultDisplayContainerInterface;

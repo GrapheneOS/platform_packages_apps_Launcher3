@@ -57,7 +57,7 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
 import java.io.PrintWriter;
@@ -340,7 +340,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      */
     public Intent getLaunchIntent() {
         boolean useHomeIntentForWindow =
-                mContainerInterface.getCreatedContainer() instanceof RecentsWindowManager;
+                mContainerInterface.getCreatedContainer() instanceof RecentsSurfaceManager;
         return useHomeIntentForWindow ? getHomeIntent() : getOverviewIntent();
     }
 

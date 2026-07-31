@@ -26,17 +26,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(LauncherMultivalentJUnit::class)
-class RecentsWindowManagerRepoTest {
+class RecentsSurfaceManagerRepoTest {
 
     @get:Rule val context = SandboxApplication()
 
     @Test
-    fun recentsWindowManager_not_created_preemptively() {
+    fun recentsSurfaceManager_not_created_preemptively() {
         val displayIds = mutableSetOf<Int>()
         TestUtil.getOnMainThread {
             assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY])
                 .isNotNull()
-            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
+            context.appComponent.recentsSurfaceManagerRepository.forEach(createIfAbsent = false) {
                 displayIds.add(it.asContext().displayId)
             }
         }
@@ -45,12 +45,12 @@ class RecentsWindowManagerRepoTest {
     }
 
     @Test
-    fun recentsWindowManager_available_when_already_created() {
+    fun recentsSurfaceManager_available_when_already_created() {
         val displayIds = mutableSetOf<Int>()
         TestUtil.getOnMainThread {
-            assertThat(context.appComponent.recentsWindowManagerRepository[DEFAULT_DISPLAY])
+            assertThat(context.appComponent.recentsSurfaceManagerRepository[DEFAULT_DISPLAY])
                 .isNotNull()
-            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = false) {
+            context.appComponent.recentsSurfaceManagerRepository.forEach(createIfAbsent = false) {
                 displayIds.add(it.asContext().displayId)
             }
         }
@@ -59,12 +59,12 @@ class RecentsWindowManagerRepoTest {
     }
 
     @Test
-    fun recentsWindowManager_created_when_needed() {
+    fun recentsSurfaceManager_created_when_needed() {
         val displayIds = mutableSetOf<Int>()
         TestUtil.getOnMainThread {
             assertThat(context.appComponent.perDisplayComponentRepository[DEFAULT_DISPLAY])
                 .isNotNull()
-            context.appComponent.recentsWindowManagerRepository.forEach(createIfAbsent = true) {
+            context.appComponent.recentsSurfaceManagerRepository.forEach(createIfAbsent = true) {
                 displayIds.add(it.asContext().displayId)
             }
         }

@@ -65,7 +65,7 @@ import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.KeyboardFocusTask
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.TaskView
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper
@@ -426,9 +426,9 @@ constructor(
         val taskbarInteractor: TaskbarInteractor? =
             if (
                 command.displayId != DEFAULT_DISPLAY &&
-                    recentsViewContainer !is RecentsWindowManager
+                    recentsViewContainer !is RecentsSurfaceManager
             ) {
-                // When recentsViewContainer is not RecentsWindowManager, get TaskbarUiController
+                // When recentsViewContainer is not RecentsSurfaceManager, get TaskbarUiController
                 // from TaskbarManager as a workaround.
                 taskbarManager.getTaskbarInteractor(command.displayId)
             } else {
@@ -442,7 +442,7 @@ constructor(
             return false
         }
         // Make sure the recents view is available if the recents window hasn't been created yet
-        (recentsViewContainer as? RecentsWindowManager)?.createWindowView()
+        (recentsViewContainer as? RecentsSurfaceManager)?.createSurfaceView()
 
         val recentsView: RecentsView<*, *>? = recentsViewContainer?.getOverviewPanel()
 
@@ -567,7 +567,7 @@ constructor(
         if (gestureEndTarget == GestureEndTarget.RECENTS) {
             // If we get here then launcher is not the top visible task, so we should animate
             // that task.
-            if (recentsViewContainer !is RecentsWindowManager) {
+            if (recentsViewContainer !is RecentsSurfaceManager) {
                 recentsViewContainer?.rootView?.let { view ->
                     InteractionJankMonitorWrapper.begin(view, Cuj.CUJ_LAUNCHER_QUICK_SWITCH)
                 }
@@ -623,7 +623,7 @@ constructor(
                 ) {
                     OverviewCommandHelperProtoLogProxy.logRecentsAnimStarted(command)
                     if (gestureEndTarget == GestureEndTarget.RECENTS) {
-                        if (recentsViewContainer is RecentsWindowManager) {
+                        if (recentsViewContainer is RecentsSurfaceManager) {
                             recentsViewContainer.rootView.let { view ->
                                 InteractionJankMonitorWrapper.begin(
                                     view,

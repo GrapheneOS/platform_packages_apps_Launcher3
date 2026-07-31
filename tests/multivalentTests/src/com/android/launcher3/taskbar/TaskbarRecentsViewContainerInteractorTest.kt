@@ -27,7 +27,7 @@ import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.TopTaskTracker
 import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.views.RecentsViewContainer
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
 import org.junit.Before
@@ -120,7 +120,7 @@ class TaskbarRecentsViewContainerInteractorTest {
     @Test
     fun init_withDisplayId_queuesTasksUntilResolved() {
         val displayId = 456
-        val mockStateManager = mock<StateManager<RecentsState, RecentsWindowManager>>()
+        val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
         val mockContainer = createMockContainer(displayId, mockStateManager)
         val mockContainerInterface = createMockContainerInterface(mockContainer)
         val interactor = createInteractor(displayId = displayId)
@@ -149,7 +149,7 @@ class TaskbarRecentsViewContainerInteractorTest {
     @Test
     fun onDestroy_clearsContainerAndQueuedTasks() {
         val displayId = 789
-        val mockStateManager = mock<StateManager<RecentsState, RecentsWindowManager>>()
+        val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
         val mockContainer = createMockContainer(displayId, mockStateManager)
         val mockContainerInterface = createMockContainerInterface(mockContainer)
         val interactor = createInteractor(displayId = displayId)
@@ -209,9 +209,9 @@ class TaskbarRecentsViewContainerInteractorTest {
 
     private fun createMockContainer(
         displayId: Int,
-        stateManager: StateManager<RecentsState, RecentsWindowManager>? = null,
-    ): RecentsWindowManager {
-        val mockContainer = mock<RecentsWindowManager>()
+        stateManager: StateManager<RecentsState, RecentsSurfaceManager>? = null,
+    ): RecentsSurfaceManager {
+        val mockContainer = mock<RecentsSurfaceManager>()
         whenever(mockContainer.asContext()).thenReturn(mockContainer)
         whenever(mockContainer.displayId).thenReturn(displayId)
         whenever(mockContainer.stateManager).thenReturn(stateManager)
