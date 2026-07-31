@@ -40,8 +40,6 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
-import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutGridSize
-import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutState
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.OrganizerScope
@@ -174,7 +172,7 @@ constructor(
             loadingGeneration = true
             val result = screenCreationSession.startGeneration(classifiedItems, listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
-                updateLayouts(result.pages)
+                updateLayouts(result.pages, result.tailoredPageIndices)
             }
             loadingGeneration = false
         }
@@ -190,8 +188,11 @@ constructor(
     }
 
     /** Update the Layouts to be shown. Each list is a different page. */
-    fun updateLayouts(items: List<List<ItemInfo>>) {
-        chooseLayoutState = chooseLayoutState.copy(layouts = items)
+    fun updateLayouts(items: List<List<ItemInfo>>, tailoredPageIndices: List<Int> = emptyList()) {
+        chooseLayoutState = chooseLayoutState.copy(
+            layouts = items,
+            tailoredPageIndices = tailoredPageIndices
+        )
     }
 
     /** Update the [ChooseLayoutGridSize] for the chooseLayoutState. */

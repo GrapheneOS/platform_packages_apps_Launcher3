@@ -49,7 +49,10 @@ interface CreationSession {
     /** Result of the generation process. */
     sealed class GenerationResult {
         /** Represents a list of screens, where each screen is a list of [ItemInfo]. */
-        data class Screens(val pages: List<List<ItemInfo>>) : GenerationResult()
+        data class Screens(
+            val pages: List<List<ItemInfo>>,
+            val tailoredPageIndices: List<Int> = emptyList(),
+        ) : GenerationResult()
 
         /** Represents a list of [FolderInfo] objects. */
         data class Folders(val folders: List<FolderInfo>) : GenerationResult()

@@ -31,4 +31,7 @@ data class Topic(
     @StringRes val labelRes: Int,
     @StringRes val descriptionRes: Int = 0,
     val isSpecialTopic: Boolean = false,
+    val labelText: String? = null,
+    val descriptionText: String? = null,
+    val isDynamic: Boolean = false,
 )

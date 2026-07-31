@@ -36,7 +36,11 @@ data class TemplateItem(val cellAndSpan: CellAndSpan, val itemTypeId: Int, val r
  *
  * @property items The list of predefined slots available in this template.
  */
-data class Template(val items: List<TemplateItem>)
+data class Template(val items: List<TemplateItem>, val archetype: String? = null) {
+    companion object {
+        const val ARCHETYPE_TAILORED = "TAILORED"
+    }
+}
 
 /** Parameters required by [TemplateGenerator] to generate layout templates. */
 data class TemplateGenerationParams(
