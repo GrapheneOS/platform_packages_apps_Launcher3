@@ -28,12 +28,12 @@ import com.android.internal.policy.PhoneWindow
  * A root view for the Recents Window that can be used to intercept events that would otherwise go
  * to the Launcher activity.
  */
-class RecentsSurfaceRootView(private val recentsWindowContext: RecentsWindowContext) :
-    FrameLayout(recentsWindowContext.asContext()) {
+class RecentsSurfaceRootView(private val recentsSurfaceContext: RecentsSurfaceContext) :
+    FrameLayout(recentsSurfaceContext.asContext()) {
 
     private val actionMode =
-        ActionModeController(/* containerView= */ this, recentsWindowContext, View.NO_ID).apply {
-            setWindow(PhoneWindow(recentsWindowContext))
+        ActionModeController(/* containerView= */ this, recentsSurfaceContext, View.NO_ID).apply {
+            setWindow(PhoneWindow(recentsSurfaceContext))
         }
 
     init {
@@ -41,7 +41,7 @@ class RecentsSurfaceRootView(private val recentsWindowContext: RecentsWindowCont
     }
 
     override fun dispatchKeyEvent(event: KeyEvent?) =
-        recentsWindowContext.onRootViewDispatchKeyEvent(event) ||
+        recentsSurfaceContext.onRootViewDispatchKeyEvent(event) ||
             actionMode.dispatchKeyEvent(event) ||
             super.dispatchKeyEvent(event)
 

@@ -162,7 +162,7 @@ constructor(
      * Called when the context is destroyed.
      * - For `destroyOnDetach = true` contexts (like `TaskbarActivityContext`), destroying the view
      *   is equivalent to destroying the context.
-     * - For `destroyOnDetach = false` contexts (like `RecentsWindowContext`), the view is
+     * - For `destroyOnDetach = false` contexts (like `RecentsSurfaceContext`), the view is
      *   transient, but the context is persistent. In this case, calling this method is terminal for
      *   the context, so calling it prematurely during intermediate view recreation will permanently
      *   destroy the context's lifecycle.

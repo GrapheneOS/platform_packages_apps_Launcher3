@@ -180,7 +180,7 @@ constructor(
     private val taskStackChangeListeners: TaskStackChangeListeners,
     private val taskViewUtils: TaskViewUtils,
 ) :
-    RecentsWindowContext(windowContext, wallpaperColorHints.hints, invariantDeviceProfile),
+    RecentsSurfaceContext(windowContext, wallpaperColorHints.hints, invariantDeviceProfile),
     RecentsViewContainer,
     StatefulContainer<RecentsState>,
     ComponentCallbacks {
@@ -809,9 +809,9 @@ constructor(
     override fun getActivityLaunchOptions(view: View?, item: ItemInfo?): ActivityOptionsWrapper {
         val taskView =
             view as? TaskView
-                ?: return super<RecentsWindowContext>.getActivityLaunchOptions(view, item)
+                ?: return super<RecentsSurfaceContext>.getActivityLaunchOptions(view, item)
         val recentsView =
-            recentsView ?: return super<RecentsWindowContext>.getActivityLaunchOptions(view, item)
+            recentsView ?: return super<RecentsSurfaceContext>.getActivityLaunchOptions(view, item)
         val onEndCallback = RunnableList()
 
         activityLaunchAnimationRunner =
