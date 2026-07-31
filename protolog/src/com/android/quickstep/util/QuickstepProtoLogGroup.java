@@ -29,7 +29,7 @@ import java.util.UUID;
 public enum QuickstepProtoLogGroup implements IProtoLogGroup {
 
     ACTIVE_GESTURE_LOG(true, Constants.DEBUG_ACTIVE_GESTURE, "ActiveGestureLog"),
-    RECENTS_WINDOW(true, Constants.DEBUG_RECENTS_WINDOW, "RecentsWindow"),
+    RECENTS_SURFACE(true, Constants.DEBUG_RECENTS_SURFACE, "RecentsSurface"),
     LAUNCHER_STATE_MANAGER(true, Constants.DEBUG_STATE_MANAGER, "LauncherStateManager"),
     OVERVIEW_COMMAND_HELPER(true, Constants.DEBUG_OVERVIEW_COMMAND_HELPER, "OverviewCommandHelper"),
     BUBBLES(true, Constants.DEBUG_BUBBLES, "Bubbles");
@@ -98,7 +98,7 @@ public enum QuickstepProtoLogGroup implements IProtoLogGroup {
         private static final String TAG = "QuickstepProtoLogGroup";
 
         private static final boolean DEBUG_ACTIVE_GESTURE = false;
-        private static final boolean DEBUG_RECENTS_WINDOW = false;
+        private static final boolean DEBUG_RECENTS_SURFACE = false;
         private static final boolean DEBUG_STATE_MANAGER = false; // b/279059025, b/325463989
         private static final boolean DEBUG_OVERVIEW_COMMAND_HELPER = false;
         private static final boolean DEBUG_BUBBLES = true;

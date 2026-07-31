@@ -130,7 +130,7 @@ import com.android.quickstep.split.SplitScreenAppResolver
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.util.QuickstepProtoLogGroup
 import com.android.quickstep.util.RecentsAtomicAnimationFactory
-import com.android.quickstep.util.RecentsWindowProtoLogProxy
+import com.android.quickstep.util.RecentsSurfaceProtoLogProxy
 import com.android.quickstep.util.SurfaceTransactionApplier
 import com.android.quickstep.util.TraceStateLoggerHelper
 import com.android.quickstep.views.EmptyRecentsMessageView
@@ -155,7 +155,7 @@ import javax.inject.Named
  *
  * todo: b/365776320,b/365777482
  *
- * To add new protologs, see [RecentsWindowProtoLogProxy]. To enable logging to logcat, see
+ * To add new protologs, see [RecentsSurfaceProtoLogProxy]. To enable logging to logcat, see
  * [QuickstepProtoLogGroup.Constants.DEBUG_RECENTS_WINDOW]
  */
 @PerDisplaySingleton
@@ -308,7 +308,7 @@ constructor(
                 // otherwise gestures will appear to stop responding when the home intent is
                 // received while in BACKGROUND_APP state.
                 if (!stateManager.state.isInOverview) return
-                RecentsWindowProtoLogProxy.logOnActivityRestartAttempt(displayId, taskInfo)
+                RecentsSurfaceProtoLogProxy.logOnActivityRestartAttempt(displayId, taskInfo)
                 stateManager.moveToRestState(/* isAnimated= */ true)
             }
 
@@ -326,7 +326,7 @@ constructor(
                 // The state will be cleaned up by the task launch callbacks
                 if (recentsView?.hasOngoingTaskViewLaunch() == true) return
                 if (!isStarted) return
-                RecentsWindowProtoLogProxy.logOnTaskMovedToFront(displayId, taskInfo)
+                RecentsSurfaceProtoLogProxy.logOnTaskMovedToFront(displayId, taskInfo)
                 stateManager.moveToRestState(/* isAnimated= */ false)
             }
         }
@@ -375,7 +375,7 @@ constructor(
     private val overviewOverlayLeashInvalidationCallback =
         object : IOverviewOverlayLeashInvalidationCallback.Stub() {
             override fun onOverviewOverlayLeashInvalidated() {
-                RecentsWindowProtoLogProxy.logOnOverviewOverlayLeashInvalidated(displayId)
+                RecentsSurfaceProtoLogProxy.logOnOverviewOverlayLeashInvalidated(displayId)
                 uiExecutor.execute {
                     stateManager.moveToRestState()
 
@@ -586,7 +586,7 @@ constructor(
     }
 
     private fun createSurfaceControlViewHostInternal(hostToken: InputTransferToken?) {
-        RecentsWindowProtoLogProxy.logCreateSurfaceControlViewHostInternal(
+        RecentsSurfaceProtoLogProxy.logCreateSurfaceControlViewHostInternal(
             displayId,
             surfaceControlViewHost,
             currentHostToken,
@@ -644,7 +644,7 @@ constructor(
 
     @UiThread
     private fun cleanUpSurfaceControlViewHostInternal() {
-        RecentsWindowProtoLogProxy.logCleanUpSurfaceControlViewHostInternal(displayId)
+        RecentsSurfaceProtoLogProxy.logCleanUpSurfaceControlViewHostInternal(displayId)
         surfaceControlViewHost?.release()
         recentsSurface?.let {
             Transaction().hide(it).apply(true)
@@ -668,7 +668,7 @@ constructor(
     @Deprecated("This method will be made private. Use RecentsState.WINDOW_VISIBLE instead.")
     @UiThread
     fun showRecentsSurface(callbacks: RecentsAnimationCallbacks? = null) {
-        RecentsWindowProtoLogProxy.logStartRecentsWindow(
+        RecentsSurfaceProtoLogProxy.logShowRecentsSurface(
             displayId,
             isShowing(),
             surfaceView == null,
@@ -686,7 +686,7 @@ constructor(
 
     @Deprecated("This method will be made private. Use RecentsState.HIDDEN instead.")
     fun hideRecentsSurface() {
-        RecentsWindowProtoLogProxy.logCleanup(displayId, isShowing())
+        RecentsSurfaceProtoLogProxy.logHideRecentsSurface(displayId, isShowing())
         if (isShowing()) {
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
             recentsView?.viewRootImpl?.touchModeChanged(true)
@@ -953,7 +953,7 @@ constructor(
 
     override fun onStateSetStart(state: RecentsState) {
         super.onStateSetStart(state)
-        RecentsWindowProtoLogProxy.logOnStateSetStart(displayId, state.toString())
+        RecentsSurfaceProtoLogProxy.logOnStateSetStart(displayId, state.toString())
         if (enableRecentsWindowVisibleState() && state.isRecentsWindowVisible()) {
             showRecentsSurface()
         }
@@ -961,7 +961,7 @@ constructor(
 
     override fun onStateSetEnd(state: RecentsState) {
         super.onStateSetEnd(state)
-        RecentsWindowProtoLogProxy.logOnStateSetEnd(displayId, state.toString())
+        RecentsSurfaceProtoLogProxy.logOnStateSetEnd(displayId, state.toString())
         AccessibilityManagerCompat.sendStateEventToTest(baseContext, state.toLauncherStateOrdinal())
         if (enableRecentsWindowVisibleState()) {
             if (!state.isRecentsWindowVisible()) {
@@ -976,7 +976,7 @@ constructor(
     override fun onRepeatStateSetAborted(state: RecentsState) {
         super.onRepeatStateSetAborted(state)
         if (enableRecentsWindowVisibleState()) return
-        RecentsWindowProtoLogProxy.logOnRepeatStateSetAborted(displayId, state.toString())
+        RecentsSurfaceProtoLogProxy.logOnRepeatStateSetAborted(displayId, state.toString())
         state.applyRecentsWindowVisibility()
     }
 
