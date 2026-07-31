@@ -26,8 +26,8 @@ import static com.android.launcher3.OverviewFlags.enableEnforceMainThreadRecents
 import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
 import static com.android.launcher3.util.SimpleBroadcastReceiver.actionsFilter;
 import static com.android.launcher3.util.SimpleBroadcastReceiver.packageFilter;
-import static com.android.quickstep.window.RecentsWindowFlags.enableFallbackOverviewInWindow;
-import static com.android.quickstep.window.RecentsWindowFlags.enableLauncherOverviewInWindow;
+import static com.android.quickstep.window.RecentsSurfaceFlags.enableFallbackOverviewInWindow;
+import static com.android.quickstep.window.RecentsSurfaceFlags.enableLauncherOverviewInWindow;
 import static com.android.systemui.shared.system.PackageManagerWrapper.ACTION_PREFERRED_ACTIVITY_CHANGED;
 
 import android.content.ActivityNotFoundException;

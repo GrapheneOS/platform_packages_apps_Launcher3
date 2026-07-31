@@ -1083,7 +1083,7 @@ public class SplitSelectStateController {
         private final Context mContext;
 
         private SafeCloseable mSplitSelectListenerCleanup;
-        private boolean mShowingRecentsWindow;
+        private boolean mShowingRecentsSurface;
 
         public SplitFromDesktopController(RecentsViewContainer recentsViewContainer) {
             mContainer = recentsViewContainer;
@@ -1218,9 +1218,9 @@ public class SplitSelectStateController {
                             RecentsState.HIDDEN,
                             /* animated= */ false,
                             /* listener= */ null);
-                } else if (mShowingRecentsWindow) {
+                } else if (mShowingRecentsSurface) {
                     mRecentsSurfaceManager.hideRecentsSurface();
-                    mShowingRecentsWindow = false;
+                    mShowingRecentsSurface = false;
                 }
             }
         }
@@ -1251,9 +1251,9 @@ public class SplitSelectStateController {
                                 RecentsState.RECENTS_SURFACE_VISIBLE,
                                 /* animated= */ false,
                                 /* listener= */ null);
-                    } else if (!mShowingRecentsWindow) {
+                    } else if (!mShowingRecentsSurface) {
                         mRecentsSurfaceManager.showRecentsSurface(null);
-                        mShowingRecentsWindow = true;
+                        mShowingRecentsSurface = true;
                     }
                 }
 

@@ -203,9 +203,9 @@ public final class TestProtocol {
 
     public static final String REQUEST_GET_DESK_ID = "get-desk-id";
 
-    public static final String REQUEST_IS_LAUNCHER_RECENTS_WINDOW_ENABLED =
+    public static final String REQUEST_IS_LAUNCHER_RECENTS_SURFACE_ENABLED =
             "launcher-recents-window-enabled";
-    public static final String REQUEST_IS_FALLBACK_RECENTS_WINDOW_ENABLED =
+    public static final String REQUEST_IS_FALLBACK_RECENTS_SURFACE_ENABLED =
             "fallback-recents-window-enabled";
 
     public static final String REQUEST_UNSTASH_BUBBLE_BAR_IF_STASHED =

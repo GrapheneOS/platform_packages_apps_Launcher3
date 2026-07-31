@@ -108,7 +108,7 @@ public class SplitFromRunningTaskController {
     private ActivityManager.RunningTaskInfo mTaskInfo;
     private SafeCloseable mSplitSelectListenerCleanup;
     private Drawable mAppIcon;
-    private boolean mShowingRecentsWindow;
+    private boolean mShowingRecentsSurface;
     @Nullable
     private RecentsAnimationController mRecentsAnimationController;
 
@@ -268,9 +268,9 @@ public class SplitFromRunningTaskController {
                         RecentsState.HIDDEN,
                         /* animated= */ false,
                         /* listener= */ null);
-            } else if (mShowingRecentsWindow) {
+            } else if (mShowingRecentsSurface) {
                 mRecentsSurfaceManager.hideRecentsSurface();
-                mShowingRecentsWindow = false;
+                mShowingRecentsSurface = false;
             }
         }
     }
@@ -303,9 +303,9 @@ public class SplitFromRunningTaskController {
                             RecentsState.RECENTS_SURFACE_VISIBLE,
                             /* animated= */ false,
                             /* listener= */ null);
-                } else if (!mShowingRecentsWindow) {
+                } else if (!mShowingRecentsSurface) {
                     mRecentsSurfaceManager.showRecentsSurface(null);
-                    mShowingRecentsWindow = true;
+                    mShowingRecentsSurface = true;
                 }
             }
 

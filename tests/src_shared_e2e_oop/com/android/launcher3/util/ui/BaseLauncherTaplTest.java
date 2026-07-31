@@ -260,7 +260,7 @@ public abstract class BaseLauncherTaplTest {
         Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsSurfaceTests.class);
 
         assumeTrue("Skipping unannotated test because a recents window flag is enabled",
-                !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                !mLauncher.getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())
                         || annotation != null);
     }
 

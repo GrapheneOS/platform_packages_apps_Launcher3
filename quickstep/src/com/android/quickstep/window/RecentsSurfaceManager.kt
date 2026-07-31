@@ -595,7 +595,7 @@ constructor(
         currentHostToken =
             hostToken ?: surfaceRootView.viewRootImpl?.inputToken?.let { InputTransferToken(it) }
 
-        val recentsWindowSurface =
+        val recentsSurface =
             SurfaceControl.Builder()
                 .setContainerLayer()
                 .setName(TAG)
@@ -606,7 +606,7 @@ constructor(
         val windowlessWindowManager =
             WindowlessWindowManager(
                     windowContext.resources.configuration,
-                    recentsWindowSurface,
+                    recentsSurface,
                     currentHostToken,
                 )
                 .also { this.windowlessWindowManager = it }
@@ -624,8 +624,8 @@ constructor(
         }
 
         Transaction().apply {
-            reparent(recentsWindowSurface, overviewOverlay)
-            show(recentsWindowSurface)
+            reparent(recentsSurface, overviewOverlay)
+            show(recentsSurface)
             if (!reparentOverviewOverlayOnHomeTaskOverlay()) {
                 val homeTaskOverlay = getHomeTaskOverlay()
                 if (homeTaskOverlay != null) {
