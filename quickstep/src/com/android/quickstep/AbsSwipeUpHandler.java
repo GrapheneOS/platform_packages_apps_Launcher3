@@ -1827,6 +1827,11 @@ public abstract class AbsSwipeUpHandler<
                     * maxDuration * SWIPE_DURATION_MULTIPLIER));
             duration = Math.min(maxDuration, expectedDuration);
             startShift = currentShift;
+        } else if (updateTrackpadGestureOverviewTransition() && isLaunchingRecentsAtomically) {
+            // Only update the startShift variable. Atomic gestures shouldn't have their duration
+            // scaled by the fling speed.
+            startShift = Utilities.boundToRange(currentShift - velocityPxPerMs.y
+                    * getSingleFrameMs(mContext) / mTransitionDragLength, 0, mDragLengthFactor);
         } else {
             startShift = Utilities.boundToRange(currentShift - velocityPxPerMs.y
                     * getSingleFrameMs(mContext) / mTransitionDragLength, 0, mDragLengthFactor);
