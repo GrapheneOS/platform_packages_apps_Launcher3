@@ -373,4 +373,42 @@ class SpaceCreatorViewModelTest {
             verify(statsLogger, never()).log(LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED)
             verify(statsLogger, never()).log(LAUNCHER_SPACE_CREATOR_PERSIST_FAILED)
         }
+
+    @Test
+    fun updateLayouts_withTailoredIndices_updatesChooseLayoutState() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            val item = createAppInfoWithIcon(1).makeWorkspaceItem(context)
+
+            viewModel.updateLayouts(listOf(listOf(item)), listOf(0))
+
+            assertThat(viewModel.chooseLayoutState.layouts).hasSize(1)
+            assertThat(viewModel.chooseLayoutState.tailoredPageIndices).containsExactly(0)
+        }
+
+    @Test
+    fun prepareLayoutsForTopic_withTailoredLayouts_updatesChooseLayoutState() =
+        runTest(testDispatcher) {
+            fakeTopicProvider.availableTopics = emptyList()
+            fakeScreenCreationSession.classificationResult = emptyList()
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            val topic = Topic("topic_1", 101)
+            val itemsPage1 = listOf(mock<ItemInfo>())
+            val pages = listOf(itemsPage1)
+
+            fakeScreenCreationSession.generationResult =
+                CreationSession.GenerationResult.Screens(pages, listOf(0))
+
+            viewModel.prepareLayoutsForTopic(topic)
+            advanceUntilIdle()
+
+            assertThat(fakeScreenCreationSession.startGenerationCalled).isTrue()
+            assertThat(fakeScreenCreationSession.lastSelectedTopics).containsExactly(topic)
+            verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
+            assertThat(viewModel.chooseLayoutState.layouts).isEqualTo(pages)
+            assertThat(viewModel.chooseLayoutState.tailoredPageIndices).containsExactly(0)
+        }
 }

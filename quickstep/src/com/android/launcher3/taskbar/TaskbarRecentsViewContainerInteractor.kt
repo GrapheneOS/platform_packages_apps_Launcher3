@@ -27,7 +27,7 @@ import com.android.quickstep.RecentsActivity
 import com.android.quickstep.TopTaskTracker
 import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.views.RecentsViewContainer
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -120,7 +120,7 @@ constructor(
     private fun RecentsViewContainer.getRecentsStateManager(): StateManager<RecentsState, *>? =
         when (this) {
             is RecentsActivity -> stateManager
-            is RecentsWindowManager -> stateManager
+            is RecentsSurfaceManager -> stateManager
             else -> null
         }
 

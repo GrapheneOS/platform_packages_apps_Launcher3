@@ -22,6 +22,7 @@ import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
+import static com.android.launcher3.OverviewFlags.useTaskbarUiStateForTaskDimension;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE;
 import static com.android.quickstep.AbsSwipeUpHandler.RECENTS_ATTACH_DURATION;
@@ -538,11 +539,16 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
         out.x = dp.getDeviceProperties().getWidthPx();
         out.y = dp.getDeviceProperties().getHeightPx();
 
-        Context context = dp.getDisplayInfo().context;
-        if (context != null) {
+        if (useTaskbarUiStateForTaskDimension()) {
+            Context context = dp.getDisplayInfo().context;
             TaskbarUiState uiState = TaskbarUiStateMonitor.INSTANCE.get(context)
                     .getTaskbarUiState(context.getDisplayId());
             out.y -= uiState.getStableTaskbarHeight();
+        } else {
+            if (dp.getDeviceProperties().isLargeScreen()
+                    && !dp.getTaskbarProfile().isTransientTaskbar()) {
+                out.y -= dp.getTaskbarProfile().getHeight();
+            }
         }
     }
 

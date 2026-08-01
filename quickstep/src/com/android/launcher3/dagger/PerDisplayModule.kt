@@ -44,12 +44,12 @@ import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.launcher3.util.ContextTracker.ActivityTracker
 import com.android.launcher3.util.LooperExecutor
-import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.RecentsAnimationDeviceState
+import com.android.quickstep.RecentsSurfaceInterface
 import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.util.WidgetPickerTracker
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.quickstep.window.RecentsWindowTracker
 import dagger.Binds
 import dagger.Module
@@ -167,21 +167,21 @@ object PerDisplayRepositoriesModule {
 
     @Provides
     @LauncherAppSingleton
-    fun provideRecentsWindowManagerRepo(
-        repositoryFactory: PerDisplayComponentRepository.Factory<RecentsWindowManager>
-    ): PerDisplayRepository<RecentsWindowManager> =
+    fun provideRecentsSurfaceManagerRepo(
+        repositoryFactory: PerDisplayComponentRepository.Factory<RecentsSurfaceManager>
+    ): PerDisplayRepository<RecentsSurfaceManager> =
         repositoryFactory.createOptional(
-            "RecentsWindowManagerRepo",
-            objectGetter = { it.recentsWindowManager },
-            optionalObjectGetter = { it.fallbackWindowInterface.createdContainer },
+            "RecentsSurfaceManagerRepo",
+            objectGetter = { it.recentsSurfaceManager },
+            optionalObjectGetter = { it.recentsSurfaceInterface.createdContainer },
         )
 
     @Provides
     @LauncherAppSingleton
-    fun provideFallbackWindowInterfaceRepo(
-        repositoryFactory: PerDisplayComponentRepository.Factory<FallbackWindowInterface>
-    ): PerDisplayRepository<FallbackWindowInterface> =
-        repositoryFactory.create("FallbackWindowInterfaceRepo") { it.fallbackWindowInterface }
+    fun provideRecentsSurfaceInterfaceRepo(
+        repositoryFactory: PerDisplayComponentRepository.Factory<RecentsSurfaceInterface>
+    ): PerDisplayRepository<RecentsSurfaceInterface> =
+        repositoryFactory.create("RecentsSurfaceInterfaceRepo") { it.recentsSurfaceInterface }
 
     @Provides
     @LauncherAppSingleton
@@ -253,8 +253,8 @@ object PerDisplayScopedProviderModule {
         component.rotationTouchHelper
 
     @Provides
-    fun provideRecentsWindowManager(component: PerDisplayComponent): RecentsWindowManager =
-        component.recentsWindowManager
+    fun provideRecentsSurfaceManager(component: PerDisplayComponent): RecentsSurfaceManager =
+        component.recentsSurfaceManager
 
     @Provides
     fun provideRecentsWindowTracker(component: PerDisplayComponent): RecentsWindowTracker =

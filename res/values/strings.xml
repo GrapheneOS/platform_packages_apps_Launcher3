@@ -788,6 +788,8 @@
     <string name="organizer_create_screen_title">Create screen</string>
     <string name="organizer_create_screen_loading_title" translatable="false">Creating...</string>
     <string name="organizer_create_screen_description" >Choose a category to add apps\nand widgets from your phone</string>
+    <!-- Label for the badge indicating a layout tailored to the user's workspace context. [CHAR_LIMIT=20] -->
+    <string name="organizer_tailored_badge_text">Tailored</string>
     <string name="organizer_create_empty_title">Oops</string>
     <string name="organizer_create_empty_description">Try downloading more apps to generate layouts</string>
     <string name="organizer_create_empty_button">Get apps</string>

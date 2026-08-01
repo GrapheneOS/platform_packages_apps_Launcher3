@@ -20,6 +20,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.RemoteAnimationTarget
@@ -32,8 +33,10 @@ import com.android.launcher3.util.TaskKeyUtil.createTaskKey
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.FakeTaskFactory.newTaskInfo
+import com.android.quickstep.GestureState.GestureEndTarget
+import com.android.quickstep.GestureState.TrackpadGestureType
 import com.android.quickstep.util.SingleTask
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -110,7 +113,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -125,7 +128,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -140,7 +143,7 @@ class GestureStateTest {
             .thenReturn(Intent().apply { component = THIRD_PARTY_HOME_COMPONENT })
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = FALLBACK_OVERVIEW_COMPONENT })
-        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsWindowManager>())
+        whenever(containerInterface.createdContainer).thenReturn(mock<RecentsSurfaceManager>())
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -223,6 +226,72 @@ class GestureStateTest {
             /* taskInfo= */ newTaskInfo(taskId, componentName),
             /* allowEnterPip= */ false,
         )
+
+    @Test
+    @EnableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_allConditionsMet_returnsTrue() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setState(GestureState.STATE_RECENTS_ANIMATION_INITIALIZED)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER)
+        gestureState.setEndTarget(GestureEndTarget.RECENTS, false /* isAtomic */)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_notInitialized_returnsFalse() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER)
+        gestureState.setEndTarget(GestureEndTarget.RECENTS, false /* isAtomic */)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_notTrackpad_returnsFalse() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setState(GestureState.STATE_RECENTS_ANIMATION_INITIALIZED)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.NONE)
+        gestureState.setEndTarget(GestureEndTarget.RECENTS, false /* isAtomic */)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_targetNotRecents_returnsFalse() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setState(GestureState.STATE_RECENTS_ANIMATION_INITIALIZED)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER)
+        gestureState.setEndTarget(GestureEndTarget.HOME, false /* isAtomic */)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_gestureEnded_returnsFalse() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setState(GestureState.STATE_RECENTS_ANIMATION_INITIALIZED)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER)
+        gestureState.setEndTarget(GestureEndTarget.RECENTS, false /* isAtomic */)
+        gestureState.setState(GestureState.STATE_GESTURE_ENDED)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isFalse()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_BLOCK_TRACKPAD_INTERRUPTION_TO_OVERVIEW)
+    fun shouldIgnoreNewGesture_flagDisabled_returnsFalse() {
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.setState(GestureState.STATE_RECENTS_ANIMATION_INITIALIZED)
+        gestureState.setTrackpadGestureType(TrackpadGestureType.THREE_FINGER)
+        gestureState.setEndTarget(GestureEndTarget.RECENTS, false /* isAtomic */)
+
+        assertThat(gestureState.shouldIgnoreNewGesture()).isFalse()
+    }
 
     private companion object {
         const val GESTURE_ID = 1

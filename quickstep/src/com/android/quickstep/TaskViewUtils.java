@@ -27,6 +27,7 @@ import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y;
 import static com.android.launcher3.LauncherState.NORMAL;
+import static com.android.launcher3.OverviewFlags.enableWorkspaceAnimationForOverviewTransitionFromDesk;
 import static com.android.launcher3.QuickstepTransitionManager.ANIMATION_DELAY_NAV_FADE_IN;
 import static com.android.launcher3.QuickstepTransitionManager.ANIMATION_NAV_FADE_IN_DURATION;
 import static com.android.launcher3.QuickstepTransitionManager.ANIMATION_NAV_FADE_OUT_DURATION;
@@ -82,6 +83,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StatefulContainer;
+import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle;
@@ -756,6 +758,14 @@ public final class TaskViewUtils {
                     Interpolators.TOUCH_RESPONSE);
             launcherAnim.setDuration(launchDuration);
 
+            if (enableWorkspaceAnimationForOverviewTransitionFromDesk()
+                    && isLaunchingDeskWithHomeBehind(taskView)
+                    && RecentsViewContainer.containerFromContext(
+                            taskView.getContext()) instanceof Launcher launcher) {
+                launcher.getWorkspace()
+                        .setStateWithAnimation(NORMAL, new StateAnimationConfig(), pa);
+            }
+
             windowAnimEndListener = new AnimationSuccessListener() {
                 @Override
                 public void onAnimationStart(Animator animation) {
@@ -931,8 +941,15 @@ public final class TaskViewUtils {
 
     /** Returns if launching this TaskView will transition to Home Screen */
     public boolean isLaunchingHome(TaskView taskView) {
-        return taskView instanceof DesktopTaskView desktopTaskView
-                && desktopTaskView.areAllTasksMinimized()
+        return isLaunchingDeskWithHomeBehind(taskView)
+                && ((DesktopTaskView) taskView).areAllTasksMinimized();
+    }
+
+    /**
+     * Returns whether launching this is a desktop task with the Home Screen behind the desk.
+     */
+    private boolean isLaunchingDeskWithHomeBehind(TaskView taskView) {
+        return taskView instanceof DesktopTaskView
                 && mDesktopState.shouldShowHomeBehindDesktop(taskView.getDisplayId());
     }
 }

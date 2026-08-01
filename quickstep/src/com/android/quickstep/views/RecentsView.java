@@ -223,7 +223,7 @@ import com.android.quickstep.util.TaskViewSimulator;
 import com.android.quickstep.util.TaskVisualsChangeListener;
 import com.android.quickstep.util.TransformParams;
 import com.android.quickstep.util.VibrationConstants;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.Task.TaskKey;
 import com.android.systemui.shared.recents.model.ThumbnailData;
@@ -1325,8 +1325,8 @@ public abstract class RecentsView<
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     finishRecentsAnimation(false /* toRecents */, true /*shouldPip*/, () -> {
-                        if (mContainer instanceof RecentsWindowManager recentsWindowManager) {
-                            recentsWindowManager.getStateManager().moveToRestState();
+                        if (mContainer instanceof RecentsSurfaceManager recentsSurfaceManager) {
+                            recentsSurfaceManager.getStateManager().moveToRestState();
                         }
                     });
                 }
@@ -4540,7 +4540,7 @@ public abstract class RecentsView<
         }
 
         // Recents doesn't receive activity callback, so we cleanup manually
-        if (mContainer instanceof RecentsWindowManager manager) {
+        if (mContainer instanceof RecentsSurfaceManager manager) {
             manager.getStateManager().moveToRestState();
         }
     }
@@ -4966,7 +4966,7 @@ public abstract class RecentsView<
         // mSyncTransactionApplier doesn't get transferred over
         runActionOnRemoteHandles(remoteTargetHandle -> {
             final TransformParams params = remoteTargetHandle.getTransformParams();
-            if (mContainer instanceof RecentsWindowManager) {
+            if (mContainer instanceof RecentsSurfaceManager) {
                 params.setHomeBuilderProxy((builder, app, transformParams) -> {
                     mTmpMatrix.setScale(
                             1f, 1f, app.localBounds.exactCenterX(), app.localBounds.exactCenterY());
@@ -5854,8 +5854,8 @@ public abstract class RecentsView<
 
         mDesktopRecentsTransitionController.moveToDesktop(taskContainer, transitionSource, () -> {
             successCallback.run();
-            if (mContainer instanceof RecentsWindowManager recentsWindowManager) {
-                post(() -> recentsWindowManager.getStateManager().moveToRestState());
+            if (mContainer instanceof RecentsSurfaceManager recentsSurfaceManager) {
+                post(() -> recentsSurfaceManager.getStateManager().moveToRestState());
             }
         });
     }

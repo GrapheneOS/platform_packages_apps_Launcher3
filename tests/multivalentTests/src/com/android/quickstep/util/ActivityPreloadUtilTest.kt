@@ -24,10 +24,10 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.provider.RestoreStateManager
 import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.PostUnlockObject
-import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsAnimationDeviceState
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.RecentsSurfaceInterface
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import java.util.concurrent.Executor
 import org.junit.Before
@@ -120,8 +120,8 @@ class ActivityPreloadUtilTest {
     @Test
     fun skipPreloadWhenFromInitWithCreatedContainer() {
         val windowInterface =
-            mock<FallbackWindowInterface>().apply {
-                whenever(createdContainer).thenReturn(mock<RecentsWindowManager>())
+            mock<RecentsSurfaceInterface>().apply {
+                whenever(createdContainer).thenReturn(mock<RecentsSurfaceManager>())
             }
         whenever(overviewComponentObserver.getContainerInterface(DISPLAY_ID))
             .thenReturn(windowInterface)

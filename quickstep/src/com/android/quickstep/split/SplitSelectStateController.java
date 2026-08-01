@@ -128,7 +128,7 @@ import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.SplitInstructionsView;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
@@ -205,7 +205,7 @@ public class SplitSelectStateController {
 
     private boolean mIsDestroyed = false;
 
-    private RecentsWindowManager mRecentsWindowManager;
+    private RecentsSurfaceManager mRecentsSurfaceManager;
 
     private final BackPressHandler mSplitBackHandler = new BackPressHandler() {
         @Override
@@ -796,7 +796,7 @@ public class SplitSelectStateController {
 
     /**
      * Init {@code SplitFromDesktopController} from {@link QuickstepLauncher} or from
-     * {@link RecentsWindowManager}
+     * {@link RecentsSurfaceManager}
      */
     public void initSplitFromDesktopController(RecentsViewContainer recentsViewContainer) {
         initSplitFromDesktopController(new SplitFromDesktopController(recentsViewContainer));
@@ -1089,9 +1089,9 @@ public class SplitSelectStateController {
             mContainer = recentsViewContainer;
             if (recentsViewContainer instanceof QuickstepLauncher) {
                 mLauncher = (QuickstepLauncher) recentsViewContainer;
-                mRecentsWindowManager = null;
+                mRecentsSurfaceManager = null;
             } else {
-                mRecentsWindowManager = (RecentsWindowManager) recentsViewContainer;
+                mRecentsSurfaceManager = (RecentsSurfaceManager) recentsViewContainer;
                 mLauncher = null;
             }
             mContext = mContainer.asContext();
@@ -1212,14 +1212,14 @@ public class SplitSelectStateController {
         public void resetState() {
             mTaskInfo = null;
             mAppIcon = null;
-            if (mRecentsWindowManager != null) {
+            if (mRecentsSurfaceManager != null) {
                 if (enableRecentsWindowVisibleState()) {
-                    mRecentsWindowManager.goToRecentsState(
+                    mRecentsSurfaceManager.goToRecentsState(
                             RecentsState.HIDDEN,
                             /* animated= */ false,
                             /* listener= */ null);
                 } else if (mShowingRecentsWindow) {
-                    mRecentsWindowManager.hideRecentsWindow();
+                    mRecentsSurfaceManager.hideRecentsSurface();
                     mShowingRecentsWindow = false;
                 }
             }
@@ -1245,14 +1245,14 @@ public class SplitSelectStateController {
                 setInitialTaskSelect(mTaskInfo, mSplitPosition,
                         null, launcherDesktopSplitEvent);
 
-                if (mRecentsWindowManager != null) {
+                if (mRecentsSurfaceManager != null) {
                     if (enableRecentsWindowVisibleState()) {
-                        mRecentsWindowManager.goToRecentsState(
+                        mRecentsSurfaceManager.goToRecentsState(
                                 RecentsState.WINDOW_VISIBLE,
                                 /* animated= */ false,
                                 /* listener= */ null);
                     } else if (!mShowingRecentsWindow) {
-                        mRecentsWindowManager.showRecentsWindow(null);
+                        mRecentsSurfaceManager.showRecentsSurface(null);
                         mShowingRecentsWindow = true;
                     }
                 }

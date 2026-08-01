@@ -62,6 +62,7 @@ import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.GestureState.GestureEndTarget.REJECT_HOME;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_ANIMATION_FINISHED;
+import static com.android.quickstep.GestureState.STATE_GESTURE_ENDED;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_SET;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_CANCELED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED;
@@ -2587,6 +2588,7 @@ public abstract class AbsSwipeUpHandler<
         mTaskSnapshotCache.clear();
 
         updateDeferStateForFlag(HANDLER_VALID, false);
+        mGestureState.setState(STATE_GESTURE_ENDED);
     }
 
     private void updateDeferStateForFlag(@DeferLifecycleOnDestroyFlag int flag, boolean enabled) {

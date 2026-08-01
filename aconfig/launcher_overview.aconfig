@@ -191,3 +191,30 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_workspace_animation_for_overview_transition_from_desk"
+    namespace: "launcher_overview"
+    description: "Enables workspace animation during Overview transitions when starting from desk."
+    bug: "498604149"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_taskbar_ui_state_for_task_dimension"
+    namespace: "launcher_overview"
+    description: "Use TaskbarUiState to calculate Overview task dimension"
+    bug: "532280202"
+}
+
+flag {
+    name: "block_trackpad_interruption_to_overview"
+    namespace: "launcher_overview"
+    description: "Block new gestures from interrupting an ongoing trackpad transition to Overview."
+    bug: "527000437"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

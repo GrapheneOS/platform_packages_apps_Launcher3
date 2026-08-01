@@ -55,7 +55,7 @@ import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.binder.OneWayBinderList
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
-import com.android.quickstep.window.RecentsWindowManager
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_RESOLVE_TRAMPOLINE_DESTINATION_PACKAGES
@@ -1093,17 +1093,17 @@ class SplitSelectStateControllerTest {
     @Test
     fun ableToStartSplitSelectAnimation_rwmOnSecondaryDisplay_taskOnSameDisplay_returnsTrue() {
         val secondaryDisplayId = 2
-        val mockRwm = mock<RecentsWindowManager>(defaultAnswer = mockContextAnswer)
-        doReturn(secondaryDisplayId).whenever(mockRwm).displayId
+        val mockRsm = mock<RecentsSurfaceManager>(defaultAnswer = mockContextAnswer)
+        doReturn(secondaryDisplayId).whenever(mockRsm).displayId
 
-        doReturn(mockApp).whenever(mockRwm).applicationContext
-        doReturn(mockResources).whenever(mockRwm).resources
+        doReturn(mockApp).whenever(mockRsm).applicationContext
+        doReturn(mockResources).whenever(mockRsm).resources
         doReturn(mockLayoutInflater)
-            .whenever(mockRwm)
+            .whenever(mockRsm)
             .getSystemService(Context.LAYOUT_INFLATER_SERVICE)
 
-        // Instantiate the controller class RecentsWindowManager
-        val controller = splitSelectStateController.SplitFromDesktopController(mockRwm)
+        // Instantiate the controller class RecentsSurfaceManager
+        val controller = splitSelectStateController.SplitFromDesktopController(mockRsm)
 
         val taskInfo = RunningTaskInfo()
         taskInfo.displayId = secondaryDisplayId
@@ -1120,7 +1120,7 @@ class SplitSelectStateControllerTest {
     fun ableToStartSplitSelectAnimation_rwmOnSecondaryDisplay_taskOnDifferentDisplay_returnsFalse() {
         val secondaryDisplayId = 2
         val otherDisplayId = 3
-        val mockRwm = mock<RecentsWindowManager>(defaultAnswer = mockContextAnswer)
+        val mockRwm = mock<RecentsSurfaceManager>(defaultAnswer = mockContextAnswer)
 
         doReturn(secondaryDisplayId).whenever(mockRwm).displayId
         doReturn(mockApp).whenever(mockRwm).applicationContext
@@ -1145,7 +1145,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun ableToStartSplitSelectAnimation_rwmOnSecondaryDisplay_taskOnDefaultDisplay_returnsFalse() {
         val secondaryDisplayId = 2
-        val mockRwm = mock<RecentsWindowManager>(defaultAnswer = mockContextAnswer)
+        val mockRwm = mock<RecentsSurfaceManager>(defaultAnswer = mockContextAnswer)
 
         doReturn(secondaryDisplayId).whenever(mockRwm).displayId
         doReturn(mockApp).whenever(mockRwm).applicationContext

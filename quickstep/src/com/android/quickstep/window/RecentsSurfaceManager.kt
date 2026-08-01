@@ -56,7 +56,6 @@ import androidx.annotation.AnyThread
 import androidx.annotation.UiThread
 import androidx.core.animation.addListener
 import androidx.core.view.isVisible
-import com.android.app.displaylib.PerDisplayRepository
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
@@ -95,7 +94,6 @@ import com.android.launcher3.testing.shared.TestProtocol.LAUNCHER_ACTIVITY_LOST_
 import com.android.launcher3.testing.shared.TestProtocol.LAUNCHER_ACTIVITY_STOPPED_MESSAGE
 import com.android.launcher3.testing.shared.TestProtocol.SEQUENCE_MAIN
 import com.android.launcher3.util.ActivityOptionsWrapper
-import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.RunnableList
@@ -109,16 +107,15 @@ import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.ScrimView
 import com.android.quickstep.BaseContainerInterface
-import com.android.quickstep.FallbackWindowInterface
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsAnimationCallbacks
 import com.android.quickstep.RecentsAnimationCallbacks.RecentsAnimationListener
 import com.android.quickstep.RecentsAnimationController
 import com.android.quickstep.RecentsAnimationTargets
 import com.android.quickstep.RecentsModel
+import com.android.quickstep.RecentsSurfaceInterface
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
-import com.android.quickstep.dagger.QuickstepBaseAppComponent
 import com.android.quickstep.fallback.FallbackRecentsStateController
 import com.android.quickstep.fallback.FallbackWindowRecentsView
 import com.android.quickstep.fallback.RecentsDragLayer
@@ -162,11 +159,11 @@ import javax.inject.Named
  * [QuickstepProtoLogGroup.Constants.DEBUG_RECENTS_WINDOW]
  */
 @PerDisplaySingleton
-class RecentsWindowManager
+class RecentsSurfaceManager
 @Inject
 constructor(
     @WindowContext private val windowContext: Context,
-    private val fallbackWindowInterface: FallbackWindowInterface,
+    private val recentsSurfaceInterface: RecentsSurfaceInterface,
     private val recentsWindowTracker: RecentsWindowTracker,
     wallpaperColorHints: WallpaperColorHints,
     private val systemUiProxy: SystemUiProxy,
@@ -189,26 +186,19 @@ constructor(
     ComponentCallbacks {
 
     companion object {
-        private const val HOME_APPEAR_DURATION: Long = 250
-        private const val TAG = "RecentsWindow"
-
-        @JvmField
-        val REPOSITORY_INSTANCE =
-            DaggerSingletonObject<PerDisplayRepository<RecentsWindowManager>>(
-                QuickstepBaseAppComponent::getRecentsWindowManagerRepository
-            )
+        private const val TAG = "RecentsSurfaceManager"
     }
 
     private var recentsView: FallbackWindowRecentsView? = null
     private var windowlessWindowManager: WindowlessWindowManager? = null
     private var surfaceControlViewHost: SurfaceControlViewHost? = null
     private val layoutInflater: LayoutInflater = LayoutInflater.from(this).cloneInContext(this)
-    private val stateManager: StateManager<RecentsState, RecentsWindowManager> =
-        StateManager<RecentsState, RecentsWindowManager>(this, HIDDEN)
+    private val stateManager: StateManager<RecentsState, RecentsSurfaceManager> =
+        StateManager<RecentsState, RecentsSurfaceManager>(this, HIDDEN)
     private var systemUiController: SystemUiController? = null
 
     // The actual surface containing the view root
-    private var recentsWindowSurface: SurfaceControl? = null
+    private var recentsSurface: SurfaceControl? = null
 
     // The overview container surface that holds the recents window surface
     private var overviewOverlay: SurfaceControl? = null
@@ -216,9 +206,9 @@ constructor(
     // The home overlay surface that we'll making the overview container relative to have correct z
     // order
     private var homeOverlay: SurfaceControl? = null
-    private var dragLayer: RecentsDragLayer<RecentsWindowManager>? = null
+    private var dragLayer: RecentsDragLayer<RecentsSurfaceManager>? = null
     private val windowRootView = RecentsWindowRootView(this)
-    private var windowView: LauncherRootView? = null
+    private var surfaceView: LauncherRootView? = null
     private var actionsView: OverviewActionsView<*>? = null
     private var scrimView: ScrimView? = null
 
@@ -261,13 +251,13 @@ constructor(
             object : FlingOnBackAnimationCallback() {
                 override fun onBackInvokedCompat() {
                     Log.d(TAG, "onBackInvokedCompat: displayId=$displayId")
-                    stateManager.state.onBackInvoked(this@RecentsWindowManager)
+                    stateManager.state.onBackInvoked(this@RecentsSurfaceManager)
                     TestLogging.recordEvent(SEQUENCE_MAIN, "onBackInvoked")
                 }
 
                 override fun onBackStartedCompat(backEvent: BackEvent) {
                     Log.d(TAG, "onBackStartedCompat: displayId=$displayId")
-                    stateManager.state.onBackStarted(this@RecentsWindowManager)
+                    stateManager.state.onBackStarted(this@RecentsSurfaceManager)
                 }
 
                 override fun onBackProgressedCompat(backEvent: BackEvent) {
@@ -276,7 +266,7 @@ constructor(
                         "onBackProgressedCompat: displayId=$displayId, progress=${backEvent.progress}",
                     )
                     stateManager.state.onBackProgressed(
-                        this@RecentsWindowManager,
+                        this@RecentsSurfaceManager,
                         backEvent.progress,
                     )
                 }
@@ -288,7 +278,7 @@ constructor(
         } else {
             OnBackInvokedCallback {
                 Log.d(TAG, "onBackInvokedCallback: displayId=$displayId")
-                stateManager.state.onBackInvoked(this@RecentsWindowManager)
+                stateManager.state.onBackInvoked(this@RecentsSurfaceManager)
                 TestLogging.recordEvent(SEQUENCE_MAIN, "onBackInvoked")
             }
         }
@@ -332,7 +322,7 @@ constructor(
                 )
                     return
                 // The state will be cleaned up by RecentsAnimationCallbacks.onTasksAppeared
-                if (fallbackWindowInterface.isInLiveTileMode) return
+                if (recentsSurfaceInterface.isInLiveTileMode) return
                 // The state will be cleaned up by the task launch callbacks
                 if (recentsView?.hasOngoingTaskViewLaunch() == true) return
                 if (!isStarted) return
@@ -426,7 +416,7 @@ constructor(
         }
 
     init {
-        fallbackWindowInterface.setRecentsWindowManager(this)
+        recentsSurfaceInterface.setRecentsSurfaceManager(this)
         if (
             DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue &&
                 displayId != DEFAULT_DISPLAY &&
@@ -457,8 +447,8 @@ constructor(
 
     @SuppressLint("InflateParams")
     @UiThread
-    fun createWindowView() {
-        if (windowView != null) {
+    fun createSurfaceView() {
+        if (surfaceView != null) {
             createSurfaceControlViewHost()
             return
         }
@@ -478,9 +468,9 @@ constructor(
             applyStyle(false)
         }
 
-        windowView =
+        surfaceView =
             layoutInflater.inflate(R.layout.fallback_recents_activity, null) as LauncherRootView
-        windowView?.let {
+        surfaceView?.let {
             actionsView = it.findViewById(R.id.overview_actions_view)
             val emptyRecentsMessageView =
                 it.findViewById<EmptyRecentsMessageView>(R.id.empty_recents_message_view)
@@ -505,7 +495,9 @@ constructor(
                     }
             actionsView?.apply {
                 updateDimension(getDeviceProfile(), recentsView?.lastComputedTaskSize)
-                updateVerticalMargin(DisplayController.getNavigationMode(this@RecentsWindowManager))
+                updateVerticalMargin(
+                    DisplayController.getNavigationMode(this@RecentsSurfaceManager)
+                )
             }
             scrimView = it.findViewById(R.id.scrim_view)
             dragLayer = it.findViewById(R.id.drag_layer)
@@ -532,7 +524,7 @@ constructor(
             recentsWindowTracker.handleCreate(this)
             onViewCreated()
         }
-        systemUiController = SystemUiController(windowView)
+        systemUiController = SystemUiController(surfaceView)
         registerComponentCallbacks(this)
     }
 
@@ -543,13 +535,13 @@ constructor(
         splitSelectStateController.onDestroy()
         displayChangesSafeCloseable?.close()
         displayChangesSafeCloseable = null
-        fallbackWindowInterface.setRecentsWindowManager(null)
+        recentsSurfaceInterface.setRecentsSurfaceManager(null)
         recentsView?.post { requestInputFocus(focused = false) }
         uiExecutor.execute {
             onViewDestroyed()
             pendingHostToken = null
             hostTokenChangeListener = null
-            hideRecentsWindow()
+            hideRecentsSurface()
             cleanUpSurfaceControlViewHostInternal()
             windowRootView.removeOnAttachStateChangeListener(
                 onWindowRootViewAttachStateChangeListener
@@ -562,7 +554,7 @@ constructor(
             recentsWindowTracker.onContextDestroyed(this)
             recentsView?.destroy()
             recentsView = null
-            windowView = null
+            surfaceView = null
             taskStackChangeListeners.unregisterTaskStackListener(taskStackChangeListener)
         }
     }
@@ -573,7 +565,7 @@ constructor(
                 (displayId != DEFAULT_DISPLAY || is1PLauncher())
         ) {
             hostTokenChangeListener =
-                fallbackWindowInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
+                recentsSurfaceInterface.getLauncherInputTransferToken().forEach(uiExecutor) {
                     if (surfaceControlViewHost != null) {
                         if (currentHostToken == it) return@forEach
                         if (isShowing()) {
@@ -607,7 +599,7 @@ constructor(
                 .setName(TAG)
                 .setCallsite(TAG)
                 .build()
-                .also { this.recentsWindowSurface = it }
+                .also { this.recentsSurface = it }
 
         val windowlessWindowManager =
             WindowlessWindowManager(
@@ -652,7 +644,7 @@ constructor(
     private fun cleanUpSurfaceControlViewHostInternal() {
         RecentsWindowProtoLogProxy.logCleanUpSurfaceControlViewHostInternal(displayId)
         surfaceControlViewHost?.release()
-        recentsWindowSurface?.let {
+        recentsSurface?.let {
             Transaction().hide(it).apply(true)
             it.release()
         }
@@ -666,19 +658,23 @@ constructor(
         overviewOverlay = null
         surfaceControlViewHost = null
         windowlessWindowManager = null
-        recentsWindowSurface = null
+        recentsSurface = null
         currentHostToken = null
         pendingHostToken = null
     }
 
     @Deprecated("This method will be made private. Use RecentsState.WINDOW_VISIBLE instead.")
     @UiThread
-    fun showRecentsWindow(callbacks: RecentsAnimationCallbacks? = null) {
-        RecentsWindowProtoLogProxy.logStartRecentsWindow(displayId, isShowing(), windowView == null)
+    fun showRecentsSurface(callbacks: RecentsAnimationCallbacks? = null) {
+        RecentsWindowProtoLogProxy.logStartRecentsWindow(
+            displayId,
+            isShowing(),
+            surfaceView == null,
+        )
         if (isShowing()) {
             return
         }
-        createWindowView()
+        createSurfaceView()
         windowRootView.visibility = View.VISIBLE
 
         this.callbacks = callbacks
@@ -687,7 +683,7 @@ constructor(
     }
 
     @Deprecated("This method will be made private. Use RecentsState.HIDDEN instead.")
-    fun hideRecentsWindow() {
+    fun hideRecentsSurface() {
         RecentsWindowProtoLogProxy.logCleanup(displayId, isShowing())
         if (isShowing()) {
             AbstractFloatingView.closeAllOpenViews(this, /* animate= */ false)
@@ -737,14 +733,14 @@ constructor(
         )
         dispatchDeviceProfileChanged()
 
-        windowView?.dispatchInsets()
+        surfaceView?.dispatchInsets()
         getStateManager().reapplyState(true /* cancelCurrentAnimation */)
         dragLayer?.recreateControllers()
         updateDisallowBack()
     }
 
     private fun updateDisallowBack() {
-        fallbackWindowInterface.updateDisallowBack()
+        recentsSurfaceInterface.updateDisallowBack()
     }
 
     private fun onDisplayInfoChanged() {
@@ -846,7 +842,7 @@ constructor(
                             }
                     callback.setAnimation(
                         anim,
-                        this@RecentsWindowManager,
+                        this@RecentsSurfaceManager,
                         { onEndCallback.executeAllAndDestroy() },
                         true, /* skipFirstFrame */
                     )
@@ -915,7 +911,7 @@ constructor(
         return animatorSet
     }
 
-    private fun isShowing() = windowView?.parent != null && windowRootView.isVisible
+    private fun isShowing() = surfaceView?.parent != null && windowRootView.isVisible
 
     private fun onRecentAnimationStopped() {
         if (isInState(BACKGROUND_APP)) {
@@ -923,7 +919,7 @@ constructor(
         }
     }
 
-    override fun getComponentName() = ComponentName(this, RecentsWindowManager::class.java)
+    override fun getComponentName() = ComponentName(this, RecentsSurfaceManager::class.java)
 
     override fun canStartHomeSafely(): Boolean {
         val overviewCommandHelper =
@@ -957,7 +953,7 @@ constructor(
         super.onStateSetStart(state)
         RecentsWindowProtoLogProxy.logOnStateSetStart(displayId, state.toString())
         if (enableRecentsWindowVisibleState() && state.isRecentsWindowVisible()) {
-            showRecentsWindow()
+            showRecentsSurface()
         }
     }
 
@@ -967,7 +963,7 @@ constructor(
         AccessibilityManagerCompat.sendStateEventToTest(baseContext, state.toLauncherStateOrdinal())
         if (enableRecentsWindowVisibleState()) {
             if (!state.isRecentsWindowVisible()) {
-                hideRecentsWindow()
+                hideRecentsSurface()
             }
             updateDisallowBack()
         } else {
@@ -984,9 +980,9 @@ constructor(
 
     private fun RecentsState.applyRecentsWindowVisibility() {
         if (isRecentsViewVisible()) {
-            showRecentsWindow()
+            showRecentsSurface()
         } else {
-            hideRecentsWindow()
+            hideRecentsSurface()
         }
         updateDisallowBack()
     }
@@ -1003,7 +999,7 @@ constructor(
     override fun getBackgroundAppState() = BACKGROUND_APP
 
     override fun <T : BaseContainerInterface<*, *>?> getContainerInterface() =
-        fallbackWindowInterface as T
+        recentsSurfaceInterface as T
 
     override fun <T : View?> getOverviewPanel() = recentsView as T
 
@@ -1019,7 +1015,7 @@ constructor(
 
     override fun getRootView(): View = windowRootView
 
-    override fun getDragLayer(): BaseDragLayer<RecentsWindowManager>? = dragLayer
+    override fun getDragLayer(): BaseDragLayer<RecentsSurfaceManager>? = dragLayer
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent?) =
         windowRootView.dispatchGenericMotionEvent(ev)
@@ -1041,7 +1037,7 @@ constructor(
                 stateManager.goToState(DEFAULT, true)
                 true
             } else if (isInState(DEFAULT)) {
-                stateManager.state.onBackInvoked(this@RecentsWindowManager)
+                stateManager.state.onBackInvoked(this@RecentsSurfaceManager)
                 true
             } else {
                 super.onRootViewDispatchKeyEvent(event)
@@ -1086,6 +1082,6 @@ constructor(
     override fun createAtomicAnimationFactory(): AtomicAnimationFactory<RecentsState> =
         RecentsAtomicAnimationFactory(this)
 
-    override fun getDepthController(): DepthController<RecentsState, RecentsWindowManager>? =
+    override fun getDepthController(): DepthController<RecentsState, RecentsSurfaceManager>? =
         depthController
 }

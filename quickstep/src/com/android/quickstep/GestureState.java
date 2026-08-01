@@ -47,6 +47,7 @@ import android.window.TransitionInfo;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.launcher3.Flags;
 import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo;
@@ -57,7 +58,7 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.DesktopTask;
 import com.android.quickstep.util.GroupTask;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
 import java.io.PrintWriter;
@@ -176,6 +177,9 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
     public static final int STATE_RECENTS_SCROLLING_FINISHED =
             getNextStateFlag("STATE_RECENTS_SCROLLING_FINISHED");
 
+    // Called when the gesture is ended (handler is invalidated)
+    public static final int STATE_GESTURE_ENDED = getNextStateFlag("STATE_GESTURE_ENDED");
+
     // Needed to interact with the current activity
     private final Intent mHomeIntent;
     private final Intent mOverviewIntent;
@@ -291,6 +295,8 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
             return ActiveGestureErrorDetector.GestureEvent.STATE_RECENTS_SCROLLING_FINISHED;
         } else if (stateFlag == STATE_RECENTS_ANIMATION_CANCELED) {
             return ActiveGestureErrorDetector.GestureEvent.STATE_RECENTS_ANIMATION_CANCELED;
+        } else if (stateFlag == STATE_GESTURE_ENDED) {
+            return ActiveGestureErrorDetector.GestureEvent.STATE_GESTURE_ENDED;
         }
         return null;
     }
@@ -340,7 +346,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      */
     public Intent getLaunchIntent() {
         boolean useHomeIntentForWindow =
-                mContainerInterface.getCreatedContainer() instanceof RecentsWindowManager;
+                mContainerInterface.getCreatedContainer() instanceof RecentsSurfaceManager;
         return useHomeIntentForWindow ? getHomeIntent() : getOverviewIntent();
     }
 
@@ -375,6 +381,18 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
 
     public boolean isTrackpadGesture() {
         return mTrackpadGestureType != TrackpadGestureType.NONE;
+    }
+
+    /**
+     * @return whether the active transition animation for this gesture is in a state where
+     *         subsequent gestures should be ignored.
+     */
+    public boolean shouldIgnoreNewGesture() {
+        return Flags.blockTrackpadInterruptionToOverview()
+                && hasState(STATE_RECENTS_ANIMATION_INITIALIZED)
+                && isTrackpadGesture()
+                && getEndTarget() == GestureEndTarget.RECENTS
+                && !hasState(STATE_GESTURE_ENDED);
     }
 
     public boolean isThreeFingerTrackpadGesture() {

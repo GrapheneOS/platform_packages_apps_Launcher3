@@ -97,7 +97,7 @@ import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.ContextualSearchStateManager;
 import com.android.quickstep.util.WidgetPickerTracker;
 import com.android.quickstep.views.RecentsViewContainer;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsWindowSwipeHandler;
 import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver;
 import com.android.systemui.shared.system.InputConsumerController;
@@ -139,7 +139,7 @@ public class TouchInteractionHandler extends ContextWrapper {
     private final PerDisplayRepository<RotationTouchHelper> mRotationTouchHelperRepository;
     private final PerDisplayRepository<RecentsAnimationDeviceState> mDeviceStateRepository;
     private final PerDisplayRepository<TaskAnimationManager> mTaskAnimationManagerRepository;
-    private final PerDisplayRepository<RecentsWindowManager> mRecentsWindowManagerRepository;
+    private final PerDisplayRepository<RecentsSurfaceManager> mRecentsSurfaceManagerRepository;
     private final PerDisplayRepository<WidgetPickerTracker> mWidgetPickerTrackerRepository;
 
     private final InputConsumerController mInputConsumer;
@@ -179,7 +179,7 @@ public class TouchInteractionHandler extends ContextWrapper {
             PerDisplayRepository<RecentsAnimationDeviceState> deviceStateRepository,
             PerDisplayRepository<TaskAnimationManager> taskAnimationManagerRepository,
             PerDisplayRepository<RotationTouchHelper> rotationTouchHelperRepository,
-            PerDisplayRepository<RecentsWindowManager> recentsWindowManagerRepository,
+            PerDisplayRepository<RecentsSurfaceManager> recentsSurfaceManagerRepository,
             PerDisplayRepository<WidgetPickerTracker> widgetPickerTrackerRepository,
             @Ui CoroutineDispatcher uiCoroutineDispatcher,
             LockedUserState lockedUserState,
@@ -207,7 +207,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         mDeviceStateRepository = deviceStateRepository;
         mTaskAnimationManagerRepository = taskAnimationManagerRepository;
         mRotationTouchHelperRepository = rotationTouchHelperRepository;
-        mRecentsWindowManagerRepository = recentsWindowManagerRepository;
+        mRecentsSurfaceManagerRepository = recentsSurfaceManagerRepository;
         mWidgetPickerTrackerRepository = widgetPickerTrackerRepository;
         mDisplayModelFactory = displayModelFactory;
         mUiCoroutineDispatcher = uiCoroutineDispatcher;
@@ -513,11 +513,19 @@ public class TouchInteractionHandler extends ContextWrapper {
             return;
         }
         if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
+            inputResource.shouldIgnoreTrackpadInterrupt =
+                    inputResource.gestureState.shouldIgnoreNewGesture();
             taskAnimationManager.notifyNewGestureStart();
         }
         if (taskAnimationManager.shouldIgnoreMotionEvents()) {
             if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
                 ActiveGestureProtoLogProxy.logOnInputIgnoringFollowingEvents(displayId);
+            }
+            return;
+        }
+        if (inputResource.shouldIgnoreTrackpadInterrupt) {
+            if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
+                ActiveGestureProtoLogProxy.logOnInputIgnoringTrackpadGestureInterrupt(displayId);
             }
             return;
         }
@@ -778,7 +786,7 @@ public class TouchInteractionHandler extends ContextWrapper {
     public AbsSwipeUpHandler.Factory getSwipeUpHandlerFactory(int displayId) {
         BaseContainerInterface<?, ?> containerInterface =
                 mOverviewComponentObserver.get().getContainerInterface(displayId);
-        if (containerInterface instanceof FallbackWindowInterface) {
+        if (containerInterface instanceof RecentsSurfaceInterface) {
             return mRecentsWindowSwipeHandlerFactory;
         } else if (containerInterface instanceof LauncherActivityInterface) {
             return mLauncherSwipeHandlerFactory;
@@ -815,6 +823,7 @@ public class TouchInteractionHandler extends ContextWrapper {
                         mTaskbarManager,
                         CompoundString.NO_OP);
         inputResource.gestureState = DEFAULT_STATE;
+        inputResource.shouldIgnoreTrackpadInterrupt = false;
         // By default, use batching of the input events, but check receiver before using in the rare
         // case that the monitor was disposed before the swipe settled
         inputResource.inputEventReceiver.setBatchingEnabled(true);
@@ -961,17 +970,18 @@ public class TouchInteractionHandler extends ContextWrapper {
         TaskAnimationManager taskAnimationManager = mTaskAnimationManagerRepository.get(displayId);
         RecentsAnimationDeviceState deviceState = mDeviceStateRepository.get(displayId);
         RotationTouchHelper rotationTouchHelper = mRotationTouchHelperRepository.get(displayId);
-        RecentsWindowManager recentsWindowManager = mRecentsWindowManagerRepository.get(displayId);
+        RecentsSurfaceManager recentsSurfaceManager =
+                mRecentsSurfaceManagerRepository.get(displayId);
         if (taskAnimationManager == null || deviceState == null || rotationTouchHelper == null
-                || recentsWindowManager == null) {
+                || recentsSurfaceManager == null) {
             Log.d(TAG, "displayId " + displayId + " not valid");
             return null;
         }
-        return new RecentsWindowSwipeHandler(recentsWindowManager,
+        return new RecentsWindowSwipeHandler(recentsSurfaceManager,
                 taskAnimationManager,
                 deviceState,
                 rotationTouchHelper,
-                recentsWindowManager,
+                recentsSurfaceManager,
                 gestureState,
                 taskAnimationManager.isRecentsAnimationRunning(),
                 mInputConsumer,
@@ -991,6 +1001,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         private @NonNull InputConsumer uncheckedConsumer = InputConsumer.DEFAULT_NO_OP;
         private @NonNull InputConsumer consumer = InputConsumer.DEFAULT_NO_OP;
         private @NonNull GestureState gestureState = DEFAULT_STATE;
+        private boolean shouldIgnoreTrackpadInterrupt = false;
 
         private InputResource(int displayId) {
             this.displayId = displayId;

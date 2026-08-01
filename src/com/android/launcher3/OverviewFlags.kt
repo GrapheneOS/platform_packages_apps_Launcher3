@@ -68,4 +68,10 @@ object OverviewFlags {
     @JvmStatic
     fun reparentOverviewOverlayOnHomeTaskOverlay() =
         Flags.reparentOverviewOverlayOnHomeTaskOverlay()
+
+    @JvmStatic
+    fun enableWorkspaceAnimationForOverviewTransitionFromDesk() =
+        Flags.enableWorkspaceAnimationForOverviewTransitionFromDesk()
+
+    @JvmStatic fun useTaskbarUiStateForTaskDimension() = Flags.useTaskbarUiStateForTaskDimension()
 }

@@ -27,6 +27,7 @@ data class ChooseLayoutGridSize(val x: Int, val y: Int)
 data class ChooseLayoutState(
     val chooseLayoutGridSize: ChooseLayoutGridSize = ChooseLayoutGridSize(0, 0),
     val layouts: List<List<ItemInfo>> = listOf(),
+    val tailoredPageIndices: List<Int> = listOf(),
     val selectedLayout: Int = 0,
     val cellSize: Point = Point(0, 0),
     val widgetPadding: Rect = Rect(0, 0, 0, 0),

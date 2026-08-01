@@ -48,6 +48,7 @@ import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.LauncherDepthController;
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.ContextTracker.ActivityTracker;
@@ -158,6 +159,10 @@ public final class LauncherActivityInterface extends
                         new LauncherAnimUtils.ClampedProperty<>(
                                 MULTI_PROPERTY_VALUE, fromDepthRatio, toDepthRatio),
                         fromDepthRatio, toDepthRatio, LINEAR);
+                if (activity.shouldUseWorkspaceFadeAnimation()) {
+                    activity.getWorkspace()
+                            .setStateWithAnimation(OVERVIEW, new StateAnimationConfig(), pa);
+                }
             }
         };
 

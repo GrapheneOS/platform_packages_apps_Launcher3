@@ -51,8 +51,8 @@ import com.android.launcher3.util.TraceHelper;
 import com.android.quickstep.BaseActivityInterface;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.DesktopFullscreenDrawParams;
-import com.android.quickstep.FallbackWindowInterface;
 import com.android.quickstep.FullscreenDrawParams;
+import com.android.quickstep.RecentsSurfaceInterface;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
 import com.android.systemui.shared.recents.model.Task;
@@ -595,7 +595,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
             baseLayer += 1000;
         }
         SurfaceControl overviewOverlay;
-        if (mSizeStrategy instanceof FallbackWindowInterface windowInterface
+        if (mSizeStrategy instanceof RecentsSurfaceInterface windowInterface
                 && (overviewOverlay = windowInterface.getOverviewOverlay()) != null
                 && app.taskInfo.getActivityType() != ACTIVITY_TYPE_HOME) {
             // the Overview surface will live on the overviewOverlayLayer meaning that we

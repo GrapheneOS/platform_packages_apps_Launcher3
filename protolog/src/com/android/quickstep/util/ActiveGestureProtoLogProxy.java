@@ -213,6 +213,21 @@ public class ActiveGestureProtoLogProxy {
         }
     }
 
+    public static void logOnInputIgnoringTrackpadGestureInterrupt(int displayId) {
+        ActiveGestureLog.INSTANCE.addLog(new ActiveGestureLog.CompoundString(
+                        "TIS.onMotionEvent(displayId=%d): A new gesture has been started, "
+                                + "but a previously-requested trackpad transition to Overview "
+                                + "is still active. "
+                                + "Ignoring all following motion events.", displayId));
+        if (willProtoLog()) {
+            ProtoLog.d(ACTIVE_GESTURE_LOG,
+                    "TIS.onMotionEvent(displayId=%d): A new gesture has been started, "
+                            + "but a previously-requested trackpad transition to Overview "
+                            + "is still active. "
+                            + "Ignoring all following motion events.", displayId);
+        }
+    }
+
     public static void logOnInputEventThreeButtonNav(int displayId) {
         ActiveGestureLog.INSTANCE.addLog(new ActiveGestureLog.CompoundString(
                 "TIS.onInputEvent(displayId=%d): Cannot process input event: "

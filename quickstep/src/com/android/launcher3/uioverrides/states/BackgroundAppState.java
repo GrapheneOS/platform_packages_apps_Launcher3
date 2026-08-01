@@ -78,6 +78,14 @@ public class BackgroundAppState extends OverviewState {
     }
 
     @Override
+    public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
+        if (((QuickstepLauncher) launcher).shouldUseWorkspaceFadeAnimation()) {
+            return NORMAL.getWorkspacePageAlphaProvider(launcher);
+        }
+        return super.getWorkspacePageAlphaProvider(launcher);
+    }
+
+    @Override
     public int getVisibleElements(LauncherUiState launcherUiState) {
         return super.getVisibleElements(launcherUiState)
                 & ~OVERVIEW_ACTIONS

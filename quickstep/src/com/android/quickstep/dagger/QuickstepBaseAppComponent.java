@@ -57,7 +57,7 @@ import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.AsyncClockEventDelegate;
 import com.android.quickstep.util.ContextualSearchHapticManager;
 import com.android.quickstep.util.ContextualSearchStateManager;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsWindowTracker;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
@@ -100,7 +100,7 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
 
     PerDisplayRepository<RotationTouchHelper> getRotationTouchHelperRepository();
 
-    PerDisplayRepository<RecentsWindowManager> getRecentsWindowManagerRepository();
+    PerDisplayRepository<RecentsSurfaceManager> getRecentsSurfaceManagerRepository();
 
     PerDisplayRepository<RecentsWindowTracker> getRecentsWindowTrackerRepository();
 

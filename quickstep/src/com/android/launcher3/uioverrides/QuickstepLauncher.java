@@ -42,6 +42,7 @@ import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.NO_OFFSET;
 import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.LauncherState.OVERVIEW_SPLIT_SELECT;
+import static com.android.launcher3.OverviewFlags.enableWorkspaceAnimationForOverviewTransitionFromDesk;
 import static com.android.launcher3.Utilities.isRtl;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.compat.AccessibilityManagerCompat.sendCustomAccessibilityEvent;
@@ -202,6 +203,7 @@ import com.android.quickstep.RecentsModel;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskUtils;
 import com.android.quickstep.TaskViewUtils;
+import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.split.SplitFromRunningTaskController;
@@ -227,7 +229,7 @@ import com.android.quickstep.views.OverviewActionsView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
-import com.android.quickstep.window.RecentsWindowManager;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.animation.back.FlingOnBackAnimationCallback;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
@@ -998,11 +1000,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                             DEFAULT_DISPLAY);
             if (defaultDisplayContainerInterface != null
                     && defaultDisplayContainerInterface.getCreatedContainer()
-                    instanceof RecentsWindowManager recentsWindowManager) {
+                    instanceof RecentsSurfaceManager recentsSurfaceManager) {
                 // Forcibly reset state so the recents surface doesn't get stuck in background app
                 // state
-                recentsWindowManager.getStateManager().moveToRestState(
-                        /* isAnimated= */ recentsWindowManager.isStarted());
+                recentsSurfaceManager.getStateManager().moveToRestState(
+                        /* isAnimated= */ recentsSurfaceManager.isStarted());
             }
         }
     }
@@ -1543,6 +1545,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public boolean shouldShowHomeBehindDesktop() {
         return getDesktopState(this).shouldShowHomeBehindDesktop(getDisplayId());
+    }
+
+    private boolean isTopTaskDesktopTask() {
+        return TopTaskTracker.INSTANCE.get(this)
+                .getCachedTopTask(/* filterOnlyVisibleRecents = */ false, getDisplayId())
+                .isDesktopTask();
+    }
+
+    /**
+     * @return true when we should fade in/out workspace icons during overview transition
+     */
+    public boolean shouldUseWorkspaceFadeAnimation() {
+        return enableWorkspaceAnimationForOverviewTransitionFromDesk()
+                && shouldShowHomeBehindDesktop()
+                && isTopTaskDesktopTask();
     }
 
     @Override
